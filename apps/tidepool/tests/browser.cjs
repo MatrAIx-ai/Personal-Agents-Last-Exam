@@ -727,6 +727,23 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
 
     await background(pageN, false);
 
+    // The page sampled every 20 ms: aria-busy, the status line, the address, whether the calm session page shows, whether the
+    // header Refresh is held (aria-disabled), and whether any control that can start a write is enabled: write buttons,
+    // the ⋯ menu openers, an open menu's write items, a confirmation's confirming button, the device and playlist choices,
+    // and the fields of a form that writes (wx names the first one found enabled).
+    const WRITE_CAPABLE = '#app [data-write], #app [data-track-menu], #app [data-episode-menu], #app [data-row-menu], dialog[open] button[role=menuitem], dialog[open] [data-action=dialog-ok], '
+      + 'dialog[open] button[data-device], dialog[open] button[data-playlist-choice], #page form:has([data-write]) :is(input, textarea, select)';
+    const sampleOn = pg => pg.evaluate(sel => {
+      const app = document.querySelector('#app'), s = document.querySelector('#status'); window.__w = []; clearInterval(window.__wp);
+      window.__wp = setInterval(() => {
+        const on = [...document.querySelectorAll(sel)].find(x => !x.disabled && !x.hasAttribute('data-off') && x.getAttribute('aria-disabled') !== 'true');
+        window.__w.push({t: Math.round(performance.now()), busy: app.getAttribute('aria-busy'), status: s.textContent.trim(), code: s.dataset.code || '', w: !!on,
+          wx: on ? on.tagName.toLowerCase() + '[' + (on.dataset.action || on.name || '') + ']' : '', rf: document.querySelector('[data-action=refresh]')?.getAttribute('aria-disabled') === 'true',
+          gone: !!document.querySelector('[data-access-link], [data-session-expired]'), hash: location.hash});
+      }, 20);
+    }, WRITE_CAPABLE);
+    const sampleOff = pg => pg.evaluate(() => { clearInterval(window.__wp); return window.__w; });
+
     // A real Host restart: a Host of its own, closed and started again on the same port and state folder. The Host keeps
     // sessions in memory, so the open page has none any more; the new Host prints a new access link, which is pasted into the
     // same tab (a change of the fragment only, so the page does not load again).
@@ -783,6 +800,34 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       pageX.on('request', count); await pageX.waitForTimeout(4000); pageX.off('request', count);
       check('With the new session the page\'s 3 s check runs again', checks >= 1);
       return url.hash + '; ' + shown.slice(0, 100);
+    });
+    await step(pageX, 'In that tab, open Up Next and choose Move down on the first episode; while the write is held, restart the Host again (the same port and state folder); then let the write go.',
+      'The write meets the new Host\'s 401: the page stays busy with every write control off until the calm "Session ended" page is drawn, at once, never the page before it released under the message; the newest access link then opens a session again.', async () => {
+      pageX.expected = [/status of 401/, /ERR_CONNECTION_REFUSED|Failed to load resource/];
+      await route(pageX, '#/upnext');
+      await pageX.locator('#page [data-row-menu]').first().click(); await pageX.waitForSelector('dialog[open] [data-action=down]');
+      let release, held = false; const gate = new Promise(z => { release = z; });
+      await pageX.route('**/api/call', async r => { let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {} if (!held && /upnext\.set/.test(n)) { held = true; await gate; } try { await r.fallback(); } catch {} });
+      await sampleOn(pageX);
+      await pageX.click('dialog[open] [data-action=down]');
+      await pageX.waitForFunction(() => document.querySelector('#status').textContent.trim() === 'Saving…');
+      await secondHost.close();
+      const thirdHost = await startTidepool({run: restartRun, port: restartPort, stateDir: firstHost.stateDir});
+      hosts[hosts.indexOf(secondHost)] = thirdHost;
+      release();
+      await pageX.waitForSelector('[data-access-link]', {timeout: 15000});
+      await pageX.waitForTimeout(600);
+      const rs = await sampleOff(pageX); await pageX.unroute('**/api/call');
+      // From the moment the write is pending (the menu has closed and the page is busy) to the calm page.
+      const words = await text(pageX, '#status'), from = rs.findIndex(x => x.status === 'Saving…'), cut = rs.findIndex(x => x.gone), before = rs.slice(from, cut);
+      const bad = before.find(x => x.busy !== 'true' || x.w);
+      check('The session ending during a held write: every 20 ms sample from "Saving…" to the calm "Session ended" page is busy with no write control enabled (' + before.length + ' samples' + (bad ? '; first not: ' + JSON.stringify(bad) : '') + '), and the calm page then stays',
+        held && from >= 0 && cut > from && !bad && rs.slice(cut).every(x => x.gone && !x.w) && /Your session has ended\. Open Tidepool again from your link\./.test(words) && !RAW.test(words));
+      await act(pageX, () => pageX.goto(thirdHost.accessUrl));
+      pageX.expected = [];
+      const back = await screenX();
+      check('The newest access link opens a session again in the same tab', /Continue listening/.test(back) && (await pageX.locator('[data-access-link]').count()) === 0);
+      return before.length + ' samples of "[busy] ' + (before.at(-1)?.status || '') + '" with no write control enabled, then "' + words.slice(0, 70) + '"; the newest link opens ' + new URL(pageX.url()).hash;
     });
 
     // ================= G: the GUI round of 2026-12-16 (run A): addresses, tab titles, loading, shared state, menus, forms =================
@@ -2110,18 +2155,14 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
 
     // ================= Writes in progress (run A) =================
-    // A write held by a planted delay: the page stays busy (aria-busy, write controls disabled) and says "Saving…" until the
-    // write has finished and its own words are said; the header Refresh is disabled meanwhile; a link followed meanwhile
-    // changes the page, not the status line or the busy state, and the write's words still come; the background check never
-    // releases the page during a write; and a write refused as stale is said even when a link is followed while the page
-    // reads again. The page is sampled every 20 ms.
+    // A write held by a planted delay: the page stays busy (aria-busy, every control that can start a write disabled) and
+    // says "Saving…" until the write has finished and its own words are said; the header Refresh is held meanwhile (a forced
+    // click, Enter and Space do nothing); a link followed meanwhile changes the page, not the status line or the busy state,
+    // and the write's words still come; the background check never releases the page during a write, and its answer, when
+    // late, is ignored; a form that writes is locked while its write is held; and a write refused as stale is said even
+    // when a link is followed or Refresh is clicked while the page reads again, and stays through a Refresh. The page is
+    // sampled every 20 ms.
     sequence('busy-writes', 'Writes in progress: Refresh, a link and the background check while a write is held, and a stale refusal while the page reads again', null);
-    const sampleOn = pg => pg.evaluate(() => {
-      const app = document.querySelector('#app'), s = document.querySelector('#status'); window.__w = []; clearInterval(window.__wp);
-      window.__wp = setInterval(() => window.__w.push({t: Math.round(performance.now()), busy: app.getAttribute('aria-busy'), status: s.textContent.trim(), code: s.dataset.code || '',
-        w: [...document.querySelectorAll('#page [data-write], #page [data-track-menu], #page [data-episode-menu], #page [data-row-menu]')].some(x => !x.disabled && !x.hasAttribute('data-off')), rf: !!document.querySelector('[data-action=refresh]')?.hasAttribute('data-held'), hash: location.hash}), 20);
-    });
-    const sampleOff = pg => pg.evaluate(() => { clearInterval(window.__wp); return window.__w; });
     // Holds the first call whose tool matches for ms milliseconds (after `after` has been seen, when given): its request,
     // or with answer: true its answer (the write has then reached Tidepool and committed; only the page waits).
     const hold = async (pg, re, ms, after = null, {answer = false} = {}) => {
@@ -2150,8 +2191,8 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const wasSaved = await isSaved();
     const unsaved = async pg => { if (await isSaved()) await a.write('tidepool.library.unsave', {id: PRIYA, item_type: 'album', item_id: ALBUM_ID}); await route(pg, ALBUM); await pg.waitForSelector(SAVE); };
     const pageW = await open(a);
-    await step(pageW, 'Open "' + TITLE + '", click Save (held 4 s by a planted delay) and, while it is held, click the header ↻ Refresh.',
-      'The page stays busy and says "Saving…" until the write is done; Refresh is held (dimmed) and the click does nothing; then the write\'s own words, never "Up to date." in between.', async () => {
+    await step(pageW, 'Open "' + TITLE + '", click Save (held 4 s by a planted delay) and, while it is held, click the header ↻ Refresh (a forced click) and press Enter and Space on it.',
+      'The page stays busy and says "Saving…" until the write is done; Refresh is held (dimmed and marked aria-disabled) and the click and both keys do nothing: no read, no redraw; then the write\'s own words, never "Up to date." in between, and Refresh is released.', async () => {
       await unsaved(pageW);
       await hold(pageW, /library\.(save|unsave)/, 4000);
       await sampleOn(pageW);
@@ -2159,14 +2200,20 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await pageW.click(SAVE);
       await pageW.waitForFunction(() => document.querySelector('#status').textContent.trim() === 'Saving…');
       await pageW.waitForTimeout(600);
-      const disabled = (await pageW.getAttribute('[data-action=refresh]', 'data-held')) !== null;
-      await pageW.click('[data-action=refresh]');
+      const R = pageW.locator('[data-action=refresh]');
+      const look = await R.evaluate(b => ({aria: b.getAttribute('aria-disabled'), opacity: Number(getComputedStyle(b).opacity)}));
+      const sent = []; const onRequest = r => { try { const x = JSON.parse(r.postData() || '{}'); if (x.name) sent.push(x.name); } catch {} };
+      pageW.on('request', onRequest);
+      await R.click({force: true}); await R.focus(); await pageW.keyboard.press('Enter'); await pageW.keyboard.press('Space');
+      await pageW.waitForTimeout(500);
+      pageW.off('request', onRequest);
+      const redrawn = await renders(pageW) !== n;
       await after(pageW, n); await pageW.waitForTimeout(300);
       const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
-      const win = windowOf(rs, 'Saving…'), words = await text(pageW, '#status');
-      check('A write held 4 s: every 20 ms sample until its words is busy, with write controls disabled, Refresh held and no "Up to date." (' + win.length + ' samples, ' + span(win).toFixed(1) + ' s); then the write\'s words',
-        disabled && heldOk(win) && span(win) >= 3 && albumWords(words) && rs.at(-1).busy === 'false');
-      return win.length + ' samples over ' + span(win).toFixed(1) + ' s, all "[busy] Saving…"; Refresh held: ' + disabled + '; then "' + words + '"';
+      const win = windowOf(rs, 'Saving…'), words = await text(pageW, '#status'), released = await R.getAttribute('aria-disabled');
+      check('A write held 4 s: every 20 ms sample until its words is busy, with no write control enabled, Refresh held and no "Up to date." (' + win.length + ' samples, ' + span(win).toFixed(1) + ' s); a forced click, Enter and Space on the held Refresh send nothing and redraw nothing; then the write\'s words, and Refresh is released',
+        look.aria === 'true' && look.opacity < 1 && !sent.length && !redrawn && heldOk(win) && span(win) >= 3 && albumWords(words) && rs.at(-1).busy === 'false' && released === null);
+      return win.length + ' samples over ' + span(win).toFixed(1) + ' s, all "[busy] Saving…"; Refresh aria-disabled="' + look.aria + '", opacity ' + look.opacity + '; requests after the click and keys: ' + sent.length + '; then "' + words + '", Refresh released: ' + (released === null);
     });
     for (const [pg, width] of [[pageW, 1360], [await open(a, PHONE), 390]]) {
       await step(pg, 'At ' + width + ' px, on "' + TITLE + '", click Save (held 4 s) and, while it is held, follow the History link.',
@@ -2274,15 +2321,19 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
           const from = kind === '3' ? 'Something changed elsewhere. Reading the page again' : 'Saving…';
           await pg.waitForFunction(f => document.querySelector('#status').textContent.trim().startsWith(f), from, {timeout: 15000});
           await pg.waitForTimeout(kind === '3' ? 300 : 600);
-          if (kind === '2b') await pg.click('.tp-nav a[data-nav="' + P.nav + '"]'); else await pg.click('[data-action=refresh]');
+          if (kind === '2b') await pg.click('.tp-nav a[data-nav="' + P.nav + '"]'); else await pg.click('[data-action=refresh]', {force: true});
           await pg.waitForFunction(k => { const st = document.querySelector('#status'); return document.querySelector('#app').getAttribute('aria-busy') === 'false' && (k === '3' ? st.dataset.code === 'stale_version' : st.textContent.trim() !== 'Saving…'); }, kind, {timeout: 30000});
           await pg.waitForTimeout(2500);
           const rs = await sampleOff(pg); await pg.unroute('**/api/call');
           const win = windowOf(rs, from), end = rs.at(-1), words = await text(pg, '#status');
           if (kind === '3') {
             const first = rs.findIndex(x => x.code === 'stale_version');
-            check('At ' + width + ' px on ' + P.name + ', a stale write and the header Refresh during its re-read: busy with Refresh held while it reads (' + win.length + ' samples), then the refusal, which stays (no "Up to date." after it)',
-              win.length > 0 && win.every(x => x.busy === 'true' && !x.w && x.rf) && first > 0 && rs.slice(first).every(x => x.code === 'stale_version') && /^Something changed since this page was loaded/.test(words));
+            // Once the refusal is said, a Refresh reads the page again under it: the refusal stays.
+            const n3 = await renders(pg); await pg.click('[data-action=refresh]'); await after(pg, n3); await pg.waitForTimeout(300);
+            const kept = await text(pg, '#status'), keptCode = await pg.getAttribute('#status', 'data-code');
+            check('At ' + width + ' px on ' + P.name + ', a stale write and the header Refresh during its re-read: busy with Refresh held while it reads (' + win.length + ' samples), then the refusal, which stays (no "Up to date." after it), also through a Refresh clicked after it',
+              win.length > 0 && win.every(x => x.busy === 'true' && !x.w && x.rf) && first > 0 && rs.slice(first).every(x => x.code === 'stale_version') && /^Something changed since this page was loaded/.test(words)
+              && kept === words && keptCode === 'stale_version');
             await a.write('tidepool.library.unsave', {id: PRIYA, item_type: 'album', item_id: other});
           } else {
             check('At ' + width + ' px on ' + P.name + ', ' + (kind === '2a' ? 'the header Refresh' : 'a link') + ' during a held write: every 20 ms sample until its words is busy with write controls disabled, Refresh held and no "Up to date." (' + win.length + ' samples, ' + span(win).toFixed(1) + ' s); then the write\'s own words, which stay',
@@ -2320,6 +2371,82 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         held && opened === 0 && heldOk(win) && sent === 2 && /^Moved/.test(first) && /^Moved/.test(second) && now[1] === before[0] && now[3] === before[2]);
       await a.write('tidepool.playlists.update_tracks', {id: PRIYA, playlist_id: 'pl-family-car', operations: [{op: 'move', track_id: before[0], position: 1}, {op: 'move', track_id: before[2], position: 3}]});
       return '⋯ disabled during the write: ' + held + '; menus opened: ' + opened + '; ' + win.length + ' samples of "[busy] Saving…"; then "' + first + '", then "' + second + '"; writes sent: ' + sent;
+    });
+    await step(pageW, 'On Family car songs, at normal speed, choose Move down on the first song and, 0.5 s later, open the ⋯ of the third song (a forced click, as a person\'s click lands) and choose Move down.',
+      'Nothing is lost without a word: while the first write runs the ⋯ is disabled and dimmed with the page, so the click does nothing; once it is done the second Move down runs as its own write; both songs have moved and the words name the second.', async () => {
+      const P = PAGES2[1];
+      await P.reset(); await route(pageW, P.hash);
+      const before = (await a.agent.call('tidepool.playlists.get', {id: PRIYA, playlist_id: 'pl-family-car'})).playlist.tracks.map(t => t.track_id);
+      let sent = 0;
+      await pageW.route('**/api/call', async r => { let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {} if (/playlists\.update_tracks/.test(n)) sent++; try { await r.fallback(); } catch {} });
+      await sampleOn(pageW);
+      await P.open(pageW); await P.commit(pageW);
+      await pageW.waitForTimeout(500);
+      const third = pageW.locator('#page [data-track-menu="' + before[2] + '"]');
+      const at = await third.evaluate(b => ({disabled: b.disabled, busy: document.querySelector('#app').getAttribute('aria-busy'), opacity: Number(getComputedStyle(b.closest('.page > *') || b).opacity)}));
+      await third.click({force: true});
+      const openedAtOnce = await pageW.locator('dialog[open]').count();
+      if (!openedAtOnce) await third.click();
+      await pageW.waitForSelector('dialog[open] [data-action=move-down]');
+      const n = await renders(pageW); await pageW.click('dialog[open] [data-action=move-down]'); await after(pageW, n); await pageW.waitForTimeout(300);
+      const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
+      const words = await text(pageW, '#status'), song = (await a.agent.call('tidepool.playlists.get', {id: PRIYA, playlist_id: 'pl-family-car'})).playlist.tracks;
+      const now = song.map(t => t.track_id), name = song.find(t => t.track_id === before[2])?.title || '';
+      check('Two Move downs from different rows 0.5 s apart at normal speed: the click on the ⋯ during the first write did nothing and the ⋯ was disabled and dimmed, or the first write was done; the second ran as its own write; no busy sample has a write control enabled; both songs moved (2 writes) and the words name the second',
+        (openedAtOnce || (at.disabled && at.opacity < 1)) && sent === 2 && !rs.some(x => x.busy === 'true' && x.w) && now[1] === before[0] && now[3] === before[2] && words.includes(name) && /^Moved/.test(words));
+      await a.write('tidepool.playlists.update_tracks', {id: PRIYA, playlist_id: 'pl-family-car', operations: [{op: 'move', track_id: before[0], position: 1}, {op: 'move', track_id: before[2], position: 3}]});
+      return 'at +0.5 s the ⋯ was ' + (at.disabled ? 'disabled (page dimmed to ' + at.opacity + ')' : 'enabled') + ' and the forced click ' + (openedAtOnce ? 'opened its menu' : 'did nothing') + '; writes sent: ' + sent + '; then "' + words + '"';
+    });
+    await step(pageW, 'Open the settings of a playlist Priya owns, change its name and click Save (held 5 s); while it is held, try to type into the name field, click Save again (a forced click) and press Enter.',
+      'While its write is held the form is locked: its fields and Save are disabled, so nothing is typed and nothing else is sent; then the write\'s own words, and Tidepool holds the name they name (1 write sent).', async () => {
+      const mine = (await a.agent.call('tidepool.playlists.list', {id: PRIYA})).playlists.find(p => p.your_role === 'owner');
+      const was = mine.name, first = (was + ' for the car').slice(0, 60);
+      await route(pageW, '#/playlist/' + mine.playlist_id + '/settings'); await pageW.waitForSelector('[data-action=save-playlist]');
+      const nameBox = pageW.locator('form.form input[name=name]');
+      await nameBox.fill(first);
+      let sent = 0;
+      await pageW.route('**/api/call', async r => { let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {} if (/playlists\.update_settings/.test(n) && ++sent === 1) await new Promise(z => setTimeout(z, 5000)); try { await r.fallback(); } catch {} });
+      await sampleOn(pageW);
+      await pageW.click('[data-action=save-playlist]');
+      await pageW.waitForFunction(() => document.querySelector('#status').textContent.trim() === 'Saving…');
+      await pageW.waitForTimeout(400);
+      const locked = await pageW.evaluate(() => { const f = document.querySelector('form.form'); return [...f.querySelectorAll('input, textarea, select')].every(x => x.disabled) && f.querySelector('[data-action=save-playlist]').disabled; });
+      await nameBox.click({force: true}); await pageW.keyboard.type(' X');
+      await pageW.click('[data-action=save-playlist]', {force: true}); await pageW.keyboard.press('Enter');
+      const typed = await nameBox.inputValue().catch(() => '');
+      await pageW.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false' && document.querySelector('#status').textContent.trim() !== 'Saving…', null, {timeout: 30000});
+      await pageW.waitForTimeout(300);
+      const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
+      const win = windowOf(rs, 'Saving…'), words = await text(pageW, '#status');
+      const held = (await a.agent.call('tidepool.playlists.list', {id: PRIYA})).playlists.find(p => p.playlist_id === mine.playlist_id).name;
+      check('A form write held 5 s: the form\'s fields and Save are disabled while it is held, every 20 ms sample is busy with no control that can write enabled (' + win.length + ' samples), typing, a forced click and Enter add nothing, 1 write is sent, and the words name what Tidepool holds',
+        locked && heldOk(win) && typed === first && sent === 1 && words === 'Saved “' + first + '”.' && held === first);
+      await a.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: mine.playlist_id, patch: {name: was}});
+      return 'form locked: ' + locked + '; ' + win.length + ' samples of "[busy] Saving…"; field kept "' + typed + '"; writes sent: ' + sent + '; then "' + words + '"; Tidepool holds "' + held + '"';
+    });
+    await step(pageW, 'On "' + TITLE + '", hold the answer of the page\'s next 3 s check (Tidepool has answered it; only the page waits); meanwhile click Save, and let the check\'s answer through 1.5 s after the write\'s words.',
+      'The check\'s answer is older than the write, so it is ignored: no redraw follows it, the write\'s words stay, and Tidepool and the page both hold the album as saved.', async () => {
+      await unsaved(pageW);
+      await pageW.waitForTimeout(500);
+      let release, caught = false; const gate = new Promise(z => { release = z; });
+      await pageW.route('**/api/call', async r => {
+        let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {}
+        if (!caught && n === 'tidepool.family.get') { caught = true; const res = await r.fetch(); await gate; return r.fulfill({response: res}).catch(() => {}); }
+        try { await r.fallback(); } catch {}
+      });
+      for (let i = 0; i < 80 && !caught; i++) await pageW.waitForTimeout(100);
+      await sampleOn(pageW);
+      await pageW.click(SAVE);
+      await pageW.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false' && document.querySelector('#status').textContent.trim() !== 'Saving…', null, {timeout: 30000});
+      const words = await text(pageW, '#status'), syncs = await pageW.getAttribute('#app', 'data-syncs'), n = await renders(pageW);
+      await pageW.waitForTimeout(1500);
+      release();
+      await pageW.waitForTimeout(2000);
+      const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
+      const later = {words: await text(pageW, '#status'), syncs: await pageW.getAttribute('#app', 'data-syncs'), renders: await renders(pageW), saved: await pageW.locator('#page [data-toggle=save]').first().getAttribute('data-saved', {timeout: 3000}).catch(() => null)};
+      check('A 3 s check answered before a write but let through after it is ignored: no redraw (quiet or not) after it, the write\'s words stay, no "Up to date." after them, and Tidepool holds the album as saved',
+        caught && albumWords(words) && later.saved === 'true' && later.syncs === syncs && later.renders === n && later.words === words && !rs.slice(rs.findIndex(x => x.status === words)).some(x => /Up to date/.test(x.status)) && await isSaved());
+      return 'check held: ' + caught + '; "' + words + '"; quiet redraws before/after the late answer: ' + (syncs || 0) + '/' + (later.syncs || 0) + '; redraws ' + n + '/' + later.renders;
     });
     await step(pageW, 'On NASA\'s Curious Universe, click the header ↻ Refresh (the page\'s reads held 1.5 s) and, as soon as the page has redrawn, choose Unfollow and confirm.',
       'While the Refresh reads, the page is busy with every write control disabled; once it has redrawn nothing is still read, and the write then runs as any write: "Saving…", then its own words.', async () => {

@@ -36,6 +36,10 @@ let csrf = '', tools = new Set(), fam = null, me = null;
 // The version observed by the read that rendered the current page. Writes send it unchanged, so a change made
 // elsewhere in the meantime (by the assistant, another device, an event or time passing) is reported as a conflict.
 let pageVersion = null, busy = false;
+// Counts the writes started, so a background read sent before a write can tell that its answer is older than it.
+let writes = 0;
+// Two versions of the same run (epoch): whether a is older than b.
+const olderThan = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision < b.revision;
 const pending = new Map(); // unchanged write -> request ID, so a retry after a lost response cannot repeat it
 const ui = {lib: 'all', history: {}, downloads: {}, shows: {}, plSearch: {}, pages: {}}; // per-page choices that are not records
 // Long lists page to the end: a list tool takes offset and reports total, and the page reads as many pages as "Show more"
@@ -129,7 +133,8 @@ input,select,textarea{background:var(--pane-2);border-color:var(--line);color:va
 .icon-btn:hover{background:var(--pane-3);color:var(--ink)}
 .icon-btn[aria-current=page]{color:var(--sea)}
 .refresh-btn{border-radius:999px;padding:8px 14px;background:var(--pane-2);border:0;font-weight:600;color:var(--soft-ink);flex-shrink:0}
-.refresh-btn[data-held]{opacity:.5;cursor:default}
+.refresh-btn[aria-disabled=true]{opacity:.5;cursor:default}
+dialog :is(button,input,textarea,select):disabled{opacity:.5;cursor:default}
 .avatar-btn{display:flex;align-items:center;gap:8px;border-radius:999px;padding:3px 12px 3px 3px;background:var(--pane-2);border:0;flex-shrink:0}
 .avatar-btn .who{font-weight:600;font-size:13px}
 .av{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--coral);color:#1d0e09;font-weight:800;font-size:13px;flex-shrink:0}
@@ -771,7 +776,7 @@ root.replaceChildren(el('div', {class: 'tp-shell'},
     el('section', {class: 'tp-panel tp-lib', 'aria-label': 'Your Library'}, libHead, libChips, libList)),
   el('div', {class: 'tp-main'},
     el('div', {class: 'tp-head'}, el('header', {class: 'tp-top'}, searchForm, el('span', {class: 'spacer'}),
-      el('button', {type: 'button', class: 'refresh-btn', 'data-action': 'refresh', 'data-held': busy ? '' : undefined, onclick: () => { if (!busy) refresh({force: true}); }}, '↻ Refresh'), bell, accountBtn),
+      el('button', {type: 'button', class: 'refresh-btn', 'data-action': 'refresh', 'aria-disabled': busy ? 'true' : undefined, onclick: () => { if (!busy) refresh({force: true}); }}, '↻ Refresh'), bell, accountBtn),
     status), page, foot)), dialog);
 const NAV = [['home', '⌂', 'Home'], ['search', '⌕', 'Search'], ['library', '▤', 'Your Library', 'nav-library'], null,
   ['upnext', '≡', 'Up Next'], ['downloads', '↓', 'Downloads'], ['history', '◷', 'History'], null, ['family', '◎', 'Family plan'], ['credits', '©', 'Credits']];
@@ -824,22 +829,27 @@ function fail(error, box) {
   if (box) { box.textContent = error.message; box.dataset.code = error.code || 'error'; box.title = /^http_/.test(error.code || '') ? '' : shown(error.detail); }
 }
 // The page is busy while a write is pending (busy) or a read of the page is in flight (reading; the quiet background
-// re-render is not counted): aria-busy stays true and every write control stays disabled until both have finished,
-// whichever finishes last. The header Refresh is held while a write is pending: dimmed (data-held), and a click on it
-// does nothing (it is not marked disabled, so an automated click is not held back and replayed once the write is done);
-// a read then would only race the write, whose own read and words follow it.
+// re-render is not counted): aria-busy stays true and every control that can start a write stays disabled until both
+// have finished, whichever finishes last. That is every write button, the ⋯ menu openers (their menus offer writes:
+// Move down, Play Next, Download…) and, wherever they sit, the menu's write items, a confirmation's confirming button
+// and the device and playlist choices. The fields of a form that writes are locked with them, so nothing is typed that
+// the redraw would drop (a field that is read-only anyway stays so). While a write is pending the header Refresh is
+// held: dimmed and marked aria-disabled, and a click, Enter or Space on it does nothing; a read then would only race
+// the write, whose own read and words follow it.
 let reading = 0;
 const readWaiters = [];
-// The ⋯ menus offer writes (Move down, Play Next, Download…), so their openers are held with the write controls: a menu
-// opened during a write could only offer an action that would wait for it.
-const MENU_OPENERS = '[data-track-menu], [data-episode-menu], [data-row-menu]';
+const HELD = '[data-track-menu], [data-episode-menu], [data-row-menu], dialog button[role=menuitem], dialog [data-action=dialog-ok], dialog button[data-device], dialog button[data-playlist-choice]';
 function controls() {
   const on = busy || reading > 0;
   root.setAttribute('aria-busy', String(on));
   for (const b of root.querySelectorAll('[data-write]')) b.disabled = on || b.hasAttribute('data-off');
-  for (const b of root.querySelectorAll(MENU_OPENERS)) b.disabled = on;
+  for (const b of root.querySelectorAll(HELD)) b.disabled = on;
+  for (const x of root.querySelectorAll('form:has([data-write]) :is(input, textarea, select)')) {
+    if (on && !x.disabled) { x.disabled = true; x.dataset.locked = ''; }
+    else if (!on && x.hasAttribute('data-locked')) { x.disabled = false; delete x.dataset.locked; }
+  }
   const again = root.querySelector('[data-action=refresh]');
-  if (again) again.toggleAttribute('data-held', busy);
+  if (again) { if (busy) again.setAttribute('aria-disabled', 'true'); else again.removeAttribute('aria-disabled'); }
   if (!reading) while (readWaiters.length) readWaiters.shift()();
 }
 // Resolves once no read of the page is in flight.
@@ -903,12 +913,21 @@ async function reread(error, shown, box) {
   if (drawn !== true) { await readsSettled(); if (page.querySelector('[data-access-link], [data-session-expired]')) return; }
   fail(page.querySelector('[data-not-found]') ? Object.assign(Error(GONE), {code: error.code}) : shown, box);
 }
+// A write asked for while another is pending is not sent. Every control that can ask for one is disabled meanwhile, so
+// this is only a safeguard: a form says so in its own line (the status line keeps the pending write's "Saving…"), and
+// no caller takes the null for done.
+const NOT_SENT = 'Still saving the previous change. Nothing else was sent; try again when it is done.';
+function notSent(box) { if (box) { box.textContent = NOT_SENT; box.dataset.code = 'not_sent'; } return null; }
+// The session ended while a write was pending (the Host was restarted, or the access link opened again elsewhere): the
+// calm page is drawn at once, while the page is still busy, so the page before it is never released under the message.
+const SESSION_ENDED = ['session_expired', 'access_link'];
+function sessionEnded(error) { pollStopped = true; stateView(error); rendered(); }
 // One write: the version from the read that rendered the page, and a request ID kept only after a lost response.
 async function write(tool, args, {done, then, box, context} = {}) {
-  if (busy) return null;
+  if (busy) return notSent(box);
   const full = {...args, expected_version: pageVersion}, signature = tool + JSON.stringify(full), key = focusKey(document.activeElement);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
-  busy = true; controls();
+  busy = true; writes++; controls();
   // While the write and the read after it run, the status line says so (never the page before it's "Up to date." over the
   // dimmed page); not marked as loading, so the read leaves it until the write's own words (or its refusal) replace it.
   say('Saving…');
@@ -922,6 +941,7 @@ async function write(tool, args, {done, then, box, context} = {}) {
   } catch (error) {
     // A lost response keeps its request ID: the retry is the same request, so Tidepool cannot apply it twice.
     if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
+    else if (SESSION_ENDED.includes(error.code)) { pending.delete(signature); sessionEnded(error); }
     else {
       pending.delete(signature);
       const shown = explain(error, context);
@@ -935,9 +955,10 @@ async function write(tool, args, {done, then, box, context} = {}) {
 // that means the page is behind (REREAD) the page is read again, keeping the message. Request IDs are kept until
 // the whole run finishes, so a retry after a lost response replays the writes already made without applying them twice.
 async function writeAll(steps, {done, box} = {}) {
-  if (busy || !steps.length) return null;
+  if (busy) return notSent(box);
+  if (!steps.length) return null;
   const key = focusKey(document.activeElement);
-  busy = true; controls();
+  busy = true; writes++; controls();
   // While the write and the read after it run, the status line says so (never the page before it's "Up to date." over the
   // dimmed page); not marked as loading, so the read leaves it until the write's own words (or its refusal) replace it.
   say('Saving…');
@@ -958,6 +979,7 @@ async function writeAll(steps, {done, box} = {}) {
     return steps;
   } catch (error) {
     if (error.code === 'connection_lost') fail(Object.assign(Error(MESSAGES.connection_lost), {code: error.code}), box);
+    else if (SESSION_ENDED.includes(error.code)) { for (const x of signatures) pending.delete(x); sessionEnded(error); }
     else {
       for (const x of signatures) pending.delete(x);
       const e = explain(error, steps[made]?.context);
@@ -1999,7 +2021,10 @@ let lastUi = structuredClone(ui);
 const transient = e => e.code === 'connection_lost' || /^http_5\d\d$/.test(e.code || '');
 // Returns true when the page was drawn, false when it was not (a later refresh took over, or the read failed).
 async function refresh({keepStatus = false, quiet = false, force = false, own = false} = {}) {
-  const mine = ++ticket, r = route(), moving = location.hash !== shownRoute;
+  const mine = ++ticket, r = route(), moving = location.hash !== shownRoute, at = writes;
+  // A refusal of a stale write stays on the status line when the same page is read again (Refresh): the page is read
+  // under it, and nothing says "Loading…" or "Up to date." over it; the next write, or another page, replaces it.
+  if (!quiet && !moving && status.dataset.error && REREAD.includes(status.dataset.code)) keepStatus = true;
   // A page whose own read succeeded and that stands under this address: a read of it that fails leaves it standing.
   const standing = !moving && !page.querySelector(STATE_PAGES + ', [data-loading]') && !!page.childElementCount;
   const key = quiet ? null : focusKey(document.activeElement), sync = quiet ? {focus: focusKey(document.activeElement), open: openDetails()} : null;
@@ -2018,6 +2043,9 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     if (force || !tools.size) tools = new Set((await discoverTools()).tools.map(t => t.name));
     const f = await call(T.family);
     if (mine !== ticket) return;
+    // A background read whose answer is older than a write started after it was sent, or than the page, is dropped: the
+    // write's own read follows, and the page's version never moves back.
+    if (quiet && (writes !== at || olderThan(f.version, pageVersion))) return false;
     // pageVersion, which writes send, changes only with the page that shows it (below), never before.
     fam = f; me = f.members.find(m => m.is_you); homeZone = zoneFrom(f.billing?.period_start);
     if (force || !sameVersion(f.version, sideVersion)) {
@@ -2047,6 +2075,7 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
       notFoundView(error.code === 'not_found' ? error.message : 'Tidepool has no such item.');
     }
     if (mine !== ticket) return;
+    if (quiet && writes !== at) return false;
     pageVersion = f.version; pollStopped = false;
     if (quiet) for (const d of page.querySelectorAll('details[data-details]')) if (sync.open.includes(d.dataset.details)) d.open = true;
     // "Up to date." only after the page has read its data; Not found claims nothing. While a write is pending (busy) its
@@ -2129,9 +2158,13 @@ function endSession(error) {
 async function poll() {
   if (pollStopped || polling || busy || refreshing || document.hidden || !pageVersion) return;
   polling = true;
+  const at = writes, was = pageVersion;
   try {
     const {version} = await call(T.family);
     if (pollStopped) return;
+    // A late answer is ignored: a write started after it was sent, or a read has drawn the page since (its version is
+    // then at least as new), or it is older than the page. The next check reads again.
+    if (writes !== at || pageVersion !== was || olderThan(version, pageVersion)) return;
     syncState(true);
     if (sameVersion(version, pageVersion) || busy || refreshing) return;
     if (idle()) await refresh({keepStatus: true, quiet: true});
