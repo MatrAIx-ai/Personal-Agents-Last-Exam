@@ -958,12 +958,12 @@ The sweep also opens the bell's notifications panel and checks that its rows equ
 
 ## Results by layer
 
-| Layer | Command | Result at code `9efa964` |
+| Layer | Command | Result at code `0e415e4` |
 | --- | --- | --- |
-| GUI (browser acceptance) | `node apps/kitewatch/tests/browser.cjs --chrome --port 8941` | PASS, 264 checks over 229 steps in 33 sequences, installed Google Chrome 159.0.8154.112, Node v22.23.5; the same from a fresh `git archive` |
+| GUI (browser acceptance) | `node apps/kitewatch/tests/browser.cjs --chrome --port 8941` | PASS, 268 checks over 233 steps in 33 sequences, installed Google Chrome 159.0.8154.112, Node v22.23.5; the same from a fresh `git archive` |
 | GUI (extra states) | `node apps/kitewatch/evidence/extra-states.cjs --chrome` | Not run again: PASS on `41e35c2`, 4 steps |
 | GUI (installed Chrome) | `node apps/kitewatch/evidence/chrome-sweep.cjs . <port> <out> --chrome --no-forbidden` | Not run again: on `41e35c2`, PASS, installed Google Chrome 158.0.8127.108: 16 addresses, 784 of 784 pictures loaded, 0 failed requests |
-| GUI (load check) | `node apps/kitewatch/evidence/load-check.cjs 8948 --runs 2 --seconds 120 --clients 2 --chrome` | PASS, 2 runs of 120 s, Home idle, 2 MCP clients reading back to back (1,476 reads, none locked in these runs): 88 page answers, none refused; 0 messages on screen, 0 raw Host text, 0 tool discoveries |
+| GUI (load check) | `node apps/kitewatch/evidence/load-check.cjs 8948 --runs 2 --seconds 120 --clients 2 --chrome` | PASS, 2 runs of 120 s, Home idle, 2 MCP clients reading back to back (1,531 reads, none locked in these runs): 88 page answers, none refused; 0 messages on screen, 0 raw Host text, 0 tool discoveries |
 | Layout | The commands in the [layout README](layout/README.md) | Desktop 0.75 over 12 pairs, phone 0.86 over 9; complete, pass |
 | MCP | `npm run app:verify -- --app apps/kitewatch`; `node apps/kitewatch/examples/mcp-walkthrough.cjs`; `node apps/kitewatch/examples/dataset-demo.cjs` | Run on the package with this evidence; recorded in `docs/validation/kitewatch/` with the package hash (walkthrough 131 checks over 263 calls and dataset demo 72 checks on this code) |
 | Business (App only) | `cd apps/kitewatch && npm test` | 66/66, on Node v22.23.5 |
