@@ -2445,6 +2445,9 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     };
     const heldFrames = (list, until) => list.filter(f => f.t < until);
     const pendingOk = list => list.length > 0 && list.every(f => f.status === 'Saving…' && f.busy === 'true' && f.enabled === 0 && f.refreshOff);
+    // Until the write's own words are said, every frame keeps the header Refresh off, the page busy and its buttons off,
+    // and none says "Up to date." (a move to the page that says them included).
+    const untilWords = (list, done) => {const i = list.findIndex(done); return i > 0 && list.slice(0, i).every(f => f.refreshOff && f.busy === 'true' && f.enabled === 0 && f.status !== 'Up to date.');};
     const summary = list => ({frames: list.length, statuses: [...new Set(list.map(f => f.status))], busy: [...new Set(list.map(f => f.busy))], maxEnabled: Math.max(0, ...list.map(f => f.enabled)), refreshOn: list.filter(f => !f.refreshOff).length});
     await step(pageC, 'On My listings, click "Delist" on an active listing and confirm, while Turnrow is slow to answer the delist (held back until checked); meanwhile click the header "Refresh". Then let the delist answer.',
       'While the delist is pending every frame says "Saving…", the page stays busy with its buttons off, and the header Refresh is off, so the click reads nothing; when the delist answers, the page is read again and says "Listing taken down; the seats are back in your wallet.", and only then is it released. No frame says "Up to date.".', async () => {
@@ -2468,7 +2471,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       check('C a pending delist keeps "Saving…", the busy page and every button off, and the header Refresh off (its click reads nothing)',
         held === 1 && pendingOk(during) && tried.off && tried.reads === 0, {held, tried, during: summary(during)});
       check('C the delist releases the page only with its own words, after the read again; no frame says "Up to date."',
-        !list.some(f => f.status === 'Up to date.') && firstFree && /^Listing taken down/.test(firstFree.status) && after.status === 'delisted', {first: firstFree, status: after.status});
+        !list.some(f => f.status === 'Up to date.') && firstFree && /^Listing taken down/.test(firstFree.status) && untilWords(list, f => /^Listing taken down/.test(f.status)) && after.status === 'delisted', {first: firstFree, status: after.status});
       return during.length + ' frames while pending: ' + summary(during).statuses.join(', ') + ', aria-busy ' + summary(during).busy.join('/') + ', at most ' + summary(during).maxEnabled + ' buttons on, Refresh off; the click read the tool list ' + tried.reads + ' times; then "' + firstFree.status + '"; MCP: the listing is ' + after.status;
     });
     await step(pageC, 'On Price alerts, click "Delete" on an alert and confirm, while Turnrow is slow to answer the delete (held back until checked); meanwhile click the "Sales" tab. Then let the delete answer.',
@@ -2494,7 +2497,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       check('C a page opened while a delete is pending is drawn busy, "Saving…", with its buttons off',
         held === 1 && pendingOk(during) && salesWhilePending.length > 0, {held, during: summary(during), sales: salesWhilePending.length});
       check('C the delete releases the new page with its own words after reading it again; no frame says "Up to date."',
-        !list.some(f => f.status === 'Up to date.') && firstFree && firstFree.status === 'Price alert deleted.' && firstFree.view === 'sales' && (await pageC.locator('[data-sale]').count()) === sales && gone,
+        !list.some(f => f.status === 'Up to date.') && firstFree && firstFree.status === 'Price alert deleted.' && firstFree.view === 'sales' && untilWords(list, f => f.status === 'Price alert deleted.') && (await pageC.locator('[data-sale]').count()) === sales && gone,
         {first: firstFree, sales, gone});
       return during.length + ' frames while pending (' + salesWhilePending.length + ' of them on Sales): ' + summary(during).statuses.join(', ') + ', aria-busy ' + summary(during).busy.join('/') + ', at most ' + summary(during).maxEnabled + ' buttons on; then "' + firstFree.status + '" on ' + firstFree.view + '; MCP: ' + sales + ' sales, the alert deleted';
     });
@@ -2526,7 +2529,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       check('C while a refused delete reads again, the page stays busy with its buttons off and the header Refresh off (its click reads nothing)',
         moved.status === 'committed' && held >= 1 && during.length > 0 && during.every(f => f.busy === 'true' && f.enabled === 0 && f.refreshOff) && tried.off && tried.reads === 0, {held, tried, during: summary(during)});
       check('C the refusal of a stale delete is never hidden by "Up to date.": the page is released with it',
-        !list.some(f => f.status === 'Up to date.') && firstFree && firstFree.code === 'stale_version' && /nothing was changed/.test(said) && still.status === 'active', {first: firstFree, said, status: still.status});
+        !list.some(f => f.status === 'Up to date.') && firstFree && firstFree.code === 'stale_version' && untilWords(list, f => f.code === 'stale_version') && /nothing was changed/.test(said) && still.status === 'active', {first: firstFree, said, status: still.status});
       return 'Second client: alerts.update ' + moved.status + '; ' + during.length + ' frames while the read was held: ' + summary(during).statuses.join(', ') + ', aria-busy ' + summary(during).busy.join('/') + ', at most ' + summary(during).maxEnabled + ' buttons on, Refresh off (the click read the tool list ' + tried.reads + ' times); then "' + said + '"; MCP: the alert is still ' + still.status;
     });
     // List tickets and Buy lead to another page (My listings, Purchases): with nobody moving away they go there and say
@@ -2577,7 +2580,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const where = kind === 'sell' ? 'My listings' : 'Purchases', said = kind === 'sell' ? '"Listed …"' : '"Bought 1 ticket for …"';
       await step(on, 'At ' + width + ' px: ' + what + ', while Turnrow is slow to answer (held back until checked); meanwhile ' + (meanwhile === 'refresh' ? 'click the header "Refresh"' : 'click the "Sales" tab') + '. Then let it answer.',
         meanwhile === 'refresh'
-          ? 'While the write is pending every frame says "Saving…", the page stays busy with its buttons off, and the header Refresh is off, so the click reads nothing; when it answers, the page goes on to ' + where + ', which says ' + said + ' after its redraw; the page is released only then. No frame says "Up to date.".'
+          ? 'While the write is pending every frame says "Saving…", the page stays busy with its buttons off, and the header Refresh is off, so the click reads nothing; when it answers, the page goes on to ' + where + ', which says ' + said + ' after its redraw; the page is released, and Refresh comes back, only then. No frame says "Up to date.".'
           : 'Sales opens, but while the write is pending every frame says "Saving…" and the page stays busy with its buttons off; when it answers, Sales is read again and says ' + said + ', and the person stays on Sales; the page is released only then. No frame says "Up to date.".', async () => {
         const before = kind === 'sell' ? (await c.agent.call('turnrow.my_listings.list', {show_id: sellShow.show.show_id})).listings.filter(l => l.status === 'active').length : (await c.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases.length;
         const r = await sellOrBuy(on, kind, meanwhile);
@@ -2586,9 +2589,66 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         check('C at ' + width + ' px ' + (kind === 'sell' ? 'List tickets' : 'Buy') + ' pending' + (meanwhile === 'refresh' ? ' with the header Refresh clicked' : ' with another tab opened') + ' keeps "Saving…", the busy page and every button off' + (meanwhile === 'refresh' ? ', and the Refresh off (its click reads nothing)' : ''),
           r.held === 1 && pendingOk(r.during) && (meanwhile !== 'refresh' || (r.tried.off && r.tried.reads === 0)) && (meanwhile !== 'sales' || r.during.some(f => f.view === 'sales')), {held: r.held, tried: r.tried, during: summary(r.during)});
         check('C at ' + width + ' px ' + (kind === 'sell' ? 'List tickets' : 'Buy') + ' releases the page only with its words, on ' + endView + ', after the redraw; no frame says "Up to date."',
-          !r.list.some(f => f.status === 'Up to date.') && r.firstFree && r.words.test(r.firstFree.status) && r.firstFree.view === endView && r.view === endView && after === before + 1, {first: r.firstFree, view: r.view, before, after});
+          !r.list.some(f => f.status === 'Up to date.') && r.firstFree && r.words.test(r.firstFree.status) && r.firstFree.view === endView && r.view === endView && untilWords(r.list, f => r.words.test(f.status)) && after === before + 1,
+          {first: r.firstFree, view: r.view, before, after, refreshOnBeforeWords: r.list.slice(0, r.list.findIndex(f => r.words.test(f.status))).filter(f => !f.refreshOff).length});
         return r.during.length + ' frames while pending: ' + summary(r.during).statuses.join(', ') + ', aria-busy ' + summary(r.during).busy.join('/') + ', at most ' + summary(r.during).maxEnabled + ' buttons on'
           + (r.tried ? ', Refresh off (the click read the tool list ' + r.tried.reads + ' times)' : '') + '; then "' + r.firstFree.status + '" on ' + r.firstFree.view + '; MCP: ' + (kind === 'sell' ? 'active listings ' : 'purchases ') + before + ' → ' + after;
+      });
+      if (phone) await phone.context().close();
+    }
+    // A dialog's own write: while it is pending the dialog's Save and fields are off (Cancel and Escape stay); a second
+    // submit forced past them is not sent and the dialog says so; the first write's words are the only words, and MCP
+    // holds the first value. Edit listing, Edit price alert and Set a price alert at 1360 px, Edit price alert at 390 px.
+    const dialogTwice = async (pg, {opener, field, tool, first, second, words}) => {
+      await pg.click(opener); await dialog(pg);
+      await pg.fill('dialog ' + field, first);
+      const gate = await holdBack(pg, tool), sent = sentTools(pg);
+      await pg.click('dialog [data-action=dialog-submit]');
+      const held = await waitHeld(pg, gate);
+      const state = await pg.evaluate(() => ({save: document.querySelector('dialog [data-action=dialog-submit]').disabled,
+        fields: [...document.querySelectorAll('dialog input, dialog select, dialog textarea')].every(n => n.disabled), cancel: !document.querySelector('dialog [data-action=dialog-cancel]').disabled,
+        status: document.querySelector('#status').textContent, busy: document.querySelector('#app').getAttribute('aria-busy')}));
+      // A click on the dead Save, as a script would make it: the browser sends nothing.
+      await pg.evaluate(() => document.querySelector('dialog [data-action=dialog-submit]').click());
+      // A second submit forced past the page's own controls (its fields turned back on from a script, the form submitted).
+      await pg.evaluate(([f, v]) => {const form = document.querySelector('dialog form'); for (const n of form.querySelectorAll('input, select, textarea')) n.disabled = false; form.querySelector(f).value = v; form.requestSubmit();}, [field, second]);
+      // Either the dialog says why it did not send (it stays open), or it closed (the drop this step catches).
+      await pg.waitForFunction(() => /Still saving the previous change/.test(document.querySelector('dialog [data-form-error]')?.textContent || '') || !document.querySelector('dialog[open]'), null, {timeout: 5000}).catch(() => {});
+      const stillOpen = await pg.isVisible('dialog[open]'), refused = stillOpen ? await text(pg, 'dialog [data-form-error]') : '', statusThen = await text(pg, '#status');
+      gate.release();
+      await pg.waitForFunction(w => document.querySelector('#status').textContent === w && document.querySelector('#app').getAttribute('aria-busy') === 'false' && !document.querySelector('dialog[open]'), words, {timeout: 15000});
+      await unplant(pg); sent.stop();
+      return {held, state, refused, stillOpen, statusThen, requests: sent.sent.filter(x => x.name === tool).length};
+    };
+    const editable = (await c.agent.call('turnrow.my_listings.list', {})).listings.find(l => l.status === 'active');
+    const watched = (await c.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.find(x => x.status === 'active');
+    const DIALOGS = [
+      [8, pageC, 'Edit listing', async pg => {await tab(pg, 'listings'); return {opener: '[data-listing="' + editable.listing_id + '"] [data-action=edit-listing]', field: 'input[name=price]', tool: 'turnrow.listings.update',
+        first: ((editable.price_per_ticket_cents - 100) / 100).toFixed(2), second: ((editable.price_per_ticket_cents - 200) / 100).toFixed(2), words: 'Listing updated.'};},
+        async () => (await c.agent.call('turnrow.my_listings.list', {})).listings.find(l => l.listing_id === editable.listing_id).price_per_ticket_cents],
+      [9, pageC, 'Edit price alert', async pg => {await tab(pg, 'alerts'); return {opener: '[data-alert="' + watched.alert_id + '"] [data-action=edit-alert]', field: 'input[name=max]', tool: 'turnrow.alerts.update', first: '1.60', second: '1.75', words: 'Price alert updated.'};},
+        async () => (await c.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.find(x => x.alert_id === watched.alert_id).max_all_in_per_ticket_cents],
+      [10, pageC, 'Set a price alert', async pg => {await nav(pg, '#/show/' + WP); return {opener: '[data-action=set-alert]', field: 'input[name=max]', tool: 'turnrow.alerts.create', first: '1.60', second: '1.75', words: 'Price alert saved.'};},
+        async () => (await c.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.filter(x => x.status === 'active').map(x => x.max_all_in_per_ticket_cents)],
+      [11, null, 'Edit price alert', async pg => {await nav(pg, '#/alerts'); return {opener: '[data-alert="' + watched.alert_id + '"] [data-action=edit-alert]', field: 'input[name=max]', tool: 'turnrow.alerts.update', first: '1.80', second: '1.95', words: 'Price alert updated.'};},
+        async () => (await c.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.find(x => x.alert_id === watched.alert_id).max_all_in_per_ticket_cents],
+    ];
+    for (const [n, pg, what, prepare, readBack] of DIALOGS) {
+      const phone = pg ? null : await open(c, PHONE), on = pg || phone, width = on.viewportSize().width;
+      await step(on, 'At ' + width + ' px: ' + what + ': type a value and click "Save" while Turnrow is slow to answer (held back until checked); click the dead Save again from a script, then force a second submit with another value past the dialog\'s turned-off fields; then let the first answer.',
+        'While the first write is pending the dialog\'s Save and fields are off (Cancel stays), the status line says "Saving…" and the page is busy; the click sends nothing; the forced submit is not sent and the dialog says "Still saving the previous change. Nothing else was sent; try again when it is done."; when the first answers, the dialog closes with the first write\'s own words, and Turnrow holds the first value, never the second.', async () => {
+        const before = await readBack();
+        const o = await prepare(on);
+        const r = await dialogTwice(on, o);
+        const after = await readBack(), firstC = Math.round(Number(o.first) * 100), secondC = Math.round(Number(o.second) * 100);
+        const holdsFirst = Array.isArray(after) ? after.filter(v => v === firstC).length === before.filter(v => v === firstC).length + 1 && !after.includes(secondC) : after === firstC;
+        check('C at ' + width + ' px ' + what + ': while its write is pending the dialog\'s Save and fields are off, Cancel stays, and the page says "Saving…"',
+          r.held === 1 && r.state.save && r.state.fields && r.state.cancel && r.state.status === 'Saving…' && r.state.busy === 'true', {held: r.held, state: r.state});
+        check('C at ' + width + ' px ' + what + ': a second submit during the pending write is not sent and the dialog says so; the first value is kept, with the first write\'s words',
+          r.requests === 1 && /^Still saving the previous change/.test(r.refused) && r.stillOpen && r.statusThen === 'Saving…' && holdsFirst && (await text(on, '#status')) === o.words,
+          {requests: r.requests, refused: r.refused, stillOpen: r.stillOpen, before, after, first: firstC, second: secondC});
+        return 'While pending: Save ' + (r.state.save ? 'off' : 'on') + ', fields ' + (r.state.fields ? 'off' : 'on') + ', Cancel ' + (r.state.cancel ? 'on' : 'off') + ', status "' + r.state.status + '"; the forced second submit: "' + r.refused + '"; '
+          + r.requests + ' request sent; then "' + (await text(on, '#status')) + '"; MCP: ' + JSON.stringify(before) + ' → ' + JSON.stringify(after) + ' (first ' + firstC + ', second ' + secondC + ')';
       });
       if (phone) await phone.context().close();
     }

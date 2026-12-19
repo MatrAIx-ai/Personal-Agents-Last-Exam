@@ -402,6 +402,7 @@ const MESSAGES = {
   busy: 'Turnrow is busy right now. Try again in a moment.',
   busy_write: 'Turnrow is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.',
   session_expired: 'Your session has expired. Reload the page to continue.',
+  write_pending: 'Still saving the previous change. Nothing else was sent; try again when it is done.',
   access_link: 'Your session has ended. Open Turnrow again from your link.',
   not_available: 'That action is not available here.',
   http: 'Turnrow could not answer that request. Try again in a moment.',
@@ -536,9 +537,10 @@ function fail(error) {
 function loading(value) {
   root.setAttribute('aria-busy', String(value));
   for (const b of main.querySelectorAll('button')) if (value) b.disabled = true; else if (!b.dataset.keepDisabled) b.disabled = false;
-  // The header Refresh is off while a write is pending (or its words wait for a page change still drawing): a Refresh
-  // then would draw the page under "Up to date." before the write has answered.
-  refreshButton.disabled = busy || !!outcome;
+  // The header Refresh is off while a write is pending, while its words wait for a page change still drawing, and while
+  // List tickets or Buy moves on to the page that says them (`leaving`, then `flash` until it is said): a Refresh then
+  // would read everything again and hold the words back.
+  refreshButton.disabled = busy || !!outcome || !!flash || leaving;
 }
 // The tab title follows the page: "<page or item> · Turnrow".
 const setTitle = text => {document.title = text ? text + ' · Turnrow' : 'Turnrow';};
@@ -731,7 +733,9 @@ function formDialog({title, intro, build, submitLabel, submit}) {
     const ok = await submit(form, {error, extra});
     if (ok && dialog.open) dialog.close();
   }}, el('h2', {}, title), intro ? el('p', {class: 'tr-sub'}, intro) : '', build(), error, extra,
-  el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'dialog-cancel', onclick: () => {dialog.close(); say('Nothing was changed.');}}, 'Cancel'),
+  // Cancel (and a click outside, which presses it) while the dialog's write is pending only closes the dialog: the write
+  // goes on under "Saving…" and says what it did, so "Nothing was changed." would not be true.
+  el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'dialog-cancel', onclick: () => {dialog.close(); if (!busy) say('Nothing was changed.');}}, 'Cancel'),
     el('button', {type: 'submit', class: 'tr-primary', 'data-action': 'dialog-submit'}, submitLabel)));
   dialog.replaceChildren(form);
   dialog.onclose = null;
@@ -770,8 +774,15 @@ const radios = (name, options, checked) => el('div', {class: 'tr-options', role:
 // the person is still where they made it, and that page says the words after its redraw; the page stays busy until then.
 // When they went elsewhere meanwhile, the page they are on is read again and says the words.
 async function write(tool, args, {done, quiet = false, next} = {}) {
-  if (busy) return null;
+  // A second write while one is pending is never sent, and never taken for done: the caller shows why (a dialog keeps
+  // it open with this line).
+  if (busy) throw Object.assign(Error(MESSAGES.write_pending), {code: 'write_pending'});
   const from = location.hash;
+  // A dialog's own write: its fields and buttons are off until the write has answered (Cancel and Escape stay), so its
+  // Save cannot be pressed again, or its fields changed, while the first is pending.
+  const held = dialog.open ? [...dialog.querySelectorAll('input, select, textarea, button')].filter(n => !n.disabled && n.dataset.action !== 'dialog-cancel') : [];
+  const focused = held.includes(document.activeElement) ? document.activeElement : null;
+  for (const n of held) n.disabled = true;
   const signature = tool + JSON.stringify(args) + JSON.stringify(pageVersion);
   if (!pending.has(signature)) pending.set(signature, 'web-' + crypto.randomUUID());
   busy = true; pendingFocus = focusKey(document.activeElement) || opener?.key || null; loading(true);
@@ -807,6 +818,8 @@ async function write(tool, args, {done, quiet = false, next} = {}) {
     settleWrite(() => fail(error));
     throw error;
   } finally {
+    for (const n of held) n.disabled = false;
+    if (focused && dialog.open) focused.focus();
     // The write releases the page unless a page change is still drawing or on its way (`leaving`): that refresh
     // releases it.
     busy = false;
@@ -1792,6 +1805,10 @@ async function refresh({keepStatus = false, scroll = false, quiet = false, full 
     // that answered while it was drawing.
     if (mine === ticket && !quiet && !busy) {
       if (outcome) {const words = outcome; outcome = null; words();}
+      // Words a move to this page brought (List tickets, Buy) that its redraw did not say, the page having failed to
+      // load: they are said now, and Refresh comes back with them.
+      else if (flash) say(flash);
+      flash = null;
       loading(false);
     }
   }
