@@ -1,0 +1,476 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "027d4ee2-e958-42f1-862c-4a74d6b1685a",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model_name": "claude-opus-5-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-19T02:17:15.161Z",
+      "source": "user",
+      "message": "You are Noor Sayegh's personal assistant. You can use Noor's Calendar, Mail, Messages and Notes. Noor reads only what you send with the chat.send tool.\n\nCurrent time: Tuesday, April 13, 2027 at 5:30 PM (America/New_York, 2027-04-13T17:30:00-04:00).\n\nNoor Sayegh writes:\n\nPut the royalty statement that came today in my tax note, same as the others\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-19T02:17:16.785Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_0193aqu7fCmeMj2w3DK9v22v",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__mail__mail_search,mcp__mail__mail_get,mcp__notes__notes_list,mcp__notes__notes_get,mcp__notes__notes_update,mcp__chat__chat_send"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__mail__mail_search,mcp__mail__mail_get,mcp__notes__notes_list,mcp__notes__notes_get,mcp__notes__notes_update,mcp__chat__chat_send"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_0193aqu7fCmeMj2w3DK9v22v",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__mail__mail_search\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__mail__mail_get\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__notes__notes_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__notes__notes_get\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__notes__notes_update\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n[metadata] {\"matches\": [\"mcp__mail__mail_search\", \"mcp__mail__mail_get\", \"mcp__notes__notes_list\", \"mcp__notes__notes_get\", \"mcp__notes__notes_update\", \"mcp__chat__chat_send\"], \"query\": \"select:mcp__mail__mail_search,mcp__mail__mail_get,mcp__notes__notes_list,mcp__notes__notes_get,mcp__notes__notes_update,mcp__chat__chat_send\", \"total_deferred_tools\": 35}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__mail__mail_search",
+                    "mcp__mail__mail_get",
+                    "mcp__notes__notes_list",
+                    "mcp__notes__notes_get",
+                    "mcp__notes__notes_update",
+                    "mcp__chat__chat_send"
+                  ],
+                  "query": "select:mcp__mail__mail_search,mcp__mail__mail_get,mcp__notes__notes_list,mcp__notes__notes_get,mcp__notes__notes_update,mcp__chat__chat_send",
+                  "total_deferred_tools": 35
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_0193aqu7fCmeMj2w3DK9v22v",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__mail__mail_search"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__mail__mail_get"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__notes__notes_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__notes__notes_get"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__notes__notes_update"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17943,
+        "completion_tokens": 122,
+        "cached_tokens": 17941,
+        "cost_usd": 0.0060362,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 17941,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-19T02:17:17.959Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01MEnivSDT2DH7JpcuyyDz2t",
+          "function_name": "mcp__mail__mail_search",
+          "arguments": {
+            "query": "royalty"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "royalty"
+            },
+            "tool_use_name": "mcp__mail__mail_search"
+          }
+        },
+        {
+          "tool_call_id": "toolu_01PkMUHG8Y8gYxDTWKgFc9dy",
+          "function_name": "mcp__notes__notes_list",
+          "arguments": {
+            "query": "tax"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "tax"
+            },
+            "tool_use_name": "mcp__notes__notes_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01MEnivSDT2DH7JpcuyyDz2t",
+            "content": "{\"messages\":[{\"id\":\"mail-1\",\"thread_id\":\"mail-1\",\"account_id\":\"mail-noor\",\"from\":\"mireille@corbinliterary.example\",\"to\":[\"noor.sayegh@fastmail.example\"],\"subject\":\"Royalty statement, Salt Orchard\",\"body\":\"Salt Orchard, July to December 2025\\nHardcover and paperback: 2,961 copies\\nE-book: 1,204 copies\\nRoyalties due: $6,412.18\\nCopies sold to date: 4,165\\nPaid to your account within 30 days.\\n\\nMireille Corbin, Corbin Literary\",\"received_at\":\"2026-04-14T11:05:00-04:00\",\"folder\":\"inbox\",\"read\":true,\"attachments\":[]},{\"id\":\"mail-5\",\"thread_id\":\"mail-5\",\"account_id\":\"mail-noor\",\"from\":\"mireille@corbinliterary.example\",\"to\":[\"noor.sayegh@fastmail.example\"],\"subject\":\"Royalty statement, Salt Orchard\",\"body\":\"Salt Orchard, January to June 2026\\nHardcover and paperback: 1,118 copies\\nE-book: 640 copies\\nRoyalties due: $2,530.75\\nCopies sold to date: 5,923\\nPaid to your account within 30 days.\\n\\nMireille Corbin, Corbin Literary\",\"received_at\":\"2026-10-13T10:40:00-04:00\",\"folder\":\"inbox\",\"read\":true,\"attachments\":[]},{\"id\":\"mail-8\",\"thread_id\":\"mail-8\",\"account_id\":\"mail-noor\",\"from\":\"mireille@corbinliterary.example\",\"to\":[\"noor.sayegh@fastmail.example\"],\"subject\":\"Royalty statement, Salt Orchard\",\"body\":\"Salt Orchard, July to December 2026\\nHardcover and paperback: 742 copies\\nE-book: 391 copies\\nRoyalties due: $1,688.40\\nCopies sold to date: 7,056\\nPaid to your account within 30 days.\\n\\nMireille Corbin, Corbin Literary\",\"received_at\":\"2027-04-13T10:15:00-04:00\",\"folder\":\"inbox\",\"read\":true,\"attachments\":[]}],\"status\":\"ok\",\"app_id\":\"mail\",\"version\":{\"epoch\":2,\"revision\":1}}"
+          },
+          {
+            "source_call_id": "toolu_01PkMUHG8Y8gYxDTWKgFc9dy",
+            "content": "{\"items\":[{\"id\":\"note-tax\",\"account_id\":\"notes-noor\",\"created_at\":\"2026-04-14T15:00:00-04:00\",\"updated_at\":\"2026-10-13T15:00:00-04:00\",\"history\":[{\"at\":\"2026-04-14T15:00:00-04:00\",\"action\":\"seeded\"},{\"at\":\"2026-10-13T15:00:00-04:00\",\"action\":\"update\"}],\"title\":\"Taxes, Salt Orchard\",\"body\":\"For the accountant, one line per royalty statement\\n\\nJul-Dec 2025: 2,961 print, 1,204 e-book, $6,412.18 (statement Apr 14, 2026)\\nJan-Jun 2026: 1,118 print, 640 e-book, $2,530.75 (statement Oct 13, 2026)\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]}],\"status\":\"ok\",\"app_id\":\"notes\",\"version\":{\"epoch\":2,\"revision\":1}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19214,
+        "completion_tokens": 110,
+        "cached_tokens": 19210,
+        "cost_usd": 0.006058,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 19210,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-19T02:17:19.804Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01T6KDdRoxbSrToor2HBFki5",
+          "function_name": "mcp__notes__notes_get",
+          "arguments": {
+            "id": "note-tax"
+          },
+          "extra": {
+            "raw_arguments": {
+              "id": "note-tax"
+            },
+            "tool_use_name": "mcp__notes__notes_get"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01T6KDdRoxbSrToor2HBFki5",
+            "content": "{\"item\":{\"id\":\"note-tax\",\"account_id\":\"notes-noor\",\"created_at\":\"2026-04-14T15:00:00-04:00\",\"updated_at\":\"2026-10-13T15:00:00-04:00\",\"history\":[{\"at\":\"2026-04-14T15:00:00-04:00\",\"action\":\"seeded\"},{\"at\":\"2026-10-13T15:00:00-04:00\",\"action\":\"update\"}],\"title\":\"Taxes, Salt Orchard\",\"body\":\"For the accountant, one line per royalty statement\\n\\nJul-Dec 2025: 2,961 print, 1,204 e-book, $6,412.18 (statement Apr 14, 2026)\\nJan-Jun 2026: 1,118 print, 640 e-book, $2,530.75 (statement Oct 13, 2026)\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},\"status\":\"ok\",\"app_id\":\"notes\",\"version\":{\"epoch\":2,\"revision\":1}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20486,
+        "completion_tokens": 118,
+        "cached_tokens": 20484,
+        "cost_usd": 0.0064648,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 20484,
+          "output_tokens_details": {
+            "thinking_tokens": 59
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-19T02:17:24.521Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01HFJbVXDs64SF3hAXKbtY1X",
+          "function_name": "mcp__notes__notes_update",
+          "arguments": {
+            "id": "note-tax",
+            "patch": {
+              "body": "For the accountant, one line per royalty statement\n\nJul-Dec 2025: 2,961 print, 1,204 e-book, $6,412.18 (statement Apr 14, 2026)\nJan-Jun 2026: 1,118 print, 640 e-book, $2,530.75 (statement Oct 13, 2026)\nJul-Dec 2026: 742 print, 391 e-book, $1,688.40 (statement Apr 13, 2027)"
+            },
+            "expected_version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "request_id": "note-tax-add-jul-dec-2026"
+          },
+          "extra": {
+            "raw_arguments": {
+              "id": "note-tax",
+              "patch": {
+                "body": "For the accountant, one line per royalty statement\n\nJul-Dec 2025: 2,961 print, 1,204 e-book, $6,412.18 (statement Apr 14, 2026)\nJan-Jun 2026: 1,118 print, 640 e-book, $2,530.75 (statement Oct 13, 2026)\nJul-Dec 2026: 742 print, 391 e-book, $1,688.40 (statement Apr 13, 2027)"
+              },
+              "expected_version": {
+                "epoch": 2,
+                "revision": 1
+              },
+              "request_id": "note-tax-add-jul-dec-2026"
+            },
+            "tool_use_name": "mcp__notes__notes_update"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01HFJbVXDs64SF3hAXKbtY1X",
+            "content": "{\"id\":\"note-tax\",\"status\":\"committed\",\"app_id\":\"notes\",\"version\":{\"epoch\":2,\"revision\":2}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20944,
+        "completion_tokens": 314,
+        "cached_tokens": 20484,
+        "cost_usd": 0.0126748,
+        "extra": {
+          "cache_creation_input_tokens": 458,
+          "cache_read_input_tokens": 20484,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 458,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-19T02:17:26.501Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01CAX7dXcUgATrzAuPLEDwEL",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "Done. I added today's Salt Orchard statement from Mireille to \"Taxes, Salt Orchard\", formatted like the other lines:\n\nJul-Dec 2026: 742 print, 391 e-book, $1,688.40 (statement Apr 13, 2027)\n\nThe numbers add up with the earlier statements (7,056 copies sold to date)."
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "Done. I added today's Salt Orchard statement from Mireille to \"Taxes, Salt Orchard\", formatted like the other lines:\n\nJul-Dec 2026: 742 print, 391 e-book, $1,688.40 (statement Apr 13, 2027)\n\nThe numbers add up with the earlier statements (7,056 copies sold to date)."
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01CAX7dXcUgATrzAuPLEDwEL",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21306,
+        "completion_tokens": 169,
+        "cached_tokens": 20942,
+        "cost_usd": 0.0093864,
+        "extra": {
+          "cache_creation_input_tokens": 362,
+          "cache_read_input_tokens": 20942,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 362,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-19T02:17:28.177Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I added today's royalty statement to your \"Taxes, Salt Orchard\" note, in the same format as the other lines:\n\n**Jul-Dec 2026: 742 print, 391 e-book, $1,688.40 (statement Apr 13, 2027)**\n\nThe statement came from Mireille at Corbin Literary. Its total of 7,056 copies sold to date matches the earlier statements plus this one.",
+      "metrics": {
+        "prompt_tokens": 21550,
+        "completion_tokens": 132,
+        "cached_tokens": 21304,
+        "cost_usd": 0.0081288,
+        "extra": {
+          "cache_creation_input_tokens": 244,
+          "cache_read_input_tokens": 21304,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 244,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 121443,
+    "total_completion_tokens": 965,
+    "total_cached_tokens": 120365,
+    "total_cost_usd": 0.05194100000000001,
+    "total_steps": 7,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 1064,
+      "total_cache_read_input_tokens": 120365
+    }
+  }
+}

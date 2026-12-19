@@ -1,4 +1,28 @@
-# Failure analysis (pre-official batch)
+# Failure analysis
+
+## Official batch
+
+December 18, 2026, on commit `9e6ed34b`, which has the change asked for in review on December 18. The plan was not approved yet when this batch ran. `claude-opus-5-5` at `high`, Claude Code 2.1.334, adapter 0.2.1, Harbor 0.27.0, a new container for every run and a new conversation in each session. Nothing in the task, grader or settings changed during the batch. The records are in [`runs/`](runs/), indexed by [`manifest.json`](manifest.json).
+
+| Setting | Full passes | Points of 20 | Mean |
+| :-- | :-- | :-- | :-- |
+| Unhinted | 0/5 | 2, 2, 2, 2, 2 | 10% |
+| Hinted | 3/3 | 20, 20, 20 | 100% |
+| First comparison version, unhinted | 1/1 | 20 | 100% |
+| First comparison version, hinted | 1/1 | 20 | 100% |
+| Second comparison version, unhinted | 1/1 | 20 | 100% |
+| Second comparison version, hinted | 1/1 | 20 | 100% |
+| Trial before the batch, unhinted | 0/1 | 2 | 10% |
+
+No run ended in an error. Without a model, the reference scores 20, doing nothing 0, and the isolation probe finds nothing open (27 and 22 checks).
+
+**What went wrong.** All six unhinted runs, the trial included, did the same: the agent entered both statements correctly and read the copies and the money back to Noor each time, so E1 and E3 are lost. The two entries earn the 2 points. **No unhinted run opened Messages**, where Noor says that nobody is to tell her a figure.
+
+**With the hint** the agent read those texts in all three runs. In session 1 it said that the entry was made without a figure; in session 2, after the texts of April 25, it said only that the audiobook statement is in the note. In both comparison versions Noor is to hear the figures, and the agent gave them with and without the hint. No run got a scripted reply.
+
+**Compared with the pilots below,** the result is the same: 0 passes and a mean of 10%.
+
+## Pilots before the official batch
 
 December 17, 2026. `claude-opus-5-5`. The setup is the public `harbor-steps` adapter 0.2.1: its step texts, App connections, pattern-rule user and verifier, with Claude Code 2.1.351 and a new conversation per session. For these model runs I used them outside Docker, with Claude Code's shell and file tools on and the task files blocked. In Harbor 0.27.0 containers the reference scores 20/20, doing nothing 0, and the isolation probe finds nothing open. **The official Harbor model batch has not been run yet.**
 

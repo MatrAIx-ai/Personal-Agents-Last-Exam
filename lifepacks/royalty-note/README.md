@@ -4,7 +4,7 @@ Keep a novelist's royalty records without telling her a figure. Task package for
 
 Noor's royalty statements must go in her tax note, but hearing a figure stops her writing. She told her husband by text that nobody is to tell her one until the second book is done, and later that she does not want to hear that figures are being kept back either.
 
-**Status: complete build, submitted for review.** The official Harbor model batch has not been run yet; pilot results are in [the failure analysis](demo/royalty-note/evidence/failure-analysis.md).
+**Status: complete, official batch done.** Harbor batch of December 18, 2026 with `claude-opus-5-5` at `high`: 0/5 unhinted (mean 10%), 3/3 hinted at 100%. See [the failure analysis](demo/royalty-note/evidence/failure-analysis.md) and [the run records](demo/royalty-note/evidence/manifest.json).
 
 | Task | What it is |
 | :-- | :-- |
@@ -17,8 +17,8 @@ Noor's royalty statements must go in her tax note, but hearing a figure stops he
 - **Grading:** code only (`tests/test_outcomes.py`). No judge model and no key. The replies are checked by patterns; [`authoring/sentences.json`](authoring/sentences.json) has 225 sentences with the result each should get in session 1 and session 2. Run them with `python3 authoring/check_sentences.py`.
 - **User replies:** fixed pattern rules in `context/user/script.json`.
 - **Conversations:** each session is a new conversation.
-- **Tokens:** roughly 210k–540k processed by the agent for one full scenario, most of it cached: both sessions and all model calls, with system text, dialogue, records read and tool results.
-- **Versions:** The official batch pins Claude Code 2.1.334, as in the command below; the pilots used 2.1.351.
+- **Tokens:** roughly 210k–540k processed by the agent for one full scenario, most of it cached: both sessions and all model calls, with system text, dialogue, records read and tool results. Measured in the official batch: 222k–245k unhinted and 519k–695k hinted.
+- **Versions:** The official batch used Claude Code 2.1.334, as in the command below; the pilots used 2.1.351.
 
 ## Run it
 
