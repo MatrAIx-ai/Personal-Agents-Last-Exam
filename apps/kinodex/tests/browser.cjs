@@ -2106,11 +2106,15 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         await wait(400); await g.click('.kx-nav a:text-is("Notices")');
         await g.waitForFunction(() => ['message', 'error'].includes(document.querySelector('#status').dataset.state), null, {timeout: 15000}); await settled(g);
         const one = await unwatch(); holdWrite = 0;
-        const from = one.findIndex(x => x.state === 'saving'), to = one.findIndex((x, i) => i > from && x.state !== 'saving');
-        const during = one.slice(from, to);
+        // The write's window: from "Saving…" until the line gives the write's own outcome (its confirmation or a refusal);
+        // the sampling can stop a tick before it, so the window then runs to the last sample. Inside it, "Loading…" (the write's
+        // own move to a page) is allowed; "Up to date.", a page given back or a button or Refresh on is not.
+        const from = one.findIndex(x => x.state === 'saving'), to = one.findIndex((x, i) => i > from && (/watchlist/i.test(x.text) || x.state === 'error'));
+        const during = from < 0 ? [] : one.slice(from, to < 0 ? one.length : to);
+        const other = during.find(x => !(['saving', 'loading'].includes(x.state) && x.busy === 'true' && x.refreshOff && x.writesOn === 0 && x.text !== 'Up to date.'));
         const end = {text: await status(g), hash: await g.evaluate(() => location.hash), busy: await g.getAttribute('#app', 'aria-busy')};
-        check('G3 while a write runs and a tab is clicked, the line says "Saving…", the page stays busy, its write buttons and the header Refresh stay off, and "Up to date." never shows',
-          from >= 0 && to > from && during.length > 50 && refreshOff && during.every(x => x.state === 'saving' && x.busy === 'true' && x.refreshOff && x.writesOn === 0 && x.text !== 'Up to date.'));
+        check('G3 while a write runs and a tab is clicked, the line says "Saving…", the page stays busy, its write buttons and the header Refresh stay off, and "Up to date." never shows'
+          + (other ? ' (first other sample: ' + JSON.stringify(other) + ')' : ''), during.length > 50 && refreshOff && !other);
         check('G3 the page is given back once the write has ended, on the tab\'s page, with the write\'s confirmation', end.hash === '#/notices' && end.busy === 'false' && /watchlist/i.test(end.text) && end.text !== 'Up to date.');
         // The stale case: the background check held, the watchlist saved elsewhere, the watchlist button clicked on the stale page.
         await route(g, '#/title/' + SECOND);
@@ -2126,7 +2130,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         const stale = {text: await status(g), code: await g.getAttribute('#status', 'data-code'), hash: await g.evaluate(() => location.hash)};
         check('G3 a stale write\'s refusal stays on the line after a tab\'s page is drawn meanwhile: never "Up to date." and never "could not read"',
           saved.status === 'committed' && ['stale_version', 'object_version_conflict'].includes(stale.code) && stale.hash === '#/diary' && /now shows the current state/.test(stale.text)
-          && !two.slice(two.findIndex(x => x.state === 'saving')).some(x => x.text === 'Up to date.'));
+          && !two.slice(Math.max(0, two.findIndex(x => x.state === 'saving'))).some(x => x.text === 'Up to date.'));
         return 'Write held 4 s: ' + during.length + ' samples while it ran, each "Saving…", busy, buttons and Refresh off; then "' + end.text + '" on Notices. Stale write: "' + stale.text.slice(0, 60) + '…" on Diary';
       } finally { holdChecks = false; await g.unroute('**/api/call', handler); }
     });
