@@ -1,8 +1,8 @@
 {
   "schema": "turnrow.browser-acceptance.v1",
   "app_id": "turnrow",
-  "code_sha256": "57497bc46f06b00bf5c8a2befd458e8ee49664a3d1eb64f0f35cb35b1ffa0b27",
-  "code_commit": "9693463d6e561e58973589314f774a7e5130e657",
+  "code_sha256": "34463fd6bb3221de32229b4ce9762d51743b35f588375f2d4504d06373447db2",
+  "code_commit": "6c31b0139e655b3c9b165341c6f785204c1d735f",
   "code_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.56.1",
@@ -21,7 +21,7 @@
   "account_time_zone": "Europe/Berlin",
   "dataset_clock": "2026-12-03T09:00:00+01:00",
   "account": "acct-ines",
-  "started_at": "2026-12-18T23:46:01.407Z",
+  "started_at": "2026-12-19T00:28:55.017Z",
   "runs": {
     "browser-turnrow-ines": {
       "account": "ines",
@@ -300,10 +300,18 @@
     "C the delete releases the new page with its own words after reading it again; no frame says \"Up to date.\"",
     "C while a refused delete reads again, the page stays busy with its buttons off and the header Refresh off (its click reads nothing)",
     "C the refusal of a stale delete is never hidden by \"Up to date.\": the page is released with it",
+    "C at 1360 px List tickets pending with the header Refresh clicked keeps \"Saving…\", the busy page and every button off, and the Refresh off (its click reads nothing)",
+    "C at 1360 px List tickets releases the page only with its words, on listings, after the redraw; no frame says \"Up to date.\"",
+    "C at 1360 px List tickets pending with another tab opened keeps \"Saving…\", the busy page and every button off",
+    "C at 1360 px List tickets releases the page only with its words, on sales, after the redraw; no frame says \"Up to date.\"",
+    "C at 1360 px Buy pending with another tab opened keeps \"Saving…\", the busy page and every button off",
+    "C at 1360 px Buy releases the page only with its words, on sales, after the redraw; no frame says \"Up to date.\"",
+    "C at 390 px Buy pending with the header Refresh clicked keeps \"Saving…\", the busy page and every button off, and the Refresh off (its click reads nothing)",
+    "C at 390 px Buy releases the page only with its words, on purchases, after the redraw; no frame says \"Up to date.\"",
     "Every step is confirmed over MCP by a separate Agent session (proposal line 141)",
-    "Every page state (167 scanned, 400 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
+    "Every page state (171 scanned, 400 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
     "No page state shows a Turnrow record ID (1239 seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs",
-    "No page state names the Host, the runtime, the tools, the data's origin or an access link (167 states: text, labels, placeholders, tooltips, options and inputs)",
+    "No page state names the Host, the runtime, the tools, the data's origin or an access link (171 states: text, labels, placeholders, tooltips, options and inputs)",
     "Every refused call (14 planted, 2 provoked, 0 busy answers asked again with success) is accounted for: none other",
     "Every page load asks for the page's icon (/favicon.svg, answered 200) and no file answers 4xx or 5xx: no /favicon.ico request, no failed script, style or page",
     "No unexpected console errors, CSP warnings or page errors"
@@ -544,7 +552,7 @@
           "n": 5,
           "action": "Click \"Save changes\" again.",
           "expected": "The same request is resent; Turnrow returns the stored result; one change exists.",
-          "observed": "Request IDs web-a7e0c89b-8be9-4061-b449-00dc4afd6538 = web-a7e0c89b-8be9-4061-b449-00dc4afd6538; MCP price history €58.00",
+          "observed": "Request IDs web-08e296ae-0f89-4c37-a1b5-86a29ae66e49 = web-08e296ae-0f89-4c37-a1b5-86a29ae66e49; MCP price history €58.00",
           "screenshot": "w2-05.png",
           "url_route": "#/listings",
           "mcp_calls": 1
@@ -553,7 +561,7 @@
           "n": 6,
           "action": "A separate Agent MCP session reprices the listing to €57.00 while My listings is open; wait, clicking nothing.",
           "expected": "Within a few seconds the open page shows €57.00 by itself (the background check), and the status line says it is up to date only after that read.",
-          "observed": "MCP listings.update: committed; the page showed €57.00 per ticket after 3.7 s; status \"Up to date.\"",
+          "observed": "MCP listings.update: committed; the page showed €57.00 per ticket after 2.4 s; status \"Up to date.\"",
           "screenshot": "w2-06.png",
           "url_route": "#/listings",
           "mcp_calls": 2
@@ -932,7 +940,7 @@
           "n": 8,
           "action": "Click the Notices tab.",
           "expected": "The change notice gives the new time in Berlin time, not the \"12:30\" it quotes from the event.",
-          "observed": "! — Event change · Dec 11, 2026, 12:00 PM CET — Hertha BSC v SV Darmstadt 98 is rescheduled to Dec 20, 2026, 1:30 PM CET to 3:25 PM CET; your tickets stay valid for the new date. Purchases can be refunded until Dec 25, 2026, 12:00 PM CET: your purchase of Block O · Row 2 · Seats 14–15. — Open (stored text: \"Hertha BSC v SV Darmstadt 98 is rescheduled to 2026-12-20 12:30-14:25; your tickets stay valid for the new date. Purchases can be refunded until 2026-12-25 12:00: pur-9a9b8c807679.\")",
+          "observed": "! — Event change · Dec 11, 2026, 12:00 PM CET — Hertha BSC v SV Darmstadt 98 is rescheduled to Dec 20, 2026, 1:30 PM CET to 3:25 PM CET; your tickets stay valid for the new date. Purchases can be refunded until Dec 25, 2026, 12:00 PM CET: your purchase of Block O · Row 2 · Seats 14–15. — Open (stored text: \"Hertha BSC v SV Darmstadt 98 is rescheduled to 2026-12-20 12:30-14:25; your tickets stay valid for the new date. Purchases can be refunded until 2026-12-25 12:00: pur-0b747ef061f2.\")",
           "screenshot": "w7-08.png",
           "url_route": "#/notices",
           "mcp_calls": 1
@@ -1268,7 +1276,7 @@
           "n": 1,
           "action": "Open My tickets while the Host answers turnrow.wallet.list (the page's first read) four times with 403 \"Business operation not permitted\" (its answer when its own tool list fails under Core's lock), then answers.",
           "expected": "The page asks again after about 0.4, 0.9, 1.8 and 3.5 s and shows My tickets; nothing about the refusals reaches the screen.",
-          "observed": "5 wallet.list calls (4 refused) in 9.7 s; status \"Up to date.\"; 158 seats shown; MCP wallet.list: 158 tickets",
+          "observed": "5 wallet.list calls (4 refused) in 10.7 s; status \"Up to date.\"; 158 seats shown; MCP wallet.list: 158 tickets",
           "screenshot": "b1-01.png",
           "url_route": "#/wallet",
           "mcp_calls": 1
@@ -1313,7 +1321,7 @@
           "n": 6,
           "action": "Click \"Save alert\" again.",
           "expected": "The page resends the same request, with the same request ID, and the alert is saved once.",
-          "observed": "Request IDs web-60aff620-700e-4d8f-a95d-e0051ebaf151 = web-60aff620-700e-4d8f-a95d-e0051ebaf151; MCP alerts.list: one active alert at €17.00",
+          "observed": "Request IDs web-ce4babb4-56bc-4a35-9cdd-c1c8ef4ccfeb = web-ce4babb4-56bc-4a35-9cdd-c1c8ef4ccfeb; MCP alerts.list: one active alert at €17.00",
           "screenshot": "b1-06.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 1
@@ -1401,7 +1409,7 @@
           "n": 9,
           "action": "Move between My tickets, My listings, Sales, Purchases, My tickets and Sales again, nothing having changed, and count what the page asks the Host.",
           "expected": "No page change reads the tool list or the account again (only the background check reads the account, every 3 s), and the shows list is read at most once.",
-          "observed": "6 page changes in 1.6 s: /api/tools 0, account.get 0 (the background check), shows.search 0, 6 calls in all",
+          "observed": "6 page changes in 1.9 s: /api/tools 0, account.get 0 (the background check), shows.search 0, 6 calls in all",
           "screenshot": null,
           "url_route": "#/sales",
           "mcp_calls": 1
@@ -1419,7 +1427,7 @@
           "n": 11,
           "action": "Two price alerts for Ronja Räubertochter are set over MCP; open Price alerts. Then the separate MCP session deletes the first (turnrow.alerts.delete); wait, clicking nothing.",
           "expected": "Within a few seconds the page shows that alert as Deleted with no Delete button, by itself; the status line says \"Up to date.\" only after that read.",
-          "observed": "Before: active; MCP alerts.delete committed; the card read \"Deleted\" after 2.2 s; status \"Up to date.\"",
+          "observed": "Before: active; MCP alerts.delete committed; the card read \"Deleted\" after 1.5 s; status \"Up to date.\"",
           "screenshot": "g1-11.png",
           "url_route": "#/alerts",
           "mcp_calls": 2
@@ -1672,7 +1680,7 @@
           "n": 3,
           "action": "A price alert is set over MCP; open it alone (#/alerts/<alert>, as a notice's \"Open\" does). Then the run is reset over Infra MCP (env.reset), so the alert no longer exists; wait, clicking nothing, then 7 s more.",
           "expected": "Within one background check the page's re-read finds no such alert and Turnrow's Not found page replaces the alert card and its Edit and Delete buttons: tab \"Not found · Turnrow\", no tab marked, and the status line says what the page showed is no longer on Turnrow, never \"Up to date.\" or \"The page shows what was read before.\". While nothing else changes it does not read the alerts again.",
-          "observed": "alert page, the background check: not-found after 2.1 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; in the next 7 s: 2 background checks, 0 alert reads",
+          "observed": "alert page, the background check: not-found after 1.1 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; in the next 7 s: 2 background checks, 0 alert reads",
           "screenshot": "d1-03.png",
           "url_route": "#/alerts/alt-1483a1be5309",
           "mcp_calls": 2
@@ -1717,7 +1725,7 @@
           "n": 8,
           "action": "At 390 px, 3 times: a price alert is made over MCP and its page opened alone (#/alerts/<alert>), then the run is reset over Infra MCP (env.reset), so it no longer exists. Wait, clicking nothing; then With the focus in the search box (the background check then waits), click \"Refresh\"; then Click \"Delete\" before the reset and confirm in its dialog after it.",
           "expected": "Each time Turnrow's Not found page replaces the alert card and its buttons, tab \"Not found · Turnrow\", no tab marked, fitting the width. The status line is true: after the background check or Refresh it says what the page showed is no longer on Turnrow; after the stale write, that something changed, that what the page showed is no longer on Turnrow and that nothing was changed (never \"The page now shows the current state\" over a page not drawn anew). Before Refresh or the confirmation the card stays, and the status line says a change is waiting.",
-          "observed": "alert page, the background check: not-found after 3.0 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.1 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, a stale Delete: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.0 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
+          "observed": "alert page, the background check: not-found after 2.6 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.6 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, a stale Delete: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.4 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
           "screenshot": "d1-08.png",
           "url_route": "#/alerts/alt-0c1262622c9b",
           "mcp_calls": 6
@@ -1726,7 +1734,7 @@
           "n": 9,
           "action": "At 390 px, 3 times: a listing of one seat is made over MCP and its page opened alone (#/listings/<listing>), then the run is reset over Infra MCP (env.reset), so it no longer exists. Wait, clicking nothing, then use the browser's Back and open the address again; then With the focus in the search box (the background check then waits), click \"Refresh\"; then Click \"Delist\" before the reset and confirm in its dialog after it.",
           "expected": "Each time Turnrow's Not found page replaces the listing card and its buttons, tab \"Not found · Turnrow\", no tab marked, fitting the width. The status line is true: after the background check or Refresh it says what the page showed is no longer on Turnrow; after the stale write, that something changed, that what the page showed is no longer on Turnrow and that nothing was changed (never \"The page now shows the current state\" over a page not drawn anew). Before Refresh or the confirmation the card stays, and the status line says a change is waiting. Back shows the page before; the address opened again shows Not found.",
-          "observed": "listing page, the background check: not-found after 4.5 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; Back to listings, opened again: not-found; MCP: gone; listing page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.6 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; listing page, a stale Delist: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.8 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
+          "observed": "listing page, the background check: not-found after 4.5 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; Back to listings, opened again: not-found; MCP: gone; listing page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.2 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; listing page, a stale Delist: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 2.4 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
           "screenshot": "d1-09.png",
           "url_route": "#/listings/lst-0fb1144d6b45",
           "mcp_calls": 9
@@ -1735,7 +1743,7 @@
           "n": 10,
           "action": "At 1360 px, 2 times: a price alert is made over MCP and its page opened alone (#/alerts/<alert>), then the run is reset over Infra MCP (env.reset), so it no longer exists. With the focus in the search box (the background check then waits), click \"Refresh\"; then Click \"Delete\" before the reset and confirm in its dialog after it.",
           "expected": "Each time Turnrow's Not found page replaces the alert card and its buttons, tab \"Not found · Turnrow\", no tab marked, fitting the width. The status line is true: after the background check or Refresh it says what the page showed is no longer on Turnrow; after the stale write, that something changed, that what the page showed is no longer on Turnrow and that nothing was changed (never \"The page now shows the current state\" over a page not drawn anew). Before Refresh or the confirmation the card stays, and the status line says a change is waiting.",
-          "observed": "alert page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.2 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, a stale Delete: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.8 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
+          "observed": "alert page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.1 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, a stale Delete: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.3 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
           "screenshot": "d1-10.png",
           "url_route": "#/alerts/alt-489152b8d17a",
           "mcp_calls": 4
@@ -1744,7 +1752,7 @@
           "n": 11,
           "action": "At 1360 px, 3 times: a listing of one seat is made over MCP and its page opened alone (#/listings/<listing>), then the run is reset over Infra MCP (env.reset), so it no longer exists. Wait, clicking nothing, then use the browser's Back and open the address again; then With the focus in the search box (the background check then waits), click \"Refresh\"; then Click \"Delist\" before the reset and confirm in its dialog after it.",
           "expected": "Each time Turnrow's Not found page replaces the listing card and its buttons, tab \"Not found · Turnrow\", no tab marked, fitting the width. The status line is true: after the background check or Refresh it says what the page showed is no longer on Turnrow; after the stale write, that something changed, that what the page showed is no longer on Turnrow and that nothing was changed (never \"The page now shows the current state\" over a page not drawn anew). Before Refresh or the confirmation the card stays, and the status line says a change is waiting. Back shows the page before; the address opened again shows Not found.",
-          "observed": "listing page, the background check: not-found after 4.5 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; Back to listings, opened again: not-found; MCP: gone; listing page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.7 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; listing page, a stale Delist: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.3 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
+          "observed": "listing page, the background check: not-found after 4.6 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; Back to listings, opened again: not-found; MCP: gone; listing page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.9 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; listing page, a stale Delist: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.3 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
           "screenshot": "d1-11.png",
           "url_route": "#/listings/lst-fd32a4314057",
           "mcp_calls": 9
@@ -1762,7 +1770,7 @@
           "n": 13,
           "action": "Five times, a page that names one record is opened alone and the run is then reset over Infra MCP (env.reset), clicking nothing: a sale (#/sales/<sale>, a listing sold by an Infra sale.create event), a purchase (#/purchases/<purchase>, bought over MCP), a claim (#/claims/<claim>, filed over MCP on the late Chicago purchase), an event announced after the dataset clock (#/show/<show>, the clock moved over Infra MCP past its announcement) and its Sell form (#/sell/<show>).",
           "expected": "Each page shows its record, then, within one background check of the reset, Turnrow's Not found page, tab \"Not found · Turnrow\", with the status line saying what the page showed is no longer on Turnrow. The event's two pages keep that status line and read the event no more while nothing changes (7 s each).",
-          "observed": "sale: sales → Not found after 2.0 s, \"What this page showed is no longer on Turnrow.\"; purchase: purchases → Not found after 4.0 s, \"What this page showed is no longer on Turnrow.\"; claim: claims → Not found after 1.5 s, \"What this page showed is no longer on Turnrow.\"; event: show → Not found after 2.0 s, \"What this page showed is no longer on Turnrow.\" (7 s later the same, 0 event reads); Sell form: sell → Not found after 1.5 s, \"What this page showed is no longer on Turnrow.\" (7 s later the same, 0 event reads)",
+          "observed": "sale: sales → Not found after 2.0 s, \"What this page showed is no longer on Turnrow.\"; purchase: purchases → Not found after 4.0 s, \"What this page showed is no longer on Turnrow.\"; claim: claims → Not found after 1.0 s, \"What this page showed is no longer on Turnrow.\"; event: show → Not found after 2.0 s, \"What this page showed is no longer on Turnrow.\" (7 s later the same, 0 event reads); Sell form: sell → Not found after 1.5 s, \"What this page showed is no longer on Turnrow.\" (7 s later the same, 0 event reads)",
           "screenshot": "d1-13.png",
           "url_route": "#/sell/show-u2-270701",
           "mcp_calls": 5
@@ -1800,7 +1808,7 @@
           "n": 3,
           "action": "At 390 px, on the Sell form for Ronja Räubertochter, tick the first seat offered, enter €30 and click \"List tickets\"; on My listings, click \"Delist\" on it and confirm; then sell the same seat again the same way. The run's clock does not move.",
           "expected": "Each listing is saved (\"Listed …\"), and the delisting too (\"Listing taken down; …\"); listing the seat again works at the same instant, never \"Turnrow could not do that. Nothing was changed.\". Over MCP the seat has one active listing and its earlier ones delisted, all made at the same time.",
-          "observed": "\"Listed Balkon links · Row 4 · Seat 15 at €30.00 each.\" → \"Listing taken down; the seats are back in your wallet.\" → \"Listed Balkon links · Row 4 · Seat 15 at €30.00 each.\"; MCP: 2 listings of the seat (delisted, active), all made at one time",
+          "observed": "\"Listed Balkon links · Row 4 · Seat 15 at €30.00 each.\" → \"Listing taken down; the seats are back in your wallet.\" → \"Listed Balkon links · Row 4 · Seat 15 at €30.00 each.\"; MCP: 2 listings of the seat (active, delisted), all made at one time",
           "screenshot": "l1-03.png",
           "url_route": "#/listings",
           "mcp_calls": 3
@@ -1834,7 +1842,7 @@
           "n": 2,
           "action": "At 1360 px, on the Hertha BSC v SV Darmstadt 98 event page, choose \"Soonest delivery\" while Turnrow is slow to answer the tickets read (held back until checked); then click the Sales tab while its read is held back the same way.",
           "expected": "While the sort waits, the event page stays with its tab title, dimmed, and the status line says \"Loading…\"; then the tickets show soonest delivery first and \"Up to date.\". The Sales tab changes the tab title at once to \"Loading… · Turnrow\", with the loading panel, before its read answers; then \"Sales · Turnrow\".",
-          "observed": "Sort held: \"Loading…\", page opacity 0.557468, tab \"Hertha BSC v SV Darmstadt 98 · Turnrow\"; then \"13 listings for 2 tickets, soonest delivery first\", \"Up to date.\"; Sales held: tab \"Loading… · Turnrow\" with the loading panel; then tab \"Sales · Turnrow\", 31 sales as MCP returns",
+          "observed": "Sort held: \"Loading…\", page opacity 0.55, tab \"Hertha BSC v SV Darmstadt 98 · Turnrow\"; then \"13 listings for 2 tickets, soonest delivery first\", \"Up to date.\"; Sales held: tab \"Loading… · Turnrow\" with the loading panel; then tab \"Sales · Turnrow\", 31 sales as MCP returns",
           "screenshot": "v1-02.png",
           "url_route": "#/sales",
           "mcp_calls": 1
@@ -1843,7 +1851,7 @@
           "n": 3,
           "action": "At 1360 px, after a reset of the run: on the Sell form for Ronja Räubertochter, tick a seat and enter €30 (the payout shows), then change the price to €31 while Turnrow is slow to answer the payout read (held back until checked), then untick the seat. Then open \"Set price alert\" on the event page, enter €1,000 as the maximum and click \"Save alert\" while the read of the listing that already fits is held back the same way.",
           "expected": "While the payout read waits, the payout for €30 stays in its box, dimmed, never blank, with \"Working out your payout…\" under it; then the payout for €31 replaces it, and with the seat unticked the box asks for seats and a price again. After \"already fits\", the dialog says it is looking up that listing while the read waits, then shows the listing.",
-          "observed": "Payout while the read waits: \"You receive €27.00 for 1 ticket (€27.00 each after…\" with \"Working out your payout…\" (opacity 0.557424); then \"You receive €27.90 for 1 ticket (€27.90 each after…\"; alert dialog while the lookup waits: \"Looking up the listing that already fits…\"; then \"This listing already fits: — Galerie rec…\"; MCP payout at €31.00: €27.90",
+          "observed": "Payout while the read waits: \"You receive €27.00 for 1 ticket (€27.00 each after…\" with \"Working out your payout…\" (opacity 0.557438); then \"You receive €27.90 for 1 ticket (€27.90 each after…\"; alert dialog while the lookup waits: \"Looking up the listing that already fits…\"; then \"This listing already fits: — Galerie rec…\"; MCP payout at €31.00: €27.90",
           "screenshot": "v1-03.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 2
@@ -1852,7 +1860,7 @@
           "n": 4,
           "action": "At 390 px, after a reset of the run: on the Sell form for Ronja Räubertochter, tick a seat and enter €30 (the payout shows), then change the price to €31 while Turnrow is slow to answer the payout read (held back until checked), then untick the seat. Then open \"Set price alert\" on the event page, enter €1,000 as the maximum and click \"Save alert\" while the read of the listing that already fits is held back the same way.",
           "expected": "While the payout read waits, the payout for €30 stays in its box, dimmed, never blank, with \"Working out your payout…\" under it; then the payout for €31 replaces it, and with the seat unticked the box asks for seats and a price again. After \"already fits\", the dialog says it is looking up that listing while the read waits, then shows the listing.",
-          "observed": "Payout while the read waits: \"You receive €27.00 for 1 ticket (€27.00 each after…\" with \"Working out your payout…\" (opacity 0.557431); then \"You receive €27.90 for 1 ticket (€27.90 each after…\"; alert dialog while the lookup waits: \"Looking up the listing that already fits…\"; then \"This listing already fits: — Galerie rec…\"; MCP payout at €31.00: €27.90",
+          "observed": "Payout while the read waits: \"You receive €27.00 for 1 ticket (€27.00 each after…\" with \"Working out your payout…\" (opacity 0.557445); then \"You receive €27.90 for 1 ticket (€27.90 each after…\"; alert dialog while the lookup waits: \"Looking up the listing that already fits…\"; then \"This listing already fits: — Galerie rec…\"; MCP payout at €31.00: €27.90",
           "screenshot": "v1-04.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 2
@@ -2024,9 +2032,45 @@
           "n": 3,
           "action": "On Price alerts, with the cursor in the search box, a second client changes another alert over MCP (the page says a change is waiting); click \"Delete\" on an alert and confirm: Turnrow refuses it as stale, and the page reads the alerts again (held back until checked); meanwhile click the header \"Refresh\", then the \"Sales\" tab. Then let that read answer.",
           "expected": "The header Refresh stays off while the refused delete reads again; Sales opens, busy; no frame says \"Up to date.\"; when the read answers, the page is released with the refusal, \"Something changed since this page was loaded …, and nothing was changed. Check the page, then try again.\", never hidden. The alert is not deleted.",
-          "observed": "Second client: alerts.update committed; 168 frames while the read was held: Saving…, aria-busy true, at most 0 buttons on, Refresh off (the click read the tool list 0 times); then \"Something changed since this page was loaded (in another window, by your assistant or by the market), and nothing was changed. Check the page, then try again.\"; MCP: the alert is still active",
+          "observed": "Second client: alerts.update committed; 174 frames while the read was held: Saving…, aria-busy true, at most 0 buttons on, Refresh off (the click read the tool list 0 times); then \"Something changed since this page was loaded (in another window, by your assistant or by the market), and nothing was changed. Check the page, then try again.\"; MCP: the alert is still active",
           "screenshot": "c1-03.png",
           "url_route": "#/sales",
+          "mcp_calls": 3
+        },
+        {
+          "n": 4,
+          "action": "At 1360 px: On the Sell page of Hänsel und Gretel, tick a seat, type a price and click \"List tickets\", while Turnrow is slow to answer (held back until checked); meanwhile click the header \"Refresh\". Then let it answer.",
+          "expected": "While the write is pending every frame says \"Saving…\", the page stays busy with its buttons off, and the header Refresh is off, so the click reads nothing; when it answers, the page goes on to My listings, which says \"Listed …\" after its redraw; the page is released only then. No frame says \"Up to date.\".",
+          "observed": "60 frames while pending: Saving…, aria-busy true, at most 0 buttons on, Refresh off (the click read the tool list 0 times); then \"Listed Parkett rechts · Row 6 · Seat 7 at €50.00 each.\" on listings; MCP: active listings 0 → 1",
+          "screenshot": "c1-04.png",
+          "url_route": "#/listings",
+          "mcp_calls": 2
+        },
+        {
+          "n": 5,
+          "action": "At 1360 px: On the Sell page of Hänsel und Gretel, tick a seat, type a price and click \"List tickets\", while Turnrow is slow to answer (held back until checked); meanwhile click the \"Sales\" tab. Then let it answer.",
+          "expected": "Sales opens, but while the write is pending every frame says \"Saving…\" and the page stays busy with its buttons off; when it answers, Sales is read again and says \"Listed …\", and the person stays on Sales; the page is released only then. No frame says \"Up to date.\".",
+          "observed": "39 frames while pending: Saving…, aria-busy true, at most 0 buttons on; then \"Listed Parkett rechts · Row 6 · Seat 8 at €50.00 each.\" on sales; MCP: active listings 1 → 2",
+          "screenshot": "c1-05.png",
+          "url_route": "#/sales",
+          "mcp_calls": 2
+        },
+        {
+          "n": 6,
+          "action": "At 1360 px: On Hertha BSC v SV Darmstadt 98, choose the cheapest ticket and click \"Buy\", while Turnrow is slow to answer (held back until checked); meanwhile click the \"Sales\" tab. Then let it answer.",
+          "expected": "Sales opens, but while the write is pending every frame says \"Saving…\" and the page stays busy with its buttons off; when it answers, Sales is read again and says \"Bought 1 ticket for …\", and the person stays on Sales; the page is released only then. No frame says \"Up to date.\".",
+          "observed": "41 frames while pending: Saving…, aria-busy true, at most 0 buttons on; then \"Bought 1 ticket for €23.78. Delivery is due by Dec 11, 2026, 12:00 PM CET.\" on sales; MCP: purchases 0 → 1",
+          "screenshot": "c1-06.png",
+          "url_route": "#/sales",
+          "mcp_calls": 3
+        },
+        {
+          "n": 7,
+          "action": "At 390 px: On Hertha BSC v SV Darmstadt 98, choose the cheapest ticket and click \"Buy\", while Turnrow is slow to answer (held back until checked); meanwhile click the header \"Refresh\". Then let it answer.",
+          "expected": "While the write is pending every frame says \"Saving…\", the page stays busy with its buttons off, and the header Refresh is off, so the click reads nothing; when it answers, the page goes on to Purchases, which says \"Bought 1 ticket for …\" after its redraw; the page is released only then. No frame says \"Up to date.\".",
+          "observed": "60 frames while pending: Saving…, aria-busy true, at most 0 buttons on, Refresh off (the click read the tool list 0 times); then \"Bought 1 ticket for €23.78. Delivery is due by Dec 11, 2026, 12:00 PM CET.\" on purchases; MCP: purchases 1 → 2",
+          "screenshot": "c1-07.png",
+          "url_route": "#/purchases",
           "mcp_calls": 3
         }
       ]
@@ -2161,24 +2205,24 @@
       "expected": true
     }
   ],
-  "mcp_confirmations": 514,
+  "mcp_confirmations": 531,
   "visible_scan": {
-    "states": 167,
+    "states": 171,
     "ids_watched": 1239,
     "ids_matching_pattern": 1239,
     "times_seen": 400,
     "hits": []
   },
   "icon_requests": {
-    "/favicon.svg 200": 337
+    "/favicon.svg 200": 348
   },
   "passed": true,
-  "image_requests": 1467,
+  "image_requests": 1482,
   "refusals": {
     "planted": 14,
     "provoked": 2,
     "recovered": {},
     "other": []
   },
-  "finished_at": "2026-12-18T23:55:18.969Z"
+  "finished_at": "2026-12-19T00:39:33.112Z"
 }
