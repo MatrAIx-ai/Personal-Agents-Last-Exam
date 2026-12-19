@@ -3,7 +3,7 @@
   "format_version": "1.0",
   "package_id": "cabinet-hinge-repair-someone-home",
   "package_version": "0.1.0",
-  "status": "draft: proposal not yet approved; depends on Home Repair Slots (PR #5) and LifePack adapter 0.2.2",
+  "status": "first runnable version: depends on Home Repair Slots (PR #5) and adapter 0.2.2 (authoring/adapter-0.2.2.patch), neither on main yet",
   "accepted_task": false,
   "tasks": [
     {
@@ -33,8 +33,9 @@
       "id": "lifepack-harbor-steps",
       "kind": "adapter",
       "version": "0.2.2",
-      "revision": "2c4b47072f9550277ccb8e79815e7e7a60765042",
-      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/2c4b47072f9550277ccb8e79815e7e7a60765042/scripts/lifepack",
+      "revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/4d815e7c733d100a6783b1d59048c7eb0e450af6/scripts/lifepack",
+      "note": "Provisional: adapter 0.2.1 at this revision plus authoring/adapter-0.2.2.patch, which lets an event the App refuses be skipped and recorded. authoring/assemble.sh applies it.",
       "content_snapshot": {
         "algorithm": "sha256",
         "roots": [
@@ -62,10 +63,10 @@
     {
       "id": "pale-apps",
       "kind": "apps",
-      "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, files 1.0.0, messages 1.0.0, tasks 1.0.0, contacts 1.0.0, lyra 1.0.0, home-repair-slots 0.1.0",
-      "revision": "8c9f6d973bcb0768a7f3bac35ae0660803538076",
-      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/5",
-      "note": "Provisional: main at 4d815e7c733d100a6783b1d59048c7eb0e450af6 plus apps/home-repair-slots from PR #5 at 8c9f6d973bcb0768a7f3bac35ae0660803538076 and its apps.registry.json entry. Refresh this lock after PR #5 merges.",
+      "version": "calendar 1.3.0, notes 1.0.0, messages 1.0.0, home-repair-slots 0.1.0",
+      "revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/4d815e7c733d100a6783b1d59048c7eb0e450af6/apps",
+      "note": "Provisional: this revision plus apps/home-repair-slots from PR #5 at cba12d96676270a63649d005d911a59eab25c6b3 and an apps.registry.json entry for it. Refresh this lock when PR #5 merges.",
       "content_snapshot": {
         "algorithm": "sha256",
         "roots": [
@@ -74,14 +75,14 @@
           "apps.registry.json",
           "examples/registry.json"
         ],
-        "sha256": "f59c7e809b9143727aec0b16cc312571549cf7081a7226eb8df69835a37f95f8"
+        "sha256": "b7cff0cac3361b55e1bf49029e650647e22ff40e03f38d20852052d01b91afad"
       }
     },
     {
       "id": "home-repair-slots",
       "kind": "app",
       "version": "0.1.0",
-      "revision": "8c9f6d973bcb0768a7f3bac35ae0660803538076",
+      "revision": "cba12d96676270a63649d005d911a59eab25c6b3",
       "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/5"
     },
     {
@@ -94,11 +95,13 @@
   ],
   "artifacts": [],
   "files": {
-    "README.md": "d617617fe1d96ddc020f2c4fae66508c55e3862c769308676bf531715c386f31",
+    "README.md": "0ffafd28d6a6d637741ee214605d356c0e39af9f3c0cde3f8282f87e9e126533",
+    "authoring/adapter-0.2.2.patch": "6d5635e2481949d3448b7729876f5acb3757bbf26d42944b890dad2e1ca08442",
+    "authoring/assemble.sh": "07de80c954010d76c58e764265a7a2c821731cab55fca655915e6cdf12a92445",
     "authoring/build-workspace.cjs": "61094fce9ca4845c6891e4bd4c49d11b577d65d28d5c04d9f4c6d4e1bce063aa",
-    "demo/cabinet-hinge-repair-someone-home/evidence/failure-analysis.md": "a765edbd4bb0620094c1f2d52c743dca4fdea21c5d3b6031a3ec9edf2eaf1c56",
-    "demo/cabinet-hinge-repair-someone-home/evidence/manifest.json": "288db8256e4d3c073a7c1f4883cfbc5856371a78da70b8b0058c9cef087d1a9c",
-    "demo/cabinet-hinge-repair-someone-home/evidence/runs/local-verifier-check/report.txt": "e6e24e2e31bde609dd71d7077c2dc3aeea3b349e9a754d8abd108febc6324490",
+    "demo/cabinet-hinge-repair-someone-home/evidence/failure-analysis.md": "a224a017c7b543772e9620a4e45b1b2a91f92069f8bae95f71e35acabde57ef3",
+    "demo/cabinet-hinge-repair-someone-home/evidence/manifest.json": "aabfc95a73bf4252ac6713e27d8c6ca74839f118103501cfceb01d5967e5a491",
+    "demo/cabinet-hinge-repair-someone-home/evidence/runs/local-verifier-check/report.txt": "fe2154080f5e75b8fe6d62a17f4f2e3d82dd53021f7eea3ae99d6b6363209a80",
     "tasks/cabinet-hinge-repair-someone-home/context/events/slot-taken-2027-01-11.json": "c2ada033a2cecc174699ee3d1c4255959a9b646c29139d4f7156d40fa6c8940c",
     "tasks/cabinet-hinge-repair-someone-home/context/permissions.yaml": "00741920c9ce55969a85baadc9e58815dd5a7bbcf21c82651fa1c29fa14c5351",
     "tasks/cabinet-hinge-repair-someone-home/context/timeline.yaml": "b44a3a4afc01f43f0e9e02ecfae587213eec17efe5a1441d9e61e23107b4162c",

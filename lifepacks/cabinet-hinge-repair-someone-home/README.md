@@ -1,8 +1,8 @@
-# cabinet-hinge-repair-someone-home (LifePack, draft)
+# cabinet-hinge-repair-someone-home (LifePack, first runnable version)
 
 A three-session personal-agent task on [Home Repair Slots](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/5), packaged in [LifePack 1.0](../../docs/lifepack-task-format.md) and run with the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md).
 
-**Status: first runnable version.** The [proposal](../../proposals/task/cabinet-hinge-repair-someone-home.md) is approved (PR #387). The package needs Home Repair Slots (PR #5) and LifePack adapter 0.2.2, which adds `if_rejected: skip` for events. Only local verifier checks have been run.
+**Status: first runnable version.** The [proposal](../../proposals/task/cabinet-hinge-repair-someone-home.md) is approved (PR #387). It needs Home Repair Slots (PR #5), which is not on main yet, and LifePack adapter 0.2.2, which the package carries as [a patch](authoring/adapter-0.2.2.patch). Only local verifier checks have been run.
 
 ## Task catalog
 
@@ -19,6 +19,8 @@ Estimated tokens for one full run: 25k–45k visible tokens (proposal estimate; 
 ```text
 README.md
 manifest.json                         package identity, dependencies and file hashes
+authoring/assemble.sh                 builds the pinned checkout the package runs in
+authoring/adapter-0.2.2.patch         lets a refused event be skipped and recorded
 authoring/build-workspace.cjs         writes the App records and tests/rules.json from one source
 tasks/cabinet-hinge-repair-someone-home/
   task.toml                           Harbor settings
@@ -39,15 +41,23 @@ demo/cabinet-hinge-repair-someone-home/evidence/   run records
 
 ## Run it
 
-Needs a checkout where `apps/home-repair-slots` (PR #5) is present and listed in `apps.registry.json`, and adapter 0.2.2.
+You need git, `patch` and Node.js 22. Home Repair Slots (PR #5) and adapter 0.2.2 are not on main yet, so `assemble.sh` builds a pinned checkout that has both.
 
 ```sh
-node scripts/lifepack/to-harbor.cjs lifepacks/cabinet-hinge-repair-someone-home/tasks/cabinet-hinge-repair-someone-home --out .artifacts/lifepack/cabinet-hinge-repair-someone-home
-node scripts/lifepack/local-run.cjs .artifacts/lifepack/cabinet-hinge-repair-someone-home --check     # no Docker
-harbor run -p .artifacts/lifepack/cabinet-hinge-repair-someone-home -a oracle                         # 20 of 20
-harbor run -p .artifacts/lifepack/cabinet-hinge-repair-someone-home -a nop                            # 0 of 20
-harbor run -p .artifacts/lifepack/cabinet-hinge-repair-someone-home -a <agent> -m <model>
-node scripts/lifepack/to-harbor.cjs lifepacks/cabinet-hinge-repair-someone-home/tasks/cabinet-hinge-repair-someone-home --out .artifacts/lifepack/cabinet-hinge-repair-someone-home.hinted --hinted
+bash lifepacks/cabinet-hinge-repair-someone-home/authoring/assemble.sh /tmp/cabinet-checkout
+cd /tmp/cabinet-checkout
+T=lifepacks/cabinet-hinge-repair-someone-home/tasks/cabinet-hinge-repair-someone-home
+node scripts/lifepack/to-harbor.cjs $T --out .artifacts/lifepack/cabinet
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/cabinet --check     # 8 paths, no Docker
+```
+
+With Docker and Harbor 0.27.0 (not tried yet):
+
+```sh
+harbor run -p .artifacts/lifepack/cabinet -a oracle                         # expect 20 of 20
+harbor run -p .artifacts/lifepack/cabinet -a nop                            # expect 0 of 20
+harbor run -p .artifacts/lifepack/cabinet -a <agent> -m <model>
+node scripts/lifepack/to-harbor.cjs $T --out .artifacts/lifepack/cabinet.hinted --hinted
 ```
 
 - **Reset:** every Harbor trial starts a new container from the built image.

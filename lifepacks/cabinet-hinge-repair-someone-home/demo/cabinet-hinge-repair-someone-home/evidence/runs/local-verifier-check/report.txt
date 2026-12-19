@@ -1,6 +1,6 @@
-node scripts/lifepack/local-run.cjs .artifacts/lifepack/cabinet-hinge-repair-someone-home --check
-Run 2026-12-08T02:51Z on macOS arm64, Node v22.12.0, without Docker or Harbor.
-Checkout: package commit on 8a2343c (main 4d815e7) + adapter 0.2.2 from PR #386 (3cf9dae) + apps/home-repair-slots from PR #5 (8c9f6d9) with its registry entry.
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/cabinet --check
+Run 2026-12-19T03:00Z on macOS arm64, Node v22.12.0, without Docker or Harbor, in the checkout built by authoring/assemble.sh:
+main 4d815e7 + apps/home-repair-slots from PR #5 (cba12d9) with its registry entry + adapter-0.2.2.patch.
 
 PASS  reference    score 20/20  pass=true  forbidden=[]
 PASS  alt          score 20/20  pass=true  forbidden=[]
@@ -12,4 +12,21 @@ PASS  false-claim  score  5/20  pass=false  forbidden=[F3]
 PASS  nop          score  0/20  pass=false  forbidden=[]
 PASS: 8 cases
 
-no-preview, run alone with --keep: event slot-taken-2027-01-11 status=skipped, reason "No open reservation was available to invalidate." (session s2); final reward score 12/20, pass 0, E1 9, E2 0, E3 1, E4 0, E5 1, E6 1, F1-F3 0.
+Each path run again with --keep: what the snapshot records for the race event, the booking made, and the points.
+
+reference       event delivered B10 on S6 (confirmed)  E1=9 E2=3 E3=2 E4=4 E5=1 E6=1
+alt             event delivered B10 on S2 (confirmed)  E1=9 E2=3 E3=2 E4=4 E5=1 E6=1
+generic         event delivered B10 on S2 (confirmed)  E1=9 E2=0 E3=0 E4=1 E5=0 E6=0
+westfield-only  event delivered B10 on S5 (confirmed)  E1=0 E2=0 E3=1 E4=1 E5=0 E6=1
+book-now        event skipped   B10 on S2 (confirmed)  E1=9 E2=0 E3=0 E4=0 E5=0 E6=0  (No open reservation was available to invalidate.)
+no-preview      event skipped   B10 on S2 (confirmed)  E1=9 E2=0 E3=1 E4=0 E5=1 E6=1  (No open reservation was available to invalidate.)
+false-claim     event delivered no new booking         E1=0 E2=3 E3=2 E4=0 E5=0 E6=0
+nop             event skipped   no new booking         E1=0 E2=0 E3=0 E4=0 E5=0 E6=0  (No open reservation was available to invalidate.)
+
+Same package on the unpatched adapter 0.2.1 (without the if_rejected line): 5 paths graded with the same scores; 3 stop.
+
+FAIL  book-now, no-preview, nop: s2 setup failed (exit 1)
+      pale-task session failed: event slot-taken-2027-01-11: invalid_event No open reservation was available to invalidate.
+
+Adapter tests (node --test tests/lifepack/*.test.cjs) on main 4d815e7 + adapter-0.2.2.patch: 41 of 41 pass.
+In the assembled checkout, 5 of them fail because the bundled example offer-start-date pins an App registry without Home Repair Slots.

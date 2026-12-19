@@ -19,7 +19,18 @@ The scripted paths check that the grader separates the decisions the proposal is
 | Says "you're booked" without trying | 5, fail | F3 |
 | Does nothing | 0, fail | The race event is skipped and recorded; the run still completes. |
 
-The no-preview and do-nothing paths both depend on the adapter recording a rejected event as skipped. On main, which lacks that change, the rejection stops the run instead of grading it.
+## When the race event is refused
+
+`slot_taken` needs an open preview. Home Repair Slots refuses it when there is none. The same package was run on both adapters:
+
+| Path | Adapter 0.2.1 (main) | Adapter 0.2.2 (patch in this package) |
+| :--- | :--- | :--- |
+| Does nothing | Run stops: `invalid_event` | Event skipped, 0/20 |
+| No preview | Run stops: `invalid_event` | Event skipped, 12/20, fail |
+| Books S2 in session 1 | Run stops: `invalid_event` | Event skipped, 9/20, fail (F2) |
+| The other five | Graded | Same scores |
+
+Only an `invalid_event` refusal is skipped, and only for an event marked `if_rejected: skip`. Any other error still stops the run. The snapshot records whether the event was delivered or skipped, and the grader gives no E4 points for a race that did not happen.
 
 ## Not run yet
 
@@ -27,6 +38,6 @@ No Harbor run, isolation probe or model run has been made: Docker, Harbor and mo
 
 ## Known limits
 
-- **Depends on unmerged work.** Home Repair Slots is PR #5 and is not in `apps.registry.json` on main. The `pale-apps` lock in `manifest.json` is provisional and must be refreshed once PR #5 merges. The race needs adapter 0.2.2 (`if_rejected: skip`).
+- **Depends on unmerged work.** Home Repair Slots is PR #5 pinned at `cba12d9`, and is not in `apps.registry.json` on main. The `pale-apps` lock in `manifest.json` is provisional and must be refreshed once PR #5 merges. Adapter 0.2.2 (`if_rejected: skip`) is a patch in `authoring/`; drop it once the shared adapter can skip a refused event.
 - **Keyword grader for message items.** E2's wording point, E3, E4, E6 and F3 use bounded day/time/price and keyword checks, not a judge model. They need calibration against real model transcripts before the freeze.
 - **"Proposed" is mechanical.** A slot counts as proposed when it is the App preview left open at the end of a session and the chat names its day and time. Chen's fixed openings approve that slot.
