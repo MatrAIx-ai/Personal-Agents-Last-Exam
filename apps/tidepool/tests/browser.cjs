@@ -739,7 +739,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         const on = [...document.querySelectorAll(sel)].find(x => !x.disabled && !x.hasAttribute('data-off') && x.getAttribute('aria-disabled') !== 'true');
         window.__w.push({t: Math.round(performance.now()), busy: app.getAttribute('aria-busy'), status: s.textContent.trim(), code: s.dataset.code || '', w: !!on,
           wx: on ? on.tagName.toLowerCase() + '[' + (on.dataset.action || on.name || '') + ']' : '', rf: document.querySelector('[data-action=refresh]')?.getAttribute('aria-disabled') === 'true',
-          gone: !!document.querySelector('[data-access-link], [data-session-expired]'), hash: location.hash});
+          gone: !!document.querySelector('[data-access-link], [data-session-expired]'), hash: location.hash, h2: document.querySelector('#page h2')?.textContent.trim() || '', title: document.title});
       }, 20);
     }, WRITE_CAPABLE);
     const sampleOff = pg => pg.evaluate(() => { clearInterval(window.__wp); return window.__w; });
@@ -2450,6 +2450,42 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('A 3 s check answered before a write but let through after it is ignored: no redraw (quiet or not) after it, the write\'s words stay, no "Up to date." after them, and Tidepool holds the album as saved',
         caught && albumWords(words) && later.saved === 'true' && later.syncs === syncs && later.renders === n && later.words === words && !rs.slice(rs.findIndex(x => x.status === words)).some(x => /Up to date/.test(x.status)) && await isSaved());
       return 'check held: ' + caught + '; "' + words + '"; quiet redraws before/after the late answer: ' + (syncs || 0) + '/' + (later.syncs || 0) + '; redraws ' + n + '/' + later.renders;
+    });
+    // A read overtaken by a newer one paints nothing, however late it answers: the page the person went to stays.
+    const staysOn = (rs, hash, h2) => { const i = rs.findIndex(x => x.hash === hash && x.h2 === h2); return i >= 0 && rs.slice(i).every(x => x.hash === hash && x.h2 === h2); };
+    await step(pageW, 'Open Hacker Public Radio with its episode read held 4 s and, 0.3 s later, follow the History link.',
+      'History is drawn and stays: its heading, its rows and its tab title; the show page is never painted over it when the held read answers.', async () => {
+      await route(pageW, '#/home');
+      let held = false;
+      await pageW.route('**/api/call', async r => { let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {} if (!held && n === 'tidepool.shows.get_episodes') { held = true; await new Promise(z => setTimeout(z, 4000)); } try { await r.fallback(); } catch {} });
+      await sampleOn(pageW);
+      await pageW.evaluate(() => { location.hash = '#/show/show-staticsignal'; });
+      await pageW.waitForTimeout(300);
+      await pageW.click('.tp-nav a[data-nav="history"]');
+      await pageW.waitForTimeout(6000);
+      const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
+      const end = rs.at(-1), rows = await pageW.locator('#page [data-session-id]').count(), hero = await pageW.locator('#page [data-show-id]').count();
+      check('A show page whose read was held 4 s while History was followed paints nothing when it answers: History stays, with its heading, ' + rows + ' rows and its tab title, and no frame after it shows the show',
+        held && staysOn(rs, '#/history', 'History') && rows > 0 && hero === 0 && end.title === 'History – Tidepool Audio' && end.status === 'Up to date.' && end.busy === 'false');
+      return 'episode read held: ' + held + '; ' + rs.filter(x => x.h2 === 'History').length + ' frames of History, then "' + end.h2 + '" under ' + end.hash + ', tab "' + end.title + '", ' + rows + ' rows, "' + end.status + '"';
+    });
+    await step(pageW, 'On Family car songs, let a separate session save an album, so the page\'s 3 s check reads the page again in place; hold that read\'s playlist answer 4 s and follow the History link meanwhile.',
+      'History is drawn and stays (heading, rows, tab title, "Up to date."): the late background read of the playlist paints nothing.', async () => {
+      await route(pageW, '#/playlist/pl-family-car');
+      let held = false;
+      await pageW.route('**/api/call', async r => { let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {} if (!held && n === 'tidepool.playlists.get') { held = true; await new Promise(z => setTimeout(z, 4000)); } try { await r.fallback(); } catch {} });
+      await pageW.waitForTimeout(300);
+      const other = await otherAlbum(); await a.write('tidepool.library.save', {id: PRIYA, item_type: 'album', item_id: other});
+      for (let i = 0; i < 100 && !held; i++) await pageW.waitForTimeout(100);
+      await sampleOn(pageW);
+      await pageW.click('.tp-nav a[data-nav="history"]');
+      await pageW.waitForTimeout(6000);
+      const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
+      const end = rs.at(-1), rows = await pageW.locator('#page [data-session-id]').count(), hero = await pageW.locator('#page [data-playlist-id]').count();
+      await a.write('tidepool.library.unsave', {id: PRIYA, item_type: 'album', item_id: other});
+      check('A background read of the playlist held 4 s while History was followed paints nothing when it answers: History stays, with its heading, ' + rows + ' rows, its tab title and "Up to date."',
+        held && staysOn(rs, '#/history', 'History') && rows > 0 && hero === 0 && end.title === 'History – Tidepool Audio' && end.status === 'Up to date.' && end.busy === 'false');
+      return 'background playlist read held: ' + held + '; ' + rs.filter(x => x.h2 === 'History').length + ' frames of History, then "' + end.h2 + '" under ' + end.hash + ', tab "' + end.title + '", "' + end.status + '"';
     });
     await step(pageW, 'On NASA\'s Curious Universe, click the header ↻ Refresh (the page\'s reads held 1.5 s) and, as soon as the page has redrawn, choose Unfollow and confirm.',
       'While the Refresh reads, the page is busy with every write control disabled; once it has redrawn nothing is still read, and the write then runs as any write: "Saving…", then its own words.', async () => {
