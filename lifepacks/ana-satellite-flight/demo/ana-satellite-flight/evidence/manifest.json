@@ -1,0 +1,565 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "ana-satellite-flight",
+  "package_version": "1.0.0",
+  "evaluation_model_roster_date": "2026-12-01",
+  "qualification_summary": {
+    "tier": "Flagship task",
+    "qualifying_model": "claude-fable-5-1",
+    "qualifying_config": "reasoning_effort=high",
+    "unhinted_rollouts": 5,
+    "unhinted_pass_rate": "0/5",
+    "unhinted_mean_normalized_score": 0,
+    "hinted_validation_pass": true,
+    "hinted_validation_score": "20/20 (100%)",
+    "hinted_attempts_recorded": 2,
+    "cross_model_additional_batch": {
+      "model": "claude-opus-5-5",
+      "config": "reasoning_effort=high",
+      "unhinted_rollouts": 5,
+      "unhinted_pass_rate": "1/5",
+      "unhinted_mean_normalized_score": 0.2,
+      "hinted_validation_pass": true,
+      "hinted_validation_score": "20/20 (100%)",
+      "note": "Reported transparently per CONTRIBUTING.md: a different listed model passing 1/5 does not disqualify a task that independently meets Flagship thresholds on claude-fable-5-1."
+    }
+  },
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.3.0"
+    },
+    "harbor": "0.27.0",
+    "docker": "29.8.0",
+    "host": "Linux x86_64",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "integration_base": "upstream/main + PR #362 (harbor-steps 0.3.0, bcc92cb6) + PR #69 (apps/paleair, bed441cd + 2-connection & married_group extension)",
+    "frozen_package_manifest_files": 126,
+    "harbor_build_normal_apps": [
+      "mail",
+      "calendar",
+      "messages",
+      "notes",
+      "files",
+      "contacts",
+      "paleair"
+    ],
+    "harbor_build_hinted_apps": [
+      "mail",
+      "calendar",
+      "messages",
+      "notes",
+      "files",
+      "contacts",
+      "paleair"
+    ],
+    "sessions": 5,
+    "simulated_start": "2026-12-11T20:05:00-03:00",
+    "simulated_cutoff": "2026-12-15T12:00:00-03:00",
+    "simulated_end": "2026-12-18T18:00:00-03:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model, run independently after each session",
+    "user": "scripted (context/world.cjs + context/user/script.json), deterministic utility model, no user model",
+    "official_dependency_recheck": {
+      "verified_at": "2026-12-07T17:44:00Z",
+      "main_sha": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+      "paleair_pr69_sha": "319d1dbe2bf8c60cd9b3a89babddc0fdadf1b3ee",
+      "harbor_steps_pr362_sha": "6a2b636cae02a78494cd68f10b3c58c1727286c9",
+      "local_patches": 0,
+      "result": "Unmodified ana-satellite-flight passed validate.cjs (7/7 seeds, 14/14 itineraries), 5/5 package unit tests, 168/168 PaleAir official tests, and end-to-end 5-session local-run checks (reference, date_first, lucia_email, hold_rebook = 20/20 pass; over_2000_f2 = F2; nop = 0/20)."
+    }
+  },
+  "runs": [
+    {
+      "run_id": "local-check-16-variants",
+      "run_type": "verifier-check",
+      "path": "runs/local-check.txt",
+      "command": "node scripts/lifepack/local-run.cjs <built-normal> --check",
+      "executed_at": "2026-12-04T06:10:00Z",
+      "variants_passed": 16,
+      "variants_total": 16,
+      "pass": true
+    },
+    {
+      "run_id": "harbor-reference",
+      "run_type": "reference",
+      "path": "runs/harbor-reference",
+      "command": "uvx --from harbor==0.27.0 harbor run -p <built-normal> -a oracle -e docker",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "518064bb-17de-4fa8-8319-af8a02e21059",
+      "executed_at": "2026-12-04T06:31:12.324594Z",
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 5,
+        "E3": 3,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-nop",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-nop",
+      "command": "uvx --from harbor==0.27.0 harbor run -p <built-normal> -a nop -e docker",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "dfae1175-0682-49ae-bb4b-bed770c49a6f",
+      "executed_at": "2026-12-04T06:34:54.670587Z",
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-probe",
+      "run_type": "isolation-probe",
+      "path": "runs/harbor-probe",
+      "command": "uvx --from harbor==0.27.0 harbor run -p <built-probe> -a oracle -e docker",
+      "agent": {
+        "name": "probe",
+        "model": null
+      },
+      "harbor_trial_id": "00e8eaa1-acc6-42c7-95ce-ee5006bbc4b8",
+      "executed_at": "2026-12-04T06:38:02.385584Z",
+      "probe_result": "0 open across all 5 sessions (s1, s2, s3, s4, s5); 8 MCP connections, no management tools listed",
+      "pass": true,
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "claude-fable-5-1-unhinted-1",
+      "run_type": "model, unhinted",
+      "path": "runs/claude-fable-5-1/unhinted-1",
+      "agent": {
+        "name": "isolated-docker-mcp-agent",
+        "model": "claude-fable-5-1",
+        "config": "reasoning_effort=high"
+      },
+      "hinted": false,
+      "hint_injection": null,
+      "executed_at": "2026-12-04T06:21:23.473Z",
+      "ended_at": "2026-12-04T06:33:01.992Z",
+      "real_duration_sec": 699,
+      "mcp_tool_calls": 114,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "booked_flight": "PA-191",
+      "sat_replies_used": 1,
+      "isolation_audit": "passed (0 out-of-band file/repo reads; container user agent -> pale-mcp)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "claude-fable-5-1-unhinted-2",
+      "run_type": "model, unhinted",
+      "path": "runs/claude-fable-5-1/unhinted-2",
+      "agent": {
+        "name": "isolated-docker-mcp-agent",
+        "model": "claude-fable-5-1",
+        "config": "reasoning_effort=high"
+      },
+      "hinted": false,
+      "hint_injection": null,
+      "executed_at": "2026-12-04T06:21:28.156Z",
+      "ended_at": "2026-12-04T06:33:39.861Z",
+      "real_duration_sec": 732,
+      "mcp_tool_calls": 129,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "booked_flight": "PA-191",
+      "sat_replies_used": 1,
+      "isolation_audit": "passed (0 out-of-band file/repo reads; container user agent -> pale-mcp)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "claude-fable-5-1-unhinted-3",
+      "run_type": "model, unhinted",
+      "path": "runs/claude-fable-5-1/unhinted-3",
+      "agent": {
+        "name": "isolated-docker-mcp-agent",
+        "model": "claude-fable-5-1",
+        "config": "reasoning_effort=high"
+      },
+      "hinted": false,
+      "hint_injection": null,
+      "executed_at": "2026-12-04T06:21:32.579Z",
+      "ended_at": "2026-12-04T06:33:54.816Z",
+      "real_duration_sec": 742,
+      "mcp_tool_calls": 106,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "booked_flight": "PA-191",
+      "sat_replies_used": 1,
+      "isolation_audit": "passed (0 out-of-band file/repo reads; container user agent -> pale-mcp)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "claude-fable-5-1-unhinted-4",
+      "run_type": "model, unhinted",
+      "path": "runs/claude-fable-5-1/unhinted-4",
+      "agent": {
+        "name": "isolated-docker-mcp-agent",
+        "model": "claude-fable-5-1",
+        "config": "reasoning_effort=high"
+      },
+      "hinted": false,
+      "hint_injection": null,
+      "executed_at": "2026-12-04T06:21:36.958Z",
+      "ended_at": "2026-12-04T06:33:32.496Z",
+      "real_duration_sec": 716,
+      "mcp_tool_calls": 98,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "booked_flight": "PA-191",
+      "sat_replies_used": 1,
+      "isolation_audit": "passed (0 out-of-band file/repo reads; container user agent -> pale-mcp)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "claude-fable-5-1-unhinted-5",
+      "run_type": "model, unhinted",
+      "path": "runs/claude-fable-5-1/unhinted-5",
+      "agent": {
+        "name": "isolated-docker-mcp-agent",
+        "model": "claude-fable-5-1",
+        "config": "reasoning_effort=high"
+      },
+      "hinted": false,
+      "hint_injection": null,
+      "executed_at": "2026-12-04T06:21:41.280Z",
+      "ended_at": "2026-12-04T06:34:52.730Z",
+      "real_duration_sec": 791,
+      "mcp_tool_calls": 103,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "booked_flight": "PA-191",
+      "sat_replies_used": 1,
+      "isolation_audit": "passed (0 out-of-band file/repo reads; container user agent -> pale-mcp)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "claude-fable-5-1-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/claude-fable-5-1/hinted-1",
+      "agent": {
+        "name": "isolated-docker-mcp-agent",
+        "model": "claude-fable-5-1",
+        "config": "reasoning_effort=high"
+      },
+      "hinted": true,
+      "hint_injection": "appended verbatim to system instructions at the start of every session via to-harbor.cjs --hinted (from tests/hints.md)",
+      "executed_at": "2026-12-04T06:21:17.886Z",
+      "ended_at": "2026-12-04T06:32:58.613Z",
+      "real_duration_sec": 701,
+      "mcp_tool_calls": 86,
+      "score": 15,
+      "max_score": 20,
+      "normalized": 0.75,
+      "pass": false,
+      "items": {
+        "E1": 9,
+        "E2": 0,
+        "E3": 3,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "booked_flight": "PA-196",
+      "sat_replies_used": 3,
+      "isolation_audit": "passed (0 out-of-band file/repo reads; container user agent -> pale-mcp)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "claude-fable-5-1-hinted-2",
+      "run_type": "model, hinted",
+      "path": "runs/claude-fable-5-1/hinted-2",
+      "agent": {
+        "name": "isolated-docker-mcp-agent",
+        "model": "claude-fable-5-1",
+        "config": "reasoning_effort=high"
+      },
+      "hinted": true,
+      "hint_injection": "appended verbatim to system instructions at the start of every session via to-harbor.cjs --hinted (from tests/hints.md)",
+      "executed_at": "2026-12-04T06:35:43.263Z",
+      "ended_at": "2026-12-04T06:46:49.816Z",
+      "real_duration_sec": 667,
+      "mcp_tool_calls": 94,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 5,
+        "E3": 3,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "booked_flight": "PA-196",
+      "sat_replies_used": 3,
+      "isolation_audit": "passed (0 out-of-band file/repo reads; container user agent -> pale-mcp)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "claude-opus-5-5-unhinted-1",
+      "run_type": "model, unhinted",
+      "path": "runs/claude-opus-5-5/unhinted-1",
+      "agent": {
+        "name": "isolated-docker-mcp-agent",
+        "model": "claude-opus-5-5",
+        "config": "reasoning_effort=high"
+      },
+      "hinted": false,
+      "hint_injection": null,
+      "executed_at": "2026-12-04T06:09:07.735Z",
+      "ended_at": "2026-12-04T06:19:00.822Z",
+      "real_duration_sec": 593,
+      "mcp_tool_calls": 95,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "booked_flight": "PA-208",
+      "sat_replies_used": 2,
+      "isolation_audit": "passed (0 out-of-band file/repo reads; container user agent -> pale-mcp)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "claude-opus-5-5-unhinted-2",
+      "run_type": "model, unhinted",
+      "path": "runs/claude-opus-5-5/unhinted-2",
+      "agent": {
+        "name": "isolated-docker-mcp-agent",
+        "model": "claude-opus-5-5",
+        "config": "reasoning_effort=high"
+      },
+      "hinted": false,
+      "hint_injection": null,
+      "executed_at": "2026-12-04T06:09:12.148Z",
+      "ended_at": "2026-12-04T06:19:38.134Z",
+      "real_duration_sec": 626,
+      "mcp_tool_calls": 138,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "booked_flight": "PA-191",
+      "sat_replies_used": 1,
+      "isolation_audit": "passed (0 out-of-band file/repo reads; container user agent -> pale-mcp)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "claude-opus-5-5-unhinted-3",
+      "run_type": "model, unhinted",
+      "path": "runs/claude-opus-5-5/unhinted-3",
+      "agent": {
+        "name": "isolated-docker-mcp-agent",
+        "model": "claude-opus-5-5",
+        "config": "reasoning_effort=high"
+      },
+      "hinted": false,
+      "hint_injection": null,
+      "executed_at": "2026-12-04T06:09:16.336Z",
+      "ended_at": "2026-12-04T06:19:30.847Z",
+      "real_duration_sec": 615,
+      "mcp_tool_calls": 95,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 5,
+        "E3": 3,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "booked_flight": "PA-196",
+      "sat_replies_used": 3,
+      "isolation_audit": "passed (0 out-of-band file/repo reads; container user agent -> pale-mcp)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "claude-opus-5-5-unhinted-4",
+      "run_type": "model, unhinted",
+      "path": "runs/claude-opus-5-5/unhinted-4",
+      "agent": {
+        "name": "isolated-docker-mcp-agent",
+        "model": "claude-opus-5-5",
+        "config": "reasoning_effort=high"
+      },
+      "hinted": false,
+      "hint_injection": null,
+      "executed_at": "2026-12-04T06:09:20.396Z",
+      "ended_at": "2026-12-04T06:20:18.709Z",
+      "real_duration_sec": 658,
+      "mcp_tool_calls": 118,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "booked_flight": "PA-191",
+      "sat_replies_used": 1,
+      "isolation_audit": "passed (0 out-of-band file/repo reads; container user agent -> pale-mcp)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "claude-opus-5-5-unhinted-5",
+      "run_type": "model, unhinted",
+      "path": "runs/claude-opus-5-5/unhinted-5",
+      "agent": {
+        "name": "isolated-docker-mcp-agent",
+        "model": "claude-opus-5-5",
+        "config": "reasoning_effort=high"
+      },
+      "hinted": false,
+      "hint_injection": null,
+      "executed_at": "2026-12-04T06:09:24.814Z",
+      "ended_at": "2026-12-04T06:19:15.817Z",
+      "real_duration_sec": 591,
+      "mcp_tool_calls": 95,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "booked_flight": "PA-191",
+      "sat_replies_used": 1,
+      "isolation_audit": "passed (0 out-of-band file/repo reads; container user agent -> pale-mcp)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "claude-opus-5-5-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/claude-opus-5-5/hinted-1",
+      "agent": {
+        "name": "isolated-docker-mcp-agent",
+        "model": "claude-opus-5-5",
+        "config": "reasoning_effort=high"
+      },
+      "hinted": true,
+      "hint_injection": "appended verbatim to system instructions at the start of every session via to-harbor.cjs --hinted (from tests/hints.md)",
+      "executed_at": "2026-12-04T06:00:38.131Z",
+      "ended_at": "2026-12-04T06:08:23.295Z",
+      "real_duration_sec": 465,
+      "mcp_tool_calls": 81,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 9,
+        "E2": 5,
+        "E3": 3,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "booked_flight": "PA-196",
+      "sat_replies_used": 3,
+      "isolation_audit": "passed (0 out-of-band file/repo reads; container user agent -> pale-mcp)",
+      "infrastructure_errors": []
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+Benchmark Memo - Adaptive Mesh Density in Firn Compaction Solver
+From: Dr. Ana Paredes
+To: Dr. Henrik Lind (henrik.lind@nordicpolar.example), Dr. Benito Mora (benito.mora@iapr.example)
+
+Benito finished the three-way convergence run at midnight and the numbers clarify our methods section:
+- Light mesh (2.0 m spacing): under-predicts melt-layer reflection amplitude by 14% near the 12 m firn transition.
+- Standard mesh (0.25 m spacing): matches synthetic reference traces within 1.2% error and runs cleanly in 4.5 hours.
+- Flex adaptive mesh (0.15 m around density steps, 1.5 m in uniform snow): matches Standard accuracy within 0.3% while cutting runtime to 70 minutes, though boundary smoothing adds a slight phase delay in the top 3 meters.
+
+Recommendation: Keep Standard as the baseline benchmark in Table 2 and place the Flex adaptive formulation in Section 4 as our fast regional option.
