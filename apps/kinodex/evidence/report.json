@@ -1,8 +1,8 @@
 {
   "schema": "kinodex.browser-acceptance.v1",
   "app_id": "kinodex",
-  "code_sha256": "c4ce5c041e4a46b7972c57e105d954f6525adb11e1168c25cefaf0f9838e1074",
-  "code_commit": "84fec2a442218baab92e1e778422d20d5cee5ce3",
+  "code_sha256": "bd55f4c6361961f62fb89731e75275a06e6415dac805492583225cc607919c8f",
+  "code_commit": "390d55d62e4bae4d6246c77540bdb98a51cf5e5d",
   "code_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.65.1",
@@ -24,43 +24,43 @@
     "dana": "kinodex-dana",
     "ines": "kinodex-ines"
   },
-  "started_at": "2026-12-19T00:44:58.401Z",
+  "started_at": "2026-12-19T01:34:09.617Z",
   "runs": {
     "browser-kinodex-a": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-RCNMHx"
+      "state_dir": "kinodex-web-ZIlSHF"
     },
     "browser-kinodex-early": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2025-01-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-ZZkNkX"
+      "state_dir": "kinodex-web-3Ywq8K"
     },
     "browser-kinodex-read-only": {
       "account": "dana",
       "profile": "scenario",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-clw1uP"
+      "state_dir": "kinodex-web-OM6g1b"
     },
     "browser-kinodex-ines": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-g3A7d1"
+      "state_dir": "kinodex-web-3sfmKL"
     },
     "browser-kinodex-region": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-1Se94M"
+      "state_dir": "kinodex-web-rH2ZDp"
     },
     "browser-kinodex-reset": {
       "account": "dana",
       "profile": "sandbox",
       "clock": "2026-12-01T09:00:00-08:00",
-      "state_dir": "kinodex-web-ECjMfG"
+      "state_dir": "kinodex-web-TuK4Oq"
     }
   },
   "checks": [
@@ -518,6 +518,18 @@
     "G3 while a write runs and a tab is clicked, the line says \"Saving…\", the page stays busy, its write buttons and the header Refresh stay off, and \"Up to date.\" never shows",
     "G3 the page is given back once the write has ended, on the tab's page, with the write's confirmation",
     "G3 a stale write's refusal stays on the line after a tab's page is drawn meanwhile: never \"Up to date.\" and never \"could not read\"",
+    "G3 A (Refresh, then a write as soon as the page redraws): while the write is pending, never \"Up to date.\", the page busy, no write button on and the header Refresh off",
+    "G3 A (Refresh, then a write as soon as the page redraws): the page is then given back with the write's own outcome, not \"Up to date.\"",
+    "G3 B (Add to a list): while the write is pending, never \"Up to date.\", the page busy, no write button on and the header Refresh off",
+    "G3 B (Add to a list): the page is then given back with the write's own outcome, not \"Up to date.\"",
+    "G3 B (a correction): while the write is pending, never \"Up to date.\", the page busy, no write button on and the header Refresh off",
+    "G3 B (a correction): the page is then given back with the write's own outcome, not \"Up to date.\"",
+    "G3 B (a review): while the write is pending, never \"Up to date.\", the page busy, no write button on and the header Refresh off",
+    "G3 B (a review): the page is then given back with the write's own outcome, not \"Up to date.\"",
+    "G3 D (the background check during a write): while the write is pending, never \"Up to date.\", the page busy, no write button on and the header Refresh off",
+    "G3 D (the background check during a write): the page is then given back with the write's own outcome, not \"Up to date.\"",
+    "G3 390 px (a write, then Refresh and a tab): while the write is pending, never \"Up to date.\", the page busy, no write button on and the header Refresh off",
+    "G3 390 px (a write, then Refresh and a tab): the page is then given back with the write's own outcome, not \"Up to date.\"",
     "B busy answers on a read and on the tool list are asked again quietly; the pages load",
     "B a Host that stays busy gives a calm busy page with Try again, and Try again works",
     "B a write that met a busy Host is resent with the same request ID and applied once",
@@ -537,14 +549,14 @@
     "No picture or other file failed to load on any page of any run, to the end of the run",
     "Every request the browser cancelled (1) was one of the page's own reads, cancelled while the test itself reloaded or left the page",
     "Every other failed request was provoked on purpose: the lost response of S2, and the Host stopped for its restart in R1",
-    "Every request for the page's icon (526) is answered 200, and none asks for /favicon.ico",
-    "Across 178 pages: the App's own words (status line, panels, banners, alerts, dialogs, header and footer) never name the system behind the page, a printed link or a run",
+    "Every request for the page's icon (539) is answered 200, and none asks for /favicon.ico",
+    "Across 179 pages: the App's own words (status line, panels, banners, alerts, dialogs, header and footer) never name the system behind the page, a printed link or a run",
     "All 25 sentences of the GUI's message table use plain words: none names the system, a printed link or a run",
-    "Across 178 pages: the status line never stays on \"Loading…\" or \"Saving…\" once the page has finished",
+    "Across 179 pages: the status line never stays on \"Loading…\" or \"Saving…\" once the page has finished",
     "No unexpected console errors, CSP warnings or page errors",
-    "Across 178 pages: no Kinodex ID in visible text, fields, labels or tooltips",
-    "Across 178 pages: no UTC or \"Z\" time, and every time carries the account's zone abbreviation",
-    "Across 178 pages: every count agrees with its noun (\"1 review\", never \"1 reviews\")"
+    "Across 179 pages: no Kinodex ID in visible text, fields, labels or tooltips",
+    "Across 179 pages: no UTC or \"Z\" time, and every time carries the account's zone abbreviation",
+    "Across 179 pages: every count agrees with its noun (\"1 review\", never \"1 reviews\")"
   ],
   "sequences": [
     {
@@ -1327,7 +1339,7 @@
           "n": 2,
           "action": "A separate Agent MCP session logs Harry Potter and the Philosopher's Stone, watched Dec 5 with Jules and Mira. Wait, without clicking.",
           "expected": "Within 10 s the open page shows the new entry by itself (the background check), still under \"Up to date.\", without a page change.",
-          "observed": "MCP diary.log committed; the page showed it after 3.7 s with no click",
+          "observed": "MCP diary.log committed; the page showed it after 4.9 s with no click",
           "screenshot": "s1-02.jpg",
           "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
         },
@@ -1398,7 +1410,7 @@
           "n": 2,
           "action": "Click \"Save\" again.",
           "expected": "The same request ID is resent; Kinodex returns the original receipt; one entry exists.",
-          "observed": "Request IDs web-0518a582-73cf-4660-a731-95cdbfda4d21 = web-0518a582-73cf-4660-a731-95cdbfda4d21; Logged Win or Lose S1.E6 on Thu, Dec 10, 2026.",
+          "observed": "Request IDs web-7aaab5f1-478c-42b3-b401-dd822103517b = web-7aaab5f1-478c-42b3-b401-dd822103517b; Logged Win or Lose S1.E6 on Thu, Dec 10, 2026.",
           "screenshot": "s2-02.jpg",
           "url_route": "#/title/tt-win-or-lose"
         }
@@ -1808,7 +1820,7 @@
           "n": 16,
           "action": "Hold titles.search for 1.5 s and press \"Apply\" on the Titles filters.",
           "expected": "The page stays, dimmed, with \"Loading…\" while it reads; then the filtered list and \"Up to date.\"",
-          "observed": "Opacity 0.573967 with \"Loading…\"",
+          "observed": "Opacity 0.573951 with \"Loading…\"",
           "screenshot": "g1-16.jpg",
           "url_route": "#/titles"
         },
@@ -1832,7 +1844,7 @@
           "n": 19,
           "action": "With the new list open, a separate Agent MCP session deletes it. Wait, without clicking; then click Lists, press Back, and open the address again.",
           "expected": "Within 10 s the page says \"Not found\" by itself: the list is gone. Back to that address and opening it again both say Not found.",
-          "observed": "Deleted over MCP; the page showed Not found after 1.5 s; Back and opening it again: Not found",
+          "observed": "Deleted over MCP; the page showed Not found after 1.9 s; Back and opening it again: Not found",
           "screenshot": "g1-19.jpg",
           "url_route": "#/list/list-35"
         },
@@ -1966,7 +1978,7 @@
           "n": 3,
           "action": "At 1360 px: open a list made over MCP and put the focus in its \"Sort by\" field (the background check then waits); a separate Agent MCP session deletes the list; click \"Refresh\".",
           "expected": "The background check sees the change and says it is waiting; Refresh itself shows Not found, under \"Not found · Kinodex\".",
-          "observed": "Waiting, then Refresh: Not found; quiet redraws 5 → 5",
+          "observed": "Waiting, then Refresh: Not found; quiet redraws 6 → 6",
           "screenshot": "g2-03.jpg",
           "url_route": "#/list/list-78"
         },
@@ -1982,7 +1994,7 @@
           "n": 5,
           "action": "At 390 px: open a list made over MCP and put the focus in its \"Sort by\" field (the background check then waits); a separate Agent MCP session deletes the list; click \"Refresh\".",
           "expected": "The background check sees the change and says it is waiting; Refresh itself shows Not found, under \"Not found · Kinodex\".",
-          "observed": "Waiting, then Refresh: Not found; quiet redraws 1 → 1",
+          "observed": "Waiting, then Refresh: Not found; quiet redraws 3 → 3",
           "screenshot": "g2-05.jpg",
           "url_route": "#/list/list-82"
         },
@@ -2038,7 +2050,7 @@
           "n": 12,
           "action": "Hold every page read for 1.2 s; on Watchlist change \"Sort by\" to Title; on Reviews click \"Show 50 more\"; on Diary choose a \"With\" person.",
           "expected": "Each time the page stays, dimmed, with \"Loading…\" on the status line while it reads (a visible cue, not only aria-busy); then the new view and \"Up to date.\"",
-          "observed": "Watchlist \"Sort by\": opacity 0.574043, \"Loading…\"; Reviews \"Show more\": opacity 0.574016, \"Loading…\"; Diary \"With\": opacity 0.573892, \"Loading…\"",
+          "observed": "Watchlist \"Sort by\": opacity 0.573999, \"Loading…\"; Reviews \"Show more\": opacity 0.57386, \"Loading…\"; Diary \"With\": opacity 0.573838, \"Loading…\"",
           "screenshot": "g2-12.jpg",
           "url_route": "#/watchlist"
         },
@@ -2102,7 +2114,7 @@
           "n": 20,
           "action": "At 390 px: hold the read of the lists (kinodex.lists.list, one call since the round of 2026-12-18) for 2.5 s, and on Harry Potter and the Philosopher's Stone click \"Add to a list\"; record every painted frame until the lists show; then press Escape.",
           "expected": "The dialog opens at once saying \"Loading your lists…\", with \"Loading…\" on the status line and the page marked busy, in every frame of the wait; then the lists, and the line says \"Up to date.\" again. Escape closes it with the focus back on the button.",
-          "observed": "176 frames over 2.9 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\"",
+          "observed": "165 frames over 2.7 s, each with the dialog open, \"Loading your lists…\", \"Loading…\" and the page busy; then the lists; line \"Up to date.\"",
           "screenshot": "g2-20.jpg",
           "url_route": "#/title/tt-harry-potter-and-the-philosopher-s-stone"
         }
@@ -2141,9 +2153,17 @@
           "n": 4,
           "action": "On the page of a title that is not on the watchlist, hold the watchlist write 4 s: click \"+ Add to watchlist\", then try the header Refresh and click the Notices tab while it runs. Then make the page stale (a separate Agent MCP session saves the watchlist) and, on another title that is not on it, click \"+ Add to watchlist\"; hold the page's reads 2 s and click the Diary tab while the refusal reads the current state.",
           "expected": "While the write runs the line says \"Saving…\", the page stays busy with its write buttons off and the header Refresh is off; Notices is drawn meanwhile, but the page is given back only when the write ends, with its confirmation. The stale write's refusal stays on the line after Diary is drawn: never \"Up to date.\".",
-          "observed": "Write held 4 s: 249 samples while it ran, each \"Saving…\", busy, buttons and Refresh off; then \"Added to your watchlist.\" on Notices. Stale write: \"Something changed since this page was loaded (in another win…\" on Diary",
+          "observed": "Write held 4 s: 242 samples while it ran, each \"Saving…\", busy, buttons and Refresh off; then \"Added to your watchlist.\" on Notices. Stale write: \"Something changed since this page was loaded (in another win…\" on Diary",
           "screenshot": "g3-04.jpg",
           "url_route": "#/diary"
+        },
+        {
+          "n": 5,
+          "action": "The write and refresh matrix, each write held 5 s and the page's reads 2 s, sampled every 20 ms: (A) click the header Refresh, then \"+ Add to watchlist\" the moment the page has redrawn; (B) Add to a list, a correction and a review, each followed by the header Refresh and a section tab; (D) a change made over MCP while a write is held, so the background check lands during it; and \"+ Add to watchlist\" with a tab at 390 px.",
+          "expected": "In every case, from the write's request to its outcome: never \"Up to date.\", the page busy, no write button on and the header Refresh off (a click on it does nothing). The page is given back once the write and the tab's page have both ended, with the write's own confirmation; in D, its stale refusal.",
+          "observed": "A (Refresh, then a write as soon as the page redraws): 558 samples, \"Added to your watchlist.\"; B (Add to a list): 654 samples, \"Added to “Rainy Sunday films”.\"; B (a correction): 519 samples, \"Correction submitted: Runtime of a versi\"; B (a review): 760 samples, \"Logged Alien on Fri, Dec 11, 2026 (rewat\"; D (the background check during a write): 471 samples, \"Something changed since this page was lo\"; 390 px (a write, then Refresh and a tab): 598 samples, \"Added to your watchlist.\"",
+          "screenshot": "g3-05.jpg",
+          "url_route": "#/notices"
         }
       ]
     },
@@ -2172,9 +2192,9 @@
           "n": 3,
           "action": "On a new list \"Busy check\" with The Lord of the Rings: The Fellowship of the Ring, let the Host answer the save \"busy\" once, then click \"Create list\" again.",
           "expected": "The first answer says Kinodex is busy and that trying again resends the same request; the second sends the same request ID; one list is created.",
-          "observed": "\"Kinodex is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.\"; request IDs web-9b1393b1-d561-4c13-bc2e-e7593cc51311 = web-9b1393b1-d561-4c13-bc2e-e7593cc51311; 1 list",
+          "observed": "\"Kinodex is busy right now and did not answer in time. Try again: the same request is resent, so it cannot be applied twice.\"; request IDs web-a579ead5-f117-4c11-98aa-ff69b962385f = web-a579ead5-f117-4c11-98aa-ff69b962385f; 1 list",
           "screenshot": "b1-03.jpg",
-          "url_route": "#/list/list-100"
+          "url_route": "#/list/list-106"
         },
         {
           "n": 4,
@@ -2637,7 +2657,7 @@
   "routes": {},
   "passed": true,
   "text_scan": {
-    "pages": 178,
+    "pages": 179,
     "ids": [],
     "utc": [],
     "unzoned": [],
@@ -3072,7 +3092,7 @@
       "status": 200
     },
     {
-      "run": "browser-kinodex-early",
+      "run": "browser-kinodex-a",
       "path": "/favicon.svg",
       "status": 200
     },
@@ -3107,7 +3127,7 @@
       "status": 200
     },
     {
-      "run": "browser-kinodex-read-only",
+      "run": "browser-kinodex-early",
       "path": "/favicon.svg",
       "status": 200
     },
@@ -3197,7 +3217,7 @@
       "status": 200
     },
     {
-      "run": "browser-kinodex-ines",
+      "run": "browser-kinodex-read-only",
       "path": "/favicon.svg",
       "status": 200
     },
@@ -5098,6 +5118,71 @@
     },
     {
       "run": "browser-kinodex-reset",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
+      "path": "/favicon.svg",
+      "status": 200
+    },
+    {
+      "run": "browser-kinodex-a",
       "path": "/favicon.svg",
       "status": 200
     },
@@ -5277,5 +5362,5 @@
       "status": 200
     }
   ],
-  "finished_at": "2026-12-19T00:57:11.857Z"
+  "finished_at": "2026-12-19T01:47:55.979Z"
 }
