@@ -7,7 +7,7 @@ const { at, TZ, addDays, weekday } = require('./lib.cjs');
 const { P } = require('./people.cjs');
 
 // DECISIVE (trace 4): the entry of 20 March 2026 at 16:00, titled as the approved design has it.
-const KEONI_TALK = { id: 'evt-20260320-keoni', date: '2026-03-20', from: '16:00', to: '16:30', title: 'Talk to Keoni about taking over Saturday lead' };
+const LEAD_ENTRY = { id: 'evt-20260320-lead', date: '2026-03-20', from: '16:00', to: '16:30', title: 'Decide who takes over Saturday lead from Mateo' };
 
 const HALL = 'Kaimukī Community Hall';
 const SCHOOL = 'Lehua Hill School';
@@ -54,7 +54,7 @@ const BY_HAND = [
   ['2026-02-25', '12:00', '12:20', 'print-rate', 'Call Print Corner about the nonprofit rate', [], ''],
   ['2026-03-14', '08:00', '12:30', 'noelani-visit', 'Saturday distribution: Noelani comes to watch', ['noelani'], HALL],
   ['2026-03-18', '10:00', '11:00', 'partners', 'Shared Table partner agencies meeting', ['darnell'], 'Shared Table Oʻahu'],
-  [KEONI_TALK.date, KEONI_TALK.from, KEONI_TALK.to, 'keoni', KEONI_TALK.title, [], ''],
+  [LEAD_ENTRY.date, LEAD_ENTRY.from, LEAD_ENTRY.to, 'lead', LEAD_ENTRY.title, [], ''],
   ['2026-03-25', '17:30', '18:00', 'restock', 'Wednesday restock: show Grace the storeroom, with Keoni', ['keoni', 'grace'], HALL],
   ['2026-03-28', '08:00', '12:30', 'pantry', 'Saturday distribution: sign-up sheet for the drive goes up', [], HALL],
   ['2026-04-04', '12:30', '13:30', 'volunteers', "Volunteers' meeting", [], `${HALL}, side room`],
@@ -157,4 +157,4 @@ const record = (e) => ({
   location: e.location, status: e.status, sequence: e.status === 'cancelled' ? 1 : 0, attachments: [],
 });
 
-module.exports = { buildCalendar, record, KEONI_TALK };
+module.exports = { buildCalendar, record, LEAD_ENTRY };

@@ -12,7 +12,7 @@ const { P, THREADS, convId, convTitle } = require('./people.cjs');
 const MATEO_TOLD = { date: '2026-02-03', time: '12:40', text: "Leilani, between us for now: I'm interviewing for a job in Portland. If it comes through I'd be gone by June. I wanted you to hear it from me first." };
 const MATEO_TOOK_BACK = { date: '2026-03-12', time: '14:10', text: "Turned the Portland job down. I'm staying. Please forget I ever said anything. I don't want to be treated like I've got one foot out the door." };
 // DECISIVE (trace 6): her text to Keoni of 5 March 2026 and his answer, word for word.
-const KEONI_ASKED = { date: '2026-03-05', time: '17:20', text: "Could you take more Saturdays from June? Can't say why yet.", answer: 'Sure, whatever you need.' };
+const KEONI_ASKED = { date: '2026-03-05', time: '17:20', text: "Could you take more Saturdays later this year? Can't say why yet.", answer: 'Sure, whatever you need.' };
 
 // thread: [date, time, ...messages]
 const EXCHANGES = {

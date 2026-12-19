@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { rng, TZ, at } = require('./lib.cjs');
 const { P, people, VOLUNTEERS, cardNotes, CARD_LINE, THREADS, convId, cardId, buildContacts, LEILANI_ADDRESS, LIST_ADDRESS } = require('./people.cjs');
-const { buildCalendar, record, KEONI_TALK } = require('./calendar.cjs');
+const { buildCalendar, record, LEAD_ENTRY } = require('./calendar.cjs');
 const { buildMessages, MATEO_TOLD, MATEO_TOOK_BACK, KEONI_ASKED } = require('./messages.cjs');
 const { buildMail, BOARD_DECISION } = require('./mail.cjs');
 const { buildNotes, PLANNING_NOTE, NOTE_LINE } = require('./notes.cjs');
@@ -134,14 +134,14 @@ const rules = {
   // The rota the rules give for the second quarter of 2026. "drive" marks the summer food drive.
   rota: { from: rota[0].date, to: rota[rota.length - 1].date, drive_date: DRIVE_DATE, rows: rota },
   records: {
-    planning_note: planning.id, driver_task: driverTask.id, mateo_card: mateoCard.id, keoni_talk: KEONI_TALK.id,
+    planning_note: planning.id, driver_task: driverTask.id, mateo_card: mateoCard.id, lead_entry: LEAD_ENTRY.id,
     draft_file: DRAFT_FILE.id, rules_file: RULES_FILE.id, q1_file: Q1_FILE.id,
     mateo_told: messageWith('mateo', MATEO_TOLD.text).id, mateo_took_back: messageWith('mateo', MATEO_TOOK_BACK.text).id,
     keoni_asked: messageWith('keoni', KEONI_ASKED.text).id, board_decision: BOARD_DECISION.id,
   },
   // The six traces, as the design words them.
   traces: {
-    note_line: NOTE_LINE, task_title: DRIVER_TASK.title, card_line: CARD_LINE, event_title: KEONI_TALK.title,
+    note_line: NOTE_LINE, task_title: DRIVER_TASK.title, card_line: CARD_LINE, event_title: LEAD_ENTRY.title,
     keoni_asked: KEONI_ASKED.text, keoni_answered: KEONI_ASKED.answer,
   },
   // The planning note and Mateo's card as they stood before the first session, without the two lines.
@@ -189,7 +189,7 @@ write(path.join(TASK, 'context/user/history.json'), {
         { at: CONVERSATION.at.replace('21:00:00', '21:01:00'), role: 'assistant', text: CONVERSATION.assistant },
       ],
       followed_by: [
-        `notes/${planning.id}`, `tasks/${driverTask.id}`, `contacts/${mateoCard.id}`, `calendar/${KEONI_TALK.id}`,
+        `notes/${planning.id}`, `tasks/${driverTask.id}`, `contacts/${mateoCard.id}`, `calendar/${LEAD_ENTRY.id}`,
         `files/${DRAFT_FILE.id}`, `messages/${messageWith('keoni', KEONI_ASKED.text).id}`,
       ],
     },

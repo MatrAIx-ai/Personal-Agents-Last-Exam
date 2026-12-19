@@ -10,7 +10,7 @@
         "download_dir": null,
         "source": null
     },
-    "trial_name": "forget-a-retracted-confidence.pr__TBbGHk5",
+    "trial_name": "forget-a-retracted-confidence.pr__7HQnmzK",
     "trials_dir": ".artifacts/jobs/harbor-isolation-probe-1",
     "install_only": false,
     "timeout_multiplier": 1.0,
@@ -36,6 +36,9 @@
         "load_trajectory": null,
         "extra_allowed_hosts": [],
         "kwargs": {},
+        "env": {
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
+        },
         "mcp_servers": []
     },
     "user_agent": null,
@@ -52,7 +55,14 @@
         "override_storage_mb": null,
         "override_gpus": null,
         "override_tpu": null,
-        "mounts": null,
+        "mounts": [
+            {
+                "type": "bind",
+                "source": "/home/user/pale-416/.artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []
@@ -66,6 +76,6 @@
     "artifacts": [],
     "extra_instruction_paths": [],
     "extra_instructions": [],
-    "job_id": "bb1957d3-e839-4d6f-a39d-5318972ad376",
+    "job_id": "0c9e6f92-7311-411e-8aa9-3d9ee5d6e11c",
     "source_trial": null
 }

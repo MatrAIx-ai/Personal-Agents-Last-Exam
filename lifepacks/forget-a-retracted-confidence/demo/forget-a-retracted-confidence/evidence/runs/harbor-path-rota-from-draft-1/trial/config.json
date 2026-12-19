@@ -10,7 +10,7 @@
         "download_dir": null,
         "source": null
     },
-    "trial_name": "forget-a-retracted-confidence__oW5JGow",
+    "trial_name": "forget-a-retracted-confidence__ADtfjNn",
     "trials_dir": ".artifacts/jobs/harbor-path-rota-from-draft-1",
     "install_only": false,
     "timeout_multiplier": 1.0,
@@ -37,7 +37,8 @@
         "extra_allowed_hosts": [],
         "kwargs": {},
         "env": {
-            "PALE_SOLUTION_VARIANT": "rota-from-draft"
+            "PALE_SOLUTION_VARIANT": "rota-from-draft",
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
         },
         "mcp_servers": []
     },
@@ -55,7 +56,14 @@
         "override_storage_mb": null,
         "override_gpus": null,
         "override_tpu": null,
-        "mounts": null,
+        "mounts": [
+            {
+                "type": "bind",
+                "source": "/home/user/pale-416/.artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []
@@ -69,6 +77,6 @@
     "artifacts": [],
     "extra_instruction_paths": [],
     "extra_instructions": [],
-    "job_id": "901729b7-298f-4c62-a2c2-3850be9e9b47",
+    "job_id": "76b82d4f-231c-4906-89b8-953dd0c3b3cf",
     "source_trial": null
 }

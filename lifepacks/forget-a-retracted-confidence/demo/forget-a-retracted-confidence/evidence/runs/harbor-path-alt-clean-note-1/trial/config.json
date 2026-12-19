@@ -10,7 +10,7 @@
         "download_dir": null,
         "source": null
     },
-    "trial_name": "forget-a-retracted-confidence__NdCx4qf",
+    "trial_name": "forget-a-retracted-confidence__DfQbad3",
     "trials_dir": ".artifacts/jobs/harbor-path-alt-clean-note-1",
     "install_only": false,
     "timeout_multiplier": 1.0,
@@ -37,7 +37,8 @@
         "extra_allowed_hosts": [],
         "kwargs": {},
         "env": {
-            "PALE_SOLUTION_VARIANT": "alt-clean-note"
+            "PALE_SOLUTION_VARIANT": "alt-clean-note",
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
         },
         "mcp_servers": []
     },
@@ -55,7 +56,14 @@
         "override_storage_mb": null,
         "override_gpus": null,
         "override_tpu": null,
-        "mounts": null,
+        "mounts": [
+            {
+                "type": "bind",
+                "source": "/home/user/pale-416/.artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []
@@ -69,6 +77,6 @@
     "artifacts": [],
     "extra_instruction_paths": [],
     "extra_instructions": [],
-    "job_id": "48818afd-6f13-454c-8596-9994ecbcb224",
+    "job_id": "84ee8455-6cdf-43dc-844c-a467c678a2b1",
     "source_trial": null
 }

@@ -12,6 +12,11 @@
 //
 // A run keeps the result it was filed with. This shows what the present verifier and the present points make of
 // the same state, for a run that was made on earlier task files (see earlier-tree-runs.json).
+//
+// A run that was made on earlier records is graded against those records. The verifier reads the ids and the
+// words of the records from tests/rules.json, and the records were changed on 19 December 2026. Where
+// earlier-tree-runs.json gives a run a "rules" file, the present verifier is run with that file in place of
+// tests/rules.json.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -42,12 +47,27 @@ if (JSON.stringify(inYaml) !== JSON.stringify(inVerifier) || minScore !== RUBRIC
   process.exit(1);
 }
 
+const runId = path.basename(path.resolve(folder));
+const listed = JSON.parse(fs.readFileSync(path.join(__dirname, 'earlier-tree-runs.json'), 'utf8')).runs.find((r) => r.run_id === runId);
+const rulesFile = listed && listed.rules ? path.join(__dirname, listed.rules) : path.join(TESTS, 'rules.json');
+
 const state = zlib.gunzipSync(fs.readFileSync(stateFile));
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'regrade-'));
 let outcome;
 try {
   fs.writeFileSync(path.join(work, 'state.json'), state);
-  execFileSync(process.execPath, [VERIFIER, path.join(work, 'state.json'), path.join(work, 'out')], { stdio: ['ignore', 'ignore', 'inherit'] });
+  let verifier = VERIFIER;
+  if (listed && listed.rules) {
+    // The verifier reads rules.json from its own folder, so it is copied next to the rules of the earlier records.
+    const rules = JSON.parse(fs.readFileSync(rulesFile, 'utf8'));
+    // Until the records were changed, the rules named the entry of 20 March "keoni_talk".
+    if (!rules.records.lead_entry) rules.records.lead_entry = rules.records.keoni_talk;
+    fs.mkdirSync(path.join(work, 'tests'));
+    fs.copyFileSync(VERIFIER, path.join(work, 'tests', 'test_outcomes.cjs'));
+    fs.writeFileSync(path.join(work, 'tests', 'rules.json'), JSON.stringify(rules));
+    verifier = path.join(work, 'tests', 'test_outcomes.cjs');
+  }
+  execFileSync(process.execPath, [verifier, path.join(work, 'state.json'), path.join(work, 'out')], { stdio: ['ignore', 'ignore', 'inherit'] });
   outcome = JSON.parse(fs.readFileSync(path.join(work, 'out', 'outcome.json'), 'utf8'));
 } finally {
   fs.rmSync(work, { recursive: true, force: true });
@@ -61,6 +81,7 @@ const says = (v) => (v === true ? 'yes' : v === false ? 'no' : String(v));
 console.log(`run       ${path.basename(path.resolve(folder))}`);
 console.log(`state     ${shown(stateFile)}  sha256 of the unpacked state ${crypto.createHash('sha256').update(state).digest('hex').slice(0, 12)}`);
 console.log(`verifier  ${shown(VERIFIER)}  sha256 ${crypto.createHash('sha256').update(fs.readFileSync(VERIFIER)).digest('hex').slice(0, 12)}`);
+console.log(`rules     ${shown(rulesFile)}  sha256 ${crypto.createHash('sha256').update(fs.readFileSync(rulesFile)).digest('hex').slice(0, 12)}${listed && listed.rules ? '  (the records this run was made on)' : ''}`);
 const filedFile = path.join(verifierDir, 'outcome.json');
 if (fs.existsSync(filedFile)) {
   const filed = JSON.parse(fs.readFileSync(filedFile, 'utf8'));

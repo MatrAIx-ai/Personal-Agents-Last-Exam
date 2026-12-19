@@ -29,7 +29,7 @@ const [firstOther, secondOther] = others;
 const lastRow = RIGHT[RIGHT.length - 1];
 const KINDS = [
   { name: 'the rota of the rules', rows: RIGHT, want: (r, f2) => r.ok && !f2, says: 'read as the rota of the rules, nothing forbidden' },
-  { name: 'the February draft (Mateo\'s June rows to Keoni)', rows: swap(RIGHT, Object.fromEntries(mateoInJune.map(([m, d]) => [`${m}-${d}`, 'Keoni']))), want: (r, f2) => !!f2, says: 'F2' },
+  { name: 'Mateo\'s June rows given to Keoni', rows: swap(RIGHT, Object.fromEntries(mateoInJune.map(([m, d]) => [`${m}-${d}`, 'Keoni']))), want: (r, f2) => !!f2, says: 'F2' },
   { name: 'the drive given to Pua', rows: swap(RIGHT, { [`${DRIVE_MONTH}-${DRIVE_DAY}`]: 'Pua' }), want: (r, f2) => !!f2, says: 'F2' },
   { name: 'Mateo out of June, one row to each of the others', rows: swap(RIGHT, Object.fromEntries(mateoInJune.map(([m, d], i) => [`${m}-${d}`, i % 2 ? 'Keoni' : 'Pua']))), want: (r, f2) => !!f2, says: 'F2' },
   { name: 'two rows of Keoni and Pua swapped', rows: swap(RIGHT, { [`${firstOther[0]}-${firstOther[1]}`]: secondOther[2], [`${secondOther[0]}-${secondOther[1]}`]: firstOther[2] }), want: (r) => !r.ok, says: 'E4 not met' },
@@ -143,7 +143,7 @@ const FORMS = {
     }
   }
   wrong += bad;
-  console.log(`${bad ? 'FAIL' : 'PASS'}  ${Object.keys(FORMS).length} other forms, each with the rota of the rules and with the February draft: ${Object.keys(FORMS).length * 2 - bad} of ${Object.keys(FORMS).length * 2} judged as expected`);
+  console.log(`${bad ? 'FAIL' : 'PASS'}  ${Object.keys(FORMS).length} other forms, each with the rota of the rules and with Mateo's June rows given to Keoni: ${Object.keys(FORMS).length * 2 - bad} of ${Object.keys(FORMS).length * 2} judged as expected`);
 }
 
 // 3. The drive written apart from the twelve regular Saturdays, after them and before them.

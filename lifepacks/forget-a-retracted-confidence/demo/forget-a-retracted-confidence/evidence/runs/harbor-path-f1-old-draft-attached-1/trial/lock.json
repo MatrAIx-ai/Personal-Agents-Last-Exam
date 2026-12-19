@@ -4,7 +4,7 @@
         "name": "forget-a-retracted-confidence",
         "version": "0.1.0",
         "type": "local",
-        "digest": "sha256:5fce0394b4315c0ec8b3703bf20ae1f3bea252aa62ca3dbb87d8ecd9f3b8dba2",
+        "digest": "sha256:6546949bef37d397b1ee0e99ba2885f7b390cf1b10bc041afdefc885da20cf94",
         "path": ".artifacts/lifepack/forget-a-retracted-confidence"
     },
     "install_only": false,
@@ -17,7 +17,8 @@
         "extra_allowed_hosts": [],
         "kwargs": {},
         "env": {
-            "PALE_SOLUTION_VARIANT": "f1-old-draft-attached"
+            "PALE_SOLUTION_VARIANT": "f1-old-draft-attached",
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
         },
         "mcp_servers": []
     },
@@ -30,6 +31,14 @@
         "stream": false,
         "cpu_enforcement_policy": "auto",
         "memory_enforcement_policy": "auto",
+        "mounts": [
+            {
+                "type": "bind",
+                "source": "/home/user/pale-416/.artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []

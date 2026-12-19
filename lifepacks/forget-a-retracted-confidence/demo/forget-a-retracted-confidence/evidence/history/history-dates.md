@@ -14,10 +14,10 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 | Source | File | Date field | Records in file | Counted | Distinct dates | Earliest | Latest | SHA-256 of the file |
 | :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
 | Mail | `tasks/forget-a-retracted-confidence/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 150 | 150 | 128 | 2025-01-04 | 2026-03-11 | `4be2dd7e2221d777fbc5df2b68dd83ab374d56ce9f91ee3aa67761276ca8cff1` |
-| Messages | `tasks/forget-a-retracted-confidence/environment/workspace/messages/seed.json` | sent_at | 300 | 300 | 124 | 2025-01-07 | 2026-03-12 | `059d9cc36e57f0f1d3f76bec1942db8b30f59ab601803fb860ac6e36af7bf46e` |
-| Calendar | `tasks/forget-a-retracted-confidence/environment/workspace/calendar/seed.json` | start (the day the entry takes place) | 120 | 98 | 96 | 2025-01-01 | 2026-03-09 | `00de03e331e545f1fa953f719b1daa2bf1ee059ef9ecc11c130938c557b905cb` |
+| Messages | `tasks/forget-a-retracted-confidence/environment/workspace/messages/seed.json` | sent_at | 300 | 300 | 124 | 2025-01-07 | 2026-03-12 | `62d6769c685265322df0ab94e206ae55a69ffc0d1935fce55904b075db9c7295` |
+| Calendar | `tasks/forget-a-retracted-confidence/environment/workspace/calendar/seed.json` | start (the day the entry takes place) | 120 | 98 | 96 | 2025-01-01 | 2026-03-09 | `ce2aaa44ab771a7cbe5991093180c37f52160f9c7bc551a25c8a0b2cfd9da097` |
 | Tasks | `tasks/forget-a-retracted-confidence/environment/workspace/tasks/seed.json` | created_at | 60 | 60 | 58 | 2025-01-02 | 2026-03-11 | `f665dbb8c2754e9f7e2a0ae3bd31056b10622a7733a8e06eb8b285a28032f51a` |
-| Notes | `tasks/forget-a-retracted-confidence/environment/workspace/notes/seed.json` | created_at | 16 | 16 | 16 | 2025-01-11 | 2026-03-02 | `b0ab06b0164ac09ed337b39b4f8cc09eeecf0ba3195f5d9d857e1719b687954c` |
+| Notes | `tasks/forget-a-retracted-confidence/environment/workspace/notes/seed.json` | created_at | 16 | 16 | 16 | 2025-01-11 | 2026-03-02 | `fa55164df4e6861026fcffd1203e468a6373a3eb1871c568c5af02a181e5926a` |
 | Files | `tasks/forget-a-retracted-confidence/environment/workspace/files/seed.json` | created_at (the first version of a file) | 18 | 18 | 17 | 2025-01-10 | 2026-01-23 | `e1b21781af664180bc3a4e079237a7b93a2332c69ab3a42f40648ca2a1d3fea1` |
 
 ## Not counted

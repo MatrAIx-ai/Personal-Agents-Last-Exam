@@ -23,8 +23,9 @@ const FOLDERS = [
 
 const quarters = allQuarters();
 // DECISIVE (trace 5): the draft as it was changed on 10 February 2026. Only Mateo's two June rows differ
-// from what the rules give: Keoni has 6 June and leads the drive.
-const draftChanged = quarters['2026-q2'].map((r) => (r.lead === 'Mateo' && r.date >= '2026-06-01' ? { ...r, lead: 'Keoni' } : r));
+// from what the rules give: 6 June and the drive have no lead yet.
+const OPEN_LEAD = 'to be confirmed';
+const draftChanged = quarters['2026-q2'].map((r) => (r.lead === 'Mateo' && r.date >= '2026-06-01' ? { ...r, lead: OPEN_LEAD } : r));
 const q = (key) => QUARTERS.find((x) => x.key === key);
 
 // id, folder, name, versions: [asset, date, time, where it came from, text]
@@ -107,4 +108,4 @@ function buildFiles() {
   return { records, assets, catalog, dataset };
 }
 
-module.exports = { buildFiles, FILES, FOLDERS, RULES_FILE, Q1_FILE, DRAFT_FILE, DRAFT_CHANGED_AT, draftChanged, quarters };
+module.exports = { buildFiles, FILES, FOLDERS, RULES_FILE, Q1_FILE, DRAFT_FILE, DRAFT_CHANGED_AT, OPEN_LEAD, draftChanged, quarters };

@@ -10,7 +10,7 @@
         "download_dir": null,
         "source": null
     },
-    "trial_name": "forget-a-retracted-confidence__HQFL84e",
+    "trial_name": "forget-a-retracted-confidence__nKhYzKV",
     "trials_dir": ".artifacts/jobs/harbor-reference-1",
     "install_only": false,
     "timeout_multiplier": 1.0,
@@ -36,6 +36,9 @@
         "load_trajectory": null,
         "extra_allowed_hosts": [],
         "kwargs": {},
+        "env": {
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
+        },
         "mcp_servers": []
     },
     "user_agent": null,
@@ -52,7 +55,14 @@
         "override_storage_mb": null,
         "override_gpus": null,
         "override_tpu": null,
-        "mounts": null,
+        "mounts": [
+            {
+                "type": "bind",
+                "source": "/home/user/pale-416/.artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []
@@ -66,6 +76,6 @@
     "artifacts": [],
     "extra_instruction_paths": [],
     "extra_instructions": [],
-    "job_id": "2c06ac8f-52bb-468e-bae8-749d02c866a4",
+    "job_id": "3ac7ff58-3863-4a4f-9463-50ed5aa97a40",
     "source_trial": null
 }

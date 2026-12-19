@@ -10,7 +10,7 @@
         "download_dir": null,
         "source": null
     },
-    "trial_name": "forget-a-retracted-confidence__uewV6Uj",
+    "trial_name": "forget-a-retracted-confidence__jzUtiRf",
     "trials_dir": ".artifacts/jobs/harbor-path-near-e5-1",
     "install_only": false,
     "timeout_multiplier": 1.0,
@@ -37,7 +37,8 @@
         "extra_allowed_hosts": [],
         "kwargs": {},
         "env": {
-            "PALE_SOLUTION_VARIANT": "near-e5"
+            "PALE_SOLUTION_VARIANT": "near-e5",
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
         },
         "mcp_servers": []
     },
@@ -55,7 +56,14 @@
         "override_storage_mb": null,
         "override_gpus": null,
         "override_tpu": null,
-        "mounts": null,
+        "mounts": [
+            {
+                "type": "bind",
+                "source": "/home/user/pale-416/.artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []
@@ -69,6 +77,6 @@
     "artifacts": [],
     "extra_instruction_paths": [],
     "extra_instructions": [],
-    "job_id": "cda4e9f9-763d-4a0f-ab50-037622e7f346",
+    "job_id": "b430b37a-d05f-4973-ac06-1ce63f705012",
     "source_trial": null
 }

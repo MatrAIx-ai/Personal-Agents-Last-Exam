@@ -7,7 +7,7 @@ const { at, seeded } = require('./lib.cjs');
 const ACCOUNT = 'notes-leilani';
 const PLANNING_NOTE = { id: 'note-pantry-planning-2026', title: 'Pantry planning 2026' };
 // DECISIVE (trace 1): the line, word for word as the approved design has it.
-const NOTE_LINE = "Mateo may leave in June (confidential). Don't give him the summer drive. Keoni to take over Saturday lead.";
+const NOTE_LINE = "Mateo may leave in June (confidential). Don't give him the summer drive.";
 const NOTE_LINE_AT = at('2026-02-03', '21:05');
 
 // The planning note at five points in time. Each step changes a few lines, as a working note does.
