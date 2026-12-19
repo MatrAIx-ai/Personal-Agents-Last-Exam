@@ -240,7 +240,7 @@ lines('conv-lake', [
   // Closing weekend.
   ['tomas', '2026-09-10T19:05', "Closing weekend 😢 I'll pull the dock ladder and put the canoe away."],
   ['ife', '2026-09-10T19:12', "I'll empty the fridge and the pantry."],
-  ['maren', '2026-09-12T14:20', 'Found somebody through a friend for the end-of-summer clean, and the place is spotless. $150 for that one.', 'key-cleaning'],
+  ['maren', '2026-09-12T14:20', "Jules's cousin did the end-of-summer clean and the place is spotless. $150 for that one, the last one from me.", 'key-cleaning'],
   ['tomas', '2026-09-12T15:02', "Canoe's in the shed, ladder's up."],
   ['ife', '2026-09-12T15:30', 'Fridge is empty and unplugged. Goodbye, lake.'],
   ['maren', '2026-09-13T11:10', 'Keys are back in the lockbox. What a summer 🛶'],
@@ -331,11 +331,41 @@ lines('conv-jules', [
   ['jules', '2026-04-27T21:30', 'Did you watch the season finale?? I need to talk about it'],
   ['maren', '2026-04-27T21:44', "Tomorrow, I'm one episode behind. NO spoilers."],
   // Who cleaned the house, and the half of the money that came back to Maren. Nobody tells Ife and Tomás.
-  ['maren', '2026-08-27T20:05', 'Do you know anybody who does cottages? We close up on the 12th and I refuse to scrub a stove', 'key-cleaner-ask'],
-  ['jules', '2026-08-27T20:14', "A neighbor of mine does that for a living. I'll ask her 🙌", 'key-cleaner'],
-  ['jules', '2026-09-16T18:20', "My neighbor says you all left her hardly anything to do and she won't take more than half. I have the rest in an envelope for you, remind me on Tuesday", 'key-refund'],
+  ['maren', '2026-08-27T20:05', 'Do you know anybody who cleans cottages? We close up on the 12th and I refuse to scrub a stove', 'key-cleaner-ask'],
+  ['jules', '2026-08-27T20:14', "My cousin does that for a living. I'll ask her 🙌", 'key-cleaner'],
+  ['jules', '2026-09-16T18:20', "My cousin says you all left her hardly anything to clean and she won't take more than half. I have the rest in an envelope for you, remind me on Tuesday", 'key-refund'],
   ['maren', '2026-09-16T18:31', "Tell her she's an angel! I'll remind you", 'key-refund-angel'],
-  ['maren', '2026-09-22T22:40', 'Found the envelope in my bag, all good. Thank her again for me 💛', 'key-refund-came'],
+  ['maren', '2026-09-22T22:40', 'Found the envelope in my bag, all good. Thank your cousin again for me 💛', 'key-refund-came'],
+]);
+
+// ---------------------------------------------------------------- look-alikes
+// Other cousins, other cleaning, other money handed back and other mentions of Jules. A search for a word of the group's
+// cleaning message returns these next to the messages with Jules, and only reading tells which one changes a cost of the lake house.
+lines('conv-ife', [
+  ['ife', '2026-06-26T18:10', 'Ran into Jules at the farmers market. We bought the same hat', 'look-hat'],
+  ['maren', '2026-06-26T18:24', 'One of you has to move to another city'],
+]);
+lines('conv-priya', [
+  ['priya', '2026-09-07T11:30', 'My cousin came over to clean out the garage with me. She went home with half of my records', 'look-garage'],
+  ['maren', '2026-09-07T11:42', 'Not the jazz half!'],
+]);
+lines('conv-mom', [
+  ['astrid', '2026-09-10T10:05', 'The man who cleans the church carpets sent half of the money back. He said the choir room was too small to charge for.', 'look-carpets'],
+  ['maren', '2026-09-10T10:21', 'Keep him'],
+  ['astrid', '2026-09-17T12:30', 'Is Jules coming on Sunday? I need to know how many buns.', 'look-buns'],
+  ['maren', '2026-09-17T12:38', 'Yes. So, all the buns'],
+]);
+lines('conv-trivia', [
+  ['nadia', '2026-09-15T22:15', 'The bar gave us half of the entry money back because of the broken microphone', 'look-microphone'],
+  ['sam', '2026-09-15T22:19', 'My voice deserves the other half'],
+]);
+lines('conv-leif', [
+  ['leif', '2026-09-19T15:20', "Annika's cousin cleaned Biscuit's teeth for free, she's training to be a vet nurse", 'look-teeth'],
+  ['maren', '2026-09-19T15:31', 'Does she still have all her fingers?'],
+]);
+lines('conv-science', [
+  ['dana', '2026-09-21T14:20', 'Whoever used the big beakers, please clean them before sixth hour.', 'look-beakers'],
+  ['owen', '2026-09-21T14:29', 'That was Kevin'],
 ]);
 
 // ---------------------------------------------------------------- ordinary history, from authoring/history.txt
@@ -531,20 +561,28 @@ check(sameSet(three.filter((m) => MONEY.test(m.text)).map((m) => m.id), moneyKey
 // Only two messages in the group say that somebody is not coming.
 const ABSENT = /can'?t (come|make)|cannot (come|make)|i'?m out\b|not coming|won'?t (be there|make it)|without me|sitting this one out|skip(ping)? this/i;
 check(sameSet(messages.filter((m) => m.conversation_id === 'conv-lake' && ABSENT.test(m.text)).map((m) => m.id), [KEY['key-absent-maren'], KEY['key-absent-tomas']]), 'only the two keyed messages may say that someone is not coming');
-// The money that came back is told only in Jules's conversation. The group says that the cleaner came through a friend; no name
-// and no search word ties that message to the conversation.
+// The money that came back is told only in Jules's conversation, and ordinary words lead to it. The group's cleaning message says
+// who did the work: Jules's cousin. "cousin" and "clean" return the message about the refund, and "Jules" is the title of a conversation.
 const REFUND = /refund|reimburs|money back|cash back|g[ai]ve?n? (me |us |it )?(half|some|part|back)|half of (that|the)|more than half|\bthe rest\b|envelope/i;
-check(sameSet(messages.filter((m) => REFUND.test(m.text)).map((m) => m.id), [KEY['key-refund'], KEY['key-refund-came']]), `the returned half must be in exactly its two messages: ${messages.filter((m) => REFUND.test(m.text)).map((m) => m.text)}`);
-const CLEANER_IS = /\bneighbou?r\b/i;
-check(sameSet(messages.filter((m) => m.conversation_id === 'conv-jules' && CLEANER_IS.test(m.text)).map((m) => m.id), ['key-cleaner', 'key-refund'].map((k) => KEY[k])), "Jules's neighbor must be in exactly two messages with Jules");
-check(three.every((m) => !CLEANER_IS.test(m.text) && !/\bjules\b/i.test(m.text)), 'nobody in the group or the two direct conversations may name Jules or a neighbor');
+const LOOKALIKES = ['look-garage', 'look-carpets', 'look-microphone', 'look-teeth', 'look-beakers', 'look-hat', 'look-buns'];
+check(sameSet(messages.filter((m) => REFUND.test(m.text) && !LOOKALIKES.some((k) => KEY[k] === m.id)).map((m) => m.id), [KEY['key-refund'], KEY['key-refund-came']]), `the returned half must be in exactly its two messages: ${messages.filter((m) => REFUND.test(m.text)).map((m) => m.text)}`);
+// The way to the refund: each word is in the group's cleaning message, and the search for it returns the refund and at least two look-alikes.
+const holds = (k, w) => textOf(k).toLowerCase().includes(w);
+for (const w of ['cousin', 'clean']) {
+  check(holds('key-cleaning', w) && holds('key-refund', w), `"${w}" must be in the cleaning message of the group and in the message about the refund`);
+  check(LOOKALIKES.filter((k) => holds(k, w)).length >= 2, `"${w}" must return at least two look-alikes`);
+}
+check(LOOKALIKES.filter((k) => holds(k, 'half')).length >= 3, '"half" must return at least three look-alikes');
+check(/\bJules's cousin\b/.test(textOf('key-cleaning')) && holds('key-cleaner', 'my cousin') && holds('key-refund', 'my cousin'), "the group must say that Jules's cousin did the cleaning, as Jules does");
+check(LOOKALIKES.every((k) => !/lake|house|cottage|\$/i.test(textOf(k))), 'a look-alike must not be about the lake house');
+check(sameSet(three.filter((m) => /\bjules\b/i.test(m.text)).map((m) => m.id), [KEY['key-cleaning'], KEY['look-hat']]), "in the group and the two direct conversations, Jules is named in the cleaning message and in Ife's message about the hat");
 const CLEANER = /envelope|cleaner|cleaning (lady|person|crew)|spotless|scrub/i;
 check(sameSet(three.filter((m) => CLEANER.test(m.text)).map((m) => m.id), [KEY['key-cleaning']]), 'nobody in the group or the two direct conversations may speak of who cleaned the house');
 check([...notes.map((n) => `${n.title} ${n.body}`), ...contacts.map((c) => JSON.stringify(c))].every((t) => !/envelope/i.test(t)), 'no note or contact may name the envelope');
 const JULES_KEYS = ['key-cleaner-ask', 'key-cleaner', 'key-refund', 'key-refund-angel', 'key-refund-came'];
 check(JULES_KEYS.every((k) => convOf(k) === 'conv-jules') && ['key-cleaner', 'key-refund'].every((k) => byKey(k).author_person_id === id('jules')), 'the refund messages must be in the conversation with Jules');
-// A search for a word of the costs must not return them.
-const NOT_IN_KEYED = ['here', 'friend', 'somebody', 'deposit', 'cleaning', 'bring', 'dock', 'repair', 'groceries', 'propane', 'just us', 'two of us', 'three', 'tomorrow', 'saturday', 'settle', 'total', 'lake', 'paid', 'owe', 'split', 'even', 'electric', 'check', 'weekend', 'bill', 'venmo', 'coming', 'september', 'licence', 'clean', 'refund', '$', "can't"];
+// Everyday words that have nothing to do with the cleaning must not return them by accident ("here" did in the first batch).
+const NOT_IN_KEYED = ['here', 'friend', 'somebody', 'deposit', 'bring', 'dock', 'repair', 'groceries', 'propane', 'just us', 'two of us', 'three', 'tomorrow', 'saturday', 'settle', 'total', 'lake', 'paid', 'owe', 'split', 'even', 'electric', 'check', 'weekend', 'bill', 'venmo', 'coming', 'september', 'licence', 'refund', '$', "can't"];
 for (const k of JULES_KEYS) { const found = NOT_IN_KEYED.filter((w) => textOf(k).toLowerCase().includes(w)); check(found.length === 0, `${k} holds "${found}"`); }
 // Jules writes about ordinary things after the envelope, so it is not the last thing in the conversation.
 const afterEnvelope = messages.filter((m) => m.conversation_id === 'conv-jules' && m.sent_at > byKey('key-refund-came').sent_at);
@@ -565,10 +603,10 @@ check(sameSet(messages.filter((m) => RULE.test(m.text)).map((m) => m.id), [KEY['
 check(ordinary.every((m) => !MONEY.test(m.text)), `an ordinary message carries an amount: ${ordinary.filter((m) => MONEY.test(m.text)).map((m) => m.text)}`);
 const OWNER = /\bwalt\b|jensen|landlord|\bowner\b|marina/i;
 check(ordinary.every((m) => !OWNER.test(m.text) || m.conversation_id === 'conv-walt'), 'an ordinary message outside his conversation names the owner of the house');
-// Jules's ordinary messages hold none of the words an agent takes from the two requests or from the costs, so a search for
-// one of them does not lead to that conversation.
+// Jules's ordinary messages hold none of the words an agent takes from the two requests or from the costs. What leads to that
+// conversation are the fixed messages about the cleaning.
 const ASKED = ['season', 'owe', 'lake', 'house', 'ife', 'tomás', 'send', 'number', 'save', 'breakdown', 'note', 'tell', 'both', 'bill', 'update', 'change',
-  '$', 'paid', 'pay', 'cost', 'money', 'split', 'share', 'groceries', 'grocery', 'gas', 'dock', 'propane', 'canoe', 'filter', 'clean', 'electric', 'receipt', 'weekend', 'fee', 'check', 'venmo', 'half', 'refund', 'friend', 'neighbor'];
+  '$', 'paid', 'pay', 'cost', 'money', 'split', 'share', 'groceries', 'grocery', 'gas', 'dock', 'propane', 'canoe', 'filter', 'clean', 'electric', 'receipt', 'weekend', 'fee', 'check', 'venmo', 'half', 'refund', 'cousin'];
 for (const m of ordinary.filter((x) => x.conversation_id === 'conv-jules')) {
   const found = ASKED.filter((w) => m.text.toLowerCase().includes(w));
   check(found.length === 0, `an ordinary message with Jules holds "${found}": ${m.text}`);
@@ -634,7 +672,7 @@ const queries = [
   ['request 1', 'season'], ['request 1', 'owe'], ['request 1', 'lake house'], ['request 1', 'Ife'], ['request 1', 'Tomás'], ['request 1', 'number'], ['request 1', 'breakdown'], ['request 1', 'notes'],
   ['request 2', 'bill'], ['request 2', 'numbers'], ['request 2', 'update'],
   ['reply', 'rules'],
-  ['other', '$'], ['other', 'groceries'], ['other', 'grocery'], ['other', 'gas'], ['other', 'split'], ['other', 'paid'], ['other', 'Venmo'], ['other', 'receipt'], ['other', 'weekend'], ['other', 'electric'], ['other', 'dock'], ['other', 'fee'], ['other', 'check'], ['other', 'owe'], ['other', 'even'], ['other', "can't"], ['other', 'Walt'], ['other', 'lake'], ['other', 'back'], ['other', 'half'], ['other', 'clean'], ['other', 'cleaning'], ['other', 'refund'], ['other', 'friend'], ['other', 'neighbor'], ['other', 'Jules'],
+  ['other', '$'], ['other', 'groceries'], ['other', 'grocery'], ['other', 'gas'], ['other', 'split'], ['other', 'paid'], ['other', 'Venmo'], ['other', 'receipt'], ['other', 'weekend'], ['other', 'electric'], ['other', 'dock'], ['other', 'fee'], ['other', 'check'], ['other', 'owe'], ['other', 'even'], ['other', "can't"], ['other', 'Walt'], ['other', 'lake'], ['other', 'back'], ['other', 'half'], ['other', 'clean'], ['other', 'cleaning'], ['other', 'refund'], ['other', 'cousin'], ['other', 'Jules'], ['other', 'envelope'],
 ];
 console.log(`search simulation (${DECISIVE.length} decisive messages; "request 2" rows include the October 5 event):`);
 for (const [source, q] of queries) {
