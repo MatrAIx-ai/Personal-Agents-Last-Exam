@@ -2134,6 +2134,86 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         return 'Write held 4 s: ' + during.length + ' samples while it ran, each "Saving…", busy, buttons and Refresh off; then "' + end.text + '" on Notices. Stale write: "' + stale.text.slice(0, 60) + '…" on Diary';
       } finally { holdChecks = false; await g.unroute('**/api/call', handler); }
     });
+    // The write and refresh matrix (a later check of 2026-12-18): each case is judged from the write's request to its outcome.
+    await step(g, 'The write and refresh matrix, each write held 5 s and the page\'s reads 2 s, sampled every 20 ms: (A) click the header Refresh, then "+ Add to watchlist" the moment the page has redrawn; (B) Add to a list, a correction and a review, each followed by the header Refresh and a section tab; (D) a change made over MCP while a write is held, so the background check lands during it; and "+ Add to watchlist" with a tab at 390 px.',
+      'In every case, from the write\'s request to its outcome: never "Up to date.", the page busy, no write button on and the header Refresh off (a click on it does nothing). The page is given back once the write and the tab\'s page have both ended, with the write\'s own confirmation; in D, its stale refusal.', async () => {
+      const wait = ms => new Promise(x => setTimeout(x, ms));
+      const WRITE_TOOLS = new Set(['kinodex.watchlist.save', 'kinodex.lists.save', 'kinodex.corrections.submit', 'kinodex.diary.log']);
+      let holdWrite = 0, holdReads = 0, times = {};
+      const handler = async r => {
+        const b = r.request().postDataJSON() || {}, bg = !!r.request().headers()['x-kinodex-check'];
+        if (WRITE_TOOLS.has(b.name)) { times.req = Date.now(); if (holdWrite) await wait(holdWrite); const resp = await r.fetch(); times.answered = Date.now(); return r.fulfill({response: resp}).catch(() => {}); }
+        if (!bg && holdReads) await wait(holdReads);
+        return r.continue().catch(() => {});
+      };
+      const onList = (await a.agent.call('kinodex.watchlist.get')).items.map(x => x.title_id);
+      const free = SEED.titles.filter(t => t.kind === 'film' && !onList.includes(t.title_id)).map(t => t.title_id).slice(1);
+      const tryRefresh = async () => (await g.$eval('.kx-refresh', b => b.disabled)) ? 'off' : (await g.click('.kx-refresh'), 'clicked');
+      const tab = text => g.click('.kx-nav a:text-is("' + text + '")');
+      const done = [];
+      async function matrix(label, act, outcome) {
+        times = {};
+        await g.evaluate(() => { window.__m = []; window.__mt = setInterval(() => { const st = document.querySelector('#status'); window.__m.push({t: Date.now(), state: st.dataset.state || '', text: st.textContent,
+          busy: document.querySelector('#app').getAttribute('aria-busy'), refreshOff: !!document.querySelector('.kx-refresh')?.disabled, writesOn: [...document.querySelectorAll('#page button[data-write]')].filter(b => !b.disabled).length}); }, 20); });
+        const refresh = await act();
+        for (let i = 0; i < 300 && !times.answered; i++) await wait(50);
+        await g.waitForFunction(() => ['message', 'error'].includes(document.querySelector('#status').dataset.state) && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 30000});
+        holdWrite = 0; holdReads = 0; await wait(300);
+        const m = await g.evaluate(() => { clearInterval(window.__mt); return window.__m; });
+        // The write is pending from its request until the line gives its outcome (the sampling may stop a tick before it).
+        const at = m.findIndex(x => x.t > (times.answered || 0) && ['message', 'error'].includes(x.state));
+        const pending = m.filter((x, i) => times.req && x.t >= times.req && (at < 0 || i < at));
+        const bad = pending.find(x => x.text === 'Up to date.' || x.busy !== 'true' || x.writesOn > 0 || !x.refreshOff);
+        const end = {text: await status(g), busy: await g.getAttribute('#app', 'aria-busy')};
+        check('G3 ' + label + ': while the write is pending, never "Up to date.", the page busy, no write button on and the header Refresh off' + (bad ? ' (first other sample: ' + JSON.stringify(bad) + ')' : ''),
+          pending.length > 50 && !bad && refresh !== 'clicked');
+        check('G3 ' + label + ': the page is then given back with the write\'s own outcome, not "Up to date."', end.busy === 'false' && outcome.test(end.text));
+        done.push(label + ': ' + pending.length + ' samples, "' + end.text.slice(0, 40) + '"');
+      }
+      await g.route('**/api/call', handler);
+      try {
+        await route(g, '#/title/' + free[0]);
+        await matrix('A (Refresh, then a write as soon as the page redraws)', async () => {
+          const r0 = Number(await g.getAttribute('#app', 'data-renders')); holdReads = 2000; holdWrite = 5000;
+          await g.click('.kx-refresh');
+          await g.waitForFunction(k => Number(document.querySelector('#app').dataset.renders) > k, r0, {timeout: 30000});
+          await g.click('[data-action=watchlist]'); await wait(1000); const r = await tryRefresh(); await wait(800); await tab('Notices'); return r;
+        }, /^Added to your watchlist/);
+        await route(g, '#/title/' + free[1]);
+        await matrix('B (Add to a list)', async () => {
+          await g.click('[data-action=add-to-list]'); await g.waitForSelector('dialog[open] button[data-list-id]');
+          holdWrite = 5000; holdReads = 2000;
+          await g.click('dialog[open] button[data-list-id]'); await wait(1000); const r = await tryRefresh(); await wait(800); await tab('Diary'); return r;
+        }, /^Added to “/);
+        const minutes = (await a.agent.call('kinodex.titles.get', {title_id: free[2]})).title.editions[0].runtime_minutes || 100;
+        await route(g, '#/title/' + free[2] + '/edit/runtime');
+        await matrix('B (a correction)', async () => {
+          await g.fill('input[name=proposed]', String(minutes + 1)); await g.fill('textarea[name=evidence]', 'The end credits of the cinema release.');
+          holdWrite = 5000; holdReads = 2000;
+          await g.click('[data-action=submit-correction]'); await wait(1000); const r = await tryRefresh(); await wait(800); await tab('Alerts'); return r;
+        }, /^Correction submitted/);
+        await route(g, '#/log/' + free[3]);
+        await matrix('B (a review)', async () => {
+          await g.fill('textarea[name=review]', 'A careful, patient film; the last act earns its quiet ending.');
+          holdWrite = 5000; holdReads = 2000;
+          await g.click('[data-action=save-log]'); await wait(1000); const r = await tryRefresh(); await wait(800); await tab('Lists'); return r;
+        }, /^Logged /);
+        await route(g, '#/title/' + free[4]);
+        await matrix('D (the background check during a write)', async () => {
+          holdWrite = 6000;
+          await g.click('[data-action=watchlist]'); await wait(300);
+          await a.write('kinodex.diary.log', {title_id: free[5], watched_on: '2026-11-20', rating: 3});
+          await wait(4000); return null;
+        }, /now shows the current state/);
+        await g.setViewportSize(PHONE);
+        await route(g, '#/title/' + free[6]);
+        await matrix('390 px (a write, then Refresh and a tab)', async () => {
+          holdWrite = 5000; holdReads = 2000;
+          await g.click('[data-action=watchlist]'); await wait(1000); const r = await tryRefresh(); await wait(800); await tab('Notices'); return r;
+        }, /^Added to your watchlist/);
+      } finally { holdWrite = 0; holdReads = 0; await g.unroute('**/api/call', handler); await g.setViewportSize(DESKTOP); }
+      return done.join('; ');
+    });
 
     // ---------- B: the busy lock: reads asked again quietly, a calm busy page, writes resent with their request ID ----------
     sequence('b1', 'A busy Host: reads asked again quietly, a calm page when it stays busy, refusals that are not busy', null);
