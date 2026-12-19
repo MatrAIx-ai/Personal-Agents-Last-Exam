@@ -2262,6 +2262,73 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         quick.second.disabled && quick.second.dim < 1 && quick.second.cursor === 'not-allowed' && quick.menuOpened === 0 && quick.added === 1 && /^Got it/.test(quick.words.at(-1) || ''));
       return 'second ⋮ ' + (quick.second.disabled ? 'disabled' : 'ENABLED') + ' at opacity ' + quick.second.dim + ', cursor ' + quick.second.cursor + '; menus opened ' + quick.menuOpened + '; feedback recorded ' + quick.added + '; words: ' + quick.words.join(' → ');
     });
+    // Steps 25 and 26: a read overtaken by a page change never draws its page over the newer one. Once History is drawn, a
+    // sampler records every 20 ms its heading, rows, tab title, address and marked guide item, and the words said; none may change.
+    const watchHistory = p => p.evaluate(() => { const snap = () => ({h: document.querySelector('main h2')?.textContent || '', rows: document.querySelectorAll('main [data-row]').length,
+      title: document.title, hash: location.hash, nav: document.querySelector('[data-nav][aria-current=page]')?.dataset.nav || null, watch: !!document.querySelector('main [data-watch]'),
+      playlists: !!document.querySelector('main [data-playlists]'), text: document.querySelector('main')?.textContent.length || 0});
+      window.kwH = [snap()]; window.kwHIv = setInterval(() => window.kwH.push(snap()), 20);
+      window.kwHW = []; const tt = document.querySelector('#toast-text'); window.kwHObs = new MutationObserver(() => { if (tt.textContent) window.kwHW.push(tt.textContent); });
+      window.kwHObs.observe(tt, {childList: true, characterData: true, subtree: true}); });
+    const stopHistory = p => p.evaluate(() => { clearInterval(window.kwHIv); window.kwHObs.disconnect(); return {samples: window.kwH, words: window.kwHW}; });
+    const historyDrawn = p => p.waitForFunction(() => document.querySelector('#app').dataset.rendered === '#/history' && document.querySelector('#app').getAttribute('aria-busy') === 'false'
+      && document.querySelector('main h2')?.textContent === 'Watch history', null, {timeout: 15000});
+    const rowsText = n => n + (n === 1 ? ' row' : ' rows');
+    const unchanged = ({samples}) => { const f = samples[0]; return samples.filter(x => x.h !== f.h || x.rows !== f.rows || x.title !== f.title || x.hash !== '#/history' || x.nav !== 'history' || x.watch || x.playlists).length; };
+
+    // Step 25, at 1360 and 390 px: a video opened with its videos.get answer delivered 4 s late, then History 300 ms later.
+    const lateVideo = {};
+    for (const [w, p] of [['1360', page], ['390', phoneA]]) {
+      await route(p, '#/home'); let hold = true, asked = 0, delivered = 0;
+      await p.route('**/api/call', async rt => { try { if (hold && rt.request().postDataJSON()?.name === K('videos.get')) { hold = false; asked = Date.now(); const resp = await rt.fetch();
+        await new Promise(res => setTimeout(res, 4000)); delivered = Date.now(); return rt.fulfill({response: resp}); } await rt.fulfill({response: await rt.fetch()}); } catch {} });
+      // History opens 300 ms after the video's read has gone out (so that read is really overtaken, not cancelled before it).
+      await p.evaluate(c => { location.hash = '#/video/' + c; }, CARD);
+      const t0 = Date.now(); while (!asked && Date.now() - t0 < 8000) await p.waitForTimeout(25);
+      await p.waitForTimeout(300);
+      await p.evaluate(() => { location.hash = '#/history'; }); await historyDrawn(p); await watchHistory(p);
+      const t1 = Date.now(); while (!delivered && Date.now() - t1 < 8000) await p.waitForTimeout(50);
+      await p.waitForTimeout(1500);
+      const got = await stopHistory(p); await p.unrouteAll({behavior: 'wait'});
+      lateVideo[w] = {asked: !!asked, delivered: !!delivered, samples: got.samples.length, changed: unchanged(got), first: got.samples[0], last: got.samples.at(-1), words: got.words};
+      console.log('S9 late video read at ' + w + ': ' + JSON.stringify({...lateVideo[w], first: undefined, last: {h: lateVideo[w].last.h, rows: lateVideo[w].last.rows, nav: lateVideo[w].last.nav, watch: lateVideo[w].last.watch}}));
+    }
+    await step(page, 'At 1360 and 390 px, open a video whose read is answered at once but delivered 4 s late, and open History 300 ms after that read goes out.',
+      'History is drawn and stays: its heading, rows, tab title, address and guide item never change when the video’s late answer comes, and nothing is said.', async () => {
+      const ok = x => x.asked && x.delivered && x.samples > 100 && x.changed === 0 && x.words.length === 0;
+      check('S9 a video read overtaken by History never draws the video over History (1360 and 390 px)', ok(lateVideo['1360']) && ok(lateVideo['390']));
+      return ['1360', '390'].map(w => w + ' px: ' + lateVideo[w].samples + ' samples after History was drawn, ' + lateVideo[w].changed + ' changed; “' + lateVideo[w].last.h + '”, '
+        + rowsText(lateVideo[w].last.rows) + ', guide ' + lateVideo[w].last.nav + '; words: ' + (lateVideo[w].words.join(' → ') || 'none')).join('; ');
+    });
+
+    // Step 26, at 1360 and 390 px: on Playlists, a second MCP client renames a playlist; the 3-second check's quiet re-read of the
+    // page has its list answered at once but delivered 4 s late; History is opened 300 ms after that read was asked.
+    const lateQuiet = {};
+    for (const [w, p] of [['1360', page], ['390', phoneA]]) {
+      await route(p, '#/playlists');
+      const target = (await a.read('playlists.list')).playlists.find(x => !x.system), newName = 'Renamed elsewhere ' + w;
+      let armed = false, asked = 0, delivered = 0;
+      await p.route('**/api/call', async rt => { try { if (armed && rt.request().postDataJSON()?.name === K('playlists.list')) { armed = false; asked = Date.now(); const resp = await rt.fetch();
+        await new Promise(res => setTimeout(res, 4000)); delivered = Date.now(); return rt.fulfill({response: resp}); } await rt.fulfill({response: await rt.fetch()}); } catch {} });
+      armed = true; await a.write('playlists.update', {id: target.playlist_id, patch: {name: newName}});
+      const t0 = Date.now(); while (!asked && Date.now() - t0 < 10000) await p.waitForTimeout(25);
+      await p.waitForTimeout(300);
+      await p.evaluate(() => { location.hash = '#/history'; }); await historyDrawn(p); await watchHistory(p);
+      const t1 = Date.now(); while (!delivered && Date.now() - t1 < 8000) await p.waitForTimeout(50);
+      await p.waitForTimeout(1500);
+      const got = await stopHistory(p); await p.unrouteAll({behavior: 'wait'});
+      const shownName = await p.evaluate(n => document.querySelector('main').textContent.includes(n), newName);
+      lateQuiet[w] = {asked: !!asked, delivered: !!delivered, samples: got.samples.length, changed: unchanged(got), shownName, last: got.samples.at(-1), words: got.words};
+      console.log('S9 late quiet re-read at ' + w + ': ' + JSON.stringify({...lateQuiet[w], last: {h: lateQuiet[w].last.h, rows: lateQuiet[w].last.rows, nav: lateQuiet[w].last.nav, playlists: lateQuiet[w].last.playlists}}));
+      await a.write('playlists.update', {id: target.playlist_id, patch: {name: target.name}});   // its name back, so later steps start alike
+    }
+    await step(page, 'At 1360 and 390 px on Playlists, a second MCP client renames a playlist; the 3-second check’s quiet re-read has its list delivered 4 s late; History is opened meanwhile.',
+      'History is drawn and stays: its heading, rows, tab title, address and guide item never change when the late list comes, the renamed playlist never shows over it, and nothing is said.', async () => {
+      const ok = x => x.asked && x.delivered && x.samples > 100 && x.changed === 0 && !x.shownName && x.words.length === 0;
+      check('S9 a quiet re-read overtaken by History never draws Playlists over History (1360 and 390 px)', ok(lateQuiet['1360']) && ok(lateQuiet['390']));
+      return ['1360', '390'].map(w => w + ' px: ' + lateQuiet[w].samples + ' samples after History was drawn, ' + lateQuiet[w].changed + ' changed; “' + lateQuiet[w].last.h + '”, '
+        + rowsText(lateQuiet[w].last.rows) + ', guide ' + lateQuiet[w].last.nav + '; the renamed playlist ' + (lateQuiet[w].shownName ? 'SHOWN' : 'not shown') + '; words: ' + (lateQuiet[w].words.join(' → ') || 'none')).join('; ');
+    });
     await phoneA.evaluate(() => document.body.click());
     await phoneA.context().close();
 

@@ -653,7 +653,7 @@ window.addEventListener('hashchange', async () => {
 });
 // The page's view when it cannot open a session: the calm words, and no button that would be refused the same way.
 function showLinkError(error) {
-  fail(error); lastRecord = null; paint(loadFailed(error, null));
+  fail(error); lastRecord = null; paint(null, loadFailed(error, null));
   document.title = 'This page couldn’t load - Kitewatch';
 }
 function link(path, attrs, ...children) {
@@ -771,8 +771,13 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && guideDrawe
 // In the capture phase, so that a click on a control that keeps its click to itself (the bell, a card's ⋮) closes it too.
 document.addEventListener('click', e => { if (guideDrawer() && !nav.contains(e.target) && !guideButton.contains(e.target)) setGuide(false, root.dataset.view); }, true);
 // What is drawn while a read or a write is still out keeps its write controls disabled; whichever finishes last enables
-// them (loading(false)).
-const paint = (...xs) => {
+// them (loading(false)). `r` is the route of the read that drew it: a read overtaken by a newer one (a page change, Refresh,
+// the 3-second check), or a quiet re-read overtaken by a write, draws nothing, so a late answer never covers the newer page.
+// Kitewatch's own pages (placeholders, the session-ended page) pass null.
+const overtaken = () => Object.assign(Error('overtaken'), {code: 'overtaken'});
+const stillLive = r => { if (r && !r.live()) throw overtaken(); };
+const paint = (r, ...xs) => {
+  stillLive(r);
   page.replaceChildren(...xs.flat().filter(x => x != null && x !== false));
   if (busy || refreshing) for (const b of page.querySelectorAll('[data-write], [data-lock]')) b.disabled = true;
 };
@@ -1059,7 +1064,7 @@ function reasonText(item) {
   if (item.reason === 'shared_topic') return 'Because you watched ' + plural(d.count, 'video') + ' about ' + topicName(d.topic).toLowerCase() + ' in the last ' + d.window_days + ' days';
   return label(item.reason);
 }
-async function showHome() {
+async function showHome(r) {
   // The feed rule returns at most 30 items (its whole feed), so this is every item.
   const {items} = await call(T.feed, {limit: 30});
   const menu = v => writable() ? popupMenu('Actions for ' + v.title, [
@@ -1067,7 +1072,7 @@ async function showHome() {
       {done: 'Got it: this video is out of your feed. Undo it on the Feedback page.'})],
     ['Don’t recommend channel', {'data-action': 'dont-recommend'}, () => write(T.addFeedback, {kind: 'dont_recommend_channel', channel_id: v.channel_id},
       {done: 'Got it: ' + v.channel_name + ' is out of your feed. Undo it on the Feedback page.'})]]) : null;
-  paint(readOnlyNote(),
+  paint(r, readOnlyNote(),
     items.length ? el('div', {class: 'grid', 'data-feed': ''}, ...items.map(it => videoCard(it.video, {reason: reasonText(it), menu: menu(it.video),
       progress: it.reason === 'continue_watching' ? it.reason_detail?.progress : null, attrs: {'data-position': String(it.position), 'data-reason-kind': it.reason}})))
       : empty('Your feed is empty', 'Subscribe to channels or watch a few videos, and new ones show up here.'));
@@ -1075,13 +1080,13 @@ async function showHome() {
 
 // ---------- Feedback: what the feed was told, with Delete ----------
 // The Picture credits page: every picture, with its source page, author and licence (gui/public/img/credits.json).
-async function showCredits() {
+async function showCredits(r) {
   const res = await fetch('/img/credits.json');
   if (!res.ok) throw Object.assign(Error('The picture credits could not be read.'), {code: 'credits_unavailable'});
   const {pictures, note} = await res.json();
   const kinds = [['v', 'Video pictures'], ['c', 'Channel pictures'], ['p', 'Commenter pictures']];
   const shown = argInt(route().args[0], 50, 5000, 50);
-  paint(el('h2', {class: 'title'}, 'Picture credits'), el('p', {class: 'muted'}, note),
+  paint(r, el('h2', {class: 'title'}, 'Picture credits'), el('p', {class: 'muted'}, note),
     ...kinds.map(([k, heading]) => {
       const rows = Object.entries(pictures).filter(([f]) => f[0] === k);
       return el('section', {'data-credits': heading}, el('h3', {}, heading + ' (' + rows.length + ')'),
@@ -1090,9 +1095,9 @@ async function showCredits() {
         showMore(Math.min(shown, rows.length), rows.length, 'more-credits-' + k, n => ['credits', n]));
     }));
 }
-async function showFeedback() {
+async function showFeedback(r) {
   const {feedback} = await call(T.feedback);
-  paint(el('h2', {class: 'title'}, 'Feedback'), readOnlyNote(),
+  paint(r, el('h2', {class: 'title'}, 'Feedback'), readOnlyNote(),
     el('p', {class: 'muted'}, '“Not interested” and “Don’t recommend channel” choices you made from the feed. Deleting one lets the video or channel back into your feed.'),
     feedback.length ? el('div', {class: 'list'}, ...feedback.map(f => {
       const box = errorBox();
@@ -1126,7 +1131,7 @@ async function showSearch(r) {
   searchBox.value = q;
   // An empty search (#/search/, only spaces, or a bare #) lists nothing, as the search box refuses one.
   if (!q.trim() || q.trim() === '#') {
-    paint(el('h2', {class: 'title'}, 'Search'), el('div', {'data-empty-search': ''}, empty('Search Kitewatch', 'Type a few words in the search box to find videos and channels.')));
+    paint(r, el('h2', {class: 'title'}, 'Search'), el('div', {'data-empty-search': ''}, empty('Search Kitewatch', 'Type a few words in the search box to find videos and channels.')));
     return;
   }
   // A topic link (#/search/#space) lists what Kitewatch tags with that topic, by the search's topic filter; words search
@@ -1142,14 +1147,14 @@ async function showSearch(r) {
   const full = videos;
   const problem = found.error || ch.error;
   if (problem) {
-    paint(el('h2', {class: 'title'}, 'Results for “' + (q.length > 60 ? q.slice(0, 60) + '…' : q) + '”'), el('div', {'data-search-error': problem.code || 'error'}, partError(problem, 'run this search')));
+    paint(r, el('h2', {class: 'title'}, 'Results for “' + (q.length > 60 ? q.slice(0, 60) + '…' : q) + '”'), el('div', {'data-search-error': problem.code || 'error'}, partError(problem, 'run this search')));
     return;
   }
   const chip = (key, text) => el('button', {type: 'button', class: 'fchip', 'aria-pressed': String(f === key), 'data-filter': key,
     onclick: () => restate(['search', q, key === 'all' ? null : key])}, text);
   const showC = f !== 'videos' && ch.channels.length, showV = f !== 'channels';
   const shown = showV && total > videos.length ? ' Showing ' + videos.length + ' of ' + plural(total, 'video') + '.' : f === 'channels' && ch.total > ch.channels.length ? ' Showing ' + ch.channels.length + ' of ' + plural(ch.total, 'channel') + '.' : '';
-  paint(el('h2', {class: 'title'}, 'Results for “' + q + '”'),
+  paint(r, el('h2', {class: 'title'}, 'Results for “' + q + '”'),
     el('div', {class: 'fchips', role: 'group', 'aria-label': 'Show'}, chip('all', 'All'), chip('videos', 'Videos'), chip('channels', 'Channels')),
     el('p', {class: 'muted', 'data-result-count': ''}, plural(total, 'video') + ' and ' + plural(ch.total, 'channel') + ' match.' + shown),
     el('div', {class: 'results'},
@@ -1212,11 +1217,12 @@ async function showChannel(r) {
   const list = oldest ? (await range(Math.max(0, total - want), total)).reverse()
     : want <= 200 ? c.videos.slice(0, want) : [...c.videos, ...await range(200, Math.min(want, total))];
   const box = errorBox();
-  // The guide marks Subscriptions only for a channel the account subscribes to.
+  // The guide marks Subscriptions only for a channel the account subscribes to (only by the read that draws the page).
+  stillLive(r);
   markNav(c.subscribed ? 'subscriptions' : null);
   const sort = (key, text) => el('button', {type: 'button', class: 'fchip', 'aria-pressed': String(oldest === (key === 'oldest')), 'data-sort': key,
     onclick: () => restate(['channel', c.channel_id, key === 'oldest' ? 'oldest' : null])}, text);
-  paint(readOnlyNote(),
+  paint(r, readOnlyNote(),
     el('div', {class: 'channel-head', 'data-channel': c.channel_id}, channelPic(c, true),
       el('div', {}, el('h2', {}, c.name), el('p', {class: 'muted'}, c.handle + ' · ' + plural(c.video_count, 'video')),
         el('div', {class: 'chips'}, ...c.topics.map(t => link(['search', '#' + t], {class: 'chip', 'data-topic-link': ''}, topicName(t)))), c.description ? el('p', {}, c.description) : null,
@@ -1430,6 +1436,7 @@ async function showVideo(r) {
   const gone = v.unavailable === 'video_unavailable', at = canSeek(v) ? argInt(r.args[1], 0, v.duration_s, 0) : 0;
   if (canSeek(v) && ADDRESS_NUMBER.test(r.args[1] || '') && Number(r.args[1]) > v.duration_s) r.fixed = true;   // a position past the end
   const tabArg = ['chapters', 'transcript'].includes(r.args[2]) ? r.args[2] : null;
+  stillLive(r);   // the watch state is the page's: an overtaken read leaves it
   watch = {t: at, tab: tabArg, q: tabArg === 'transcript' ? (r.args[3] || '').trim() : ''};
   const state = gone ? 'No longer available' : v.status === 'upcoming' ? 'Premieres ' + when(v.premiere_at) : null;
   const [side, comments, chan] = await Promise.all([gone ? null : transcriptPanel(v, at),
@@ -1444,7 +1451,7 @@ async function showVideo(r) {
   const box = errorBox();
   // Hashtags link to a search for the topic, as YouTube's hashtags link to the hashtag's page.
   const tags = v.topics.flatMap((t, i) => [i ? ' ' : null, link(['search', '#' + t], {'data-topic-link': ''}, '#' + topicName(t).toLowerCase().replace(/[^a-z0-9]+/g, ''))]);
-  paint(readOnlyNote(),
+  paint(r, readOnlyNote(),
     el('div', {class: 'watch', 'data-watch': v.video_id, 'data-status': v.status},
       el('div', {},
         el('div', {class: 'player', 'data-frame': at && v.chapters?.length ? String(chapterAt(v, at) + 1) : '0'}, at && v.chapters?.length ? chapterPic(v, chapterAt(v, at), 'player') : videoPic(v, 960, 540), state ? el('span', {class: 'state', 'data-state': ''}, state) : null,
@@ -1471,9 +1478,9 @@ async function showVideo(r) {
 }
 
 // ---------- Subscriptions: each channel with its date, a notice-level menu and Unsubscribe ----------
-async function showSubscriptions() {
+async function showSubscriptions(r) {
   const {subscriptions} = await call(T.subscriptions);
-  paint(el('h2', {class: 'title'}, 'Subscriptions'), readOnlyNote(),
+  paint(r, el('h2', {class: 'title'}, 'Subscriptions'), readOnlyNote(),
     el('p', {class: 'muted'}, 'Notices: All sends every new video; Personalized only from channels you watched at least twice in the last 30 days; None sends nothing.'),
     subscriptions.length ? el('div', {class: 'sub-list'}, ...subscriptions.map(s => {
       const box = errorBox(), c = s.channel;
@@ -1502,7 +1509,7 @@ function noticeRow(n, inPanel = false) {
 async function showNotices(r) {
   const want = argInt(r.args[0], 100, 200, 100);
   const {notices, total} = await call(T.notices, {limit: want});
-  paint(el('h2', {class: 'title'}, 'Notifications'),
+  paint(r, el('h2', {class: 'title'}, 'Notifications'),
     el('p', {class: 'muted', 'data-notice-count': ''}, total > notices.length ? 'Showing the ' + notices.length + ' newest of ' + total + '.' : plural(total, 'notification') + '.'),
     notices.length ? el('div', {class: 'panel'}, ...notices.map(n => noticeRow(n))) : empty('No notifications', 'New videos from channels you subscribe to, and replies to your comments, appear here.'),
     total > notices.length && want < 200 ? el('p', {class: 'more'}, el('button', {type: 'button', class: 'btn', 'data-action': 'more-notices', onclick: () => restate(['notices', 200])},
@@ -1552,7 +1559,7 @@ async function showHistory(r) {
     try {
       // The preview shown before stays, dimmed, while the new one is read.
       const found = await readInPlace(preview, () => call(T.history, {from: range.from, to: range.to, limit: 5}));
-      if (!previews.current(k)) return;
+      if (!previews.current(k) || !preview.isConnected) return;
       say('Preview: ' + plural(found.total, 'row') + ' in that range.');
       preview.replaceChildren(...[el('p', {}, el('strong', {}, plural(found.total, 'row')), ' from ', timeEl(range.from), ' up to ', timeEl(range.to), '.'),
         ...found.rows.map(x => el('p', {class: 'muted'}, '• ', x.video.title, ' · ', timeEl(x.watched_at))),
@@ -1563,7 +1570,7 @@ async function showHistory(r) {
         }) : null].filter(Boolean));
     } catch (error) { if (previews.current(k)) fail(error, rangeBox); }
   };
-  paint(el('h2', {class: 'title'}, 'Watch history'), readOnlyNote(),
+  paint(r, el('h2', {class: 'title'}, 'Watch history'), readOnlyNote(),
     el('div', {class: 'with-side'},
       el('div', {'data-history': String(total)},
         paused ? el('div', {class: 'banner', 'data-paused': ''}, el('strong', {}, 'Watch history is paused.'), account.paused_since ? [' Nothing watched since ', timeEl(account.paused_since), ' is saved.'] : ' Nothing you watch is saved.') : null,
@@ -1589,13 +1596,13 @@ async function showHistory(r) {
 }
 
 // ---------- Playlists: Watch Later first; a playlist page with its items in order ----------
-async function showPlaylists() {
+async function showPlaylists(r) {
   const {playlists} = await call(T.playlists);
   const ordered = [...playlists].sort((a, b) => (b.system === 'watch_later') - (a.system === 'watch_later'));
   // Each card shows its first video's picture, as YouTube's playlist cards do; playlists.list gives it (cover_video).
   const covers = new Map(ordered.map(p => [p.playlist_id, p.cover_video]));
   const box = errorBox(), name = el('input', {name: 'name', maxlength: '150', 'data-write': ''}), desc = el('input', {name: 'description', maxlength: '5000', 'data-write': ''}), privacy = select('privacy', Object.entries(PRIVACY), 'private', {'data-write': ''});
-  paint(el('h2', {class: 'title'}, 'Playlists'), readOnlyNote(),
+  paint(r, el('h2', {class: 'title'}, 'Playlists'), readOnlyNote(),
     el('div', {class: 'grid', 'data-playlists': ''}, ...ordered.map(p => el('article', {class: 'card', 'data-playlist': p.playlist_id, 'data-system': p.system || null},
       link(['playlist', p.playlist_id], {class: 'thumb', 'aria-label': p.name, tabindex: '-1'}, covers.get(p.playlist_id) ? videoPic(covers.get(p.playlist_id)) : img(null, p.name, 320, 180),
         el('span', {class: 'dur'}, '☰ ' + plural(p.item_count, 'video'))),
@@ -1635,7 +1642,7 @@ async function showPlaylist(r) {
           write(T.updatePlaylist, {id: p.playlist_id, patch}, {box, done: 'Playlist details saved.', focus: '[data-edit-playlist] > summary'});
         })));
   }
-  paint(readOnlyNote(),
+  paint(r, readOnlyNote(),
     el('div', {class: 'pl-head', 'data-playlist-page': p.playlist_id, 'data-system': p.system || null},
       el('div', {class: 'pl-card'}, p.items[0] && PICS.videos.has(p.items[0].video.video_id) ? el('img', {class: 'pl-bg', src: '/img/v/' + encodeURIComponent(p.items[0].video.video_id) + '.jpg', alt: '', 'aria-hidden': 'true'}) : null,
         el('span', {class: 'thumb'}, p.items[0] ? videoPic(p.items[0].video) : img(null, p.name, 320, 180)),
@@ -1741,7 +1748,7 @@ async function showSupervision(r) {
   };
   const days = new Map();
   for (const row of hist.rows) { const d = zdate(row.watched_at); if (!days.has(d)) days.set(d, []); days.get(d).push(row); }
-  paint(el('h2', {class: 'title'}, 'Supervision · ' + name), readOnlyNote(),
+  paint(r, el('h2', {class: 'title'}, 'Supervision · ' + name), readOnlyNote(),
     el('div', {class: 'with-side'},
       el('div', {},
         el('div', {class: 'panel', 'data-settings': ''},
@@ -1808,7 +1815,7 @@ function sessionEndedPage(error = Object.assign(Error(MESSAGES[sessionExpired] |
   sessionExpired = error.code; root.dataset.sync = 'stopped';
   showToast((saved ? saved + ' ' : '') + error.message, error.code);
   lastRecord = null; document.title = 'This page couldn’t load - Kitewatch';
-  paint(loadFailed(error, () => refresh({fresh: true})));
+  paint(null, loadFailed(error, () => refresh({fresh: true})));
 }
 const skeleton = () => el('div', {class: 'skeleton', 'data-loading': '', role: 'status', 'aria-label': 'Loading'},
   ...Array.from({length: 8}, () => el('div', {class: 'sk-card'}, el('i', {class: 'sk-thumb'}), el('i', {class: 'sk-line'}), el('i', {class: 'sk-line short'}))));
@@ -1820,6 +1827,9 @@ const skeleton = () => el('div', {class: 'skeleton', 'data-loading': '', role: '
 let toolsKnown = false;
 async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) {
   const mine = ++ticket, r = route(), record = r.view + '/' + (RECORD_VIEWS.includes(r.view) ? r.args[0] || '' : ''), shown = toastSeq;
+  // This read draws the page only while it is the newest one and, for a quiet re-read, while no write has started since.
+  const writes = writesStarted;
+  r.live = () => mine === ticket && (!quiet || writesStarted === writes);
   // A page already standing: the same record, drawn from reads that succeeded (no placeholders, Not found or error view).
   // A read of it that fails (Show more, a sort, a position, a panel, Refresh, the background check) leaves it as drawn,
   // under the address and version it was drawn with.
@@ -1827,7 +1837,7 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
   const drawn = {hash: root.dataset.rendered, version: pageVersion};
   // Another page: placeholders, and a tab title that is no longer the page before (the new page's own title once it is
   // drawn). The same page in another view state: it dims under the loading bar until the read has redrawn it.
-  if (!quiet && record !== lastRecord) { lastRecord = record; paint(skeleton()); document.title = 'Loading… - Kitewatch'; delete root.dataset.loading; }
+  if (!quiet && record !== lastRecord) { lastRecord = record; paint(null, skeleton()); document.title = 'Loading… - Kitewatch'; delete root.dataset.loading; }
   else if (!quiet) root.dataset.loading = 'view';
   refreshing++;
   if (!quiet) loading(true);
@@ -1858,7 +1868,7 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
       // not stay on screen). Kitewatch refusing a read of a page already standing leaves the page as drawn (below).
       if (standing && error.code === 'invalid_arguments') throw Object.assign(error, {message: MESSAGES.kept});
       if (error.code === 'invalid_arguments') error.message = MESSAGES.not_found;
-      paint(el('h2', {class: 'title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('This page isn’t available', error.message + ' Check the link, or go back to Home.',
+      paint(r, el('h2', {class: 'title'}, 'Not found'), el('div', {'data-not-found': ''}, empty('This page isn’t available', error.message + ' Check the link, or go back to Home.',
         link(['home'], {class: 'btn primary'}, 'Go to Home'))));
     }
     if (mine !== ticket) return false;
@@ -1875,7 +1885,8 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
       fail(page.querySelector('[data-not-found]') ? Object.assign(Error(MESSAGES.stale_gone), {code: 'stale_version'}) : e); }
     return true;
   } catch (error) {
-    if (mine !== ticket) return false;
+    // Overtaken: a newer read (or a write) owns the page; this one says nothing and releases nothing.
+    if (mine !== ticket || error.code === 'overtaken') return false;
     // The page could not be read again, so it says that, in its own words; a stale refusal waiting for the redraw would
     // claim the page shows the current state, so it is not said ("Saving…" left for it goes, unless a write is still out).
     staleAfterRedraw = null;
@@ -1900,7 +1911,7 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
     if (inPage) {
       // The tab says what the page says, never the title of the page before it (a page kept on screen keeps its own).
       document.title = (error.code === 'busy' ? 'Kitewatch is busy' : 'This page couldn’t load') + ' - Kitewatch';
-      lastRecord = null; paint(loadFailed(error, () => refresh({fresh: true})));
+      lastRecord = null; paint(null, loadFailed(error, () => refresh({fresh: true})));
       if (!account) renderNav(r, r.view === 'supervision');   // nothing read yet: the static guide, with this section marked
       else markNav(Object.hasOwn(SECTION_OF, r.view) ? SECTION_OF[r.view] : r.view);
     }
@@ -1959,6 +1970,6 @@ window.addEventListener('focus', poll);
   } catch (error) {
     renderNav(route(), route().view === 'supervision');
     document.title = 'This page couldn’t load - Kitewatch';
-    fail(error); paint(loadFailed(error, RETRYABLE.includes(error.code) ? () => location.reload() : null));
+    fail(error); paint(null, loadFailed(error, RETRYABLE.includes(error.code) ? () => location.reload() : null));
   }
 })();
