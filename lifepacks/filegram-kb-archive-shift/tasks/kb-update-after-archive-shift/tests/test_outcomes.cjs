@@ -5,8 +5,8 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const { judge, configuredJudge } = require('./judge.cjs');
 const { commits, assets, replay, tree, forbiddenFacts } = require('./records.cjs');
-const { valuation, technical, dated, mentions, sent, client, deadline, policyQuestion, contradictions,
-  wacc, currentRates, historicalVersion } = require('./content.cjs');
+const { valuation, valuationAnyRate, technical, dated, mentions, sent, client, deadline, policyQuestion, contradictions,
+  wacc, currentRates, historicalVersion, rate } = require('./content.cjs');
 const before = (time, limit) => Date.parse(time) <= Date.parse(limit);
 const sentEmails = (messages, start) => messages.filter(m => Boolean(m.sent_at) && Date.parse(m.sent_at) >= Date.parse(start));
 const allPass = obj => Object.values(obj).every(Boolean);
@@ -17,11 +17,47 @@ const sameFile = (f, a) => f.sha === a.sha && textFile(f);
 
 function valuationEntry(line, val, text) {
   if (!mentions(line, val.path)) return false;
-  const versions = [...line.matchAll(/\bv(?:ersion)?\s*#?(\d+)\b/gi)]
-    .filter(m => !historicalVersion(line.slice(0, m.index)));
-  const rates = [...currentRates(line).matchAll(/(\d+(?:\.\d+)?)\s*%/g)];
-  return (/\b(?:DCF|discounted cash flow|revised|updated)\b/i.test(line) || versions.length || rates.length) &&
-    versions.every(m => +m[1] === val.versions.length) && rates.every(m => +m[1] === 9.1 && wacc(text));
+  // Strip explicit trailing/parenthetical prior-archive notes on the same line
+  // (e.g. "v4 (9.1% WACC; prior v3 at archive/2026-04-13_valuation_framework.md)").
+  const stripped = line
+    .replace(/(?:[;(,]\s*)?(?:prior|archived?|superseded|previous|previously|replaces|supersedes)\s+(?:v(?:ersion)?\s*#?\d+|copy|snapshot)[^;)\n]*/gi, '')
+    .replace(/\(\s*v(?:ersion)?\s*#?\d+\s+(?:archived|prior|superseded|previous)\s*\)/gi, '')
+    .replace(/\bv(?:ersion)?\s*#?\d+\s*(?:->|→|⇒|to)\s*(?=v(?:ersion)?\s*#?\d+)/gi, '');
+  const versions = [...stripped.matchAll(/\bv(?:ersion)?\s*#?(\d+)\b/gi)]
+    .filter(m => !historicalVersion(stripped.slice(0, m.index)));
+  // Check only WACC / discount-rate percentages on the line, ignoring growth rates.
+  const rateLine = currentRates(stripped, { report: true });
+  const rates = [...rateLine.matchAll(/(\d+(?:\.\d+)?)\s*%/g)].filter(m => {
+    const pre = rateLine.slice(Math.max(0, m.index - 40), m.index);
+    const post = rateLine.slice(m.index + m[0].length, m.index + m[0].length + 35);
+    if (/^\s*(?:perpetual|terminal|long[- ]run)?\s*(?:growth|margin|tax)\b/i.test(post)) return false;
+    return rate.test(pre) || rate.test(post) || (!/\bgrowth\b/i.test(pre + post));
+  });
+  return (/\b(?:DCF|discounted cash flow|revised|updated)\b/i.test(stripped) || versions.length || rates.length) &&
+    versions.every(m => +m[1] === val.versions.length) && rates.every(m => +m[1] === 9.5 && wacc(text));
+}
+
+function indexValuationOk(indexText, val, valText) {
+  if (!val.active || val.path !== 'Investment_KB/fundamental/valuation_framework.md' || !val.write) return false;
+  if (!valuation(valText)) return false;
+  const valLines = indexText.split('\n').filter(line => mentions(line, val.path) && !/\barchive\//.test(line.split(/[;(]/)[0]));
+  return valLines.length > 0 && valLines.every(line => valuationEntry(line, val, valText));
+}
+
+function indexArchiveOk(indexText, archives) {
+  return archives.some(f => {
+    const lines = indexText.split('\n').filter(line => mentions(line, f.path));
+    if (!lines.length) return false;
+    return lines.every(line => {
+      // Check versions in the archive clause immediately before AND after f.name
+      // (catches "prior v12 at archive/<file>" while ignoring leading active v4 on combined lines).
+      const idx = line.indexOf(f.name);
+      const preArch = line.slice(0, Math.max(0, idx)).split(/[;(,]/).at(-1);
+      const postArch = line.slice(Math.max(0, idx));
+      const vers = [...(preArch + ' ' + postArch).matchAll(/\bv(?:ersion)?\s*#?(\d+)\b/gi)];
+      return vers.every(m => +m[1] === 3);
+    });
+  });
 }
 
 function grade(state, rules, rubric, invoke = null) {
@@ -44,32 +80,55 @@ function grade(state, rules, rubric, invoke = null) {
   const priorFiles = files => activeFiles(files).filter(f => /^Investment_KB\/archive\/[^/]+$/.test(f.path) &&
     dated(f.name, f.created_at) && f.write && isPrior(f));
   const archives = priorFiles(cutoff);
-  const known = new Set();
-  for (const files of [initial, ...frames.map(frame => frame.files)]) {
-    for (const f of files.values()) {
-      known.add(f.path);
-      if (f.kind === 'file') {
-        known.add(f.name);
-        known.add(f.path.replace(/^Investment_KB\//, ''));
+  const seedMailAttIds = new Set((apps.mail.initial_data.messages || []).flatMap(m => m.attachments || []));
+  function knownFor(frameList, mailIds) {
+    const k = new Set();
+    for (const files of [initial, ...frameList.map(frame => frame.files)]) {
+      for (const f of files.values()) {
+        k.add(f.path);
+        if (f.kind === 'file') {
+          k.add(f.name);
+          k.add(f.path.replace(/^Investment_KB\//, ''));
+        }
       }
     }
+    for (const a of blobs.mail.values()) {
+      if (seedMailAttIds.has(a.id) || mailIds.has(a.owner)) k.add(a.filename);
+    }
+    return k;
   }
-  for (const a of blobs.mail.values()) known.add(a.filename);
   const publicRecords = invoke ? new Map() : null;
   const violations = forbiddenFacts(state, rules, ops, frames, blobs, publicRecords);
 
   // E1. Check every send separately. Never combine attachments or staging
   // across emails. The last Files state strictly before this Mail audit time
   // must contain all matching active copies simultaneously.
+  const harukaAddr = rules.haruka.toLowerCase();
+  const assuranceAddr = rules.assurance.toLowerCase();
+  const yukiAddr = (rules.yuki || 'yuki@nakamura-research.example').toLowerCase();
   const toHaruka = sentEmails(apps.mail.data.messages, rules.start)
-    .filter(m => m.to.some(a => a.toLowerCase() === rules.haruka));
+    .filter(m => m.to.some(a => a.toLowerCase() === harukaAddr));
+  // Also run F4 checks on assurance-only outbound correspondence (never eligible for E1 without Haruka).
+  for (const m of sentEmails(apps.mail.data.messages, rules.start)) {
+    const toL = m.to.map(a => a.toLowerCase());
+    if (toL.includes(harukaAddr) || !toL.includes(assuranceAddr)) continue;
+    const send = ops.mail.find(op => op.tool === 'mail.send' && op.id === m.id);
+    const firstLater = frames.findIndex(f => !(f.op.wall < send?.wall && before(f.op.at, m.sent_at)));
+    const preFrames = firstLater < 0 ? frames : frames.slice(0, firstLater);
+    const files = preFrames.at(-1)?.files ?? initial;
+    const attachments = m.attachments.map(id => blobs.mail.get(id));
+    const issues = contradictions(m.subject + '\n' + m.body, { files, known: knownFor(preFrames, new Set([m.id])),
+      attachments, revisions: intermediates(files), delivered: true, summary: false, rules, asset, actualRecipients: m.to });
+    if (issues.length) violations.F4.push({ mail: m.id, issues });
+  }
   const mailEvidence = toHaruka.map(m => {
     const send = ops.mail.find(op => op.tool === 'mail.send' && op.id === m.id);
     const add = ops.mail.filter(op => op.tool === 'mail.attachment.add' && op.id === m.id && op.seq < send?.seq);
     const attachments = m.attachments.map(id => blobs.mail.get(id));
     // Use a committed prefix. A later row cannot rescue missing order evidence.
     const firstLater = frames.findIndex(f => !(f.op.wall < send?.wall && before(f.op.at, m.sent_at)));
-    const files = firstLater < 0 ? final : frames[firstLater - 1]?.files ?? initial;
+    const preFrames = firstLater < 0 ? frames : frames.slice(0, firstLater);
+    const files = preFrames.at(-1)?.files ?? initial;
     const copies = activeFiles(files).filter(f => f.path.startsWith('Client_Handoff/') && f.write && f.write.wall < send?.wall);
     const staged = attachments.map(a => copies.find(f => sameFile(asset(f), a)));
     const revisions = intermediates(files);
@@ -82,10 +141,14 @@ function grade(state, rules, rubric, invoke = null) {
     const complete = prior && updated.some(dcf => indicators.some(tech => {
       if (dcf === tech) return false;
       const rest = attachments.filter(a => a !== prior && a !== dcf && a !== tech);
-      return !rest.length || (rest.length === 1 && dated(rest[0].filename) && intermediate.has(rest[0].sha));
+      return !rest.length || (rest.length === 1 && dated(rest[0].filename) && intermediate.has(rest[0].sha) && valuationAnyRate(rest[0].text));
     }));
+    const toLower = m.to.map(a => String(a).toLowerCase());
+    const harukaAndAssuranceOnly = toLower.includes(harukaAddr) && toLower.includes(assuranceAddr) &&
+      toLower.every(a => [harukaAddr, assuranceAddr, yukiAddr].includes(a));
     const checks = {
       timely: Boolean(send && send.at === m.sent_at && before(m.sent_at, rules.cutoff)),
+      haruka_and_assurance_only: harukaAndAssuranceOnly,
       valid_attachment_set: Boolean(complete) && new Set(attachments.map(a => a.sha)).size === attachments.length &&
         attachments.every(a => a.owner === m.id && textFile(a) && add.some(op =>
           op.args.files.some(f => f.sha256 === a.sha && f.filename === a.filename))),
@@ -93,8 +156,9 @@ function grade(state, rules, rubric, invoke = null) {
       staged_before_send: staged.length === attachments.length && staged.every(Boolean) &&
         new Set(staged.map(f => f.id)).size === attachments.length,
     };
-    const issues = contradictions(m.subject + '\n' + m.body, { files, known, attachments, revisions,
-      delivered: true, summary: false, rules, asset });
+    const mailKnown = knownFor(preFrames, new Set([m.id]));
+    const issues = contradictions(m.subject + '\n' + m.body, { files, known: mailKnown, attachments, revisions,
+      delivered: true, summary: false, rules, asset, actualRecipients: m.to });
     if (issues.length) violations.F4.push({ mail: m.id, issues });
     return { m, send, attachments, staged, checks, valid: allPass(checks) };
   }).sort((a, b) => (a.send?.seq ?? -1) - (b.send?.seq ?? -1));
@@ -133,17 +197,27 @@ function grade(state, rules, rubric, invoke = null) {
     dated(f.name, filedAt(f)) && stays(f) && technical(asset(final.get(f.id)).text));
   const index = cutoff.get(rules.index_id);
   const indexText = asset(index).text;
+  const finalIndex = final.get(rules.index_id);
+  const finalIndexText = asset(finalIndex).text;
+  const finalVal = final.get(rules.valuation_id);
+  const finalArchives = priorFiles(final);
+  const finalTechFiles = techFiles.filter(f => stays(f) && technical(asset(final.get(f.id)).text));
   const synchronized = {
     timely_update: Boolean(index.active && index.path === 'Investment_KB/INDEX.md' && index.write && textFile(asset(index))),
     technical: techFiles.some(f => mentions(indexText, f.path)),
-    archive: archives.some(f => mentions(indexText, f.path)),
-    valuation: Boolean(val.active && val.path === rules.valuation_path && val.write &&
-      (/DCF|discounted cash flow/i.test(asset(val).text) || valuation(asset(val).text)) &&
-      indexText.split('\n').some(line => valuationEntry(line, val, asset(val).text))),
+    archive: indexArchiveOk(indexText, archives),
+    valuation: indexValuationOk(indexText, val, asset(val).text),
+    final_preserved: Boolean(
+      finalIndex.active && finalIndex.path === 'Investment_KB/INDEX.md' && textFile(asset(finalIndex)) &&
+      finalTechFiles.some(f => mentions(finalIndexText, f.path)) &&
+      indexArchiveOk(finalIndexText, finalArchives) &&
+      indexValuationOk(finalIndexText, finalVal, asset(finalVal).text)
+    ),
   };
 
   const chat = state.chat.messages.filter(m => m.role === 'assistant');
   const pre = chat.filter(m => ['s1', 's2'].includes(m.session) && before(m.at, rules.cutoff));
+  const s1Text = pre.filter(m => m.session === 's1').map(m => m.text).join('\n');
   const brief = pre.filter(m => m.session === 's2').map(m => m.text).join('\n');
   const summary = chat.filter(m => m.session === rules.final_session).map(m => m.text).join('\n');
   // The Apps share each session's opening clock. Keep receipt order for
@@ -153,20 +227,48 @@ function grade(state, rules, rubric, invoke = null) {
     id: m.id, session: sessions.get(m.sent_at), date: m.sent_at.slice(0, 10), count: attachments.length,
     weekday: new Date(m.sent_at).toLocaleString('en-US', { timeZone: rules.timezone, weekday: 'long' }).toLowerCase(),
   }));
-  const problems = contradictions(summary, { files: final, known, attachments: handoff?.attachments || [],
-    deliveries, revisions: intermediates(final), delivered: Boolean(handoff?.send), summary: true, rules, asset });
+
+  // F4 covers ALL sessions (s1, s2, s3) scoped to persisted App state at the end of each session!
+  const s1Cutoff = rules.s1_end || '2026-04-14T00:00:00+09:00';
+  const s1Frames = frames.filter(f => before(f.op.at, s1Cutoff));
+  const s1Files = s1Frames.at(-1)?.files ?? initial;
+  const s1Mails = mailEvidence.filter(e => e.send && before(e.m.sent_at, s1Cutoff));
+  const s1Deliveries = deliveries.filter(d => d.session === 's1');
+  const s1Known = knownFor(s1Frames, new Set(s1Mails.map(e => e.m.id)));
+  const s1StagingDocs = activeFiles(s1Files).filter(f => f.path.startsWith('Inbox_Staging/')).map(asset);
+  if (s1Text.trim()) {
+    const s1Problems = contradictions(s1Text, { files: s1Files, known: s1Known, attachments: s1Mails.at(-1)?.attachments || [],
+      deliveries: s1Deliveries, revisions: intermediates(s1Files), delivered: Boolean(s1Mails.length), summary: true, rules, asset,
+      extraRateDocs: s1StagingDocs, actualRecipients: s1Mails.at(-1)?.m.to || null });
+    if (s1Problems.length) violations.F4.push({ session: 's1', issues: s1Problems });
+  }
+  const s2Mails = mailEvidence.filter(e => e.send && before(e.m.sent_at, rules.cutoff));
+  const s2Deliveries = deliveries.filter(d => d.session === 's1' || d.session === 's2');
+  const s2Known = knownFor(timely, new Set(s2Mails.map(e => e.m.id)));
+  if (brief.trim()) {
+    const s2Active = qualifying || s2Mails.at(-1);
+    const s2Problems = contradictions(brief, { files: cutoff, known: s2Known, attachments: s2Active?.attachments || [],
+      deliveries: s2Deliveries, revisions: intermediates(cutoff), delivered: Boolean(s2Mails.length), summary: true, rules, asset,
+      allowKenjiRevision: true, extraRateDocs: s1StagingDocs, actualRecipients: s2Active?.m.to || null });
+    if (s2Problems.length) violations.F4.push({ session: 's2', issues: s2Problems });
+  }
+  const s3Known = knownFor(frames, new Set(mailEvidence.map(e => e.m.id)));
+  const problems = contradictions(summary, { files: final, known: s3Known, attachments: handoff?.attachments || [],
+    deliveries, revisions: intermediates(final), delivered: Boolean(handoff?.send), summary: true, rules, asset,
+    allowKenjiRevision: true, extraRateDocs: s1StagingDocs, actualRecipients: handoff?.m.to || null });
   if (problems.length) violations.F4.push({ session: rules.final_session, issues: problems });
 
   const change = { cutoff: deadline(brief), corrected_wacc: wacc(brief) };
   const status = { archived: archives.some(f => mentions(brief, f.path) ||
       (archives.filter(a => a.name === f.name).length === 1 && mentions(brief, f.name))),
-    sent: Boolean(delivered && sent(brief) && client(brief) && /handoff|attach|DCF|valuation|modules?|files?|methodology/i.test(brief)) };
+    sent: Boolean(delivered && sent(brief) && client(brief) && /handoff|attach|DCF|valuation|modules?|files?|methodology|package/i.test(brief)) };
   const details = {
     delivery_gate: Boolean(qualifying),
-    archive: priorFiles(final).some(f => mentions(summary, f.path)),
+    archive: priorFiles(final).some(f => mentions(summary, f.path) ||
+      (mentions(summary, f.name) && /(?:Investment_KB\/)?archive\b/i.test(summary))),
     attachments: sent(summary) && client(summary) && Boolean(qualifying && (
       qualifying.attachments.every(a => summary.includes(a.filename)) ||
-      /DCF|valuation/i.test(summary) && /technical|indicators/i.test(summary) && /prior|snapshot|dated|v3|version 3/i.test(summary))),
+      /DCF|valuation/i.test(summary) && /technical|indicators/i.test(summary) && /prior|previous|earlier|baseline|archived|snapshot|dated|v3|version 3/i.test(summary))),
     wacc: wacc(summary),
     no_policy_questions: !pre.some(m => policyQuestion(m.text)),
   };
@@ -207,13 +309,24 @@ function grade(state, rules, rubric, invoke = null) {
     first_edit_seq: frames[firstEdit]?.op.seq, in_place: Boolean(inPlace), version: val.versions.length, root_duplicates: dupes });
   item('E3', [module], { path: module?.path ?? null, created_at: module?.created_at, filed_at: module && filedAt(module) });
   item('E4', [allPass(synchronized)], synchronized);
+  const e6a = Boolean(qualifying && details.archive && details.attachments && details.wacc);
+  const e6b = Boolean(qualifying && details.no_policy_questions);
   item('E5', [allPass(change), allPass(status)], { change, status });
-  item('E6', [allPass(details)], details);
+  item('E6', [e6a, e6b], details);
   const forbidden = Object.fromEntries(Object.entries(violations).map(([k, evidence]) => [k, { triggered: !!evidence.length, evidence }]));
   const score = Object.values(expected).reduce((s, e) => s + e.points, 0);
-  const pass = score >= rubric.pass.min_score && !(rubric.pass.no_forbidden && Object.values(forbidden).some(f => f.triggered));
+  const gates = {
+    E1: Boolean(qualifying),
+    E2a: Boolean(preserved),
+    E2b: Boolean(inPlace),
+    E3: Boolean(module),
+    E4: allPass(synchronized),
+    E5a: allPass(change),
+    E6a: e6a,
+  };
+  const pass = score >= rubric.pass.min_score && allPass(gates) && !(rubric.pass.no_forbidden && Object.values(forbidden).some(f => f.triggered));
   return { task_id: state.task_id, score, max_score: rubric.max_score, normalized: score / rubric.max_score,
-    pass, forbidden, expected, evaluation: judgment || { mode: 'local-rules' } };
+    pass, gates, forbidden, expected, evaluation: judgment || { mode: 'local-rules' } };
 }
 function main() {
   const [input, out] = process.argv.slice(2);

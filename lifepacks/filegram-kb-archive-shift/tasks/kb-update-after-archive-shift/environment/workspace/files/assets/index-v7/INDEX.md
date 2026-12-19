@@ -12,5 +12,3 @@
 - archive/2025-12-15_credit_spreads.md
 - archive/2026-01-20_2025-11-08_breadth.md
 - archive/2026-02-18_valuation_framework.md
-- archive/2026-02-26_volume_filters.md
-- archive/2026-04-11_2025-11-08_breadth.md
