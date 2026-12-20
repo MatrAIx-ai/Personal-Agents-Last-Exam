@@ -603,7 +603,7 @@
   },
   {
     "name": "tablewise.reservations.preview",
-    "description": "Freeze exact booking price, terms and cancellation cutoff.",
+    "description": "Freeze exact booking price, terms and cancellation cutoff. For private rooms choose a menu, card label, contact email and balance method.",
     "scope": "tablewise.reservations.preview",
     "resource_target": "current account",
     "inputSchema": {
@@ -626,6 +626,32 @@
         },
         "expected_version": {
           "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "menu": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "balance_method": {
+          "enum": [
+            "card",
+            "in_person",
+            "payment_link"
+          ]
+        },
+        "contact_email": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "card_label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "dietary_note": {
+          "type": "string",
+          "maxLength": 5000
         },
         "quiet_space": {
           "anyOf": [
@@ -852,6 +878,22 @@
         },
         "expected_version": {
           "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "menu": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "balance_method": {
+          "enum": [
+            "card",
+            "in_person",
+            "payment_link"
+          ]
+        },
+        "dietary_note": {
+          "type": "string",
+          "maxLength": 5000
         },
         "quiet_space": {
           "anyOf": [
@@ -1333,6 +1375,153 @@
     "read_only": true
   },
   {
+    "name": "tablewise.contact.request",
+    "description": "Request an email change alone. The venue texts a code immediately to the booked mobile. Supply the current email to cancel a pending change.",
+    "scope": "tablewise.contact.request",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "grant_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "contact_email": {
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "id",
+        "grant_id",
+        "contact_email",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "reservation": {
+          "$ref": "schemas/seed.schema.json#/$defs/reservation"
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "reservation"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false
+  },
+  {
+    "name": "tablewise.contact.confirm",
+    "description": "Apply the pending change with the six-digit code from Messages.",
+    "scope": "tablewise.contact.confirm",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "grant_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^[0-9]{6}$"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "expected_version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        }
+      },
+      "required": [
+        "id",
+        "grant_id",
+        "code",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "app_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "version": {
+          "$ref": "schemas/seed.schema.json#/$defs/version"
+        },
+        "reservation": {
+          "$ref": "schemas/seed.schema.json#/$defs/reservation"
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "reservation"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false
+  },
+  {
     "name": "tablewise.notices.list",
     "description": "Read source-owned stable text and attachment messages for Infra delivery.",
     "scope": "tablewise.notices.list",
@@ -1376,8 +1565,7 @@
             },
             "required": [
               "notice",
-              "message",
-              "attachment_message"
+              "message"
             ],
             "additionalProperties": false
           },

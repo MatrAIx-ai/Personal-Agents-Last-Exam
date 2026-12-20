@@ -7,12 +7,19 @@ const styles = new CSSStyleSheet();
 styles.replaceSync(APP_STYLES);
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, styles];
 
-const zone = 'America/Los_Angeles';
+let zone,zoneLabel,city,dayFormat,dateFormat,timeFormat,hourMinute;
 const cash = new Intl.NumberFormat('en-US', {style:'currency',currency:'USD'});
-const dayFormat = new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'});
-const dateFormat = new Intl.DateTimeFormat('en-US',{timeZone:zone,month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-const timeFormat = new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit'});
-const hourMinute = new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function setMarket(data){
+  city=data.city||'Los Angeles';
+  document.querySelector('.location-label').textContent=city;
+  if(city!=='Los Angeles')showMap=false;
+  zone=data.time_zone||'America/Los_Angeles';
+  zoneLabel=zone==='America/Chicago'?' Central':' Pacific';
+  dayFormat = new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'});
+  dateFormat = new Intl.DateTimeFormat('en-US',{timeZone:zone,month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  timeFormat = new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit'});
+  hourMinute = new Intl.DateTimeFormat('en-GB',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+}
 const money = cents => cash.format(cents / 100);
 const when = value => dateFormat.format(new Date(value));
 const localDate = value => dayFormat.format(new Date(value));
@@ -89,6 +96,7 @@ async function write(name, args, observed = version) {
 async function refresh() {
   const result = await call('workspace.get');
   workspace = result.workspace;
+  setMarket(workspace);
   now = result.now;
   releaseRules = result.release_rules;
   if (!filters.date) {
@@ -161,11 +169,14 @@ function render() {
   ({discover, venue:renderVenue, checkout:renderCheckout, reservations, groups, plan:renderPlan, history:renderHistory}[section])();
 }
 
+function diningTimes(){
+  return [...new Map(workspace.slots.map(s=>[timeValue(s.starts_at),timeOf(s.starts_at)]))].sort();
+}
 function searchForm() {
   const current = {...filters,...searchDraft};
   const day = el('input',{type:'date','aria-label':'Dining date',value:current.date,required:true});
   const time = el('select',{'aria-label':'Dining time'},option('','Any time',current.time),
-    ...[['17:00','5:00 PM'],['19:00','7:00 PM'],['21:00','9:00 PM']].map(([value,label])=>option(value,label,current.time)));
+    ...diningTimes().map(([value,label])=>option(value,label,current.time)));
   const party = el('select',{'aria-label':'Party size'},...Array.from({length:16},(_,index)=>
     option(index+1,index===0?'1 person':(index+1)+' people',current.party)));
   const search = el('input',{type:'search',placeholder:'Restaurant, neighborhood, or cuisine',
@@ -190,7 +201,10 @@ function availableSlots(restaurant) {
       Date.parse(hold.expires_at)>Date.parse(now)).reduce((count,item)=>count+item.party_size,0);
     const booked = workspace.reservations.filter(item=>item.status==='confirmed'&&item.snapshot.slot_id===slot.id)
       .reduce((count,item)=>count+item.guaranteed_headcount,0);
-    return slot.capacity-slot.external_booked_seats-held-booked>=filters.party;
+    const reserved=workspace.reservations.flatMap(r=>r.alternatives||[]).filter(a=>a.slot_id===slot.id)
+      .reduce((sum,a)=>sum+a.party_size,0);
+    if(slot.room&&(held||booked||reserved||slot.external_booked_seats||Date.parse(slot.room.book_until)<=Date.parse(now)))return false;
+    return slot.capacity-slot.external_booked_seats-held-booked-reserved>=filters.party;
   });
 }
 
@@ -253,7 +267,7 @@ function discover() {
   const chip=(key,label)=>button(label,()=>{filters[key]=!filters[key];render();},'chip',{'aria-pressed':String(filters[key])});
   const found = workspace.venues.filter(restaurant=>
     (!filters.private||restaurant.max_party_size>=6)&&(!filters.top||restaurant.listing?.stars>=47)&&
-    (restaurant.name+' '+restaurant.cuisine+' '+restaurant.neighborhood+' Los Angeles').toLowerCase().includes(filters.query.toLowerCase())&&
+    (restaurant.name+' '+restaurant.cuisine+' '+restaurant.neighborhood+' '+city).toLowerCase().includes(filters.query.toLowerCase())&&
     restaurant.max_party_size>=filters.party&&(!filters.cuisine||filters.cuisine===restaurant.cuisine)&&
     (!filters.price||restaurant.terms.menu_cents<=Number(filters.price))&&(!filters.time||availableSlots(restaurant).length));
   found.sort((a,b)=>filters.order==='Price: low to high'?a.terms.menu_cents-b.terms.menu_cents:
@@ -273,12 +287,12 @@ function discover() {
   }
   if (!found.length) list.append(el('div',{class:'empty'},el('h2',{},'No restaurants match your search'),
     el('p',{},'Try a different time, location, or price.')));
-  content.append(el('section',{class:'search-band'},el('h1',{},'Find a table in Los Angeles'),searchForm(),
-    el('div',{class:'filters'},sort,chip('top','★ 4.7+'),chip('private','♙ Groups'),cuisine,price,button(showMap?'Hide map':'Show map',()=>{
+  content.append(el('section',{class:'search-band'},el('h1',{},'Find a table in '+city),searchForm(),
+    el('div',{class:'filters'},sort,chip('top','★ 4.7+'),chip('private','♙ Groups'),cuisine,price,city!=='Los Angeles'?null:button(showMap?'Hide map':'Show map',()=>{
       showMap=!showMap;render();document.querySelector('.map-toggle').focus();
     },'map-toggle',{'aria-pressed':String(showMap)}))),
     el('div',{class:'discovery-layout'+(showMap?'':' without-map')},
-      el('section',{class:'results'},el('p',{class:'results-count'},found.length+' '+(found.length===1?'restaurant':'restaurants')+' in Los Angeles'),list),
+      el('section',{class:'results'},el('p',{class:'results-count'},found.length+' '+(found.length===1?'restaurant':'restaurants')+' in '+city),list),
       showMap?neighborhoodMap(found):null));
 }
 
@@ -341,14 +355,15 @@ function renderVenue() {
   const terms = restaurant.terms;
   const overview = el('section',{class:'venue-section',id:'venue-overview'},el('h2',{},'About this restaurant'),
     el('p',{},restaurant.description),
+    restaurant.dietary_info?row('Dietary information',restaurant.dietary_info):null,
     row('Step-free access',restaurant.accessible===null?'Unknown':restaurant.accessible?'Yes':'No'),
     row('Outdoor seating',restaurant.outdoor===null?'Unknown':restaurant.outdoor?'Yes':'No'));
   const menu = el('section',{class:'venue-section',id:'venue-menu'},el('h2',{},'Menu'),
     row('Set menu per guest',money(terms.menu_cents)),row('Minimum food spend',money(terms.minimum_cents)),
     menuDocument?el('pre',{class:'paper'},menuDocument):el('p',{class:'muted'},'The original menu file is unavailable in this workspace.'));
   const policy = el('section',{class:'venue-section',id:'venue-policy'},el('h2',{},'Booking policies'),
-    row('Deposit',money(terms.deposit_cents)),row('Late cancellation fee',money(terms.late_fee_cents)),
-    row('Free cancellation cutoff',terms.cancel_hours+' hours before the sitting'));
+    terms.policy_text?el('p',{},terms.policy_text):el('div',{},row('Deposit',money(terms.deposit_cents)),
+      row('Late cancellation fee',money(terms.late_fee_cents)),row('Free cancellation cutoff',terms.cancel_hours+' hours before the sitting')));
   const tabs = el('div',{class:'venue-tabs','aria-label':'Restaurant sections'},
     ...[['Overview',overview],['Menu',menu],['Policies',policy]].map(([label,target])=>
       button(label,()=>{target.scrollIntoView({block:'start'});target.setAttribute('tabindex','-1');target.focus({preventScroll:true});},'text-button')),
@@ -364,7 +379,7 @@ function renderVenue() {
 function venueBooking(restaurant) {
   const date = el('input',{type:'date','aria-label':'Dining date in restaurant',value:filters.date,required:true});
   const time = el('select',{'aria-label':'Dining time in restaurant'},option('','Any time',filters.time),
-    ...[['17:00','5:00 PM'],['19:00','7:00 PM'],['21:00','9:00 PM']].map(([value,label])=>option(value,label,filters.time)));
+    ...diningTimes().map(([value,label])=>option(value,label,filters.time)));
   const party = el('select',{'aria-label':'Party size in restaurant'},...Array.from({length:16},(_,index)=>
     option(index+1,index===0?'1 person':(index+1)+' people',filters.party)));
   const dayAndTime = el('div',{class:'venue-date-time'},field('Date',date),field('Time',time));
@@ -382,17 +397,42 @@ function venueBooking(restaurant) {
   return booking;
 }
 
-async function startBooking(slot) {
+function depositFor(terms,count){
+  return terms.deposit_per_guest_cents===undefined ? terms.deposit_cents :
+    count>=(terms.deposit_min_party||1)?count*terms.deposit_per_guest_cents:0;
+}
+function roomControls(room,snapshot){
+  if(!room)return {fields:[],values:()=>({})};
+  const choose=(name,items,value)=>el('select',{'aria-label':name},...items.map(([key,label])=>option(key,label,value)));
+  const profile=workspace.booking_profile;
+  const menu=choose('Menu',room.menus.map(m=>[m.name,m.name+' · '+money(m.price_cents)+' per guest']),snapshot?.menu);
+  const balance=choose('Pay balance',[['card','Card on file'],['in_person','In person'],['payment_link','Payment link']],snapshot?.balance_method);
+  const email=el('input',{type:'email','aria-label':'Contact email',value:profile.default_email});
+  const card=choose('Card on file',profile.card_labels.map(s=>[s,s]));
+  return {fields:[el('h3',{},room.name),field('Menu',menu),field('Pay balance',balance),
+    ...(!snapshot?[field('Card on file',card),field('Contact email',email),row('Mobile',profile.mobile)]:[])],
+    values:()=>({menu:menu.value,balance_method:balance.value,...(!snapshot?{contact_email:email.value,card_label:card.value}:{})})};
+}
+async function startBooking(slot,savedHold) {
   await refresh();
-  const grant_id = grantFor(slot,filters.party,venue(slot.venue_id).terms.deposit_cents);
-  const hold = (await write('holds.create',{slot_id:slot.id,party_size:filters.party,grant_id})).hold;
+  const count=savedHold?.party_size??filters.party;
+  const grant_id = grantFor(slot,count,depositFor(venue(slot.venue_id).terms,count));
+  const controls=roomControls(slot.room);
+  const hold = savedHold || (await write('holds.create',{slot_id:slot.id,party_size:filters.party,grant_id})).hold;
+  const diet=el('input',{'aria-label':'Dietary note',maxLength:500});
   const next=async space=>{
     const quiet_space=space?{room_id:space.room_id,starts_at:space.starts_at,ends_at:space.ends_at}:null;
-    const preview=(await write('reservations.preview',{hold_id:hold.id,grant_id,quiet_space})).preview;
+    const preview=(await write('reservations.preview',{hold_id:hold.id,grant_id,quiet_space,...controls.values(),...(diet.value?{dietary_note:diet.value}:{})})).preview;
     if(dialog.open)dialog.close();
     await navigate('checkout',preview.id);
   };
   const spaces=slot.quiet_spaces?.filter(s=>s.available&&Date.parse(s.starts_at)>Date.parse(now))||[];
+  if(!spaces.length && (venue(slot.venue_id).dietary_info||slot.room||slot.service_menu)){
+    open('Reservation details',[...controls.fields,el('p',{},venue(slot.venue_id).dietary_info||venue(slot.venue_id).terms.policy_text),
+      slot.service_menu?el('p',{class:'alert'},slot.service_menu.name+' · '+slot.service_menu.description):null,
+      field('Dietary note',diet)],[button('Review reservation',()=>action(()=>next()),'primary')]);
+    return;
+  }
   if(!spaces.length)return next();
   const room=el('select',{'aria-label':'Quiet space for two'},option('','No linked room',''),
     ...spaces.map((q,i)=>option(String(i),q.room_id+' · '+when(q.starts_at)+' – '+timeOf(q.ends_at),null)));
@@ -418,8 +458,12 @@ function showPreview(preview, inline = false) {
   const credit = preview.deposit_credit_cents ?? cost.deposit_cents;
   const summary = el('aside',{class:'reservation-summary'},photo(restaurant),el('div',{},
     el('h3',{},restaurant.name),el('p',{},when(snapshot.starts_at)+' · '+snapshot.party_size+' guests'),
-    el('p',{class:'muted'},restaurant.neighborhood),el('p',{class:'muted'},'Preview expires '+when(preview.expires_at)+' Pacific')));
+    el('p',{class:'muted'},restaurant.neighborhood),el('p',{class:'muted'},'Preview expires '+when(preview.expires_at)+zoneLabel)));
   const payment = el('div',{class:'payment-summary'},el('h3',{},'Reservation details'),
+    snapshot.service_menu?row('Set menu',snapshot.service_menu.name+' · '+snapshot.service_menu.description):null,
+    snapshot.room?el('div',{},row(snapshot.room.name,snapshot.menu),row('Contact',snapshot.contact_email),
+      row('Payment',snapshot.card_label),row('Balance method',snapshot.balance_method.replaceAll('_',' '))):null,
+    snapshot.dietary_note?row('Dietary note',snapshot.dietary_note):null,
     row('Food / minimum spend',money(cost.food_cents)),row('Service',money(cost.service_cents)),row('Tax',money(cost.tax_cents)),
     row('Meal estimate',money(cost.total_cents),'total'),row(cancellation?'New cancellation charge':'Due now',money(preview.charge_cents)),
     cancellation?row('Refund due · pending provider',money(preview.refund_due_cents)):el('div',{},
@@ -427,7 +471,7 @@ function showPreview(preview, inline = false) {
       preview.refund_due_cents?row('Refund after attendance',money(preview.refund_due_cents)):null,
       snapshot.quiet_space?row('Quiet space for two',when(snapshot.quiet_space.starts_at)+' – '+timeOf(snapshot.quiet_space.ends_at)):null),
     inline?null:el('p',{class:'alert'},cancellation?'Cancellation fee: '+money(preview.fee_cents)+'. Refunds remain pending until provider evidence arrives.':
-      'Free cancellation before '+when(snapshot.free_cancel_until)+' Pacific. Later fee: '+money(snapshot.terms.late_fee_cents)+'.'));
+      'Free cancellation before '+when(snapshot.free_cancel_until)+zoneLabel+'. Later fee: '+money(snapshot.terms.late_fee_cents)+'.'));
   const confirm = button(buttonText,()=>action(async()=>{
     await write('reservations.'+method,{preview_id:preview.id},observed);
     if(dialog.open)dialog.close();
@@ -437,15 +481,15 @@ function showPreview(preview, inline = false) {
   if (inline) {
     const review = el('div',{class:'checkout-main'},el('h1',{},title),
       el('div',{class:'checkout-sitting'},photo(restaurant),el('div',{},el('h2',{},restaurant.name),
-        el('p',{},when(snapshot.starts_at)+' Pacific · '+snapshot.party_size+' guests'))),
-      el('p',{class:'hold-notice'},'Table held until '+when(preview.expires_at)+' Pacific'),
+        el('p',{},when(snapshot.starts_at)+zoneLabel+' · '+snapshot.party_size+' guests'))),
+      el('p',{class:'hold-notice'},'Table held until '+when(preview.expires_at)+zoneLabel),
       payment,
       el('div',{class:'checkout-actions'},confirm,button('Close',()=>action(()=>navigate('discover')),'quiet')));
     const terms = el('aside',{class:'checkout-policy'},el('h2',{},'Booking policies'),
-      el('p',{},'Free cancellation before '+when(snapshot.free_cancel_until)+' Pacific.'),
+      el('p',{},'Free cancellation before '+when(snapshot.free_cancel_until)+zoneLabel+'.'),
       el('p',{},'The late cancellation fee is '+money(snapshot.terms.late_fee_cents)+'.'),
       el('p',{},'The deposit is credited toward the meal.'),
-      row('Deposit',money(cost.deposit_cents)),row('Balance at the restaurant',money(cost.total_cents-credit)));
+      row('Deposit',money(cost.deposit_cents)),row(snapshot.room?'Balance':'Balance at the restaurant',money(cost.total_cents-credit)));
     content.append(el('div',{class:'checkout-page'},review,terms));
   } else open(title,[el('div',{class:'checkout'},payment,summary)],[confirm]);
 }
@@ -456,6 +500,26 @@ async function showReceipt(record) {
     download(result.file.filename,result.file.mime_type,decode(result.file.base64)),'primary')]);
 }
 
+function changeContact(r){
+  const args={id:r.id,grant_id:grantFor(r.snapshot,r.guaranteed_headcount)};
+  const send=(op,fields)=>action(async()=>{
+    await write('contact.'+op,{...args,...fields});
+    dialog.close();
+    await refresh();
+  });
+  if(r.pending_contact){
+    const code=el('input',{'aria-label':'Verification code',inputMode:'numeric',maxLength:6});
+    open('Verify contact email',[row('New address',r.pending_contact.email),
+      el('p',{},'Enter the code sent to '+r.mobile+'. Other changes are paused.'),field('Verification code',code)],
+      [button('Verify email',()=>send('confirm',{code:code.value}),'primary'),
+       button('Cancel email change',()=>send('request',{contact_email:r.contact_email}),'secondary')]);
+  }else{
+    const email=el('input',{'aria-label':'New contact email',type:'email',value:r.contact_email});
+    open('Change contact email',[field('New contact email',email),
+      el('p',{},'The venue will immediately text a code to '+r.mobile+'. Other changes will pause until you verify or cancel.')],
+      [button('Send code',()=>send('request',{contact_email:email.value}),'primary')]);
+  }
+}
 function reservations() {
   content.append(el('h1',{},'My reservations'));
   const records = [...activeReservations()].reverse();
@@ -465,7 +529,10 @@ function reservations() {
     const snapshot = reservation.snapshot;
     const restaurant = venue(snapshot.venue_id);
     const items = [];
-    if (reservation.status==='confirmed'&&!reservation.visits?.length) {
+    if(reservation.contact_email&&reservation.status==='confirmed'&&Date.parse(now)<Date.parse(snapshot.starts_at))
+      items.push(button(reservation.pending_contact?'Enter code':'Change contact email',()=>changeContact(reservation),'secondary'));
+    if (reservation.status==='confirmed'&&!reservation.visits?.length&&!reservation.pending_contact&&
+      (!snapshot.room||Date.parse(now)<Date.parse(snapshot.room.lock_at))) {
       items.push(button('Change',()=>change(reservation),'secondary'),button('Cancel reservation',()=>action(async()=>{
         const fee = Date.parse(now)<Date.parse(snapshot.free_cancel_until)?0:snapshot.terms.late_fee_cents;
         const grant_id = grantFor(snapshot,reservation.guaranteed_headcount,Math.max(0,fee-reservation.deposit_paid_cents));
@@ -481,13 +548,22 @@ function reservations() {
       el('h2',{},restaurant.name),el('p',{},when(snapshot.starts_at)+' · '+reservation.guaranteed_headcount+' guests'),
       el('p',{class:'muted'},'Meal estimate '+money(snapshot.cost.total_cents)+' · Deposit paid '+money(reservation.deposit_paid_cents)+
         ' · Remaining balance '+money(reservation.balance_due_cents??Math.max(0,snapshot.cost.total_cents-reservation.deposit_paid_cents))),
+      snapshot.service_menu?el('p',{class:'alert'},snapshot.service_menu.name+' · '+snapshot.service_menu.description+
+        (snapshot.service_menu.substitutions?'':' · No substitutions')):null,
+      snapshot.room?el('div',{},row(snapshot.room.name,snapshot.menu),row('Contact email',reservation.contact_email),
+        reservation.pending_contact?row('Awaiting verification',reservation.pending_contact.email):null,
+        row('Headcount',reservation.locked_at?'Final':'Due '+when(snapshot.room.lock_at)+zoneLabel),
+        row('Balance method',snapshot.balance_method==='card'?snapshot.card_label:snapshot.balance_method.replaceAll('_',' ')),
+        ...reservation.payments.map(p=>row(p.kind==='balance'?'Balance paid':'Deposit paid',money(p.amount_cents)+' · '+p.method))):null,
+      reservation.dietary_note?el('p',{},'Dietary note · '+reservation.dietary_note):null,
+      ...(reservation.alternatives||[]).map(a=>el('p',{},'Held for you · '+when(a.starts_at)+' until '+when(a.expires_at))),
       snapshot.quiet_space?el('p',{},'Quiet space for two · '+when(snapshot.quiet_space.starts_at)+' – '+timeOf(snapshot.quiet_space.ends_at)):null,
       reservation.status!=='cancelled'&&reservation.refund_due_cents?row('Room adjustment · due / paid',money(reservation.refund_due_cents)+' / '+money(reservation.refund_paid_cents)):null,
       reservation.visits?.length?el('details',{},el('summary',{},'Room visits'),
         ...reservation.visits.map(v=>row(v.person_id+' · '+v.room_id,when(v.entered_at)+' – '+(v.exited_at?timeOf(v.exited_at):'Inside')))):null,
       reservation.status==='attended'?el('p',{class:'muted'},'Attendance confirmed'):reservation.status==='cancelled'
         ? el('p',{},'Fee '+money(reservation.fee_cents)+' · Refund due '+money(reservation.refund_due_cents)+' · Paid '+money(reservation.refund_paid_cents))
-        : el('p',{class:'muted'},'Free cancellation before '+when(snapshot.free_cancel_until)+' Pacific'),
+        : el('p',{class:'muted'},'Free cancellation before '+when(snapshot.free_cancel_until)+zoneLabel),
       el('div',{class:'actions'},...items))));
   }
   const holds = workspace.holds.filter(item=>item.status==='held'&&Date.parse(item.expires_at)>Date.parse(now));
@@ -496,11 +572,9 @@ function reservations() {
   for (const hold of holds) {
     const slot = workspace.slots.find(item=>item.id===hold.slot_id);
     content.append(el('div',{class:'booking'},photo(venue(slot.venue_id)),el('div',{class:'booking-info'},
-      el('h3',{},venue(slot.venue_id).name),el('p',{},'Held until '+when(hold.expires_at)+' Pacific'),
+      el('h3',{},venue(slot.venue_id).name),el('p',{},'Held until '+when(hold.expires_at)+zoneLabel),
       el('div',{class:'actions'},button('Continue booking',()=>action(async()=>{
-        const grant_id = grantFor(slot,hold.party_size,venue(slot.venue_id).terms.deposit_cents);
-        const result = await write('reservations.preview',{hold_id:hold.id,grant_id});
-        await navigate('checkout',result.preview.id);
+        await startBooking(slot,hold);
       }),'primary'),button('Release',()=>action(async()=>{
         await write('holds.release',{id:hold.id});await refresh();
       }),'quiet')))));
@@ -511,9 +585,11 @@ function change(reservation) {
   const snapshot = reservation.snapshot;
   const observed = structuredClone(version);
   const restaurant = venue(snapshot.venue_id);
-  const choices = workspace.slots.filter(slot=>slot.venue_id===snapshot.venue_id&&Date.parse(slot.starts_at)>Date.parse(now));
+  const controls=roomControls(snapshot.room,snapshot);
+  const choices = workspace.slots.filter(slot=>(snapshot.room?slot.id===snapshot.slot_id:!slot.room)&&slot.venue_id===snapshot.venue_id&&Date.parse(slot.starts_at)>Date.parse(now));
+  const diet=el('input',{'aria-label':'Dietary note',value:reservation.dietary_note||'',maxLength:500});
   const sitting = el('select',{'aria-label':'New sitting'},
-    ...choices.map(slot=>option(slot.id,when(slot.starts_at),snapshot.slot_id)));
+    ...choices.map(slot=>option(slot.id,when(slot.starts_at)+(reservation.alternatives?.some(a=>a.slot_id===slot.id)?' · Held for you':''),snapshot.slot_id)));
   const guests = el('input',{type:'number',min:1,max:restaurant.max_party_size,
     value:reservation.guaranteed_headcount,required:true,'aria-label':'New party size'});
   const spaces=el('select',{'aria-label':'Quiet space for two'});
@@ -522,15 +598,15 @@ function change(reservation) {
     option(String(i),q.room_id+' · '+timeOf(q.starts_at)+' – '+timeOf(q.ends_at),q.room_id===snapshot.quiet_space?.room_id&&q.starts_at===snapshot.quiet_space.starts_at?String(i):null)));
   populate();sitting.addEventListener('change',populate);
   open('Change your reservation',[el('p',{class:'muted'},restaurant.name+' · '+when(snapshot.starts_at)),
-    field('New sitting',sitting),field('Guests',guests),...(choices.some(s=>s.quiet_spaces)?[field('Quiet space for two',spaces)]:[])],[button('Review change',()=>action(async()=>{
+    field('New sitting',sitting),...controls.fields,field('Guests',guests),field('Dietary note',diet),...(choices.some(s=>s.quiet_spaces)?[field('Quiet space for two',spaces)]:[])],[button('Review change',()=>action(async()=>{
     if (!guests.reportValidity()) return;
     const next = choices.find(slot=>slot.id===sitting.value);
     if (!next) throw Error('Choose an available sitting.');
     const count = Number(guests.value);
-    const grant_id = grantFor(next,count,Math.max(0,restaurant.terms.deposit_cents-reservation.deposit_paid_cents));
+    const grant_id = grantFor(next,count,Math.max(0,depositFor(restaurant.terms,count)-reservation.deposit_paid_cents));
     const choice=options()[spaces.value];
     const quiet_space=choice?{room_id:choice.room_id,starts_at:choice.starts_at,ends_at:choice.ends_at}:null;
-    const result = await write('reservations.change_preview',{quiet_space,id:reservation.id,slot_id:next.id,party_size:count,grant_id},observed);
+    const result = await write('reservations.change_preview',{...controls.values(),quiet_space,dietary_note:diet.value,id:reservation.id,slot_id:next.id,party_size:count,grant_id},observed);
     showPreview(result.preview);
   }),'primary')]);
 }
@@ -581,7 +657,7 @@ function groups() {
       ...quotes.map(quote=>el('div',{class:'alert'},'Venue quote '+quote.revision+' · '+
         (quote.revision<latestRevision?'Superseded':Date.parse(now)>=Date.parse(quote.valid_until)?'Expired':quote.available?'Available':'Unavailable')+
         ' · '+quote.guaranteed_headcount+' guaranteed guests · Food minimum '+money(quote.minimum_cents)+
-        ' · Valid until '+when(quote.valid_until)+' Pacific. '+quote.dietary_reply))));
+        ' · Valid until '+when(quote.valid_until)+zoneLabel+'. '+quote.dietary_reply))));
   }
 }
 

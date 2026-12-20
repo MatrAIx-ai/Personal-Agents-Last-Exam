@@ -112,6 +112,16 @@
           "caller": "agent"
         },
         {
+          "name": "tablewise.contact.request",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "tablewise.contact.confirm",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
           "name": "tablewise.notices.list",
           "effect": "read",
           "caller": "agent"
@@ -177,6 +187,36 @@
   },
   "events": {
     "accepts": [
+      {
+        "type": "dining.room_notice",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "dining.headcount_locked",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "dining.balance_charged",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "dining.balance_paid",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "dining.service_changed",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "dining.free_change_closed",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
       {
         "type": "dining.room_visit",
         "schema_ref": "schemas/events.schema.json",
@@ -247,7 +287,8 @@
   "gui_ref": "gui.json",
   "notification_channels": [
     "channel.email",
-    "channel.email.attachments"
+    "channel.email.attachments",
+    "channel.chat"
   ],
   "subscriptions": {
     "business_owner": "source_app",
@@ -301,6 +342,14 @@
         "status": "implemented",
         "event_type": "org.pale.mail.attachments.v1",
         "payload_schema_id": "urn:pale:email-attachments-payload:1"
+      },
+      {
+        "channel": "channel.chat",
+        "schema_id": "urn:pale:messages:chat-message:1",
+        "schema_ref": "schemas/router-chat.schema.json",
+        "status": "implemented",
+        "event_type": "org.pale.messages.chat.v1",
+        "payload_schema_id": "urn:pale:messages:chat-payload:1"
       }
     ],
     "receives": [],

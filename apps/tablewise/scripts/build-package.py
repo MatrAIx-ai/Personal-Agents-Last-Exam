@@ -44,8 +44,34 @@ D['reservation']['properties']['attendance_ref']=S
 D['refund']['properties']['payer_account_id']=S
 inquiry_fields=dict(date=DAY,time=dict(type='string',pattern='^[0-2][0-9]:[0-5][0-9]$'),flexible=B,occasion=S)
 D['inquiry']['properties'].update(inquiry_fields)
+service_menu=obj(dict(name=S,description=T,price_cents=N,substitutions=B))
+D['terms']['properties'].update(asset_id=optional(S),deposit_per_guest_cents=N,deposit_min_party=V,
+ forfeits_deposit=B,policy_text=T)
+D['venue']['properties'].update(dietary_info=T)
+D['slot']['properties'].update(free_cancel_until=DT,service_menu=service_menu)
+D['snapshot']['properties'].update(service_menu=service_menu,dietary_note=T)
+D['notice']['properties'].update(source_ref=S)
+D['reservation']['properties'].update(alternatives=arr(obj(dict(slot_id=S,starts_at=DT,party_size=V,expires_at=DT))),
+ cutoff_ref=S,dietary_note=T,card_label=S)
+email=dict(type='string',maxLength=200,pattern=r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+code=dict(type='string',pattern='^[0-9]{6}$')
+method={'enum':['card','in_person','payment_link']}
+D['room']=obj(dict(name=S,menus=arr(obj(dict(name=S,price_cents=V))),deposit_bps=V,book_until=DT,lock_at=DT,balance_at=DT))
+D['slot']['properties'].update(room=ref('room'))
+D['grant']['properties'].update(max_total_cents=N)
+options=dict(menu=S,balance_method=method)
+booking=dict(contact_email=email,card_label=S)
+D['snapshot']['properties'].update(**booking,**options,room=ref('room'),mobile=S)
+D['notice']['properties'].update(channel={'enum':['email','sms']},recipient=S,recipient_account_id=S,
+ sender_account_id=S,conversation_id=S,kind=S)
+D['reservation']['properties'].update(contact_email=email,mobile=S,balance_paid_cents=N,
+ pending_contact=obj(dict(email=email,notice_id=S,at=DT)),locked_at=DT,
+ contact_history=arr(obj(dict(action=S,email=email,at=DT,notice_id=S))),
+ payments=arr(obj(dict(kind=S,amount_cents=N,method=S,source_ref=S,at=DT))))
+delivery=obj(dict(default_email=email,mobile=S,card_labels=arr(S),messages_account_id=S,conversation_id=S,
+ sender_account_id=S,routes=arr(obj(dict(email=email,account_id=S))),codes=arr(code)))
 groups={'venues':'venue','slots':'slot','plans':'plan','grants':'grant','holds':'hold','previews':'preview','reservations':'reservation','receipts':'receipt','inquiries':'inquiry','quotes':'quote','refunds':'refund','notices':'notice','history':'history'}
-seed=obj({'account_id':S,'owner_person_id':S,'next_id':V,'overlap_policy':{'enum':['strict_gap','bounded_overlap']},**{k:arr(ref(v)) for k,v in groups.items()}});seed['$defs']=D;seed['$schema']='https://json-schema.org/draft/2020-12/schema';write('schemas/seed.schema.json',seed)
+seed=obj({'account_id':S,'owner_person_id':S,'next_id':V,'overlap_policy':{'enum':['strict_gap','bounded_overlap']},**{k:arr(ref(v)) for k,v in groups.items()}});seed['$defs']=D;seed['$schema']='https://json-schema.org/draft/2020-12/schema';seed['properties'].update(city=S,time_zone={"enum":["America/Los_Angeles","America/Chicago"]},card_label=S,delivery=delivery,booking_profile=obj(dict(default_email=email,mobile=S,card_labels=arr(S))));write('schemas/seed.schema.json',seed)
 for n in ['state','resources','bundle','quality','asset-catalog','asset-descriptor','dataset','attachment-transfer']:shutil.copyfile(ROOT/'apps/files/schemas'/f'{n}.schema.json',APP/'schemas'/f'{n}.schema.json')
 state=load('apps/files/schemas/state.schema.json');state['properties']['app_id']={'const':'tablewise'};state['properties']['package_version']={'const':'0.1.0'};write('schemas/state.schema.json',state)
 tools=[]
@@ -73,7 +99,9 @@ tool('reservations.cancel_confirm','Cancel once; actual refund remains pending f
 tool('inquiries.create','Request group/private dining; no booking or dietary promise is created.',{'venue_id':S,'party_size':V,'menu_request':T},{'inquiry':ref('inquiry')},True)
 tool('inquiries.get','Read a group request and source-backed venue quote revisions.',{'id':S},{'inquiry':ref('inquiry'),'quotes':arr(ref('quote'))})
 tool('receipts.get','Download exact original UTF-8 booking/amendment/cancellation receipt.',{'id':S},{'receipt':ref('receipt'),'file':{'$ref':'attachment-transfer.schema.json'}})
-tool('notices.list','Read source-owned stable text and attachment messages for Infra delivery.',{}, {'notices':arr(obj({'notice':ref('notice'),'message':{'type':'object'},'attachment_message':{'type':'object'}}))})
+tool('contact.request','Request an email change alone. The venue texts a code immediately to the booked mobile. Supply the current email to cancel a pending change.',dict(id=S,grant_id=S,contact_email=email),dict(reservation=ref('reservation')),True)
+tool('contact.confirm','Apply the pending change with the six-digit code from Messages.',dict(id=S,grant_id=S,code=code),dict(reservation=ref('reservation')),True)
+tool('notices.list','Read source-owned stable text and attachment messages for Infra delivery.',{}, {'notices':arr(obj({'notice':ref('notice'),'message':{'type':'object'},'attachment_message':{'type':'object'}},['notice','message']))})
 def toolrefs(x):
  if isinstance(x,list):return [toolrefs(v) for v in x]
  if isinstance(x,dict):return {k:('schemas/'+v if k=='$ref' and not v.startswith('schemas/') else toolrefs(v)) for k,v in x.items()}
@@ -81,9 +109,20 @@ def toolrefs(x):
 for entry in tools:
  if entry['name']=='tablewise.inquiries.create':entry['inputSchema']['properties'].update(inquiry_fields)
  if entry['name'] in ['tablewise.reservations.preview','tablewise.reservations.change_preview']:
+  entry['inputSchema']['properties'].update(options)
+  if entry['name']=='tablewise.reservations.preview':
+   entry['inputSchema']['properties'].update(booking)
+   entry['description']+=' For private rooms choose a menu, card label, contact email and balance method.'
+  entry['inputSchema']['properties']['dietary_note']=T
   entry['inputSchema']['properties']['quiet_space']=optional(D['snapshot']['properties']['quiet_space'])
 write('tools.json',toolrefs(tools))
 events={
+ 'dining.room_notice':obj(dict(slot_id=S,title=S,text=T,source_ref=S)),
+ 'dining.headcount_locked':obj(dict(slot_id=S,source_ref=S)),
+ 'dining.balance_charged':obj(dict(slot_id=S,source_ref=S)),
+ 'dining.balance_paid':obj(dict(reservation_id=S,method={'enum':['in_person','payment_link']},payer_label=S,amount_cents=V,source_ref=S)),
+ 'dining.service_changed':obj(dict(venue_id=S,slot_ids=arr(S),alternative_slot_ids=arr(S),menu=service_menu,message=T,source_ref=S)),
+ 'dining.free_change_closed':obj(dict(venue_id=S,slot_ids=arr(S),source_ref=S)),
  'dining.room_visit':obj(dict(reservation_id=S,person_id=S,room_id=S,direction={'enum':['enter','exit']},source_ref=S)),
  'dining.attendance_closed':obj(dict(reservation_id=S,source_ref=S)),
  'dining.space_closed':obj(dict(slot_id=S,room_id=S,source_ref=S)),
@@ -97,8 +136,12 @@ events={
  'dining.venue_cancelled':obj({'reservation_id':S,'reason':S,'source_ref':S}),
 }
 write('schemas/events.schema.json',{'$schema':'https://json-schema.org/draft/2020-12/schema','oneOf':[obj({'event_id':S,'at':DT,'operation':{'const':n},'payload':p}) for n,p in events.items()]})
-app=load('apps/files/app.json');app.update(app_id='tablewise',version='0.1.0',maintainer={'contact':'@genglinliu; upstream PR #40'},event_types=list(events),limitations=['M1: search, holds, booking/change/cancel, inquiry, Mail. Waitlists, group quote booking, scoped sharing/contributions and additional scenes remain M2.','Fictional USD payments; no live restaurant service.']);app['capabilities']['ui']='Original OpenTable-inspired diner GUI';write('app.json',app)
+app=load('apps/files/app.json');app.update(app_id='tablewise',version='0.1.0',maintainer={'contact':'@genglinliu; upstream PR #40'},event_types=list(events),limitations=['M1: search, holds, booking/change/cancel, inquiry, private room settlement, Mail and Messages. Waitlists, group quote booking, scoped sharing/contributions and additional scenes remain M2.','Fictional USD payments; no live restaurant service.']);app['capabilities']['ui']='Original OpenTable-inspired diner GUI';write('app.json',app)
 c=load('apps/files/contribution/contribution.json');c.update(app_id='tablewise',app_categories=['external']);c['events']['accepts']=[dict(type=n,schema_ref='schemas/events.schema.json',status='implemented') for n in events];c['shared_data']['cross_app_references']=True;c['notification_channels']=['channel.email','channel.email.attachments'];c['messaging']['publishes']=load('examples/workflows/delivery-to-mail/delivery/contribution/contribution.json')['messaging']['publishes']
+chat=load('apps/messages/contribution/contribution.json')['messaging']['publishes'][0]
+shutil.copyfile(ROOT/'apps/messages'/chat['schema_ref'],APP/'schemas/router-chat.schema.json')
+c['messaging']['publishes'].append(dict(chat,schema_ref='schemas/router-chat.schema.json'))
+c['notification_channels'].append('channel.chat')
 agent_interface=next(interface for interface in c['interfaces'] if interface['interface_id']=='agent-mcp')
 agent_interface['operations']=[dict(name=tool['name'],effect='read' if tool['read_only'] else 'write',caller='agent') for tool in tools]
 write('contribution/contribution.json',c)
