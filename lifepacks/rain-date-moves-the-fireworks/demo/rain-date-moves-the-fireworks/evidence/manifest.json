@@ -9,16 +9,16 @@
       "version": "0.2.1"
     },
     "harbor": "0.27.0",
-    "docker": "29.9.3 for the scripted runs of 19 and 20 December 2026 and the pilot runs of 19 December 2026; 29.9.2 for the pilot run of 9 December 2026",
-    "node": "22.23.5 on the host for the scripted runs and the local checks of 19 and 20 December 2026 and the pilot runs of 19 December 2026, 22.23.4 for the pilot run of 9 December 2026; the image's node:22-bookworm-slim inside the containers",
+    "docker": "29.9.3 for the scripted runs of 19 and 20 December 2026 the pilot runs of 19 December 2026 and the validation batch of 20 December 2026; 29.9.2 for the pilot run of 9 December 2026",
+    "node": "22.23.5 on the host for the scripted runs and the local checks of 19 and 20 December 2026 the pilot runs of 19 December 2026 and the validation batch of 20 December 2026, 22.23.4 for the pilot run of 9 December 2026; the image's node:22-bookworm-slim inside the containers",
     "host": "Linux x86_64, 4 cores, 15 GB",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
     "repository_revision": "e6fc7e4a8f98f293ba1391c3047d6e02ab2943c4",
-    "repository_revision_note": "The revision of the checkout that the scripted runs and local checks of 19 and 20 December 2026 and the pilot run pilot-4 were made on, with the task files as they are filed in this package (task_tree_sha256); the hint change was not yet committed. The pilot runs pilot-2 and pilot-3 were made on the same revision, before the hint change. The pilot run of 9 December 2026 was made on revision 0a8c9e7 with the first build added.",
+    "repository_revision_note": "The revision of the checkout that the scripted runs and local checks of 19 and 20 December 2026 and the pilot run pilot-4 were made on, with the task files as they are filed in this package (task_tree_sha256); the hint change was not yet committed. The pilot runs pilot-2 and pilot-3 were made on the same revision, before the hint change. The pilot run of 9 December 2026 was made on revision 0a8c9e7 with the first build added. The validation batch of 20 December 2026 was made on revision 40c9837, the freeze commit, with the same task files.",
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
     "task_tree_sha256": "a08561474f9212459839605860f25abb0451e19fc4c8ae4647f5a063bb1a666e",
     "task_tree_note": "One hash for every file under tasks/rain-date-moves-the-fireworks/. `node lifepacks/rain-date-moves-the-fireworks/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs filed here share one build and the probe has its own; both were made from the task files as they stand, and pilot-4 used the hinted build of the same files. pilot-2 and pilot-3 used a plain and a hinted build of the task files before the hint change. The pilot run of 9 December 2026 and the first build's scripted runs shared one build of the first build's task files.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs filed here share one build and the probe has its own; both were made from the task files as they stand, pilot-4 and the hinted run of the validation batch used the hinted build of the same files, and the batch's unhinted runs used the plain build of the scripted runs. pilot-2 and pilot-3 used a plain and a hinted build of the task files before the hint change. The pilot run of 9 December 2026 and the first build's scripted runs shared one build of the first build's task files.",
     "sessions": 2,
     "events_between_sessions": 4,
     "simulated_start": "2026-07-03T07:10:00-04:00",
@@ -28,7 +28,7 @@
     "seed": "none: the records, the user script and the verifier are deterministic and use no random value",
     "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
     "user": "scripted (context/user/script.json): one opening message per session and at most one answer per session, each on a fixed pattern; no user model",
-    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; pilot-3 was given the earlier hint, without her chat with the agent, and pilot-4 the present one",
+    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; pilot-3 was given the earlier hint, without her chat with the agent, and pilot-4 and the hinted run of the validation batch the present one",
     "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds.",
     "runtime_revision_note": "The same pin for every run filed here, the pilot run included; the package manifest pins the Apps, the adapter and the base image as they were for the first build, and every build records the runtime as unmodified."
   },
@@ -2934,6 +2934,10 @@
     }
   ],
   "runs_not_kept": [
+    {
+      "what": "A reference run (oracle, no model) under Harbor on the plain build of the freeze, made on 20 December 2026 at 11:43 UTC, after the freeze and before the batch, to check the host after Docker had been started again: 100 of 100, pass. It checks the host, not the task, and its records are not kept.",
+      "executed_at": "2026-12-20"
+    },
     {
       "what": "The reference (100 of 100, pass), do-nothing (0 of 100, fail), the isolation probe (0 open in either session) and the 34 other scripted paths under Harbor, each with its expected score, pass result and forbidden items, and the local checks (312 labelled lines, 14 consistency checks, 36 local cases, the history report), made on 19 December 2026 on task tree 78feecd92fac, before the hint named her chat with the agent. Made again on the present task files under the same run IDs, with the same results; the history report now also reads back her chat with the agent. The records are in the repository history at commit e6fc7e4, under this folder.",
       "executed_at": "2026-12-19"

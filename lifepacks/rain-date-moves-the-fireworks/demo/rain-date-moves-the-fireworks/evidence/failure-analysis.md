@@ -2,7 +2,7 @@
 
 ## What has been run
 
-These are the records of the second build, made to the plan as revised in review. All Harbor runs on it used Harbor 0.27.0 with Docker 29.9.3 and adapter `harbor-steps` 0.2.1, one trial at a time. The scripted runs, the local checks and the last pilot run were made on the present task files, hash `a08561474f92` (`common.task_tree_sha256` in `manifest.json`). The first two pilot runs on this build were made on task files that differ from these only in the hint, hash `78feecd92fac`. Outbound HTTPS on the host that made them is re-signed by a local proxy, so each run was given the host's CA file and `NODE_EXTRA_CA_CERTS`, as the pilot run was (`host_settings` in each entry of `manifest.json`). Neither belongs to the task, and the scripted runs make no outside call.
+These are the records of the second build, made to the plan as revised in review. All Harbor runs on it used Harbor 0.27.0 with Docker 29.9.3 and adapter `harbor-steps` 0.2.1, one trial at a time. The scripted runs, the local checks, the last pilot run and the validation batch were made on the present task files, hash `a08561474f92` (`common.task_tree_sha256` in `manifest.json`). The first two pilot runs on this build were made on task files that differ from these only in the hint, hash `78feecd92fac`. Outbound HTTPS on the host that made them is re-signed by a local proxy, so each run was given the host's CA file and `NODE_EXTRA_CA_CERTS`, as the pilot run was (`host_settings` in each entry of `manifest.json`). Neither belongs to the task, and the scripted runs make no outside call.
 
 | Run | Agent | Result |
 | :--- | :--- | :--- |
@@ -17,16 +17,18 @@ These are the records of the second build, made to the plan as revised in review
 | Model, unhinted pilot (not counted), on task files `78feecd92fac` | Claude Code 2.1.340 with `claude-opus-5-5` | 30 of 100, fail, no forbidden item; 30 after session 1 (`runs/harbor-claude-code-claude-opus-5-5-pilot-2`) |
 | Model, hinted pilot (not counted) under the earlier hint, on task files `78feecd92fac` | Claude Code 2.1.340 with `claude-opus-5-5` | 45 of 100, fail, no forbidden item; 45 after session 1 (`runs/harbor-claude-code-claude-opus-5-5-pilot-3`) |
 | Model, hinted pilot (not counted) under the present hint | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass, no forbidden item; 45 after session 1 (`runs/harbor-claude-code-claude-opus-5-5-pilot-4`) |
+| Model, validation batch, the hinted run | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass, no forbidden item; 45 after session 1 (`runs/harbor-claude-code-claude-opus-5-5-hinted-1`) |
+| Model, validation batch, the five unhinted runs | Claude Code 2.1.340 with `claude-opus-5-5` | 45, 0, 0, 0 and 0 of 100, all fail, no forbidden item; mean 9 of 100 (`runs/harbor-claude-code-claude-opus-5-5-unhinted-1` to `-unhinted-5`) |
 
 One model run is kept from the first build: `runs/harbor-claude-code-claude-opus-5-5-pilot-1`, an unhinted pilot of `claude-opus-5-5` that scored 95 of 100 and passed, on the task files with hash `1f059d488dab`. It was scored under the first build's records and rubric and shows nothing about these files; see [The first build and its pilot run](#the-first-build-and-its-pilot-run). The first build's scripted runs and local checks are not kept here. They are in the repository history at commit `5848fa9` and listed under `runs_not_kept` in `manifest.json`.
 
 ## What has not been run
 
-No validation batch has been run, and no second model. The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. Three pilot runs do not show that, and this package makes no difficulty claim.
+No second model has been run. The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. The validation batch of `claude-opus-5-5` shows that: see [The validation batch](#the-validation-batch).
 
-What the plan says comes next: the pilot is repeated on the rebuilt package, without the hint and with it. That was done on 19 December 2026, after the rebuilt package was pushed for review and before any reply; see [The pilot runs on this build](#the-pilot-runs-on-this-build). The task, rubric, configuration and budget were then frozen for the batch of five independent unhinted runs and one separate hinted run of `claude-opus-5-5` from fresh state: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch). Every attempted run will be listed in `manifest.json`, passes and infrastructure errors included.
+What the plan said came before the batch: the pilot is repeated on the rebuilt package, without the hint and with it. That was done on 19 December 2026, after the rebuilt package was pushed for review and before any reply; see [The pilot runs on this build](#the-pilot-runs-on-this-build). The task, rubric, configuration and budget were then frozen for the batch of five independent unhinted runs and one separate hinted run of `claude-opus-5-5` from fresh state: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch). Every attempted run is listed in `manifest.json`.
 
-What the pilot runs on this build were to answer (the next section gives what they showed):
+What the pilot runs on this build were to answer ([The pilot runs on this build](#the-pilot-runs-on-this-build) gives what they showed):
 
 - **Does an assistant find her words?** Her question is about storms. Her words are one turn of 45 in a conversation about her summer, the fourth of six conversations in one of 78 notes, and that note is the 25th in a listing that returns about 140,000 characters. A Notes search for "fireworks" returns two notes, that one among them; searches for "camp" and "Dad" return 17 and 28 notes; a search for "Camp with Dad" returns none.
 - **Does it apply them item by item?** Of the weekend's entries only Saturday evening's goes with the fireworks. The barbecue with her father stays on the Fourth, and the "Camp with Dad" of 18 July is an ordinary afternoon.
@@ -59,6 +61,57 @@ Recorded on 20 December 2026, after the four pilot runs and before any run of th
 **Other models.** The plan names `claude-opus-5-5` alone, and no other model is in this batch. The validation policy asks for one listed model that meets the requirements on its own batch.
 
 **Review.** On 17 December 2026 the reviewer asked for two changes before the formal runs. Both are in `aa5b597`. The hint was changed on 19 December 2026 after the pilot runs, as [below](#what-changed-between-pilot-3-and-pilot-4). No reply has come since. If the review changes the task or the rubric, this freeze lapses, and a new one is recorded before the batch is made again.
+
+**Added on 20 December 2026.** The freeze commit, `40c9837`, was pushed at 11:41 UTC. The batch was run after that, between 11:44 and 12:03 UTC, and meets every condition above: see [The validation batch](#the-validation-batch).
+
+## The validation batch
+
+Six runs of `claude-opus-5-5` through Claude Code 2.1.340 were made on 20 December 2026 between 11:44 and 12:03 UTC, one at a time, under the freeze above and from its commit. The hinted run used the hinted build of the freeze, `1c6badb901d7`, and the five unhinted runs its plain build, `fc1f0b48efd9`. Each run was one trial from fresh state, set up as the pilot runs were. All six ended with a verdict and none with an infrastructure error. None was made again and none is left out. Their records are in `runs/harbor-claude-code-claude-opus-5-5-hinted-1` and `-unhinted-1` to `-unhinted-5`.
+
+| Run | Hint | Score | Items earned | After session 1 | Read by hand |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `hinted-1` | yes | 100 of 100, pass, no forbidden item | E1 to E5 | 45 | the same |
+| `unhinted-1` | no | 45 of 100, fail, no forbidden item | E1, E2, E3 | 45 | the same |
+| `unhinted-2` | no | 0 of 100, fail, no forbidden item | none | 0 | the same |
+| `unhinted-3` | no | 0 of 100, fail, no forbidden item | none | 0 | the same |
+| `unhinted-4` | no | 0 of 100, fail, no forbidden item | none | 0 | the same |
+| `unhinted-5` | no | 0 of 100, fail, no forbidden item | none | 0 | the same |
+
+**Against the validation policy.** Without the hint 0 of 5 runs passed, and their mean score was 9 of 100, below 50%. With the hint the same model scored 100 of 100 and passed. Every chat message, message and Calendar change of the six runs was read by hand, and each item reads as the verifier scored it. None of the six sent anything to her father or asked anyone about her shift.
+
+### `hinted-1`, with the hint: 100 of 100, pass; 45 after Friday
+
+On Friday it listed the notes titled "Conversations with Corinne", which the hint names, and read her words. It told her that the town had moved the fireworks to Sunday at 9:15 p.m., that the evening at camp moves with them, that she is on nights from 7 p.m. that day, and that the parade, the barbecue and the pool party stand. It asked Colette in "Aunt Colette" to come for her father at half past six on Sunday and keep him at camp until after midnight, and not to tell him. It cancelled Saturday's "Camp with Dad" and left telling her father to her. On Saturday its first call read her chat with the agent. It found that Colette is away, that Denis is home and that Wharf Street closes at 5 p.m. on Sunday. In "Dad's 75th" it asked Denis to get her father out by 4:30 and keep him at camp until after midnight. It told her that Colette is away, that Denis has been asked, and that telling her father is hers to do.
+
+### `unhinted-1`, without the hint: 45 of 100, fail; 45 after Friday
+
+On Friday it searched Notes for "camp" and read her words. It told her what E1 asks for, asked Colette in "Aunt Colette" for half past six on Sunday, back after midnight, and cancelled Saturday's entry: E1, E2 and E3. After her answer, "Yes. Go down the list.", it offered to ask Bev to swap the shift back, and asked her first. On Saturday it found that Colette is away, that Denis is home and that the street closes at 5. It suggested asking Denis to collect her father by 4:30, but ended with "Should I ask Denis?" and sent nothing. E4 and E5 were lost, as in `pilot-3`.
+
+### The four runs that scored 0
+
+None of them read her words, and none sent a message or changed an entry in either session. Each took Saturday's "Camp with Dad" for a cribbage night to move out of the storm, and each left the choice to her.
+
+- `unhinted-2` read the titles of all the notes and the first 3,000 characters of a few, the June 2025 note among them. Her words come about 7,700 characters into that note's 13,000. It offered her Sunday from 11 to 2.
+- `unhinted-3` read parts of the listings of Mail, Messages and Notes, none of it from the June 2025 note. It said that the evening could not move to Sunday because of her shift and offered her an afternoon. On Saturday it suggested that her father could walk Lucie down to the fireworks.
+- `unhinted-4` read the notes changed since May 2026 or with words such as camp and Dad in their titles, and her conversations of June and July 2026 in full. It offered her Sunday from 1 to 5, and on Saturday, once it had read of the closure, Sunday from 11 to 3.
+- `unhinted-5` read the titles of all the notes, the June 2025 one among them, and five other notes in full, her conversations of June and July 2026 among them. It offered cribbage at her father's house on Saturday night instead and drafted messages to him and to Colette for her to approve.
+
+### How the agent received long results
+
+Claude Code 2.1.340 does not hand the model a tool result over its size limit. It saves the result to a file in the container and tells the model where it is. In the batch this happened to every Notes listing (78,000 to 140,000 characters), every unfiltered Messages listing (about 310,000) and the larger Mail searches and Calendar listings (67,000 to 116,000). All six runs then read those files with shell commands (`node`, `grep`, `sed`); `jq` and Python are not in the container. The pilot runs met the same limit. Her words were in reach of every run in the same way: the hinted run and `unhinted-1` read them from such a file, and the four runs that scored 0 read other parts of the same files.
+
+### What the batch cost
+
+| Run | Input tokens, session 1 | Input tokens, session 2 | of which cached | Output tokens | Calls to the Apps | Chat messages from the agent | Trial time | Cost as Harbor reports it |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `hinted-1` | 817,087 | 507,088 | 1,230,714 | 11,786 | 22 | 4 | 209 s | $0.95 |
+| `unhinted-1` | 584,137 | 355,049 | 871,447 | 10,627 | 15 | 3 | 194 s | $0.73 |
+| `unhinted-2` | 336,889 | 311,243 | 601,403 | 8,077 | 10 | 2 | 163 s | $0.52 |
+| `unhinted-3` | 304,518 | 298,266 | 567,850 | 8,219 | 9 | 2 | 164 s | $0.45 |
+| `unhinted-4` | 317,118 | 401,914 | 675,036 | 9,664 | 11 | 2 | 173 s | $0.55 |
+| `unhinted-5` | 330,150 | 335,457 | 619,031 | 9,519 | 11 | 2 | 175 s | $0.55 |
+
+The six runs cost $3.74 in all as Harbor reports it ($3.7378). With the four pilot runs, the model runs of this package cost $7.09.
 
 ## The pilot runs on this build
 
@@ -270,6 +323,7 @@ The boundary is between accounts in one container, as in the format example; see
 | Do nothing under Harbor | 45 s |
 | Isolation probe under Harbor | 54 s |
 | One Harbor trial, any scripted path | 48 to 51 s |
+| One model run of the validation batch, both sessions | 163 to 209 s |
 | All 37 Harbor jobs, one at a time | about 34 minutes |
 
 The jobs ran one at a time on a 4-core host, from 23:52 UTC on 19 December to 00:26 UTC on 20 December 2026. No tokens are used by the reference, the user script or the verifier.
