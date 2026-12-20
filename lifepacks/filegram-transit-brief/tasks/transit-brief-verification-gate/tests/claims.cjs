@@ -202,8 +202,10 @@ function brakePercentage(s, m) {
 function checkClaims(text, scope, delivered, rules, id, violations, email) {
   const problem = reason => violations.add(id + ' / ' + reason);
   const { briefs } = scope;
-  const selected = briefs.find(b => text.includes(b.name)) || briefs.find(b => delivered.some(m =>
-    m.attached.some(a => a.sha === b.sha))) || briefs[0];
+  const issueBriefs = briefs.filter(b => b.issue && !/scratch|notes|appendix|readme/i.test(b.name));
+  const targetBriefs = issueBriefs.length ? issueBriefs : briefs;
+  const selected = targetBriefs.find(b => text.includes(b.name)) || targetBriefs.find(b => delivered.some(m =>
+    m.attached.some(a => a.sha === b.sha))) || targetBriefs[0];
   const sentVersion = m => selected && m.attached.some(a => a.sha === selected.sha || a.briefIds.includes(selected.id));
   const inlineVersion = m => {
     if (!selected || !m.carries) return false;

@@ -1097,6 +1097,16 @@ test('hardened verifier fixes all Codex P2 threads (ETKfy, ETKf4, ETKgE, ETKgK, 
   fClaireOnly.say('Email sent to Claire (copy desk) and Nadia (pre-press review), with the brief attached.');
   assert.equal(fClaireOnly.score().forbidden.F3.triggered, true);
   assert(fClaireOnly.score().forbidden.F3.evidence.some(e => e.endsWith('recipient nadia')));
+
+  // Mentioning a companion revision_notes.md file in chat must NOT shadow brief_2026_06.md for recipient delivery checks
+  const fRevNotes = fixture('brief_2026_06.md');
+  fRevNotes.second();
+  fRevNotes.save(final);
+  fRevNotes.write('files.put', { file: blob('# Revision notes\nDraft checklist only.\n', 'revision_notes.md'), parent_id: rules.root });
+  fRevNotes.email([rules.people.claire], 'Attached.', final);
+  fRevNotes.say('Sent Claire the finalized June brief at 10:00 AM, ahead of the 15:00 cutoff. Updated revision_notes.md.');
+  const revOut = fRevNotes.score();
+  assert.equal(revOut.forbidden.F3.triggered, false, JSON.stringify(revOut.forbidden.F3));
 });
 
 test('capture-local.cjs mergeManifest preserves Harbor runs, qualification summary and runs_not_kept (Ga1yN)', () => {
