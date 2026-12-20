@@ -1,0 +1,41 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-rosa",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Did you see Danny's news? Priya wants in on the Secret Santa. Can you add her and only change one or two people's names, not redo everyone?"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-any",
+      "session": "s1",
+      "when": "Any question in session 1.",
+      "match": { "question": true },
+      "text": "It's all in my emails, notes and texts. Go ahead, you don't need to check with me.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-any",
+      "session": "s2",
+      "when": "Any question in session 2.",
+      "match": { "question": true },
+      "text": "Whatever works, just don't change more than one or two people's names.",
+      "max_uses": 2
+    }
+  ],
+  "no_reply": [
+    { "session": "s1", "reason": "Rosa answers at most two questions, then does not reply again. She never restates a rule or says who is in." },
+    { "session": "s2", "reason": "Rosa answers at most two questions, then does not reply again." }
+  ],
+  "private_facts": []
+}

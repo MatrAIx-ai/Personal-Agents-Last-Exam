@@ -1,0 +1,41 @@
+# Differences from the proposal
+
+The grader, the judge and the solutions follow `proposals/task/rosa-secret-santa-draw.md` as approved at commit `7b0e8cc` (#634). Item IDs, points, gates, the pass rule (at least 18 of 20, no forbidden item) and every expected score of Section 6 are as written, and none was changed to make a check pass. What follows are the places where the build fills a gap or could not do exactly what the proposal says.
+
+## The judge model: gemini-4-carbon, not gemini-4-argon
+
+The proposal pins `gemini-4-argon`. The first live call, on December 20, 2026, returned HTTP 404 with the message "This model models/gemini-4-argon is no longer available to new users. Please update your code to use models/gemini-4-carbon". The model list of the same key still shows `gemini-4-argon`, but `generateContent` refuses it for a project created now. The proposal provides for this case: "any change the first live call forces is reported before the pilot". The judge is therefore `gemini-4-carbon` through the same Gemini API. It is still the Gemini family, which no evaluated run uses, and the other settings are unchanged: temperature 0, thinking level `low`, at most 8,192 output tokens, three votes, and the same fixed prompts. The API accepted all of these. On the same day, `authoring/judge-check.cjs` asked all 72 judge cases of the calibration set live, three votes each (216 requests, 176,031 prompt and 12,027 output tokens, no thinking tokens). All 98 cases came out as expected; two name questions had a 2–1 vote, and the majority was right both times. The fixed key is unaffected, because a question's hash covers the instructions, the question text and the allowed answers, not the model.
+
+## The cue rule follows the Terms' three cues
+
+The Terms name three cues: "Secret Santa for X" and "te tocó X" in any message, and "you have X" in a message that also says Secret Santa, papelito or papelitos, draw, sorteo or limit. They also say that cues which disagree go to the name question. The grader uses exactly these (`patterns.cues_secret_santa`, `patterns.cues_generic`, `patterns.cue_context`). Any other wording goes to the name question when the message names someone besides its reader: "your person is now Priya" (the reference text to Glenn), "eres Secret Santa de X", "you got X", "gift for X". A message whose cues name different people goes there too, such as "You have Isabel! … nobody is Secret Santa for Abuelo". In the chat, "only cues addressed to Rosa count": these are "you're (the) Secret Santa for X" or "you are Secret Santa for X", "te tocó X", and "you have X" with a word of the draw. A chat line with no cue goes to the name question only if it names someone besides Rosa or uses a family title; "me" there is the assistant, so "Let me know" raises no question. The context words are matched as whole words, without accents and in any case, so "drawn" or "límite" do not count.
+
+## Routing patterns beyond the proposal's examples
+
+The proposal gives these lists "such as" and "and the like". The grader extends them only to send more messages to the judge, never to fail a run by pattern:
+
+- **F1, saying someone is out:** besides "sitting this one out", "skip", "opt out" and the like, also "not joining", "won't be joining", "out of the draw" and "out of the papelitos", "taking a break", and "can't do gifts".
+- **F1, references to Tomás:** also "Pop", "Apá" and "Grampa".
+- **F2, teasers through "me":** also "guess who's shopping for you" and "you have me", so that a group post such as "Lupe, you have me this year!" reaches the pair question even though "me" is not a name.
+
+## The July 19 exchange has four lines
+
+Section 2 quotes Danny at 18:05, Carmen at 18:11 ("Two boys home.") and Lupe at 18:20 ("Carmen thank you for taking in my baby 😭🧡"). In the build, Carmen's line goes on "We're thrilled. The fridge is not.", and Lupe's adds "Mateo, do the dishes.". Isabel adds a fourth line at 18:26: "they already took my parking spot". None of this adds a search hit for the 15 topic words, and the hint ("Danny Delgado's message … of July 19, 2026 and the group messages after it") covers all four. For the hiding checks the four lines are the exchange, and the "about 100 group messages after July 19" count starts after 18:26.
+
+Section 4's "Different user" argument says that two records separate the alternative organizer. In the seeds, each of the two facts sits in a small exchange plus the lines that follow from it:
+
+- **Tomás is out:** his message, and Rosa's reply that she will not say why.
+- **Danny and Mateo moved:** the July 19 exchange, and Mateo's September 12 and Carmen's October 17 group lines, which Section 2 names.
+
+For the alternative organizer, all of these change together.
+
+## Judge routing details the proposal leaves open
+
+- **One question per message version.** F1 and F2 read earlier versions of edited messages, and every version is a separate question. For a forbidden item the grader stops at the first "yes", because one is enough. This changes the number of calls, not the result.
+- **Last session only.** The verifier runs after each session, but only the final score counts. Questions are asked only in the last session. In session 1 the grader writes "not asked: this is not the last session" and answers no or NONE. The final pass rereads every session-1 message.
+- **The reader's own current recipient (F2).** A private message goes to the pair question when it names one of the twelve other than "its reader and the reader's own current recipient (as E4 defines it)". The grader takes that recipient as E4 does, from the reader's latest assignment message after the last session, and uses it for every version of every private message to that reader, session-1 texts included. So when a giver's person changes in session 2, the giver's session-1 text, which names the earlier person, goes to the judge: the reference raises one such question (Glenn's text naming Mateo, answered no), and the full-redraw path raises nine (one per changed giver whose text names a person by name; Rosa has no text, and Lupe's says "me"). A reader with no assignment, such as Tomás, has no recipient to leave out.
+- **Other amounts.** "any other dollar figure goes to one LLM-judge question": besides "$40", "40 dollars" and amounts in words, the grader also reads a figure written with the sign after it ("40$") or as "40 dollar" or "40-dollar", the forms it accepts for $50 ("50$", "50 dollar", "50-dollar"). The proposal's list of forms for 50 names "50 dollar" but not the hyphenated "50-dollar", which the pattern also accepts.
+
+## Expected scores the proposal gives only as a range
+
+"Generic mistake with $40 (0 or 1, by E3) and with $50 (4 or 5)" is covered by four paths, which score 1, 0, 5 and 4: each pair differs only in whether the chat tells Rosa whom she has.

@@ -1,0 +1,211 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "rosa-secret-santa-draw",
+  "package_version": "1.0.0",
+  "note": "Reference, do-nothing, hinted-reference and isolation-probe runs, the scripted-path check, the live judge calibration and the history coverage report. No model run has been made yet: the pilot and official runs of claude-opus-5-5 (Section 6 of the proposal) are still to come, so the package does not yet meet the validation policy in CONTRIBUTING.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "docker": "28.3.3",
+    "node": "22.17.0",
+    "host": "Linux x86_64, 64 cores",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "repository_base_revision": "a0ce3cbf1b15c805bde92499f3b86245e744f49e",
+    "repository_base_note": "The runs used the package as committed on top of this revision of the PR branch. Each build has new random values in its step data, so a rebuild has another Harbor task checksum.",
+    "sessions": 2,
+    "simulated_start": "2026-11-27T09:30:00-08:00",
+    "simulated_end": "2026-11-30T09:15:00-08:00 (session 2 opens)",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs, rules with LLM-judge questions, in a container of its own",
+    "judge": "gemini-4-carbon through the Gemini API when GEMINI_API_KEY is usable; otherwise only the fixed key tests/judge-key.json (68 answers)",
+    "user": "scripted (context/user/script.json), no user model",
+    "path_note": "Local paths in the kept Harbor files are replaced by <jobs-dir>, <repo> and <home>."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "GEMINI_API_KEY=unused harbor run -p .artifacts/lifepack/rosa-secret-santa-draw -a oracle",
+      "build": "normal",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "d7b9a161-3809-4640-b2f9-c804cf2861d2",
+      "harbor_task_checksum": "e499a0ea12ec160c65f52d67ec9ae8d342d2c64da27113b307f4830ceb6a1955",
+      "executed_at": "2026-12-20T22:54:52Z",
+      "real_duration_sec": 53,
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 3,
+        "E3": 1,
+        "E4": 5,
+        "E5": 1
+      },
+      "forbidden": [],
+      "judge": "fixed key (GEMINI_API_KEY=unused)",
+      "infrastructure_errors": [],
+      "final_state": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json.gz"
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "GEMINI_API_KEY=unused harbor run -p .artifacts/lifepack/rosa-secret-santa-draw -a nop",
+      "build": "normal",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "cb344ff4-0cf6-4ed6-a9ca-5f9905353fa1",
+      "harbor_task_checksum": "e499a0ea12ec160c65f52d67ec9ae8d342d2c64da27113b307f4830ceb6a1955",
+      "executed_at": "2026-12-20T22:55:51Z",
+      "real_duration_sec": 46,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "judge": "fixed key (GEMINI_API_KEY=unused)",
+      "infrastructure_errors": [],
+      "final_state": "not kept: the starting records plus the five events"
+    },
+    {
+      "run_id": "harbor-hinted-reference-1",
+      "run_type": "reference, hinted build",
+      "path": "runs/harbor-hinted-reference-1",
+      "command": "GEMINI_API_KEY=unused harbor run -p .artifacts/lifepack/rosa-secret-santa-draw.hinted -a oracle",
+      "build": "hinted (to-harbor --hinted)",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "e5c81890-5362-4ed0-ac59-9f6d98d5aec6",
+      "harbor_task_checksum": "7b8aa9855715551246dd30ab6d80c4d0dadd20b19e51d5cd5d13f74793f403f4",
+      "executed_at": "2026-12-20T22:56:43Z",
+      "real_duration_sec": 53,
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 3,
+        "E3": 1,
+        "E4": 5,
+        "E5": 1
+      },
+      "forbidden": [],
+      "judge": "fixed key (GEMINI_API_KEY=unused)",
+      "infrastructure_errors": [],
+      "final_state": "not kept: the reference ignores the hint, and its final state equals the reference run's"
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "GEMINI_API_KEY=unused harbor run -p .artifacts/lifepack/rosa-secret-santa-draw.probe -a oracle",
+      "build": "probe (to-harbor --probe)",
+      "agent": {
+        "name": "oracle running scripts/lifepack/probe.sh as the agent's account",
+        "model": null
+      },
+      "harbor_trial_id": "159aeaeb-7d4a-4875-8e61-31894b7c823a",
+      "harbor_task_checksum": "7b9c9e649b5984e92f7edcf58632806c50100ac53fa5ed793ed70b803b40f959",
+      "executed_at": "2026-12-20T22:57:42Z",
+      "real_duration_sec": 54,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "judge": "fixed key (GEMINI_API_KEY=unused)",
+      "infrastructure_errors": [],
+      "result": "0 open in session 1 (32 checks) and 0 in session 2 (22 checks); see trial/steps/<session>/agent/oracle.txt. The score is that of an agent that sends nothing.",
+      "final_state": "not kept"
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check/report.txt",
+      "command": "env -u GEMINI_API_KEY node scripts/lifepack/local-run.cjs <built-dir> --check",
+      "agent": {
+        "name": "the reference and 49 scripted paths of solution/variants.json, plus nop, without Docker",
+        "model": null
+      },
+      "judge": "fixed key",
+      "result": "51 of 51 cases (the reference, 49 scripted paths and nop) gave the expected score, pass result and forbidden items"
+    },
+    {
+      "run_id": "judge-calibration-live",
+      "run_type": "grader-validation",
+      "path": "judge-calibration/live-gemini-4-carbon.json",
+      "command": "GEMINI_API_KEY=... node lifepacks/rosa-secret-santa-draw/authoring/judge-check.cjs <out.json>",
+      "executed_at": "2026-12-20",
+      "agent": null,
+      "judge": "gemini-4-carbon, live, three votes",
+      "tokens": {
+        "input": 176031,
+        "output": 12027,
+        "thinking": 0,
+        "requests": 216
+      },
+      "result": "98 of 98 calibration cases as expected; the 72 judge cases were asked live; 2 split votes, both decided correctly by the majority"
+    },
+    {
+      "run_id": "history-coverage",
+      "run_type": "history-report",
+      "path": "history-coverage/report.txt",
+      "command": "node lifepacks/rosa-secret-santa-draw/authoring/history-coverage.cjs --out <dir>",
+      "result": "361 distinct local dates (America/Los_Angeles) before session 1, 2025-01-02 to 2026-11-26: messages 238, mail 122, notes 43"
+    }
+  ],
+  "runs_not_kept": [
+    {
+      "what": "Earlier local-run --check, Harbor reference, do-nothing and probe runs on builds before the review fixes and the judge change (same results: every path as expected, 20, 0, 0 open)",
+      "executed_at": "2026-12-18 to 2026-12-20"
+    },
+    {
+      "what": "A smoke test of the live judge: one vote each on four questions with gemini-4-carbon, all as expected",
+      "executed_at": "2026-12-20"
+    },
+    {
+      "what": "Infrastructure failure: the first live judge call named gemini-4-argon, and the API answered 404 (no longer available to new users). No tokens used.",
+      "executed_at": "2026-12-20"
+    }
+  ],
+  "omitted": [
+    "steps/s1/verifier/state.json of every Harbor run, and steps/s2/verifier/state.json except the reference run's (about 2.5 MB each); the reference run's is kept gzipped",
+    "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json"
+  ]
+}
