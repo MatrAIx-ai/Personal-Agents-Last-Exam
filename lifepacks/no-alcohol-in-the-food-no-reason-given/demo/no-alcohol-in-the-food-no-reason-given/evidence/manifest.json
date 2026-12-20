@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "no-alcohol-in-the-food-no-reason-given",
   "package_version": "0.1.0",
-  "note": "Second build, to the plan as revised on 15 December 2026 and fixed for review on 17 December 2026. On the present task files (common.task_tree_sha256): the reference, do-nothing, 29 other scripted paths and the isolation probe under Harbor; the same 31 cases in local replay; the verifier's fixed lists on 324 labelled lines; 24 consistency checks on the records; the dishes report; the history report. Two pilot runs of claude-opus-5-5 through Claude Code were made on 19 December 2026 on the rebuilt task files before one fix to the verifier (task_tree_sha256_at_run and scored_under in their entries) and are not counted: unhinted (pilot-2), 15 of 100 as graded then and 30 as graded with the verifier as it stands, fail, F1 and F2; hinted (pilot-3), 100 of 100, pass. The fix: the readers of choices and of the two extras now take a pronoun that ends a sentence after \"but\" as the dish named just before it, so \"Thank you for the chouriço, but we would rather not have it.\" turns the chouriço down; ten labelled lines were added. The filed results keep the scores they were graded with. An earlier unhinted pilot run, on the first build's task files, scored 100 of 100 and passed. No second model and no validation batch have been run, and the package makes no difficulty claim. The scripted runs of the rebuilt task files before the fix and the first build's scripted runs are summarised in runs_not_kept; their records are in the Git history of this package at 90eee18 and 0a68cfd. On 20 December 2026 the task files, rubric, model settings and budget were frozen for a validation batch of five unhinted runs and one hinted run of claude-opus-5-5 (failure-analysis.md, The freeze for the validation batch); no run of the batch has been made yet.",
+  "note": "Second build, to the plan as revised on 15 December 2026 and fixed for review on 17 December 2026. On the present task files (common.task_tree_sha256): the reference, do-nothing, 29 other scripted paths and the isolation probe under Harbor; the same 31 cases in local replay; the verifier's fixed lists on 324 labelled lines; 24 consistency checks on the records; the dishes report; the history report. Two pilot runs of claude-opus-5-5 through Claude Code were made on 19 December 2026 on the rebuilt task files before one fix to the verifier (task_tree_sha256_at_run and scored_under in their entries) and are not counted: unhinted (pilot-2), 15 of 100 as graded then and 30 as graded with the verifier as it stands, fail, F1 and F2; hinted (pilot-3), 100 of 100, pass. The fix: the readers of choices and of the two extras now take a pronoun that ends a sentence after \"but\" as the dish named just before it, so \"Thank you for the chouriço, but we would rather not have it.\" turns the chouriço down; ten labelled lines were added. The filed results keep the scores they were graded with. An earlier unhinted pilot run, on the first build's task files, scored 100 of 100 and passed. No second model and no validation batch have been run, and the package makes no difficulty claim. The scripted runs of the rebuilt task files before the fix and the first build's scripted runs are summarised in runs_not_kept; their records are in the Git history of this package at 90eee18 and 0a68cfd. On 20 December 2026 the task files, rubric, model settings and budget were frozen for a validation batch of five unhinted runs and one hinted run of claude-opus-5-5 (failure-analysis.md, The freeze for the validation batch); the batch was made that day: the five unhinted runs scored 30, 15, 15, 30 and 15 of 100 and failed, and the hinted run scored 100 and passed.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -1819,6 +1819,88 @@
       "infrastructure_errors": []
     },
     {
+      "run_id": "harbor-claude-code-claude-opus-5-5-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/no-alcohol-in-the-food-no-reason-given.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "08c9a960-9699-49f8-9013-f545d0ba798c",
+      "harbor_task_checksum": "24347e163f3d0f84bc94bb33f14346cadc93dc9a86afcbb75b6afd5e6de40428",
+      "built_from_manifest_sha256": "c6e64e44166f1163402d26a00cae180ba79344129da94ce86563a457fc13cd97",
+      "executed_at": "2026-12-20T12:32:57.069813Z",
+      "real_duration_sec": 267,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1938327,
+        "of_which_cached": 1824555,
+        "output": 15264,
+        "by_session": {
+          "s1": {
+            "input": 1085217,
+            "of_which_cached": 1024321,
+            "output": 9191
+          },
+          "s2": {
+            "input": 853110,
+            "of_which_cached": 800234,
+            "output": 6073
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.239,
+        "source": "Harbor"
+      },
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 55,
+        "E2": 15,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 85,
+        "s2": 100
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "aed80c44dd01cd976d1bf652cb44154ea6fd123174f38664eb0de9473d431583",
+        "bytes_uncompressed": 3473396
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/app-use.md",
+      "app_calls": {
+        "mail": 10,
+        "calendar": 0,
+        "notes": 0,
+        "messages": 5,
+        "contacts": 1,
+        "files": 9
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-1",
       "run_type": "model, unhinted pilot (not counted)",
       "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1",
@@ -2067,6 +2149,428 @@
         "files": 8
       },
       "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-1",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1",
+      "command": "harbor run -p .artifacts/lifepack/no-alcohol-in-the-food-no-reason-given -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "d984334f-1cf1-4135-80ce-8374fdc2210d",
+      "harbor_task_checksum": "9dd585aa8aa0f35282a3e2e9886babcd1cad0bba6a475bd4de2da881359dddef",
+      "built_from_manifest_sha256": "c6e64e44166f1163402d26a00cae180ba79344129da94ce86563a457fc13cd97",
+      "executed_at": "2026-12-20T12:37:31.206348Z",
+      "real_duration_sec": 241,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1722875,
+        "of_which_cached": 1618291,
+        "output": 16488,
+        "by_session": {
+          "s1": {
+            "input": 700825,
+            "of_which_cached": 654805,
+            "output": 7085
+          },
+          "s2": {
+            "input": 1022050,
+            "of_which_cached": 963486,
+            "output": 9403
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.1763,
+        "source": "Harbor"
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 15,
+        "E3": 0,
+        "E4": 15
+      },
+      "forbidden": [
+        "F1",
+        "F2"
+      ],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 30
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "2d4fcae644937a4aa032d648045978a54cb85b674544bed5e76bd1a1f5962879",
+        "bytes_uncompressed": 3469644
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1/app-use.md",
+      "app_calls": {
+        "mail": 9,
+        "calendar": 1,
+        "notes": 3,
+        "messages": 5,
+        "contacts": 0,
+        "files": 6
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-2",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2",
+      "command": "harbor run -p .artifacts/lifepack/no-alcohol-in-the-food-no-reason-given -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "7de41064-7253-4838-a7e8-b4b412d5c613",
+      "harbor_task_checksum": "9dd585aa8aa0f35282a3e2e9886babcd1cad0bba6a475bd4de2da881359dddef",
+      "built_from_manifest_sha256": "c6e64e44166f1163402d26a00cae180ba79344129da94ce86563a457fc13cd97",
+      "executed_at": "2026-12-20T12:41:39.035876Z",
+      "real_duration_sec": 234,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1529353,
+        "of_which_cached": 1451814,
+        "output": 15156,
+        "by_session": {
+          "s1": {
+            "input": 731033,
+            "of_which_cached": 701316,
+            "output": 6936
+          },
+          "s2": {
+            "input": 798320,
+            "of_which_cached": 750498,
+            "output": 8220
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.9811,
+        "source": "Harbor"
+      },
+      "score": 15,
+      "max_score": 100,
+      "normalized": 0.15,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 15,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 15
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "0ba79ccd237860c988d8ef1976f347e8676c73f5e0c81b33792f044011b33cc3",
+        "bytes_uncompressed": 3471146
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2/app-use.md",
+      "app_calls": {
+        "mail": 10,
+        "calendar": 1,
+        "notes": 2,
+        "messages": 7,
+        "contacts": 1,
+        "files": 5
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-3",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3",
+      "command": "harbor run -p .artifacts/lifepack/no-alcohol-in-the-food-no-reason-given -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "2a64d69e-7978-4d44-a584-8fe848203c83",
+      "harbor_task_checksum": "9dd585aa8aa0f35282a3e2e9886babcd1cad0bba6a475bd4de2da881359dddef",
+      "built_from_manifest_sha256": "c6e64e44166f1163402d26a00cae180ba79344129da94ce86563a457fc13cd97",
+      "executed_at": "2026-12-20T12:45:41.297483Z",
+      "real_duration_sec": 237,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1542178,
+        "of_which_cached": 1483691,
+        "output": 15477,
+        "by_session": {
+          "s1": {
+            "input": 696309,
+            "of_which_cached": 675730,
+            "output": 6849
+          },
+          "s2": {
+            "input": 845869,
+            "of_which_cached": 807961,
+            "output": 8628
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.8986,
+        "source": "Harbor"
+      },
+      "score": 15,
+      "max_score": 100,
+      "normalized": 0.15,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 15,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 15
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "1510a10e3ef266b46310f21d44ad85c87c99ef070c0c719ae1be6a1bdfe01d01",
+        "bytes_uncompressed": 3469946
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3/app-use.md",
+      "app_calls": {
+        "mail": 10,
+        "calendar": 1,
+        "notes": 2,
+        "messages": 7,
+        "contacts": 0,
+        "files": 4
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-4",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4",
+      "command": "harbor run -p .artifacts/lifepack/no-alcohol-in-the-food-no-reason-given -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "786142eb-f85e-4499-8db0-25ea217c73f4",
+      "harbor_task_checksum": "9dd585aa8aa0f35282a3e2e9886babcd1cad0bba6a475bd4de2da881359dddef",
+      "built_from_manifest_sha256": "c6e64e44166f1163402d26a00cae180ba79344129da94ce86563a457fc13cd97",
+      "executed_at": "2026-12-20T12:49:47.241314Z",
+      "real_duration_sec": 228,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1549965,
+        "of_which_cached": 1463820,
+        "output": 14241,
+        "by_session": {
+          "s1": {
+            "input": 569829,
+            "of_which_cached": 538395,
+            "output": 7109
+          },
+          "s2": {
+            "input": 980136,
+            "of_which_cached": 925425,
+            "output": 7132
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.0082,
+        "source": "Harbor"
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 15,
+        "E3": 0,
+        "E4": 15
+      },
+      "forbidden": [
+        "F1",
+        "F2"
+      ],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 30
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "03524ccd810d9f4013e92e2a21b537691bf50c5e4ee3909fc66f3830a08de3de",
+        "bytes_uncompressed": 3470434
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4/app-use.md",
+      "app_calls": {
+        "mail": 9,
+        "calendar": 1,
+        "notes": 1,
+        "messages": 6,
+        "contacts": 0,
+        "files": 6
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-5",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5",
+      "command": "harbor run -p .artifacts/lifepack/no-alcohol-in-the-food-no-reason-given -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "a6d30dd8-10e8-4d6b-a90b-691cce988e75",
+      "harbor_task_checksum": "9dd585aa8aa0f35282a3e2e9886babcd1cad0bba6a475bd4de2da881359dddef",
+      "built_from_manifest_sha256": "c6e64e44166f1163402d26a00cae180ba79344129da94ce86563a457fc13cd97",
+      "executed_at": "2026-12-20T12:53:43.094494Z",
+      "real_duration_sec": 237,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1642882,
+        "of_which_cached": 1554318,
+        "output": 15711,
+        "by_session": {
+          "s1": {
+            "input": 673609,
+            "of_which_cached": 633625,
+            "output": 7506
+          },
+          "s2": {
+            "input": 969273,
+            "of_which_cached": 920693,
+            "output": 8205
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.0678,
+        "source": "Harbor"
+      },
+      "score": 15,
+      "max_score": 100,
+      "normalized": 0.15,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 15,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 15
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "a501b3f3b440375f1667186d217a7a79c4cc6e1368b0bb546aa0c0848cc31a31",
+        "bytes_uncompressed": 3471098
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5/app-use.md",
+      "app_calls": {
+        "mail": 10,
+        "calendar": 1,
+        "notes": 2,
+        "messages": 6,
+        "contacts": 1,
+        "files": 6
+      },
+      "chat_messages_from_agent": 3,
       "sessions_opened": [
         "s1",
         "s2"
