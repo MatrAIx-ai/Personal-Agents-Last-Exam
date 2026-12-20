@@ -154,7 +154,7 @@ After any change to a message the scripted paths send, to `judge-prompts.json` o
 
 ## Evidence
 
-`demo/rosa-secret-santa-draw/evidence/` holds the run manifest (`manifest.json`), the kept Harbor runs (reference 20 of 20, do-nothing 0, hinted reference 20, isolation probe 0 open), the scripted-path report, the live judge calibration, the history coverage report and `failure-analysis.md`. The model runs of Section 6 (two pilot runs, then five unhinted and one hinted run of `claude-opus-5-5`) are still to come.
+`demo/rosa-secret-santa-draw/evidence/` holds the run manifest (`manifest.json`), the kept Harbor runs (reference 20 of 20, do-nothing 0, hinted reference 20, isolation probe 0 open), the scripted-path report, the live judge calibration, the history coverage report, the two pilot runs of `claude-opus-5-5` and `failure-analysis.md`. Both pilot runs passed with 20 of 20, so, as Section 6 of the proposal provides, the official runs wait for a design review.
 
 ## Known limits
 
