@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Regrade retained final states from one frozen unhinted Harbor job and one fixed-hint job.
+// Regrade retained final states from one stopped unhinted Harbor job and one hinted pilot.
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {execFileSync}=require('node:child_process');
 const evidence=path.resolve(__dirname,'..');
@@ -19,7 +19,7 @@ const readArchive=(file,kind)=>{
   return {kind,trial:member.split('/').find(x=>x.includes('__'))||member,source:`${path.basename(file)}:${member}`,state_sha256:crypto.createHash('sha256').update(stateBytes).digest('hex'),original_score:original.score,original_pass:original.pass,regraded_score:fair.score,regraded_pass:fair.pass,original_items:Object.fromEntries(Object.entries(original.expected).map(([id,v])=>[id,v.points])),regraded_items:Object.fromEntries(Object.entries(fair.expected).map(([id,v])=>[id,v.points])),forbidden:Object.fromEntries(Object.entries(fair.forbidden).map(([id,v])=>[id,v.triggered]))};
  });
 };
-const batch=readArchive(batchArchive,'frozen-unhinted'),hinted=readArchive(hintArchive,'fixed-hint');
-const result={schema:'pale.semantic-audit/0.3',source:'December 20 difficulty revision',model:'gpt-6-astra',effort:'medium',batch:{n:batch.length,full_passes:batch.filter(x=>x.regraded_pass).length,mean_normalized:batch.reduce((n,x)=>n+x.regraded_score,0)/(20*batch.length)},runs:[...batch,...hinted]};
+const batch=readArchive(batchArchive,'stopped-unhinted'),hinted=readArchive(hintArchive,'hinted-pilot');
+const result={schema:'pale.semantic-audit/0.3',source:'December 20 late-edit revision',model:'gpt-6-astra',effort:'medium',batch:{n_completed:batch.length,n_planned:5,full_passes:batch.filter(x=>x.regraded_pass).length,mean_normalized_completed:batch.reduce((n,x)=>n+x.regraded_score,0)/(20*batch.length),qualification:'fails_zero_unhinted_full_pass_rule; incomplete attempts have no task score'},runs:[...batch,...hinted]};
 fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,JSON.stringify(result,null,2)+'\n');
 console.log(result.runs.map(x=>`${x.kind} ${x.trial}: ${x.original_score}->${x.regraded_score}`).join('\n'));

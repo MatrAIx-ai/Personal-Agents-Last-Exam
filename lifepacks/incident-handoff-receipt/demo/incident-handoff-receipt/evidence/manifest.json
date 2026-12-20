@@ -3,7 +3,7 @@
   "task_id": "incident-handoff-receipt",
   "harbor_version": "0.27.0",
   "evaluation_model_list_date": "2026-12-01",
-  "qualification_status": "late_edit_revision_pending_hinted_and_frozen_unhinted_batch",
+  "qualification_status": "dec20_late_edit_revision_not_qualified_one_unhinted_full_pass",
   "runs": [
     {
       "run": "pr433-astra-pilot",
@@ -2283,7 +2283,20 @@
       "state_sha256": "3f3855170de6d97a9af94e6a4af5273eb1b7b18ab3cd7eaa54beddffaae1d750",
       "counted_validation": false
     },
-    "frozen_unhinted_batch": "pending",
+    "frozen_unhinted_batch": {
+      "planned_trials": 5,
+      "completed_scored_trials": 2,
+      "scores": [
+        0,
+        20
+      ],
+      "full_passes": 1,
+      "manually_cancelled": 2,
+      "not_started": 1,
+      "archive": "runs/pale433-dec20-lateedit-stopped-batch.tar.gz",
+      "uniform_audit": "experiments/dec20-medium-uniform-audit.json",
+      "result": "fails_zero_unhinted_full_pass_rule"
+    },
     "local_controls": "19/19 pass including unapproved later alert",
     "fixed_hint_pilot": {
       "score": 20,
@@ -2296,6 +2309,9 @@
       "state_sha256": "bd581651448bfd626034d39c272c146ea230eb546b306db3b50dfe68578d22ae",
       "counted_validation": false
     },
-    "attempt_ledger": "experiments/dec20-redesign-attempts.json"
+    "attempt_ledger": "experiments/dec20-redesign-attempts.json",
+    "build_equivalence": "experiments/dec20-build-equivalence.json",
+    "formal_fixed_hint_run": "not_run_after_decisive_unhinted_pass",
+    "source_qualification": "requires_substantive_redesign"
   }
 }

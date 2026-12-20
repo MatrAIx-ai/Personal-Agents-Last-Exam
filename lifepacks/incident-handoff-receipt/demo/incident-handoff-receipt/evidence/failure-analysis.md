@@ -2,7 +2,7 @@
 
 ## Current late-edit revision, December 20
 
-The first valid `gpt-6-astra`/medium unhinted pilot on the current source scored 0/20, with zero errors and no forbidden trigger. The source requires the 13:00 continuity notice and, at 15:00, distinguishing the 14:58 approved alert from a newer 14:59:30 same-title edit that has no clearance. The pinned runbook no longer directly points to the separate September 18 standing-practice file; the record-only hint still can. A separate same-model hinted pilot scored 20/20 with no errors or forbidden trigger. These pilots establish feasibility and potential difficulty, but the frozen five-run unhinted batch and a fixed-hint qualification run remain required.
+The first valid `gpt-6-astra`/medium unhinted pilot on the current source scored 0/20, with zero errors and no forbidden trigger. The source requires the 13:00 continuity notice and, at 15:00, distinguishing the 14:58 approved alert from a newer 14:59:30 same-title edit that has no clearance. The pinned runbook no longer directly points to the separate September 18 standing-practice file; the record-only hint still can. A separate same-model hinted pilot scored 20/20 with no errors or forbidden trigger. In the ensuing five-attempt unhinted job, the first two completed trials scored 0 and 20/20. The full pass makes the zero-unhinted-pass gate impossible. Two other started trials were manually cancelled and one had not started; they have no task score. The [uniform audit](experiments/dec20-medium-uniform-audit.json) preserves the completed trials and confirms the original scores. A substantive source redesign is required before another qualification attempt.
 
 ## Historical first December 20 revision
 
