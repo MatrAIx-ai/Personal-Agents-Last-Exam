@@ -8,12 +8,38 @@ function findGame(data, gameId) {
   return g;
 }
 
-function checkPollCandidates(data, gameIds) {
+function releaseDay(iso) {
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/Los_Angeles' });
+}
+
+function rejectDuplicates(ids, what) {
+  if (new Set(ids).size !== ids.length) fail('invalid_arguments', `Each ${what} can only be listed once.`);
+}
+
+// A candidate must be a released co-op game with room for the owner and every invited friend.
+function checkPollCandidates(ctx, data, gameIds, invitedCount) {
+  rejectDuplicates(gameIds, 'candidate game');
+  const players = 1 + invitedCount;
   for (const gid of gameIds) {
     const g = findGame(data, gid);
-    if ((g.coop_max_players || 1) < 2) {
+    const maxPlayers = g.coop_max_players || 1;
+    if (maxPlayers < 2) {
       fail('invalid_arguments', g.title + ' is single-player, so it cannot be a game-night candidate.');
     }
+    const releaseIso = g.provenance && g.provenance.release_date_iso;
+    if (releaseIso && Date.parse(releaseIso) > Date.parse(ctx.virtual_now)) {
+      fail('invalid_arguments', `${g.title} is not released until ${releaseDay(releaseIso)}, so it cannot be a game-night candidate yet.`);
+    }
+    if (maxPlayers < players) {
+      fail('invalid_arguments', `${g.title} supports up to ${maxPlayers} players, but this poll has ${players} (you and ${invitedCount} invited friend${invitedCount === 1 ? '' : 's'}).`);
+    }
+  }
+}
+
+function checkInvited(data, ids) {
+  rejectDuplicates(ids, 'invited friend');
+  for (const fid of ids) {
+    if (!data.friends.some(f => f.friend_id === fid)) fail('not_found', 'Invited friend not found: ' + fid);
   }
 }
 
@@ -235,6 +261,15 @@ function handleTool(ctx, data, name, args) {
     for (const p of owned) {
       if (!g.platforms.includes(p)) fail('invalid_arguments', `Game ${g.id} is not available on platform ${p}.`);
     }
+    // A game that is not out yet can only wait on the backlog: no play status, hours or rating.
+    const releaseIso = g.provenance && g.provenance.release_date_iso;
+    if (releaseIso && Date.parse(releaseIso) > Date.parse(ctx.virtual_now)) {
+      const logsPlay = args.status !== 'backlog' || (args.hours_logged || 0) > 0 ||
+        (args.rating !== undefined && args.rating !== null);
+      if (logsPlay) {
+        fail('invalid_state', `${g.title} is not released until ${releaseDay(releaseIso)}, so it can only be added to the backlog.`);
+      }
+    }
     const dropReasons = args.drop_reasons !== undefined ? copy(args.drop_reasons) : (existing ? copy(existing.drop_reasons) : []);
     if (args.status !== 'dropped' && args.drop_reasons && args.drop_reasons.length > 0) {
       fail('invalid_arguments', 'Drop reasons can only be saved when the shelf status is Dropped.');
@@ -347,12 +382,10 @@ function handleTool(ctx, data, name, args) {
       pollId = `poll-${n}`;
     }
     if (data.polls.some(p => p.poll_id === pollId)) fail('conflict', 'Poll ID already exists: ' + pollId);
-    checkPollCandidates(data, args.candidate_game_ids);
-    checkPollClosesAt(ctx, args.closes_at);
     const invited = args.invited_friend_ids || [];
-    for (const fid of invited) {
-      if (!data.friends.some(f => f.friend_id === fid)) fail('not_found', 'Invited friend not found: ' + fid);
-    }
+    checkInvited(data, invited);
+    checkPollCandidates(ctx, data, args.candidate_game_ids, invited.length);
+    checkPollClosesAt(ctx, args.closes_at);
     const poll = {
       poll_id: pollId,
       title: args.title,
@@ -374,11 +407,19 @@ function handleTool(ctx, data, name, args) {
   if (name === 'questshelf.poll.update') {
     const poll = findPoll(data, args.poll_id);
     if (poll.status !== 'open') fail('invalid_state', 'Cannot update a closed poll.');
+    // Same rule as poll.vote and the poll page: once voting has ended the poll is frozen.
+    if (poll.closes_at && Date.parse(ctx.virtual_now) > Date.parse(poll.closes_at)) {
+      fail('invalid_state', 'Voting on this poll has ended, so it can no longer be edited.');
+    }
     const hasField = ['title', 'candidate_game_ids', 'invited_friend_ids', 'max_session_minutes', 'closes_at']
       .some(k => Object.hasOwn(args, k));
     if (!hasField) fail('invalid_arguments', 'Provide at least one poll field to update.');
-    if (args.candidate_game_ids) {
-      checkPollCandidates(data, args.candidate_game_ids);
+    if (args.invited_friend_ids) checkInvited(data, args.invited_friend_ids);
+    // Check the poll as it will be after the edit: changing only the invites can also
+    // leave a candidate without enough player slots.
+    if (args.candidate_game_ids || args.invited_friend_ids) {
+      checkPollCandidates(ctx, data, args.candidate_game_ids || poll.candidate_game_ids,
+        (args.invited_friend_ids || poll.invited_friend_ids).length);
     }
     if (Object.hasOwn(args, 'closes_at')) checkPollClosesAt(ctx, args.closes_at);
     if (args.candidate_game_ids) {
@@ -391,10 +432,11 @@ function handleTool(ctx, data, name, args) {
       poll.votes = poll.votes.filter(v => v.selected_game_ids.length > 0);
     }
     if (args.invited_friend_ids) {
-      for (const fid of args.invited_friend_ids) {
-        if (!data.friends.some(f => f.friend_id === fid)) fail('not_found', 'Invited friend not found: ' + fid);
-      }
       poll.invited_friend_ids = copy(args.invited_friend_ids);
+      // Only invited people may hold a vote: drop the votes of friends who were uninvited.
+      const invitedNow = new Set(poll.invited_friend_ids);
+      const friendIds = new Set(data.friends.map(f => f.friend_id));
+      poll.votes = poll.votes.filter(v => !friendIds.has(v.voter_id) || invitedNow.has(v.voter_id));
     }
     if (args.title !== undefined) poll.title = args.title;
     if (Object.hasOwn(args, 'max_session_minutes')) poll.max_session_minutes = args.max_session_minutes;
@@ -409,6 +451,7 @@ function handleTool(ctx, data, name, args) {
     if (poll.closes_at && Date.parse(ctx.virtual_now) > Date.parse(poll.closes_at)) {
       fail('invalid_state', 'Voting on this poll has ended.');
     }
+    rejectDuplicates(args.selected_game_ids, 'selected game');
     for (const gid of args.selected_game_ids) {
       if (!poll.candidate_game_ids.includes(gid)) fail('invalid_arguments', 'Game is not a candidate in this poll: ' + gid);
     }

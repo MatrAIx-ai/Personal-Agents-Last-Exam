@@ -20,6 +20,7 @@ const TOOLS = {
 };
 
 const PLATFORM_LABELS = { pc: 'PC', handheld: 'Handheld', switch: 'Switch', ps5: 'PS5', xbox: 'Xbox' };
+const UPDATE_KIND_LABELS = { patch: 'Patch', major_update: 'Major Update', dlc: 'DLC', store_event: 'Store Event', news: 'News' };
 const GENRE_LABELS = {
   adventure: 'Adventure', puzzle: 'Puzzle', coop_action: 'Co-op Action', action_rpg: 'Action RPG',
   racing: 'Racing', party: 'Party', rpg: 'RPG', horror: 'Horror', strategy: 'Strategy',
@@ -779,7 +780,7 @@ async function startQuestShelf() {
     for (const u of updates.slice(0, 6)) {
       feedRows.push({
         author: u.title,
-        badge: el('span', { class: 'pill' }, u.kind === 'store_event' ? 'Store Event' : 'Patch Update'),
+        badge: el('span', { class: 'pill' }, UPDATE_KIND_LABELS[u.kind] || 'Steam News'),
         dateText: humanDate(u.published_at),
         body: u.summary || 'Official Steam announcement.',
         meta: u.source_url ? 'Steam News announcement' : 'Catalog update',
@@ -1337,7 +1338,7 @@ async function startQuestShelf() {
             el('label', { class: 'check-row', 'data-title': g.title.toLowerCase() },
               box,
               el('span', {}, g.title),
-              el('small', {}, g.typical_session_minutes + ' min' + (owners.length ? ' · ' + owners.join(', ') : '')))
+              el('small', {}, 'Up to ' + g.coop_max_players + ' players · ' + g.typical_session_minutes + ' min' + (owners.length ? ' · ' + owners.join(', ') : '')))
           );
         }
         candSearch.addEventListener('input', () => {
@@ -1348,7 +1349,8 @@ async function startQuestShelf() {
         const friendSel = el('select', { 'data-field': 'invited_friend_ids', multiple: true });
         for (const f of friends) {
           const opt = el('option', { value: f.friend_id }, f.name + ' (' + fmtPlats(f.platforms) + ')');
-          opt.selected = existing ? existing.invited_friend_ids.includes(f.friend_id) : true;
+          // Nobody is invited by default: each invite takes a player slot in every candidate game.
+          opt.selected = existing ? existing.invited_friend_ids.includes(f.friend_id) : false;
           friendSel.append(opt);
         }
         const maxMinIn = el('input', { type: 'number', min: '10', max: '480', placeholder: 'Optional (e.g. 90)', 'data-field': 'max_session_minutes', value: existing?.max_session_minutes ?? '' });

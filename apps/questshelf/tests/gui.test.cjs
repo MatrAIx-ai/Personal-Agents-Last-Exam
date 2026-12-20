@@ -16,7 +16,7 @@ function makeRegistry() {
     regPath,
     JSON.stringify({
       schema_version: 1,
-      initial_time: '2026-11-20T16:30:00-08:00',
+      initial_time: '2026-12-11T16:30:00-08:00',
       apps: [{ app_id: 'questshelf', version: '1.0.0', path: path.basename(appDir) }],
     })
   );

@@ -112,8 +112,14 @@ function applyEvent(ctx, data, event) {
     if (!poll.invited_friend_ids.includes(friend.friend_id)) {
       fail('invalid_event', 'Friend is not invited to this poll: ' + friend.friend_id);
     }
+    if (Date.parse(at) < Date.parse(poll.created_at)) {
+      fail('invalid_event', 'Friend vote is dated before the poll was created.');
+    }
     if (!Array.isArray(payload.selected_game_ids) || payload.selected_game_ids.length === 0) {
       fail('invalid_event', 'selected_game_ids non-empty array required.');
+    }
+    if (new Set(payload.selected_game_ids).size !== payload.selected_game_ids.length) {
+      fail('invalid_event', 'selected_game_ids must not repeat a game.');
     }
     for (const gid of payload.selected_game_ids) {
       if (!poll.candidate_game_ids.includes(gid)) fail('invalid_event', 'Selected game is not a poll candidate: ' + gid);

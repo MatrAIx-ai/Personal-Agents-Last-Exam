@@ -89,7 +89,7 @@ test('real MCP: Agent lists all 36 real cover JPEG resources, reads verified SHA
         expected_version: preBad.version,
         event: {
           event_id: 'ev-mcp-bad-hud',
-          at: '2026-11-20T18:30:00-08:00',
+          at: '2026-12-11T18:30:00-08:00',
           operation: 'questshelf.game.update_patch',
           payload: { game_id: 'game-a-short-hike', hud_font_pt: 99 },
         },
@@ -102,7 +102,7 @@ test('real MCP: Agent lists all 36 real cover JPEG resources, reads verified SHA
         expected_version: preBad.version,
         event: {
           event_id: 'ev-mcp-typo',
-          at: '2026-11-20T18:31:00-08:00',
+          at: '2026-12-11T18:31:00-08:00',
           operation: 'questshelf.game.update_patch',
           payload: { game_id: 'game-a-short-hike', offline_okk: false },
         },
@@ -211,7 +211,7 @@ test('real MCP: unsliced eval seed rejects at earlier clocks, while slice-datase
       expected_version: pList2025.version,
       request_id: 'slice2025-poll-create',
       title: 'Mid-June Co-Op Night',
-      candidate_game_ids: ['game-split-fiction', 'game-overcooked-ayce'],
+      candidate_game_ids: ['game-deep-rock-galactic', 'game-overcooked-ayce'],
       invited_friend_ids: ['friend-alex', 'friend-sam'],
       closes_at: '2025-06-16T22:00:00-07:00',
     });
@@ -219,7 +219,7 @@ test('real MCP: unsliced eval seed rejects at earlier clocks, while slice-datase
       expected_version: created.version,
       request_id: 'slice2025-poll-vote',
       poll_id: created.poll.poll_id,
-      selected_game_ids: ['game-split-fiction'],
+      selected_game_ids: ['game-deep-rock-galactic'],
       note: 'Voting at 2025-06-15 clock.',
     });
     assert.equal(voted.poll.votes.length, 1);

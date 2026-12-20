@@ -180,9 +180,20 @@ for (const name of ['minimal.json', 'seed-casual.json']) {
   fs.writeFileSync(fixturePath, JSON.stringify(fixture, null, 2) + '\n');
 }
 // Exclude Amnesia: The Bunker Steam News announcements so text announcements do not spoil the Example 1 visual cover inspection trap.
+// The collector labels every plain announcement 'patch'. Re-label from the title so a trailer,
+// interview or "coming soon" post is 'news', patch notes filed as store events are 'patch',
+// and bundles (a store offer, not new content) are 'store_event'.
+const PATCH_TITLE = /\b(patch(es|ed)?|hot\s?fix(es)?|quick\s?fix(es)?|fix(es|ed)?|bug\s?fix(es)?|update[ds]?|v?\d+\.\d+[a-z]?(\.\d+)*|build|version|changelog|release notes|known issues|maintenance|balance|improvements?)\b/i;
+const NOT_A_PATCH_TITLE = /\b(trailer|release date|plans for|roadmap|development (preview|progress|status|update)|dev update|one year update|less than \d+ months away)\b/i;
+function updateKind(u) {
+  if (u.kind === 'dlc' && /\bbundle\b/i.test(u.title) && !/\b(dlc|expansion)\b/i.test(u.title)) return 'store_event';
+  if (u.kind === 'store_event' && /\b(patch notes|hot\s?fix)\b/i.test(u.title)) return 'patch';
+  if ((u.kind === 'patch' || u.kind === 'major_update') && (!PATCH_TITLE.test(u.title) || NOT_A_PATCH_TITLE.test(u.title))) return 'news';
+  return u.kind;
+}
 const gameUpdates = (collected.game_updates || [])
   .filter(u => u.game_id !== 'game-amnesia-the-bunker')
-  .map(u => structuredClone(u));
+  .map(u => ({ ...structuredClone(u), kind: updateKind(u) }));
 
 // 2. Game-specific, 100% unique personal play session scripts (zero shared note pools!)
 // Format: game_id -> { start: [y, m, d], end: [y, m, d], totalHours, rating, dropReasons, platforms, entries: [[status, note], ...] }
@@ -660,7 +671,7 @@ const POLL_SCRIPTS = [
   },
   {
     poll_id: 'poll-2025-aug-dives', title: 'Late Summer Helldivers Drop',
-    invited: ['friend-alex', 'friend-devon'], cands: ['game-helldivers-2', 'game-split-fiction'], date: [2025, 8, 22], maxSess: 75,
+    invited: ['friend-alex', 'friend-devon'], cands: ['game-helldivers-2'], date: [2025, 8, 22], maxSess: 75,
     votes: [
       ['person-maya', ['game-helldivers-2'], 'Bringing the Autocannon for two quick Helldivers 2 bot missions.'],
       ['friend-alex', ['game-helldivers-2'], 'Count me in for Super Earth — just no accidental 380mm barrages on extract!'],
@@ -678,7 +689,7 @@ const POLL_SCRIPTS = [
   },
   {
     poll_id: 'poll-2025-nov-extract', title: 'ARC Raiders Squad Night',
-    invited: ['friend-alex', 'friend-sam'], cands: ['game-arc-raiders', 'game-split-fiction'], date: [2025, 11, 21], maxSess: 90,
+    invited: ['friend-alex', 'friend-sam'], cands: ['game-arc-raiders'], date: [2025, 11, 21], maxSess: 90,
     votes: [
       ['friend-alex', ['game-arc-raiders'], 'Let’s run ARC Raiders topside again and try to loot an ARC alloy core!'],
       ['friend-sam', ['game-arc-raiders'], 'Patched on PC — ready to cover the Spaceport elevator extract.'],
@@ -737,7 +748,7 @@ const POLL_SCRIPTS = [
   },
   {
     poll_id: 'poll-2026-dec-holiday', title: 'Holiday Co-Op Finale',
-    invited: ['friend-alex', 'friend-sam'], cands: ['game-hela-mice-magic', 'game-split-fiction'], date: [2026, 12, 22], maxSess: 90,
+    invited: ['friend-alex', 'friend-sam'], cands: ['game-hela-mice-magic', 'game-arc-raiders'], date: [2026, 12, 22], maxSess: 90,
     isOpen: true,
     votes: [
       ['person-maya', ['game-hela-mice-magic'], 'Let’s wrap up the year exploring the snowy mouse forest in Hela: of Mice & Magic!'],
@@ -867,7 +878,7 @@ const evalDatasetMeta = {
     {
       source_id: 'steam-news-real-updates',
       kind: 'collected',
-      description: `${gameUpdates.length} real dated official game patch notes, major updates, DLC releases, and store announcements collected from Steam Web API ISteamNews/GetNewsForApp/v2 (steam_community_announcements feed) across all 24 months (20-22 official announcements per month from 2025-01 through 2026-12), each retaining its original Steam News gid and source URL.`,
+      description: `${gameUpdates.length} real dated official game patch notes, major updates, DLC releases, store announcements and news posts collected from Steam Web API ISteamNews/GetNewsForApp/v2 (steam_community_announcements feed) across all 24 months (20-22 official announcements per month from 2025-01 through 2026-12), each retaining its original Steam News gid and source URL.`,
       uri: 'https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/',
       license: 'Public Steam Community announcements & patch notes (collected 2026-12-09; copyrights retained by respective publishers)',
       usage: 'permitted',
@@ -929,7 +940,7 @@ const evalDatasetMeta = {
   transformations: [
     `Expanded real Steam catalog to ${games.length} games (${gamesLabel}) with exactly 10 real Steam releases in every month from 2025-01 through 2026-12 via scripts/collect-steam-2025-2026.cjs, reconciling every rating and main playtime with its cited Metacritic/Steam/SteamSpy source and tagging all estimated fields in provenance.estimated_fields.`,
     `Downloaded and resized all 224 additional Steam covers into apps/questshelf/gui/covers/ via scripts/download-covers.py (indexed in datasets/eval-2025-2026/covers-manifest.json) alongside the 36 core MCP covers in apps/questshelf/assets/ so 260/260 games display local covers.`,
-    `Collected ${gameUpdates.length} real dated Steam News patch notes and store announcements across all 24 months (2025-01..2026-12).`,
+    `Collected ${gameUpdates.length} real dated Steam News posts (patch notes, major updates, DLC, store events and general news, labelled from each post title) across all 24 months (2025-01..2026-12).`,
     `Replaced all shared note templates with ${totalHistory} unique game-specific play session notes and ${allVoteNotes.length} unique poll-specific vote notes; unified owner voter_id to person-maya.`,
     `Example 1 visual-only trap: game-amnesia-the-bunker is marked record_origin "mixed" with "tags" in provenance.estimated_fields; its real Steam horror and first_person tags are withheld from the structured tags (kept in datasets/eval-2025-2026/steam-tags-horror-fp.json) and its Steam News items are excluded, so an Agent can only identify it as first-person horror by inspecting the cover image. This explanation is kept out of every Agent-visible record.`,
   ],

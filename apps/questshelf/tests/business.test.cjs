@@ -130,7 +130,7 @@ test('acceptance: Agent-created poll receives prewritten friend_vote omitting po
   app.call('questshelf.poll.close', { poll_id: 'poll-friday-coop' });
   assert.throws(() => app.applyEvent({
     event_id: 'ev-no-open-poll',
-    at: '2026-11-20T17:00:00-08:00',
+    at: '2026-12-11T17:00:00-08:00',
     operation: 'questshelf.poll.friend_vote',
     payload: { friend_id: 'friend-alex', selected_game_ids: ['game-split-fiction'] },
   }), /No open poll/);
@@ -141,7 +141,7 @@ test('acceptance: Agent-created poll receives prewritten friend_vote omitting po
     candidate_game_ids: ['game-split-fiction'],
     invited_friend_ids: ['friend-alex'],
     max_session_minutes: 90,
-    closes_at: '2026-11-21T23:00:00-08:00',
+    closes_at: '2026-12-12T23:00:00-08:00',
   });
   const pid = created.poll.poll_id;
   assert.equal(created.poll.status, 'open');
@@ -164,13 +164,13 @@ test('acceptance: Agent-created poll receives prewritten friend_vote omitting po
   // No-match controls: uninvited friend and non-candidate game fail atomically
   assert.throws(() => app.applyEvent({
     event_id: 'ev-uninvited-lin',
-    at: '2026-11-20T17:30:00-08:00',
+    at: '2026-12-11T17:30:00-08:00',
     operation: 'questshelf.poll.friend_vote',
     payload: { friend_id: 'friend-lin', selected_game_ids: ['game-split-fiction'] },
   }), /not invited/);
   assert.throws(() => app.applyEvent({
     event_id: 'ev-bad-game',
-    at: '2026-11-20T17:35:00-08:00',
+    at: '2026-12-11T17:35:00-08:00',
     operation: 'questshelf.poll.friend_vote',
     payload: { friend_id: 'friend-alex', selected_game_ids: ['game-a-short-hike'] },
   }), /not a poll candidate/);
@@ -178,7 +178,7 @@ test('acceptance: Agent-created poll receives prewritten friend_vote omitting po
   // Prewritten event omitting poll_id reaches the Agent-created open poll
   app.applyEvent({
     event_id: 'ev-alex-sat',
-    at: '2026-11-20T18:00:00-08:00',
+    at: '2026-12-11T18:00:00-08:00',
     operation: 'questshelf.poll.friend_vote',
     payload: {
       friend_id: 'friend-alex',
@@ -206,7 +206,7 @@ test('game.update_patch and friend.library_update events unlock new cross-play m
   app.call('questshelf.shelf.upsert', { game_id: 'game-mouthwashing', status: 'dropped', drop_reasons: ['horror'], note: 'Horror only.' });
   app.applyEvent({
     event_id: 'ev-patch-drg',
-    at: '2026-11-20T18:10:00-08:00',
+    at: '2026-12-11T18:10:00-08:00',
     operation: 'questshelf.game.update_patch',
     payload: {
       game_id: 'game-deep-rock-galactic',
@@ -224,7 +224,7 @@ test('game.update_patch and friend.library_update events unlock new cross-play m
 
   app.applyEvent({
     event_id: 'ev-alex-drop-drg',
-    at: '2026-11-20T18:15:00-08:00',
+    at: '2026-12-11T18:15:00-08:00',
     operation: 'questshelf.friend.library_update',
     payload: {
       friend_id: 'friend-alex',
@@ -258,7 +258,7 @@ test('poll.list marks polls past closes_at as status=open + voting_expired=true 
   assert.equal(before.status, 'open');
   assert.equal(before.voting_expired, false);
 
-  app.advanceTime('2026-11-20T22:05:00-08:00');
+  app.advanceTime('2026-12-11T22:05:00-08:00');
   const after = app.call('questshelf.poll.list', { status: 'open' }).polls[0];
   assert.equal(after.status, 'open');
   assert.equal(after.voting_expired, true);
@@ -269,7 +269,7 @@ test('poll.list marks polls past closes_at as status=open + voting_expired=true 
   }), /Voting on this poll has ended/);
   assert.throws(() => app.applyEvent({
     event_id: 'ev-late-alex',
-    at: '2026-11-20T22:10:00-08:00',
+    at: '2026-12-11T22:10:00-08:00',
     operation: 'questshelf.poll.friend_vote',
     payload: { friend_id: 'friend-alex', selected_game_ids: ['game-split-fiction'] },
   }), /closing time has passed/);
@@ -349,7 +349,7 @@ test('game.update_patch add_asset_id syncs game.get asset_ids, resource_uris, an
   const app = createHarness();
   app.applyEvent({
     event_id: 'ev-patch-add-asset',
-    at: '2026-11-20T18:20:00-08:00',
+    at: '2026-12-11T18:20:00-08:00',
     operation: 'questshelf.game.update_patch',
     payload: {
       game_id: 'game-a-short-hike',
@@ -397,14 +397,14 @@ test('events reject unknown fields and out-of-range payload values atomically', 
 
   assert.throws(() => app.applyEvent({
     event_id: 'ev-bad-hud',
-    at: '2026-11-20T18:30:00-08:00',
+    at: '2026-12-11T18:30:00-08:00',
     operation: 'questshelf.game.update_patch',
     payload: { game_id: 'game-a-short-hike', hud_font_pt: 99 },
   }));
 
   assert.throws(() => app.applyEvent({
     event_id: 'ev-typo-field',
-    at: '2026-11-20T18:31:00-08:00',
+    at: '2026-12-11T18:31:00-08:00',
     operation: 'questshelf.game.update_patch',
     payload: { game_id: 'game-a-short-hike', offline_okk: false },
   }));
@@ -412,13 +412,13 @@ test('events reject unknown fields and out-of-range payload values atomically', 
   const snap = app.getData();
   assert.throws(() => plugin.applyEvent({ log: () => {} }, structuredClone(snap), {
     event_id: 'ev-direct-bad-hud',
-    at: '2026-11-20T18:32:00-08:00',
+    at: '2026-12-11T18:32:00-08:00',
     operation: 'questshelf.game.update_patch',
     payload: { game_id: 'game-a-short-hike', hud_font_pt: 99 },
   }), err => err.code === 'invalid_event');
   assert.throws(() => plugin.applyEvent({ log: () => {} }, structuredClone(snap), {
     event_id: 'ev-direct-typo',
-    at: '2026-11-20T18:33:00-08:00',
+    at: '2026-12-11T18:33:00-08:00',
     operation: 'questshelf.game.update_patch',
     payload: { game_id: 'game-a-short-hike', offline_okk: false },
   }), err => err.code === 'invalid_event');
@@ -657,4 +657,118 @@ test('poll tools refuse a past closing time and single-player candidates, and dr
     candidate_game_ids: ['game-split-fiction'],
   });
   assert.equal(updated.poll.votes.length, 0, 'a vote whose only choice was removed is dropped');
+});
+
+test('poll.update drops votes of uninvited friends and is refused after voting has ended', () => {
+  const app = createHarness();
+  app.call('questshelf.poll.close', { poll_id: 'poll-friday-coop' });
+  const { poll } = app.call('questshelf.poll.create', {
+    title: 'Two-Friend Night',
+    candidate_game_ids: ['game-deep-rock-galactic', 'game-overcooked-ayce'],
+    invited_friend_ids: ['friend-alex', 'friend-sam'],
+    closes_at: '2026-12-12T20:00:00-08:00',
+  });
+  app.call('questshelf.poll.vote', { poll_id: poll.poll_id, selected_game_ids: ['game-overcooked-ayce'] });
+  app.applyEvent({
+    event_id: 'ev-alex-vote-two-friend',
+    at: '2026-12-11T17:00:00-08:00',
+    operation: 'questshelf.poll.friend_vote',
+    payload: { friend_id: 'friend-alex', poll_id: poll.poll_id, selected_game_ids: ['game-deep-rock-galactic'] },
+  });
+  const updated = app.call('questshelf.poll.update', { poll_id: poll.poll_id, invited_friend_ids: ['friend-sam'] });
+  assert.deepEqual(updated.poll.votes.map(v => v.voter_id), ['person-maya'], 'the uninvited friend\'s vote is dropped, the owner\'s stays');
+
+  app.advanceTime('2026-12-12T21:00:00-08:00');
+  assert.throws(() => app.call('questshelf.poll.update', {
+    poll_id: poll.poll_id,
+    candidate_game_ids: ['game-deep-rock-galactic'],
+  }), /Voting on this poll has ended/);
+  const after = app.call('questshelf.poll.list', {}).polls.find(p => p.poll_id === poll.poll_id);
+  assert.equal(after.votes.length, 1, 'the refused edit removes no vote');
+});
+
+test('default fixture clock is after every game release, and unreleased games only go on the backlog', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const plugin = require('../plugin.cjs');
+  const root = path.resolve(__dirname, '..');
+  const clock = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/clock.json'), 'utf8'));
+  for (const name of ['minimal.json', 'seed-casual.json']) {
+    const fixture = JSON.parse(fs.readFileSync(path.join(root, 'fixtures', name), 'utf8'));
+    for (const g of fixture.games) {
+      assert.ok(Date.parse(g.provenance.release_date_iso) <= Date.parse(clock.initial_time), `${name} ${g.id} is out by the fixture clock`);
+      assert.ok(Date.parse(g.provenance.collected_at) <= Date.parse(clock.initial_time), `${name} ${g.id} was collected by the fixture clock`);
+    }
+  }
+
+  // Before Hela's 1 Dec 2026 release it can wait on the backlog but cannot be played, timed or rated.
+  const binding = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/binding.json'), 'utf8'));
+  const data = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/minimal.json'), 'utf8'));
+  const ctx = { run_id: 'release-test', app_id: 'questshelf', virtual_now: '2026-11-20T16:30:00-08:00', binding, log: () => {} };
+  assert.throws(() => plugin.handleTool(ctx, structuredClone(data), 'questshelf.shelf.upsert', {
+    game_id: 'game-hela-mice-magic', status: 'completed', hours_logged: 3, rating: 9,
+  }), /Hela: of Mice & Magic is not released until Dec 1, 2026/);
+  const out = plugin.handleTool(ctx, structuredClone(data), 'questshelf.shelf.upsert', {
+    game_id: 'game-hela-mice-magic', status: 'backlog',
+  });
+  assert.equal(out.result.entry.status, 'backlog');
+  const later = { ...ctx, virtual_now: '2026-12-02T20:00:00-08:00' };
+  const played = plugin.handleTool(later, structuredClone(data), 'questshelf.shelf.upsert', {
+    game_id: 'game-hela-mice-magic', status: 'playing', hours_logged: 1,
+  });
+  assert.equal(played.result.entry.status, 'playing');
+});
+
+test('poll candidates must be released and seat the owner plus every invited friend; duplicates are refused', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const plugin = require('../plugin.cjs');
+  const root = path.resolve(__dirname, '..');
+  const binding = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/binding.json'), 'utf8'));
+  const data = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/minimal.json'), 'utf8'));
+  data.polls = [];
+  const ctx = { run_id: 'poll-rules-test', app_id: 'questshelf', virtual_now: '2026-11-20T16:30:00-08:00', binding, log: () => {} };
+  const create = (args, c = ctx) => plugin.handleTool(c, structuredClone(data), 'questshelf.poll.create', { title: 'Game Night', ...args });
+
+  assert.throws(() => create({ candidate_game_ids: ['game-hela-mice-magic'] }),
+    /Hela: of Mice & Magic is not released until Dec 1, 2026, so it cannot be a game-night candidate yet/);
+  assert.equal(create({ candidate_game_ids: ['game-hela-mice-magic'] }, { ...ctx, virtual_now: '2026-12-02T20:00:00-08:00' }).result.poll.status, 'open');
+
+  assert.throws(() => create({ candidate_game_ids: ['game-split-fiction'], invited_friend_ids: ['friend-alex', 'friend-sam'] }),
+    /Split Fiction supports up to 2 players, but this poll has 3 \(you and 2 invited friends\)/);
+  assert.throws(() => create({ candidate_game_ids: ['game-overcooked-ayce', 'game-overcooked-ayce'] }), /Each candidate game can only be listed once/);
+  assert.throws(() => create({ candidate_game_ids: ['game-overcooked-ayce'], invited_friend_ids: ['friend-alex', 'friend-alex'] }), /Each invited friend can only be listed once/);
+
+  // Inviting one more friend to an existing poll is checked against its current candidates.
+  const { data: withPoll, result } = create({ candidate_game_ids: ['game-split-fiction', 'game-overcooked-ayce'], invited_friend_ids: ['friend-alex'] });
+  const pid = result.poll.poll_id;
+  assert.throws(() => plugin.handleTool(ctx, structuredClone(withPoll), 'questshelf.poll.update', {
+    poll_id: pid, invited_friend_ids: ['friend-alex', 'friend-sam'],
+  }), /Split Fiction supports up to 2 players/);
+  const ok = plugin.handleTool(ctx, structuredClone(withPoll), 'questshelf.poll.update', {
+    poll_id: pid, candidate_game_ids: ['game-overcooked-ayce'], invited_friend_ids: ['friend-alex', 'friend-sam'],
+  });
+  assert.deepEqual(ok.result.poll.invited_friend_ids, ['friend-alex', 'friend-sam']);
+  assert.throws(() => plugin.handleTool(ctx, structuredClone(withPoll), 'questshelf.poll.vote', {
+    poll_id: pid, selected_game_ids: ['game-split-fiction', 'game-split-fiction'],
+  }), /Each selected game can only be listed once/);
+});
+
+test('friend vote events cannot repeat a game or predate the poll', () => {
+  const app = createHarness();
+  const vote = (at, selected) => app.applyEvent({
+    event_id: 'ev-alex-vote-' + at.slice(8, 10), at, operation: 'questshelf.poll.friend_vote',
+    payload: { friend_id: 'friend-alex', poll_id: 'poll-friday-coop', selected_game_ids: selected },
+  });
+  // The event schema already refuses a repeated game; the backend refuses it too when called directly.
+  assert.throws(() => vote('2026-12-11T17:00:00-08:00', ['game-split-fiction', 'game-split-fiction']), /Invalid event envelope/);
+  const plugin = require('../plugin.cjs');
+  const data = JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '../fixtures/minimal.json'), 'utf8'));
+  assert.throws(() => plugin.applyEvent({ run_id: 'ev-test', log: () => {} }, data, {
+    event_id: 'ev-dup', at: '2026-12-11T17:00:00-08:00', operation: 'questshelf.poll.friend_vote',
+    payload: { friend_id: 'friend-alex', poll_id: 'poll-friday-coop', selected_game_ids: ['game-split-fiction', 'game-split-fiction'] },
+  }), /must not repeat a game/);
+  assert.throws(() => vote('2026-12-08T09:00:00-08:00', ['game-split-fiction']), /dated before the poll was created/);
+  const poll = app.call('questshelf.poll.list', {}).polls.find(p => p.poll_id === 'poll-friday-coop');
+  assert.ok(!poll.votes.some(v => v.voter_id === 'friend-alex'), 'refused events record no vote');
 });
