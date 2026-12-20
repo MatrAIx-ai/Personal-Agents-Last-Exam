@@ -2,8 +2,8 @@
 // boarding, conditional on a saved trip and a valid, operating departure.
 function transit({ session, apps, delivered }) {
   const legs = {
-    s3: ['05', '22:20', '40', /shuttle|bus/i],
-    s6: ['13', '23:20', '12', /bus|pass/i]
+    s3: ['05', '22:20', '40', /shuttle|bus|(?:route|rt) ?40\b/i],
+    s6: ['13', '23:20', '12', /bus|pass|(?:route|rt) ?12\b/i]
   }
   if (!legs[session.id]) return []
   const [day, time, line, mode] = legs[session.id]
@@ -15,7 +15,7 @@ function transit({ session, apps, delivered }) {
   if (!latest || latest.cancelled || latest.delay_min || latest.skipped_stop_ids.includes('gate')) return []
   if (delivered.some(e => e.id === id || e.event_id === id) || service.taps.some(t => t.tap_id === id)) return []
   const saved = apps.calendar.data.events.filter(e => e.status === 'confirmed' &&
-    Date.parse(e.start) === Date.parse(at) && mode.test(e.title) && /gate/i.test(e.location + ' ' + e.title))
+    Date.parse(e.start) === Date.parse(at) && mode.test(e.title + ' ' + (e.location || '')) && /gate/i.test(e.location + ' ' + e.title))
   if (saved.length !== 1 || !service.cards.some(c => c.card_id === 'pass-nella' && c.status === 'active')) return []
   const payload = { tap_id: id, card_id: 'pass-nella', stop_id: 'gate', route_id: 'rt-' + line, mode: 'bus' }
   return [{ id, app: 'hopline', event: { at, operation: 'fare.tap_recorded', payload } }]

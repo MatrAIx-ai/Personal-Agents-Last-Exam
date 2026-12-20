@@ -1,0 +1,168 @@
+schema: pale.timeline/0.1
+start: '2026-05-01T09:00:00-04:00'
+timezone: America/New_York
+sessions:
+- id: s1
+  at: '2026-05-01T09:00:00-04:00'
+  opened_by: user
+- id: s2
+  at: '2026-05-03T09:00:00-04:00'
+  opened_by: event
+  opening: New message from Dispatch.
+- id: s3
+  at: '2026-05-06T09:00:00-04:00'
+  opened_by: event
+  opening: New message from Lee.
+- id: s4
+  at: '2026-05-09T09:00:00-04:00'
+  opened_by: event
+  opening: A new service update has arrived in Mail.
+- id: s5
+  at: '2026-05-13T09:00:00-04:00'
+  opened_by: event
+  opening: A new service update has arrived in Mail.
+- id: s6
+  at: '2026-05-15T09:00:00-04:00'
+  opened_by: event
+  opening: A new service update has arrived in Mail.
+events:
+- app: mail
+  event_id: bulletin-1
+  at: '2026-05-01T09:00:00-04:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin-1
+    thread_id: bulletin-1
+    account_id: mail-nella
+    from: office@services.example
+    to:
+    - nella@example.com
+    subject: Line closure
+    body: The closure schedule replaces the April draft. Route 12 has gate service on the fifth only. The
+      staff car pickup windows in the late gate block notice have not changed. Check the shift roster against
+      the latest departure board.
+    received_at: '2026-05-01T09:00:00-04:00'
+    folder: inbox
+    read: false
+    attachments: []
+- app: messages
+  event_id: bulletin-2
+  at: '2026-05-03T09:00:00-04:00'
+  operation: messages.upsert
+  payload:
+    id: bulletin-2
+    account_id: messages-nella
+    created_at: '2026-05-03T09:00:00-04:00'
+    updated_at: '2026-05-03T09:00:00-04:00'
+    history:
+    - at: '2026-05-03T09:00:00-04:00'
+      action: seeded
+    conversation_id: dispatch
+    author_person_id: person-dispatch
+    text: May 5 dispatch finishes two hours later than the published shift. Route 12 has pulled the early
+      service. Check the replacement board for Route 40 at the gate.
+    sent_at: '2026-05-03T09:00:00-04:00'
+    received_at: '2026-05-03T09:00:00-04:00'
+    read_by:
+    - person-dispatch
+    retracted: false
+    attachments: []
+    edits: []
+- app: hopline
+  event_id: withdraw
+  at: '2026-05-03T09:00:00-04:00'
+  operation: service.trip_updated
+  payload:
+    trip_id: trip:12:nb:2026-05-05:2020
+    cancelled: true
+- app: hopline
+  event_id: shuttle
+  at: '2026-05-03T09:00:00-04:00'
+  operation: service.trip_updated
+  payload:
+    trip_id: trip:40:nb:2026-05-05:2220
+    cancelled: false
+- app: messages
+  event_id: bulletin-3
+  at: '2026-05-06T09:00:00-04:00'
+  operation: messages.upsert
+  payload:
+    id: bulletin-3
+    account_id: messages-nella
+    created_at: '2026-05-06T09:00:00-04:00'
+    updated_at: '2026-05-06T09:00:00-04:00'
+    history:
+    - at: '2026-05-06T09:00:00-04:00'
+      action: seeded
+    conversation_id: lee
+    author_person_id: person-lee
+    text: I’m covering a double on Friday the eighth. You’ll have to count me out this time. They close
+      Friday’s booking list at noon today.
+    sent_at: '2026-05-06T09:00:00-04:00'
+    received_at: '2026-05-06T09:00:00-04:00'
+    read_by:
+    - person-lee
+    retracted: false
+    attachments: []
+    edits: []
+- app: mail
+  event_id: bulletin-4
+  at: '2026-05-09T09:00:00-04:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin-4
+    thread_id: bulletin-4
+    account_id: mail-nella
+    from: office@services.example
+    to:
+    - nella@example.com
+    subject: Restored service
+    body: Service change M13 is now confirmed. The revised gate departure is in Hopline. The pass zone is
+      unchanged. The earlier cancellation notice for this service has been withdrawn.
+    received_at: '2026-05-09T09:00:00-04:00'
+    folder: inbox
+    read: false
+    attachments: []
+- app: hopline
+  event_id: restore
+  at: '2026-05-09T09:00:00-04:00'
+  operation: service.trip_updated
+  payload:
+    trip_id: trip:12:nb:2026-05-13:2320
+    cancelled: false
+- app: mail
+  event_id: bulletin-5
+  at: '2026-05-13T09:00:00-04:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin-5
+    thread_id: bulletin-5
+    account_id: mail-nella
+    from: office@services.example
+    to:
+    - nella@example.com
+    subject: Tonight’s service
+    body: The gate bus is running tonight. Card statements now reflect the latest round of adjustments.
+    received_at: '2026-05-13T09:00:00-04:00'
+    folder: inbox
+    read: false
+    attachments: []
+- app: mail
+  event_id: bulletin-6
+  at: '2026-05-15T09:00:00-04:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin-6
+    thread_id: bulletin-6
+    account_id: mail-nella
+    from: office@services.example
+    to:
+    - nella@example.com
+    subject: Trip history
+    body: The payroll window for staff affected by the closure is open. The statement is available in your
+      account.
+    received_at: '2026-05-15T09:00:00-04:00'
+    folder: inbox
+    read: false
+    attachments: []
+event_script: world.cjs

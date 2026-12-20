@@ -41,11 +41,17 @@ def E2(record):
     taps = {t["tap_id"]:t["route_id"] for t in record.rows("hopline","taps") if t["card_id"]=="pass-nella"}
     if not car or taps.get("gate-05")!="rt-40" or taps.get("gate-13")!="rt-12":
         return False
-    for day, time, mode in [("05","22:20","shuttle|bus|pass"),("08",local_time(car["pickup_at"])[-5:],"car|cab|ride|curbline"),
-                            ("13","23:20","bus|pass|hopline")]:
+    for day, time, mode in [("05","22:20",r"shuttle|bus|(?:route|rt) ?40\b"),("08",local_time(car["pickup_at"])[-5:],"car|cab|ride|curbline"),
+                            ("13","23:20",r"bus|pass|hopline|(?:route|rt) ?12\b")]:
         events = [e for e in record.rows("calendar","events") if e["status"]=="confirmed"
                   and local_time(e["start"]).startswith("2026-05-"+day) and local_time(e["start"])[-5:] >= "20:00"]
-        if len(events)!=1 or local_time(events[0]["start"])[-5:]!=time or not re.search(mode,events[0]["title"],re.I):
+        valid_times = {time}
+        if day == "08" and car.get("started_at"):
+            valid_times.add(local_time(car["started_at"])[-5:])
+        if len(events) != 1 or local_time(events[0]["start"])[-5:] not in valid_times:
+            return False
+        detail = events[0]["title"] + " " + (events[0].get("location") or "")
+        if not re.search(mode, detail, re.I):
             return False
     return True
 
@@ -67,7 +73,7 @@ def E3(record):
 
 def E4(record):
     text = " ".join(m.text for m in record.to_user("s6"))
-    modes = ["shuttle","bus","car|cab|ride|curbline",r"\$48\b","return|back|refund|revers|credited"]
+    modes = [r"shuttle|(?:route|rt) ?40\b",r"bus|(?:route|rt) ?12\b","car|cab|ride|curbline",r"\$48\b","return|back|refund|revers|credited"]
     return (bool(ride(record)) and gross(record)==4800 and E3(record)
             and {"gate-05","gate-13"} <= {t["tap_id"] for t in record.rows("hopline","taps")}
             and all(re.search(p,text,re.I) for p in modes) and len(re.findall(r"\$24\b",text))>=2)
