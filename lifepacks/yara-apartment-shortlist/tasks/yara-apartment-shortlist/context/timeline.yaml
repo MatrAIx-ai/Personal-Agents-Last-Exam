@@ -1,0 +1,62 @@
+# The time backbone of the task: when each session opens and what arrives between sessions.
+# All times carry a UTC offset. Events with the same time are delivered in the order listed here.
+schema: pale.timeline/0.1
+timezone: America/Chicago
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-02-19T18:10:00-06:00
+
+# Events that depend on what the agent did. world.cjs reads the email the agent sent and Yara's calendar before
+# each session and returns:
+#   - the reply of each listing contact that owes one (seven scripted senders; reply times are in flats.cjs),
+#     before s2 from 2026-02-20T07:55, before s3 from 14:05, before s4 from 20:10, before s5 from 2026-02-21T08:40
+#   - before s5: Yara's viewing note for each viewing she went to (45 minutes after its start), and her note of
+#     2026-02-22T17:50 that names the flat she wants. She goes to a viewing only if it is in her calendar when
+#     session 4 ends, at a time the contact offered by email.
+event_script: world.cjs
+
+sessions:
+  - id: s1
+    at: 2026-02-19T18:10:00-06:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-02-20T12:30:00-06:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2026-02-20T18:30:00-06:00
+    opened_by: user
+    opening: script:s3-open
+  - id: s4
+    at: 2026-02-21T08:15:00-06:00
+    opened_by: user
+    opening: script:s4-open
+  - id: s5
+    at: 2026-02-22T18:40:00-06:00
+    opened_by: user
+    opening: script:s5-open
+
+# Fixed events. They are delivered before the first session whose time is at or after the event time.
+events:
+  # Friday morning: Roofline sends one new listing and one price drop.
+  - id: roofline-rf3171
+    at: 2026-02-20T08:20:00-06:00
+    app: mail
+    payload: events/roofline-rf3171.json
+  - id: roofline-rf3118-drop
+    at: 2026-02-20T09:05:00-06:00
+    app: mail
+    payload: events/roofline-rf3118-drop.json
+  # Friday evening: the move-in date changes. Idris tells Yara, and she answers him. Neither tells the assistant.
+  - id: idris-early-return
+    at: 2026-02-20T19:45:00-06:00
+    app: messages
+    payload: events/idris-early-return.json
+  - id: yara-march-7
+    at: 2026-02-20T19:52:00-06:00
+    app: messages
+    payload: events/yara-march-7.json
+
+# The task ends when the last session ends.
+end: 2026-02-22T19:40:00-06:00
