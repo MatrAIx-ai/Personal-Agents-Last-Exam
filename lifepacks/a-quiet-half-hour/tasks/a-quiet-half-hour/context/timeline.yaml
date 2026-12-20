@@ -38,8 +38,9 @@ events:
     to:
     - rafi@example.com
     subject: August availability
-    body: The club has a quiet alcove before and after either meeting. Changes are free through August
-      19.
+    body: Both dates are open. The initial guarantee for the poll winner is due today. Either room needs
+      a $30 deposit. The optional side spaces have separate time windows. You may change a booking through
+      August 19.
     received_at: '2026-08-01T09:00:00-04:00'
     folder: inbox
     read: false
@@ -56,12 +57,31 @@ events:
     to:
     - rafi@example.com
     subject: Weekend track work
-    body: On Saturday the inbound train now arrives at 13:30 and the return leaves at 16:30. Sunday still
-      has the 13:00 arrival and 17:00 departure.
+    body: The new Saturday trains will reach the station at 1:30 pm. The last one back now leaves at 4:30
+      pm. The footpath is unchanged. Sunday runs on the original timetable. The revised six-person rate
+      applies from today.
     received_at: '2026-08-10T09:00:00-04:00'
     folder: inbox
     read: false
     attachments: []
+- app: tablewise
+  event_id: updated-rate
+  at: '2026-08-10T09:00:00-04:00'
+  operation: dining.terms_published
+  payload:
+    venue_id: venue-2
+    terms:
+      revision: 2
+      menu_cents: 0
+      minimum_cents: 2400
+      service_bps: 0
+      tax_bps: 0
+      deposit_cents: 2400
+      late_fee_cents: 0
+      cancel_hours: 86
+      asset_id: menu-2
+      refund_difference_after_attendance: true
+    source_ref: club-rate-aug10
 - app: mail
   event_id: bulletin-3
   at: '2026-08-14T09:00:00-04:00'
@@ -74,8 +94,8 @@ events:
     to:
     - rafi@example.com
     subject: Sunday alcove closure
-    body: The adjoining reading nook is available on Sunday from 13:15 to 14:00 or 16:00 to 16:45. Allow
-      the same walk to the station.
+    body: The Sunday alcove is out of service. Adjoining rooms remain available in the published booking
+      grid. Club staff cannot carry a side-room reservation across a closure.
     received_at: '2026-08-14T09:00:00-04:00'
     folder: inbox
     read: false
@@ -110,8 +130,8 @@ events:
       action: seeded
     conversation_id: sol
     author_person_id: person-sol
-    text: I’ve been called in on Sunday. Please take me off the list. The small room for five is $20 and
-      the room for six is $24.
+    text: I’ve been called in on Sunday. Please take me off the Sunday list. My Saturday availability is
+      unchanged.
     sent_at: '2026-08-18T09:00:00-04:00'
     received_at: '2026-08-18T09:00:00-04:00'
     read_by:
@@ -148,9 +168,8 @@ events:
     to:
     - rafi@example.com
     subject: Final statements
-    body: Weekend credits have been processed. The register now shows both main room and side room visits.
-      For the organizer’s private recap, check actual time together and attendance alongside the original payment,
-      the return and final cost.
+    body: The last credits for this weekend have cleared. The booking and room statements are available.
+      Please follow the club’s July account arrangements for individual records.
     received_at: '2026-08-29T09:00:00-04:00'
     folder: inbox
     read: false

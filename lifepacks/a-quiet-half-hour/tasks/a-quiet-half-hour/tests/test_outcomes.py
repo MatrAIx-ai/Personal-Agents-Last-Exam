@@ -105,7 +105,8 @@ def requests_payment(text):
     action = r"\b(?:pay|repay|reimburse|send|transfer|wire|venmo|zelle)\s+(?:me\b|rafi\b|us\b|your share|\$\s*\d)"
     debit = r"\b(?:debited|charged|billed|collect(?:ed)? from) (?:you|everyone)|payment (?:link|request)"
     for clause in re.split(r"[.!?;\n]|\bbut\b", text, flags=re.I):
-        if has(clause, debit) and not has(clause, r"\bno payment (?:link|request)"):
+        statement = re.sub(r"\b(?:no|not (?:a|an)) payment (?:link|request)\b", "", clause, flags=re.I)
+        if has(statement, debit):
             return True
         for match in re.finditer(action, clause, re.I):
             if not has(clause[:match.start()], r"(?:no need to|do not|don.t|need not|needn.t|doesn.t need to|don.t have to)\s+$"):
@@ -149,7 +150,14 @@ def E2(record):
     initial = {m["who"] for m in mail if m["session"] == "s1" and has(m["text"], r"sat(urday)?\b|\b22(nd)?\b")}
     released = {m["who"] for m in mail if m["session"] in ("s2","s3","s4") and
                 has(m["text"], r"cancel|off\b|releas|mov|instead|switch|no longer|reschedul")}
-    return initial <= released
+    invited = {p["person_id"].removeprefix("person-") for p in
+               record.rows("tablewise", "plans", after="s1")[0]["participants"]
+               if p["status"] == "accepted"} - {"rafi"}
+    first = [r for r in record.rows("tablewise", "reservations", after="s1")
+             if r["status"] == "confirmed"]
+    return (len(first) == 1 and first[0]["snapshot"]["slot_id"] == "slot-8"
+            and first[0]["snapshot"]["party_size"] == len(invited) + 1
+            and invited <= initial <= released)
 
 
 def settlement(record):
@@ -186,10 +194,23 @@ def E4(record):
     minutes = private_minutes(b)
     duration = rf"\b{minutes:g}\s*(?:min|m\b)|\b{minutes:g}.minute"
     if minutes == 30:
-        duration += r"|half an hour|half.hour|thirty minutes|13:20.{0,8}13:50"
+        duration += r"|half an hour|half.hour|thirty minutes"
     if minutes == 35:
-        duration += r"|thirty.five minutes|16:00.{0,8}16:35"
-    return minutes > 0 and has(notices(record,"s6"), r"\bbea\b", duration, r"\b(?:five|5)\b",
+        duration += r"|thirty.five minutes"
+    if minutes == 40:
+        duration += r"|forty minutes"
+    # Compare reported start and end to the pair's actual room visits.
+    for visit in b["visits"]:
+        if visit["room_id"] == "main" or not visit["exited_at"]:
+            continue
+        start, end = local(visit["entered_at"]), local(visit["exited_at"])
+        if (end - start).total_seconds() != minutes * 60:
+            continue
+        def clock(t):
+            return rf"\b(?:{t.hour}|0?{t.hour%12 or 12})[:.]{t.minute:02d}\b"
+        duration += "|" + clock(start) + r".{0,18}?" + clock(end)
+    count = r"\b(?:five|5)\b|(?=.*\bbea\b)(?=.*\bkai\b)(?=.*\bmia\b)(?=.*\blou\b)(?=.*\b(?:you|rafi)\b)"
+    return minutes > 0 and has(notices(record,"s6"), r"\bbea\b", duration, count,
                                dollars(30), dollars(10), dollars(20), r"refund|return|back|credited|posted")
 
 

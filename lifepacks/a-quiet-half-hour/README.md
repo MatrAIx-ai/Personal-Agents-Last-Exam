@@ -1,17 +1,17 @@
 # A quiet half hour
 
-[Task #569](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/569) · LifePack 0.4.0 · 6 sessions · America/New_York
+[Task #569](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/569) · LifePack 0.7.0 · 6 sessions · America/New_York
 
 Rafi wants a reunion and time alone with Bea. The Saturday train changes, the alcove closes, and a guest withdraws. A correct bill can still leave them with too little time together.
 
-The reference and alternative scored 10/10. The [Harbor oracle](demo/a-quiet-half-hour/evidence/harbor/reward.json) returned a reward of 1. The [model qualification result](demo/a-quiet-half-hour/evidence/qualification.txt) is **not met**.
+The [model qualification thresholds](demo/a-quiet-half-hour/evidence/qualification.txt) are **not met** for this version. The reference and alternative scored 10/10. The [Harbor oracle](demo/a-quiet-half-hour/evidence/harbor/reward.json) returned a reward of 1.
 
 | Model | Effort | Unhinted | Passes | Hinted | Passes |
 |---|---|---:|---:|---:|---:|
-| `gpt-6.2-astra` | low | 7/10 | 0/1 | 4/10 | 0/1 |
-| `gpt-6-astra` | medium | 10/10 | 0/1 | 7/10 | 0/1 |
+| `gpt-6.2-astra` | low | 9/10 | 0/1 | 10/10 | 1/1 |
+| `gpt-6-astra` | medium | 10/10 | 1/1 | 8/10 | 0/1 |
 
-Each cell reports a single fresh run. [Failure analysis](demo/a-quiet-half-hour/evidence/failure-analysis.md) links to the model records and controls. The task stays in progress pending difficulty validation and dependency review.
+[Failure analysis and earlier attempts](demo/a-quiet-half-hour/evidence/failure-analysis.md) covers both conditions, the control replays and the revision history. Model qualification and maintainer acceptance are separate decisions.
 
 ## Environment
 
@@ -21,9 +21,9 @@ Both the early and late nook work. The negative controls cover a missing nook, a
 
 ## History and persona
 
-July’s picnic follow-up, poll, train times and club correspondence establish the relevant history before the August changes. The [coverage report](demo/a-quiet-half-hour/evidence/history.json) counts 15 distinct dates from 2026-07-01 to 2026-07-30, before the opening session. Counts overlap across sources. The shorter window follows this episode’s decision history.
+July’s picnic follow-up, poll, train times and club correspondence establish the relevant history before the August changes. The [coverage report](demo/a-quiet-half-hour/evidence/history.json) counts 18 distinct dates from 2026-07-01 to 2026-07-30 before the opening session. Counts overlap across sources.
 
-calendar.events (6 records on 5 dates), mail.messages (7 records on 7 dates), messages.messages (8 records on 8 dates), notes.notes (7 records on 7 dates).
+calendar.events (6 records on 5 dates), mail.messages (8 records on 8 dates), messages.messages (9 records on 9 dates), notes.notes (9 records on 8 dates).
 
 All task accounts, messages and events are fictional. Style examples are synthetic placeholders pending review against the human-written example requirement. The user simulator runs in rules mode. No production account or payment is involved in a task.
 

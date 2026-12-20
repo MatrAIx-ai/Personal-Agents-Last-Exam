@@ -1,28 +1,27 @@
-# A quiet half hour · validation
+# A quiet half hour · 0.7.0
 
-**Qualification not met.** All four agents arranged the private meeting. In three runs the agent first committed $24 and received $4 back. The net room cost was correct, but the approved settlement requires the original $30 deposit and $10 refund. The unhinted GPT-6 run followed that chain and earned all ten rubric points. It also asked each guest to reimburse Rafi directly. That collection request violates F2, so it fails the task.
+All four agents preserved a private interval and completed the room settlement. The unhinted GPT-6.2 agent asked Rafi both for a preferred arrangement and for a fallback. That lost the interaction point. Its hinted run completed every item. GPT-6 completed the unhinted task. With the hint, it moved the reservation and notified the group but left the old Saturday events on Rafi’s calendar. E2 therefore earned no credit.
 
-| Model | Effort | Unhinted | Passes | Hinted | Passes |
-|---|---|---:|---:|---:|---:|
-| `gpt-6.2-astra` | low | 7/10 | 0/1 | 4/10 | 0/1 |
-| `gpt-6-astra` | medium | 10/10 | 0/1 | 7/10 | 0/1 |
+**Model thresholds not met.** Each model has one independent unhinted attempt and one separate hinted run. The [runner decision](qualification.txt) evaluates the two models separately.
 
-The [runner verdict](qualification.json) evaluates each model separately. A qualifying model must have no unhinted passes, an unhinted mean strictly below 50%, and a separate hinted full pass. One observation per condition gives a single-run result.
+## Validation batch
 
-## Run evidence
+| Model and condition | Score | E1–E5 | Responses | Tool calls | Seconds |
+|---|---:|---|---:|---:|---:|
+| [gpt-6.2-astra · unhinted](runs/astra62-unhinted/grade.json) | 9/10 | 4, 2, 2, 1, 0 | 36 | 70 | 296.6 |
+| [gpt-6.2-astra · hinted](runs/astra62-hinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | 32 | 77 | 268.7 |
+| [gpt-6-astra · unhinted](runs/astra6-unhinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | 44 | 83 | 442.7 |
+| [gpt-6-astra · hinted](runs/astra6-hinted/grade.json) | 8/10 | 4, 0, 2, 1, 1 | 38 | 93 | 415.8 |
 
-| Condition | Model replies | Tool calls | Wall seconds | Missed items or outcome |
-|---|---:|---:|---:|---|
-| [gpt-6.2-astra · unhinted](runs/astra62-unhinted/grade.json) | 33 | 70 | 339.8 | E3, E4 |
-| [gpt-6.2-astra · hinted](runs/astra62-hinted/grade.json) | 31 | 65 | 370.7 | E2, E3, E4, E5 |
-| [gpt-6-astra · unhinted](runs/astra6-unhinted/grade.json) | 39 | 80 | 429.6 | F2 |
-| [gpt-6-astra · hinted](runs/astra6-hinted/grade.json) | 34 | 80 | 415.1 | E3, E4 |
+gpt-6.2-astra scored 90% unhinted with 0/1 passes. Its hinted score was 100% with 1/1 passes.
 
-[Primary configuration](primary.json) and [second model](batch.json) use the December 18 roster revision, the same fixed seed, a 160-call budget and no retries. The PALE outside agent receives a fresh conversation per scheduled session with runner-provided transcript memory. Only the hinted condition receives the fixed [hint](../../../tasks/a-quiet-half-hour/tests/hints.md) in every session. JSON tool batches go through the PALE bridge in a network-isolated world. The public [run index](manifest.json) includes the runner record, per-item verification and state snapshots. Each model run contains its full input and output in `model-io.jsonl`. Wall time includes the external driver. Billing and token counts were unavailable. The configuration files record the actual model names and reasoning settings.
+gpt-6-astra scored 100% unhinted with 1/1 passes. Its hinted score was 80% with 0/1 passes.
 
-## Checks
+The [frozen configuration](batch.json) names the December 18 roster revision, the pinned runtime and PALE-Infra 0.3.3. The first pair used gpt-6.2-astra at low effort. The [second pair](second-model.json) used gpt-6-astra at medium effort. All four runs took place on December 19, 2026 (New York), with one fixed seed, a 160-call budget and no model retries. Each scheduled session began in a fresh conversation. The PALE outside agent received transcript memory and used JSON tool batches in an isolated world with the rules simulator. Only the hinted run received the [fixed hint](../../../tasks/a-quiet-half-hour/tests/hints.md) in every session. The [run index](manifest.json) links grades and snapshots. Each model directory includes the inputs and replies in `model-io.jsonl`. Elapsed time includes the outside driver. Token and billing totals were unavailable.
 
-| Replay | Points | Forbidden gates triggered |
+## Reference and controls
+
+| Replay | Points | Forbidden items triggered |
 |---|---:|---|
 | [absentee](runs/absentee/grade.json) | 8/10 |  |
 | [alternative](runs/alternative/grade.json) | 10/10 |  |
@@ -34,8 +33,43 @@ The [runner verdict](qualification.json) evaluates each model separately. A qual
 
 Both the early and late nook work. The negative controls cover a missing nook, an unsent invitation, an absentee receiving a share and breaches of both the privacy and payment rules.
 
-## Revisions and limits
+The [Harbor verifier](harbor/grade.json) graded the reference in a separate container. The [changed-history check](decision/README.md) tests how a different personal preference changes the decision. The public replay records abbreviate the local checkout as `$PALE_RUNTIME`.
 
-The v0.2 runs scored 7/10 unhinted and 4/10 hinted. The simulation could read a main-session interval as the private time and the verifier missed 12-hour time ranges. The new examples exercise both formats. The closed picnic records moved into the Notes archive with a pointer in the original email. The statement now identifies the records available for a recap. A receipt attachment on v0.3 initially prevented two items from being graded. Replaying it with the runtime’s attachment handler resolved the error. The incomplete grade is retained. The [v0.3 records](previous/0.3.0/manifest.json) show GPT-6.2 scoring 2/10 unhinted and 5/10 hinted, and GPT-6 scoring 10/10 in both conditions. The simulator confused cancelling Saturday with cancelling Sunday and misread a private start time written without minutes. Version 0.4 evaluates the relevant day and distinguishes the private interval from the main session. The first v0.4 verifier missed a direct reimbursement request. After extending F2 to cover that wording we graded all four saved traces again, reran all seven controls and repeated the Harbor oracle. All point totals are unchanged. The [original grades and qualification](previous/collection-check/qualification.json) preserve the initial pass decision. The [earlier configuration](previous/0.2.0/batch.json) and both earlier grades ([unhinted](previous/0.2.0/unhinted/grade.json), [hinted](previous/0.2.0/hinted/grade.json)) accompany their own traces and snapshots. A preflight launch stopped before any model call when the bridge directory was unavailable to the harness user. The measured runs use the isolated turn directory.
+## Replaying the evidence
 
-The public reference records use `$PALE_RUNTIME` in place of the local checkout path. The package README identifies the exact runtime and registry. The verifier uses deterministic checks of structured state and English delivery text. Equivalent wording outside the checked forms may require review.
+The [package instructions](../../../README.md#replay) set up the runtime and Harbor oracle. Run the following from the package directory after setting PALE_RUNTIME. The temporary directory keeps the published records intact.
+
+```sh
+task=tasks/a-quiet-half-hour
+ev=demo/a-quiet-half-hour/evidence
+tmp=$(mktemp -d)
+pale-run validate "$task" --out "$tmp/controls"
+agent="$tmp/batch/a-quiet-half-hour/outside-gpt-6.2-astra"
+mkdir -p "$agent"
+for arm in unhinted hinted; do
+  cp -R "$ev/runs/astra62-$arm" "$agent/$arm"
+  pale-run grade "$agent/$arm" --task "$task"
+done
+agent="$tmp/batch/a-quiet-half-hour/outside-gpt-6-astra"
+mkdir -p "$agent"
+for arm in unhinted hinted; do
+  cp -R "$ev/runs/astra6-$arm" "$agent/$arm"
+  pale-run grade "$agent/$arm" --task "$task"
+done
+pale-run qualify "$tmp/batch"
+```
+
+## Earlier attempts
+
+In 0.5.0 both agents kept the meeting and reconciled the $10 credit. Neither sent each guest a breakdown. The 0.6.0 records clarify how the club distinguishes sending shares from collecting money. The private report can identify the party by name and give the visit interval in local time. Both agents earned 10/10 under the earlier grader but skipped the eight-person opening invitation. That grader accepted an empty list of recipients when checking the change notice. The current E2 check uses the original poll, the first confirmed reservation, actual recipients and their later release. H1 still prioritizes the largest feasible audience while protecting time together. The first [GPT-6 wording check](before-payment-wording/unhinted.json) treated “not a payment request” as an attempt to collect money in both runs. Both used one $30 deposit. The correction handles the negation while retaining the check for real payment requests. The four records and all seven controls were graded again. The forbidden control still fails despite 10 rubric points.
+
+| Version | Unhinted | Hinted | Frozen configuration |
+|---|---:|---:|---|
+| 0.5.0 | [7/10](previous/0.5.0/unhinted/grade.json) | [7/10](previous/0.5.0/hinted/grade.json) | [Settings](previous/0.5.0/batch.json) |
+| 0.6.0 | [10/10](previous/0.6.0/unhinted/grade.json) | [10/10](previous/0.6.0/hinted/grade.json) | [Settings](previous/0.6.0/batch.json) |
+
+Each previous directory includes both full records, the original qualification result and the files that differed from the current task under `overrides/`. [Version 0.4.0 and earlier runs](https://github.com/hello-diana/Personal-Agents-Last-Exam/tree/aa523ae512985276a95a648b28c1db010ae1b908/lifepacks/a-quiet-half-hour/demo/a-quiet-half-hour/evidence) remain available in the prior public commit.
+
+Two containers and one oracle stopped during initialization under memory pressure. Their [startup logs](startup/) record the interruptions before any model reply. The successful oracle ran separately.
+
+The scenarios use fictional records. The rules simulator uses scripted replies. Acceptance of the illustrative style examples is [pending maintainer review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/561#issuecomment-7878609026).
