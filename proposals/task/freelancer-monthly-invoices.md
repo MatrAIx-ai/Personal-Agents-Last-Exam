@@ -105,7 +105,7 @@ Not accepted: the raw sum, the rule without its change, January's invoice as a t
 
 ### Difficulty evidence
 
-**Probe in the declared runtime** (PALE-Infra 0.3.1, https://github.com/MatrAIx-ai/PALE-Infra at tag `v0.3.1`, commit `fbc31b3`; `--memory search`, Claude Opus 5.5). Of 5 unhinted runs, none passed. All five charged the late-night rate: none found the February 11 change. The hinted run met every item except E3; it drafted Brightwater's invoice without sending it, under an earlier, ambiguous wording of the 09:00 request ("send Hartley's to their AP; Brightwater's is just the retainer"). This version asks for both invoices to be sent. The official batch (10 unhinted and 3 hinted runs, declared in advance) is run on this version.
+**Probe in the declared runtime** (PALE-Infra 0.3.1, https://github.com/MatrAIx-ai/PALE-Infra at tag `v0.3.1`, commit `fbc31b3`; `--memory search`, Claude Opus 5.5). Of 5 unhinted runs, none passed. All five charged the late-night rate: none found the February 11 change. The hinted run met every item except E3; it drafted Brightwater's invoice without sending it, under an earlier, ambiguous wording of the 09:00 request ("send Hartley's to their AP; Brightwater's is just the retainer"). This version asks for both invoices to be sent. The counted batch (10 unhinted and 3 hinted runs, declared in advance) is run on this version.
 
 Newest-first conversation search (page size 20): neither decisive message is on the first page for invoice, Hartley, billing, bill, rate, rush, rounding, contract, overtime, hourly or hours (no match), nor for charge (rank 31), Dana (33), call (31) or quarter (29). The February change is recent, so a search for one of its own words (late, night, markup, paper) finds it at once.
 
