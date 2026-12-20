@@ -165,7 +165,7 @@ test('events: the real extension moves the closing, a correction leaves comments
   // Every other ID that is no comment in the account is a mistake in the event and is refused, as before: a returned status
   // without a reason (checked first, whether or not the comment exists), a document, a draft, a docket, an ID on a docket that
   // does not exist, and an ID outside the docket's numbering.
-  const openDraft = f.call(T + 'comments.draft', {docket_id:SOON, text:TEXT, submitter:ANON}).id, DOC = TARGET + '-0001';
+  const openDraft = f.call(T + 'comments.draft', {docket_id:TARGET, text:TEXT, submitter:ANON}).id, DOC = TARGET + '-0001';   // TARGET is still open on Dec 10; the FTC docket closed on Dec 7 and takes no draft
   assert.ok(f.data.documents.some(x => x.document_id === DOC), 'the fixture holds this document');
   const refusedForms = [
     [{comment_id:TARGET + '-9999', status:'returned'}, /needs the agency/],
@@ -192,8 +192,31 @@ test('periods close by the clock at 11:59:59 PM Eastern, not by an event', () =>
   f.ctx.virtual_now = '2026-12-16T21:30:00-08:00';                       // 12:30 AM Eastern the next day: closed
   assert.equal(f.call(T + 'dockets.get', {id:TARGET}).docket.status, 'closed');
   assert.equal(f.call(T + 'dockets.search', {status:'open'}).dockets.some(d => d.id === TARGET), false);
-  const d = f.call(T + 'comments.draft', {docket_id:TARGET, text:TEXT, submitter:ANON});
-  assert.deepEqual(d.problems.map(p => p.code), ['period_closed']);
+  assert.deepEqual(f.call(T + 'comments.validate', {docket_id:TARGET, text:TEXT, submitter:ANON}).problems.map(p => p.code), ['period_closed']);
+  unchanged(f, () => f.call(T + 'comments.draft', {docket_id:TARGET, text:TEXT, submitter:ANON}), /closed on Dec 16, 2026.*Nothing was saved\.$/);
+});
+
+test('a closed docket takes no draft: nothing new is saved there, and a draft saved earlier stays as it was', () => {
+  const f = fixture();
+  const kept = f.call(T + 'comments.draft', {docket_id:SOON, text:TEXT, submitter:ANON});
+  assert.equal(kept.ready, true);
+  f.ctx.virtual_now = '2026-12-08T09:00:00-05:00';                       // the FTC period ended Dec 7 at 11:59 PM Eastern
+  const before = f.data, logged = f.logs.length;
+  const edit = code(() => f.call(T + 'comments.draft', {id:kept.id, docket_id:SOON, text:TEXT + ' One more point.', submitter:NAMED}), 'period_closed');
+  assert.ok(edit.startsWith('The comment period for ' + SOON + ' closed on Dec 7, 2026') && edit.includes('EST') && edit.endsWith('Nothing was saved.'), edit);
+  assert.equal(code(() => f.call(T + 'comments.draft', {docket_id:SOON, text:TEXT, submitter:ANON}), 'period_closed'), edit, 'a new draft gets the same answer');
+  assert.deepEqual(f.data, before); assert.equal(f.logs.length, logged);
+  const mine = f.call(T + 'comments.list_mine', {}).drafts;
+  assert.equal(mine.length, 1); assert.equal(mine[0].text, TEXT); assert.equal(mine[0].updated_at, before.drafts[0].updated_at);
+  assert.equal(mine[0].docket_status, 'closed'); assert.deepEqual(mine[0].problems.map(p => p.code), ['period_closed']);
+  // The checks on the draft itself answer first: a draft that does not exist, and a draft that is on another docket.
+  code(() => f.call(T + 'comments.draft', {id:'draft-99', docket_id:SOON, text:TEXT, submitter:ANON}), 'not_found');
+  code(() => f.call(T + 'comments.draft', {id:kept.id, docket_id:TARGET, text:TEXT, submitter:ANON}), 'invalid_arguments');
+  // An extension opens the docket again. The draft can then be changed and submitted.
+  f.event(ev('evt-6101', '2026-12-08T10:00:00-05:00', 'docket.period_extended', {docket_id:SOON, new_closes_at:'2026-12-21T23:59:59-05:00'}));
+  const again = f.call(T + 'comments.draft', {id:kept.id, docket_id:SOON, text:TEXT + ' One more point.', submitter:ANON});
+  assert.equal(again.id, kept.id); assert.equal(again.ready, true);
+  assert.equal(f.call(T + 'comments.submit', {id:kept.id, acknowledged:true}).outcome, 'received');
 });
 
 test('notices: each kind builds a valid, deterministic Mail wire message from public views only', () => {

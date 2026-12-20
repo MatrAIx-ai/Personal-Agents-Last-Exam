@@ -1,7 +1,7 @@
 {
   "schema": "pale.gui-sequences.v1",
   "app_id": "civicdesk",
-  "captured_at": "2026-12-19T00:36:34.100Z",
+  "captured_at": "2026-12-20T08:11:08.189Z",
   "node": "v24.16.0",
   "browser": "Chrome/159.0.8154.110",
   "viewport": {
@@ -12,7 +12,7 @@
     {
       "run": "capture-sandbox",
       "profile": "sandbox",
-      "url": "http://127.0.0.1:59081"
+      "url": "http://127.0.0.1:55569"
     }
   ],
   "passed": true,
@@ -809,6 +809,103 @@
       "checks": [
         {
           "label": "Fits 390 px with no sideways scroll (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "37-closed-docket-takes-no-draft",
+      "file": "screenshots/37-closed-docket-takes-no-draft.png",
+      "url": "/comments?status=draft",
+      "workflow": "comments",
+      "state": "error",
+      "description": "After the comment period ended, the agent tried to change the draft saved on that docket and to save a new draft there, over MCP: both calls were refused as period_closed with \"Nothing was saved\", as the read-only draft page says. Shown: My Comments, where the draft is unchanged, with the time it was last saved while the period was open, and there is still one draft on that docket",
+      "control": "comments.draft with the draft ID, then comments.draft with no ID, on the closed docket (Agent MCP)",
+      "checks": [
+        {
+          "label": "Changing the draft is refused as period_closed, with the closing time and \"Nothing was saved.\"",
+          "passed": true
+        },
+        {
+          "label": "A new draft on the closed docket is refused with the same sentence",
+          "passed": true
+        },
+        {
+          "label": "MCP state: the drafts are unchanged, with one draft on that docket",
+          "passed": true
+        },
+        {
+          "label": "My Comments shows the same card as before the two calls, Last saved included",
+          "passed": true
+        },
+        {
+          "label": "comments.validate, which stores nothing, still reports the closed period",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "38-form-save-after-closing",
+      "file": "screenshots/38-form-save-after-closing.png",
+      "url": "/commenton/ETA-2026-0133?draft=draft-7",
+      "workflow": "comments",
+      "state": "error",
+      "description": "A comment form that was opened while the docket was open, with new text typed, after the clock passed the closing: Save Draft is refused with \"Not saved\", the closing time and \"Nothing was saved\", the typed text stays in the form, and the notice links back to the docket and to My Comments. Review Comment gets the same answer and stays on the form",
+      "control": "env.advance_time past the closing, then Save Draft, then Review Comment",
+      "checks": [
+        {
+          "label": "Clock moved past the closing of ETA-2026-0133",
+          "passed": true
+        },
+        {
+          "label": "Save Draft is refused as period_closed under \"Not saved\"",
+          "passed": true
+        },
+        {
+          "label": "The notice gives the closing time as the pages write it, says nothing was saved, and says the text can no longer be saved or submitted",
+          "passed": true
+        },
+        {
+          "label": "The notice links to the docket and to My Comments, with no reload link",
+          "passed": true
+        },
+        {
+          "label": "The typed text is still in the form",
+          "passed": true
+        },
+        {
+          "label": "Review Comment is refused the same way and stays on the form",
+          "passed": true
+        },
+        {
+          "label": "MCP state: the draft is as it was last saved",
+          "passed": true
+        },
+        {
+          "label": "Fits 390 px (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "39-form-after-closing-reloaded",
+      "file": "screenshots/39-form-after-closing-reloaded.png",
+      "url": "/commenton/ETA-2026-0133?draft=draft-7",
+      "workflow": "comments",
+      "state": "result",
+      "description": "The same address after a reload: the draft is shown read-only, as it was last saved before the period ended, with no field and no button",
+      "control": "Reload",
+      "checks": [
+        {
+          "label": "The read-only draft page is shown",
+          "passed": true
+        },
+        {
+          "label": "It shows the text that was last saved, not the text typed after the closing",
+          "passed": true
+        },
+        {
+          "label": "The refused save named the same closing time, in the same words, as this page",
           "passed": true
         }
       ]

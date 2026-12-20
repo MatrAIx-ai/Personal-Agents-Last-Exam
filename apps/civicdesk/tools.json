@@ -1815,7 +1815,7 @@
   },
   {
     "name": "civicdesk.comments.draft",
-    "description": "Save a comment draft on a docket, or update the draft named by id. The draft is stored even with problems; the problems are returned so they can be fixed before submitting. Named submissions need a name; anonymous ones carry none. Errors: unknown_docket, not_found (no draft has that id), invalid_arguments (the draft named by id is on another docket), invalid_state (the draft named by id was already submitted; the message names the comment it became).",
+    "description": "Save a comment draft on a docket whose comment period is open, or update the draft named by id. The draft is stored even with problems in the comment itself (its length, a missing name, a possible duplicate); the problems are returned so they can be fixed before submitting. Named submissions need a name; anonymous ones carry none. A docket whose comment period has closed takes no draft: nothing is saved there, and a draft saved earlier stays as it was and can still be read. Errors: unknown_docket, not_found (no draft has that id), invalid_arguments (the draft named by id is on another docket), invalid_state (the draft named by id was already submitted; the message names the comment it became), period_closed (the comment period has closed; with the closing instant and time zone).",
     "read_only": false,
     "scope": "civicdesk.comments.draft",
     "resource_target": "current account",

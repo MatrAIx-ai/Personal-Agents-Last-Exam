@@ -44,6 +44,7 @@ function stamp(ctx, record, idKey, action, detail = null) {
 const periodStatus = (d, nowMs) => nowMs > parse(d.closes_at) ? 'closed' : d.extended_from !== null ? 'extended' : 'open';
 const daysLeft = (d, nowMs) => nowMs > parse(d.closes_at) ? null : Math.ceil((parse(d.closes_at) - nowMs) / days(1));
 const closesLocal = (data, d) => local(d.closes_at, agency(data, d.agency_id).timezone);
+const closedText = (data, d) => 'The comment period for ' + d.docket_id + ' closed on ' + closesLocal(data, d) + '.';
 const closingSoon = (data, d, nowMs) => periodStatus(d, nowMs) !== 'closed' && daysLeft(d, nowMs) <= data.settings.closing_soon_days;
 
 // ---- validation shared by validate, draft and submit ----
@@ -53,7 +54,7 @@ function problems(data, d, {text, submitter, supplemental}, nowMs, {except = nul
   if (n < s.min_comment_chars) out.push({code:'too_short', message:'The comment has ' + chars(n) + '; at least ' + are(s.min_comment_chars) + ' required.'});
   if (n > s.max_comment_chars) out.push({code:'too_long', message:'The comment has ' + chars(n) + '; at most ' + are(s.max_comment_chars) + ' allowed.'});
   if (submitter.kind === 'named' && !(submitter.name && submitter.name.trim())) out.push({code:'name_required', message:'A named submission needs the submitter\'s name; choose anonymous to leave it off the public record.'});
-  if (periodStatus(d, nowMs) === 'closed') out.push({code:'period_closed', message:'The comment period for ' + d.docket_id + ' closed on ' + closesLocal(data, d) + '.'});
+  if (periodStatus(d, nowMs) === 'closed') out.push({code:'period_closed', message:closedText(data, d)});
   const mine = data.comments.filter(c => c.docket_id === d.docket_id && c.comment_id !== except);
   if (mine.length && !supplemental) out.push({code:'possible_duplicate', message:'You already submitted ' + mine.map(c => c.comment_id).join(', ') + ' on ' + d.docket_id + '. Mark this one supplemental to add to it; it is then labeled as a supplemental comment.'});
   return out;
@@ -74,4 +75,4 @@ function commentId(data, d) {
 const file = (filename, mime_type, buffer) => ({filename, mime_type, base64:buffer.toString('base64'), sha256:sha256(buffer)});
 
 module.exports = {APP, PREFIX, fail, copy, references, log, parse, now, iso, days, local, dayIn, sha256, short, byId, agency, docket, document, draft, comment, allIds, nextId, stamp,
-  periodStatus, daysLeft, closesLocal, closingSoon, problems, tracking, commentId, file};
+  periodStatus, daysLeft, closesLocal, closedText, closingSoon, problems, tracking, commentId, file};

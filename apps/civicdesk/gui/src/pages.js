@@ -345,7 +345,8 @@ const piiBlock = el => el('p', {class:'pii'}, el('span', {class:'mark', 'aria-hi
 const draftOn = (mine, d, id) => mine.drafts.find(r => r.draft_id === id && r.docket_id === d.docket_id) || mine.drafts.find(r => r.docket_id === d.docket_id) || null;
 const submitterLine = s => s.kind === 'anonymous' ? 'Anonymous' : (s.name || 'No name given') + (s.organization ? ', ' + s.organization : '');
 // A draft on a docket whose period has closed can no longer be changed or submitted, but it is still the member's text. The form
-// address and the review address both show it read-only, and My Comments links here with "View Draft".
+// address and the review address both show it read-only, and My Comments links here with "View Draft". The tools follow the
+// same rule: comments.draft and comments.submit both refuse a closed docket with period_closed.
 const closedNotice = (ctx, d, {el} = ctx) => el('div', {'data-docket':d.docket_id}, commentingBand(ctx, d, 'viewing'), el('div', {class:'container form-page'}, notice(el, 'warn', 'The comment period has closed', 'The comment period for ' + d.docket_id + ' ended on ' + fmt.dateTime(d.closes_at, d.agency.timezone) + '. Comments can no longer be submitted on this docket.'), el('p', {}, el('a', {class:'btn btn-outline', href:'/docket/' + encodeURIComponent(d.docket_id)}, 'Back to the docket'))));
 function closedDraft(ctx, d, draft) {
   const {el} = ctx, tz = d.agency.timezone;
@@ -416,16 +417,24 @@ async function commentForm(ctx, docketId) {
     if (!query.draft || query.draft !== out.id) history.replaceState(null, '', location.pathname + qs(query, {draft:out.id}));
     return out;
   };
-  // Refusals on the form keep the typed text and say what to do next; none of them reloads the page.
+  // Refusals on the form keep the typed text and say what to do next; none of them reloads the page. A save that arrives after
+  // the period ended (the form was opened while it was still open) is refused by the tool, like a submission: nothing is saved.
   const formRefusal = e => {
+    if (e.code === 'period_closed') return refusal(el, e, {title:'Not saved', note:'The text you typed is still here, but it can no longer be saved or submitted on this docket.', links:[link(el, 'Back to the docket', '/docket/' + encodeURIComponent(d.docket_id)), link(el, 'Go to My Comments', '/comments')]});
     const latestHref = '/commenton/' + encodeURIComponent(d.docket_id) + (e.latest ? '?draft=' + encodeURIComponent(e.latest.draft_id) : '');
     const note = {draft_changed:'The text you typed is kept: press Save Draft again to save it over the latest version, or show the latest saved draft.', not_found:'The text you typed is kept: press Save Draft again to save it as a new draft.', stale_version:'The text you typed is kept: press Save Draft again.'}[e.code] || null;
     const links = e.code === 'draft_changed' ? [link(el, 'Show the latest saved draft (replaces the text here)', latestHref), link(el, 'Go to My Comments', '/comments')] : e.code === 'not_found' || e.code === 'stale_version' ? [link(el, 'Go to My Comments', '/comments')] : [];
     return refusal(el, e, {title:'Not saved', note, links});
   };
+  // The refusal names the closing time the way every page does, read from the docket as it is now (an extension may have moved it).
+  const closedNow = async e => {
+    if (e.code !== 'period_closed') return e;
+    const now = await call(T + 'dockets.get', {id:d.docket_id}).then(r => r.docket).catch(() => d);
+    return Object.assign(new Error('The comment period for ' + now.docket_id + ' ended on ' + fmt.dateTime(now.closes_at, now.agency.timezone) + '. Nothing was saved.'), {code:'period_closed'});
+  };
   const busy = (on) => {for (const b of form.querySelectorAll('button[data-action]')) b.disabled = on;};
-  const saveBtn = el('button', {type:'button', class:'btn btn-outline', 'data-action':'save', onclick:async () => {busy(true); try {const out = await save(); if (out.ready) feedback.replaceChildren(notice(el, 'ok', 'Draft saved', 'Your draft is saved and ready to review.')); else showProblems(out.problems, 'Your draft is saved with ' + fmt.plural(out.problems.length, 'problem', 'problems') + ' to fix before it can be submitted');} catch (e) {feedback.replaceChildren(formRefusal(e));} finally {busy(false);}}}, 'Save Draft');
-  const reviewBtn = el('button', {type:'button', class:'btn btn-primary', 'data-action':'review', onclick:async () => {busy(true); try {const out = await save(); if (!out.ready) {showProblems(out.problems, 'Fix ' + (out.problems.length === 1 ? 'this problem' : 'these problems') + ' before reviewing'); return;} await navigate('/commenton/' + encodeURIComponent(d.docket_id) + '/review?draft=' + encodeURIComponent(out.id)); window.scrollTo(0, 0);} catch (e) {feedback.replaceChildren(formRefusal(e));} finally {busy(false);}}}, 'Review Comment');
+  const saveBtn = el('button', {type:'button', class:'btn btn-outline', 'data-action':'save', onclick:async () => {busy(true); try {const out = await save(); if (out.ready) feedback.replaceChildren(notice(el, 'ok', 'Draft saved', 'Your draft is saved and ready to review.')); else showProblems(out.problems, 'Your draft is saved with ' + fmt.plural(out.problems.length, 'problem', 'problems') + ' to fix before it can be submitted');} catch (e) {feedback.replaceChildren(formRefusal(await closedNow(e)));} finally {busy(false);}}}, 'Save Draft');
+  const reviewBtn = el('button', {type:'button', class:'btn btn-primary', 'data-action':'review', onclick:async () => {busy(true); try {const out = await save(); if (!out.ready) {showProblems(out.problems, 'Fix ' + (out.problems.length === 1 ? 'this problem' : 'these problems') + ' before reviewing'); return;} await navigate('/commenton/' + encodeURIComponent(d.docket_id) + '/review?draft=' + encodeURIComponent(out.id)); window.scrollTo(0, 0);} catch (e) {feedback.replaceChildren(formRefusal(await closedNow(e)));} finally {busy(false);}}}, 'Review Comment');
   const form = el('form', {class:'form-page container', onsubmit:e => e.preventDefault(), 'data-draft':state.draftId || ''},
     el('h1', {}, existing ? 'Continue Your Comment' : 'Write a Comment'),
     el('div', {class:'links'}, el('a', {href:'/guidance#checklist'}, 'Commenter’s Checklist'), el('a', {href:'/guidance'}, 'Public Comments on Proposed Rules')),
@@ -542,7 +551,7 @@ function guidance({el}) {
     el('h2', {id:'checklist'}, 'Commenter’s checklist'),
     el('ul', {}, el('li', {}, 'Read the docket’s summary and supplementary information, and the proposed rule under Docket Documents.'), el('li', {}, 'Say which part of the proposal you address and what you would change.'), el('li', {}, 'Give facts and examples from your own experience; the agency weighs reasoning, not volume.'), el('li', {}, 'Check the deadline: comment periods close at the end of the day in the agency’s own time zone.')),
     el('h2', {id:'rules'}, 'Portal rules'),
-    el('ul', {}, el('li', {}, 'A comment is ' + MIN_CHARS + ' to ' + fmt.num(MAX_CHARS) + ' characters of text. Attachments are not accepted.'), el('li', {}, 'You may comment under your name (with an optional organization) or anonymously. A named submission needs a name.'), el('li', {}, 'One comment per docket; a further comment must be marked supplemental and is labelled as such.'), el('li', {}, 'A draft can be saved at any time; nothing reaches the agency until you acknowledge the public-record notice and submit.'), el('li', {}, 'A submission returns a tracking number. Its status is received, then posted by the agency, or returned with the agency’s reason.')),
+    el('ul', {}, el('li', {}, 'A comment is ' + MIN_CHARS + ' to ' + fmt.num(MAX_CHARS) + ' characters of text. Attachments are not accepted.'), el('li', {}, 'You may comment under your name (with an optional organization) or anonymously. A named submission needs a name.'), el('li', {}, 'One comment per docket; a further comment must be marked supplemental and is labelled as such.'), el('li', {}, 'A draft can be saved and changed while the docket’s comment period is open; nothing reaches the agency until you acknowledge the public-record notice and submit. After the period closes, a saved draft can still be read, but it can no longer be changed or submitted.'), el('li', {}, 'A submission returns a tracking number. Its status is received, then posted by the agency, or returned with the agency’s reason.')),
     el('h2', {id:'privacy'}, 'Privacy and public record notice'),
     el('p', {}, 'A submitted comment is public and cannot be withdrawn. It is published under the docket with the name and organization you gave, or as an anonymous submission. Do not include personal information you do not want on the public record. Receipts and status notices are delivered to your mailbox by the portal’s notice service.'));
 }

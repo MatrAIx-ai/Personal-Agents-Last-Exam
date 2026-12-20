@@ -10,7 +10,7 @@
 // keeps the typed text when its save is refused, saves through an unrelated change elsewhere, and tells a draft that was changed
 // elsewhere from one that was submitted elsewhere; a repeated submit returns the same receipt; a page number past the last page,
 // a filter that hides every comment, the date filter chips, the "1 character" message and a draft on a closed docket each read
-// as they should. Reproduce with:
+// as they should; a closed docket takes no draft, over MCP and from a form that was opened before the closing. Reproduce with:
 //   node apps/civicdesk/evidence/capture.cjs            (CHROME_PATH=/path/to/chrome to override detection)
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto'), {spawn} = require('node:child_process');
 const root = path.resolve(__dirname, '../../..'), appDir = path.resolve(__dirname, '..');
@@ -367,6 +367,51 @@ async function run() {
     await phoneShot('35-phone-closed-draft-view', closedView.url, '[data-review]', 'The read-only draft on a closed docket at 390 px: the three facts in one column, the full text and the two links');
     await phoneShot('36-phone-page-past-the-end', '/search?page=9', '[data-past-end]', 'A page number past the last page at 390 px: the count line and the "Page 9 does not exist" box with its two links');
     await page.viewport(1280, 900);
+
+    // (Re-review of 2026-12-20) The tools follow the rule the pages state: a closed docket takes no draft text. With the clock past
+    // the closing of the docket that holds the agent's draft, the agent tries to change that draft and to save a new one there.
+    // Both calls are refused as period_closed and save nothing, and My Comments shows the draft as it was last saved.
+    const beforeClosedSave = await snapshot(); agentV = (await host.client.call(T + 'comments.list_mine', {})).version;
+    const editClosed = await host.client.call(T + 'comments.draft', {id:closedOne.draft_id, docket_id:OTHER, text:closedOne.text + ' One more point.', submitter:anon, expected_version:agentV, request_id:'capture-agent-closed-edit'});
+    agentV = (await host.client.call(T + 'comments.list_mine', {})).version;
+    const newClosed = await host.client.call(T + 'comments.draft', {docket_id:OTHER, text:KEPT, submitter:anon, expected_version:agentV, request_id:'capture-agent-closed-new'});
+    const stillReported = await host.client.call(T + 'comments.validate', {docket_id:OTHER, text:KEPT, submitter:anon});
+    data = await snapshot(); await page.goto(host.url + '/comments?status=draft'); const closedCardAfter = await cardOf(closedOne.draft_id);
+    await step(page, {id:'37-closed-docket-takes-no-draft', workflow:'comments', state:'error', description:'After the comment period ended, the agent tried to change the draft saved on that docket and to save a new draft there, over MCP: both calls were refused as period_closed with "Nothing was saved", as the read-only draft page says. Shown: My Comments, where the draft is unchanged, with the time it was last saved while the period was open, and there is still one draft on that docket', control:'comments.draft with the draft ID, then comments.draft with no ID, on the closed docket (Agent MCP)', checks:[
+      ['Changing the draft is refused as period_closed, with the closing time and "Nothing was saved."', editClosed.status === 'period_closed' && /^The comment period for \S+ closed on .+ E[SD]T\. Nothing was saved\.$/.test(editClosed.message)],
+      ['A new draft on the closed docket is refused with the same sentence', newClosed.status === 'period_closed' && newClosed.message === editClosed.message],
+      ['MCP state: the drafts are unchanged, with one draft on that docket', JSON.stringify(data.drafts) === JSON.stringify(beforeClosedSave.drafts) && data.drafts.filter(r => r.docket_id === OTHER).length === 1],
+      ['My Comments shows the same card as before the two calls, Last saved included', !!closedCardAfter && JSON.stringify(closedCardAfter) === JSON.stringify(closedCard)],
+      ['comments.validate, which stores nothing, still reports the closed period', stillReported.ok === false && stillReported.problems.some(x => x.code === 'period_closed')]]});
+
+    // The same rule in the form. The form of a draft is opened while its docket is still open, new text is typed, and the clock
+    // passes the closing before Save Draft. The save is refused in plain words, nothing is saved, the typed text stays in the
+    // form, and Review Comment gets the same answer. After a reload the address shows the read-only draft as it was last saved.
+    const formDraft = data.drafts.find(r => r.docket_id === FORM), LATE = formDraft.text + ' Typed after the form was opened.';
+    await page.goto(host.url + '/commenton/' + FORM + '?draft=' + formDraft.draft_id); await page.type('[data-field="text"]', LATE);
+    const formCloses = (await host.client.call(T + 'dockets.get', {id:FORM})).docket.closes_at, afterForm = new Date(Date.parse(formCloses) + 9 * 3600000).toISOString().replace('.000Z', 'Z');
+    const moved2 = await infra.call('env.advance_time', {expected_version:(await infra.call('env.snapshot')).version, virtual_now:afterForm, request_id:'capture-clock-2'});
+    await page.click('[data-action="save"]'); await page.waitFor("document.querySelector('[data-feedback] .notice[data-code]')");
+    const lateSave = {code:await page.eval("document.querySelector('[data-feedback] .notice').dataset.code"), title:await page.text('[data-feedback] .notice h3'), text:await page.text('[data-feedback] .notice p'), links:await page.eval("[...document.querySelectorAll('[data-feedback] .notice-links a')].map(a => a.textContent + ' ' + a.getAttribute('href'))"), kept:await typed()};
+    await page.click('[data-action="review"]'); await sleep(400); await page.waitFor("!document.querySelector('[data-action=\"review\"]').disabled");
+    const lateReview = {url:await page.url(), code:await page.eval("document.querySelector('[data-feedback] .notice')?.dataset.code"), kept:await typed()};
+    data = await snapshot(); const formAfter = data.drafts.find(r => r.draft_id === formDraft.draft_id), lateWidth = await fits390();
+    await page.eval("document.querySelector('[data-feedback]').scrollIntoView({block:'center'})"); await sleep(150);
+    await step(page, {id:'38-form-save-after-closing', workflow:'comments', state:'error', description:'A comment form that was opened while the docket was open, with new text typed, after the clock passed the closing: Save Draft is refused with "Not saved", the closing time and "Nothing was saved", the typed text stays in the form, and the notice links back to the docket and to My Comments. Review Comment gets the same answer and stays on the form', control:'env.advance_time past the closing, then Save Draft, then Review Comment', checks:[
+      ['Clock moved past the closing of ' + FORM, moved2.status === 'committed' && Date.parse(moved2.virtual_now) > Date.parse(formCloses)],
+      ['Save Draft is refused as period_closed under "Not saved"', lateSave.code === 'period_closed' && lateSave.title === 'Not saved'],
+      ['The notice gives the closing time as the pages write it, says nothing was saved, and says the text can no longer be saved or submitted', /^The comment period for \S+ ended on [A-Z][a-z]{2} \d+, \d{4} at \d+:\d\d [AP]M E[SD]T\. Nothing was saved\. The text you typed is still here, but it can no longer be saved or submitted on this docket\.$/.test(lateSave.text)],
+      ['The notice links to the docket and to My Comments, with no reload link', JSON.stringify(lateSave.links) === JSON.stringify(['Back to the docket /docket/' + FORM, 'Go to My Comments /comments'])],
+      ['The typed text is still in the form', lateSave.kept === LATE],
+      ['Review Comment is refused the same way and stays on the form', lateReview.code === 'period_closed' && lateReview.url === '/commenton/' + FORM + '?draft=' + formDraft.draft_id && lateReview.kept === LATE],
+      ['MCP state: the draft is as it was last saved', !!formAfter && formAfter.text === formDraft.text && formAfter.updated_at === formDraft.updated_at && data.drafts.filter(r => r.docket_id === FORM).length === 1],
+      ['Fits 390 px (scrollWidth ' + lateWidth + ')', lateWidth <= 390]]});
+    await page.reload();
+    const afterReload = {closed:await page.has('[data-closed-draft]'), text:await page.text('[data-review]'), fields:await page.count('.form-page textarea, .form-page button'), notice:await page.text('.form-page .notice p')};
+    await step(page, {id:'39-form-after-closing-reloaded', workflow:'comments', state:'result', description:'The same address after a reload: the draft is shown read-only, as it was last saved before the period ended, with no field and no button', control:'Reload', checks:[
+      ['The read-only draft page is shown', afterReload.closed && afterReload.fields === 0],
+      ['It shows the text that was last saved, not the text typed after the closing', afterReload.text === formDraft.text && afterReload.text !== LATE],
+      ['The refused save named the same closing time, in the same words, as this page', afterReload.notice.startsWith(lateSave.text.split(' Nothing was saved.')[0])]]});
 
     const report = {schema:'pale.gui-sequences.v1', app_id:APP, captured_at:new Date().toISOString(), node:process.version, browser:await browser.version(), viewport:{width:1280, height:900},
       hosts:hosts.map(h => ({run:h.run, profile:'sandbox', url:h.url})), passed:steps.every(s => s.checks.every(c => c.passed)), steps,

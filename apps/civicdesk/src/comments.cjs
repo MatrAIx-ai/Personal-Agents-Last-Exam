@@ -25,12 +25,17 @@ function validate(ctx, data, args) {
 }
 function draft(ctx, data, args) {
   const nowMs = c.now(ctx), d = c.docket(data, args.docket_id), submitter = normalize(args.submitter), supplemental = !!args.supplemental;
-  let r;
+  let r = null;
   if (args.id !== undefined) {
     const x = became(data, args.id);
     if (x) fail('invalid_state', 'Draft ' + args.id + ' was already submitted as comment ' + x.comment_id + ' and can no longer be changed. Nothing was saved.');
     r = c.draft(data, args.id);
     if (r.docket_id !== d.docket_id) fail('invalid_arguments', 'Draft ' + r.draft_id + ' belongs to docket ' + r.docket_id + '.');
+  }
+  // A closed docket takes no comment text, as on the pages: no new draft is saved there, and a draft that was saved while the
+  // period was open stays exactly as it was last saved. It can still be read. An extension opens the docket, and its drafts, again.
+  if (c.periodStatus(d, nowMs) === 'closed') fail('period_closed', c.closedText(data, d) + ' Nothing was saved.');
+  if (r) {
     r.text = args.text; r.submitter = submitter; r.supplemental = supplemental;
     c.stamp(ctx, r, 'draft_id', 'updated');
   } else {
