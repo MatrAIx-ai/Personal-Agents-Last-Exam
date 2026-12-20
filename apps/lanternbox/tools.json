@@ -1,7 +1,7 @@
 [
   {
     "name": "lanternbox.account.get",
-    "description": "Read the account: status (active, past_due, suspended or cancelled), the plan in effect now, paid_through, any pending downgrade or cancellation, the profile count and limit, the next charge, and the current environment time (now). Reads and writes never move the clock; only the environment does.",
+    "description": "Read the account: status (active, past_due, suspended or cancelled), the plan in effect now, paid_through, any pending downgrade or cancellation (one whose due time has passed is in effect and no longer pending), when a cancelled account ended (ended_at), the profile count and limit, the next charge, and the current environment time (now). Reads and writes never move the clock; only the environment does.",
     "read_only": true,
     "scope": "lanternbox.account.get",
     "resource_target": "current account",
@@ -103,6 +103,17 @@
                     "requested_at"
                   ],
                   "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "ended_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
                 },
                 {
                   "type": "null"
@@ -246,6 +257,7 @@
             "plan_id",
             "paid_through",
             "pending",
+            "ended_at",
             "profile_count",
             "profile_limit",
             "suspends_at",
