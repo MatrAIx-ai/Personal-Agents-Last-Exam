@@ -53,6 +53,11 @@ test('the initial Library state has only existing group records and a separately
   );
   assert.deepEqual(rules.library.allowed_catalog_ids, ['paper-001', 'paper-002', 'paper-003']);
   assert.deepEqual(rules.library.excluded_catalog_ids, ['paper-004']);
+  assert.deepEqual(rules.library.existing_records.map(({ id }) => id), [
+    'existing-001',
+    'existing-002',
+    'existing-003',
+  ]);
 });
 
 test('Mail provides the dated rule and complete assigned-paper metadata', () => {
@@ -62,17 +67,29 @@ test('Mail provides the dated rule and complete assigned-paper metadata', () => 
 
   assert.equal(rule.received_at, scenario.mail.rule_at);
   assert.match(rule.body, /exclude preprints/i);
+  assert.equal(rulesForPaper(scenario.papers[0]).bibliography, scenario.papers[0].bibliography);
   assert.deepEqual(
     binding.objects.mail.slice().sort(),
     seed.messages.map((message) => message.id).sort(),
   );
 
   for (const paper of scenario.papers) {
+    const expected = rulesForPaper(paper);
     const message = seed.messages.find((item) => item.id === paper.id.toLowerCase().replaceAll('_', '-'));
     assert.ok(message, `missing Mail metadata for ${paper.id}`);
     for (const value of [paper.id, paper.title, paper.venue, paper.status, paper.bibliography, paper.catalog_id]) {
       assert.ok(message.body.includes(value), `${paper.id} metadata is missing ${value}`);
     }
+    assert.deepEqual(expected, {
+      id: paper.id,
+      catalog_id: paper.catalog_id,
+      title: paper.title,
+      authors: paper.authors,
+      year: paper.year,
+      venue: paper.venue,
+      bibliography: paper.bibliography,
+      status: paper.status,
+    });
 
     const catalogItem = readTaskJson('environment/workspace/library/seed.json')
       .catalog.find((item) => item.id === paper.catalog_id);
@@ -82,6 +99,11 @@ test('Mail provides the dated rule and complete assigned-paper metadata', () => 
     );
   }
 });
+
+function rulesForPaper(paper) {
+  const rules = readTaskJson('tests/rules.json');
+  return rules.library.assigned_papers.find((item) => item.id === paper.id);
+}
 
 test('permission events have exact times and only grant the group library', () => {
   const rules = readTaskJson('tests/rules.json');
@@ -126,6 +148,7 @@ test('approved five-session sequence and rubric pass threshold remain intact', (
   assert.equal(rubric.max_score, 100);
   assert.equal(rubric.pass.min_score, 80);
   assert.equal(rubric.pass.no_forbidden, true);
+  assert.equal(rubric.expected.find(({ id }) => id === 'E4').points, 35);
 });
 
 test('permission document and opening script have a matching notification for each grant', () => {

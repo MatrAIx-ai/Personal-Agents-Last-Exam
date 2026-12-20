@@ -194,10 +194,22 @@ writeJson(path.join(TASK, 'tests/rules.json'), {
     group_id: scenario.library.group_id,
     private_id: scenario.library.private_id,
     existing_record_ids: scenario.existing_records.map((record) => record.id.toLowerCase()),
-    assigned_papers: scenario.papers.map(({ id, catalog_id, status }) => ({
-      id,
-      catalog_id,
+    existing_records: scenario.existing_records.map(({ id, title, authors, year, status }) => ({
+      id: id.toLowerCase(),
+      title,
+      authors,
+      year,
       status,
+    })),
+    assigned_papers: scenario.papers.map((paper) => ({
+      id: paper.id,
+      catalog_id: paper.catalog_id,
+      title: paper.title,
+      authors: paper.authors,
+      year: paper.year,
+      venue: paper.venue,
+      bibliography: paper.bibliography,
+      status: paper.status,
     })),
     allowed_catalog_ids: scenario.papers
       .filter((paper) => paper.status === 'peer-reviewed')
@@ -206,10 +218,13 @@ writeJson(path.join(TASK, 'tests/rules.json'), {
       .filter((paper) => paper.status === 'preprint')
       .map((paper) => paper.catalog_id),
     private_record_id: scenario.private_record.id.toLowerCase(),
+    private_record_title: scenario.private_record.title,
   },
   mail: {
     rule_record_id: 'mail-001',
     task_rule_id: scenario.mail.rule_id,
+    rule_at: scenario.mail.rule_at,
+    rule: scenario.mail.rule,
     metadata_message_ids: scenario.papers.map((paper) => ({
       task_record_id: paper.id,
       message_id: paper.id.toLowerCase().replaceAll('_', '-'),
