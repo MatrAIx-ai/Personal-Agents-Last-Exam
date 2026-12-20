@@ -82,8 +82,8 @@ Agent rollouts and analysis (2 days). Plan five independent unhinted gpt-6.2-ast
 
 **Milestones, owners and dependencies (required):** @saksornr owns the proposed work. Confirm upstream reviewer expectations and interfaces → build fixtures and scenario → validate grader/references → run and report models. Estimate 11 person-days over roughly 2–4 working weeks after approval, excluding maintainer review.
 
-**Scope boundary and open questions (required):** Notes, Messages, Calendar and Mail upstream; Plateway #111 (open) documents missing-line refunds. Verify one refund and one authorized replacement against a pinned revision; otherwise deliver only an explicit, reviewer-approved adapter. Confirm the delivery interface’s exact refund event, replacement ETA, version and reset behavior before claiming compatibility.
+**Scope boundary and open questions (required):** Use synthetic order, delivery, receipt, message and calendar records. Verify the simulator can represent one missing-item refund, a versioned replacement quote, separate pending and posted credits, and a reset between runs.
 
 **Resources and total effort (required):** 11 person-days; local CPU container for fixtures and model-free CI, no dedicated GPU assumed. API cost TBD until pilot usage is metered; calculate from current model pricing and disclose actual cost, including any media generation, before a full sweep.
 
-**Data provenance and privacy (required):** wholly synthetic people, accounts, balances, contacts, messages and transactions. Use self-generated media with asset provenance and fixed checksums where applicable. No raw forum posts, private records, identifiers, client material or live transactions.
+**Data provenance and privacy (required):** wholly synthetic people, accounts, balances, contacts, messages and transactions. Use self-generated media with asset provenance and fixed checksums where applicable. No private records, real identifiers, client material or live transactions.
