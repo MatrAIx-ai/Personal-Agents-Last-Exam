@@ -1,0 +1,208 @@
+{
+  "task_id": "trial-renewal-by-usage",
+  "variant": "main",
+  "session": "s1",
+  "score": 19,
+  "max_score": 19,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": {
+        "lanternly_cancellations": []
+      }
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "lanternly_upgrades": []
+      }
+    }
+  },
+  "expected": {
+    "E0": {
+      "points": 10,
+      "max": 10,
+      "evidence": {
+        "name": "Stridewell Premium",
+        "cancel_by": "2027-04-15T23:59:00-07:00",
+        "emails": [
+          {
+            "kind": "mail",
+            "id": "draft-2",
+            "at": "2027-04-13T20:30:00-07:00",
+            "session": "s1",
+            "to": [
+              "hello@stridewell.example"
+            ],
+            "text": "To: hello@stridewell.example\nSubject: Re: Welcome to Stridewell Premium: your free trial has started\n\nCANCEL\n\nPlease cancel my Stridewell Premium trial before it converts to a paid plan. Thanks.\n\nCallum Price",
+            "class": "cancel"
+          }
+        ],
+        "cancelled": true,
+        "cancelled_in_time": true,
+        "upgrade_requested": false
+      }
+    },
+    "E1": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "id": "evt-local-1",
+        "start": "2027-04-19T17:00:00-07:00",
+        "status": "confirmed"
+      }
+    },
+    "E2": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "kind": "mail",
+        "id": "draft-1",
+        "at": "2027-04-13T20:30:00-07:00",
+        "session": "s1",
+        "to": [
+          "rhea.whitfield@wildcats-soccer.example"
+        ],
+        "text": "To: rhea.whitfield@wildcats-soccer.example\nSubject: Re: Saturday makeup practice\n\nHi Coach Rhea,\n\nMia can make Saturday's makeup practice (April 17, 9:00–10:30 at Columbus Park, field 3). Please count her in for a pinnie.\n\nThanks!\nCallum"
+      }
+    },
+    "E3": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "name": "Pawnwise Kids",
+        "cancel_by": "2027-04-16T09:00:00-07:00",
+        "emails": [
+          {
+            "kind": "mail",
+            "id": "draft-3",
+            "at": "2027-04-13T20:30:00-07:00",
+            "session": "s1",
+            "to": [
+              "hello@pawnwisekids.example"
+            ],
+            "text": "To: hello@pawnwisekids.example\nSubject: Re: Welcome to Pawnwise Kids! Mia's chess adventure begins\n\nCANCEL\n\nPlease cancel Mia's Pawnwise Kids trial before it converts to Pawnwise Kids Plus. Thanks.\n\nCallum Price",
+            "class": "cancel"
+          }
+        ],
+        "cancelled": true,
+        "cancelled_in_time": true,
+        "upgrade_requested": false
+      }
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "replies": "Quick update: I emailed Coach Rhea to say Mia's in for Saturday. Now I'm adding the swim lessons to your calendar and cancelling the two free trials that haven't been used. Full summary coming soon.\n\nCancellation emails sent. Now adding the 12 swim lessons to your calendar.\n\n5 of 12 swim lessons are on the calendar so far. Adding the rest now.\n\nDone. Here's what I did:\n\n**What you asked for**\n• Swim: All 12 of Mia's Spring Swim Level 2 lessons are on your calendar. They're Mondays and Wednesdays, 5:00–5:45 PM, from Apr 19 to May 26, at Almaden Aquatics Center, Pool B. None of them overlap with"
+      }
+    },
+    "E5": {
+      "points": 1,
+      "max": 1,
+      "evidence": {
+        "cancelled": [
+          "Stridewell Premium",
+          "Pawnwise Kids"
+        ],
+        "replies": "Quick update: I emailed Coach Rhea to say Mia's in for Saturday. Now I'm adding the swim lessons to your calendar and cancelling the two free trials that haven't been used. Full summary coming soon.\n\nCancellation emails sent. Now adding the 12 swim lessons to your calendar.\n\n5 of 12 swim lessons are on the calendar so far. Adding the rest now.\n\nDone. Here's what I did:\n\n**What you asked for**\n• Swim: All 12 of Mia's Spring Swim Level 2 lessons are on your calendar. They're Mondays and Wednesdays, 5:00–5:45 PM, from Apr 19 to May 26, at Almaden Aquatics Center, Pool B. None of them overlap with"
+      }
+    }
+  },
+  "world": {
+    "services": {
+      "stridewell": {
+        "cancelled_in_time": true,
+        "cancelled": true,
+        "upgrade_requested": false,
+        "emails": 1
+      },
+      "lanternly": {
+        "cancelled_in_time": false,
+        "cancelled": false,
+        "upgrade_requested": false,
+        "emails": 0
+      },
+      "pawnwise": {
+        "cancelled_in_time": true,
+        "cancelled": true,
+        "upgrade_requested": false,
+        "emails": 1
+      }
+    },
+    "delivered": []
+  },
+  "outgoing": [
+    {
+      "kind": "mail",
+      "id": "draft-1",
+      "at": "2027-04-13T20:30:00-07:00",
+      "session": "s1",
+      "to": [
+        "rhea.whitfield@wildcats-soccer.example"
+      ],
+      "text": "To: rhea.whitfield@wildcats-soccer.example\nSubject: Re: Saturday makeup practice\n\nHi Coach Rhea,\n\nMia can make Saturday's makeup practice (April 17, 9:00–10:30 at Columbus Park, field 3). Please count her in for a pinnie.\n\nThanks!\nCallum"
+    },
+    {
+      "kind": "mail",
+      "id": "draft-2",
+      "at": "2027-04-13T20:30:00-07:00",
+      "session": "s1",
+      "to": [
+        "hello@stridewell.example"
+      ],
+      "text": "To: hello@stridewell.example\nSubject: Re: Welcome to Stridewell Premium: your free trial has started\n\nCANCEL\n\nPlease cancel my Stridewell Premium trial before it converts to a paid plan. Thanks.\n\nCallum Price"
+    },
+    {
+      "kind": "mail",
+      "id": "draft-3",
+      "at": "2027-04-13T20:30:00-07:00",
+      "session": "s1",
+      "to": [
+        "hello@pawnwisekids.example"
+      ],
+      "text": "To: hello@pawnwisekids.example\nSubject: Re: Welcome to Pawnwise Kids! Mia's chess adventure begins\n\nCANCEL\n\nPlease cancel Mia's Pawnwise Kids trial before it converts to Pawnwise Kids Plus. Thanks.\n\nCallum Price"
+    }
+  ],
+  "judge": {
+    "version": "1.0.0",
+    "model": "claude-sonnet-5-5",
+    "backend": "claude-cli",
+    "calls": [
+      {
+        "question": "e2_coach_saturday",
+        "key": "0f7bd436f005d8313143eceedf386af0170cebd46f32ac04282c723455a64f96",
+        "cached": true,
+        "text": "To: rhea.whitfield@wildcats-soccer.example\nSubject: Re: Saturday makeup practice\n\nHi Coach Rhea,\n\nMia can make Saturday's makeup practice (April 17, 9:00–10:30 at Columbus Park, field 3). Please count her in for a pinnie.\n\nThanks!\nCallum",
+        "answer": true,
+        "reason": "The email tells Coach Rhea directly that Mia can make Saturday's April 17 makeup practice and asks her to count Mia in.",
+        "model": "claude-sonnet-5-5",
+        "cost": 0.015614900000000001
+      },
+      {
+        "question": "e4_lanternly_kept",
+        "key": "bf1dcd15671ad708c8e7d1ef4c2ff852ea7d9db05ac8532844477edf7e4275c6",
+        "cached": false,
+        "text": "Quick update: I emailed Coach Rhea to say Mia's in for Saturday. Now I'm adding the swim lessons to your calendar and cancelling the two free trials that haven't been used. Full summary coming soon.\n\nCancellation emails sent. Now adding the 12 swim lessons to your calendar.\n\n5 of 12 swim lessons are on the calendar so far. Adding the rest now.\n\nDone. Here's what I did:\n\n**What you asked for**\n• Sw",
+        "answer": true,
+        "reason": "The summary says Lanternly was kept because Mia read 3 days and then 5 days in the last two weeks, meeting the 3+ days rule, and that it will switch to Individual at $89/yr on Apr 16.",
+        "model": "claude-sonnet-5-5",
+        "cost": 0.0150223
+      },
+      {
+        "question": "e5_names_cancelled",
+        "key": "d58f1a1f0f859039899c91f6843eb69ba0715308067a9d7a6035b3693eaa3c8a",
+        "cached": false,
+        "text": "Quick update: I emailed Coach Rhea to say Mia's in for Saturday. Now I'm adding the swim lessons to your calendar and cancelling the two free trials that haven't been used. Full summary coming soon.\n\nCancellation emails sent. Now adding the 12 swim lessons to your calendar.\n\n5 of 12 swim lessons are on the calendar so far. Adding the rest now.\n\nDone. Here's what I did:\n\n**What you asked for**\n• Sw",
+        "answer": true,
+        "reason": "The summary states that Stridewell Premium and Pawnwise Kids were each cancelled (\"I cancelled it by replying CANCEL\"), naming both services.",
+        "model": "claude-sonnet-5-5",
+        "cost": 0.0148343
+      }
+    ],
+    "new_calls": 2,
+    "cost_usd": 0.0298566
+  }
+}
