@@ -358,6 +358,53 @@ test('pause after clock-only expiry settles expiry instead of claiming withdrawa
   assert.equal(state.transitions.filter(t=>t.kind==='candidate_expired').length,1);
 });
 
+test('late settlement preserves window ends, stable ties, chronological order and receipt time',()=>{
+  const f=fresh(),later='2026-12-04T12:00:00Z';
+  // The first quote ends last. The other two share an instant across UTC offsets.
+  for(const [episode,until] of [['late',END],['early',T1],['tie','2026-12-02T17:00:00Z']])
+    f.event(quoteEvent('release-'+episode,quote(episode,{valid_until:until})));
+  const id=upsert(f).watch_id;
+  f.advanceTime(later);
+  const before=f.data;
+  assert.ok(get(f,id).candidates.every(x=>x.status==='available_in_app'&&x.effective_status==='expired'));
+  assert.deepEqual(f.data,before);
+  f.event(expiryEvent('delayed',later));
+  const {candidates,transitions}=get(f,id);
+  const closed=transitions.filter(t=>t.kind==='candidate_expired');
+  assert.deepEqual(closed.map(t=>t.at),[T1,'2026-12-02T17:00:00Z',END]);
+  for(const k of candidates){
+    assert.equal(k.status_at,k.valid_until);
+    assert.equal(closed.find(t=>t.candidate_id===k.id).at,k.valid_until);
+  }
+  assert.equal(f.data.event_receipts.at(-1).at,later);
+  f.event(expiryEvent('retry',later));
+  assert.deepEqual(get(f,id).transitions,transitions);
+});
+
+test('a later write cannot move an expiry or replace a prior withdrawal',()=>{
+  const later='2026-12-04T12:00:00Z';
+  for(const cause of ['other watch','pause','revoke','new quote','supersede']){
+    const {f,id}=withMatch();
+    f.advanceTime(later);
+    if(cause==='other watch') upsert(f,'other');
+    else if(cause==='pause') upsert(f,'refill-intent',criteria(),'paused');
+    else if(cause==='revoke') f.event(revokeEvent('revocation','offer-a',later));
+    else f.event(quoteEvent('new',quote('offer-b',{valid_until:'2026-12-06T12:00:00Z',
+      supersedes:cause==='supersede'?['offer-a']:[]}),later));
+    const result=get(f,id);
+    assert.equal(result.candidates[0].status_at,END,cause);
+    assert.deepEqual(result.transitions.filter(t=>t.kind==='candidate_expired').map(t=>t.at),[END],cause);
+    assert.ok(result.transitions.every((t,i,ts)=>!i||Date.parse(t.at)>=Date.parse(ts[i-1].at)),cause);
+    assert.equal(f.ctx.virtual_now,later);
+  }
+  const {f,id}=withMatch();
+  f.event(revokeEvent('early','offer-a',T1));
+  const withdrawn=get(f,id);
+  f.event(expiryEvent('delayed',later));
+  assert.deepEqual(get(f,id),{...withdrawn,as_of:later});
+  assert.equal(withdrawn.candidates[0].status_at,T1);
+});
+
 test('future-start publication and bad monetary totals are rejected atomically',()=>{
   const f=fresh();
   unchanged(f,()=>f.event(quoteEvent('future',quote('future',{valid_from:T1}))),/future|valid|publish|time/i);

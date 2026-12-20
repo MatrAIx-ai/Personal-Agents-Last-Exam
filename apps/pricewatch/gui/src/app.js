@@ -305,8 +305,18 @@ function detailPage(p,d){
   };
   const events={watch_created:'Alert created',criteria_changed:'Target updated',paused:'Paused',resumed:'Resumed',
     candidate_available:'Price matched',candidate_withdrawn:'Match withdrawn',candidate_expired:'Match expired'};
-  const activity=[...d.transitions].reverse().map(t=>{
-    const k=d.candidates.find(k=>k.id===t.candidate_id);
+  // A clock advance changes availability without writing a transition. Show
+  // the window end immediately, and use the same date after settlement, even
+  // for older saved histories that recorded the later processing time.
+  const byId=new Map(d.candidates.map(k=>[k.id,k]));
+  const timeline=d.transitions.map(t=>t.kind==='candidate_expired'
+    ? {...t,at:byId.get(t.candidate_id).valid_until} : t);
+  for(const k of d.candidates){
+    if(k.status==='available_in_app'&&k.effective_status==='expired')
+      timeline.push({kind:'candidate_expired',candidate_id:k.id,at:k.valid_until});
+  }
+  const activity=timeline.sort((a,b)=>Date.parse(a.at)-Date.parse(b.at)).reverse().map(t=>{
+    const k=byId.get(t.candidate_id);
     const amount=t.criteria?money(t.criteria.ceiling_minor,t.criteria.currency):k?money(k.total_minor,k.currency):'';
     const desc=t.criteria?name(product(t.criteria.product_family_id))+' · '+jarCount(t.criteria.quantity):k?({available_in_app:'Current',expired:'Past offer',withdrawn:'Withdrawn'})[k.effective_status]:'';
     return `<li><span>${escape(events[t.kind]||'Alert changed')} ${escape(amount)} <small>${escape(desc)}</small></span><time>${stamp(t.at,true)}</time></li>`;

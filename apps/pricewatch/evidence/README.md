@@ -4,6 +4,14 @@
 
 PriceWatch 1.1.0 adds a web interface on the same four MCP tools, historical observations and locally licensed product photos. The [original proposal](../../../proposals/environment/pricewatch.md) and the watch identity rules remain unchanged.
 
+## Match expiry
+
+The [December 20 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7883449036) found that the next write could move an expiry date by up to 19 days. The [browser test](../tests/browser.cjs) reproduces the following steps with the Web Host, a separate agent client and the Infra clock.
+
+1. Open the [Creamy Peanut Butter alert](browser/18e-seeded-expiry.png). The €3.89 match expired on 17 May 2025. Its next market update was on 5 June. The €3.66 Bonne Maman match expired on 17 October 2026. [All seven stored expiry dates](../tests/observations.test.cjs) now agree with the original offer windows. Replaying the seed changed seven candidate status times and seven corresponding transition times. The prices, watch rules and event receipts are unchanged.
+2. Create an active Bonne Maman 360 g alert for Carrefour only with a €4.90 ceiling. The €4.87 match ends on 12 January 2027 at 13:00 Paris time. Advance to that instant and then to 20 January with `env.advance_time`. Reopen the [alert on mobile](browser/18f-clock-expiry.png). The expired match is absent from Current matches. Activity shows its end once. The saved data and transitions are still unchanged.
+3. Create another alert on 20 January. Reopen the [original alert](browser/18g-stored-expiry.png). Its Activity stays identical. Look up `late expiry read-back` in the [browser report](browser/report.json). The single persisted expiry and `status_at` both equal `valid_until` on 12 January. The read time and the other alert's creation date remain 20 January.
+
 ## Archive labels and alert edits
 
 The [December 18 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7848442892) identified two ways the browser could misrepresent an alert.
@@ -22,7 +30,7 @@ The [report](browser/report.json) records the SHA-256 of the served bytes and th
 
 ## December 15 follow-up
 
-The [browser run](browser/report.json) records all 159 checks, 29 captures and independent read-backs. The [driver](../tests/browser.cjs) compares list contents as well as the controls. The [catalogue test](../tests/observations.test.cjs) checks all 228 observations.
+The [browser run](browser/report.json) records all 170 checks, 32 captures and independent read-backs. The [driver](../tests/browser.cjs) compares list contents as well as the controls. The [catalogue test](../tests/observations.test.cjs) checks all 228 observations.
 
 | Review request | How to verify |
 | --- | --- |
@@ -43,7 +51,7 @@ The [browser run](browser/report.json) records all 159 checks, 29 captures and i
 
 | Request | What to open | Result |
 | --- | --- | --- |
-| 1. GUI and shared state | [Ordered workflow below](#browser-walkthrough), [browser test](../tests/browser.cjs), [manifest](../app.json) | 159 checks passed and 29 screenshots. Independent Agent read-back, an external edit and a trusted Infra price update all agreed with the browser. |
+| 1. GUI and shared state | [Ordered workflow below](#browser-walkthrough), [browser test](../tests/browser.cjs), [manifest](../app.json) | 170 checks passed and 32 screenshots. Independent Agent read-back, an external edit and a trusted Infra price update all agreed with the browser. |
 | 2. Layout | [PriceSpy comparison with URLs and capture dates](layout/README.md), [scores](layout/layout-compare.txt), [offline report](layout/report/index.html) | Browse 0.96, offers 0.80, history 0.86. All three measured, mean 0.88, above 0.50. Private alert reference screens need sign-in. See [access evidence](layout/sign-in.jpg). The local controls are exercised below. |
 | 3. Majority real | [Extract and public source checks](../data/SOURCES.md), [counting rules](../fixtures/README.md), [source manifest](../contribution/dataset.json) | 236 of 382 default records have public sources. The 228 unmodified dated prices alone exceed half the seed. Private rules and operational records are counted as simulated. |
 | 4. History and gaps | [Month × kind and source](data/monthly.csv), [counts, dates, gaps and hashes](data/coverage.json) | 24 of 24 months contain a tag and an account replay event. 105 dates with prices, 38 dates with scenario records, 116 distinct dates combined. 14 undated catalogue and eligibility rows are counted separately. |
@@ -52,7 +60,7 @@ The [browser run](browser/report.json) records all 159 checks, 29 captures and i
 
 ## Browser walkthrough
 
-The browser driver ran on December 19, 2026 in America/Chicago. It used Chrome 159.0.8154.107, Playwright 1.56.1, Node 22.16.0, public PALE Web Host 1.6.0 and Core API 1.2.0 at [the public base](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/commit/ee1be4bf7f991443a531f49180a6b27f900ba746). The submitted commit and final package digest are recorded on [PR #221](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221) with this index. The exact `gui/` Git tree is `955e9128e4f79d47a96f1971c1a8dfb26205601c`. The controller SHA-256 is `b31d8f22e657b4a629a45c5404640398ee46c18d3a180bbfb3d392fcdb30699c`.
+The browser driver ran on December 20, 2026 in America/Chicago. It used Chrome 159.0.8154.110, Playwright 1.56.1, Node 22.16.0, public PALE Web Host 1.6.0 and Core API 1.2.0 at [the public base](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/commit/ee1be4bf7f991443a531f49180a6b27f900ba746). The submitted commit and final package digest are recorded on [PR #221](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221) with this index. The exact `gui/` Git tree is `ab0ab0d762e8a8ee257a0bc6abac46b52ca332ef`. The controller SHA-256 is `313a2168b743f9b765536a80b5877708eb17f45a06955d56a8f310ef80fb6bc8`.
 
 Start with the default seed in `browser-sandbox`, account `account-a` at 2026-12-12 12:00 UTC. Desktop is 1280 × 900, mobile 390 × 844. The read-only check uses a separate `browser-scenario` run. The [report](browser/report.json) includes both initial states, all routes, expectations, viewport sizes, screenshot hashes, tool results, revisions and access denials. Screenshots are full-document captures. The 1440 × 1000 layout captures are a separate measurement.
 
@@ -68,6 +76,7 @@ Start with the default seed in `browser-sandbox`, account `account-a` at 2026-12
 | Change the ceiling to €4.90 with another MCP client and save the older form | Stale submission cannot overwrite the newer target | [Conflict](browser/15-stale.png) → [Refresh and reload](browser/16-external-edit.png) |
 | Inject a test quote over Infra and refresh the alert | A second active match appears. The mobile view fits the screen. | [€3.13 and €4.05](browser/17-market-refresh.png) → [Mobile](browser/18-mobile.png) |
 | Inspect a historical tag and save multi-jar and foreign currency alerts | The old tag is comparison only. The saved quantity, currency, candidates and activity survive an unchanged edit. | [Old price](browser/18a-archive.png) → [Mixed alerts](browser/18b-watch-list.png) → [USD](browser/18c-dollar-edit.png) → [Two jars](browser/18d-two-jars.png) |
+| Inspect a seeded match, advance the clock, then write an unrelated alert | Each expiry uses the original window end and appears once. | [Seed](browser/18e-seeded-expiry.png) → [Clock only](browser/18f-clock-expiry.png) → [After the write](browser/18g-stored-expiry.png) |
 | Reset, then open the product and try a write in the read-only profile | No write control or direct-link bypass. An independent request is also denied. | [Read-only product](browser/19-read-only.png) and HTTP 403 in the report |
 
 ### Shared state and scope

@@ -80,17 +80,27 @@ function nextId(data,kind) {
   return id;
 }
 function transition(ctx,data,watch,kind,{candidate=null,reason=null,criteria=null}={}) {
-  data.transitions.push({id:nextId(data,'transition'),watch_id:watch.id,candidate_id:candidate?.id||null,at:ctx.virtual_now,kind,
+  // Candidate history tracks the effective state change. The triggering
+  // write and its receipt keep their own processing time.
+  data.transitions.push({id:nextId(data,'transition'),watch_id:watch.id,candidate_id:candidate?.id||null,
+    at:candidate?.status_at??ctx.virtual_now,kind,
     watch_revision:candidate?.watch_revision||watch.watch_revision,activation_id:candidate?.activation_id||watch.activation_id,
     state:watch.state,reason,criteria:criteria?copy(criteria):null});
 }
 function closeCandidate(ctx,data,c,status,reason) {
   if (c.status !== 'available_in_app') return;
-  c.status=status;c.status_at=ctx.virtual_now;c.reason=reason;
+  c.status=status;
+  c.status_at=status==='expired'?c.valid_until:ctx.virtual_now;
+  c.reason=reason;
   transition(ctx,data,data.watches.find(w=>w.id===c.watch_id),status==='expired'?'candidate_expired':'candidate_withdrawn',{candidate:c,reason});
 }
 function expire(ctx,data) {
-  for (const c of data.candidates) if (c.status==='available_in_app' && instant(ctx.virtual_now)>=instant(c.valid_until)) closeCandidate(ctx,data,c,'expired','expired');
+  // Several windows can close between writes, in a different order from
+  // publication. Sort a copy and preserve creation order for simultaneous ends.
+  const now=instant(ctx.virtual_now);
+  const due=data.candidates.filter(c=>c.status==='available_in_app' && now>=instant(c.valid_until));
+  due.sort((a,b)=>instant(a.valid_until)-instant(b.valid_until));
+  for (const c of due) closeCandidate(ctx,data,c,'expired','expired');
 }
 function evaluate(ctx,data,watch) {
   const created=[];

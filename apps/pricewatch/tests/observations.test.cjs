@@ -160,3 +160,24 @@ test('public display labels keep shop names, branches and credit without exposin
   }
   for (const p of gui.products) assert.match(p.credit,/© Open Food Facts contributors .*CC BY-SA 3\.0/);
 });
+
+test('all seven historical expiries use the immutable quote end on both watches',()=>{
+  const f=fixture(),data=f.data;
+  const expired=data.candidates.filter(k=>k.status==='expired');
+  assert.equal(expired.length,7);
+  for(const watch of data.watches){
+    const view=f.call('pricewatch.watch.get',{watch_id:watch.id,limit:100});
+    assert.equal(view.next_history_offset,null);
+    const dates=view.transitions.map(t=>Date.parse(t.at));
+    assert.deepEqual(dates,[...dates].sort((a,b)=>a-b));
+    const endings=view.transitions.filter(t=>t.kind==='candidate_expired');
+    const matches=expired.filter(k=>k.watch_id===watch.id);
+    assert.equal(endings.length,matches.length);
+    for(const k of matches){
+      const quote=data.offers.find(q=>q.offer_episode_id===k.offer_episode_id);
+      assert.equal(k.status_at,quote.valid_until,k.id);
+      assert.deepEqual(endings.filter(t=>t.candidate_id===k.id).map(t=>t.at),[quote.valid_until]);
+    }
+  }
+  assert.deepEqual(f.data,data);
+});

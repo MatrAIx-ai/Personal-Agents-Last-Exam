@@ -146,6 +146,17 @@
     "save returns committed",
     "A three-decimal edit changes only the intended price",
     "Only the two-jar quote matches the two-jar EUR alert",
+    "Direct link and reload open watch/pw-watch-1",
+    "Direct link and reload open watch/pw-watch-6",
+    "All seven seeded expiry dates agree across match windows, MCP and Activity",
+    "Direct link and reload open watch/pw-watch-74",
+    "The live €4.87 match displays its January 12 window end before expiry",
+    "Direct link and reload open watch/pw-watch-74",
+    "The exact deadline removes the match and shows its end without a business write",
+    "Direct link and reload open watch/pw-watch-74",
+    "January 20 still displays one January 12 expiry while the ledger is unchanged",
+    "Direct link and reload open watch/pw-watch-74",
+    "An unrelated January 20 write records one January 12 expiry without moving the clock",
     "Reset restores the initial business data and clock",
     "scenario profile selected on an isolated instance",
     "scenario loads a local, decodable 32 × 32 favicon (HTTP 200)",
@@ -208,7 +219,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "bd2863726b5db6796fe2b43d48d1bdee1f47f1b9a64dcccb46ca66d7a30f17f4"
+      "sha256": "ca2742eda6201e27b0277b16fbf37fa3b358a83200a38dd506b529f225e6e72b"
     },
     {
       "profile": "sandbox",
@@ -292,7 +303,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "60bb41724ea799dd2693f28794ef5979286373f54f1213fd127ce98174018c7e"
+      "sha256": "fba54504a251a3a2837cebea9d5ba00e9a45bc7f916d5b88d4aeef867043bc83"
     },
     {
       "profile": "sandbox",
@@ -340,7 +351,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "0db618bc28094e2ed0429dd78dbf5ed67adf996ff66fd52d071c131bcf1433df"
+      "sha256": "316a2211ffebed8f3d5e9c80c6af2d8ac66bae46af1623b181e9ae839f4e01c2"
     },
     {
       "profile": "sandbox",
@@ -412,7 +423,7 @@
         "width": 1280,
         "height": 900
       },
-      "sha256": "b20be892c62e566ef1cf94be9369f840e753775d4a2c1c35b192503e8fa388f2"
+      "sha256": "26eed7e1c117e9620cca7831aa568ea2e2d4775afc0b2596ad61dab807dbcfe5"
     },
     {
       "profile": "sandbox",
@@ -497,6 +508,42 @@
         "height": 844
       },
       "sha256": "66320e082067855cf7e20fccb22f61282b0fc063ebbbe28d013bf8b537a96262"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/watch/pw-watch-1",
+      "action": "Inspect the Creamy Peanut Butter alert",
+      "expected": "The €3.89 match ends on 17 May 2025 and all activity follows the Paris calendar in reverse order",
+      "file": "18e-seeded-expiry.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "722e1a3ed336a9f7a4637fb57d65019d3b73571c8f4f89d87549994641eb7963"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/watch/pw-watch-74",
+      "action": "Advance the clock to 20 January without a market or watch write",
+      "expected": "The alert already shows the January 12 expiry and has no active match",
+      "file": "18f-clock-expiry.png",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "sha256": "a1a3192141297a627c6338684adc9f5ddd43cb2c5e181b6bcd92b9e807953ed7"
+    },
+    {
+      "profile": "sandbox",
+      "route": "#/watch/pw-watch-74",
+      "action": "Create another alert on 20 January and reopen the first alert",
+      "expected": "The €4.87 match still has one expiry at 13:00 Paris time on 12 January",
+      "file": "18g-stored-expiry.png",
+      "viewport": {
+        "width": 1280,
+        "height": 900
+      },
+      "sha256": "030819a8b586d722489728a1901a3106002e764f52b339f28a1f54eb6c65f9a9"
     },
     {
       "profile": "scenario",
@@ -969,6 +1016,19 @@
       "watch_revision": 2
     },
     {
+      "profile": "sandbox",
+      "action": "late expiry read-back",
+      "watch_id": "pw-watch-74",
+      "seeded_expiries": 7,
+      "valid_until": "2027-01-12T12:00:00.000Z",
+      "as_of": "2027-01-20T12:00:00.000Z",
+      "status_at": "2027-01-12T12:00:00.000Z",
+      "preview_status": "expired",
+      "expiry_transitions": [
+        "2027-01-12T12:00:00.000Z"
+      ]
+    },
+    {
       "profile": "scenario",
       "action": "env.snapshot",
       "http": 403,
@@ -1039,7 +1099,7 @@
       "sha256": "c4b88c8628e4edaa74c546f9e8773b0bda17b287b2661018b7ff37b23d1b8af9"
     }
   ],
-  "tested_at_utc": "2026-12-19T22:27:23.016Z",
+  "tested_at_utc": "2026-12-20T08:55:45.024Z",
   "app_version": "1.1.0",
   "runtime_version": "1.6.0",
   "node": "v22.16.0",

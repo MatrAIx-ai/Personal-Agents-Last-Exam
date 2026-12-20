@@ -16,6 +16,8 @@
 
 The other 196 observed prices receive one-day, already expired display intervals when historical offers are requested. These projections are computed at read time. The MCP response sets `history_only` to `true` for these rows, and the price list and chart label them **History only**. Published offers retain `history_only: false` after expiry. Each observed price appears once in the combined list. No historical projection can trigger an alert or be republished under its archived ID. Conditional discounts lacking an original amount are identified as such. A zero additional subtraction avoids applying a discount twice.
 
+The timeline replay records seven match expiries at the end of the corresponding offer windows. The transition counts below use those effective times. For example, the €3.89 match from 2 April 2025 expired on 17 May, so the transition counts toward May even though the next market update was in June. Market event receipts retain the actual processing dates.
+
 The [monthly CSV](../evidence/data/monthly.csv) counts 368 dated records. The remaining 14 rows are five products, three sellers and six eligibility rules. The [coverage report](../evidence/data/coverage.json) groups the individual `pack-<gtin>` source IDs as `open-food-facts` and `store-<id>` as `store-terms`. The other source IDs are `open-prices` and `private-scenario`. It reports unique source dates, aggregate dates, gaps and integrity hashes. There are no invented missing-month prices.
 
 ## Original synthetic regression cases

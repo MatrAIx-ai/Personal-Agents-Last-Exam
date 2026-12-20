@@ -814,6 +814,86 @@ async function exercise(browser, prepared, profile) {
     await click('watch-'+external[0],'watch/'+external[0],'candidate');
     check('Only the two-jar quote matches the two-jar EUR alert',
       await page.getByTestId('candidate').count()===1 && (await by('candidate').innerText()).includes('€8.50'));
+    // Reconstruct Activity independently from the matching window, including
+    // the gap between a clock advance and the next business write.
+    {
+      await page.setViewportSize(desktop);
+      const read=id=>agent.call('pricewatch.watch.get',{watch_id:id,limit:100});
+      // Complete the cold navigation before reload so no reads are cancelled.
+      const open=id=>reopen('watch/'+id,'target');
+      const times=()=>page.locator('.activity li').filter({hasText:'Match expired'}).locator('time').allTextContents();
+      const local=iso=>new Date(iso).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',
+        hour:'2-digit',minute:'2-digit',timeZone:'Europe/Paris'});
+      let checked=0;
+      for(const id of ['pw-watch-1','pw-watch-6']){
+        const history=await read(id);
+        const closed=history.candidates.filter(k=>k.status==='expired');
+        const dates=closed.map(k=>k.valid_until).sort((a,b)=>Date.parse(b)-Date.parse(a));
+        for(const k of closed){
+          assert.equal(k.status_at,k.valid_until);
+          assert.deepEqual(history.transitions.filter(t=>t.kind==='candidate_expired'&&t.candidate_id===k.id)
+            .map(t=>t.at),[k.valid_until]);
+        }
+        await open(id);
+        assert.deepEqual(await times(),dates.map(local));
+        assert.deepEqual(await page.locator('.activity li time').allTextContents(),
+          history.transitions.map(t=>local(t.at)).reverse());
+        checked+=closed.length;
+        if(id==='pw-watch-1')await shot('18e-seeded-expiry','Inspect the Creamy Peanut Butter alert',
+          'The €3.89 match ends on 17 May 2025 and all activity follows the Paris calendar in reverse order');
+      }
+      check('All seven seeded expiry dates agree across match windows, MCP and Activity',checked===7);
+      const rule={product_family_id:'3608580065340',variant_revision:'standard',pack_amount:360,pack_unit:'g',
+        allowed_seller_ids:['carrefour'],currency:'EUR',quantity:1,ceiling_minor:490};
+      const create=async key=>agent.call('pricewatch.watch.upsert',{watch_key:key,state:'active',criteria:rule,
+        expected_version:(await snapshot()).version,request_id:'create-'+key});
+      const {watch_id:id}=await create('expiry-window');
+      await page.setViewportSize(mobile);
+      await open(id);
+      const initial=await read(id),until='2027-01-12T12:00:00.000Z',later='2027-01-20T12:00:00.000Z';
+      check('The live €4.87 match displays its January 12 window end before expiry',
+        initial.candidates.length===1 && initial.candidates[0].total_minor===487 &&
+        initial.candidates[0].valid_until===until && (await times()).length===0 &&
+        (await by('candidate').innerText()).includes('12 Jan 2027, 13:00'));
+      const tick=async time=>{
+        const moved=await infra.call('env.advance_time',{expected_version:(await snapshot()).version,
+          request_id:'time-'+time.slice(0,10),virtual_now:time});
+        assert.equal(moved.status,'committed');
+        await open(id);
+      };
+      const original=await snapshot();
+      await tick(until);
+      assert.deepEqual(await times(),['12 Jan 2027, 13:00']);
+      check('The exact deadline removes the match and shows its end without a business write',
+        await page.getByTestId('candidate').count()===0);
+      await tick(later);
+      const preview=await read(id);
+      const activity=()=>page.locator('.activity li').allInnerTexts();
+      const projected=await activity();
+      assert.deepEqual(await times(),['12 Jan 2027, 13:00']);
+      assert.deepEqual((await snapshot()).snapshot.data,original.snapshot.data);
+      assert.deepEqual(preview.transitions,initial.transitions);
+      check('January 20 still displays one January 12 expiry while the ledger is unchanged',
+        preview.candidates[0].status==='available_in_app' && preview.candidates[0].effective_status==='expired' &&
+        projected[0].includes('Match expired €4.87') && await fits());
+      await shot('18f-clock-expiry','Advance the clock to 20 January without a market or watch write',
+        'The alert already shows the January 12 expiry and has no active match');
+      const other=await create('unrelated-alert');
+      assert.equal(other.status,'committed');
+      await open(id);
+      const settled=await read(id),ends=settled.transitions.filter(t=>t.kind==='candidate_expired');
+      assert.deepEqual(await activity(),projected);
+      assert.deepEqual(ends.map(t=>t.at),[until]);
+      check('An unrelated January 20 write records one January 12 expiry without moving the clock',
+        settled.candidates[0].status==='expired' && settled.candidates[0].status_at===until &&
+        (await read(other.watch_id)).watch.created_at===later && settled.as_of===later);
+      report.receipts.push({profile,action:'late expiry read-back',watch_id:id,
+        seeded_expiries:checked,valid_until:until,as_of:settled.as_of,status_at:settled.candidates[0].status_at,
+        preview_status:preview.candidates[0].effective_status,expiry_transitions:ends.map(t=>t.at)});
+      await page.setViewportSize(desktop);
+      await shot('18g-stored-expiry','Create another alert on 20 January and reopen the first alert',
+        'The €4.87 match still has one expiry at 13:00 Paris time on 12 January');
+    }
     const reset=await infra.call('env.reset',{expected_version:(await snapshot()).version,profile});
     assert.equal(reset.status,'ready');
     const restored=await snapshot();

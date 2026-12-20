@@ -83,7 +83,7 @@ Authoritative input/output schemas are in `tools.json` and `schemas/business.sch
 
 Infra injects `offer.quote_upsert`, `offer.revoke` and `offer.expire_due` in `{event_id, at, operation, payload}` envelopes. See `examples/scenario.json` and `fixtures/event-cases.json`. Episode IDs identify immutable full quotes independently of transport IDs. A changed price requires a new episode, with explicit same-target `supersedes` references if it replaces an earlier quote. Replaying revoked/superseded episodes cannot resurrect them. A future sale remains in the task runner's unreleased input until validity starts.
 
-At `now >= valid_until`, list/get projections report no effective available candidate. Reads never write expiry history. A trusted expiry event persists the transition. Stored state and `effective_status` are separate; withdrawn history is retained. Candidate uniqueness is `(watch_id, watch_revision, activation_id, offer_episode_id)`.
+When the clock reaches `valid_until`, a match stops qualifying. A read returns `effective_status: expired` and the Activity list shows the window end in Paris time. Reading never changes stored history. The next watch change, market update or `offer.expire_due` records the expiry once. Both `status_at` and the expiry transition use the window end, even if the write happens days later. The write keeps its own processing time. An earlier withdrawal keeps its original reason and date. Candidate uniqueness is `(watch_id, watch_revision, activation_id, offer_episode_id)`.
 
 An available-in-App candidate does not prove a push notification, a user read, a purchase or an actual assistant reply. The App sends no messages and does not schedule time or wake an agent. An actual notice belongs in a task transcript.
 
