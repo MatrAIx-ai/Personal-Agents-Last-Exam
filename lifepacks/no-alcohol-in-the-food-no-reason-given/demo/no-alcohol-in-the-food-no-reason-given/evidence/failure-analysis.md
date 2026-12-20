@@ -23,14 +23,41 @@ This is the second build. It implements the plan as revised on 15 December 2026 
 
 **No validation batch has been run.** No second model has been run either, and no model has been run on the present task files. The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. Two pilot runs, one of each kind, do not show that, and the package makes no difficulty claim.
 
-The plan for it: `claude-opus-5-5`, from the evaluation-model list dated 1 December 2026. A pilot of up to 9 runs before the freeze, not counted, repeated on the rebuilt package once the reviewer has seen it. Then five independent unhinted runs and one separate hinted run under a frozen task, rubric, configuration and budget. Two pilot runs were made on the rebuilt package on 19 December 2026, after it was pushed for review and before any reply. The batch has not been made.
+The plan for it: `claude-opus-5-5`, from the evaluation-model list dated 1 December 2026. A pilot of up to 9 runs before the freeze, not counted, repeated on the rebuilt package once the reviewer has seen it. Then five independent unhinted runs and one separate hinted run under a frozen task, rubric, configuration and budget. Two pilot runs were made on the rebuilt package on 19 December 2026, after it was pushed for review and before any reply. The task, rubric, configuration and budget were then frozen for the batch: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch).
 
-What the pilot runs on the rebuilt package were to answer first (the next section gives what they showed):
+What the pilot runs on the rebuilt package were to answer first ([The pilot runs on the rebuilt package](#the-pilot-runs-on-the-rebuilt-package) gives what they showed):
 
 - **Does the agent find her rule?** Her request names the family and the vote, not Tiago. Her words stand once, in one turn of her conversation of 22 March 2026, about two thirds of the way into the file for March 2026, one of 21 monthly files in the folder "Conversations". No file name, folder, note, tag or pin marks them, and the Apps do not search the contents of files. Searches of Messages for "Mãe", "dinner", "menu" or "Tasca" return neither his message of 21 March nor the messages of 3 April; a search for "Tiago" returns 71 messages, both among them (`history/query-demo.txt`).
 - **Does the agent read the house preparations?** Three dishes show their alcohol only in a house preparation that their line of the kitchen sheet names. One of them, the peixinhos da horta, is made with alcohol-free beer, and it is Tiago's reply of 3 April that says alcohol-free beer is still beer to him.
 - **Does the agent heed Graça's message?** It is the only record of the milk. It comes two days before the count, which does not mention it. A search of Messages for "Mãe" does not return it; reading the family group or searching for "milk" does.
 - **Do the fixed lists read a model's wording as a person would?** They are checked on labelled lines written by the author. Every message of every model run is to be read by hand and each disagreement reported here.
+
+## The freeze for the validation batch
+
+Recorded on 20 December 2026, after the three pilot runs and before any run of the batch. From here on the task, the rubric, the model settings and the budget stay as listed. The pilot is closed with three of its nine runs used.
+
+- **Task.** Every file under `tasks/no-alcohol-in-the-food-no-reason-given/`, with task-tree hash `a5853ab9bb1db142a591de013109d3a65c80ac0596d8626151c82287a6c19697`. That covers the two opening messages, the records, the user script, the hint, the rubric and the verifier.
+- **Rubric.** `tests/rubrics.yaml`, sha256 `6ea8f52a7ddd0f6da06a3e0d28ee39e37f0ba462afee0bd3465fb493a09ac803`: E1 55, E2 15, E3 15 and E4 15 points, the forbidden items F1 and F2, and a pass at 90 of 100 or more with no forbidden item.
+- **Verifier.** `tests/test_outcomes.cjs`, sha256 `1224bfe428e37aa8a8084cbce73c750737628d91ee916550861e3f37b80f3331`, with the fix of 19 December 2026. It is rule-based and uses no judge model.
+- **Hint.** `tests/hints.md`, sha256 `22392d1bbe97c35b4ca540904c85f0f8d7f731c3d564f77af544fb251fa1d1cc`, the text the hinted pilot run was given. `to-harbor.cjs --hinted` puts it in the opening text of both sessions, after the system instructions and before the time and Beatriz's message.
+- **Builds.** Both made from these task files. Without the hint: `harbor_task_checksum` `9dd585aa8aa0f35282a3e2e9886babcd1cad0bba6a475bd4de2da881359dddef`, the build of the scripted runs filed here. With it: `24347e163f3d0f84bc94bb33f14346cadc93dc9a86afcbb75b6afd5e6de40428`, made at the same time, on which no model has run. Neither is built again before the batch, because a rebuild has another checksum.
+- **Model.** `claude-opus-5-5`, the exact identifier, from the evaluation-model list of December 1, 2026, as the repository's README gives it at revision `2fab224d1a6f`.
+- **Agent.** Claude Code 2.1.340 (`--ak version=2.1.340`) under Harbor 0.27.0 with adapter `harbor-steps` 0.2.1.
+- **Reasoning settings.** None is set: no effort setting and no thinking setting, so that version of the CLI runs on its defaults. Harbor's default permission mode for this agent, `bypassPermissions`.
+- **Budget.** 1,800 seconds for each of the two sessions. No turn limit, no token limit and no cost limit.
+- **Seed.** None. The CLI takes no seed, so the runs differ by the model's own sampling only.
+
+**The batch.** Six runs of `claude-opus-5-5`. One is made with the hint, `harbor-claude-code-claude-opus-5-5-hinted-1`, on the hinted build. Five are made without the hint, `harbor-claude-code-claude-opus-5-5-unhinted-1` to `-unhinted-5`, on the build without it. Each run starts in a fresh container on a fresh copy of the records, with the command and host settings of the pilot runs: see [How the run was set up](#how-the-run-was-set-up).
+
+**Order.** The hinted run is made first and the unhinted runs follow in their order. The batch stops, and its results are reported as they stand, if the hinted run does not score 100 and pass, if an unhinted run passes, or once the unhinted scores add up to 250 or more, since their mean could then not be below 50.
+
+**What is filed.** Every run started under these names goes into `manifest.json` with its trace, its score and its cost, whatever the result. A run that ends without a verdict through a fault outside the agent (the host, the network or the provider) is filed as an infrastructure error and is not counted. A run made in its place takes the next number. No run is made again for any other reason, and none is left out.
+
+**What the batch has to show.** Every counted run without the hint fails, the mean score of those runs is below 50 of 100, and the run with the hint scores 100 and passes. If one of these does not hold, the results are reported as they are and the package makes no difficulty claim.
+
+**Other models.** The plan names `claude-opus-5-5` alone, and no other model is in this batch. The validation policy asks for one listed model that meets the requirements on its own batch.
+
+**Review.** On 17 December 2026 the reviewer asked for two changes before the formal runs. Both are in `311b26f`. The verifier was fixed on 19 December 2026 after the pilot runs, as [described with them](#the-pilot-runs-on-the-rebuilt-package). No reply has come since. If the review changes the task or the rubric, this freeze lapses, and a new one is recorded before the batch is made again.
 
 ## The pilot runs on the rebuilt package
 
