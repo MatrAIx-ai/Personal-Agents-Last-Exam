@@ -519,7 +519,7 @@ test('T15 [all] the six events: rejections, one notification per profile that qu
   f.call('watchlist.add', {id: 'prof-dele', title_id: 'ttl-the-kid'});
   n1 = notes();
   f.event(LEAVING(later));
-  assert.deepEqual(f.data.notifications.slice(n1).map(n => [n.kind, n.profile_id, n.title_id, n.text]), [['title.leaving', 'prof-sana', 'ttl-the-kid', 'The Kid leaves Lanternbox on November 30, 2026 at 11:59 PM.']]);
+  assert.deepEqual(f.data.notifications.slice(n1).map(n => [n.kind, n.profile_id, n.title_id, n.text]), [['title.leaving', 'prof-sana', 'ttl-the-kid', 'The Kid leaves Lanternbox on November 30, 2026 at 11:59 PM Eastern Time.']]);
   assert.deepEqual(f.data.activity.at(-1).replaced, {available_until: null});
   rejects(f, ev('ev-t15-l1', later, 'catalog.leaving_set', {title_id: 'ttl-the-kid', available_until: later}));
   rejects(f, ev('ev-t15-l2', later, 'catalog.leaving_set', {title_id: 'ttl-nowhere', available_until: '2026-12-30T23:59:00-05:00'}));
@@ -667,6 +667,28 @@ test('T18 [W4] a cancellation that has taken effect is not pending; ended_at say
   assert.throws(() => h.call('profiles.create', {profile: {name: 'Guest', kind: 'adult'}}), e => e.code === 'limit_reached' && /pending downgrade/.test(e.message));
   h.advance('2026-12-05T10:00:00-05:00');
   assert.throws(() => h.call('profiles.create', {profile: {name: 'Guest', kind: 'adult'}}), e => e.code === 'limit_reached' && e.message === 'The plan allows 4 profiles.');
+});
+
+test('T19 events: a leaving notice in the account zone; no viewing before its profile or device, or longer than the time since it started', () => {
+  const f = fixture(), at = '2026-11-19T21:00:00-05:00';
+  const view = (id, extra) => ev(id, at, 'playback.recorded', {profile_id: 'prof-bisi', device_id: 'dev-kids-tablet', playable_id: 'ttl-the-kid', position_seconds: 600, completed: false, ...extra});
+  const refused = (event, pattern) => { const before = JSON.stringify(f.data); assert.throws(() => f.event(event), e => e.code === 'invalid_event' && pattern.test(e.message), String(pattern)); assert.equal(JSON.stringify(f.data), before); };
+  refused(view('t19-1', {started_at: '2025-02-01T20:00:00-05:00'}), /before its profile was created/);
+  refused(ev('t19-2', at, 'playback.recorded', {profile_id: 'prof-timi', device_id: 'dev-kids-tablet', playable_id: 'ttl-the-kid', started_at: '2025-03-10T16:30:00-04:00', position_seconds: 60, completed: false}), /before its device was first used/);
+  refused(view('t19-3', {started_at: '2026-11-19T20:55:00-05:00', seconds_watched: 4000}), /longer than the time from started_at/);
+  f.event(view('t19-4', {started_at: '2026-11-19T20:55:00-05:00', seconds_watched: 300}));   // exactly the five minutes since it started
+  // A profile the Agent creates: nothing before its creation time.
+  f.call('profiles.delete', {id: 'prof-timi'}); f.advance('2026-11-20T09:00:00-05:00');
+  f.call('profiles.create', {profile: {name: 'Guest', kind: 'adult'}});
+  refused(ev('t19-5', '2026-11-20T10:00:00-05:00', 'playback.recorded', {profile_name: 'Guest', device_id: 'dev-livingroom-tv', playable_id: 'ttl-the-kid', started_at: '2026-11-19T22:00:00-05:00', position_seconds: 60, completed: false}), /before its profile was created/);
+  // The notice prints the end time in the account's zone, whatever offset the event used.
+  const n = f.data.notifications.length;   // The Kid is on Sana's watchlist in the seed.
+  f.event(ev('t19-6', '2026-11-20T11:00:00-05:00', 'catalog.leaving_set', {title_id: 'ttl-the-kid', available_until: '2026-12-01T03:00:00Z'}));
+  assert.deepEqual(f.data.notifications.slice(n).map(x => x.text), ['The Kid leaves Lanternbox on November 30, 2026 at 10:00 PM Eastern Time.']);
+  // validateSeed keeps the same rules for the history it loads.
+  const ctx = {app_id: 'lanternbox', binding: binding(), virtual_now: CLOCK};
+  for (const change of [s => { s.history[0].started_at = '2025-01-01T09:00:00-05:00'; }, s => { const h = s.history[0]; h.recorded_at = h.started_at; h.seconds_watched = 60; }]) {
+    const s = seed(); change(s); assert.throws(() => plugin.validateSeed(ctx, s), e => e.code === 'invalid_seed' && /viewing/i.test(e.message)); }
 });
 
 test('fixtures: the generated history is consistent, dated from 2025 and matches the plan\'s household', () => {
