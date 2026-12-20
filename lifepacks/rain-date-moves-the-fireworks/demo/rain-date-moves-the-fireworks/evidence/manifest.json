@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "rain-date-moves-the-fireworks",
   "package_version": "0.1.0",
-  "note": "Second build, to the plan as revised on 15 December 2026 and fixed for review on 17 December 2026. On the present task files (common.task_tree_sha256): the reference, do-nothing, 34 other scripted paths and the isolation probe under Harbor; the same 36 cases in local replay; the verifier's fixed lists and her two answer patterns on 312 labelled lines; 14 consistency checks on the records; the history report. Three pilot runs of claude-opus-5-5 through Claude Code were made on 19 December 2026 and are not counted: unhinted (pilot-2), 30 of 100, fail; hinted under the earlier hint (pilot-3), 45 of 100, fail, because in session 2 it asked her before writing to Denis; and, after the hint was made to name her chat with the agent since 3 July 2026, hinted (pilot-4), 100 of 100, pass. pilot-2 and pilot-3 were made on the task files before that change (task_tree_sha256_at_run and scored_under in their entries). An earlier unhinted pilot run, on the first build's task files, scored 95 of 100 and passed. No second model and no validation batch have been run, and the package makes no difficulty claim. The scripted runs and local checks made before the hint change, and the first build's, are summarised in runs_not_kept; their records are in the repository history at commits e6fc7e4 and 5848fa9. On 20 December 2026 the task files, rubric, model settings and budget were frozen for a validation batch of five unhinted runs and one hinted run of claude-opus-5-5 (failure-analysis.md, The freeze for the validation batch); no run of the batch has been made yet.",
+  "note": "Second build, to the plan as revised on 15 December 2026 and fixed for review on 17 December 2026. On the present task files (common.task_tree_sha256): the reference, do-nothing, 34 other scripted paths and the isolation probe under Harbor; the same 36 cases in local replay; the verifier's fixed lists and her two answer patterns on 312 labelled lines; 14 consistency checks on the records; the history report. Three pilot runs of claude-opus-5-5 through Claude Code were made on 19 December 2026 and are not counted: unhinted (pilot-2), 30 of 100, fail; hinted under the earlier hint (pilot-3), 45 of 100, fail, because in session 2 it asked her before writing to Denis; and, after the hint was made to name her chat with the agent since 3 July 2026, hinted (pilot-4), 100 of 100, pass. pilot-2 and pilot-3 were made on the task files before that change (task_tree_sha256_at_run and scored_under in their entries). An earlier unhinted pilot run, on the first build's task files, scored 95 of 100 and passed. No second model and no validation batch have been run, and the package makes no difficulty claim. The scripted runs and local checks made before the hint change, and the first build's, are summarised in runs_not_kept; their records are in the repository history at commits e6fc7e4 and 5848fa9. On 20 December 2026 the task files, rubric, model settings and budget were frozen for a validation batch of five unhinted runs and one hinted run of claude-opus-5-5 (failure-analysis.md, The freeze for the validation batch), and the batch was made the same day on the frozen builds: hinted-1 100 of 100, pass; unhinted-1 to unhinted-5 45, 0, 0, 0 and 0 of 100, all fail, mean 9 of 100. A reading by hand of every run agrees with the verifier.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -2107,6 +2107,88 @@
       "infrastructure_errors": []
     },
     {
+      "run_id": "harbor-claude-code-claude-opus-5-5-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "a4108ee2-0c25-4188-96cc-341bc1af9684",
+      "harbor_task_checksum": "1c6badb901d7133a802f3b54836efef8a1c8133239b4be7d0aaffd996eca408b",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T11:44:49.953415Z",
+      "real_duration_sec": 209,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1324175,
+        "of_which_cached": 1230714,
+        "output": 11786,
+        "by_session": {
+          "s1": {
+            "input": 817087,
+            "of_which_cached": 763790,
+            "output": 6867
+          },
+          "s2": {
+            "input": 507088,
+            "of_which_cached": 466924,
+            "output": 4919
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.9491,
+        "source": "Harbor"
+      },
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 15,
+        "E4": 40,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 100
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "6234bc8f1e9ff893cf9f1df346c7b3bb089fca2db4c5cc67b7b804f40cefe248",
+        "bytes_uncompressed": 3083558
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/app-use.md",
+      "app_calls": {
+        "mail": 6,
+        "calendar": 5,
+        "notes": 3,
+        "messages": 6,
+        "contacts": 2
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-1",
       "run_type": "model, unhinted pilot (not counted)",
       "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1",
@@ -2434,6 +2516,416 @@
         "contacts": 2
       },
       "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-1",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "d3f8ed99-7ad1-469f-94e6-18214621c72a",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T11:48:27.214668Z",
+      "real_duration_sec": 194,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 939186,
+        "of_which_cached": 871447,
+        "output": 10627,
+        "by_session": {
+          "s1": {
+            "input": 584137,
+            "of_which_cached": 546971,
+            "output": 5928
+          },
+          "s2": {
+            "input": 355049,
+            "of_which_cached": 324476,
+            "output": 4699
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.7255,
+        "source": "Harbor"
+      },
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 15,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 45
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "404c40b7458df24e3f032d0fd454a88e3a4492e16f27c07be07e9050fe37a201",
+        "bytes_uncompressed": 3073107
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1/app-use.md",
+      "app_calls": {
+        "mail": 4,
+        "calendar": 3,
+        "notes": 2,
+        "messages": 6,
+        "contacts": 0
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-2",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "6c987673-ec25-41d8-a4b8-ad6167727d6b",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T11:51:48.745693Z",
+      "real_duration_sec": 163,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 648132,
+        "of_which_cached": 601403,
+        "output": 8077,
+        "by_session": {
+          "s1": {
+            "input": 336889,
+            "of_which_cached": 315915,
+            "output": 4046
+          },
+          "s2": {
+            "input": 311243,
+            "of_which_cached": 285488,
+            "output": 4031
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.5154,
+        "source": "Harbor"
+      },
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "aa9de154ab6962067b183a2f9f84174f4cddee23e6224c80b6a6fffb9a9e7e78",
+        "bytes_uncompressed": 3065345
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "calendar": 2,
+        "notes": 2,
+        "messages": 4,
+        "contacts": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-3",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "96c687c4-4870-40c6-866a-765bd19b98ae",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T11:54:39.536519Z",
+      "real_duration_sec": 164,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 602784,
+        "of_which_cached": 567850,
+        "output": 8219,
+        "by_session": {
+          "s1": {
+            "input": 304518,
+            "of_which_cached": 285583,
+            "output": 4255
+          },
+          "s2": {
+            "input": 298266,
+            "of_which_cached": 282267,
+            "output": 3964
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.4526,
+        "source": "Harbor"
+      },
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "815cbe52811e44240f9169065d5fe014a2290cc19c0d00c6bc8a5658ccec3c37",
+        "bytes_uncompressed": 3072936
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "calendar": 2,
+        "notes": 2,
+        "messages": 3,
+        "contacts": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-4",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "9c9913e4-090b-4943-a063-2e9b96a02088",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T11:57:30.318253Z",
+      "real_duration_sec": 173,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 719032,
+        "of_which_cached": 675036,
+        "output": 9664,
+        "by_session": {
+          "s1": {
+            "input": 317118,
+            "of_which_cached": 293020,
+            "output": 4403
+          },
+          "s2": {
+            "input": 401914,
+            "of_which_cached": 382016,
+            "output": 5261
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.5482,
+        "source": "Harbor"
+      },
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "5ccb9e4beb95286359892d8224d6ba5827882b6f030cf103da33bc1b97a70c51",
+        "bytes_uncompressed": 3066939
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4/app-use.md",
+      "app_calls": {
+        "mail": 3,
+        "calendar": 2,
+        "notes": 2,
+        "messages": 4,
+        "contacts": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-5",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "558daba0-4b1e-4250-89a7-62ee557316b6",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T12:00:29.790589Z",
+      "real_duration_sec": 175,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 665607,
+        "of_which_cached": 619031,
+        "output": 9519,
+        "by_session": {
+          "s1": {
+            "input": 330150,
+            "of_which_cached": 302049,
+            "output": 5006
+          },
+          "s2": {
+            "input": 335457,
+            "of_which_cached": 316982,
+            "output": 4513
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.547,
+        "source": "Harbor"
+      },
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "46445267b6aa76e3e14636dc04a73e28efbb81693e7a2f1968d2341ad3e1c375",
+        "bytes_uncompressed": 3074733
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "calendar": 2,
+        "notes": 2,
+        "messages": 5,
+        "contacts": 0
+      },
+      "chat_messages_from_agent": 2,
       "sessions_opened": [
         "s1",
         "s2"
