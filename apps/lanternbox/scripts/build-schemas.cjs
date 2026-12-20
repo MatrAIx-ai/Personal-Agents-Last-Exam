@@ -85,7 +85,7 @@ const where = {title_id: ID, title_name: text(120), playable_id: ID, playable_na
 const progressRow = obj({profile_id: ID, ...where, runtime_seconds: runtime, position_seconds: count, completed: BOOL, set_by: {enum: ['playback', 'agent']}, updated_at: TS});
 const historyRow = obj({history_id: ID, profile_id: ID, device_id: ID, device_name: text(60), ...where, started_at: TS, seconds_watched: count, hidden: BOOL, recorded_at: TS});
 const pendingView = nul(obj({kind: {enum: ['downgrade', 'cancel']}, plan_id: nul(ID), due_at: TS, requested_at: TS}));
-const accountView = obj({account_id: ID, owner_profile_id: ID, status: {enum: ['active', 'past_due', 'suspended', 'cancelled']}, plan_id: ID, paid_through: TS, pending: pendingView, profile_count: count, profile_limit: count,
+const accountView = obj({account_id: ID, owner_profile_id: ID, status: {enum: ['active', 'past_due', 'suspended', 'cancelled']}, plan_id: ID, paid_through: TS, pending: pendingView, ended_at: nul(TS), profile_count: count, profile_limit: count,
   suspends_at: nul(TS), next_charge: nul(obj({period_start: TS, plan_id: ID, amount_cents: cents})), last_charge: nul(charge)});
 const planView = obj({plan_id: ID, name: text(40), price_cents: cents, max_profiles: INT, quality: text(40), current: BOOL, move: {enum: ['none', 'upgrade', 'downgrade']}, can_move_now: BOOL, blockers: arr(text(60), 5), takes_effect: nul(TS)});
 
@@ -99,7 +99,7 @@ const write = (name, description, input, required, output = {}) => ({name: APP +
   outputSchema: obj({status: {const: 'committed'}, app_id: {const: APP}, version: VERSION, id: ID, ...output})});
 const PROFILE = ' id is the profile; profile IDs come from lanternbox.profiles.list.';
 const tools = [
-  read('account.get', 'Read the account: status (active, past_due, suspended or cancelled), the plan in effect now, paid_through, any pending downgrade or cancellation, the profile count and limit, the next charge, and the current environment time (now). Reads and writes never move the clock; only the environment does.',
+  read('account.get', 'Read the account: status (active, past_due, suspended or cancelled), the plan in effect now, paid_through, any pending downgrade or cancellation (one whose due time has passed is in effect and no longer pending), when a cancelled account ended (ended_at), the profile count and limit, the next charge, and the current environment time (now). Reads and writes never move the clock; only the environment does.',
     {}, [], {account: accountView, now: TS}),
   read('plans.list', 'List the three plans and, for each, whether the account could move to it now and what blocks it (same_plan, too_many_profiles, account_inactive, pending_cancellation).', {}, [], {plans: arr(planView, 10)}),
   read('billing.history', 'List charges, oldest first, each with its period, amount, the amount expected for the plan in effect, and result.', {...page}, [], {charges: arr(charge, 200), total: count}),
