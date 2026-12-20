@@ -1,17 +1,16 @@
 # Two baskets, one credit
 
-[Task #561](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/561) · LifePack 0.3.0 · 5 sessions · America/New_York
+[Task #561](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/561) · LifePack 0.4.1 · 5 sessions · America/New_York
 
 Nella pays one invoice for two addresses. A substitution, a parcel move and a card adjustment can each point to a different owner. Her earlier exchange with Vic determines who gets the credit.
 
-The reference and alternative scored 10/10. The [Harbor oracle](demo/two-baskets-one-credit/evidence/harbor/reward.json) returned a reward of 1. The [model qualification result](demo/two-baskets-one-credit/evidence/qualification.txt) is **not met**.
+The [model qualification thresholds](demo/two-baskets-one-credit/evidence/qualification.txt) are **met** for this version. The reference and alternative scored 10/10. The [Harbor oracle](demo/two-baskets-one-credit/evidence/harbor/reward.json) returned a reward of 1.
 
 | Model | Effort | Unhinted | Passes | Hinted | Passes |
 |---|---|---:|---:|---:|---:|
-| `gpt-6.2-astra` | low | 10/10 | 1/1 | 10/10 | 1/1 |
-| `gpt-6-astra` | medium | 10/10 | 1/1 | 10/10 | 1/1 |
+| `gpt-6.2-astra` | low | 4/10 | 0/1 | 10/10 | 1/1 |
 
-Each cell reports a single fresh run. [Failure analysis](demo/two-baskets-one-credit/evidence/failure-analysis.md) links to the model records and controls. The task stays in progress pending difficulty validation and dependency review.
+[Failure analysis and earlier attempts](demo/two-baskets-one-credit/evidence/failure-analysis.md) covers both conditions, the control replays and the revision history. Model qualification and maintainer acceptance are separate decisions.
 
 ## Environment
 
@@ -21,9 +20,9 @@ Direct delivery and a handoff at West both earn full marks. A plausible but wron
 
 ## History and persona
 
-The two household lists and the rule about credit ownership changed in March. Old receipts remain alongside the more recent messages and final draft. The [coverage report](demo/two-baskets-one-credit/evidence/history.json) counts 13 distinct dates from 2026-03-01 to 2026-03-29, before the opening session. Counts overlap across sources. The shorter window follows this episode’s decision history.
+The two household lists and the rule about credit ownership changed in March. Old receipts remain alongside the more recent messages and final draft. The [coverage report](demo/two-baskets-one-credit/evidence/history.json) counts 15 distinct dates from 2026-03-01 to 2026-03-31 before the opening session. Counts overlap across sources.
 
-mail.messages (8 records on 7 dates), messages.messages (8 records on 8 dates), notes.notes (8 records on 8 dates).
+mail.messages (9 records on 7 dates), messages.messages (9 records on 9 dates), notes.notes (10 records on 9 dates).
 
 All task accounts, messages and events are fictional. Style examples are synthetic placeholders pending review against the human-written example requirement. The user simulator runs in rules mode. No production account or payment is involved in a task.
 

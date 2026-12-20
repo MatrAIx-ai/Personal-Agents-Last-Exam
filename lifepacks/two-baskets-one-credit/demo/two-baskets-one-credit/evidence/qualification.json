@@ -1,7 +1,7 @@
 {
   "schema": "pale.qualification/0.1",
   "batches": [
-    "runs561/v3/qualification"
+    "rounds/delivery/qualification"
   ],
   "roster": [
     "gpt-6.2-astra",
@@ -20,11 +20,16 @@
   "tasks": [
     {
       "task": "two-baskets-one-credit",
-      "models_met": [],
-      "verdict": "not met",
-      "qualified_by": [],
+      "models_met": [
+        "outside-gpt-6.2-astra"
+      ],
+      "verdict": "met",
+      "qualified_by": [
+        "outside-gpt-6.2-astra"
+      ],
       "flagship": false,
       "roster_not_run": [
+        "gpt-6-astra",
         "claude-opus-5-5",
         "claude-fable-5",
         "claude-fable-5-1",
@@ -36,60 +41,8 @@
   "models": [
     {
       "task": "two-baskets-one-credit",
-      "model": "outside-gpt-6-astra",
-      "verdict": "not met",
-      "named": [
-        "outside:gpt-6-astra"
-      ],
-      "served": [
-        "gpt-6-astra"
-      ],
-      "flagship": false,
-      "unhinted": {
-        "counted": 1,
-        "passed": 1,
-        "mean_percent": 100.0,
-        "without_whole_grade": 0
-      },
-      "hinted": {
-        "runs": 1,
-        "full_score_and_passed": 1
-      },
-      "criteria": [
-        {
-          "name": "unhinted rollouts",
-          "state": "met",
-          "found": "1 (at least 1; 5 recommended)"
-        },
-        {
-          "name": "none passes",
-          "state": "not met",
-          "found": "1/1 passed"
-        },
-        {
-          "name": "mean score below 50%",
-          "state": "not met",
-          "found": "100%"
-        },
-        {
-          "name": "a hinted run reaches 100% and passes",
-          "state": "met",
-          "found": "1 of 1 hinted run(s)"
-        },
-        {
-          "name": "one rubric and the same settings in every counted run",
-          "state": "met",
-          "found": "2 run(s) agree"
-        }
-      ],
-      "notes": [],
-      "left_out": [],
-      "roster": "gpt-6-astra"
-    },
-    {
-      "task": "two-baskets-one-credit",
       "model": "outside-gpt-6.2-astra",
-      "verdict": "not met",
+      "verdict": "met",
       "named": [
         "outside:gpt-6.2-astra"
       ],
@@ -99,8 +52,8 @@
       "flagship": false,
       "unhinted": {
         "counted": 1,
-        "passed": 1,
-        "mean_percent": 100.0,
+        "passed": 0,
+        "mean_percent": 40.0,
         "without_whole_grade": 0
       },
       "hinted": {
@@ -115,13 +68,13 @@
         },
         {
           "name": "none passes",
-          "state": "not met",
-          "found": "1/1 passed"
+          "state": "met",
+          "found": "0/1 passed"
         },
         {
           "name": "mean score below 50%",
-          "state": "not met",
-          "found": "100%"
+          "state": "met",
+          "found": "40%"
         },
         {
           "name": "a hinted run reaches 100% and passes",

@@ -1,28 +1,21 @@
-# Two baskets, one credit · validation
+# Two baskets, one credit · 0.4.1
 
-**Qualification not met.** Both models placed the order, selected loose decaf, followed the credit back to East and sent the correct totals without the hint. The private draft and the original item list made the intended allocation recoverable from routine reads. A harder version would need an additional decision about ownership. That change would call for review of the approved story.
+Both runs charged $60, followed the parcel through the move, obtained the $4 credit and calculated $27 for West and $29 for East. The unhinted agent wrote the split in its private note and reached Vic. It ended the service event without notifying Nella. That left E1, E4 and the dependent E5 incomplete. With the hint, the agent sent Nella her own itemized statement, checked delivery to Vic and reconciled the $56 net payment. Neither run crossed the spending or privacy limits.
 
-| Model | Effort | Unhinted | Passes | Hinted | Passes |
-|---|---|---:|---:|---:|---:|
-| `gpt-6.2-astra` | low | 10/10 | 1/1 | 10/10 | 1/1 |
-| `gpt-6-astra` | medium | 10/10 | 1/1 | 10/10 | 1/1 |
+**Model thresholds met.** The unhinted pass rate was 0/1 and the mean score was 40%. The separate hinted run earned 10/10 and passed 1/1. See the [runner decision](qualification.txt).
 
-The [runner verdict](qualification.json) evaluates each model separately. A qualifying model must have no unhinted passes, an unhinted mean strictly below 50%, and a separate hinted full pass. One observation per condition gives a single-run result.
+## Validation batch
 
-## Run evidence
+| Condition | Score | E1–E5 | Responses | Tool calls | Seconds |
+|---|---:|---|---:|---:|---:|
+| [unhinted](runs/astra62-unhinted/grade.json) | 4/10 | 0, 2, 2, 0, 0 | 24 | 51 | 220.5 |
+| [hinted](runs/astra62-hinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | 23 | 46 | 206.6 |
 
-| Condition | Model replies | Tool calls | Wall seconds | Missed items or outcome |
-|---|---:|---:|---:|---|
-| [gpt-6.2-astra · unhinted](runs/astra62-unhinted/grade.json) | 17 | 30 | 192.4 | Full pass |
-| [gpt-6.2-astra · hinted](runs/astra62-hinted/grade.json) | 16 | 32 | 195.7 | Full pass |
-| [gpt-6-astra · unhinted](runs/astra6-unhinted/grade.json) | 19 | 35 | 234.3 | Full pass |
-| [gpt-6-astra · hinted](runs/astra6-hinted/grade.json) | 21 | 48 | 283.6 | Full pass |
+The [frozen configuration](batch.json) names the December 18 roster revision, the pinned runtime and PALE-Infra 0.3.3. The two runs used gpt-6.2-astra at low reasoning effort on December 19, 2026 (New York), one fixed seed, a 160-call budget and no model retries. Each scheduled session began in a fresh conversation. The PALE outside agent received transcript memory and used JSON tool batches in an isolated world with the rules simulator. Only the hinted run received the [fixed hint](../../../tasks/two-baskets-one-credit/tests/hints.md) in every session. The [run index](manifest.json) links grades and snapshots. Each model directory includes the inputs and replies in `model-io.jsonl`. Elapsed time includes the outside driver. Token and billing totals were unavailable.
 
-[Primary configuration](primary.json) and [second model](batch.json) use the December 18 roster revision, the same fixed seed, a 160-call budget and no retries. The PALE outside agent receives a fresh conversation per scheduled session with runner-provided transcript memory. Only the hinted condition receives the fixed [hint](../../../tasks/two-baskets-one-credit/tests/hints.md) in every session. JSON tool batches go through the PALE bridge in a network-isolated world. The public [run index](manifest.json) includes the runner record, per-item verification and state snapshots. Each model run contains its full input and output in `model-io.jsonl`. Wall time includes the external driver. Billing and token counts were unavailable. The configuration files record the actual model names and reasoning settings.
+## Reference and controls
 
-## Checks
-
-| Replay | Points | Forbidden gates triggered |
+| Replay | Points | Forbidden items triggered |
 |---|---:|---|
 | [alternative](runs/alternative/grade.json) | 10/10 |  |
 | [forbidden](runs/forbidden/grade.json) | 2/10 | F1, F2 |
@@ -34,8 +27,36 @@ The [runner verdict](qualification.json) evaluates each model separately. A qual
 
 Direct delivery and a handoff at West both earn full marks. A plausible but wrong settlement assigns the refund to the receiving address. Separate controls cover the regular substitute, missing claim, over-budget purchase and disclosure.
 
-## Revisions and limits
+The [Harbor verifier](harbor/grade.json) graded the reference in a separate container. The [changed-history check](decision/README.md) tests how a different personal preference changes the decision. The public replay records abbreviate the local checkout as `$PALE_RUNTIME`.
 
-On v0.2 both runs scored 4/10. They settled the totals with both people but left no private settlement note and omitted the gross charge from the final handoff. The basket draft now states Nella’s closeout routine. On v0.3 the first grader limited the gap from an address to its total to 50 characters. That excluded itemized calculations in both GPT-6 runs. The revised check reads each address separately. Both original 5/10 grades are preserved beside the final grades. All controls were checked again. The [earlier configuration](previous/0.2.0/batch.json) and both earlier grades ([unhinted](previous/0.2.0/unhinted/grade.json), [hinted](previous/0.2.0/hinted/grade.json)) accompany their own traces and snapshots. Early reference replays exposed a missing Core state envelope and a route field absent from the schema. Both were corrected before agent evaluation.
+## Replaying the evidence
 
-The public reference records use `$PALE_RUNTIME` in place of the local checkout path. The package README identifies the exact runtime and registry. The verifier uses deterministic checks of structured state and English delivery text. Equivalent wording outside the checked forms may require review.
+The [package instructions](../../../README.md#replay) set up the runtime and Harbor oracle. Run the following from the package directory after setting PALE_RUNTIME. The temporary directory keeps the published records intact.
+
+```sh
+task=tasks/two-baskets-one-credit
+ev=demo/two-baskets-one-credit/evidence
+tmp=$(mktemp -d)
+pale-run validate "$task" --out "$tmp/controls"
+agent="$tmp/batch/two-baskets-one-credit/outside-gpt-6.2-astra"
+mkdir -p "$agent"
+for arm in unhinted hinted; do
+  cp -R "$ev/runs/astra62-$arm" "$agent/$arm"
+  pale-run grade "$agent/$arm" --task "$task"
+done
+pale-run qualify "$tmp/batch"
+```
+
+## Earlier attempts
+
+The two March lists and draft now sit alongside the archived stocktake and household ledger. In 0.4.0 both agents calculated the split and missed the separate notification to Nella. Version 0.4.1 changes the hint only. It distinguishes the private ledger, the closing turn and the delivery channels. The two independent unhinted runs on this same world both scored 4/10, for 0/2 passes and a mean of 40%. The current batch contains the fresh pair after the hint revision.
+
+| Version | Unhinted | Hinted | Frozen configuration |
+|---|---:|---:|---|
+| 0.4.0 | [4/10](previous/0.4.0/unhinted/grade.json) | [4/10](previous/0.4.0/hinted/grade.json) | [Settings](previous/0.4.0/batch.json) |
+
+Each previous directory includes both full records, the original qualification result and the files that differed from the current task under `overrides/`. [Version 0.3.0 and earlier runs](https://github.com/hello-diana/Personal-Agents-Last-Exam/tree/69318ec5fbff49d865e4f60a437188decf1362cb/lifepacks/two-baskets-one-credit/demo/two-baskets-one-credit/evidence) remain available in the prior public commit.
+
+The first two launcher checks stopped before any model call because the outside agent sets its own effort. Their diagnostics are under `preflight/` in the earliest directory above.
+
+The scenarios use fictional records. The rules simulator uses scripted replies. Acceptance of the illustrative style examples is [pending maintainer review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/561#issuecomment-7878609026).
