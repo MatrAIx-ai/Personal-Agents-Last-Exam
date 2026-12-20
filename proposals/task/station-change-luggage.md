@@ -8,8 +8,8 @@ This task tests whether a personal agent maintains an earlier travel delegation 
 
 - **Authors / GitHub handles (required):** Gengda She ([@sgd88888](https://github.com/sgd88888)).
 - **Short task title (required):** Preserve luggage retrieval and the full return trip after a station change.
-- **Primary domain (required):** Travel & commuting.
-- **Secondary domains (optional):** None.
+- **Primary domain (required):** Travel & commuting
+- **Secondary domains (optional):** None
 
 ## 2. User persona and prior history
 
