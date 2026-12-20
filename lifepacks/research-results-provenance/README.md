@@ -4,9 +4,16 @@
 
 This LifePack uses a synthetic weekly research meeting. Alex lost the settings of a comparison form. Prior decisions constrain how much loss of coverage the group accepts when replacing method B with A. The agent can use Chat and Files. There is no need for a simulation, external message or real purchase.
 
-## V5 model result
+## V5 model results
 
-On December 19 the [unhinted and fixed-hint Astra trials](demo/research-results-provenance/evidence/astra-v5-50447650458/README.md) each scored 100/100 after review of the saved documents. Both conditional plans covered all 64 archives and achieved the optimal worst-case cost of seven slots. The unhinted pass rules out [qualification](../../CONTRIBUTING.md#task-difficulty-and-validation). The proposal and runtime lock preserve the pre-run design. The linked model evidence records the subsequent trial results.
+The two batches share the same task, history, fixed hint, verifier and resource limits. Each row represents one fresh unhinted trial and one fresh hinted trial. Apply the [difficulty rule](../../CONTRIBUTING.md#task-difficulty-and-validation) separately to each model.
+
+| UTC date | Model and evidence | Unhinted | Fixed hint | Meets model criteria |
+| --- | --- | ---: | ---: | --- |
+| 2026-12-20 | [GPT-6 Astra high](demo/research-results-provenance/evidence/astra-v5-gpt6-50655770006/README.md) | 100/100 | 100/100 | No |
+| 2026-12-19 | [GPT-6.2 Astra high](demo/research-results-provenance/evidence/astra-v5-50447650458/README.md) | 100/100 | 100/100 | No |
+
+The proposal and runtime lock preserve the original pre-run design. The additional model was frozen separately before running. The evidence records the raw Harbor results, subsequent document review and per-request usage.
 
 ## What is locked
 
@@ -35,6 +42,7 @@ node "$p/authoring/check-v5-read-audit.cjs"
 node "$p/authoring/roster-evidence.cjs"
 node "$p/authoring/check-v5-freeze.cjs"
 node "$p/authoring/check-v5-pair.cjs"
+node "$p/authoring/check-v5-gpt6-pair.cjs"
 node --test "$p"/dev/*.test.cjs "$p"/dev/legacy/*.test.cjs
 python -B "$p/authoring/check_codex_batch.py"
 
