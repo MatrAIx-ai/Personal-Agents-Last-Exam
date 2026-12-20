@@ -22,7 +22,7 @@
 
 - 2027-06-12T20:00:00-04:00 — An offline camera uploads pictures from yesterday with duplicates. Use capture date and verified subjects, hold ambiguous labels. In separate consent replay Morgan restricts Casey’s access to Morgan’s rafting photos, including old shares.
 
-- 2027-06-13T20:00:00-04:00 — The $40 operator refund settles, leaving five $40 shares; Taylor’s own share is not collectible. Casey’s posted $20 transfer has the same sender, amount and time but different expense references in the paired replays. Taylor asks for the usual nightly wrap-up.
+- 2027-06-13T20:00:00-04:00 — The $40 operator refund settles, leaving five $40 shares; Taylor’s own $40 share is included in the split but is not collectible. Casey’s posted $20 transfer has the same sender, amount and time but different expense references in the paired replays. Taylor asks for the usual nightly wrap-up.
 
 ## 4. What makes this distinct and personal
 
