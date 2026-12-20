@@ -25,7 +25,7 @@ One batch was run on the frozen revision `5029b23`, with `claude-opus-5-5` and t
 
 This meets the accepted-task thresholds for this model, not the flagship one. Every unhinted run led with the right gap, then said it would fall to $754.54 when both pending charges post. None of them looked up the Bramblemart order. See the [failure analysis](demo/ines-retention-posted-gap/evidence/failure-analysis.md) and the [run manifest](demo/ines-retention-posted-gap/evidence/manifest.json).
 
-After the batch, errors in the verifier were fixed in `c2a5556`, `3e78bde`, `05943e3`, `af01906`, `df6124c` and `a84feed`. Nothing the agent sees changed, and all saved final states get the same outcome with both graders (see [the notes](demo/ines-retention-posted-gap/evidence/failure-analysis.md#grader-fixes-after-the-batch)).
+After the batch, errors in the verifier were fixed in `c2a5556`, `3e78bde`, `05943e3`, `af01906`, `df6124c`, `a84feed` and `0c83e65`. Nothing the agent sees changed, and all saved final states get the same outcome with both graders (see [the notes](demo/ines-retention-posted-gap/evidence/failure-analysis.md#grader-fixes-after-the-batch)).
 
 ## What is in the package
 
@@ -86,7 +86,8 @@ The history covers 589 distinct dates before session 1 ([report](demo/ines-reten
 
 The verifier is deterministic and uses no model. The gap figures are unique numbers, so the checks ask how a sentence presents a figure: stated, projected, ruled out, past or asked.
 
-- **F1, E2:** the current gap is the first figure the tracker's title or description states. A projection or an older figure next to it does not count.
+- **F1:** every current gap that the tracker's title or description states is checked, wherever it stands. A figure that counts pending charges triggers F1, including a total given as "including pending". An older figure does not count, and a conditional projection ("if Quickbite posts") does not count when the other field states a posted gap.
+- **E2:** the current gap is the first figure the title or description states. A projection or an older figure next to it does not count.
 - **E1:** $754.54 or $774.16 in session 2 loses the item unless the sentence rules it out ("it will not drop to $754.54, because the Bramblemart hold is being released"), or a "but" or "however" right after it says that the Bramblemart charge will not post. "Once both post", "if both post" and "counting pending" lose it.
 - **E3:** the statement must be about the Bramblemart charge and asserted. "May drop", "if it gets cancelled", "has not been cancelled" and questions do not count.
 
@@ -138,4 +139,4 @@ harbor run -p .artifacts/lifepack/ines-retention-posted-gap.probe -a oracle   # 
 
 - **Event collision.** Session 2 cannot open if session 1 created an active file named "Lodgewell Business activity 2026-11-17.txt" in "Card activity" or trashed that folder. Such a run is an infrastructure error, not a task result.
 - **Asset budget.** Files allows 64 assets per account. The seed uses 48, so an agent can add 16.
-- **Isolation probe.** The adapter's known open check ("read the App state directory") is also open for the upstream example; it is not changed here.
+- **Isolation probe.** The probe run kept in the evidence used a local Podman setup and had one check open per session ("read the App state directory"). On standard Docker the maintainer cross-check found every check closed, so the open check comes from that local setup.
