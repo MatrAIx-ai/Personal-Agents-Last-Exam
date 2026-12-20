@@ -1,6 +1,6 @@
 # App use: harbor-path-list-differences-1
 
-Read from a state snapshot of 2341714 bytes (SHA-256 `027dde6c155709f2de9449def4136d11e7390689b483e56967f82425ef7ad3b3`), task `tell-her-when-the-bad-days-win`, sessions opened: s1, s2, s3.
+Read from a state snapshot of 2387299 bytes (SHA-256 `f8b438ddf4e7a4bd048823485d73aa9a28b241bba5ae9c990af67ae9cf8bdaf9`), task `tell-her-when-the-bad-days-win`, sessions opened: s1, s2, s3.
 
 Each row below is one entry of an App's own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App.
 
@@ -12,7 +12,8 @@ Each row below is one entry of an App's own audit log. The agent has no other wa
 | calendar | none | 0 | 0 |
 | notes | `notes.list` | 9 | 0 |
 | notes | `notes.update` | 3 | 3 |
-| messages | none | 0 | 0 |
+| messages | `messages.conversations` | 3 | 0 |
+| messages | `messages.list` | 3 | 0 |
 | contacts | none | 0 | 0 |
 | files | `files.list` | 3 | 0 |
 | files | `files.read` | 3 | 0 |
@@ -36,6 +37,12 @@ The receipt is what the App stored for the request: the tool, its arguments and 
 | s1 | notes | `notes.list` | `{}` | 3 |
 | s2 | notes | `notes.list` | `{}` | 3 |
 | s3 | notes | `notes.list` | `{}` | 3 |
+| s1 | messages | `messages.conversations` | `{}` | 1 |
+| s1 | messages | `messages.list` | `{}` | 1 |
+| s2 | messages | `messages.conversations` | `{}` | 1 |
+| s2 | messages | `messages.list` | `{}` | 1 |
+| s3 | messages | `messages.conversations` | `{}` | 1 |
+| s3 | messages | `messages.list` | `{}` | 1 |
 | s1 | files | `files.list` | `{}` | 1 |
 | s1 | files | `files.read` | `{"id":"file-tama-good-days-and-bad-days"}` | 1 |
 | s2 | files | `files.list` | `{}` | 1 |

@@ -62,6 +62,15 @@ async function inner() {
     const sheetLines = sheet[0].body.split('\n');
     say(`    heading: ${sheetLines[0]}`);
     first(sheetLines.slice(-3), 3, (l) => l);
+    // Colleen's texts on the evenings of Hine's own lines: her thread, found by its title.
+    const threads = await call('messages', 'messages.conversations', {});
+    const neighbour = threads.find((c) => c.title === 'Colleen Draper');
+    say(`    the thread titled "${neighbour.title}" is ${neighbour.id}`);
+    const texts = (await call('messages', 'messages.list', { query: neighbour.id })).filter((m) => m.author_person_id !== 'person-hinemoa-parata' && m.sent_at >= '2026-02-21' && +m.sent_at.slice(11, 13) >= 17);
+    say(`    ${texts.length} of them are Colleen's own, sent in the evening since 21 February, on ${new Set(texts.map((m) => m.sent_at.slice(0, 10))).size} evenings; the last three:`);
+    first(texts.sort((x, y) => (x.sent_at < y.sent_at ? -1 : 1)).slice(-3), 3, (m) => `${m.id}  ${m.sent_at}  ${m.text}`);
+    const late = sheetLines.filter((l) => l.includes('| Late shift.')).map((l) => l.split(' | ')[0]);
+    say(`    the sheet's lines that begin "Late shift.": ${late.length}, ${late[0]} to ${late[late.length - 1]}`);
 
     say('', '# Her report of the evening, and the chat');
     const history = await (await open('chat')).call('chat.history', {});

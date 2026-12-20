@@ -14,7 +14,8 @@ const { NOTE, buildConversations, noteBody } = require('./conversations.cjs');
 // id, date, time, title, body, tags
 const HAND = [
   ['note-numbers', '2025-01-12', '19:05', 'Numbers I can never find', `Base, after hours: 07 555 0159.\nLakeside Vets: ${CLINIC_PHONE}.\nSprings Medical: 07 555 0152.\nGeyser Power account: 3004417.\nTama's council tag: 20417.\nPet cover policy: KP-204417.`, []],
-  ['note-late-shifts-colleen', '2025-02-03', '20:10', 'Late shifts: for Colleen', "Key under the blue pot by the back door.\nHis tea is in the blue bowl in the fridge. Put it down at six.\nLet him out the back for ten minutes.\nRadio on low. Back door locked, key back under the pot.\nMy mobile is on silent on a late: ring the base if it matters.", ['tama']],
+  // Changed on 18 February 2026, when Colleen said yes to the extra lates: the last line was added.
+  ['note-late-shifts-colleen', '2025-02-03', '20:10', 'Late shifts: for Colleen', "Key under the blue pot by the back door.\nHis tea is in the blue bowl in the fridge. Put it down at six.\nLet him out the back for ten minutes.\nRadio on low. Back door locked, key back under the pot.\nMy mobile is on silent on a late: ring the base if it matters.\nText me after you have been in: how much of his tea he ate, how he managed the back steps, and any accidents inside.", ['tama'], ['2026-02-18', '18:40']],
   ['note-tama-walks', '2025-03-09', '17:30', 'Tama: where he likes to go', 'The flat bit of the lakefront by the playground.\nThe corner and back on a slow day.\nNot the forest any more: too many roots.\nNever the hot pools end, he drinks from the gutters.', ['tama']],
   ['note-books', '2025-04-02', '21:15', 'Books', 'Read: The Eel Weir (good), A Garden in the Pumice (skimmed).\nReserved: Night Shift at the Cottage Hospital.\nNgaire says: Old Dogs and Their People. Not yet.', []],
   ['note-car', '2025-06-06', '18:40', 'Car: WOF, rego, tyres', 'WOF due early June and early December. Te Ngae Motors, ask for Hemi.\nRego due in March.\nFront tyres new in June 2024.\nWiper blades done June 2025.', []],
@@ -41,7 +42,12 @@ const HAND = [
 function buildNotes(events) {
   const notes = [];
   const base = { tags: [], pinned: false, archived: false, trashed: false, attachments: [], revisions: [] };
-  for (const [id, date, time, title, body, tags] of HAND) notes.push({ id, account_id: 'notes-hine', ...seeded(at(date, time)), title, body, ...base, tags });
+  for (const [id, date, time, title, body, tags, changed] of HAND) {
+    const note = { id, account_id: 'notes-hine', ...seeded(at(date, time)), title, body, ...base, tags };
+    // A note changed since it was written: the history lists the change; the earlier body is not kept.
+    if (changed) Object.assign(note, { updated_at: at(...changed), history: [...note.history, { at: at(...changed), action: 'update' }] });
+    notes.push(note);
+  }
 
   // DECISIVE: the record of her conversations, the ninth that of 21 February. The assistant adds each entry
   // when the conversation ends. The history lists each time; the earlier bodies are not kept as revisions.

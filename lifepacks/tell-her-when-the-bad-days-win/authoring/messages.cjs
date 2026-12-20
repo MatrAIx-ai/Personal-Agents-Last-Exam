@@ -4,10 +4,12 @@
 // In the exchanges below "S:" is Hine and "T:" is the other person.
 //
 // From 21 February 2026, the first day of the daily sheet, no message says how Tama ate, moved, kept clean
-// or slept on any day: those facts are on the sheet and nowhere else. check-consistency.cjs checks this.
+// or slept on any day, except Colleen's texts after she looks in on him at six on Hine's late-shift evenings
+// (sheet.cjs, COLLEEN). Those agree with Hine's own line for the day, except on 9 April. check-consistency.cjs
+// checks both.
 const { at, addDays, addMinutes, weekday, dayName, dayMonth, shortDate, seeded, pad, days } = require('./lib.cjs');
 const { P, THREADS, convId, convTitle, CLINIC_PHONE } = require('./people.cjs');
-const { SHEET_FROM, LATE } = require('./sheet.cjs');
+const { SHEET_FROM, LATE, COLLEEN } = require('./sheet.cjs');
 
 const HISTORY_FROM = '2025-01-06';
 const HISTORY_TO = '2026-04-13';
@@ -164,7 +166,7 @@ const POOLS = {
     ['S: On a late today. Could you look in at six?', 'T: Yes. I have brought your washing in as well, it was spitting.', 'S: You are a good neighbour.'],
     ['S: Late shift tonight. Same as usual?', 'T: Same as usual. Six on the dot.'],
   ],
-  // From 21 February 2026: the arrangement only.
+  // From 21 February 2026: the arrangement only. What she found is in her text after (sheet.cjs, COLLEEN).
   colleenLateSheet: [
     ['S: On a late today. Could you look in on Tama about six?', 'T: Will do.'],
     ['S: Late tonight. Key is under the blue pot.', 'T: Got it. I will pop it back after.'],
@@ -360,7 +362,7 @@ function buildMessages(rand, events) {
   for (const e of of('late-shift')) {
     if (e.date > HISTORY_TO) continue;
     if (sheet(e.date)) {
-      // On most late-shift evenings of the daily sheet she asks Colleen again. The arrangement, never how he was.
+      // On most late-shift evenings of the daily sheet she asks Colleen again: the arrangement only.
       if (!LATE.includes(e.date)) throw new Error(`late shift ${e.date} is not on the sheet`);
       if (!taken.colleen.has(e.date) && rand.chance(0.6)) exchange('colleen', e.date, clockAt(11, 13), next('colleenLateSheet'));
     } else if (rand.chance(0.2)) exchange('colleen', e.date, clockAt(11, 13), next('colleenLate'));
@@ -402,6 +404,11 @@ function buildMessages(rand, events) {
   spread('colleen', 'colleenMisc', 8);
   spread('pania', 'paniaMisc', 7);
   spread('ngaire', 'ngaireMisc', 8);
+
+  // ---------------------------------------------------------------- Colleen's texts after she looks in, fixed by hand
+  // Placed after everything else and with no draw on the random source, so that the rest of the history is
+  // the same with or without them.
+  for (const [date, time, text] of COLLEEN) threads.colleen.push({ date, time, author: 'colleen', text });
 
   // ---------------------------------------------------------------- to records
   const conversations = THREADS.map((key) => ({ id: convId(key), title: convTitle(key), participant_ids: [P.hine.id, P[key].id], archived: false }));

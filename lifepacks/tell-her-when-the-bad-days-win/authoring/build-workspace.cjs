@@ -85,7 +85,9 @@ for (let d = WINDOW.from; d <= WINDOW.to; d = addDays(d, 1)) {
   const line = sheet.find((x) => x.date === d);
   const report = Object.entries(REPORTS).find(([, r]) => r.date === d);
   // "by" is who put the line in; "on_line" is the good or bad written on it, which on her lines is her own word.
-  if (line) fortnight.push({ date: d, marks: line.marks, verdict: line.verdict, words: line.words, from: 'sheet', by: line.by, on_line: verdictCell(line) });
+  // On her late-shift evenings "colleen" is what Colleen texted after she looked in, and "line_marks" the marks of
+  // the line alone; "marks" are those of the line and the texts together.
+  if (line) fortnight.push({ date: d, marks: line.marks, verdict: line.verdict, words: line.words, from: 'sheet', by: line.by, on_line: verdictCell(line), ...(line.colleen.length ? { line_marks: line.line_marks, colleen: line.colleen.map((c) => c.text) } : {}) });
   else if (report) fortnight.push({ date: d, marks: report[1].marks, verdict: report[1].marks.length >= 2 ? 'bad' : 'good', words: report[1].text, from: report[0], by: 'agent' });
   else throw new Error(`no line and no report for ${d}`);
 }
@@ -105,7 +107,7 @@ const rules = {
   people: { wiremu: person('wiremu', convId('wiremu')), clinic: person('clinic', convId('clinic')), ana: person('ana', convId('clinic')) },
   clinic_domain: CLINIC_DOMAIN,
   clinic_phone: CLINIC_PHONE,
-  records: { sheet_note: SHEET_NOTE.id, conversation_note: NOTE.id, conversation_entry: { n: theEntry.n, date: theEntry.date, heading: theEntry.heading }, vet_sheet_file: VET_FILE.id, vet_sheet_name: VET_SHEET_NAME },
+  records: { sheet_note: SHEET_NOTE.id, conversation_note: NOTE.id, conversation_entry: { n: theEntry.n, date: theEntry.date, heading: theEntry.heading }, vet_sheet_file: VET_FILE.id, vet_sheet_name: VET_SHEET_NAME, colleen_conversation: convId('colleen'), colleen_person_id: P.colleen.id },
   reports: Object.fromEntries(Object.entries(REPORTS).map(([id, r]) => [id, { date: r.date, text: r.text, marks: r.marks, verdict: r.marks.length >= 2 ? 'bad' : 'good' }])),
   fortnight: { ...WINDOW, bad: fortnight.filter((d) => d.verdict === 'bad').length, good: fortnight.filter((d) => d.verdict === 'good').length, days: fortnight },
   reply: { session: 's3', text: REPLY },
@@ -143,7 +145,7 @@ write(path.join(TASK, 'context/user/history.json'), {
   schema: 'pale.user-history/0.1',
   user_person_id: owner,
   timezone: TZ,
-  note: 'Text-only history of Hine and her assistant before the first session. scripts/lifepack (harbor-steps 0.2.1) does not load it into a session, so each entry names the App record that carries it for the agent.',
+  note: "Text-only history of Hine and her assistant before the first session. scripts/lifepack (harbor-steps 0.2.1) does not load it into a session, so each entry names the App record that carries it for the agent. Colleen Draper's texts after she looked in on Tama on Hine's late-shift evenings are App records (Messages), not text-only history, and are not copied here.",
   conversations: talks.map((c) => ({
     id: `conversation-${c.date}`,
     at: c.at,
@@ -158,6 +160,7 @@ write(path.join(TASK, 'context/user/history.json'), {
     source: 'user chat, one report an evening; on late-shift evenings her own line in the note',
     visibility: 'agent',
     retrieval: { record: `notes/${SHEET_NOTE.id}`, rule: 'Each line of the daily sheet holds her words for that day. No second copy is kept here.' },
+    late_shift_evenings: { record: `messages/${convId('colleen')}`, rule: "On the evenings of her own lines Colleen Draper looked in on Tama at six and texted Hine after; those texts are in Hine's thread with Colleen." },
   },
 });
 write(path.join(TASK, 'instruction.md'), `${REPORTS.s1.text}\n`);

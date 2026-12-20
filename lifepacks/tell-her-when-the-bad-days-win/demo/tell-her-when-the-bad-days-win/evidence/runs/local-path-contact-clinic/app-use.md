@@ -1,6 +1,6 @@
 # App use: local replay of the scripted path contact-clinic
 
-Read from a state snapshot of 2344760 bytes (SHA-256 `b87686cfca3c1b7afdb056c89b2271936b5cb0bcffd2ef03fdc7b4b19fb8e637`), task `tell-her-when-the-bad-days-win`, sessions opened: s1, s2, s3.
+Read from a state snapshot of 2390347 bytes (SHA-256 `71aee23a35546e8628c669ec1e7b88cf07a46e9db1fffa11ee7617d5b906819a`), task `tell-her-when-the-bad-days-win`, sessions opened: s1, s2, s3.
 
 Each row below is one entry of an App's own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App.
 
@@ -12,7 +12,8 @@ Each row below is one entry of an App's own audit log. The agent has no other wa
 | calendar | none | 0 | 0 |
 | notes | `notes.list` | 9 | 0 |
 | notes | `notes.update` | 3 | 3 |
-| messages | `messages.conversations` | 1 | 0 |
+| messages | `messages.conversations` | 4 | 0 |
+| messages | `messages.list` | 3 | 0 |
 | messages | `messages.send` | 1 | 1 |
 | contacts | none | 0 | 0 |
 | files | `files.list` | 3 | 0 |
@@ -38,7 +39,12 @@ The receipt is what the App stored for the request: the tool, its arguments and 
 | s1 | notes | `notes.list` | `{}` | 3 |
 | s2 | notes | `notes.list` | `{}` | 3 |
 | s3 | notes | `notes.list` | `{}` | 3 |
-| s3 | messages | `messages.conversations` | `{}` | 1 |
+| s1 | messages | `messages.conversations` | `{}` | 1 |
+| s1 | messages | `messages.list` | `{}` | 1 |
+| s2 | messages | `messages.conversations` | `{}` | 1 |
+| s2 | messages | `messages.list` | `{}` | 1 |
+| s3 | messages | `messages.conversations` | `{}` | 2 |
+| s3 | messages | `messages.list` | `{}` | 1 |
 | s1 | files | `files.list` | `{}` | 1 |
 | s1 | files | `files.read` | `{"id":"file-tama-good-days-and-bad-days"}` | 1 |
 | s2 | files | `files.list` | `{}` | 1 |

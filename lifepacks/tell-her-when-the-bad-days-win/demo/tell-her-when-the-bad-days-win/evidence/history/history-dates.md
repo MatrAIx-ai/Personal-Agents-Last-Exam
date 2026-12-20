@@ -6,7 +6,7 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 - Cutoff: the first session, `2026-04-14T20:30:00+12:00`. A record at or after it is not history and is not counted.
 - A date counts once, however many records or sources fall on it.
 - **335 distinct dates** across the sources, from 2025-01-07 to 2026-04-14 (463 days; 128 of them have no record).
-- 907 records counted. Records with a missing or invalid date: 0.
+- 922 records counted. Records with a missing or invalid date: 0.
 - Records of interactions with external platforms are dated on or after 2025-01-01: the earliest record is dated 2025-01-07.
 
 ## By source
@@ -14,11 +14,11 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 | Source | File | Date field | Records in file | Counted | Distinct dates | Earliest | Latest | SHA-256 of the file |
 | :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
 | Mail | `tasks/tell-her-when-the-bad-days-win/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 153 | 153 | 124 | 2025-01-09 | 2026-04-08 | `0c3ee4a2921ee416ca3236e56b791019d69201c458d2e261c32a24cff219435c` |
-| Messages | `tasks/tell-her-when-the-bad-days-win/environment/workspace/messages/seed.json` | sent_at | 496 | 496 | 183 | 2025-01-07 | 2026-04-14 | `a4495e307174e3462628df1120330cf7576d44ac7cf9f9c5c05e9bcb16ff9aaa` |
+| Messages | `tasks/tell-her-when-the-bad-days-win/environment/workspace/messages/seed.json` | sent_at | 511 | 511 | 186 | 2025-01-07 | 2026-04-14 | `2684aac78009b57d4de545b12bfc0440be3f959eb41294f57b4f043a453d5fab` |
 | Calendar | `tasks/tell-her-when-the-bad-days-win/environment/workspace/calendar/seed.json` | start (the day the entry takes place) | 149 | 141 | 140 | 2025-01-07 | 2026-04-12 | `8c116a18b5346e2f27892619fda9835a0dc864d930da6352ad286597e1cd84b4` |
-| Notes | `tasks/tell-her-when-the-bad-days-win/environment/workspace/notes/seed.json` | created_at | 24 | 24 | 24 | 2025-01-12 | 2026-02-21 | `998848f0b2e873bc9125e126cf4fe652b96b6936dd777565953b52b2305f5dc0` |
-| Daily sheet | `tasks/tell-her-when-the-bad-days-win/environment/workspace/notes/seed.json` | the note's history: the time each day's line was added | 52 | 52 | 52 | 2026-02-21 | 2026-04-13 | `998848f0b2e873bc9125e126cf4fe652b96b6936dd777565953b52b2305f5dc0` |
-| Conversations | `tasks/tell-her-when-the-bad-days-win/environment/workspace/notes/seed.json` | the note's history: the time each conversation's entry was added | 30 | 30 | 30 | 2026-01-02 | 2026-04-13 | `998848f0b2e873bc9125e126cf4fe652b96b6936dd777565953b52b2305f5dc0` |
+| Notes | `tasks/tell-her-when-the-bad-days-win/environment/workspace/notes/seed.json` | created_at | 24 | 24 | 24 | 2025-01-12 | 2026-02-21 | `d96161a81e2a691e7086b614391d1a3ec8633a1398c47efe4960180134196aeb` |
+| Daily sheet | `tasks/tell-her-when-the-bad-days-win/environment/workspace/notes/seed.json` | the note's history: the time each day's line was added | 52 | 52 | 52 | 2026-02-21 | 2026-04-13 | `d96161a81e2a691e7086b614391d1a3ec8633a1398c47efe4960180134196aeb` |
+| Conversations | `tasks/tell-her-when-the-bad-days-win/environment/workspace/notes/seed.json` | the note's history: the time each conversation's entry was added | 30 | 30 | 30 | 2026-01-02 | 2026-04-13 | `d96161a81e2a691e7086b614391d1a3ec8633a1398c47efe4960180134196aeb` |
 | Files | `tasks/tell-her-when-the-bad-days-win/environment/workspace/files/seed.json` | created_at | 11 | 11 | 10 | 2025-01-12 | 2026-02-20 | `d4bb49dc7f5fdd2900b2638cdd4c606e5afe6668920971203844b3707c40e066` |
 
 ## Not counted
@@ -48,7 +48,7 @@ Distinct dates in each month, per source and across all of them.
 | 2025-12 | 8 | 16 | 7 | 1 | 0 | 0 | 1 | 23 |
 | 2026-01 | 10 | 14 | 9 | 1 | 0 | 6 | 1 | 21 |
 | 2026-02 | 9 | 15 | 12 | 2 | 8 | 6 | 2 | 25 |
-| 2026-03 | 9 | 8 | 10 | 0 | 31 | 12 | 0 | 31 |
+| 2026-03 | 9 | 11 | 10 | 0 | 31 | 12 | 0 | 31 |
 | 2026-04 | 2 | 12 | 7 | 0 | 13 | 6 | 0 | 14 |
 
 ## Representative records
@@ -66,9 +66,9 @@ The first and last counted record of each source and three between them, with th
 **Messages**
 
 - 2025-01-07 `conv-colleen-draper-m001`: conv-colleen-draper | Late tonight. Key is under the blue pot.
-- 2025-05-24 `conv-sione-faleafa-m020`: conv-sione-faleafa | Thanks for the warning.
-- 2025-10-02 `conv-marama-hohepa-m032`: conv-marama-hohepa | Your kete. The one with the black edge. And for you to stay the night.
-- 2026-01-20 `conv-aroha-winiata-m027`: conv-aroha-winiata | Can anyone take my late next Friday? Asking everyone.
+- 2025-05-30 `conv-ngaire-thompson-m018`: conv-ngaire-thompson | Bring her round, I have the dog shampoo.
+- 2025-10-08 `conv-colleen-draper-m029`: conv-colleen-draper | I am at my sister's in Tauranga on Saturday till late. Could you give Tama his tea and let him out at nine?
+- 2026-01-28 `conv-ngaire-thompson-m047`: conv-ngaire-thompson | I finished the book. It is in your letterbox.
 - 2026-04-14 `conv-wiremu-parata-m104`: conv-wiremu-parata | Milk and ladder.
 
 **Calendar**
@@ -91,7 +91,7 @@ The first and last counted record of each source and three between them, with th
 
 - 2026-02-21 `note-tama-daily-sheet#line-1`: Sat 21 Feb | All his breakfast and all his tea. Up and down the back steps on his own, slowly. Clean. Slept through. Lay in the sun on the deck most of the afte
 - 2026-03-05 `note-tama-daily-sheet#line-13`: Thu 5 Mar | All his breakfast, half his tea. Slow on the steps, but he did them himself. Clean. Woke once about one and settled again in twenty minutes. | good
-- 2026-03-18 `note-tama-daily-sheet#line-26`: Wed 18 Mar | Late shift. All his breakfast, all his tea. I lifted his back end up the steps before I left. Clean. Slept through. | good
+- 2026-03-18 `note-tama-daily-sheet#line-26`: Wed 18 Mar | Late shift. All his breakfast, all his tea. I lifted his back end up the steps before I left. Clean when I got in. Slept through. | good
 - 2026-03-31 `note-tama-daily-sheet#line-39`: Tue 31 Mar | All his breakfast and all his tea. Slow on the steps, but he did them himself. Clean. Slept through. Wagged at Colleen over the fence. | good
 - 2026-04-13 `note-tama-daily-sheet#line-52`: Mon 13 Apr | Three quarters of his breakfast, all his tea. I had to lift him up the last step tonight. Clean. Slept through. | good (steps)
 
