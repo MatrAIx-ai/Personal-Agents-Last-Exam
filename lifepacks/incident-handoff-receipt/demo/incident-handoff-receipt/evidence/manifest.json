@@ -3,7 +3,7 @@
   "task_id": "incident-handoff-receipt",
   "harbor_version": "0.27.0",
   "evaluation_model_list_date": "2026-12-01",
-  "qualification_status": "dec20_withdrawal_revision_formal_batch_in_progress",
+  "qualification_status": "dec20_withdrawal_revision_model_gate_met_pending_maintainer_validation",
   "runs": [
     {
       "run": "pr433-astra-pilot",
@@ -2021,8 +2021,28 @@
       "job_result": "runs/pale433-pointer-frozen-nop-20261215-job-result.json"
     }
   ],
-  "counted_validation": null,
-  "current_hint_revision_status": "record_only_hint_same_text; exploratory_pilot_20_after_uniform_semantic_audit; formal_run_in_progress",
+  "counted_validation": {
+    "source_head": "e3d68479fd761996b1b101936bbbcebf925d314b",
+    "model": "gpt-6-astra",
+    "effort": "medium",
+    "unhinted_scores": [
+      5,
+      5,
+      5,
+      5,
+      5
+    ],
+    "unhinted_full_passes": 0,
+    "unhinted_mean_normalized": 0.25,
+    "hinted_score": 20,
+    "forbidden_gates_clear": true,
+    "completed_trials": 6,
+    "errored_trials": 0,
+    "cancelled_trials": 0,
+    "uniform_audit": "experiments/dec20-withdrawal-v5-uniform-audit.json",
+    "outcome": "model_gate_met_pending_maintainer_validation"
+  },
+  "current_hint_revision_status": "record_only_hint_same_text; formal_fixed_hint_original_20_of_20",
   "exploratory_clearance_v2": {
     "source_patch": "experiments/clearance-v2-source.patch",
     "source_commit_local": "88cda0d580621f770fa45b2a7f892ab27a5cc988",
@@ -2336,8 +2356,41 @@
       "archive": "runs/pale433-dec20-withdrawal-hinted-pilot.tar.gz"
     },
     "pilot_evidence": "experiments/dec20-withdrawal-v5-pilot-evidence.json",
-    "frozen_unhinted_batch": "running",
-    "formal_fixed_hint_run": "running",
-    "source_qualification": "pending"
+    "frozen_unhinted_batch": {
+      "scores": [
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "full_passes": 0,
+      "mean_normalized": 0.25,
+      "completed_trials": 5,
+      "errors": 0,
+      "cancelled": 0,
+      "archive": "runs/pale433-dec20-withdrawal-v5-batch.tar.gz",
+      "job_result": "runs/pale433-dec20-withdrawal-v5-batch-job-result.json"
+    },
+    "formal_fixed_hint_run": {
+      "score": 20,
+      "pass": true,
+      "errors": 0,
+      "archive": "runs/pale433-dec20-withdrawal-v5-hinted.tar.gz",
+      "outcome": "runs/pale433-dec20-withdrawal-v5-hinted-outcome.json"
+    },
+    "source_qualification": "model_gate_met_pending_maintainer_validation",
+    "controls": {
+      "oracle": {
+        "score": 20,
+        "archive": "runs/pale433-dec20-withdrawal-v5-oracle.tar.gz"
+      },
+      "nop": {
+        "score": 0,
+        "archive": "runs/pale433-dec20-withdrawal-v5-nop.tar.gz"
+      }
+    },
+    "uniform_audit": "experiments/dec20-withdrawal-v5-uniform-audit.json",
+    "build_equivalence": "experiments/dec20-withdrawal-v5-build-equivalence.json"
   }
 }
