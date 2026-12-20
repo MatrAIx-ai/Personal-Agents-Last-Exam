@@ -14,10 +14,12 @@ advisory and are resolved against repository policy, the approved scope and avai
   label needs a page hash that matches a raw page.
 - **Anonymised to nothing.** Inventing every rating, count and schedule to be safe leaves zero real records.
   Label generated records honestly and document which source facts were retained or transformed.
-- **Recognisable after renaming.** A chain whose rooms sit beside its real ones, with its title pattern and its
-  review counts, is still that chain.
-- **Leaks.** Phone numbers, street addresses, URLs, agency or venue names, and people's names copied into
-  descriptions and notes. Scan before committing.
+- **Renaming public business facts.** Keep published business names, product brands and locations, including
+  small businesses. Declare these fields in `public_fields`, not `identifying_fields`.
+- **Treating a public kind as entirely public.** Its other fields and nested private records still need scanning.
+  The account's people and records are synthetic. Mask private or unnecessary personal information in data and
+  screenshots; a public personal display name may be retained when needed for the workflow and permitted by
+  the applicable licence.
 - **Real records hidden by rules.** Derived cutoffs or windows that mark most real programs as ended or closed at
   the clock merit review. Historical replays may intentionally show closed programs; an incorrect cutoff does not.
 - **The biggest kind left synthetic.** A real catalogue with the most numerous record kind (availability,
@@ -32,4 +34,5 @@ advisory and are resolved against repository policy, the approved scope and avai
   default 31 days against that kind's own sources. Static and private kinds are exempt. A historical or future
   scenario, including one in 2027, is not itself a failure; explain its time and visibility rules.
 - **Copied prose and photos.** Descriptions, review text and product photographs pasted from the pages are
-  someone's expression; rewrite them or ship them only under a licence, and invent every reviewer's name.
+  someone's expression; rewrite them or ship them only under a licence. Public display names follow the
+  purpose and privacy rules above, rather than a blanket requirement to invent every reviewer's name.
