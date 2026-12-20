@@ -6,9 +6,10 @@ const APP = c.APP;
 // Every rejection is invalid_event and leaves state unchanged; Infra reads the message with env.event_status.
 const reject = message => c.fail('invalid_event', message);
 
-// A date as a service message would print it, in the local time the timestamp itself carries: "October 31, 2026 at 11:59 PM".
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const readable = iso => { const h = Number(iso.slice(11, 13)); return MONTHS[Number(iso.slice(5, 7)) - 1] + ' ' + Number(iso.slice(8, 10)) + ', ' + iso.slice(0, 4) + ' at ' + (h % 12 || 12) + ':' + iso.slice(14, 16) + (h < 12 ? ' AM' : ' PM'); };
+// A date as a service message would print it, in the account's zone (as the page and the tool messages show times),
+// whatever offset the timestamp was written with: "November 30, 2026 at 11:59 PM Eastern Time".
+const readable = iso => { const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone: 'America/New_York', month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true})
+  .formatToParts(new Date(iso)).map(x => [x.type, x.value])); return parts.month + ' ' + parts.day + ', ' + parts.year + ' at ' + parts.hour + ':' + parts.minute + ' ' + parts.dayPeriod + ' Eastern Time'; };
 function applyEvent(ctx, data, event) {
   const name = event.operation.slice(APP.length + 1), p = event.payload, now = ctx.virtual_now, a = data.account;
   const done = fields => c.record(ctx, data, 'event', name, {event_id: event.event_id, ...fields});
@@ -30,9 +31,12 @@ function applyEvent(ctx, data, event) {
     if (!['available', 'leaving_soon'].includes(d.availability(t, p.started_at)) || !d.isReleased(e, p.started_at)) reject('The title or episode is not available at that time.');
     if (ms(p.started_at) > ms(now)) reject('A viewing cannot start after the event.');
     if (ms(p.started_at) < ms(FLOOR)) reject('A viewing cannot start before 2025-01-01.');
+    if (ms(p.started_at) < ms(who.created_at)) reject('A viewing cannot start before its profile was created.');
+    if (ms(p.started_at) < ms(device.first_seen_at)) reject('A viewing cannot start before its device was first used.');
     if (p.position_seconds < 0 || p.position_seconds > e.runtime_seconds) reject('The position is beyond the runtime.');
     const watched = p.seconds_watched ?? Math.min(e.runtime_seconds, Math.max(0, Math.round((ms(now) - ms(p.started_at)) / 1000)));
     if (watched < 0 || watched > e.runtime_seconds) reject('seconds_watched is beyond the runtime.');
+    if (ms(p.started_at) + watched * 1000 > ms(now)) reject('seconds_watched is longer than the time from started_at to the event.');
     const old = data.progress.find(r => r.profile_id === who.profile_id && r.playable_id === e.playable_id);
     const replaced = old ? {position_seconds: old.position_seconds, completed: old.completed, set_by: old.set_by, updated_at: old.updated_at} : null;
     const row = {profile_id: who.profile_id, playable_id: e.playable_id, title_id: t.title_id, position_seconds: p.position_seconds, completed: p.completed, set_by: 'playback', updated_at: now};

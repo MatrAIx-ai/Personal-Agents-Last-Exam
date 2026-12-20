@@ -63,6 +63,9 @@ function validateSeed(ctx, data) {
     if (!profiles.has(h.profile_id) || !devices.has(h.device_id) || !p || p.title_id !== h.title_id) bad('A history row names an unknown profile, device or playable.');
     if (h.seconds_watched > p.runtime_seconds) bad('A viewing longer than its playable.');
     past(h.started_at, 'Viewing start'); past(h.recorded_at, 'Viewing record time');
+    const who = data.profiles.find(x => x.profile_id === h.profile_id), device = data.devices.find(x => x.device_id === h.device_id);
+    if (ms(h.started_at) < ms(who.created_at) || ms(h.started_at) < ms(device.first_seen_at)) bad('A viewing starts before its profile or device existed.');
+    if (ms(h.started_at) + h.seconds_watched * 1000 > ms(h.recorded_at)) bad('A viewing is longer than the time from its start to when it was recorded.');
   }
   const listed = new Set(), titles = new Set(data.titles.map(t => t.title_id));
   for (const w of data.watchlist) {
