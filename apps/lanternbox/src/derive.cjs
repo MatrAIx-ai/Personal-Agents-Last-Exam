@@ -41,7 +41,7 @@ const plan = (data, id) => data.plans.find(p => p.plan_id === id);
 //  - with no paid charge the account reads past_due from paid_through and suspended 7 days later.
 function account(data, now) {
   const a = data.account, t = ms(now), pending = a.pending;
-  const downgradeDue = pending?.kind === 'downgrade' && t >= ms(pending.due_at);
+  const downgradeDue = pending?.kind === 'downgrade' && t >= ms(pending.due_at), cancelDue = pending?.kind === 'cancel' && t >= ms(pending.due_at);
   const planId = downgradeDue ? pending.plan_id : a.plan_id;
   const paid = t < ms(a.paid_through);
   const status = paid ? 'active' : pending?.kind === 'cancel' ? 'cancelled' : t < ms(a.paid_through) + GRACE_DAYS * DAY_MS ? 'past_due' : 'suspended';
@@ -50,8 +50,9 @@ function account(data, now) {
   // The next charge is for the period that starts at paid_through, at the price of the plan in effect then.
   const nextPlan = pending?.kind === 'downgrade' ? pending.plan_id : a.plan_id;
   const next = pending?.kind === 'cancel' ? null : {period_start: a.paid_through, plan_id: nextPlan, amount_cents: plan(data, nextPlan).price_cents};
-  // A downgrade whose due time has passed is in effect: reads report no pending change for it.
-  return {status, plan_id: planId, pending: downgradeDue ? null : pending ?? null, profile_limit: plan(data, limitPlan).max_profiles, inactive: status === 'suspended' || status === 'cancelled',
+  // A downgrade or a cancellation whose due time has passed is in effect: reads report no pending change for it.
+  // ended_at is when a cancelled account ended: paid_through, or the time of the request when it ended at once.
+  return {status, plan_id: planId, pending: downgradeDue || cancelDue ? null : pending ?? null, ended_at: status === 'cancelled' ? pending.due_at : null, profile_limit: plan(data, limitPlan).max_profiles, inactive: status === 'suspended' || status === 'cancelled',
     suspends_at: status === 'past_due' ? shift(a.paid_through, GRACE_DAYS) : null, next_charge: next};
 }
 module.exports = {RATINGS, LEAVING_DAYS, GRACE_DAYS, rank, canSee, availability, playables, findPlayable, isReleased, nextUp, plan, account};
