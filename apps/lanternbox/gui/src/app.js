@@ -209,6 +209,14 @@ async function showTitle(profiles) {
       viewer ? playableButtons(viewer, e.playable_id, e.name, e.progress, e.runtime_seconds) : null)), 'lb-episodes'))) : null);
 }
 
+// Why New profile is off: an account that cannot be changed, the limit of a downgrade that is still to come, or the plan's own limit.
+async function fullReason() {
+  const a = state.account.account, limit = a.profile_limit;
+  if (['suspended', 'cancelled'].includes(a.status)) return 'New profile is not possible: the account is ' + label(a.status).toLowerCase() + ', so it can be read but not changed.';
+  if (a.pending?.kind === 'downgrade') { const to = (await call('plans.list')).plans.find(p => p.plan_id === a.pending.plan_id);
+    return 'New profile is not possible now: ' + to.name + ', which starts on ' + when(a.pending.due_at) + ', allows ' + limit + ' profiles. Delete one, or undo the move on Plan and billing.'; }
+  return 'New profile is not possible now: the ' + (state.account.plan_name ?? '') + ' plan allows ' + limit + ' profiles. Delete one, or move to a plan with more.';
+}
 async function showProfiles(profiles) {
   // The address always names the profile shown: after a profile is deleted it moves to the one now shown.
   if (!profiles.some(p => p.profile_id === state.profile)) { state.profile = profiles[0]?.profile_id ?? null; window.history.replaceState(null, '', location.pathname + '#/profiles' + (state.profile ? '/' + state.profile : '')); }
@@ -226,7 +234,7 @@ async function showProfiles(profiles) {
   put(collection, el('div', {class: 'collection-head lb-center'}, el('h2', {class: 'section-title'}, 'Manage Profiles'), el('span', {class: 'collection-count'}, profiles.length + ' of ' + state.account.account.profile_limit)),
     el('div', {class: 'records lb-whos'}, profiles.map(p => link('profiles/' + p.profile_id, {class: 'record lb-who', 'data-record-id': p.profile_id, 'aria-current': p.profile_id === state.profile ? 'true' : false}, face(p), el('span', {class: 'record-title'}, p.name),
       el('span', {class: 'record-subtitle'}, [label(p.kind), 'up to ' + rated(p.maturity_ceiling), p.is_owner ? 'Account holder' : null].filter(Boolean).join(' · ')))), create),
-    full && create ? el('p', {class: 'muted lb-why lb-center', id: 'profiles-full'}, 'New profile is not possible now: the ' + (state.account.plan_name ?? '') + ' plan allows ' + state.account.account.profile_limit + ' profiles. Delete one, or move to a plan with more.') : null);
+    full && create ? el('p', {class: 'muted lb-why lb-center', id: 'profiles-full'}, await fullReason()) : null);
   if (!state.profile) return put(detail, el('p', {class: 'empty'}, 'No profiles.'));
   const id = state.profile, {profile: p, counts} = await call('profiles.get', {id});
   const [{watchlist}, started, {history, total}] = await Promise.all([call('watchlist.list', {id}), call('progress.list', {id, state: 'in_progress', limit: 20}), (async () => { const rows = []; let total = 0;
@@ -256,7 +264,7 @@ async function showAccount() {
   const current = plans.find(p => p.current), pending = a.pending, ended = Date.parse(state.account.now) >= Date.parse(a.paid_through);
   collection.replaceChildren();
   put(detail, el('div', {class: 'lb-sheet'}, el('h2', {'data-account-id': a.account_id}, 'Account', chip(label(a.status))), el('h3', {}, 'Membership'), line('Plan', current.name + ' · ' + money(current.price_cents) + ' a month'), line('Paid through', when(a.paid_through)),
-      line('Profiles', a.profile_count + ' of ' + a.profile_limit), a.suspends_at ? line('Suspends at', when(a.suspends_at)) : null,
+      line('Profiles', a.profile_count + ' of ' + a.profile_limit), a.suspends_at ? line('Suspends at', when(a.suspends_at)) : null, a.ended_at ? line('Ended', when(a.ended_at)) : null,
       line('Pending change', !pending ? 'none' : pending.kind === 'cancel' ? 'cancellation at ' + when(pending.due_at) : 'downgrade to ' + plans.find(p => p.plan_id === pending.plan_id).name + ' at ' + when(pending.due_at)),
       line('Next charge', a.next_charge ? money(a.next_charge.amount_cents) + ' for the period from ' + when(a.next_charge.period_start) : 'none'),
       buttons(link('plans', {class: 'lb-button', 'data-view': 'plans'}, 'Change plan'), pending?.kind !== 'cancel' && !['suspended', 'cancelled'].includes(a.status) && act('Cancel plan', 'plan.cancel', () => ({heading: 'Cancel the plan?',
@@ -272,22 +280,23 @@ async function showAccount() {
 
 // The plans side by side, as where the original has a member choose one: a coloured head, the facts of the plan in rows, and what choosing it would do.
 async function showPlans() {
-  const a = state.account.account, {plans} = await call('plans.list'), current = plans.find(p => p.current), pending = a.pending;
+  const a = state.account.account, {plans} = await call('plans.list'), current = plans.find(p => p.current), pending = a.pending, ended = Date.parse(state.account.now) >= Date.parse(a.paid_through);
   const row = (label, value) => el('div', {class: 'lb-plan-row'}, el('p', {class: 'muted'}, label), el('p', {}, value));
   collection.replaceChildren();
   put(detail, el('div', {class: 'lb-plans-head'}, el('p', {class: 'muted'}, link('account', {}, 'Plan and billing'), ' › Change plan'), el('h2', {'data-plans': 'true'}, 'Choose the plan that\u2019s right for you'),
-      el('p', {class: 'body-text'}, 'Your plan: ' + current.name + ' · ' + money(current.price_cents) + ' a month · paid through ' + when(a.paid_through) + '. Pending change: ' +
+      el('p', {class: 'body-text'}, 'Your plan: ' + current.name + ' · ' + money(current.price_cents) + ' a month · paid through ' + when(a.paid_through) + (a.ended_at ? '. The account ended on ' + when(a.ended_at) : '') + '. Pending change: ' +
         (!pending ? 'none' : pending.kind === 'cancel' ? 'cancellation at ' + when(pending.due_at) : 'downgrade to ' + plans.find(p => p.plan_id === pending.plan_id).name + ' at ' + when(pending.due_at)) + '.')),
     el('div', {class: 'lb-plans'}, plans.map(p => el('div', {class: 'lb-plan' + (p.current ? ' current' : ''), 'data-plan-id': p.plan_id}, el('div', {class: 'lb-plan-head'}, el('h3', {}, p.name, p.current ? chip('Current') : null), el('p', {}, p.quality)),
       row('Monthly price', money(p.price_cents)), row('Video quality', p.quality), row('Profiles', 'Up to ' + p.max_profiles), row('Compared with your plan', p.move === 'none' ? 'This is your plan' : p.move === 'upgrade' ? 'An upgrade' : 'A downgrade'),
       row('If you choose it', p.can_move_now ? (p.move === 'none' ? 'The pending change is cleared' : (p.move === 'upgrade' ? 'Takes effect at once, ' : 'Takes effect ') + when(p.takes_effect)) : p.current && !pending ? 'You are on this plan' : p.current ? 'Not possible now: ' + p.blockers.filter(b => b !== 'same_plan').map(blocker).join('; ') : 'Not possible now'),
       buttons(p.can_move_now && !(p.current && !pending) && act(p.current ? 'Keep ' + p.name : 'Move to ' + p.name, 'plan.change', () => ({heading: p.current ? 'Keep ' + p.name + '?' : 'Move to ' + p.name + '?', note: p.current ? 'The pending change is cleared and the plan stays as it is.' : p.move === 'downgrade' ? (Date.parse(p.takes_effect) > Date.parse(state.account.now) ? p.name + ' starts on ' + when(p.takes_effect) + ', when the paid period ends. From then it costs ' + money(p.price_cents) + ' a month. Until then you keep ' + current.name + '.'
             : 'The paid period has ended, so ' + p.name + ' starts at once. The next charge is ' + money(p.price_cents) + ' a month.')
-          : p.move === 'upgrade' ? p.name + ' starts at once, ' + when(p.takes_effect) + '. Its price, ' + money(p.price_cents) + ' a month, is charged from the next period, starting ' + when(a.next_charge?.period_start ?? a.paid_through) + '.' : null, submit: p.current ? 'Keep ' + p.name : 'Confirm',
+          : p.move === 'upgrade' ? p.name + ' starts at once, ' + when(p.takes_effect) + '. ' + (ended ? 'The paid period ended on ' + when(a.paid_through) + ', so the unpaid period from then is charged at ' + money(p.price_cents) + ' a month.' : 'Its price, ' + money(p.price_cents) + ' a month, is charged from the next period, starting ' + when(a.next_charge?.period_start ?? a.paid_through) + '.') : null, submit: p.current ? 'Keep ' + p.name : 'Confirm',
         build: () => ({name: 'plan.change', args: {id: p.plan_id}})}), true),
         !p.can_move_now && !p.current && has('plan.change') ? el('button', {type: 'button', class: 'primary', disabled: '', 'data-blocked': p.plan_id, 'aria-describedby': 'why-' + p.plan_id}, 'Move to ' + p.name) : null),
       !p.can_move_now && !p.current ? el('p', {class: 'muted lb-why', id: 'why-' + p.plan_id}, 'Not possible now: ' + p.blockers.map(blocker).join('; ') + '.') : null))),
-    el('p', {class: 'muted lb-pad'}, 'An upgrade is charged from the next period. A downgrade or a cancellation waits for the end of the paid period, and can be undone until then on the Plan and billing page.'));
+    el('p', {class: 'muted lb-pad'}, ended ? 'The paid period ended on ' + when(a.paid_through) + '. An upgrade starts at once and is charged for the unpaid period. A downgrade takes effect at once, and a cancellation ends the account at once; neither can be undone.'
+      : 'An upgrade is charged from the next period. A downgrade or a cancellation waits for the end of the paid period, and can be undone until then on the Plan and billing page.'));
 }
 
 async function showNotifications() {
