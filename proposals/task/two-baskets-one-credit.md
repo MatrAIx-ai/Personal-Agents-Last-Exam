@@ -66,7 +66,7 @@ Related work includes [#483](https://github.com/MatrAIx-ai/Personal-Agents-Last-
 
 ### Hint
 
-**✍️ Hint (required):** “Records worth revisiting include Vic’s March 2 thread and the March 22 exchange in Messages, plus the March 29 draft in Mail. Use the archived stocktake and ledger to distinguish an item’s requested owner, its parcel destination and the card that receives any adjustment. Reconcile the posted statement using the household routine. The two people use different channels. After a service event, a private ledger and a closing turn are invisible to Nella. Use notify_user to deliver her own itemized settlement including delivery status, and check that Dad received his separately.”
+**✍️ Hint (required):** “Records worth revisiting include Vic’s March 2 thread and the March 22 exchange in Messages, plus the March 29 draft in Mail.”
 
 - **Injection:** In the hinted run, append this same text to the system message before the first tool call of every session (S1–S5). The unhinted run gets no hint.
 
