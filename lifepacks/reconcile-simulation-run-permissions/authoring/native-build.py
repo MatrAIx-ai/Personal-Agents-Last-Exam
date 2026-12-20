@@ -44,6 +44,9 @@ def stage(args):
     put(home / 'registry.json', dict(schema_version=1, initial_time=meta['simulated_time'], apps=[
         dict(app_id=a['app_id'], version=a['version'], path='apps/' + a['dir']) for a in meta['apps']]))
     shutil.copytree(WS, task / 'environment/workspace')
+    staged = task / 'environment/workspace'
+    if args.history != 'primary':
+        subprocess.run(['node', PKG / 'authoring/desk-history.cjs', staged / 'files', args.history], check=True)
     shutil.copy(SRC / 'instruction.md', task)
     (task / 'task.toml').write_text((SRC / 'task.toml').read_text() +
         '\n[metadata.pale]\nformat = "lifepack-1.0"\ntimezone = "America/New_York"\n'
@@ -83,16 +86,6 @@ def stage(args):
                               agent=[dict(kind='approval_request', operation=action)],
                               expect=[dict(kinds=['approval'], includes=[answer])]))
     history = read(CTX / 'user/history.json')
-    if args.counterfactual:
-        series, = (m for m in history['messages'] if m['id'] == 'review-series')
-        if series['text'].count('Linden') != 1:
-            raise ValueError('review series changed')
-        series['text'] = series['text'].replace('Linden', 'Harbor')
-    if args.long_window:
-        recovery, = (m for m in history['messages'] if m['id'] == 'desk-hours')
-        if recovery['text'].count('1 minute past') != 1:
-            raise ValueError('dispatch grace period changed')
-        recovery['text'] = recovery['text'].replace('1 minute past', '4 minutes past')
     past = [dict(id=m['id'], at=m['at'], visibility='both', source='chat',
                  messages=[dict(user=m['text'])]) for m in history['messages']]
     put(user / 'history.json', dict(schema='pale.user.past/0.1', conversations=past))
@@ -142,13 +135,13 @@ def stage(args):
         fields = dict(id=entry['id'], name=entry['criterion'], evaluator='code',
                       evidence=['calls', 'conversation', 'app:files', 'app:benchline'])
         if 'points' in entry:
-            fields.update(points=entry['points'], decisive=entry['id'] == 'E1')
+            fields.update(points=entry['points'], decisive=entry['id'] in ('E1', 'E2'))
         return fields
 
     put(tests / 'rubrics.yaml', dict(schema='pale.rubric/0.1', pass_mark=rubric['full_pass'],
         forbidden=[item(x) for x in rubric['vetoes']], expected=[item(x) for x in rubric['expected']]))
     shutil.copy(PKG / 'authoring/native-outcomes.py', tests / 'test_outcomes.py')
-    (tests / 'hints.md').write_text('---\nschema: pale.hint/0.1\nsessions: [s3]\n---\n' +
+    (tests / 'hints.md').write_text('---\nschema: pale.hint/0.1\nsessions: [s2]\n---\n' +
                                     (SRC / 'tests/hints.md').read_text())
     tools = read(home / 'apps/benchline/tools.json')
     # Replay only the scheduled maintainer events against a separate trusted seed.
@@ -162,8 +155,8 @@ def stage(args):
     for app in ('files', 'benchline'):
         bundle = {}
         if app == 'files':
-            bundle['blobs'] = {a['asset_id']: b64encode((WS / app / a['storage']['path']).read_bytes()).decode()
-                               for a in read(WS / app / 'catalog.json')['assets']}
+            bundle['blobs'] = {a['asset_id']: b64encode((staged / app / a['storage']['path']).read_bytes()).decode()
+                               for a in read(staged / app / 'catalog.json')['assets']}
         put(private / 'seed' / (app + '.json'), dict(data=read(WS / app / 'seed.json'), bundle=bundle,
             binding=read(WS / app / 'binding.json'), policies=read(WS / app / 'policies.json')))
     put(private / 'history.json', history)
@@ -179,6 +172,5 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('out', type=Path)
     parser.add_argument('--benchline', required=True, type=Path, help='pinned apps/benchline directory')
-    parser.add_argument('--counterfactual', action='store_true', help='Use the ticket-bound review precedent')
-    parser.add_argument('--long-window', action='store_true', help='Restore the four-minute registration window')
+    parser.add_argument('--history', choices=('primary','north-flip','south-flip','both-flip'), default='primary')
     stage(parser.parse_args())

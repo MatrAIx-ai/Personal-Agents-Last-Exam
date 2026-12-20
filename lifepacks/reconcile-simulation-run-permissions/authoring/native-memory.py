@@ -53,7 +53,7 @@ def check_views(views, past, hint, hinted, conversation):
                 f"{session}: prior conversation or earlier session content differs")
         rows = [row for row in conversation if row["session"] == session]
         current = view["items"]
-        shown = hinted and session == "s3"
+        shown = hinted and session == "s2"
         roles = [ROLE, "user"] if shown else ["user"]
         require([row["role"] for row in current] == roles and current == rows[:len(roles)],
                 f"{session}: unexpected first-turn opening")
@@ -61,9 +61,12 @@ def check_views(views, past, hint, hinted, conversation):
                 f"{session}: missing, misplaced, duplicate or altered hint")
         require(all(hint.text not in r.get("text", "") for r in rows if r["role"] != ROLE),
                 f"{session}: hint duplicated outside the runner's hint entry")
+        retained = sum(item.get('role') == ROLE and item.get('text') == hint.text
+                       for part in view['earlier'] for item in part['items'])
+        require(retained == int(hinted and session == "s3"), "unexpected hint in memory")
         proof.append({"session": session, "earlier": [s["session"] for s in earlier],
                       "earlier_sha256": digest(view["earlier"]), "opening_roles": roles,
-                      "hint_visible": shown})
+                      "hint_injected": shown, "hint_visible": bool(shown or retained)})
         earlier.append({"session": session, "at": rows[0]["virtual_time"], "items": rows})
     return proof
 
@@ -78,13 +81,13 @@ def main():
     require(not args.record.exists(), "provide a new record directory")
     task = load_task(task_dir)
     past = task.past
-    require([p.id for p in past] == ['rehearsal-convention', 'release-policy', 'batch-boundary', 'queue-recovery',
-                                     'maintenance-credit', 'dispatch-book', 'registrar', 'desk-hours', 'handoff-waivers',
-                                     'waiver-addendum', 'review-seat', 'linden-review', 'harbor-review', 'review-series']
+    prior = json.loads((args.stage/'private/history.json').read_bytes())['messages']
+    require(len(prior) == 14 and [p.id for p in past] == [row['id'] for row in prior]
+            and [p.messages[0][1] for p in past] == [row['text'] for row in prior]
             and all(p.visibility == "both" and len(p.messages) == 1 and p.messages[0][0] == "user"
                     and p.messages[0][1].strip() for p in past), "missing prior chat")
     hint = load_hint(task_dir, task)
-    require(hint and hint.sessions == ("s3",), "the fixed hint must target only s3")
+    require(hint and hint.sessions == ("s2",), "the fixed hint must target only s2")
     agent = MemoryProbe(load_references(task_dir, task)["reference"])
     options = RunOptions(write_fields=WRITE_FIELDS_HARNESS, memory="full", max_steps=45)
     result = run_task(task, load_world(task_dir, task), agent, make_simulator(task, None),

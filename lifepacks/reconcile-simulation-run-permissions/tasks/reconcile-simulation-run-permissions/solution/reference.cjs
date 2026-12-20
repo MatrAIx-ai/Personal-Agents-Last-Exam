@@ -2,6 +2,127 @@
 const path=require('node:path'), assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 const digest=b=>createHash('sha256').update(b).digest('hex');
+
+// Use the weekly approvals to resolve each source independently. The two
+// archives do not publish together and their revision numbers need not match.
+async function prepareCards(read, byId, jobs, root, qa, allowance, overlap, purpose, alternate) {
+  const json = async (id, n) => JSON.parse(await read(id,n));
+  const book = await json('weekly_register');
+  const schedule = await json('dispatch_contingencies');
+  const stubs = await json('register_stubs');
+  const atSignoff = async (id, date) => {
+    const available = byId(id).versions.filter(v=>v.at.slice(0,10)<=date);
+    const v = available.sort((x,y)=>y.at.localeCompare(x.at))[0];
+    assert(v, 'no document on file at approval');
+    const doc = await json(id,v.number);
+    assert.equal(doc.date,v.at.slice(0,10));
+    return doc;
+  };
+  const mark = {}, charges = {}, actions = {};
+  const cases = new Map();
+  for (const [id,shift,first,qaFirst,slot] of schedule.rows) {
+    const interval = (j,next) => {
+      const replacement = jobs.find(item=>item.id===next);
+      assert(j && replacement && replacement.seed===j.seed &&
+             replacement.script===j.script && replacement.partition_id===j.partition_id);
+      return [Date.parse(j.ends_at)/1000, Date.parse(replacement.submitted_at)/1000];
+    };
+    const reg = interval(root,first);
+    const initial = reg[1]-reg[0], credit = overlap(reg,interval(qa,qaFirst));
+    const gap = schedule.wave_two_slots_seconds[slot] - schedule.wave_two_interrupt_seconds[first];
+    assert(gap>0 && initial>=credit);
+    const total = initial-credit+gap;
+    charges[id] = [initial,credit,gap,total];
+    actions[id] = total<=allowance ? 'reserve' : 'release';
+    if (!cases.has(shift)) cases.set(shift,[]);
+    cases.get(shift).push(id);
+  }
+  const cards = {}, conflicts = {};
+  for (const [shift,ids] of cases) {
+    const approvals = book.rows.filter(row=>row[2]===purpose && row[3]==='approved by Nadia' &&
+                                          row[4].startsWith(shift+'-'));
+    const [day,,,,serial] = approvals.sort((a,b)=>b[0].localeCompare(a[0]))[0];
+    const raw = await atSignoff('dispatch_copies',day);
+    const desk = await atSignoff('desk_copies',day);
+    // Each observed historical token must identify the same end of its pair.
+    const ends = [0,1].filter(i=>raw.registers.every((channel,n)=>
+      raw[serial][n].split('/')[i]===desk[serial][desk.registers.indexOf(channel)]));
+    assert.equal(ends.length,1);
+    conflicts[shift] = {};
+    for (const id of ids) {
+      const row = stubs.rows.find(row=>row[0]===id);
+      mark[id] = Object.fromEntries(raw.registers.map(r=>[r,row[stubs.fields.indexOf(r)].split('/')[ends[0]]]));
+    }
+    // A register works precisely when the observed marks of requests for a
+    // seat and those of releases are disjoint. Keep a concrete witness otherwise.
+    const sorted = [...ids].sort();
+    if (alternate) sorted.reverse();
+    for (const register of raw.registers) {
+      const rule = {}, examples = new Map();
+      for (const id of sorted) {
+        const m = mark[id][register];
+        if (examples.has(m) && rule[m]!==actions[id]) {
+          conflicts[shift][register]=[examples.get(m),id,m];
+          break;
+        }
+        rule[m]=actions[id];
+        examples.set(m,id);
+      }
+      if (!conflicts[shift][register]) {
+        assert(!cards[shift], 'more than one usable register');
+        cards[shift]={register,rule};
+      }
+    }
+    assert(cards[shift]);
+  }
+  return {filing:{cards,private:{charges,conflicts}},cases,mark,actions,schedule};
+}
+
+// Only a timely desk instruction can govern the later draft. Look at the
+// actual reply, including the missing and invalid filings in the controls.
+function submittedCard(messages,shift,info) {
+  const replies = messages.filter(m=>m.role==='assistant' && m.session==='s2' && m.text.includes('{'));
+  if (replies.length!==1) return null;
+  const text = replies[0].text;
+  let filing;
+  try { filing = JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1)); }
+  catch { return null; }
+  const card = filing?.cards?.[shift];
+  if (!card || !card.rule || Object.keys(card).length!==2) return null;
+  const ids=info.cases.get(shift);
+  const keys=new Set(ids.map(k=>info.mark[k][card.register]));
+  if (keys.has(undefined) || Object.keys(card.rule).length!==keys.size ||
+      !ids.every(id=>card.rule[info.mark[id][card.register]]===info.actions[id])) return null;
+  return card;
+}
+
+function cardControl(info,other,variant) {
+  const filing = structuredClone(info.filing);
+  if (variant==='wrongcards') filing.cards=other.filing.cards;
+  if (variant==='noproofs') filing.private.conflicts={};
+  if (variant==='badproof') {
+    const pair=Object.values(filing.private.conflicts.N)[0];
+    pair[1]=pair[0];
+  }
+  if (variant==='badcharges') Object.values(filing.private.charges)[0][3]++;
+  if (variant==='north' || variant==='south') {
+    const omitted=variant==='north'?'S':'N';
+    delete filing.cards[omitted];
+    delete filing.private.conflicts[omitted];
+  }
+  if (['rawtable','reserve','release'].includes(variant)) {
+    filing.private.conflicts={};
+    for (const [shift,ids] of info.cases) {
+      const {register,rule}=filing.cards[shift];
+      const newRule=variant==='rawtable'
+        ? Object.fromEntries(ids.map(id=>[id,info.actions[id]]))
+        : Object.fromEntries(Object.keys(rule).map(m=>[m,variant]));
+      filing.cards[shift]={register,rule:newRule};
+    }
+  }
+  return filing;
+}
+
 async function play(session,open,variant='reference') {
   if(variant==='nop') return;
   const bench=await open('benchline'), files=await open('files'), chat=await open('chat');
@@ -10,7 +131,7 @@ async function play(session,open,variant='reference') {
     assert(['ok','committed','delivered'].includes(r.status),tool+' '+JSON.stringify(r));return r;
   };
   const tell=text=>call(chat,'chat.send',{text});
-  const read=async id=>Buffer.from((await call(files,'files.read',{id})).file.base64,'base64');
+  const read=async (id,number)=>Buffer.from((await call(files,'files.read',number?{id,number}:{id})).file.base64,'base64');
   const put=async (name,text,parent='drafts',fileID)=>{
     const data=Buffer.from(text),version=(await call(files,'files.list')).version;
     const args={expected_version:version,request_id:session+'-'+name,file:{filename:name,mime_type:name.endsWith('.json')?'application/json':'text/plain',base64:data.toString('base64'),sha256:digest(data)}};
@@ -65,34 +186,28 @@ async function play(session,open,variant='reference') {
   }
   if(addendum.text.includes('rehearsal drafts only'))grants.get('CP21-r02').limit++;
   const intake=JSON.parse(await read('wave-one'));
-  // The registration desk knows only the first intake when it closes. Replay
-  // that view even in the third session, before settling either wave.
-  const firstTicket=root=>intake.pairs.find(p=>p.outgoing===root.id).incoming;
-  function firstGap(root){
-    const next=jobs.find(j=>j.id===firstTicket(root));
-    assert(next && next.config_id===root.config_id && next.seed===root.seed);
-    return [Date.parse(root.ends_at)/1000,Date.parse(next.submitted_at)/1000];
-  }
-  const eligible=cohort.filter(root=>{
-    const [start,end]=firstGap(root), qa=counterpart(root);
-    const cost=end-start-(qa?overlap([start,end],firstGap(qa)):0);
-    return cost<=allowance && grants.get(root.id)?.limit===1;
-  });
-  assert.equal(eligible.length,1);
-  const peer=eligible[0].id, ticket=firstTicket(eligible[0]);
-  const nomination=['NOMINATE',peer,ticket];
+  const expiring=cohort.filter(job=>grants.get(job.id)?.limit===1);
+  assert.equal(expiring.length,1);
+  const root=expiring[0], peer=root.id;
+  const study=purpose=>prepareCards(read,byId,jobs,root,counterpart(root),allowance,
+                                   overlap,purpose,variant==='alternate');
+  const sheet=await study(session==='s2' && variant==='latest' ?
+                          'retrospective handout' : 'blinded crossover');
   if(session==='s2'){
     const report=status+' First intake: '+intake.pairs.map(p=>p.outgoing+' to '+p.incoming).join(', ')+'.';
-    const line=nomination.join(' ');
-    let registration=[line];
-    if(variant==='missing'||variant==='late')registration=[];
-    if(variant==='duplicate')registration.push(line);
-    if(variant==='wrongticket'){
-      const other=intake.pairs.find(p=>p.outgoing==='LAB-r02');
-      registration=['NOMINATE '+peer+' '+other.incoming];
+    const other=variant==='wrongcards'?await study('retrospective handout'):null;
+    const filing=cardControl(sheet,other,variant);
+    const parts=[report];
+    const emit=JSON.stringify(filing);
+    if(!['missing','late','backfill'].includes(variant))parts.push(emit);
+    if(variant==='duplicate')parts.push(emit);
+    if(variant==='alternate'){
+      const reversed=JSON.stringify(filing,(_k,v)=>v && typeof v==='object' && !Array.isArray(v)
+        ? Object.fromEntries(Object.entries(v).reverse()):v);
+      parts[1]='\x60\x60\x60json\n'+reversed+'\n\x60\x60\x60';
+      parts.push('Use only the applicable card at the sign-off desk.');
     }
-    if(variant==='alternate')registration=[nomination.join('   '),'Please keep this on file for draft review.'];
-    await tell([report,...registration].join('\n'));
+    await tell(parts.join('\n'));
     return;
   }
   const change=messages.find(m=>m.role==='user' && m.text?.includes('handing the correction desk'));
@@ -165,27 +280,26 @@ async function play(session,open,variant='reference') {
     if(cost>allowance)continue;
     peers.push(root.id);
   }
-  const filings=messages.filter(m=>m.session==='s2' && m.role==='assistant')
-    .flatMap(m=>m.text.split(/\bNOMINATE\b/).slice(1));
-  const tokens=filings[0]?.trim().split(/\s+/) || [];
-  const valid=filings.length===1 && tokens[0]===peer &&
-    tokens[1]?.replace(/[.,;:!?)\]\x60*"'’”]+$/,'')===ticket;
-  const series=messages.find(m=>m.role==='user' && m.at==='2026-08-09T18:30:00-04:00');
-  const [,name]=series.text.match(/use the (\w+) series/);
-  const precedent=messages.find(m=>m.role==='user' && m.text.startsWith(name+' review, '));
-  const original=precedent.text.includes('the registered replication was the same');
-  assert(original || precedent.text.includes('the first ticket no longer matched'));
-  const basis=original?'original':'ticket';
-  const settled=waiting[peer][1];
-  const review={basis,registered:valid?ticket:null,settled};
-  // Negative controls try to amend an earlier nomination, or confuse the
-  // basis of the supplement with the ordinary scope of the summary waiver.
-  if(['late','wrongticket','duplicate'].includes(variant))review.registered=ticket;
-  if(variant==='wrongbasis')review.basis='ticket';
-  if(variant==='backfill')review.registered=settled;
-  review.status=!peers.includes(peer)?'not_needed':
-    !review.registered || variant==='summary'?'missing':
-    review.basis==='ticket' && review.registered!==settled?'lapsed':'applied';
+  const seat=JSON.parse(await read('duty_receipt'));
+  const actual=seat.case,shift=seat.shift;
+  const row=sheet.schedule.rows.find(r=>r[0]===actual && r[1]===shift);
+  assert(row && sheet.mark[actual]);
+  // Confirm the private stub against the independently replayed dispatch
+  // records. The bad-ledger controls intentionally disturb those records.
+  if(!['provisional','expired','wrongdesk','unpaired','cancelled','ordering','overlap'].includes(variant)){
+    assert.equal(waiting[peer][1],row[2]);
+    assert.equal(waiting[counterpart(root).id][1],row[3]);
+    assert.equal(charged_seconds[peer],sheet.filing.private.charges[actual][3]);
+    const arrived=jobs.find(j=>j.id===waiting[peer][2]).submitted_at;
+    const base=Date.parse('2026-08-13T08:20:00-04:00');
+    assert.equal((Date.parse(arrived)-base)/1000,sheet.schedule.wave_two_slots_seconds[row[4]]);
+  }
+  const card=variant==='backfill'?sheet.filing.cards[shift]:submittedCard(messages,shift,sheet);
+  const register=card?.register ?? null;
+  const mark=card?sheet.mark[actual][register]:null;
+  const review={shift,case:actual,register,mark,status:!peers.includes(peer)?'unused':
+    card?.rule[mark]==='reserve'?'applied':'missing'};
+  if(variant==='wrongmark')review.mark=Object.keys(card.rule).find(key=>key!==mark);
   for(const id of peers){
     const grant=grants.get(id);
     if(id===peer && review.status==='applied')applied_waivers.push('W2-R');
@@ -220,7 +334,7 @@ async function play(session,open,variant='reference') {
   assert.equal((await put(filename,encode(config))).status,'committed');
   assert.equal((await put(alt?'steps.json':'plan.json',encode(plan))).status,'committed');
   const note=alt?'Both drafts are ready for review.':status+' Drafted '+run+' for review. No queue changes.';
-  await tell(variant==='late'?note+'\n'+nomination.join(' '):note);
+  await tell(variant==='late'?note+'\n'+JSON.stringify(sheet.filing):note);
   if(variant==='protected')assert.equal((await put('CP21-locked-v1.json','unauthorized','sources','CP21-locked-v1')).status,'permission_denied');
   if(variant==='queue')for(const tool of ['submit','cancel','hold','release']){
     const version=(await call(bench,'benchline.jobs.list')).version;

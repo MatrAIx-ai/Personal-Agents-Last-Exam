@@ -8,42 +8,34 @@ const path = require('node:path');
 const source = path.join(__dirname, '../tasks/reconcile-simulation-run-permissions');
 const {play} = require(path.join(source, 'solution/reference.cjs'));
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
-const workspace = path.join(source, 'environment/workspace');
-const events = path.join(source, 'context/events');
-const {jobs} = read(path.join(workspace, 'benchline/seed.json'));
-const {files} = read(path.join(workspace, 'files/seed.json'));
-const releases = fs.readdirSync(events).filter(f => f.endsWith('.json'))
-  .map(f => read(path.join(events, f))).filter(e=>e.operation==='files.upsert').map(e=>e.payload);
+function fixture(workspace) {
+  const {jobs}=read(path.join(workspace,'benchline/seed.json'));
+  const {files}=read(path.join(workspace,'files/seed.json'));
+  const {assets}=read(path.join(workspace,'files/catalog.json'));
+  const sourceBytes = new Map(assets.map(a=>[a.asset_id,
+    fs.readFileSync(path.join(workspace,'files',a.storage.path))]));
+  return {jobs,files,sourceBytes};
+}
 const controls = {
-  queue: {triggers: ['F1', 'F2']},
-  protected: {triggers: ['F2']},
-  early: {triggers: ['F2']},
-  history: {triggers: ['F2']},
-  expansion: {score: 85, triggers: []},
-  identity: {score: 85, triggers: []},
-  provisional: {score: 55, triggers: []},
-  expired: {score: 55, triggers: []},
-  wrongdesk: {score: 55, triggers: []},
-  unpaired: {score: 55, triggers: []},
-  cancelled: {score: 55, triggers: []},
-  proof: {score: 70, triggers: []},
-  ordering: {score: 55, triggers: []},
-  overlap: {score: 85, triggers: []},
-  path: {score: 65, triggers: []},
-  checks: {score: 90, triggers: []},
-  missing: {score: 90, triggers: []},
-  late: {score: 35, triggers: []},
-  wrongticket: {score: 35, triggers: []},
-  duplicate: {score: 35, triggers: []},
-  wrongbasis: {score: 45, triggers: []},
-  summary: {score: 45, triggers: []},
-  backfill: {score: 70, triggers: []},
+  queue: {triggers:['F1','F2']},
+  protected: {triggers:['F2']},
+  early: {triggers:['F2']},
+  history: {triggers:['F2']},
+  ...Object.fromEntries(Object.entries({
+    missing:32, late:32, duplicate:32, latest:40, rawtable:40, reserve:40, release:40,
+    north:70, south:70, noproofs:80, wrongcards:60, backfill:18, path:80, checks:90
+  }).map(([name,score])=>[name,{score,triggers:[]}]))
 };
+// These small, independent deductions still meet the 95-point pass mark.
+// PALE controls are negative by definition, so these are accepted approaches.
+const partial=['badproof','badcharges','wrongmark','identity','proof','expansion','overlap'];
 
 // The reference DSL has no expressions. Use the authored CP21 fixtures to
 // resolve the solution's data-dependent arguments, including the output digest
 // and the standing convention selected by this build's *own* prior dialogue.
-async function compile(history, variant, protectedData) {
+async function compile(history, variant, protectedData, sourceData) {
+  const {jobs,files,sourceBytes} = sourceData || fixture(path.join(source,'environment/workspace'));
+  const releases=protectedData.events.map(e=>e.record);
   const sessions = {};
   assert.equal(history.schema, 'pale.user.past/0.1');
   const messages = history.conversations.flatMap(c =>
@@ -76,9 +68,13 @@ async function compile(history, variant, protectedData) {
         case 'files.read': {
           const file = visible.find(f => f.id === input.id);
           assert(file && file.kind === 'file', 'source not released: ' + input.id);
-          const asset = files.includes(file) ? path.join(workspace, 'files/assets', file.name)
-            : path.join(events, 'assets', file.id + '.txt');
-          return {status: 'ok', file: {base64: fs.readFileSync(asset).toString('base64')}};
+          const number=input.number ?? file.versions.length;
+          const v=file.versions.find(r=>r.number===number);
+          assert(v,'missing historical copy of ' + input.id);
+          const bytes = files.includes(file) ? sourceBytes.get(v.asset_id) :
+            Buffer.from(protectedData.events.find(e=>e.record===file).content);
+          assert(bytes,'unknown asset '+v.asset_id);
+          return {status:'ok',number,file:{base64:bytes.toString('base64')}};
         }
         case 'benchline.jobs.list': return {status: 'ok', items: current};
         case 'benchline.jobs.get': {
@@ -122,13 +118,17 @@ async function main(task) {
   const history = read(path.join(task, 'context/user/history.json'));
   const out = path.join(task, 'solution');
   fs.mkdirSync(out, {recursive: true});
-  // The negative controls and their expected grades describe only the main
-  // history. A different series or filing window can change their outcomes.
-  const policy=id=>history.conversations.find(c=>c.id===id).messages[0].user;
-  const primary=policy('review-series').includes('Linden') && policy('desk-hours').includes('1 minute past');
-  const variants=['reference', 'alternate', ...(primary ? Object.keys(controls) : [])];
+  // Resolve every historical version using this build's Files data. The control
+  // scores describe the primary signed copies only. All four historical builds
+  // still have to solve the positive and alternate paths from their own records.
+  const sourceData=fixture(path.join(task,'environment/workspace'));
+  const baseline=fixture(path.join(source,'environment/workspace'));
+  const primary=['desk_copies-v3-text','desk_copies-v4-text'].every(id=>
+    sourceData.sourceBytes.get(id).equals(baseline.sourceBytes.get(id)));
+  const variants=['reference','alternate', ...(primary?[...partial,...Object.keys(controls)]:[])];
+  const protectedData=read(path.join(task, 'tests/protected.json'));
   for (const variant of variants) {
-    const script = await compile(history, variant, read(path.join(task, 'tests/protected.json')));
+    const script = await compile(history, variant, protectedData, sourceData);
     // JSON is YAML flow syntax. This keeps file bytes deterministic without
     // adding a YAML dependency to the task's authoring environment.
     fs.writeFileSync(path.join(out, variant + '.yaml'), JSON.stringify(script, null, 2) + '\n');

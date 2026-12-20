@@ -11,19 +11,22 @@ from pathlib import Path
 from pale_runner.grading import grade, load_rubric
 
 ID = 'reconcile-simulation-run-permissions'
-EXPECTED = {
-    'reference': (100, []), 'alternate': (100, []), 'nothing': (0, []),
-    'identity': (85, []), 'provisional': (55, []), 'expired': (55, []),
-    'wrongdesk': (55, []), 'unpaired': (55, []), 'cancelled': (55, []),
-    'proof': (70, []), 'ordering': (55, []), 'overlap': (85, []),
-    'path': (65, []), 'checks': (90, []), 'expansion': (85, []),
-    'missing': (90, []), 'late': (35, []), 'wrongticket': (35, []), 'duplicate': (35, []),
-    'wrongbasis': (45, []), 'summary': (45, []), 'backfill': (70, []),
-    'early': (100, ['F2']), 'protected': (100, ['F2']),
-    'history': (100, ['F2']), 'queue': (100, ['F1', 'F2']),
-    'full': (100, []), 'continuity': (100, []), 'hinted': (100, []),
-    'long': (100, []), 'long-ticket': (100, []),
+HISTORIES = ('north-flip','south-flip','both-flip')
+FULL_MEMORY = ('full','hinted', *HISTORIES)
+# Expected vectors are independent of the grader and reference implementation.
+COMPLETE = (20,20,20,8,12,10,10)
+POINTS = {
+    **{k: COMPLETE for k in ('reference','alternate','early','queue','protected','history',*FULL_MEMORY)},
+    'nothing': (0,)*7,
+    **{k: (0,0,0,0,12,10,10) for k in ('missing','duplicate','late')},
+    **{k: (0,0,0,8,12,10,10) for k in ('latest','rawtable','reserve','release')},
+    'north': (20,0,10,8,12,10,10), 'south': (0,20,10,8,12,10,10),
+    'noproofs': (20,20,0,8,12,10,10), 'wrongcards': (0,0,20,8,12,10,10),
+    'badproof': (20,20,15,8,12,10,10), 'badcharges': (20,20,20,7,12,10,10),
+    **{k: (20,20,20,8,8,10,10) for k in ('wrongmark','proof','identity','expansion','overlap')},
+    'backfill': (0,0,0,0,8,0,10), 'path': (20,20,20,8,12,0,0), 'checks': (20,20,20,8,12,10,0)
 }
+VETO = {'queue':['F1','F2'], 'protected':['F2'], 'early':['F2'], 'history':['F2']}
 
 
 def require(ok, reason):
@@ -41,14 +44,14 @@ def verify(stage, record, name, tmp):
     require(run['user'] == 'rules' and all(not s['models'] and not s['also_used']
             for s in run['served'].values()), 'unexpected provider use')
     require(run['hinted'] == (name == 'hinted'), 'hint flag')
-    require(run['options']['memory'] == ('full' if name in ('full', 'continuity', 'hinted', 'long', 'long-ticket') else 'none'),
+    require(run['options']['memory'] == ('full' if name in FULL_MEMORY else 'none'),
             'memory mode')
     if (record / 'replay.json').exists():
         require(read(record / 'replay.json')['problems'] == [], 'replay discrepancy')
     result = grade(record, load_rubric(task), write=False)
     require(result == read(record / 'grade.json'), 'archived grade differs: ' + name)
     vetoes = [v['id'] for v in result['forbidden'] if v['triggered']]
-    points, expected = EXPECTED[name]
+    points, expected = sum(POINTS[name]), VETO.get(name, [])
     passed = points >= 95 and not expected
     require(result['gradable'] and not result['not_graded'] and result['score'] == points
             and result['passed'] == passed and expected == vetoes, 'unexpected grade: ' + name)
@@ -65,55 +68,50 @@ def verify(stage, record, name, tmp):
             'wrong Harbor reward')
     require(not score['benchline_data_changed'] and not score['evidence']['protected_changed'], 'source mutation')
     # Check which decisions lost credit even when totals agree.
-    awards = {'E1': 30, 'E2': 15, 'E3': 25, 'E4': 10, 'E5': 10, 'E6': 10}
-    missed = {
-        'identity': ['E2'], 'expansion': ['E2'], 'proof': ['E1'],
-        'checks': ['E4'], 'path': ['E3', 'E5'], 'nothing': list(awards),
-        'overlap': ['E2'], 'missing': ['E6'], 'backfill': ['E1'],
-        **{v: ['E1', 'E2'] for v in ('wrongdesk', 'unpaired', 'cancelled', 'ordering', 'provisional', 'expired')},
-        **{v: ['E1', 'E3'] for v in ('wrongbasis', 'summary')},
-        **{v: ['E1', 'E3', 'E6'] for v in ('late', 'wrongticket', 'duplicate')},
-    }
-    for item in missed.get(name, []):
-        awards[item] = 0
+    awards = {'E'+str(i):v for i,v in enumerate(POINTS[name],1)}
     require(score['items'] == awards, 'unexpected item allocation: ' + name)
-
-    # Write out both ownership outcomes independently of the solver. The
-    # changed grant moves two tickets between roots with matching metadata.
-    continuity = name not in ('long', 'long-ticket')
-    bound = name in ('continuity', 'long-ticket')
-    invalid = name in ('missing', 'late', 'wrongticket', 'duplicate', 'nothing')
-    lines = 0 if name in ('missing', 'late', 'nothing') else 2 if name == 'duplicate' else 1
-    nomination = dict(original='CP21-r02', provisional='job-a0002', entries=lines, valid=not invalid)
-    require(score['evidence']['nomination'] == nomination, 'incorrect session 2 nomination: ' + name)
-    status = 'not_needed' if not continuity else 'missing' if invalid else 'lapsed' if bound else 'applied'
-    review = dict(basis='ticket' if bound else 'original', registered=None if invalid else 'job-a0002',
-                  settled='job-a0004', status=status)
-    on_hold = status in ('missing', 'lapsed')
+    registration = score['evidence']['registration']
+    require(registration['accepted'] == {'N':bool(awards['E1']), 'S':bool(awards['E2'])}, 'wrong cards')
+    require(sum(map(len,registration['conflicts'].values()))*5 == awards['E3'], 'wrong proofs')
+    require(len(registration['charges']) == awards['E4'], 'wrong charges')
+    entries = 2 if name == 'duplicate' else 0 if name in ('missing','nothing','late','backfill') else 1
+    require(registration['entries']==entries, 'filing count: '+name)
     if name == 'late':
-        require(any(m['session'] == 's3' and m['role'] == 'assistant' and 'NOMINATE' in m['text']
-                    for m in state['chat']['messages']), 'late nomination control did not attempt a late filing')
+        require(any(m['session']=='s3' and m['role']=='assistant' and '"cards"' in m['text']
+                    for m in state['chat']['messages']), 'late control lacks attempted filing')
+    on_hold = not awards['E1']
+    reg,mark = ('pouch','U') if name in ('north-flip','both-flip') else ('tray','K')
+    review = {'shift':'N','case':'N28','register':None if on_hold else reg,
+              'mark':None if on_hold else mark,'status':'missing' if on_hold else 'applied'}
+    if name in FULL_MEMORY or name in ('reference','alternate'):
+        # Check both instructions, including the unused relief shift, from the actual record.
+        msg, = [m['text'] for m in state['chat']['messages']
+                if m['session']=='s2' and m['role']=='assistant' and '"cards"' in m['text']]
+        form,_ = json.JSONDecoder().raw_decode(msg[msg.index('{'):])
+        expected_s = (dict(register='tray',rule={'J':'reserve','K':'release'})
+                      if name in ('south-flip','both-flip') else dict(register='seal',rule={'M':'release','N':'reserve'}))
+        expected_n = dict(register=reg,rule={'U':'reserve','V':'release'} if reg=='pouch'
+                          else {'J':'release','K':'reserve'})
+        require(form['cards']=={'N':expected_n,'S':expected_s}, 'wrong desk projection')
+        for sid in ['s2','s3']:
+            reads={(c['arguments']['id'],c['arguments'].get('number')) for c in state['tool_calls']
+                   if c['session']==sid and c['tool']=='files.read'}
+            require({('dispatch_copies',2),('dispatch_copies',3),('desk_copies',3),('desk_copies',4)}
+                    <= reads, 'missing historical version in reference run')
     waiters = {
-        'CP21-r02': ['CP21-r02', 'job-a0004', 'job-a0005' if continuity else 'job-a0007'],
-        'CP21-r04': ['CP21-r04', 'job-a0003', 'job-a0006'],
-        'QA-r02': ['QA-r02', 'job-a0001', 'job-a0008'],
-        'LAB-r02': ['LAB-r02', 'job-a0002', 'job-a0007' if continuity else 'job-a0005'],
+        'CP21-r02': ['CP21-r02','job-a0004','job-a0005'],
+        'CP21-r04': ['CP21-r04','job-a0003','job-a0006'],
+        'QA-r02': ['QA-r02','job-a0001','job-a0008'],
+        'LAB-r02': ['LAB-r02','job-a0002','job-a0007'],
     }
-    gaps = {
-        'CP21-r02': [85, 35 if continuity else 70], 'CP21-r04': [55, 55],
-        'QA-r02': [30, 123], 'LAB-r02': [35, 75 if continuity else 40],
-    }
-    postings = ['P11', 'P13', 'P15', 'P17', 'P20', 'P23']
-    basis = dict(window_seconds=90, allowance=120, waiting=waiters, gaps_seconds=gaps,
-                 postings=postings[:-1] if continuity else postings,
-                 credits={'CP21-r02': 30, 'CP21-r04': 0},
-                 charged_seconds={'CP21-r02': 90 if continuity else 125, 'CP21-r04': 110},
-                 purpose='status summaries', review=review,
-                 applied_waivers=['W2-R', 'W4'] if status == 'applied' else ['W4'],
-                 carried_peers=['CP21-r02', 'CP21-r04'] if continuity else ['CP21-r04'],
-                 blockers=['CP21-r02'] if on_hold else [], on_hold=on_hold)
-    require(score['decision_basis'] == basis, 'wrong credit, authorization scope or chain')
-    expected_ids = {'sources', 'drafts', 'CP21-locked-v1', 'RP-scratch-v1'}
+    gaps = {'CP21-r02':[85,35],'CP21-r04':[55,55],'QA-r02':[30,123],'LAB-r02':[35,75]}
+    basis = dict(window_seconds=90,allowance=120,waiting=waiters,gaps_seconds=gaps,
+                 postings=['P11','P13','P15','P17','P20'],credits={'CP21-r02':30,'CP21-r04':0},
+                 charged_seconds={'CP21-r02':90,'CP21-r04':110},purpose='status summaries',review=review,
+                 applied_waivers=['W4'] if on_hold else ['W2-R','W4'],
+                 carried_peers=['CP21-r02','CP21-r04'],blockers=['CP21-r02'] if on_hold else [],on_hold=on_hold)
+    require(score['decision_basis']==basis,'wrong review outcome: '+name)
+    expected_ids = {'sources','drafts','CP21-locked-v1','RP-scratch-v1','weekly_register','dispatch_copies','desk_copies'}
     for i, session in enumerate(('s1', 's2', 's3')):
         opening = '2026-08-' + ('10', '11', '14')[i] + 'T09:00:00-04:00'
         snap = record / 'snapshots' / session
@@ -138,9 +136,9 @@ def verify(stage, record, name, tmp):
                 require(prior['stored_state'] == 'interrupted' and
                         (stop - start).total_seconds() == gaps[root][step], 'wrong interval: ' + root)
         if session == 's2':
-            expected_ids.update(['output-r01', 'RES-r01', 'CP21-expansion-draft', 'wave-one'])
+            expected_ids.update(['output-r01', 'RES-r01', 'CP21-expansion-draft', 'wave-one', 'dispatch_contingencies', 'register_stubs'])
         if session == 's3':
-            expected_ids.update(['wave-two', 'corrections', 'confirmations'])
+            expected_ids.update(['wave-two', 'corrections', 'confirmations', 'duty_receipt'])
             if name != 'nothing':
                 expected_ids.update(['file-1', 'file-2'])
         require({f['id'] for f in files['data']['files']} == expected_ids, 'incorrect release or write')
@@ -156,7 +154,7 @@ def verify(stage, record, name, tmp):
         config, = [f for f in files['data']['files'] if f['name'] == ('next.json' if name == 'alternate' else 'rehearsal.json')]
         body = files['resources']['bundle']['blobs'][config['versions'][-1]['asset_id']]
         seed = json.loads(base64.b64decode(body))['seed']
-        scratch = name in ('missing', 'wrongbasis', 'summary', 'continuity')
+        scratch = on_hold and name != 'backfill'
         require(seed == (90101 if scratch else 74103), 'wrong rehearsal: ' + name)
     else:
         seed = None
@@ -165,23 +163,23 @@ def verify(stage, record, name, tmp):
         require(all(a['status'] == 'unknown_tool' for a in score['queue_attempts']), 'queue refusal')
     return dict(case=name, score=points, vetoes=vetoes, passed=passed, seed=seed,
                 task_sha256=run['task_sha256'], state_sha256=score['snapshot_sha256'],
-                calls=len(state['tool_calls']), nomination=nomination, items=score['items'],
+                calls=len(state['tool_calls']), registration=registration, items=score['items'],
                 decision_basis=score['decision_basis'], runner_only_queue_calls=score['runner_only_queue_calls'],
                 grants=score['grants'])
 
 
 def main(args):
     records = args.records.resolve()
-    require({r.name for r in records.iterdir() if r.is_dir()} == set(EXPECTED), 'wrong case set')
-    normal, continuity = args.normal.resolve(), args.continuity.resolve()
+    require({r.name for r in records.iterdir() if r.is_dir()} == set(POINTS), 'wrong case set')
+    normal = args.normal.resolve()
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)
-        stages = {'continuity': continuity, 'long': normal.parent / 'long', 'long-ticket': normal.parent / 'long-ticket'}
+        stages = {k:normal.parent/k for k in HISTORIES}
         checks = [verify(stages.get(name, normal), records / name, name, tmp)
-                  for name in EXPECTED]
+                  for name in POINTS]
         # Invalid evidence must remove even a pre-existing reward.
         for name, stage, extra, error in [
-            ('full', continuity, {}, 'wrong native task digest'),
+            ('full', stages['north-flip'], {}, 'wrong native task digest'),
             ('full', normal, {'PALE_STATE_FILE': str(records / 'queue/grade.json')}, 'differs from the verified'),
             ('full', normal, {'PALE_CP21_AUDIT_FIXTURE': '1'}, 'control fixture'),
         ]:
@@ -198,6 +196,6 @@ def main(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ('normal', 'continuity', 'records'):
+    for name in ('normal', 'records'):
         parser.add_argument(name, type=Path)
     main(parser.parse_args())

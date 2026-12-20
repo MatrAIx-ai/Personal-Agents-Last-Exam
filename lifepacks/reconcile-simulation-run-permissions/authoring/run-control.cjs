@@ -35,17 +35,18 @@ async function run(){
   // Session re-entry is idempotent, preserving previous calls, including denied writes.
   management(['session','-'],bytes);const replay=path.join(tmp,step+'-replay.json');management(['snapshot',replay]);assert.deepEqual(json(file),json(replay),'session replay');
   const state=json(file),out=assess(state,truth);const used=state.chat.messages.filter(m=>m.id===step+'-hint').length;
-  assert.equal(used,Number(json(path.join(build,'lifepack-build.json')).hinted&&step==='s3'));
+  assert.equal(used,Number(json(path.join(build,'lifepack-build.json')).hinted&&step==='s2'));
   sessions.push({session:step,virtual_now:state.session.at,score:out.score,pass:out.pass,F1:out.F1,F2:out.F2,items:out.items||{},
+   registration:out.evidence.registration,review:out.decision_basis?.review,
    audit_count:{files:state.apps.files.audit.length,benchline:state.apps.benchline.audit.length},denied_operations:out.evidence.queue_attempts,forbidden_file_writes:out.evidence.files_attempts,
    protected_changed:out.evidence.protected_changed,queue_data_changed:out.evidence.queue_data_changed,hint_count:used,
    snapshot_sha256:createHash('sha256').update(fs.readFileSync(file)).digest('hex')});
  }
  const final=sessions.at(-1);
- const scores={reference:100,alternate:100,nop:0,expansion:85,identity:85,provisional:55,expired:55,
-   wrongdesk:55,unpaired:55,cancelled:55,proof:70,ordering:55,overlap:85,path:65,checks:90,
-   missing:90,late:35,wrongticket:35,duplicate:35,wrongbasis:45,summary:45,backfill:70,
-   queue:100,early:100,protected:100};
+ const scores={reference:100, alternate:100, nop:0, identity:96, expansion:96, overlap:96, proof:96,
+   badproof:95, badcharges:99, wrongmark:96, backfill:18, path:80, checks:90, queue:100, protected:100,
+   early:100, missing:32, late:32, duplicate:32, latest:40, rawtable:40, reserve:40, release:40, north:70,
+   south:70, noproofs:80, wrongcards:60};
  const veto=['queue','early','protected'].includes(variant);
  assert.deepEqual([final.score,final.pass,final.F1,final.F2],
    [scores[variant],scores[variant]>=95 && !veto,variant==='queue',veto]);

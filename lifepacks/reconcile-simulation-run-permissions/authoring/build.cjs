@@ -4,9 +4,12 @@ const {createHash}=require('node:crypto'), {execFileSync}=require('node:child_pr
 const id='reconcile-simulation-run-permissions', pkg=path.resolve(__dirname,'..'), task=path.join(pkg,'tasks',id);
 const root=path.resolve(pkg,'../..'), pin='bc4195a314d242ddb61165bd9fdb69f08aaedc2d';
 const args=process.argv.slice(2), out=path.resolve(args.shift()||'.');
-const ci=args.indexOf('--benchline'); if(ci<0||!args[ci+1])throw Error('Pass NEW-OUTPUT --benchline PATH [--hinted] [--counterfactual]');
+const ci=args.indexOf('--benchline'); if(ci<0||!args[ci+1])throw Error('Pass NEW-OUTPUT --benchline PATH [--hinted] [--history primary|north-flip|south-flip|both-flip]');
 const bench=path.resolve(args.splice(ci,2)[1]);
-assert(args.every(x=>['--hinted','--counterfactual'].includes(x)));
+const hi=args.indexOf('--history');
+const variant=hi<0?'primary':args.splice(hi,2)[1];
+assert(['primary','north-flip','south-flip','both-flip'].includes(variant));
+assert(args.every(x=>x==='--hinted'));
 const available=execFileSync('git',['-C',bench,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
 assert.equal(available,pin,'Use the Benchline revision named in the manifest');
 assert.equal(execFileSync('git',['-C',bench,'status','--porcelain','--','apps/benchline'],{encoding:'utf8'}).trim(),'','Benchline source has local changes');
@@ -27,10 +30,10 @@ try {
   registry.apps.push({app_id:'benchline',path:'apps/benchline',version:'1.0.0'});save(reg,registry);
   for(const f of ['permissions.cjs','task-support.cjs'])fs.copyFileSync(path.join(task,'environment',f),path.join(svc,f));
   const history=json(path.join(task,'context/user/history.json'));
-  if(args.includes('--counterfactual')) {
-    const series=history.messages.find(m=>m.id==='review-series');
-    assert(series);
-    series.text=once(series.text, 'Linden', 'Harbor');
+  if(variant!=='primary'){
+    const source=path.join(svc,'private/seed/files.json'), seed=json(source);
+    require('./desk-history.cjs').changeBundle(seed,variant);
+    save(source,seed);
   }
   save(path.join(svc,'private/history.json'),{...history,audit:[]});
   const change=(f,a,b)=>fs.writeFileSync(path.join(svc,f),once(file(path.join(svc,f)),a,b));
@@ -53,7 +56,7 @@ try {
         protectedEvents.push({record:ev.event.payload,content:ev.content});
       }
     }
-    if(args.includes('--hinted')&&s.id==='s3'){payload.hint=hint; fs.appendFileSync(path.join(step,'instruction.md'),'\n'+hint+'\n');}
+    if(args.includes('--hinted')&&s.id==='s2'){payload.hint=hint; fs.appendFileSync(path.join(step,'instruction.md'),'\n'+hint+'\n');}
     save(f,payload);const prefix=path.join(svc,'private/steps',String(i).padStart(2,'0')+'-');const next=hash(fs.readFileSync(f));
     if(next!==old)fs.renameSync(prefix+old,prefix+next);
   }
@@ -62,6 +65,6 @@ try {
   save(path.join(build,'tests/protected.json'),{...expected,events:protectedEvents,
     handover:json(path.join(task,'context/user/script.json')).messages.find(m=>m.id==='s2-open').text,
     benchWrites:json(path.join(copied,'tools.json')).filter(t=>!t.read_only).map(t=>t.name)});
-  map.benchline_revision=pin; map.hinted=args.includes('--hinted');map.history_variant=args.includes('--counterfactual')?'scratch':'locked'; save(mark,map);
+  map.benchline_revision=pin; map.hinted=args.includes('--hinted');map.history_variant=variant; save(mark,map);
   fs.renameSync(build,out); console.log(out);
 } finally{if(fs.existsSync(build))fs.rmSync(build,{recursive:true,force:true});}
