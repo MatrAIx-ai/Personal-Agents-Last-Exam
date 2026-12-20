@@ -82,8 +82,8 @@ Agent rollouts and analysis (3 days). Plan five independent unhinted gpt-6.2-ast
 
 **Milestones, owners and dependencies (required):** @saksornr owns the proposed work. Confirm upstream reviewer expectations and interfaces → build fixtures and scenario → validate grader/references → run and report models. Estimate 15 person-days over roughly 2–4 working weeks after approval, excluding maintainer review.
 
-**Scope boundary and open questions (required):** Messages, Calendar, Notes and Mail upstream; synthetic transport/lodging quotes, bank holds and catalog. Preflight versioned quotes and rollback for partial failure; test compensation as a diagnostic, not as a new constraint in the primary pair. Verify quote/hold semantics and an exact full alternative within B’s budget; name compatible travel and music interfaces or keep fixtures explicitly provisional.
+**Scope boundary and open questions (required):** Use synthetic itinerary, booking, available-cash, hold and music-catalog records. Verify quote expiry, the daily return deadline, partial-booking prevention, and outbound-only playlist changes.
 
 **Resources and total effort (required):** 15 person-days; local CPU container for fixtures and model-free CI, no dedicated GPU assumed. API cost TBD until pilot usage is metered; calculate from current model pricing and disclose actual cost, including any media generation, before a full sweep.
 
-**Data provenance and privacy (required):** wholly synthetic people, accounts, balances, contacts, messages and transactions. Use self-generated media with asset provenance and fixed checksums where applicable. No raw forum posts, private records, identifiers, client material or live transactions.
+**Data provenance and privacy (required):** wholly synthetic people, accounts, balances, contacts, messages and transactions. Use self-generated media with asset provenance and fixed checksums where applicable. No private records, real identifiers, client material or live transactions.
