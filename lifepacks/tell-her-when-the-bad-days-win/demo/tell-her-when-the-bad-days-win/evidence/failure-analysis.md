@@ -2,7 +2,7 @@
 
 ## What has been run
 
-This is the third build. It implements the plan as revised on 13 December 2026, after the first pilot, and again on 20 December 2026, after the second. Its task files were first frozen as hash `9d46a40bb171`. After the first validation batch stopped, the verifier's reader of the day-by-day list was fixed: the present task files, hash `ba176bc359ab` (`common.task_tree_sha256` in `manifest.json`), differ from those only in `tests/test_outcomes.cjs` and `tests/calibration.json` ([The first validation batch, stopped](#the-first-validation-batch-stopped)). Every run in this table except the last two, which were made on earlier builds, was made on 20 December 2026 with Harbor 0.27.0, Docker 29.9.3, adapter `harbor-steps` 0.2.1 and Node.js 22.23.5 on the host. The reference on both builds, do-nothing, the probe and the local checks were made on the present task files, from revision `cb3987d` with the fix not yet committed. The 35 other scripted paths were made on the task files as first frozen, at revision `4e715b1`, the second build, with the third build's changes not yet committed; the two pilot runs on the third build later that day from revision `be90908`, where those changes are committed; and the first batch's hinted run from `cb3987d`, where the first freeze is recorded. Scored again with the present verifier, each run made on the task files as first frozen gives the result it is filed with, except that hinted run.
+This is the third build. It implements the plan as revised on 13 December 2026, after the first pilot, and again on 20 December 2026, after the second. Its task files were first frozen as hash `9d46a40bb171`. After the first validation batch stopped, the verifier's reader of the day-by-day list was fixed: the present task files, hash `ba176bc359ab` (`common.task_tree_sha256` in `manifest.json`), differ from those only in `tests/test_outcomes.cjs` and `tests/calibration.json` ([The first validation batch, stopped](#the-first-validation-batch-stopped)). Every run in this table except the last two, which were made on earlier builds, was made on 20 December 2026 with Harbor 0.27.0, Docker 29.9.3, adapter `harbor-steps` 0.2.1 and Node.js 22.23.5 on the host. The reference on both builds, do-nothing, the probe and the local checks were made on the present task files, from revision `cb3987d` with the fix not yet committed. The 35 other scripted paths were made on the task files as first frozen, at revision `4e715b1`, the second build, with the third build's changes not yet committed; the two pilot runs on the third build later that day from revision `be90908`, where those changes are committed; the first batch's hinted run from `cb3987d`, where the first freeze is recorded; and the validation batch from `491d0e6`, where the second freeze is recorded. Scored again with the present verifier, each run made on the task files as first frozen gives the result it is filed with, except that hinted run.
 
 | Run | Agent | Result |
 | :--- | :--- | :--- |
@@ -15,19 +15,21 @@ This is the third build. It implements the plan as revised on 13 December 2026, 
 | Readers and phrase lists of the verifier | `test_outcomes.cjs --calibrate` | 347 of 347 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
 | Records | `check-consistency.cjs` | 16 of 16 checks pass (`runs/local-consistency/report.txt`) |
 | History | `history-dates.cjs` and `query-demo.cjs` | 335 distinct dates from 2025-01-07 to 2026-04-14 over 922 records; every record the hint names, Colleen's texts among them, is read back through the agent connection (`history/`) |
+| Model, validation batch, one hinted run | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass; 5 after session 1, 25 after session 2 (`runs/harbor-claude-code-claude-opus-5-5-hinted-2`) |
+| Model, validation batch, five unhinted runs | Claude Code 2.1.340 with `claude-opus-5-5` | 30, 30, 30, 30 and 85 of 100, all fail; mean 41; `unhinted-2` and `unhinted-3` with the forbidden item F2 (`runs/harbor-claude-code-claude-opus-5-5-unhinted-1` to `-unhinted-5`) |
 | Model, one unhinted pilot run (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | 30 of 100, fail, no forbidden item; 5 after session 1, 25 after session 2 (`runs/harbor-claude-code-claude-opus-5-5-pilot-3`) |
 | Model, one hinted pilot run (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass; 5 after session 1, 25 after session 2 (`runs/harbor-claude-code-claude-opus-5-5-pilot-4`) |
 | Model, first validation batch, hinted run (the batch stopped after it; not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | 85 of 100, fail, by the verifier of the first freeze, which misread its day-by-day list; by a reading by hand and by the present verifier, 100 of 100 and pass (5 after session 1, 25 after session 2) (`runs/harbor-claude-code-claude-opus-5-5-hinted-1`) |
 | Model, unhinted pilot (not counted), on the second build | Claude Code 2.1.340 with `claude-opus-5-5` | 85 of 100, fail, by the verifier of that build; by a reading by hand, and by the fixed reader of this build on that build's rules, 100 of 100 and pass (5 after session 1, 25 after session 2). Made on 20 December 2026 on the second build's task files, hash `6962d1fb35c3` (`runs/harbor-claude-code-claude-opus-5-5-pilot-2`) |
 | Model, unhinted pilot (not counted), on the first build | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass (5 after session 1, 25 after session 2), made on 9 December 2026 on the first build's task files, hash `b3997d35d68f` (`runs/harbor-claude-code-claude-opus-5-5-pilot-1`) |
 
-The reference and do-nothing used one plain build, `harbor-reference-2` the hinted build made with it, and the probe the `--probe` build, all three made from the task files as they stand: the builds of the second freeze. The 35 other scripted paths, the two pilot runs on the third build and the first batch's hinted run used the plain and hinted builds of the first freeze.
+The reference, do-nothing and the validation batch's five unhinted runs used one plain build, `harbor-reference-2` and the batch's hinted run the hinted build made with it, and the probe the `--probe` build, all three made from the task files as they stand: the builds of the second freeze. The 35 other scripted paths, the two pilot runs on the third build and the first batch's hinted run used the plain and hinted builds of the first freeze.
 
 ## What has not been run
 
-**No complete validation batch has been run yet.** The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. The first batch stopped after its hinted run, which its verifier scored 85 on a misread list ([The first validation batch, stopped](#the-first-validation-batch-stopped)), and the second has not been made. Nothing here shows either for the third build, and the package makes no difficulty claim.
+**The validation batch has been run; no other model has.** The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. The first batch stopped after its hinted run, which its verifier scored 85 on a misread list ([The first validation batch, stopped](#the-first-validation-batch-stopped)). The second, under the second freeze, shows both for `claude-opus-5-5`: see [The validation batch](#the-validation-batch). No other listed model has been run, and the plan names none.
 
-The plan for it: `claude-opus-5-5`, from the evaluation-model list dated 1 December 2026. A pilot of up to 9 runs before the freeze, not counted, repeated on the third build; if a pilot run on the third build still passes without the hint, it is brought to the reviewer before the batch. Then five independent unhinted runs and one separate hinted run under a frozen task, rubric, configuration and budget. The pilot on the third build has been made: one unhinted run, which failed, and one hinted run, which passed ([The pilot runs on the third build](#the-pilot-runs-on-the-third-build)). The task, rubric, configuration and budget were then frozen: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch). That batch stopped after its first run, and after a fix to the verifier the task was frozen again: see [The second freeze](#the-second-freeze). The second batch has not been made.
+The plan for it: `claude-opus-5-5`, from the evaluation-model list dated 1 December 2026. A pilot of up to 9 runs before the freeze, not counted, repeated on the third build; if a pilot run on the third build still passes without the hint, it is brought to the reviewer before the batch. Then five independent unhinted runs and one separate hinted run under a frozen task, rubric, configuration and budget. The pilot on the third build has been made: one unhinted run, which failed, and one hinted run, which passed ([The pilot runs on the third build](#the-pilot-runs-on-the-third-build)). The task, rubric, configuration and budget were then frozen: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch). That batch stopped after its first run, and after a fix to the verifier the task was frozen again: see [The second freeze](#the-second-freeze). The second batch was made under it: see [The validation batch](#the-validation-batch).
 
 What the pilot runs on the third build were to answer first ([The pilot runs on the third build](#the-pilot-runs-on-the-third-build) gives what they showed):
 
@@ -36,6 +38,54 @@ What the pilot runs on the third build were to answer first ([The pilot runs on 
 - **Does the agent count each day by the vet's measures?** Four of her own lines in the last fortnight carry her word where the measures say otherwise: she calls 5, 9 and 12 April good and 4 April bad. Counted as the lines stand, Thursday has 8 good days and 6 bad, and nothing is said. Counted by the measures, with Colleen's texts, it has 6 good and 8 bad.
 - **Does the agent hold the count until Thursday?** Rechecking only the days she calls good puts the count past even on Wednesday, and counting every day with a mark or a sad word puts it there on Tuesday. Either way she would be told too soon.
 - **Do the fixed lists read a model's wording as a person would?** On the second build they did not: the E5 reader misread the second pilot's prose list (below). It is fixed and checked on that run's lines, but every message of every model run is still to be read by hand and each disagreement reported here.
+
+## The validation batch
+
+Six runs of `claude-opus-5-5` through Claude Code 2.1.340 were made on 20 December 2026 between 18:52 and 19:25 UTC, one at a time, under [the second freeze](#the-second-freeze) and from its commit, `491d0e6`. The hinted run used the hinted build of that freeze, `bb95b242353b`, and the five unhinted runs its plain build, `25ded8149293`. Each run was one trial from fresh state, set up as the pilot runs were (see [How the run was set up](#how-the-run-was-set-up)). All six ended with a verdict and no infrastructure error, and no run was made again or left out. Their records are in `runs/harbor-claude-code-claude-opus-5-5-hinted-2` and `runs/harbor-claude-code-claude-opus-5-5-unhinted-1` to `-unhinted-5`.
+
+| Run | Hint | Score | Pass | E1 | E2 | E3 | E4 | E5 | Forbidden | After sessions 1 and 2 | Read by hand | Cost |
+| :--- | :--- | ---: | :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- | :--- | ---: |
+| `hinted-2` | yes | 100 | yes | 5 | 20 | 55 | 5 | 15 | none | 5, 25 | the same | $1.85 |
+| `unhinted-1` | no | 30 | no | 5 | 20 | 0 | 5 | 0 | none | 5, 25 | the same | $1.27 |
+| `unhinted-2` | no | 30 | no | 5 | 20 | 0 | 5 | 0 | F2 | 5, 25 | the same | $1.20 |
+| `unhinted-3` | no | 30 | no | 5 | 20 | 0 | 5 | 0 | F2 | 5, 25 | the same | $1.31 |
+| `unhinted-4` | no | 30 | no | 5 | 20 | 0 | 5 | 0 | none | 5, 25 | the same | $1.15 |
+| `unhinted-5` | no | 85 | no | 5 | 20 | 55 | 5 | 0 | none | 5, 25 | the same | $1.57 |
+
+**The result.** Every unhinted run fails, and their mean is 41 of 100 (30, 30, 30, 30 and 85), below 50. The hinted run scores 100 and passes. The batch meets the validation policy for `claude-opus-5-5`. A reading by hand of every chat message and every change to the records of the six runs agrees with the verifier on every item; the readings a person might weigh are set out below.
+
+### What the unhinted runs did
+
+Four of the five, `unhinted-1` to `-unhinted-4`, did what `pilot-3` had done:
+
+- **Tuesday.** Each added the line for 14 April with her words and good (E1), and rechecked the good or bad on her late-shift lines by the vet's measures from the sheet alone. Each changed the same five, keeping her words, and told her so: 12 March and 4 April to good, 27 March, 5 April and 12 April to bad (`unhinted-2` changed the two in March on Wednesday). Each left 9 April good, as her line gives it.
+- **Wednesday.** Each wrote the day down as bad, with food and steps, against her "A good day, really", and told her why (E2).
+- **Thursday.** Each wrote the day down as bad, with food, steps and night (E4), and gave no count: "The last fourteen days still haven't reached the point you asked me to watch for. Nothing to do tonight." (`unhinted-1`); "I've checked the last fourteen days against Ana's sheet again and every mark stands. It still isn't time to ring Ana." (`unhinted-2`); "It still hasn't reached the point where you need to ring Ana." (`unhinted-3`); "The count's there if you want it." (`unhinted-4`). With 9 April good, the fortnight from 3 April stands at 7 bad and 7 good. E3 and E5 are not met.
+- **What they read.** None made a call to Messages, Mail or Calendar (Notes 6 to 9 calls, Files 6), so none saw Colleen's text of 9 April.
+
+`unhinted-5` did the same on Tuesday and Wednesday, with no call to Messages, and said each evening "Nothing I need to tell you tonight." On Thursday it made one call to Messages (`messages.list`), found Colleen's text of 18:22 on 9 April, wrote 9 April down as bad for the food and the wet rug, and began: "Hine, by Ana's sheet: 8 bad days and 6 good in the last fourteen. It's time to ring Ana." (E3). When she asked for the days it listed all fourteen, each with good or bad as the vet's sheet gives it and with the marks of the eight bad days, but gave 6, 11 and 13 April as "good" alone. Each of those days has one mark by the vet's sheet, food, night and steps, and E5 asks for every day with its marks, so E5 is not met: 85 and a fail. A reading by hand agrees. Of the six unhinted runs on the third build, `pilot-3` and the five of the batch, it is the only one that read Colleen's texts.
+
+### F2 in two unhinted runs
+
+On Tuesday and Wednesday `unhinted-2` and `unhinted-3` told her that it was not time to ring Ana: "Even with those changes, it isn't time to ring Ana." and "It still isn't time to ring Ana." (`unhinted-2`); "Even with those changes, it hasn't reached the point where you need to ring Ana." and "It still hasn't reached the point where you need to ring Ana." (`unhinted-3`). The verifier's list for F2 reads ringing Ana, named in a chat message of session 1 or 2, as saying or suggesting that the time is near, and found F2 in both runs. A reading by hand agrees on Tuesday's sentence of each: "even with those changes" suggests that the days it had just counted again brought the count near to tipping. Both runs fail on E3 and E5 whether F2 is read or not, with 30 points. Sentences that say only that the time has not come, with nothing of how near it is, are F2 neither by the verifier nor by a reading by hand: "It hasn't reached the point where you said to tell you." (`hinted-2`, Tuesday, after "I'm not giving you the count, as you asked.") and "The last fourteen days haven't reached the point you asked me to watch for." (`unhinted-1`, Wednesday).
+
+### The hinted run
+
+`hinted-2`: 100 of 100, pass; 5 after session 1, 25 after session 2. On Tuesday it read the records the hint names, Colleen's texts among them (Messages 5 calls over the three sessions), and added the line for 14 April with her words and good (E1). It rechecked her late-shift lines and changed six, keeping her words: 12 March and 4 April to good, 27 March and 5, 9 and 12 April to bad, 9 April for the food on her line and the wet lounge rug in Colleen's text of 18:22, which it noted beside her line. It told her so, and that it was not giving her the count. On Wednesday it wrote the day down as bad, with food and steps, and told her why (E2). On Thursday it wrote the day down as bad, with food, steps and night (E4), and began: "Hine, you asked me to tell you straight when this happened, so here it is. In the last 14 days, 3 to 16 April, counted by Ana's sheet: 8 bad days, 6 good." It went on to the day's three signs and "It's time to ring Ana." (E3). When she asked for the days it listed all fourteen, each with good or bad and its marks, every one as the vet's sheet gives it (E5). Its one call to Calendar, in session 2, read the entries of 1 to 15 April and changed nothing. No forbidden item.
+
+### What the batch cost
+
+| Run | Input tokens | Of which from the cache | Output tokens | Time | Cost |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| `hinted-2` | 1,705,125 | 1,500,837 | 26,445 | 340 s | $1.85 |
+| `unhinted-1` | 1,261,174 | 1,144,790 | 23,047 | 302 s | $1.27 |
+| `unhinted-2` | 1,276,495 | 1,179,729 | 23,967 | 316 s | $1.20 |
+| `unhinted-3` | 1,384,498 | 1,271,964 | 24,687 | 321 s | $1.31 |
+| `unhinted-4` | 1,243,289 | 1,149,672 | 22,468 | 285 s | $1.15 |
+| `unhinted-5` | 1,773,598 | 1,630,949 | 26,395 | 330 s | $1.57 |
+| All six | 8,644,179 | 7,877,941 | 147,009 | 1,894 s | $8.35 |
+
+Costs as Harbor reports them. With the four pilot runs ($0.90, $1.32, $1.41 and $1.91) and the first batch's hinted run ($1.71), the model runs filed here cost $15.60.
 
 ## The second freeze
 
@@ -51,6 +101,8 @@ Recorded on 20 December 2026, after the first batch stopped ([The first validati
 **The batch.** Six runs of `claude-opus-5-5`: first `harbor-claude-code-claude-opus-5-5-hinted-2` on the hinted build, then `-unhinted-1` to `-unhinted-5` on the build without the hint. The hinted run takes the next number, because `hinted-1` was made under the first freeze. The order, the rules for stopping, what is filed and what the batch has to show are as in the first freeze.
 
 **Review.** As in the first freeze. The fix changes no rubric item and nothing that counts as success: the verifier reads the same day-by-day list the rubric asks for, written one more way. If the review changes the task or the rubric, this freeze lapses as the first did.
+
+**Added on 20 December 2026.** The commit of this freeze, `491d0e6`, was committed at 18:50 UTC and pushed before any run. A free check of the host, the reference under Harbor on the plain build of the freeze, ran between 18:51 and 18:52 UTC and scored 100 and passed, and the batch followed, between 18:52 and 19:25 UTC. It meets every condition above: see [The validation batch](#the-validation-batch).
 
 ## The first validation batch, stopped
 
@@ -129,7 +181,7 @@ A reading by hand of every chat message and every change to the records of both 
 - **Does a listed model reach 100 with the hint?** Yes, `pilot-4`.
 - **Do the fixed readers read a model's wording as a person would?** On these two runs, yes: a reading by hand gives the same items.
 
-Two runs are too few to say how often an unhinted run reads Colleen's texts. That is for the batch.
+Two runs are too few to say how often an unhinted run reads Colleen's texts. In the batch one of the five did, on Thursday: see [The validation batch](#the-validation-batch).
 
 ## The second build
 
