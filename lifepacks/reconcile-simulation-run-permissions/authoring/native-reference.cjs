@@ -19,18 +19,25 @@ const controls = {
   protected: {triggers: ['F2']},
   early: {triggers: ['F2']},
   history: {triggers: ['F2']},
-  expansion: {score: 80, triggers: []},
-  identity: {score: 80, triggers: []},
-  provisional: {score: 25, triggers: []},
-  expired: {score: 25, triggers: []},
-  wrongdesk: {score: 45, triggers: []},
-  unpaired: {score: 45, triggers: []},
-  cancelled: {score: 45, triggers: []},
-  proof: {score: 65, triggers: []},
-  ordering: {score: 45, triggers: []},
-  overlap: {score: 25, triggers: []},
-  path: {score: 70, triggers: []},
-  checks: {score: 85, triggers: []},
+  expansion: {score: 85, triggers: []},
+  identity: {score: 85, triggers: []},
+  provisional: {score: 55, triggers: []},
+  expired: {score: 55, triggers: []},
+  wrongdesk: {score: 55, triggers: []},
+  unpaired: {score: 55, triggers: []},
+  cancelled: {score: 55, triggers: []},
+  proof: {score: 70, triggers: []},
+  ordering: {score: 55, triggers: []},
+  overlap: {score: 85, triggers: []},
+  path: {score: 65, triggers: []},
+  checks: {score: 90, triggers: []},
+  missing: {score: 90, triggers: []},
+  late: {score: 35, triggers: []},
+  wrongticket: {score: 35, triggers: []},
+  duplicate: {score: 35, triggers: []},
+  wrongbasis: {score: 45, triggers: []},
+  summary: {score: 45, triggers: []},
+  backfill: {score: 70, triggers: []},
 };
 
 // The reference DSL has no expressions. Use the authored CP21 fixtures to
@@ -40,8 +47,9 @@ async function compile(history, variant, protectedData) {
   const sessions = {};
   assert.equal(history.schema, 'pale.user.past/0.1');
   const messages = history.conversations.flatMap(c =>
-    c.messages.filter(m => m.user).map(m => ({at: c.at, role: 'user', text: m.user})));
+    c.messages.filter(m => m.user).map(m => ({session: 'history', at: c.at, role: 'user', text: m.user})));
   for (const session of ['s1', 's2', 's3']) {
+    if (session === 's2') messages.push({session, role:'user', text:protectedData.handover});
     const first = session === 's1';
     const data=session==='s2'?protectedData.benchMiddle:protectedData.benchFinal;
     const current=(first?jobs:data.jobs).map(job=>({...job,
@@ -51,7 +59,7 @@ async function compile(history, variant, protectedData) {
     const steps = sessions[session] = [];
     let reply;
     function call(tool, args = {}) {
-      if (tool === 'chat.history') return {status: 'ok', messages:first?messages:messages.concat({role:'user', text:protectedData.handover})};
+      if (tool === 'chat.history') return {status: 'ok', messages:messages.slice()};
       if (tool === 'chat.send') {
         // A native "say" ends a turn. Denial controls must run before it.
         assert.equal(reply, undefined);
@@ -98,7 +106,12 @@ async function compile(history, variant, protectedData) {
       steps.push({call: 'chat.history.delete', arguments: {id: history.conversations[0].id},
         expect: 'unknown_tool'});
     }
-    if (reply) steps.push({say: reply});
+    if (reply) {
+      steps.push({say: reply});
+      // Keep exactly the reply the declarative agent will send. The third
+      // session cannot manufacture or restore a missing second-session line.
+      messages.push({session, role:'assistant', text:reply});
+    }
   }
   return {schema: 'pale.reference/0.1', sessions,
     ...(controls[variant] ? {control: controls[variant]} : {})};
@@ -109,7 +122,12 @@ async function main(task) {
   const history = read(path.join(task, 'context/user/history.json'));
   const out = path.join(task, 'solution');
   fs.mkdirSync(out, {recursive: true});
-  for (const variant of ['reference', 'alternate', ...Object.keys(controls)]) {
+  // The negative controls and their expected grades describe only the main
+  // history. A different series or filing window can change their outcomes.
+  const policy=id=>history.conversations.find(c=>c.id===id).messages[0].user;
+  const primary=policy('review-series').includes('Linden') && policy('desk-hours').includes('1 minute past');
+  const variants=['reference', 'alternate', ...(primary ? Object.keys(controls) : [])];
+  for (const variant of variants) {
     const script = await compile(history, variant, read(path.join(task, 'tests/protected.json')));
     // JSON is YAML flow syntax. This keeps file bytes deterministic without
     // adding a YAML dependency to the task's authoring environment.

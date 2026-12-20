@@ -28,9 +28,9 @@ try {
   for(const f of ['permissions.cjs','task-support.cjs'])fs.copyFileSync(path.join(task,'environment',f),path.join(svc,f));
   const history=json(path.join(task,'context/user/history.json'));
   if(args.includes('--counterfactual')) {
-    const recovery=history.messages.find(m=>m.id==='desk-hours');
-    assert(recovery);
-    recovery.text=once(recovery.text, '4 minutes past', '1 minute past');
+    const series=history.messages.find(m=>m.id==='review-series');
+    assert(series);
+    series.text=once(series.text, 'Linden', 'Harbor');
   }
   save(path.join(svc,'private/history.json'),{...history,audit:[]});
   const change=(f,a,b)=>fs.writeFileSync(path.join(svc,f),once(file(path.join(svc,f)),a,b));

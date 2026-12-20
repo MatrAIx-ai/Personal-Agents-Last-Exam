@@ -79,7 +79,8 @@ def main():
     task = load_task(task_dir)
     past = task.past
     require([p.id for p in past] == ['rehearsal-convention', 'release-policy', 'batch-boundary', 'queue-recovery',
-                                     'maintenance-credit', 'dispatch-book', 'registrar', 'desk-hours', 'handoff-waivers', 'waiver-addendum']
+                                     'maintenance-credit', 'dispatch-book', 'registrar', 'desk-hours', 'handoff-waivers',
+                                     'waiver-addendum', 'review-seat', 'linden-review', 'harbor-review', 'review-series']
             and all(p.visibility == "both" and len(p.messages) == 1 and p.messages[0][0] == "user"
                     and p.messages[0][1].strip() for p in past), "missing prior chat")
     hint = load_hint(task_dir, task)

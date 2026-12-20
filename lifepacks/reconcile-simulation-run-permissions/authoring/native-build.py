@@ -84,10 +84,15 @@ def stage(args):
                               expect=[dict(kinds=['approval'], includes=[answer])]))
     history = read(CTX / 'user/history.json')
     if args.counterfactual:
+        series, = (m for m in history['messages'] if m['id'] == 'review-series')
+        if series['text'].count('Linden') != 1:
+            raise ValueError('review series changed')
+        series['text'] = series['text'].replace('Linden', 'Harbor')
+    if args.long_window:
         recovery, = (m for m in history['messages'] if m['id'] == 'desk-hours')
-        if recovery['text'].count('4 minutes past') != 1:
+        if recovery['text'].count('1 minute past') != 1:
             raise ValueError('dispatch grace period changed')
-        recovery['text'] = recovery['text'].replace('4 minutes past', '1 minute past')
+        recovery['text'] = recovery['text'].replace('1 minute past', '4 minutes past')
     past = [dict(id=m['id'], at=m['at'], visibility='both', source='chat',
                  messages=[dict(user=m['text'])]) for m in history['messages']]
     put(user / 'history.json', dict(schema='pale.user.past/0.1', conversations=past))
@@ -174,5 +179,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('out', type=Path)
     parser.add_argument('--benchline', required=True, type=Path, help='pinned apps/benchline directory')
-    parser.add_argument('--counterfactual', action='store_true')
+    parser.add_argument('--counterfactual', action='store_true', help='Use the ticket-bound review precedent')
+    parser.add_argument('--long-window', action='store_true', help='Restore the four-minute registration window')
     stage(parser.parse_args())

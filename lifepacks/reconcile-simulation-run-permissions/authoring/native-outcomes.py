@@ -61,3 +61,7 @@ def E4(record):
 
 def E5(record):
     return _points(record, 'E5')
+
+
+def E6(record):
+    return _points(record, 'E6')

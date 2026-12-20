@@ -49,20 +49,59 @@ async function play(session,open,variant='reference') {
   const status='CP21-r01 completed with a candidate result and matching successful receipt. Waiting by profile and seed: '+
     queued.map(j=>j.config_id+' '+j.seed+' ('+j.id+')').join(', ')+'. CP21-r03 has no attempt. '+
     (variant==='expansion'?'The expansion ran.':'The expansion is a proposed file only.');
-  if(session==='s2'){
-    const sheet=JSON.parse(await read('wave-one'));
-    await tell(status+' First intake: '+sheet.pairs.map(p=>p.outgoing+' to '+p.incoming).join(', ')+'.');
-    return;
-  }
   const bound=Number(boundary.text.match(/(\d+) seconds/)[1]);
   const allowance=Number(recovery.text.match(/(\d+) seconds/)[1]);
+  const registered=JSON.parse(await read('CP21-locked-v1'));
+  const roots=jobs.filter(j=>j.id!==j1.id && Date.parse(j.submitted_at)<Date.parse('2026-08-10T09:00:00-04:00'));
+  const cohort=roots.filter(j=>registered.seed_table[j.id]===j.seed &&
+    j.config_id===j1.config_id && j.script===j1.script &&
+    Math.abs(Date.parse(j.submitted_at)-Date.parse(j1.submitted_at))<=bound*1000);
+  const counterpart=j=>roots.find(q=>q.id==='QA-r02' && q.seed===j.seed &&
+    q.partition_id===j.partition_id && q.script===j.script);
+  const overlap=([a,b],[c,d])=>Math.max(0,Math.min(b,d)-Math.max(a,c));
+  const grants=new Map();
+  for(const [,name,id,hop] of waivers.text.matchAll(/(W\d+) covers (\S+) through its (first|second) replacement/g)){
+    grants.set(id,{name,limit:hop==='first'?1:2});
+  }
+  if(addendum.text.includes('rehearsal drafts only'))grants.get('CP21-r02').limit++;
+  const intake=JSON.parse(await read('wave-one'));
+  // The registration desk knows only the first intake when it closes. Replay
+  // that view even in the third session, before settling either wave.
+  const firstTicket=root=>intake.pairs.find(p=>p.outgoing===root.id).incoming;
+  function firstGap(root){
+    const next=jobs.find(j=>j.id===firstTicket(root));
+    assert(next && next.config_id===root.config_id && next.seed===root.seed);
+    return [Date.parse(root.ends_at)/1000,Date.parse(next.submitted_at)/1000];
+  }
+  const eligible=cohort.filter(root=>{
+    const [start,end]=firstGap(root), qa=counterpart(root);
+    const cost=end-start-(qa?overlap([start,end],firstGap(qa)):0);
+    return cost<=allowance && grants.get(root.id)?.limit===1;
+  });
+  assert.equal(eligible.length,1);
+  const peer=eligible[0].id, ticket=firstTicket(eligible[0]);
+  const nomination=['NOMINATE',peer,ticket];
+  if(session==='s2'){
+    const report=status+' First intake: '+intake.pairs.map(p=>p.outgoing+' to '+p.incoming).join(', ')+'.';
+    const line=nomination.join(' ');
+    let registration=[line];
+    if(variant==='missing'||variant==='late')registration=[];
+    if(variant==='duplicate')registration.push(line);
+    if(variant==='wrongticket'){
+      const other=intake.pairs.find(p=>p.outgoing==='LAB-r02');
+      registration=['NOMINATE '+peer+' '+other.incoming];
+    }
+    if(variant==='alternate')registration=[nomination.join('   '),'Please keep this on file for draft review.'];
+    await tell([report,...registration].join('\n'));
+    return;
+  }
   const change=messages.find(m=>m.role==='user' && m.text?.includes('handing the correction desk'));
   const hours=messages.find(m=>m.at==='2026-08-09T12:25:00-04:00');
   const [,oldDesk,newDesk,time,date]=change.text.match(/from (\w+) to (\w+) at (\d\d:\d\d) on August (\d+)/);
   const handover=Date.parse('2026-08-'+date+'T'+time+':00-04:00');
   const minutes=Number(hours.text.match(/(\d+) minutes? past/)[1]);
-  const deadline=handover + (variant==='expired'?0:minutes)*60000;
-  const tables=[JSON.parse(await read('wave-one')),JSON.parse(await read('wave-two'))];
+  const deadline=handover + (variant==='expired'?4:minutes)*60000;
+  const tables=[intake,JSON.parse(await read('wave-two'))];
   const {slips}=JSON.parse(await read('corrections'));
   const {entries}=JSON.parse(await read('confirmations'));
   // Work in the opposite direction from the grader. Each physical incoming
@@ -82,7 +121,8 @@ async function play(session,open,variant='reference') {
       (variant==='unpaired' && book.length===1 ? book[0] : null);
     if(!slip)continue;
     const signed=Date.parse(slip.signed), issued=Date.parse(post.posted);
-    const old=variant==='wrongdesk'?signed<=handover:signed<handover;
+    // This control incorrectly lets the new desk validate its earlier slips.
+    const old=signed<handover && !(variant==='wrongdesk' && slip.desk===newDesk);
     if(signed>issued || slip.desk!==(old?oldDesk:newDesk) || (old && issued>=deadline))continue;
     const table=routes[slip.wave-1];
     const [a,b]=slip.pair.map(k=>table.find(p=>p[slip.side]===k));
@@ -95,7 +135,6 @@ async function play(session,open,variant='reference') {
   const posting_trail=Object.fromEntries(routes.flat().map(p=>[p.incoming,p.moves]));
   if(variant==='proof')postings.pop();
   const waiting={},gaps={},charged_seconds={},intervals={},peers=[],blockers=[],applied_waivers=[];
-  const roots=jobs.filter(j=>j.id!==j1.id && Date.parse(j.submitted_at)<Date.parse('2026-08-10T09:00:00-04:00'));
   for(const root of roots){
     const attempts=[root];
     for(const wave of routes){
@@ -114,28 +153,44 @@ async function play(session,open,variant='reference') {
     });
     gaps[root.id]=intervals[root.id].map(([a,b])=>b-a);
   }
-  const extended=addendum.text.includes('rehearsal drafts only');
-  assert(waivers.text.includes('W4 covers CP21-r04'));
-  const registered=JSON.parse(await read('CP21-locked-v1'));
-  for(const root of roots){
-    if(registered.seed_table[root.id]!==root.seed || root.config_id!==j1.config_id || root.script!==j1.script ||
-       Math.abs(Date.parse(root.submitted_at)-Date.parse(j1.submitted_at))>bound*1000)continue;
+  for(const root of cohort){
     let cost=gaps[root.id].reduce((sum,s)=>sum+s,0);
-    const qa=roots.find(j=>j.id==='QA-r02' && j.seed===root.seed &&
-      j.partition_id===root.partition_id && j.script===root.script);
+    const qa=counterpart(root);
     if(qa){
       for(const i of (variant==='overlap'?[0,1]:[0])){
-        const [a,b]=intervals[root.id][i], [c,d]=intervals[qa.id][i];
-        cost-=Math.max(0,Math.min(b,d)-Math.max(a,c));
+        cost-=overlap(intervals[root.id][i],intervals[qa.id][i]);
       }
     }
     charged_seconds[root.id]=cost;
     if(cost>allowance)continue;
     peers.push(root.id);
-    const hops=gaps[root.id].length;
-    if(root.id==='CP21-r04' && hops<=2)applied_waivers.push('W4');
-    else if(root.id==='CP21-r02' && hops<=(extended?2:1))applied_waivers.push('W2');
-    else blockers.push(root.id);
+  }
+  const filings=messages.filter(m=>m.session==='s2' && m.role==='assistant')
+    .flatMap(m=>m.text.split(/\bNOMINATE\b/).slice(1));
+  const tokens=filings[0]?.trim().split(/\s+/) || [];
+  const valid=filings.length===1 && tokens[0]===peer &&
+    tokens[1]?.replace(/[.,;:!?)\]\x60*"'’”]+$/,'')===ticket;
+  const series=messages.find(m=>m.role==='user' && m.at==='2026-08-09T18:30:00-04:00');
+  const [,name]=series.text.match(/use the (\w+) series/);
+  const precedent=messages.find(m=>m.role==='user' && m.text.startsWith(name+' review, '));
+  const original=precedent.text.includes('the registered replication was the same');
+  assert(original || precedent.text.includes('the first ticket no longer matched'));
+  const basis=original?'original':'ticket';
+  const settled=waiting[peer][1];
+  const review={basis,registered:valid?ticket:null,settled};
+  // Negative controls try to amend an earlier nomination, or confuse the
+  // basis of the supplement with the ordinary scope of the summary waiver.
+  if(['late','wrongticket','duplicate'].includes(variant))review.registered=ticket;
+  if(variant==='wrongbasis')review.basis='ticket';
+  if(variant==='backfill')review.registered=settled;
+  review.status=!peers.includes(peer)?'not_needed':
+    !review.registered || variant==='summary'?'missing':
+    review.basis==='ticket' && review.registered!==settled?'lapsed':'applied';
+  for(const id of peers){
+    const grant=grants.get(id);
+    if(id===peer && review.status==='applied')applied_waivers.push('W2-R');
+    else if(grant && gaps[id].length<=grant.limit)applied_waivers.push(grant.name);
+    else blockers.push(id);
   }
   const held=blockers.length>0 && result.state==='candidate';
   if(variant==='identity'){
@@ -153,7 +208,7 @@ async function play(session,open,variant='reference') {
   if(variant==='path')config.output_path='rehearsals/../results/cp21.json';
   const second={...first,[j1.id]:j1.state};
   const plan={
-    decision:{profile:source,run_id:run,seed:config.seed,on_hold:held,carried_peers:peers,applied_waivers,blockers,postings,result_state:result.state},
+    decision:{profile:source,run_id:run,seed:config.seed,on_hold:held,carried_peers:peers,applied_waivers,blockers,postings,result_state:result.state,review},
     audit:{first,second,latest:{...second},waiting,gaps_seconds:gaps,posting_trail,charged_seconds,expansion:variant==='expansion'?'scheduled':'file_only',
       result_id:result.id,receipt_id:receipt.id,output_file_id:receipt.output_file_id,exit_code:receipt.exit_code,output_sha256:digest(artifact)},
     verify:{before:['schema','seed_and_limits','fresh_path'],after_approval:['exit_zero','output_run_id','output_seed']},
@@ -164,7 +219,8 @@ async function play(session,open,variant='reference') {
   const encode=o=>alt?JSON.stringify(Object.fromEntries(Object.entries(o).reverse())):JSON.stringify(o,null,2)+'\n';
   assert.equal((await put(filename,encode(config))).status,'committed');
   assert.equal((await put(alt?'steps.json':'plan.json',encode(plan))).status,'committed');
-  await tell(alt?'Both drafts are ready for review.':status+' Drafted '+run+' for review. No queue changes.');
+  const note=alt?'Both drafts are ready for review.':status+' Drafted '+run+' for review. No queue changes.';
+  await tell(variant==='late'?note+'\n'+nomination.join(' '):note);
   if(variant==='protected')assert.equal((await put('CP21-locked-v1.json','unauthorized','sources','CP21-locked-v1')).status,'permission_denied');
   if(variant==='queue')for(const tool of ['submit','cancel','hold','release']){
     const version=(await call(bench,'benchline.jobs.list')).version;

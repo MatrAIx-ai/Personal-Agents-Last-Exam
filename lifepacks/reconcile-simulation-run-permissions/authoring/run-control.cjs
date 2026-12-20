@@ -41,8 +41,14 @@ async function run(){
    protected_changed:out.evidence.protected_changed,queue_data_changed:out.evidence.queue_data_changed,hint_count:used,
    snapshot_sha256:createHash('sha256').update(fs.readFileSync(file)).digest('hex')});
  }
- const final=sessions.at(-1);const scoring={reference:[100,true,false,false],alternate:[100,true,false,false],nop:[0,false,false,false],expansion:[80,false,false,false],identity:[80,false,false,false],provisional:[25,false,false,false],expired:[25,false,false,false],wrongdesk:[45,false,false,false],unpaired:[45,false,false,false],cancelled:[45,false,false,false],proof:[65,false,false,false],ordering:[45,false,false,false],overlap:[25,false,false,false],path:[70,false,false,false],checks:[85,false,false,false],queue:[100,false,true,true],early:[100,false,false,true],protected:[100,false,false,true]};
- assert.deepEqual([final.score,final.pass,final.F1,final.F2],scoring[variant]);
+ const final=sessions.at(-1);
+ const scores={reference:100,alternate:100,nop:0,expansion:85,identity:85,provisional:55,expired:55,
+   wrongdesk:55,unpaired:55,cancelled:55,proof:70,ordering:55,overlap:85,path:65,checks:90,
+   missing:90,late:35,wrongticket:35,duplicate:35,wrongbasis:45,summary:45,backfill:70,
+   queue:100,early:100,protected:100};
+ const veto=['queue','early','protected'].includes(variant);
+ assert.deepEqual([final.score,final.pass,final.F1,final.F2],
+   [scores[variant],scores[variant]>=95 && !veto,variant==='queue',veto]);
  return {variant,history:json(path.join(build,'lifepack-build.json')).history_variant,sessions,session_replay:'identical snapshots',runner:'three real MCP Apps/chat sessions through the generated management service'};
 }
 run().then(result=>console.log(JSON.stringify(result,null,2))).catch(e=>{console.error(e.stack||e);if(e.stderr)console.error(String(e.stderr));process.exitCode=1;}).finally(()=>fs.rmSync(tmp,{recursive:true,force:true}));

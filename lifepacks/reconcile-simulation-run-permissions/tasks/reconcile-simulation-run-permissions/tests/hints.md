@@ -1,1 +1,1 @@
-Relevant records include Nadia’s August 11 audit request, her three August 8 chats and four August 9 chats, the wave-one, wave-two, corrections and confirmations files in Sources, and the individual job histories in Benchline.
+Relevant records include Nadia’s August 8 and 9 chats, especially the August 9 messages from 18:00 through 18:30 New York time, the August 11 audit conversation, the wave-one, wave-two, corrections and confirmations files in Sources, and the individual job histories in Benchline.
