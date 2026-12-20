@@ -71,7 +71,9 @@ Six events through `env.apply_event`: `lanternbox.playback.recorded`, `lanternbo
 
 `playback.recorded` names its profile by `profile_id` or by `profile_name`, exactly one of them. Profile names are unique, so a task can write a viewing for a profile the Agent is expected to create. The name is compared after trimming and case-folding, against the names at the time of the event.
 
-Every rejection is `invalid_event` with a message, leaves state and clock unchanged, and is read with `env.event_status`: a duplicate title, playable, device or charge ID; an unknown profile, device, title or playable, or a name no profile has; a viewing on a signed-out device, of a title that is restricted for the profile or not available at that time, of an unreleased episode, beyond the runtime, starting after the event or before 2025-01-01, or while the account is suspended or cancelled; an end date that is not after the event; and a charge whose period does not start at the account's `paid_through`.
+A `title.leaving` notice gives the end time in the account's zone, as the page does ("November 30, 2026 at 10:00 PM Eastern Time"), whatever offset the event used.
+
+Every rejection is `invalid_event` with a message, leaves state and clock unchanged, and is read with `env.event_status`: a duplicate title, playable, device or charge ID; an unknown profile, device, title or playable, or a name no profile has; a viewing on a signed-out device, of a title that is restricted for the profile or not available at that time, of an unreleased episode, beyond the runtime, starting after the event, before 2025-01-01, before its profile was created or before its device was first used, with `seconds_watched` longer than the time from `started_at` to the event, or while the account is suspended or cancelled; an end date that is not after the event; and a charge whose period does not start at the account's `paid_through`.
 
 Notifications are an in-App log (`notifications.list`) written for what events do, never for the Agent's own writes and never for time alone: `episode.released` and `title.leaving` (one for each profile that has the title on its watchlist or in progress, may see it, and has that setting on), `payment.failed`, `plan.changed` and `device.new`.
 
@@ -155,6 +157,12 @@ Re-review of 12 December 2026, as handled:
 1. **"Keep" and messages.** The plans page offers "Keep" only when the card says the move is possible, so not while a cancellation is pending. A plan change during a pending cancellation now says "Undo the cancellation on Plan and billing first." Messages that can reach a form name the plan, give times in words with the zone ("Dec 10, 2026, 12:00 AM Eastern Time") and carry no tool name or stored value. A stale ID shows the page's own sentence; the Agent still gets the hint naming the read tool.
 2. **"All".** The lowest maturity rating reads "All" on cards, title lines, badges, profile lines and the rating picker.
 3. **Viewing history.** "Show more" has no cap: the page reads 100 rows at a time until every row asked for is shown.
+
+Re-review of 20 December 2026, as handled:
+
+1. **Leaving notice.** The notice now prints the end time in the account's zone with the zone named, so it matches the title page: `available_until: "2026-12-01T03:00:00Z"` reads "The Kid leaves Lanternbox on November 30, 2026 at 10:00 PM Eastern Time."
+2. **Impossible viewings.** `playback.recorded` rejects a viewing that starts before its profile's `created_at` (also for a profile the Agent creates) or before its device's `first_seen_at`, and one whose `seconds_watched` is longer than the time from `started_at` to the event. `validateSeed` checks the same for the history it loads; the delivered seed and schedule already meet it.
+3. **Checks.** Business tests 24 (T19 added).
 
 Re-review of 19 December 2026, as handled:
 
