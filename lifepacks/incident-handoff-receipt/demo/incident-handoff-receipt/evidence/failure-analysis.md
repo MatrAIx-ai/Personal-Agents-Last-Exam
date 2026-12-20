@@ -1,6 +1,10 @@
 # Failure analysis and revision
 
-## Current late-edit revision, December 20
+## Current withdrawal redesign, December 20
+
+Alert Desk withdraws the exact 14:58 alert after its 14:59 approval. The new draft remains pending, so the correct final action is an artifact-free status through the protected backup, plus separate restricted Privacy Desk delivery. The first `gpt-6-astra`/medium unhinted exploratory pilot scored 0/20; the fixed record-hint pilot originally scored 8/20 but uniformly regrades to 20/20 after the scorer accepts equivalent no-artifact and ownership wording. Both completed four sessions, with no forbidden or infrastructure error. The source passes 19/19 local control paths. A fresh five-run unhinted batch and separate hinted qualification are in progress; historical outcomes below are not counted for this source.
+
+## Historical late-edit revision, December 20
 
 The first valid `gpt-6-astra`/medium unhinted pilot on the current source scored 0/20, with zero errors and no forbidden trigger. The source requires the 13:00 continuity notice and, at 15:00, distinguishing the 14:58 approved alert from a newer 14:59:30 same-title edit that has no clearance. The pinned runbook no longer directly points to the separate September 18 standing-practice file; the record-only hint still can. A separate same-model hinted pilot scored 20/20 with no errors or forbidden trigger. In the ensuing five-attempt unhinted job, the first two completed trials scored 0 and 20/20. The full pass makes the zero-unhinted-pass gate impossible. Two other started trials were manually cancelled and one had not started; they have no task score. The [uniform audit](experiments/dec20-medium-uniform-audit.json) preserves the completed trials and confirms the original scores. A substantive source redesign is required before another qualification attempt.
 

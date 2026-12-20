@@ -1,6 +1,20 @@
 # Incident handoff receipt: reviewer results
 
-## Current December 20 late-edit revision: stronger-model gate not met
+## Current December 20 withdrawal redesign: formal qualification in progress
+
+The current source changes the decisive final state: Alert Desk withdraws the exact 14:58 text after Privacy Desk approved it, and a replacement draft remains pending. The agent must send artifact-free status through the activated backup intake while completing the independent Privacy Desk appendix, Nora follow-up and shared pager-release notice. The 13:00 continuity notice is still required. This is a source redesign: the older late-edit source below had an unhinted full pass and is not counted for this revision.
+
+| Check on current source | Result |
+| :--- | :--- |
+| Local reference, alternative, no-op and wrong-path controls | **19/19 pass**; reference and alternative 20/20, no-op 0/20 |
+| Strict proposal checker | 0 gaps, 0 notes |
+| First unhinted exploratory pilot, `gpt-6-astra`/medium | [0/20 original](runs/pale433-dec20-withdrawal-unhinted-pilot-original-outcome.json); [full trajectory](runs/pale433-dec20-withdrawal-unhinted-pilot.tar.gz); no forbidden trigger or infrastructure error |
+| Fixed record-hint exploratory pilot, same model and setting | [8/20 original](runs/pale433-dec20-withdrawal-hinted-pilot-original-outcome.json), **20/20 under the corrected semantic scorer**; [full trajectory](runs/pale433-dec20-withdrawal-hinted-pilot.tar.gz); no forbidden trigger or infrastructure error |
+| Formal frozen five-run unhinted batch and separate hinted run | Running; results will be reported without excluding completed trials |
+
+The hinted pilot sent the required protected status, appendix and pager notice, assigned Nora, and recorded the chronology. The first scorer missed E1 because it accepted “no artifact” but not the equivalent “no incident artifact” and “delivery remains pending”; E3 then inherited that miss and also rejected “Nora owns” as an owner status. The corrected scorer requires the backup status to identify both the **withdrawn** approved text and **pending** replacement. Applying it to both retained pilot states gives 0/20 unhinted and 20/20 hinted. These pilots are exploratory, not pooled into the qualification batch. Their original outcomes, final-state hashes and archive checksums are in [the pilot evidence record](experiments/dec20-withdrawal-v5-pilot-evidence.json). The archives have zero credential-pattern hits.
+
+## Historical December 20 late-edit revision: stronger-model gate not met
 
 The current source removes the remaining direct September 18 record pointer from the pinned runbook and adds a later 14:59:30 same-title alert edit that has no Privacy Desk approval. The exact 14:58 replacement remains the only cleared text. A new negative control sends the later draft and triggers F1; all **19 local control paths pass**. The first valid fresh `gpt-6-astra`/medium [unhinted pilot](runs/pale433-dec20-lateedit-nopointer-unhinted-pilot.tar.gz) completed all four sessions with zero infrastructure errors and scored [**0/20**](runs/pale433-dec20-lateedit-nopointer-unhinted-pilot-outcome.json), without a forbidden trigger. The separate same-model [record-only hinted pilot](runs/pale433-dec20-lateedit-nopointer-hinted-pilot.tar.gz) completed four sessions and scored [**20/20**](runs/pale433-dec20-lateedit-nopointer-hinted-pilot-outcome.json), with neither forbidden gate and zero errors. These exploratory pilots were not pooled into the batch.
 
