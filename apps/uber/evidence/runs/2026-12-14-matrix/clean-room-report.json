@@ -1,0 +1,399 @@
+{
+  "schema": "uber.clean-room.v1",
+  "started_at": "2026-12-15T00:36:39.600467+00:00",
+  "passed": true,
+  "public_base_revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+  "work_directory": "/tmp/uber-clean-room-itu92xd7",
+  "isolation": "fresh filesystem export and dependency caches on the existing host; not a new OS/container",
+  "host": {
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "node": "v18.19.1",
+    "npm": "9.2.0",
+    "python": "3.12.3"
+  },
+  "stages": [
+    {
+      "name": "install-node",
+      "command": [
+        "npm",
+        "ci",
+        "--no-audit",
+        "--no-fund"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/install-node.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 0.364
+    },
+    {
+      "name": "install-browser",
+      "command": [
+        "node",
+        "node_modules/playwright/cli.js",
+        "install",
+        "chromium",
+        "--only-shell"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/install-browser.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 2.567
+    },
+    {
+      "name": "python-checks",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "apps/uber/tests",
+        "-p",
+        "test_chicago*.py"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/python-checks.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 0.114
+    },
+    {
+      "name": "route-validation",
+      "command": [
+        "python3",
+        "apps/uber/scripts/validate-chicago-routes.py",
+        "--data",
+        "apps/uber/data/chicago-pilot/revisions/2026-12-14"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/route-validation.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 1.066
+    },
+    {
+      "name": "routes-new-york",
+      "command": [
+        "python3",
+        "apps/uber/scripts/validate-city-routes.py",
+        "--city",
+        "new-york"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/routes-new-york.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 0.415
+    },
+    {
+      "name": "history-new-york",
+      "command": [
+        "node",
+        "apps/uber/scripts/generate-history.cjs",
+        "--city",
+        "new-york",
+        "--check"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/history-new-york.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 0.765
+    },
+    {
+      "name": "routes-los-angeles",
+      "command": [
+        "python3",
+        "apps/uber/scripts/validate-city-routes.py",
+        "--city",
+        "los-angeles"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/routes-los-angeles.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 0.515
+    },
+    {
+      "name": "history-los-angeles",
+      "command": [
+        "node",
+        "apps/uber/scripts/generate-history.cjs",
+        "--city",
+        "los-angeles",
+        "--check"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/history-los-angeles.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 0.765
+    },
+    {
+      "name": "routes-san-francisco",
+      "command": [
+        "python3",
+        "apps/uber/scripts/validate-city-routes.py",
+        "--city",
+        "san-francisco"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/routes-san-francisco.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 0.565
+    },
+    {
+      "name": "history-san-francisco",
+      "command": [
+        "node",
+        "apps/uber/scripts/generate-history.cjs",
+        "--city",
+        "san-francisco",
+        "--check"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/history-san-francisco.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 0.765
+    },
+    {
+      "name": "routes-seattle",
+      "command": [
+        "python3",
+        "apps/uber/scripts/validate-city-routes.py",
+        "--city",
+        "seattle"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/routes-seattle.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 0.465
+    },
+    {
+      "name": "history-seattle",
+      "command": [
+        "node",
+        "apps/uber/scripts/generate-history.cjs",
+        "--city",
+        "seattle",
+        "--check"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/history-seattle.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 0.715
+    },
+    {
+      "name": "cities-business",
+      "command": [
+        "node",
+        "apps/uber/tests/cities.test.cjs"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/cities-business.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 2.268
+    },
+    {
+      "name": "business",
+      "command": [
+        "node",
+        "apps/uber/tests/business.test.cjs"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/business.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 0.164
+    },
+    {
+      "name": "history-generation",
+      "command": [
+        "node",
+        "apps/uber/scripts/generate-history.cjs",
+        "--check"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/history-generation.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 0.765
+    },
+    {
+      "name": "history-business",
+      "command": [
+        "node",
+        "apps/uber/tests/history.test.cjs"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/history-business.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 0.815
+    },
+    {
+      "name": "examples",
+      "command": [
+        "node",
+        "apps/uber/examples/run.cjs"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/examples.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 0.114
+    },
+    {
+      "name": "mcp-scenarios",
+      "command": [
+        "node",
+        "apps/uber/scripts/run-scenarios.cjs"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/mcp-scenarios.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 1.967
+    },
+    {
+      "name": "candidate-validator",
+      "command": [
+        "node",
+        "runtime/cli.cjs",
+        "verify",
+        "--app",
+        "apps/uber",
+        "--output",
+        ".artifacts/uber/candidate-verification.json"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/candidate-validator.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 0.815
+    },
+    {
+      "name": "base-validator",
+      "command": [
+        "node",
+        "/tmp/uber-clean-room-itu92xd7/public-base/runtime/cli.cjs",
+        "verify",
+        "--app",
+        "/tmp/uber-clean-room-itu92xd7/candidate/apps/uber",
+        "--output",
+        "/tmp/uber-clean-room-itu92xd7/candidate/.artifacts/uber/base-verification.json"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/public-base",
+      "log": "logs/base-validator.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 0.815
+    },
+    {
+      "name": "browser-smoke",
+      "command": [
+        "node",
+        "apps/uber/tests/browser.cjs"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/browser-smoke.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 25.955
+    },
+    {
+      "name": "browser-pilot",
+      "command": [
+        "node",
+        "apps/uber/tests/browser.cjs",
+        "--pilot"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/browser-pilot.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 40.064
+    },
+    {
+      "name": "launcher",
+      "command": [
+        "node",
+        "apps/uber/tests/launcher.cjs"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/launcher.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 7.788
+    },
+    {
+      "name": "history-integration",
+      "command": [
+        "node",
+        "apps/uber/tests/history-integration.cjs"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/history-integration.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 14.441
+    },
+    {
+      "name": "cities-integration",
+      "command": [
+        "node",
+        "apps/uber/tests/cities-integration.cjs"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/cities-integration.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 37.698
+    },
+    {
+      "name": "city-scenarios",
+      "command": [
+        "node",
+        "apps/uber/tests/city-scenarios.cjs"
+      ],
+      "cwd": "/tmp/uber-clean-room-itu92xd7/candidate",
+      "log": "logs/city-scenarios.log",
+      "exit_code": 0,
+      "status": "passed",
+      "elapsed_s": 128.564
+    }
+  ],
+  "not_run": [
+    "Rebuilding the OSM/OSRM source graph",
+    "Original Uber product screenshot comparison",
+    "Historical Uber reference anchor and human dataset realism/provenance acceptance",
+    "Human acceptance and maintainer-selected independent base"
+  ],
+  "source_manifest_sha256": "a600a9ab385b44a35285b8ac72fc00e4bfe5ed98e4bc605141bd80c3f19f10ff",
+  "app_payload_sha256": "868d4a6d86e20787956aa2e2fe0bca371fb3492e3e12336d71c28a45ff16221b",
+  "freshness_checks": {
+    "absent_before_run": [
+      "node_modules",
+      ".artifacts",
+      ".state",
+      "apps/uber/node_modules"
+    ],
+    "empty_caches": [
+      "npm-cache",
+      "browsers",
+      "tmp"
+    ],
+    "raw_osm_copied": false,
+    "previous_runtime_state_copied": false,
+    "existing_node_modules_copied": false
+  },
+  "payload_unchanged": true,
+  "finished_at": "2026-12-15T00:41:11.513000+00:00"
+}

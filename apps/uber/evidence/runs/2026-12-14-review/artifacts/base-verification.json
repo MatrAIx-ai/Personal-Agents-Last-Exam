@@ -1,0 +1,198 @@
+{
+  "schema": "pale.app-verification.v1",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "app_id": "uber",
+  "app_version": "0.7.0",
+  "package_sha256": "f984f6bb35cb21ec0474a9452a8fa32ce3b4299723e00fce847a565eb9fc2e3e",
+  "node": "v18.19.1",
+  "verified_at": "2026-12-15T05:15:10.419Z",
+  "checks": [
+    {
+      "name": "Manifest, schemas, seed, references, media and declarations load",
+      "status": "passed"
+    },
+    {
+      "name": "business standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "event-example standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "Agent discovery excludes administrative tools",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for uber.locations.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for uber.rides.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for uber.rides.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for uber.rides.cancel_preview",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for uber.receipts.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for uber.view.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for uber.cities.list",
+      "status": "passed"
+    },
+    {
+      "name": "Infra exposes the lifecycle interface and host clock operation",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.advance_time",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.apply_event",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.event_status",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.load_seed",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.reset",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.snapshot",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.validate_bundle",
+      "status": "passed"
+    },
+    {
+      "name": "Real MCP business read succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "MCP content and structured result agree",
+      "status": "passed"
+    },
+    {
+      "name": "MCP envelope remains unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Read does not change business data",
+      "status": "passed"
+    },
+    {
+      "name": "Caller cannot override run or role",
+      "status": "passed"
+    },
+    {
+      "name": "Infra loads history, relationships and assets",
+      "status": "passed"
+    },
+    {
+      "name": "Loaded historical records match input",
+      "status": "passed"
+    },
+    {
+      "name": "Invalid history is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Rejected history leaves business state unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Declared incoming event commits",
+      "status": "passed"
+    },
+    {
+      "name": "Event changes business data",
+      "status": "passed"
+    },
+    {
+      "name": "Committed event is queryable",
+      "status": "passed"
+    },
+    {
+      "name": "Identical event retry is deduplicated",
+      "status": "passed"
+    },
+    {
+      "name": "Duplicate has no additional state change",
+      "status": "passed"
+    },
+    {
+      "name": "Same event ID with changed content is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Old version cannot reset a changed App",
+      "status": "passed"
+    },
+    {
+      "name": "A separate run retains its own initial data",
+      "status": "passed"
+    },
+    {
+      "name": "Reset returns ready",
+      "status": "passed"
+    },
+    {
+      "name": "Reset restores the loaded business baseline",
+      "status": "passed"
+    },
+    {
+      "name": "Reset advances epoch",
+      "status": "passed"
+    },
+    {
+      "name": "New MCP process reads persisted App state",
+      "status": "passed"
+    },
+    {
+      "name": "Submitted package remains unchanged",
+      "status": "passed"
+    }
+  ],
+  "stages": [
+    {
+      "name": "business",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "TAP version 13\n# Subtest: completed: identical replay yields identical business state and time\nok 1 - completed: identical replay yields identical business state and time\n  ---\n  duration_ms: 8.467885\n  ...\n# Subtest: free-cancellation: identical replay yields identical business state and time\nok 2 - free-cancellation: identical replay yields identical business state and time\n  ---\n  duration_ms: 3.107901\n  ...\n# Subtest: paid-cancellation: identical replay yields identical business state and time\nok 3 - paid-cancellation: identical replay yields identical business state and time\n  ---\n  duration_ms: 2.707327\n  ...\n# Subtest: unavailable-retry: identical replay yields identical business state and time\nok 4 - unavailable-retry: identical replay yields identical business state and time\n  ---\n  duration_ms: 5.126441\n  ...\n# Subtest: quote expiration is exclusive; directed routes and invalid endpoints are checked\nok 5 - quote expiration is exclusive; directed routes and invalid endpoints are checked\n  ---\n  duration_ms: 0.871098\n  ...\n# Subtest: a quote creates one trip and the rider cannot hold two active trips\nok 6 - a quote creates one trip and the rider cannot hold two active trips\n  ---\n  duration_ms: 0.730637\n  ...\n# Subtest: fee changes require renewed consent and cancellation settles once\nok 7 - fee changes require renewed consent and cancellation settles once\n  ---\n  duration_ms: 1.173672\n  ...\n# Subtest: pre-match cancellation is free and terminal\nok 8 - pre-match cancellation is free and terminal\n  ---\n  duration_ms: 0.620656\n  ...\n# Subtest: state skipping, early arrival/completion and cancelling an ongoing trip are rejected\nok 9 - state skipping, early arrival/completion and cancelling an ongoing trip are rejected\n  ---\n  duration_ms: 1.709337\n  ...\n# Subtest: supply and driver identity guard matching; supply changes do not cancel a matched ride\nok 10 - supply and driver identity guard matching; supply changes do not cancel a matched ride\n  ---\n  duration_ms: 1.041921\n  ...\n# Subtest: seed validation rejects tampered ownership, history, fare and duplicate settlement\nok 11 - seed validation rejects tampered ownership, history, fare and duplicate settlement\n  ---\n  duration_ms: 2.368363\n  ...\n# Subtest: only explicitly enabled offline endpoints can be quoted; source provenance stays provisional\nok 12 - only explicitly enabled offline endpoints can be quoted; source provenance stays provisional\n  ---\n  duration_ms: 0.346563\n  ...\n# Subtest: fare components use cents, sum to the total, and enforce the minimum\nok 13 - fare components use cents, sum to the total, and enforce the minimum\n  ---\n  duration_ms: 0.232182\n  ...\n# Subtest: completed receipts retain the quoted breakdown and tampering is rejected\nok 14 - completed receipts retain the quoted breakdown and tampering is rejected\n  ---\n  duration_ms: 1.97795\n  ...\n# Subtest: trusted demo driver completes the same four business outcomes without wall-clock business time\nok 15 - trusted demo driver completes the same four business outcomes without wall-clock business time\n  ---\n  duration_ms: 4.066411\n  ...\n# Subtest: 68-place pilot covers every directed pair and preserves provisional source status\nok 16 - 68-place pilot covers every directed pair and preserves provisional source status\n  ---\n  duration_ms: 24.085809\n  ...\n# Subtest: ride products preserve exact quoted cents through settlement and reject altered product prices\nok 17 - ride products preserve exact quoted cents through settlement and reject altered product prices\n  ---\n  duration_ms: 4.99845\n  ...\n1..17\n# tests 17\n# suites 0\n# pass 17\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 137.156978\n",
+      "errors": ""
+    },
+    {
+      "name": "event-example",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "{\"scenario\":\"completed\",\"statuses\":[\"completed\"],\"receipts_cents\":[1223]}\n{\"scenario\":\"free-cancellation\",\"statuses\":[\"cancelled\"],\"receipts_cents\":[0]}\n{\"scenario\":\"paid-cancellation\",\"statuses\":[\"cancelled\"],\"receipts_cents\":[500]}\n{\"scenario\":\"unavailable-retry\",\"statuses\":[\"unavailable\",\"completed\"],\"receipts_cents\":[1223]}\n",
+      "errors": ""
+    }
+  ],
+  "passed": true,
+  "remaining": [
+    "App-specific approved workflow coverage",
+    "Human data/media/provenance review",
+    "Production remote authentication and deployment checks when applicable"
+  ]
+}

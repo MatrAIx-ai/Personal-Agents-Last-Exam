@@ -1,0 +1,986 @@
+{
+  "schema": "uber.browser-evidence.v2",
+  "captured_at": "2026-12-15T03:14:20.822Z",
+  "app_version": "0.5.0",
+  "runtime_version": "1.6.0",
+  "location_fixture": "minimal",
+  "browser": "141.0.7390.37",
+  "scenarios": [
+    {
+      "id": "completed",
+      "passed": true,
+      "locations": 2,
+      "routes": 2,
+      "statuses": [
+        "completed"
+      ],
+      "receipts_cents": [
+        1223
+      ],
+      "reload_persisted": true,
+      "mobile_no_overflow": true,
+      "lost_write_response_recovered": true,
+      "stale_cancel_rejected": false,
+      "infra_request_http_status": 403,
+      "external_requests": [],
+      "browser_errors": [],
+      "run_id": "browser-completed",
+      "account_id": "uber-rider",
+      "state_file": "completed-state.json",
+      "screenshots": [
+        "completed-01-01-select.png",
+        "completed-02-02-quote.png",
+        "completed-03-requested-after-reload.png",
+        "completed-04-03-matched.png",
+        "completed-05-04-in-progress.png",
+        "completed-06-05-receipt.png",
+        "completed-07-06-activity.png",
+        "completed-08-07-mobile.png"
+      ],
+      "captures": [
+        {
+          "file": "completed-01-01-select.png",
+          "label": "01-select",
+          "sequence": 1,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:00:00Z",
+          "version": {
+            "epoch": 1,
+            "revision": 0
+          },
+          "trips": [],
+          "receipts": []
+        },
+        {
+          "file": "completed-02-02-quote.png",
+          "label": "02-quote",
+          "sequence": 2,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:00:00Z",
+          "version": {
+            "epoch": 1,
+            "revision": 1
+          },
+          "trips": [],
+          "receipts": []
+        },
+        {
+          "file": "completed-03-requested-after-reload.png",
+          "label": "requested-after-reload",
+          "sequence": 3,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:00:00Z",
+          "version": {
+            "epoch": 1,
+            "revision": 2
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "requested",
+              "receipt_id": null
+            }
+          ],
+          "receipts": []
+        },
+        {
+          "file": "completed-04-03-matched.png",
+          "label": "03-matched",
+          "sequence": 4,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:00:30.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 3
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "matched",
+              "receipt_id": null
+            }
+          ],
+          "receipts": []
+        },
+        {
+          "file": "completed-05-04-in-progress.png",
+          "label": "04-in-progress",
+          "sequence": 5,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:04:00.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 6
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "in_progress",
+              "receipt_id": null
+            }
+          ],
+          "receipts": []
+        },
+        {
+          "file": "completed-06-05-receipt.png",
+          "label": "05-receipt",
+          "sequence": 6,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:11:07.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 7
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "completed",
+              "receipt_id": "receipt-1"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "receipt-1",
+              "amount_cents": 1223
+            }
+          ]
+        },
+        {
+          "file": "completed-07-06-activity.png",
+          "label": "06-activity",
+          "sequence": 7,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:11:07.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 7
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "completed",
+              "receipt_id": "receipt-1"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "receipt-1",
+              "amount_cents": 1223
+            }
+          ]
+        },
+        {
+          "file": "completed-08-07-mobile.png",
+          "label": "07-mobile",
+          "sequence": 8,
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "virtual_now": "2026-12-08T15:11:07.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 7
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "completed",
+              "receipt_id": "receipt-1"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "receipt-1",
+              "amount_cents": 1223
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "free-cancellation",
+      "passed": true,
+      "locations": 2,
+      "routes": 2,
+      "statuses": [
+        "cancelled"
+      ],
+      "receipts_cents": [
+        0
+      ],
+      "reload_persisted": true,
+      "mobile_no_overflow": true,
+      "lost_write_response_recovered": null,
+      "stale_cancel_rejected": false,
+      "infra_request_http_status": 403,
+      "external_requests": [],
+      "browser_errors": [],
+      "run_id": "browser-free-cancellation",
+      "account_id": "uber-rider",
+      "state_file": "free-cancellation-state.json",
+      "screenshots": [
+        "free-cancellation-01-01-select.png",
+        "free-cancellation-02-02-quote.png",
+        "free-cancellation-03-requested-after-reload.png",
+        "free-cancellation-04-03-matched.png",
+        "free-cancellation-05-04-cancel-preview.png",
+        "free-cancellation-06-05-receipt.png",
+        "free-cancellation-07-06-activity.png",
+        "free-cancellation-08-07-mobile.png"
+      ],
+      "captures": [
+        {
+          "file": "free-cancellation-01-01-select.png",
+          "label": "01-select",
+          "sequence": 1,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:00:00Z",
+          "version": {
+            "epoch": 1,
+            "revision": 0
+          },
+          "trips": [],
+          "receipts": []
+        },
+        {
+          "file": "free-cancellation-02-02-quote.png",
+          "label": "02-quote",
+          "sequence": 2,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:00:00Z",
+          "version": {
+            "epoch": 1,
+            "revision": 1
+          },
+          "trips": [],
+          "receipts": []
+        },
+        {
+          "file": "free-cancellation-03-requested-after-reload.png",
+          "label": "requested-after-reload",
+          "sequence": 3,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:00:00Z",
+          "version": {
+            "epoch": 1,
+            "revision": 2
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "requested",
+              "receipt_id": null
+            }
+          ],
+          "receipts": []
+        },
+        {
+          "file": "free-cancellation-04-03-matched.png",
+          "label": "03-matched",
+          "sequence": 4,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:00:30.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 3
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "matched",
+              "receipt_id": null
+            }
+          ],
+          "receipts": []
+        },
+        {
+          "file": "free-cancellation-05-04-cancel-preview.png",
+          "label": "04-cancel-preview",
+          "sequence": 5,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 5
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "arriving",
+              "receipt_id": null
+            }
+          ],
+          "receipts": []
+        },
+        {
+          "file": "free-cancellation-06-05-receipt.png",
+          "label": "05-receipt",
+          "sequence": 6,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 6
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "cancelled",
+              "receipt_id": "receipt-1"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "receipt-1",
+              "amount_cents": 0
+            }
+          ]
+        },
+        {
+          "file": "free-cancellation-07-06-activity.png",
+          "label": "06-activity",
+          "sequence": 7,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 6
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "cancelled",
+              "receipt_id": "receipt-1"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "receipt-1",
+              "amount_cents": 0
+            }
+          ]
+        },
+        {
+          "file": "free-cancellation-08-07-mobile.png",
+          "label": "07-mobile",
+          "sequence": 8,
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 6
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "cancelled",
+              "receipt_id": "receipt-1"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "receipt-1",
+              "amount_cents": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "paid-cancellation",
+      "passed": true,
+      "locations": 2,
+      "routes": 2,
+      "statuses": [
+        "cancelled"
+      ],
+      "receipts_cents": [
+        500
+      ],
+      "reload_persisted": true,
+      "mobile_no_overflow": true,
+      "lost_write_response_recovered": null,
+      "stale_cancel_rejected": true,
+      "infra_request_http_status": 403,
+      "external_requests": [],
+      "browser_errors": [],
+      "run_id": "browser-paid-cancellation",
+      "account_id": "uber-rider",
+      "state_file": "paid-cancellation-state.json",
+      "screenshots": [
+        "paid-cancellation-01-01-select.png",
+        "paid-cancellation-02-02-quote.png",
+        "paid-cancellation-03-requested-after-reload.png",
+        "paid-cancellation-04-03-matched.png",
+        "paid-cancellation-05-stale-cancel-rejected.png",
+        "paid-cancellation-06-04-cancel-preview.png",
+        "paid-cancellation-07-05-receipt.png",
+        "paid-cancellation-08-06-activity.png",
+        "paid-cancellation-09-07-mobile.png"
+      ],
+      "captures": [
+        {
+          "file": "paid-cancellation-01-01-select.png",
+          "label": "01-select",
+          "sequence": 1,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:00:00Z",
+          "version": {
+            "epoch": 1,
+            "revision": 0
+          },
+          "trips": [],
+          "receipts": []
+        },
+        {
+          "file": "paid-cancellation-02-02-quote.png",
+          "label": "02-quote",
+          "sequence": 2,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:00:00Z",
+          "version": {
+            "epoch": 1,
+            "revision": 1
+          },
+          "trips": [],
+          "receipts": []
+        },
+        {
+          "file": "paid-cancellation-03-requested-after-reload.png",
+          "label": "requested-after-reload",
+          "sequence": 3,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:00:00Z",
+          "version": {
+            "epoch": 1,
+            "revision": 2
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "requested",
+              "receipt_id": null
+            }
+          ],
+          "receipts": []
+        },
+        {
+          "file": "paid-cancellation-04-03-matched.png",
+          "label": "03-matched",
+          "sequence": 4,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:00:30.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 3
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "matched",
+              "receipt_id": null
+            }
+          ],
+          "receipts": []
+        },
+        {
+          "file": "paid-cancellation-05-stale-cancel-rejected.png",
+          "label": "stale-cancel-rejected",
+          "sequence": 5,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 6
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "arriving",
+              "receipt_id": null
+            }
+          ],
+          "receipts": []
+        },
+        {
+          "file": "paid-cancellation-06-04-cancel-preview.png",
+          "label": "04-cancel-preview",
+          "sequence": 6,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 6
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "arriving",
+              "receipt_id": null
+            }
+          ],
+          "receipts": []
+        },
+        {
+          "file": "paid-cancellation-07-05-receipt.png",
+          "label": "05-receipt",
+          "sequence": 7,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 7
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "cancelled",
+              "receipt_id": "receipt-1"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "receipt-1",
+              "amount_cents": 500
+            }
+          ]
+        },
+        {
+          "file": "paid-cancellation-08-06-activity.png",
+          "label": "06-activity",
+          "sequence": 8,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 7
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "cancelled",
+              "receipt_id": "receipt-1"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "receipt-1",
+              "amount_cents": 500
+            }
+          ]
+        },
+        {
+          "file": "paid-cancellation-09-07-mobile.png",
+          "label": "07-mobile",
+          "sequence": 9,
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 7
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "cancelled",
+              "receipt_id": "receipt-1"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "receipt-1",
+              "amount_cents": 500
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "unavailable-retry",
+      "passed": true,
+      "locations": 2,
+      "routes": 2,
+      "statuses": [
+        "unavailable",
+        "completed"
+      ],
+      "receipts_cents": [
+        1223
+      ],
+      "reload_persisted": true,
+      "mobile_no_overflow": true,
+      "lost_write_response_recovered": null,
+      "stale_cancel_rejected": false,
+      "infra_request_http_status": 403,
+      "external_requests": [],
+      "browser_errors": [],
+      "run_id": "browser-unavailable-retry",
+      "account_id": "uber-rider",
+      "state_file": "unavailable-retry-state.json",
+      "screenshots": [
+        "unavailable-retry-01-01-select.png",
+        "unavailable-retry-02-02-quote.png",
+        "unavailable-retry-03-requested-after-reload.png",
+        "unavailable-retry-04-unavailable.png",
+        "unavailable-retry-05-02-quote.png",
+        "unavailable-retry-06-requested-after-reload.png",
+        "unavailable-retry-07-03-matched.png",
+        "unavailable-retry-08-04-in-progress.png",
+        "unavailable-retry-09-05-receipt.png",
+        "unavailable-retry-10-06-activity.png",
+        "unavailable-retry-11-07-mobile.png"
+      ],
+      "captures": [
+        {
+          "file": "unavailable-retry-01-01-select.png",
+          "label": "01-select",
+          "sequence": 1,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:00:00Z",
+          "version": {
+            "epoch": 1,
+            "revision": 0
+          },
+          "trips": [],
+          "receipts": []
+        },
+        {
+          "file": "unavailable-retry-02-02-quote.png",
+          "label": "02-quote",
+          "sequence": 2,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:00:00.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 2
+          },
+          "trips": [],
+          "receipts": []
+        },
+        {
+          "file": "unavailable-retry-03-requested-after-reload.png",
+          "label": "requested-after-reload",
+          "sequence": 3,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:00:00.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 3
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "requested",
+              "receipt_id": null
+            }
+          ],
+          "receipts": []
+        },
+        {
+          "file": "unavailable-retry-04-unavailable.png",
+          "label": "unavailable",
+          "sequence": 4,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:00:30.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 4
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "unavailable",
+              "receipt_id": null
+            }
+          ],
+          "receipts": []
+        },
+        {
+          "file": "unavailable-retry-05-02-quote.png",
+          "label": "02-quote",
+          "sequence": 5,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:01:00.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 6
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "unavailable",
+              "receipt_id": null
+            }
+          ],
+          "receipts": []
+        },
+        {
+          "file": "unavailable-retry-06-requested-after-reload.png",
+          "label": "requested-after-reload",
+          "sequence": 6,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:01:00.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 7
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "unavailable",
+              "receipt_id": null
+            },
+            {
+              "id": "trip-2",
+              "status": "requested",
+              "receipt_id": null
+            }
+          ],
+          "receipts": []
+        },
+        {
+          "file": "unavailable-retry-07-03-matched.png",
+          "label": "03-matched",
+          "sequence": 7,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:01:30.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 8
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "unavailable",
+              "receipt_id": null
+            },
+            {
+              "id": "trip-2",
+              "status": "matched",
+              "receipt_id": null
+            }
+          ],
+          "receipts": []
+        },
+        {
+          "file": "unavailable-retry-08-04-in-progress.png",
+          "label": "04-in-progress",
+          "sequence": 8,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:05:00.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 11
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "unavailable",
+              "receipt_id": null
+            },
+            {
+              "id": "trip-2",
+              "status": "in_progress",
+              "receipt_id": null
+            }
+          ],
+          "receipts": []
+        },
+        {
+          "file": "unavailable-retry-09-05-receipt.png",
+          "label": "05-receipt",
+          "sequence": 9,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:12:07.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 12
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "unavailable",
+              "receipt_id": null
+            },
+            {
+              "id": "trip-2",
+              "status": "completed",
+              "receipt_id": "receipt-1"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "receipt-1",
+              "amount_cents": 1223
+            }
+          ]
+        },
+        {
+          "file": "unavailable-retry-10-06-activity.png",
+          "label": "06-activity",
+          "sequence": 10,
+          "viewport": {
+            "width": 1365,
+            "height": 920
+          },
+          "virtual_now": "2026-12-08T15:12:07.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 12
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "unavailable",
+              "receipt_id": null
+            },
+            {
+              "id": "trip-2",
+              "status": "completed",
+              "receipt_id": "receipt-1"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "receipt-1",
+              "amount_cents": 1223
+            }
+          ]
+        },
+        {
+          "file": "unavailable-retry-11-07-mobile.png",
+          "label": "07-mobile",
+          "sequence": 11,
+          "viewport": {
+            "width": 390,
+            "height": 844
+          },
+          "virtual_now": "2026-12-08T15:12:07.000Z",
+          "version": {
+            "epoch": 1,
+            "revision": 12
+          },
+          "trips": [
+            {
+              "id": "trip-1",
+              "status": "unavailable",
+              "receipt_id": null
+            },
+            {
+              "id": "trip-2",
+              "status": "completed",
+              "receipt_id": "receipt-1"
+            }
+          ],
+          "receipts": [
+            {
+              "id": "receipt-1",
+              "amount_cents": 1223
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "passed": true
+}

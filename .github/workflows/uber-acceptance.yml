@@ -1,0 +1,45 @@
+name: Uber rider acceptance
+on:
+  pull_request:
+    paths:
+      - 'apps/uber/**'
+      - 'runtime/**'
+      - 'package*.json'
+      - '.github/workflows/uber-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  uber-rider:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Business, history and real MCP
+        run: |
+          node apps/uber/tests/business.test.cjs
+          node apps/uber/tests/booking.test.cjs
+          node apps/uber/tests/requirements.test.cjs
+          node apps/uber/tests/history.test.cjs
+          node apps/uber/tests/cities.test.cjs
+          node apps/uber/scripts/run-scenarios.cjs
+      - name: Five-city rider workflows and deterministic reset replay
+        run: |
+          node apps/uber/tests/web-pages.cjs
+          node apps/uber/tests/history-integration.cjs
+          node apps/uber/tests/booking-integration.cjs
+          node apps/uber/tests/requirements-integration.cjs
+          node apps/uber/tests/city-scenarios.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: uber-rider-acceptance
+          path: .artifacts/uber/
+          include-hidden-files: true
+          if-no-files-found: warn

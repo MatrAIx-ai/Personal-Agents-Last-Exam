@@ -1,0 +1,157 @@
+{
+  "city_id": "san-francisco",
+  "scenario": "completed",
+  "iteration": 1,
+  "initial_data_sha256": "1b76c3ae5c60a28ad2bd5172b2a2333e4a1acf1fce4ef746b0811b4b4f7fbd5b",
+  "final_data_sha256": "16ab71bb5ec3dc5ca8effc5d715faaedb9d8fa3cd54fc127fb982a62b1503344",
+  "virtual_now": "2026-12-08T15:11:02.000Z",
+  "account_id": "uber-rider",
+  "selected_route": {
+    "id": "route-osm-way-259977218-osm-way-263343088",
+    "origin_id": "osm-way-259977218",
+    "destination_id": "osm-way-263343088",
+    "distance_m": 3459.1,
+    "baseline_duration_s": 421.1,
+    "endpoint_status": "provisional"
+  },
+  "config": {
+    "quote_ttl_s": 180,
+    "pickup_eta_s": 180,
+    "free_cancel_s": 120,
+    "cancel_fee_cents": 500,
+    "base_fare_cents": 300,
+    "per_km_cents": 150,
+    "per_minute_cents": 25,
+    "minimum_fare_cents": 700,
+    "driver_id": "synthetic-driver-1"
+  },
+  "quotes": [
+    {
+      "id": "quote-1",
+      "account_id": "uber-rider",
+      "origin_id": "osm-way-259977218",
+      "destination_id": "osm-way-263343088",
+      "route_id": "route-osm-way-259977218-osm-way-263343088",
+      "ride_type": "standard",
+      "currency": "USD",
+      "fare_cents": 994,
+      "fare_breakdown": {
+        "pricing_version": "chicago-synthetic-v1",
+        "lines": [
+          {
+            "code": "base",
+            "label": "Base fare",
+            "amount_cents": 300
+          },
+          {
+            "code": "distance",
+            "label": "Distance",
+            "amount_cents": 519
+          },
+          {
+            "code": "time",
+            "label": "Trip time",
+            "amount_cents": 175
+          },
+          {
+            "code": "minimum_adjustment",
+            "label": "Minimum fare adjustment",
+            "amount_cents": 0
+          }
+        ],
+        "total_cents": 994
+      },
+      "distance_m": 3459.1,
+      "duration_s": 422,
+      "pickup_eta_s": 180,
+      "created_at": "2026-12-08T15:00:00Z",
+      "expires_at": "2026-12-08T15:03:00.000Z",
+      "trip_id": "trip-1"
+    }
+  ],
+  "trips": [
+    {
+      "id": "trip-1",
+      "account_id": "uber-rider",
+      "quote_id": "quote-1",
+      "status": "completed",
+      "driver_id": "synthetic-driver-1",
+      "created_at": "2026-12-08T15:00:00Z",
+      "updated_at": "2026-12-08T15:11:02.000Z",
+      "history": [
+        {
+          "status": "requested",
+          "at": "2026-12-08T15:00:00Z",
+          "actor": "rider"
+        },
+        {
+          "status": "matched",
+          "at": "2026-12-08T15:00:30.000Z",
+          "actor": "infra"
+        },
+        {
+          "status": "arriving",
+          "at": "2026-12-08T15:01:00.000Z",
+          "actor": "infra"
+        },
+        {
+          "status": "arrived",
+          "at": "2026-12-08T15:03:30.000Z",
+          "actor": "infra"
+        },
+        {
+          "status": "in_progress",
+          "at": "2026-12-08T15:04:00.000Z",
+          "actor": "infra"
+        },
+        {
+          "status": "completed",
+          "at": "2026-12-08T15:11:02.000Z",
+          "actor": "infra"
+        }
+      ],
+      "cancellation_reason": null,
+      "payment_status": "succeeded",
+      "receipt_id": "receipt-1"
+    }
+  ],
+  "receipts": [
+    {
+      "id": "receipt-1",
+      "account_id": "uber-rider",
+      "trip_id": "trip-1",
+      "kind": "trip",
+      "currency": "USD",
+      "amount_cents": 994,
+      "payment_status": "succeeded",
+      "created_at": "2026-12-08T15:11:02.000Z",
+      "simulated": true,
+      "fare_breakdown": {
+        "pricing_version": "chicago-synthetic-v1",
+        "lines": [
+          {
+            "code": "base",
+            "label": "Base fare",
+            "amount_cents": 300
+          },
+          {
+            "code": "distance",
+            "label": "Distance",
+            "amount_cents": 519
+          },
+          {
+            "code": "time",
+            "label": "Trip time",
+            "amount_cents": 175
+          },
+          {
+            "code": "minimum_adjustment",
+            "label": "Minimum fare adjustment",
+            "amount_cents": 0
+          }
+        ],
+        "total_cents": 994
+      }
+    }
+  ]
+}

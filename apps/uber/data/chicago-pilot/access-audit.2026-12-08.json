@@ -1,0 +1,2688 @@
+{
+  "schema_version": 1,
+  "reviewed_on": "2026-12-08",
+  "scope": "Public-source desk review of all 75 existing candidates, with targeted entrance/drop-off checks. No field inspection or current street-sign imagery obtained.",
+  "status": "partial_evidence_no_approved_curb_coordinates",
+  "source_input_sha256": {
+    "locations.candidates.json": "4852f5595025067bf6c8aed5a6210794464e3778ce96e9f2ebbca0aa57ee1e17",
+    "locations.access.json": "61f53e983a8bdd81437a40b1031ece212cac5ff8d72baa39f1c33a1e731dbcd4",
+    "access-notes.json": "5f5be3bc59e04ce36cfa275d09a95468cbd24b28c9680fce0aef8eaf4f5560e0",
+    "routes.manifest.json": "65e5cf5463ec5e20faf1b1eafbe9051090ab41ff43eccb782a4a315bd4967548",
+    "routes.provisional.jsonl": "4971cd0f37952c0d8c383defc5baa6aba68f2b8c6f9dcaeba0ba3b0a0d2105d0"
+  },
+  "limits": [
+    "A venue address does not verify an entrance, curb side, vehicle stopping permission or current operation.",
+    "Published drop-off permission is not permission to wait or pick up.",
+    "OSRM road-center endpoints and OSM entrance nodes remain unapproved. No replacement coordinates were invented.",
+    "Unreachable or text-only pages and missing primary evidence are recorded explicitly; not every venue has entrance evidence.",
+    "This overlay does not change the v0.2 simulation fixture, source snapshot or routes. Apply reviewed coordinate changes in a separately versioned dataset."
+  ],
+  "summary": {
+    "locations_reviewed": 75,
+    "high_priority": 20,
+    "by_evidence_level": {
+      "address_conflict": 3,
+      "source_unavailable": 3,
+      "published_rideshare_zones": 2,
+      "address_only": 40,
+      "insufficient": 6,
+      "historical_address_only": 3,
+      "place_recheck": 2,
+      "no_primary_evidence": 4,
+      "published_entrance": 3,
+      "published_dropoff": 3,
+      "identity_conflict": 1,
+      "place_context": 5
+    },
+    "published_active_venue_rideshare_zones": 2,
+    "published_dropoff_descriptions": 3,
+    "approved_curb_coordinates": 0
+  },
+  "general_rule_sources": [
+    {
+      "url": "https://codelibrary.amlegal.com/codes/chicago/latest/chicago_il/0-0-0-2646184",
+      "section": "9-64-160",
+      "reviewed_on": "2026-12-08",
+      "finding": "Loading-zone restrictions depend on posted hours. The provision includes an exception for qualifying vehicles actively and expeditiously loading/unloading passengers without interfering with freight vehicles. It neither authorizes waiting for passengers nor establishes a blanket ban on passenger loading in every freight zone."
+    },
+    {
+      "url": "https://codelibrary.amlegal.com/codes/chicago/latest/chicago_il/0-0-0-2646176",
+      "section": "9-64-140",
+      "reviewed_on": "2026-12-08",
+      "finding": "Bus/taxi zones depend on signage and zone boundaries. The provision includes an exception for expeditious passenger loading/unloading without interfering with buses/taxis; these zones must not be configured as routine waiting areas."
+    }
+  ],
+  "locations": [
+    {
+      "evidence_level": "address_conflict",
+      "sources": [
+        {
+          "url": "https://www.nobuhotels.com/chicago/contact-us/",
+          "primary": true,
+          "finding": "The hotel's official address is 155 N Peoria Street; the current source address and route endpoint use Randolph Street.",
+          "reviewed_on": "2026-12-08"
+        },
+        {
+          "url": "https://noburestaurants.com/chicago/contact-and-hours",
+          "primary": true,
+          "finding": "The restaurant's official address is 854 W Randolph Street; it does not establish the hotel's pickup/drop-off location.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The hotel's official address is 155 N Peoria Street; the current source address and route endpoint use Randolph Street.",
+      "next_action": "Review the existing OSM entrance and road connection against the hotel's Peoria frontage, distinguish the hotel from the restaurant, and do not move coordinates without supporting evidence.",
+      "id": "osm-way-508746580",
+      "name": "Nobu Hotel",
+      "category": "hotel",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": "West Randolph Street",
+      "current_endpoint_lon_lat": [
+        -87.649648,
+        41.884468
+      ],
+      "approach_straight_line_m": 39.5,
+      "current_anchor_basis": "mapped_building_entrance",
+      "osm_source_url": "https://www.openstreetmap.org/way/508746580",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "source_unavailable",
+      "sources": [
+        {
+          "url": "https://www.citysuiteshotel.com/location/",
+          "primary": true,
+          "finding": "The tools could not read the hotel's official website or location page during this review; no entrance description was obtained.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The tools could not read the hotel's official website or location page during this review; no entrance description was obtained.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-node-424212348",
+      "name": "City Suites Hotel",
+      "category": "hotel",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West Belmont Avenue",
+      "current_endpoint_lon_lat": [
+        -87.65288,
+        41.939936
+      ],
+      "approach_straight_line_m": 18.6,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/424212348",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "source_unavailable",
+      "sources": [
+        {
+          "url": "https://www.wyndhamhotels.com/wyndham/chicago-illinois/wyndham-chicago-mccormick/overview",
+          "primary": true,
+          "finding": "The tools could not read this hotel page during this review; no entrance description was obtained.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The tools could not read this hotel page during this review; no entrance description was obtained.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-way-210537356",
+      "name": "Wyndham Chicago McCormick Hotel",
+      "category": "hotel",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West 26th Street",
+      "current_endpoint_lon_lat": [
+        -87.627539,
+        41.845583
+      ],
+      "approach_straight_line_m": 45.1,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/210537356",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "published_rideshare_zones",
+      "sources": [
+        {
+          "url": "https://navypier.org/plan-your-visit/getting-here-and-parking/public-transportation/",
+          "primary": true,
+          "finding": "Navy Pier identifies three rideshare pickup/drop-off areas: the west entrance, middle parking circle, and east parking circle.",
+          "reviewed_on": "2026-12-08"
+        },
+        {
+          "url": "https://sablehotel.com/wp-content/uploads/2020/09/Navy_Pier_Driving_Map-1.pdf",
+          "primary": true,
+          "finding": "The hotel's driving diagram marks a rideshare pickup point but does not provide directly usable latitude/longitude coordinates.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "Navy Pier identifies three rideshare pickup/drop-off areas: the west entrance, middle parking circle, and east parking circle.",
+      "next_action": "Map the walking connection from Sable's entrance to a designated area, then identify the actual stopping side. The current point is 100 m from its anchor and has not been shown to lie within a designated area.",
+      "id": "osm-relation-17503969",
+      "name": "Sable at Navy Pier",
+      "category": "hotel",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": "East Grand Avenue",
+      "current_endpoint_lon_lat": [
+        -87.602863,
+        41.892256
+      ],
+      "approach_straight_line_m": 100.0,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/relation/17503969",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "venue_zone_published_coordinate_unverified",
+      "dropoff_permission_status": "venue_zone_published_coordinate_unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.hyatt.com/hyatt-place/en-US/chizk-hyatt-place-chicago-wicker-park/parking-and-transportation",
+          "primary": true,
+          "finding": "The official address is 1551 West North Avenue / Ashland; no specific doorway or pickup/drop-off coordinates were obtained.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official address is 1551 West North Avenue / Ashland; no specific doorway or pickup/drop-off coordinates were obtained.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-way-585172219",
+      "name": "Hyatt Place Chicago / Wicker Park",
+      "category": "hotel",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West North Avenue",
+      "current_endpoint_lon_lat": [
+        -87.667317,
+        41.910641
+      ],
+      "approach_straight_line_m": 27.1,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/585172219",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.hotellincolnchicago.com/",
+          "primary": true,
+          "finding": "The official address is 1816 North Clark Street; no curbside pickup/drop-off rules were obtained.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official address is 1816 North Clark Street; no curbside pickup/drop-off rules were obtained.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-way-199901579",
+      "name": "Hotel Lincoln",
+      "category": "hotel",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North Clark Street",
+      "current_endpoint_lon_lat": [
+        -87.634217,
+        41.915392
+      ],
+      "approach_straight_line_m": 26.0,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/199901579",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.hilton.com/en/hotels/chigghx-hampton-suites-chicago-medical-district-uic/hotel-location/",
+          "primary": true,
+          "finding": "The official website confirms 710 S Seeley Avenue and on-site self-parking; parking facilities do not establish a pickup/drop-off area.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official website confirms 710 S Seeley Avenue and on-site self-parking; parking facilities do not establish a pickup/drop-off area.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-way-1160942314",
+      "name": "Hampton Inn & Suites Chicago Medical District UIC",
+      "category": "hotel",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "South Seeley Avenue",
+      "current_endpoint_lon_lat": [
+        -87.677628,
+        41.872495
+      ],
+      "approach_straight_line_m": 55.7,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/1160942314",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.bwgrantparkhotel.com/",
+          "primary": true,
+          "finding": "The official address is 1100 S Michigan Avenue; no specific curbside position was confirmed.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official address is 1100 S Michigan Avenue; no specific curbside position was confirmed.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-way-147217807",
+      "name": "Best Western Grant Park Hotel",
+      "category": "hotel",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "South Michigan Avenue",
+      "current_endpoint_lon_lat": [
+        -87.624208,
+        41.869209
+      ],
+      "approach_straight_line_m": 36.1,
+      "current_anchor_basis": "mapped_building_entrance",
+      "osm_source_url": "https://www.openstreetmap.org/way/147217807",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.luc.edu/conference/housing/short-and-long-term/",
+          "primary": true,
+          "finding": "Loyola's official accommodation page gives 26 E Pearson Street, supplementing the address missing from the source data.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "Loyola's official accommodation page gives 26 E Pearson Street, supplementing the address missing from the source data.",
+      "next_action": "Confirm the accommodation reception entrance and pickup/drop-off signage on Pearson; do not treat temporary move-in unloading areas as permanent rideshare zones.",
+      "id": "osm-node-4132511974",
+      "name": "Baumhart Lodging at Loyola University Chicago",
+      "category": "hotel",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "East Pearson Street",
+      "current_endpoint_lon_lat": [
+        -87.627101,
+        41.897543
+      ],
+      "approach_straight_line_m": 16.1,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/4132511974",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "insufficient",
+      "sources": [
+        {
+          "url": "https://www.midtownhotelchicago.com/",
+          "primary": true,
+          "finding": "The hotel's website is readable and describes guest parking, but this review obtained no verifiable doorway address or pickup/drop-off position.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The hotel's website is readable and describes guest parking, but this review obtained no verifiable doorway address or pickup/drop-off position.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-node-13274989504",
+      "name": "The Hotel At Midtown",
+      "category": "hotel",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North Elston Avenue",
+      "current_endpoint_lon_lat": [
+        -87.67935,
+        41.926339
+      ],
+      "approach_straight_line_m": 61.6,
+      "current_anchor_basis": "mapped_building_entrance",
+      "osm_source_url": "https://www.openstreetmap.org/node/13274989504",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.staypineapple.com/the-loop-chicago",
+          "primary": true,
+          "finding": "The official address is 1 W Washington Street; no specific curbside position was confirmed.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official address is 1 W Washington Street; no specific curbside position was confirmed.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-way-124865461",
+      "name": "Staypineapple, An Iconic Hotel, The Loop",
+      "category": "hotel",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West Washington Street",
+      "current_endpoint_lon_lat": [
+        -87.628178,
+        41.883246
+      ],
+      "approach_straight_line_m": 23.1,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/124865461",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.theneighborhoodhotel.com/location/little-italy-chicago/",
+          "primary": true,
+          "finding": "The official website confirms 1431 W Taylor Street; check-in instructions are emailed before arrival, and there is no on-site front desk.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official website confirms 1431 W Taylor Street; check-in instructions are emailed before arrival, and there is no on-site front desk.",
+      "next_action": "Keep access controls and the check-in entrance unverified; do not simulate this as a hotel driveway with a doorman.",
+      "id": "osm-way-209809926",
+      "name": "The Neighborhood Hotel - Little Italy",
+      "category": "hotel",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West Taylor Street",
+      "current_endpoint_lon_lat": [
+        -87.662817,
+        41.86932
+      ],
+      "approach_straight_line_m": 26.4,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/209809926",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "historical_address_only",
+      "sources": [
+        {
+          "url": "https://digital.ihg.com/is/content/ihg/holiday-inn-hotel-and-suites-chicago-8737497534-original?fmt=pdf",
+          "primary": true,
+          "finding": "IHG hotel material lists 506 W Harrison Street; the document does not establish the current doorway or stopping permission.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "IHG hotel material lists 506 W Harrison Street; the document does not establish the current doorway or stopping permission.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-way-149730616",
+      "name": "Holiday Inn Chicago-Downtown",
+      "category": "hotel",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West Harrison Street",
+      "current_endpoint_lon_lat": [
+        -87.639956,
+        41.874405
+      ],
+      "approach_straight_line_m": 52.0,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/149730616",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.marriott.com/en-us/hotels/chimq-marriott-marquis-chicago/overview/",
+          "primary": true,
+          "finding": "The official website confirms 2121 South Prairie Avenue; no designated rideshare area description was obtained.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official website confirms 2121 South Prairie Avenue; no designated rideshare area description was obtained.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-way-313782023",
+      "name": "Marriott Marquis",
+      "category": "hotel",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "South Prairie Avenue",
+      "current_endpoint_lon_lat": [
+        -87.620679,
+        41.853673
+      ],
+      "approach_straight_line_m": 37.5,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/313782023",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.loewshotels.com/chicago-downtown",
+          "primary": true,
+          "finding": "The official website confirms 455 North Park Drive; there is no specific curbside pickup/drop-off evidence.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official website confirms 455 North Park Drive; there is no specific curbside pickup/drop-off evidence.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-way-330309811",
+      "name": "Loews Chicago Downtown",
+      "category": "hotel",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North Park Drive",
+      "current_endpoint_lon_lat": [
+        -87.61958,
+        41.889854
+      ],
+      "approach_straight_line_m": 40.4,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/330309811",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.lenabrava.com/",
+          "primary": true,
+          "finding": "The official website confirms 900 West Randolph Street and lists valet parking during some hours; this does not establish a rideshare stopping position.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official website confirms 900 West Randolph Street and lists valet parking during some hours; this does not establish a rideshare stopping position.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-node-5460586766",
+      "name": "Leña Brava",
+      "category": "dining",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West Randolph Street",
+      "current_endpoint_lon_lat": [
+        -87.649953,
+        41.884462
+      ],
+      "approach_straight_line_m": 16.3,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/5460586766",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://wolfhoundchicago.com/",
+          "primary": true,
+          "finding": "The official website confirms 3188 N Elston Avenue near Belmont, Elston, and California; no pickup/drop-off point was confirmed.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official website confirms 3188 N Elston Avenue near Belmont, Elston, and California; no pickup/drop-off point was confirmed.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-node-6263855094",
+      "name": "The Wolfhound Bar and Kitchen",
+      "category": "dining",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North Elston Avenue",
+      "current_endpoint_lon_lat": [
+        -87.698035,
+        41.9392
+      ],
+      "approach_straight_line_m": 20.9,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/6263855094",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://linktr.ee/consumechicago",
+          "primary": true,
+          "finding": "The business account page lists 3452 S Western Avenue; it provides no entrance-side or stopping instructions.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The business account page lists 3452 S Western Avenue; it provides no entrance-side or stopping instructions.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-node-13587452702",
+      "name": "Cafe Consume",
+      "category": "dining",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "South Western Avenue",
+      "current_endpoint_lon_lat": [
+        -87.685042,
+        41.830533
+      ],
+      "approach_straight_line_m": 29.0,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/13587452702",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "place_recheck",
+      "sources": [
+        {
+          "url": "https://www.homeruninnpizza.com/restaurants/",
+          "primary": true,
+          "finding": "The former Bronzeville location link redirects to the current location list, which does not include this location. Absence alone does not establish permanent closure.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The former Bronzeville location link redirects to the current location list, which does not include this location. Absence alone does not establish permanent closure.",
+      "next_action": "First confirm that the 3401 S King Drive location is still a valid destination; the current unnamed driveway also needs entrance and access-permission evidence.",
+      "id": "osm-node-10895115125",
+      "name": "Home Run Inn Pizzeria",
+      "category": "dining",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": null,
+      "current_endpoint_lon_lat": [
+        -87.61612,
+        41.832706
+      ],
+      "approach_straight_line_m": 31.9,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/10895115125",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.bacinositaliangrill.com/",
+          "primary": true,
+          "finding": "The official website uses 248 W Diversey Pkwy, while OSM uses West Diversey Drive; normalize and cross-check the road names.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official website uses 248 W Diversey Pkwy, while OSM uses West Diversey Drive; normalize and cross-check the road names.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-way-210687002",
+      "name": "Bacino's Italian Grill",
+      "category": "dining",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West Diversey Drive",
+      "current_endpoint_lon_lat": [
+        -87.635412,
+        41.933335
+      ],
+      "approach_straight_line_m": 25.9,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/210687002",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "no_primary_evidence",
+      "sources": [],
+      "finding": "Searches by business name and 2859 W Chicago Avenue found no operator-published entrance or pickup/drop-off information during this review.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "search_query": "\"Taco el Jalisciense\" \"2859\"",
+      "id": "osm-way-209391822",
+      "name": "Taco el Jalisciense",
+      "category": "dining",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West Chicago Avenue",
+      "current_endpoint_lon_lat": [
+        -87.699239,
+        41.895632
+      ],
+      "approach_straight_line_m": 17.5,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/209391822",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "published_rideshare_zones",
+      "sources": [
+        {
+          "url": "https://navypier.org/plan-your-visit/getting-here-and-parking/public-transportation/",
+          "primary": true,
+          "finding": "The venue's designated pickup/drop-off areas apply to Navy Pier visitors; the current Lirica road endpoint has not been matched to a designated area.",
+          "reviewed_on": "2026-12-08"
+        },
+        {
+          "url": "https://sablehotel.com/wp-content/uploads/2020/09/Navy_Pier_Driving_Map-1.pdf",
+          "primary": true,
+          "finding": "The Sable map marks both Lirica and a rideshare pickup point, providing a reference for the next area-location review.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The venue's designated pickup/drop-off areas apply to Navy Pier visitors; the current Lirica road endpoint has not been matched to a designated area.",
+      "next_action": "Select a designated pickup/drop-off area based on Lirica's actual exit and record the walking distance; the current 7.5 m snapping distance does not validate the location.",
+      "id": "osm-node-11162231103",
+      "name": "Lirica",
+      "category": "dining",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": "East Grand Avenue",
+      "current_endpoint_lon_lat": [
+        -87.601771,
+        41.892273
+      ],
+      "approach_straight_line_m": 7.5,
+      "current_anchor_basis": "mapped_building_entrance",
+      "osm_source_url": "https://www.openstreetmap.org/node/11162231103",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "venue_zone_published_coordinate_unverified",
+      "dropoff_permission_status": "venue_zone_published_coordinate_unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "source_unavailable",
+      "sources": [
+        {
+          "url": "https://momentumcoffee.org/pages/north-lawndale",
+          "primary": true,
+          "finding": "This location page could not be read during the review; no entrance description was obtained.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "This location page could not be read during the review; no entrance description was obtained.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-node-10628518818",
+      "name": "Momentum Coffee",
+      "category": "dining",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West Ogden Avenue",
+      "current_endpoint_lon_lat": [
+        -87.692696,
+        41.862549
+      ],
+      "approach_straight_line_m": 13.0,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/10628518818",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "place_recheck",
+      "sources": [
+        {
+          "url": "https://dockspace.co/",
+          "primary": true,
+          "finding": "The website listed in OSM currently returns content about an office snack service in Charlotte; it does not confirm the Chicago Workwell location.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The website listed in OSM currently returns content about an office snack service in Charlotte; it does not confirm the Chicago Workwell location.",
+      "next_action": "Reconfirm the place identity and public visitor entrance; the existing website does not support the 2155 S Carpenter address.",
+      "id": "osm-node-6316993588",
+      "name": "Workwell Food and Beverage",
+      "category": "dining",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": "South Carpenter Street",
+      "current_endpoint_lon_lat": [
+        -87.65307,
+        41.852771
+      ],
+      "approach_straight_line_m": 33.6,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/6316993588",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "insufficient",
+      "sources": [
+        {
+          "url": "https://sharpiespizza.com/",
+          "primary": true,
+          "finding": "The tool returned only the URL, without extractable entrance or address content that could be checked.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The tool returned only the URL, without extractable entrance or address content that could be checked.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-node-6291111390",
+      "name": "Sharpies",
+      "category": "dining",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North Elston Avenue",
+      "current_endpoint_lon_lat": [
+        -87.664313,
+        41.913643
+      ],
+      "approach_straight_line_m": 27.6,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/6291111390",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.littlebranchcafe.com/",
+          "primary": true,
+          "finding": "The official website confirms 1251 S Prairie Avenue; the current endpoint is on an unnamed driveway.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official website confirms 1251 S Prairie Avenue; the current endpoint is on an unnamed driveway.",
+      "next_action": "Check whether the driveway reaches a customer entrance and permits pickup/drop-off; the official address alone does not authorize use of this unnamed driveway.",
+      "id": "osm-node-6318454174",
+      "name": "Little Branch Cafe",
+      "category": "dining",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": null,
+      "current_endpoint_lon_lat": [
+        -87.621486,
+        41.866401
+      ],
+      "approach_straight_line_m": 31.0,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/6318454174",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "insufficient",
+      "sources": [
+        {
+          "url": "https://rh.com/us/en/content/category.jsp?context=ChicagoCafe",
+          "primary": true,
+          "finding": "The business domain redirects to an RH page requiring JavaScript; no entrance evidence was extracted during this review.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The business domain redirects to an RH page requiring JavaScript; no entrance evidence was extracted during this review.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-node-6237287435",
+      "name": "3 Arts Club Café",
+      "category": "dining",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North Dearborn Parkway",
+      "current_endpoint_lon_lat": [
+        -87.630054,
+        41.905916
+      ],
+      "approach_straight_line_m": 35.8,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/6237287435",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "insufficient",
+      "sources": [
+        {
+          "url": "https://www.doppiocoffeehouse.com/",
+          "primary": true,
+          "finding": "The page returned no verifiable address or entrance text; the entrance remains unverified.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The page returned no verifiable address or entrance text; the entrance remains unverified.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-node-10591994606",
+      "name": "Doppio Coffee House",
+      "category": "dining",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North Greenview Avenue",
+      "current_endpoint_lon_lat": [
+        -87.666165,
+        41.937625
+      ],
+      "approach_straight_line_m": 11.7,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/10591994606",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "historical_address_only",
+      "sources": [
+        {
+          "url": "https://data.cityofchicago.org/api/views/nrmj-3kcf/rows.pdf",
+          "primary": true,
+          "finding": "A public city license export lists TAQUERIA LA MEXICANA at 815 W 35th Street (the retrieved PDF is dated 2026-03-11); this is not entrance evidence or stopping permission.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "A public city license export lists TAQUERIA LA MEXICANA at 815 W 35th Street (the retrieved PDF is dated 2026-03-11); this is not entrance evidence or stopping permission.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-node-12293928453",
+      "name": "La Mexicana Taqueria",
+      "category": "dining",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West 35th Street",
+      "current_endpoint_lon_lat": [
+        -87.646721,
+        41.830741
+      ],
+      "approach_straight_line_m": 11.7,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/12293928453",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.katherine-anne.com/",
+          "primary": true,
+          "finding": "The official website still lists 2745 W Armitage and a separate Irving Park location; do not mix the two addresses.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official website still lists 2745 W Armitage and a separate Irving Park location; do not mix the two addresses.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-node-6319221993",
+      "name": "Katherine Anne Confections",
+      "category": "dining",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West Armitage Avenue",
+      "current_endpoint_lon_lat": [
+        -87.696512,
+        41.917499
+      ],
+      "approach_straight_line_m": 17.0,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/6319221993",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.wholefoodsmarket.com/stores/westloop",
+          "primary": true,
+          "finding": "The official website confirms the West Loop location at 1 N Halsted Street; no stopping point was confirmed.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official website confirms the West Loop location at 1 N Halsted Street; no stopping point was confirmed.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-way-131998284",
+      "name": "Whole Foods Market",
+      "category": "retail",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North Halsted Street",
+      "current_endpoint_lon_lat": [
+        -87.647391,
+        41.882598
+      ],
+      "approach_straight_line_m": 14.0,
+      "current_anchor_basis": "mapped_building_entrance",
+      "osm_source_url": "https://www.openstreetmap.org/way/131998284",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "no_primary_evidence",
+      "sources": [],
+      "finding": "Searches found older reports and directories but no current operator entrance/pickup instructions; historical health reports do not establish current operating status.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "search_query": "\"Carniceria Guanajuato\" \"3140\"",
+      "id": "osm-node-392722752",
+      "name": "Carniceria Guanajuato",
+      "category": "retail",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North California Avenue",
+      "current_endpoint_lon_lat": [
+        -87.697802,
+        41.938788
+      ],
+      "approach_straight_line_m": 22.0,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/392722752",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.cermakfreshmarket.com/cermak-5-3435-s-archer-chicago",
+          "primary": true,
+          "finding": "The official location page confirms 3435 S Archer; the parking-lot entrance and pickup/drop-off location remain unconfirmed.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official location page confirms 3435 S Archer; the parking-lot entrance and pickup/drop-off location remain unconfirmed.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-node-2001852056",
+      "name": "Cermak Fresh Market",
+      "category": "retail",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "South Archer Avenue",
+      "current_endpoint_lon_lat": [
+        -87.676332,
+        41.831207
+      ],
+      "approach_straight_line_m": 29.7,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/2001852056",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://local.jewelosco.com/il/chicago/443-e-34th-st.html",
+          "primary": true,
+          "finding": "The official website confirms the 443 E 34th Street location in Lake Meadows Shopping Center; DriveUp & Go is a merchandise pickup service.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official website confirms the 443 E 34th Street location in Lake Meadows Shopping Center; DriveUp & Go is a merchandise pickup service.",
+      "next_action": "The current unnamed driveway requires on-site connectivity and passenger-vehicle access checks; merchandise pickup spaces are not automatically passenger pickup/drop-off spaces.",
+      "id": "osm-node-2343011988",
+      "name": "Jewel-Osco",
+      "category": "retail",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": null,
+      "current_endpoint_lon_lat": [
+        -87.614667,
+        41.833116
+      ],
+      "approach_straight_line_m": 38.8,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/2343011988",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.gogrocerchicago.com/privacy-policy/",
+          "primary": true,
+          "finding": "The operator's contact address is 2930 N Sheridan Road; this is not entrance or curbside pickup/drop-off guidance for the store.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The operator's contact address is 2930 N Sheridan Road; this is not entrance or curbside pickup/drop-off guidance for the store.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-node-11017125693",
+      "name": "Go Grocer",
+      "category": "retail",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North Sheridan Road",
+      "current_endpoint_lon_lat": [
+        -87.639386,
+        41.935427
+      ],
+      "approach_straight_line_m": 23.6,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/11017125693",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "no_primary_evidence",
+      "sources": [],
+      "finding": "Searches found older neighborhood advertisements and directories, but no current operator entrance information suitable for this review.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "search_query": "\"Municipal Market\" \"2559\"",
+      "id": "osm-node-1585375390",
+      "name": "Municipal Market",
+      "category": "retail",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West Division Street",
+      "current_endpoint_lon_lat": [
+        -87.691592,
+        41.902978
+      ],
+      "approach_straight_line_m": 22.0,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/1585375390",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "insufficient",
+      "sources": [
+        {
+          "url": "https://88marketplace.com/about-us",
+          "primary": false,
+          "finding": "A website with the same name lists 2105 S Jefferson Floor 2, but its connection to the operator was not independently confirmed; it is not treated as official entrance evidence.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "A website with the same name lists 2105 S Jefferson Floor 2, but its connection to the operator was not independently confirmed; it is not treated as official entrance evidence.",
+      "next_action": "Confirm website ownership, the ground-floor public entrance, and parking-lot traffic rules.",
+      "id": "osm-way-210222922",
+      "name": "88 Marketplace",
+      "category": "retail",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "South Jefferson Street",
+      "current_endpoint_lon_lat": [
+        -87.641737,
+        41.853902
+      ],
+      "approach_straight_line_m": 9.6,
+      "current_anchor_basis": "mapped_building_entrance",
+      "osm_source_url": "https://www.openstreetmap.org/way/210222922",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.wholefoodsmarket.com/stores/lincolnpark",
+          "primary": true,
+          "finding": "The official website confirms 1550 N Kingsbury Street; treat it separately from the West Loop location.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official website confirms 1550 N Kingsbury Street; treat it separately from the West Loop location.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-way-181384672",
+      "name": "Whole Foods Market",
+      "category": "retail",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North Kingsbury Street",
+      "current_endpoint_lon_lat": [
+        -87.652477,
+        41.908904
+      ],
+      "approach_straight_line_m": 38.9,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/181384672",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.petesfresh.com/stores/6-cermak-rockwell",
+          "primary": true,
+          "finding": "The official address is 2526 W Cermak Road, but the current route endpoint is on West 21st Street.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official address is 2526 W Cermak Road, but the current route endpoint is on West 21st Street.",
+      "next_action": "Recheck the customer entrance and parking-lot access; do not select the rear 21st Street frontage solely because it is the nearest road.",
+      "id": "osm-way-165243326",
+      "name": "Pete's Market",
+      "category": "retail",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": "West 21st Street",
+      "current_endpoint_lon_lat": [
+        -87.689316,
+        41.85385
+      ],
+      "approach_straight_line_m": 64.2,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/165243326",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.shopwatertower.com/parking",
+          "primary": true,
+          "finding": "The shopping center's address is 835 N Michigan Avenue; 175 E Chestnut is the garage entrance and does not verify the current East Pearson endpoint.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The shopping center's address is 835 N Michigan Avenue; 175 E Chestnut is the garage entrance and does not verify the current East Pearson endpoint.",
+      "next_action": "Locate the pedestrian entrance, authorized passenger pickup/drop-off area, and garage entrance separately.",
+      "id": "osm-way-64627674",
+      "name": "Water Tower Place",
+      "category": "retail",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": "East Pearson Street",
+      "current_endpoint_lon_lat": [
+        -87.62293,
+        41.897609
+      ],
+      "approach_straight_line_m": 44.3,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/64627674",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://kavigupta.com/",
+          "primary": true,
+          "finding": "Official exhibition information lists different floors at 835 W Washington Boulevard; no curbside pickup/drop-off point was confirmed.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "Official exhibition information lists different floors at 835 W Washington Boulevard; no curbside pickup/drop-off point was confirmed.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-node-13395760105",
+      "name": "Kavi Gupta Gallery",
+      "category": "culture",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West Washington Boulevard",
+      "current_endpoint_lon_lat": [
+        -87.649046,
+        41.88313
+      ],
+      "approach_straight_line_m": 27.3,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/13395760105",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "published_entrance",
+      "sources": [
+        {
+          "url": "https://www.heritageasianart.org/",
+          "primary": true,
+          "finding": "The official website explicitly places the entrance on West 35th Street, with an elevator to the third floor; the parking lot is also accessed from 35th Street.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official website explicitly places the entrance on West 35th Street, with an elevator to the third floor; the parking lot is also accessed from 35th Street.",
+      "next_action": "The current South Morgan Street point does not align with the official entrance. Select a road endpoint for the 35th Street entrance in the next revision, while keeping road-side and stopping-rule checks pending.",
+      "id": "osm-node-13201205528",
+      "name": "Heritage Museum of Asian Art",
+      "category": "culture",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": "South Morgan Street",
+      "current_endpoint_lon_lat": [
+        -87.650959,
+        41.830531
+      ],
+      "approach_straight_line_m": 20.0,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/13201205528",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "published_dropoff",
+      "sources": [
+        {
+          "url": "https://naturemuseum.org/plan-your-visit/accessibility",
+          "primary": true,
+          "finding": "The official website directs visitors to the main entrance on Cannon Drive and permits drop-off at the bus turnaround near that entrance.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official website directs visitors to the main entrance on Cannon Drive and permits drop-off at the bus turnaround near that entrance.",
+      "next_action": "Check the turnaround geometry, vehicle entry/exit directions, and specific stopping position; drop-off instructions do not automatically authorize waiting or pickup.",
+      "id": "osm-way-23986958",
+      "name": "The Peggy Notebaert Nature Museum",
+      "category": "culture",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": "North Cannon Drive",
+      "current_endpoint_lon_lat": [
+        -87.63422,
+        41.926818
+      ],
+      "approach_straight_line_m": 57.7,
+      "current_anchor_basis": "mapped_building_entrance",
+      "osm_source_url": "https://www.openstreetmap.org/way/23986958",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "venue_zone_published_coordinate_unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://graveface.com/pages/retail-locations",
+          "primary": true,
+          "finding": "The official location list confirms Chicago / Terror Vision at 1829 N Milwaukee Avenue.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official location list confirms Chicago / Terror Vision at 1829 N Milwaukee Avenue.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-node-10263353682",
+      "name": "Graveface Chicago / Terror Vision",
+      "category": "culture",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North Milwaukee Avenue",
+      "current_endpoint_lon_lat": [
+        -87.683954,
+        41.914591
+      ],
+      "approach_straight_line_m": 12.5,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/10263353682",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "identity_conflict",
+      "sources": [
+        {
+          "url": "https://driehausmuseum.org/exhibition/eternallight/exhibition-overview",
+          "primary": true,
+          "finding": "The official Driehaus Museum account states that the former Navy Pier stained-glass gallery closed in 2016.",
+          "reviewed_on": "2026-12-08"
+        },
+        {
+          "url": "https://navypier.org/eat-drink-and-play/public-art-and-points-of-interest/",
+          "primary": true,
+          "finding": "Navy Pier currently lists the Illuminated Legacy Exhibit on the lower level of Festival Hall between Garage Doors 10–12. This is a lead for identifying a replacement, not proof that it is the same place as the old OSM point.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official Driehaus Museum account states that the former Navy Pier stained-glass gallery closed in 2016.",
+      "next_action": "Reidentify or replace the old POI; do not treat the former gallery name as a currently open venue.",
+      "id": "osm-node-5062541126",
+      "name": "Dreihaus Gallery of Stained Glass",
+      "category": "culture",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": "East Grand Avenue",
+      "current_endpoint_lon_lat": [
+        -87.601202,
+        41.892281
+      ],
+      "approach_straight_line_m": 13.7,
+      "current_anchor_basis": "mapped_building_entrance",
+      "osm_source_url": "https://www.openstreetmap.org/node/5062541126",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_conflict",
+      "sources": [
+        {
+          "url": "https://chicago.gov/city/en/depts/dca/supp_info/clarke_house_museum.html",
+          "primary": true,
+          "finding": "The official city page uses Clarke-Ford House, 1827 S Indiana Avenue, and states that tours are suspended; the source data still uses Henry B. Clarke House and 1855.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official city page uses Clarke-Ford House, 1827 S Indiana Avenue, and states that tours are suspended; the source data still uses Henry B. Clarke House and 1855.",
+      "next_action": "Check the building and park addresses, valid visitor entrance, and accessible visitor areas; do not simulate suspended tours as normal public admission.",
+      "id": "osm-way-150749377",
+      "name": "Henry B. Clarke House",
+      "category": "culture",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": "South Indiana Avenue",
+      "current_endpoint_lon_lat": [
+        -87.62224,
+        41.857062
+      ],
+      "approach_straight_line_m": 30.0,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/150749377",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "place_context",
+      "sources": [
+        {
+          "url": "https://webapps1.chicago.gov/landmarksweb/web/landmarkdetails.htm?lanId=1447",
+          "primary": true,
+          "finding": "City landmark material identifies Waller Apartments at 2840–58 W Walnut Street as an apartment building.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "City landmark material identifies Waller Apartments at 2840–58 W Walnut Street as an apartment building.",
+      "next_action": "Use only as a landmark viewed from the street; public interior access is unverified, so do not simulate it as a museum with an open lobby.",
+      "id": "osm-node-8968057698",
+      "name": "Waller Apartments",
+      "category": "culture",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West Walnut Street",
+      "current_endpoint_lon_lat": [
+        -87.698387,
+        41.885495
+      ],
+      "approach_straight_line_m": 15.1,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/8968057698",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "published_dropoff",
+      "sources": [
+        {
+          "url": "https://nationalmuseumofmexicanart.org/accessibility",
+          "primary": true,
+          "finding": "The official website confirms the accessible main entrance on 19th Street and a drop-off area with a curb cut in front; the easternmost set of doors has an automatic opener.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official website confirms the accessible main entrance on 19th Street and a drop-off area with a curb cut in front; the easternmost set of doors has an automatic opener.",
+      "next_action": "First locate the drop-off area in front and its road connection; do not treat the curb cut itself as a vehicle stopping position or infer waiting permission from drop-off instructions.",
+      "id": "osm-way-202372249",
+      "name": "National Museum of Mexican Art",
+      "category": "culture",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": "West 19th Street",
+      "current_endpoint_lon_lat": [
+        -87.672986,
+        41.855876
+      ],
+      "approach_straight_line_m": 33.1,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/202372249",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "venue_zone_published_coordinate_unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "no_primary_evidence",
+      "sources": [],
+      "finding": "Searches found 2025 exhibition publicity and third-party directories, but no current operator entrance instructions.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "search_query": "\"Ivory Gate Gallery\" \"44\"",
+      "id": "osm-node-12786492801",
+      "name": "Ivory Gate Gallery",
+      "category": "culture",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "East Cedar Street",
+      "current_endpoint_lon_lat": [
+        -87.626597,
+        41.902401
+      ],
+      "approach_straight_line_m": 18.9,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/12786492801",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://chicagotruborn.com/",
+          "primary": true,
+          "finding": "The official website confirms 1741 W Chicago Avenue; the stopping side outside the entrance is unconfirmed.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official website confirms 1741 W Chicago Avenue; the stopping side outside the entrance is unconfirmed.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-node-14148938902",
+      "name": "Chicago Truborn",
+      "category": "culture",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West Chicago Avenue",
+      "current_endpoint_lon_lat": [
+        -87.67153,
+        41.896002
+      ],
+      "approach_straight_line_m": 43.2,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/14148938902",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.passporthealthusa.com/locations/il/chicago/815/",
+          "primary": true,
+          "finding": "The official page confirms 171 N Aberdeen Street, Suite 400, at Lake and Aberdeen; the upstairs clinic requires a public building entrance.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official page confirms 171 N Aberdeen Street, Suite 400, at Lake and Aberdeen; the upstairs clinic requires a public building entrance.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-node-11728569288",
+      "name": "Passport Health Chicago - West Loop Travel Clinic",
+      "category": "healthcare",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North Aberdeen Street",
+      "current_endpoint_lon_lat": [
+        -87.654455,
+        41.885123
+      ],
+      "approach_straight_line_m": 19.1,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/11728569288",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "historical_address_only",
+      "sources": [
+        {
+          "url": "https://cookcountyhealth.org/wp-content/uploads/CCH_Map-012219new.pdf",
+          "primary": true,
+          "finding": "An official 2019 facility map lists Near South Health Center at 3525 S Michigan Avenue. Historical material is insufficient to confirm current operations or the entrance.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "An official 2019 facility map lists Near South Health Center at 3525 S Michigan Avenue. Historical material is insufficient to confirm current operations or the entrance.",
+      "next_action": "First check the facility's current use; an old directory address should not directly become a routine appointment destination.",
+      "id": "osm-way-210534634",
+      "name": "Near South Health Center",
+      "category": "healthcare",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": "South Michigan Avenue",
+      "current_endpoint_lon_lat": [
+        -87.623233,
+        41.830601
+      ],
+      "approach_straight_line_m": 57.3,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/210534634",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.ibji.com/locations/chicago-avondale-immediate-care/",
+          "primary": true,
+          "finding": "IBJI's official page confirms 2923 N California Avenue, Suite 300, and notes a bus stop in front.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "IBJI's official page confirms 2923 N California Avenue, Suite 300, and notes a bus stop in front.",
+      "next_action": "Check the visitor entrance and bus-stop zone boundaries; do not treat a bus stop as a rideshare pickup waiting area.",
+      "id": "osm-node-2983073533",
+      "name": "Illinois Bone & Joint Institute",
+      "category": "healthcare",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North California Avenue",
+      "current_endpoint_lon_lat": [
+        -87.697684,
+        41.934673
+      ],
+      "approach_straight_line_m": 26.8,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/2983073533",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "published_dropoff",
+      "sources": [
+        {
+          "url": "https://healthcare.ascension.org/locations/illinois/ilchi/chicago-ascension-saint-joseph-chicago/patients-and-visitors/campus-amenities",
+          "primary": true,
+          "finding": "The official campus amenities page describes valet parking and patient drop-off at the main entrance on Lake Shore Drive.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official campus amenities page describes valet parking and patient drop-off at the main entrance on Lake Shore Drive.",
+      "next_action": "Check the current road point, 91.6 m from its anchor, against each segment of the main-entrance drop-off driveway; do not permit arbitrary drop-off on the main road.",
+      "id": "osm-way-211090327",
+      "name": "Saint Joseph Hospital",
+      "category": "healthcare",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": "North Lake Shore Drive",
+      "current_endpoint_lon_lat": [
+        -87.636706,
+        41.934599
+      ],
+      "approach_straight_line_m": 91.6,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/211090327",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "venue_zone_published_coordinate_unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "place_context",
+      "sources": [
+        {
+          "url": "https://sahchicago.org/patientsandvisitors/sah-locations-directions-parking/saint-anthony-hospital",
+          "primary": true,
+          "finding": "Official information confirms 2875 W 19th Street, valet service at the main entrance during specified hours, the west parking lot on 19th Street, and street parking in front.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "Official information confirms 2875 W 19th Street, valet service at the main entrance during specified hours, the west parking lot on 19th Street, and street parking in front.",
+      "next_action": "Locate the main-entrance driveway and confirm general rideshare access; valet and street-parking instructions do not specify a pickup/drop-off point.",
+      "id": "osm-way-551141105",
+      "name": "Saint Anthony Hospital",
+      "category": "healthcare",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West 19th Street",
+      "current_endpoint_lon_lat": [
+        -87.697396,
+        41.855533
+      ],
+      "approach_straight_line_m": 54.2,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/551141105",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "place_context",
+      "sources": [
+        {
+          "url": "https://hph.care/visitor-information/",
+          "primary": true,
+          "finding": "The official address is 1044 N Francisco Avenue; authorized visitors after 20:00 must register at the emergency entrance.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official address is 1044 N Francisco Avenue; authorized visitors after 20:00 must register at the emergency entrance.",
+      "next_action": "Distinguish the daytime main entrance from the nighttime visitor entrance; admission rules do not authorize vehicles to occupy the emergency driveway.",
+      "id": "osm-relation-18907604",
+      "name": "Humboldt Park Health",
+      "category": "healthcare",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North Francisco Avenue",
+      "current_endpoint_lon_lat": [
+        -87.699318,
+        41.901168
+      ],
+      "approach_straight_line_m": 52.9,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/relation/18907604",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.rush.edu/locations/rush-south-loop",
+          "primary": true,
+          "finding": "Official information places the facility on South Michigan, south of East 14th; the garage is accessed from the rear alley off 14th and is restricted to patients and staff.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "Official information places the facility on South Michigan, south of East 14th; the garage is accessed from the rear alley off 14th and is restricted to patients and staff.",
+      "next_action": "Do not directly use the rear-alley garage entrance for rideshare pickup/drop-off; check the public entrance on the Michigan frontage.",
+      "id": "osm-node-10769253424",
+      "name": "RUSH South Loop",
+      "category": "healthcare",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "South Michigan Avenue",
+      "current_endpoint_lon_lat": [
+        -87.624073,
+        41.863632
+      ],
+      "approach_straight_line_m": 19.3,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/10769253424",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.achn.net/locations/location-pages/access-cabrini-family-health-center/",
+          "primary": true,
+          "finding": "The official address is 3450 S Archer Avenue; no pickup/drop-off point is designated.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official address is 3450 S Archer Avenue; no pickup/drop-off point is designated.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-way-209711092",
+      "name": "ACCESS Cabrini Family Health Center",
+      "category": "healthcare",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "South Archer Avenue",
+      "current_endpoint_lon_lat": [
+        -87.676424,
+        41.831151
+      ],
+      "approach_straight_line_m": 26.8,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/209711092",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.freseniuskidneycare.com/dialysis-centers/illinois/6747",
+          "primary": true,
+          "finding": "Official information confirms the West Willow center at 1444 W Willow Street; no dedicated pickup/drop-off instructions are provided.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "Official information confirms the West Willow center at 1444 W Willow Street; no dedicated pickup/drop-off instructions are provided.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-node-11356974836",
+      "name": "Fresenius Kidney Care",
+      "category": "healthcare",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West Willow Street",
+      "current_endpoint_lon_lat": [
+        -87.663606,
+        41.914105
+      ],
+      "approach_straight_line_m": 38.1,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/11356974836",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.nm.org/locations/immediate-care-streeterville",
+          "primary": true,
+          "finding": "The official website confirms Streeterville Immediate Care at 635 North Fairbanks Court, supplementing the missing address and name spelling in the source data.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official website confirms Streeterville Immediate Care at 635 North Fairbanks Court, supplementing the missing address and name spelling in the source data.",
+      "next_action": "Confirm that the current OSM entrance serves this clinic; do not transfer parking/taxi instructions from nearby hospitals.",
+      "id": "osm-node-11773459846",
+      "name": "Northwestern Medicine Imediate Care",
+      "category": "healthcare",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North Fairbanks Court",
+      "current_endpoint_lon_lat": [
+        -87.620293,
+        41.893755
+      ],
+      "approach_straight_line_m": 13.3,
+      "current_anchor_basis": "mapped_building_entrance",
+      "osm_source_url": "https://www.openstreetmap.org/node/11773459846",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.transitchicago.com/station/morg/",
+          "primary": true,
+          "finding": "CTA's official station information confirms 958 W Lake Street and an auxiliary exit on Sangamon; it does not identify a station-specific rideshare curbside point.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "CTA's official station information confirms 958 W Lake Street and an auxiliary exit on Sangamon; it does not identify a station-specific rideshare curbside point.",
+      "next_action": "Use the street-level entrance rather than the elevated platform center; check crossings, station access, and bus-stop restrictions.",
+      "id": "osm-node-1762400891",
+      "name": "Morgan",
+      "category": "transit",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West Lake Street",
+      "current_endpoint_lon_lat": [
+        -87.652001,
+        41.885596
+      ],
+      "approach_straight_line_m": 10.0,
+      "current_anchor_basis": "mapped_station_entrance",
+      "osm_source_url": "https://www.openstreetmap.org/node/1762400891",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.transitchicago.com/station/35gr/",
+          "primary": true,
+          "finding": "CTA's official station information confirms 16 E 35th Street; it does not identify a station-specific rideshare curbside point.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "CTA's official station information confirms 16 E 35th Street; it does not identify a station-specific rideshare curbside point.",
+      "next_action": "Use the street-level entrance rather than the elevated platform center; check crossings, station access, and bus-stop restrictions.",
+      "id": "osm-node-259749423",
+      "name": "35th-Bronzeville-IIT",
+      "category": "transit",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "East 35th Street",
+      "current_endpoint_lon_lat": [
+        -87.62586,
+        41.831015
+      ],
+      "approach_straight_line_m": 23.4,
+      "current_anchor_basis": "mapped_station_entrance",
+      "osm_source_url": "https://www.openstreetmap.org/node/259749423",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "published_entrance",
+      "sources": [
+        {
+          "url": "https://www.transitchicago.com/station/belm/",
+          "primary": true,
+          "finding": "CTA states that Belmont has entrances/exits on both sides of the street, with the main entrance and fare machines on the south side.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "CTA states that Belmont has entrances/exits on both sides of the street, with the main entrance and fare machines on the south side.",
+      "next_action": "Match the existing OSM entrance to the south-side main entrance or a documented exit on the other side; check crossings and the pickup/drop-off side rather than treating entrance coordinates as a vehicle space.",
+      "id": "osm-node-252683064",
+      "name": "Belmont",
+      "category": "transit",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West Belmont Avenue",
+      "current_endpoint_lon_lat": [
+        -87.653339,
+        41.939929
+      ],
+      "approach_straight_line_m": 19.2,
+      "current_anchor_basis": "mapped_station_entrance",
+      "osm_source_url": "https://www.openstreetmap.org/node/252683064",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.transitchicago.com/station/calp/",
+          "primary": true,
+          "finding": "CTA's official station information confirms 2011 S California Avenue, Pink Line; it does not identify a station-specific rideshare curbside point.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "CTA's official station information confirms 2011 S California Avenue, Pink Line; it does not identify a station-specific rideshare curbside point.",
+      "next_action": "Use the street-level entrance rather than the elevated platform center; check crossings, station access, and bus-stop restrictions.",
+      "id": "osm-node-7758311741",
+      "name": "California",
+      "category": "transit",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "South California Avenue",
+      "current_endpoint_lon_lat": [
+        -87.695531,
+        41.854262
+      ],
+      "approach_straight_line_m": 11.0,
+      "current_anchor_basis": "mapped_station_entrance",
+      "osm_source_url": "https://www.openstreetmap.org/node/7758311741",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.transitchicago.com/station/calb/",
+          "primary": true,
+          "finding": "CTA's official station information confirms 2211 N California Avenue, Blue Line; it does not identify a station-specific rideshare curbside point.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "CTA's official station information confirms 2211 N California Avenue, Blue Line; it does not identify a station-specific rideshare curbside point.",
+      "next_action": "Use the street-level entrance rather than the elevated platform center; check crossings, station access, and bus-stop restrictions.",
+      "id": "osm-node-1130096180",
+      "name": "California",
+      "category": "transit",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North California Avenue",
+      "current_endpoint_lon_lat": [
+        -87.69733,
+        41.922172
+      ],
+      "approach_straight_line_m": 14.1,
+      "current_anchor_basis": "mapped_station_entrance",
+      "osm_source_url": "https://www.openstreetmap.org/node/1130096180",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.transitchicago.com/station/calg/",
+          "primary": true,
+          "finding": "CTA's official station information confirms 2800 W Lake Street, Green Line; it does not identify a station-specific rideshare curbside point.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "CTA's official station information confirms 2800 W Lake Street, Green Line; it does not identify a station-specific rideshare curbside point.",
+      "next_action": "Use the street-level entrance rather than the elevated platform center; check crossings, station access, and bus-stop restrictions.",
+      "id": "osm-node-3211876637",
+      "name": "California",
+      "category": "transit",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West Lake Street",
+      "current_endpoint_lon_lat": [
+        -87.69648,
+        41.884255
+      ],
+      "approach_straight_line_m": 13.7,
+      "current_anchor_basis": "mapped_station_entrance",
+      "osm_source_url": "https://www.openstreetmap.org/node/3211876637",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "place_context",
+      "sources": [
+        {
+          "url": "https://mysouthshoreline.com/riders/ada/",
+          "primary": true,
+          "finding": "The operator confirms that the two Museum Campus/11th Street platforms connect via stairs or elevator. This supports station accessibility, not a vehicle endpoint.",
+          "reviewed_on": "2026-12-08"
+        },
+        {
+          "url": "https://mysouthshoreline.com/plan-your-trip/trip-planner/",
+          "primary": true,
+          "finding": "The official walking directions lead up from the platform to a walkway and then east toward Columbus Drive; straight-line distance cannot substitute for this connection.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The operator confirms that the two Museum Campus/11th Street platforms connect via stairs or elevator. This supports station accessibility, not a vehicle endpoint.",
+      "next_action": "The current South Columbus Drive point is 96.8 m from its anchor; check the pedestrian bridge, street-level access, crossings, and curbside stopping conditions.",
+      "id": "osm-node-706971968",
+      "name": "Museum Campus/11th Street",
+      "category": "transit",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": "South Columbus Drive",
+      "current_endpoint_lon_lat": [
+        -87.620513,
+        41.869014
+      ],
+      "approach_straight_line_m": 96.8,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/706971968",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.transitchicago.com/station/sedg/",
+          "primary": true,
+          "finding": "CTA's official station information confirms 1536 N Sedgwick Street; it does not identify a station-specific rideshare curbside point.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "CTA's official station information confirms 1536 N Sedgwick Street; it does not identify a station-specific rideshare curbside point.",
+      "next_action": "Use the street-level entrance rather than the elevated platform center; check crossings, station access, and bus-stop restrictions.",
+      "id": "osm-node-7758428037",
+      "name": "Sedgwick",
+      "category": "transit",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North Sedgwick Street",
+      "current_endpoint_lon_lat": [
+        -87.638559,
+        41.910388
+      ],
+      "approach_straight_line_m": 13.4,
+      "current_anchor_basis": "mapped_station_entrance",
+      "osm_source_url": "https://www.openstreetmap.org/node/7758428037",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.transitchicago.com/station/asho/",
+          "primary": true,
+          "finding": "CTA's official station information confirms 3011 S Ashland Avenue, Orange Line; it does not identify a station-specific rideshare curbside point.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "CTA's official station information confirms 3011 S Ashland Avenue, Orange Line; it does not identify a station-specific rideshare curbside point.",
+      "next_action": "Use the street-level entrance rather than the elevated platform center; check crossings, station access, and bus-stop restrictions.",
+      "id": "osm-node-5745254807",
+      "name": "Ashland",
+      "category": "transit",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "South Ashland Avenue",
+      "current_endpoint_lon_lat": [
+        -87.665715,
+        41.839209
+      ],
+      "approach_straight_line_m": 28.6,
+      "current_anchor_basis": "mapped_station_entrance",
+      "osm_source_url": "https://www.openstreetmap.org/node/5745254807",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_conflict",
+      "sources": [
+        {
+          "url": "https://metra.com/sites/default/files/metra_50933_fm10_tt_proof_1.pdf",
+          "primary": true,
+          "finding": "The official Metra timetable lists the station address as 1631 W Armitage Avenue; the source data uses 2001 N Ashland.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "The official Metra timetable lists the station address as 1631 W Armitage Avenue; the source data uses 2001 N Ashland.",
+      "next_action": "Check the multiple entrances, platform branches, and current address; the timetable's different address is a review lead, not proof that an Ashland entrance does not exist.",
+      "id": "osm-node-567515074",
+      "name": "Clybourn",
+      "category": "transit",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": "North Ashland Avenue",
+      "current_endpoint_lon_lat": [
+        -87.667872,
+        41.917014
+      ],
+      "approach_straight_line_m": 25.4,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/node/567515074",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.chipublib.org/locations/88/",
+          "primary": true,
+          "finding": "CPL confirms 122 N Aberdeen Street, an accessible entrance, and street parking; no specific pickup/drop-off space is described.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "CPL confirms 122 N Aberdeen Street, an accessible entrance, and street parking; no specific pickup/drop-off space is described.",
+      "next_action": "Check the actual doorway, continuous pedestrian connection, road side, and on-site signs; an address alone cannot establish pickup/drop-off permission.",
+      "id": "osm-way-210269759",
+      "name": "West Loop Branch Library",
+      "category": "civic",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "North Aberdeen Street",
+      "current_endpoint_lon_lat": [
+        -87.654418,
+        41.883791
+      ],
+      "approach_straight_line_m": 28.3,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/210269759",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "address_only",
+      "sources": [
+        {
+          "url": "https://www.chipublib.org/locations/41/",
+          "primary": true,
+          "finding": "CPL confirms 3436 S King Drive and one accessible parking space in front; no rideshare point is designated.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "CPL confirms 3436 S King Drive and one accessible parking space in front; no rideshare point is designated.",
+      "next_action": "Check the actual entrance and signage; do not automatically configure an accessible-only parking space as a general pickup/drop-off space.",
+      "id": "osm-way-210963203",
+      "name": "Dr. Martin Luther King, Jr. Branch Library",
+      "category": "civic",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "South Doctor Martin Luther King Junior Drive",
+      "current_endpoint_lon_lat": [
+        -87.617305,
+        41.831817
+      ],
+      "approach_straight_line_m": 39.0,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/210963203",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "place_context",
+      "sources": [
+        {
+          "url": "https://www.chipublib.org/locations/44/",
+          "primary": true,
+          "finding": "CPL confirms 1150 W Fullerton Avenue, with a shared parking lot on the east side accessed from Fullerton; the entrance is reached by stairs or elevator.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "CPL confirms 1150 W Fullerton Avenue, with a shared parking lot on the east side accessed from Fullerton; the entrance is reached by stairs or elevator.",
+      "next_action": "Locate the pedestrian entrance and accessible path; the shared parking lot is not automatically a rideshare waiting area.",
+      "id": "osm-node-9642774561",
+      "name": "Chicago Public Library - Lincoln Park Branch",
+      "category": "civic",
+      "reviewed_on": "2026-12-08",
+      "priority": "normal",
+      "current_road_name": "West Fullerton Avenue",
+      "current_endpoint_lon_lat": [
+        -87.6579,
+        41.925301
+      ],
+      "approach_straight_line_m": 19.8,
+      "current_anchor_basis": "mapped_building_entrance",
+      "osm_source_url": "https://www.openstreetmap.org/node/9642774561",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "published_entrance",
+      "sources": [
+        {
+          "url": "https://www.chipublib.org/locations/50/",
+          "primary": true,
+          "finding": "CPL states that the parking lot is beside the south entrance, accessed from Wolcott Avenue, with one accessible parking space.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "CPL states that the parking lot is beside the south entrance, accessed from Wolcott Avenue, with one accessible parking space.",
+      "next_action": "Compare the current 35th Street endpoint with the south-entrance walking connection and vehicle access from Wolcott; passenger pickup/drop-off permission remains unconfirmed.",
+      "id": "osm-way-209714023",
+      "name": "McKinley Park Branch Library",
+      "category": "civic",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": "West 35th Street",
+      "current_endpoint_lon_lat": [
+        -87.673579,
+        41.830405
+      ],
+      "approach_straight_line_m": 27.1,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/209714023",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    },
+    {
+      "evidence_level": "insufficient",
+      "sources": [
+        {
+          "url": "https://readwritelibrary.org/",
+          "primary": true,
+          "finding": "During this review, the official website returned organizational information and past pop-up events; it did not confirm 914 N California as the current public visitor address.",
+          "reviewed_on": "2026-12-08"
+        }
+      ],
+      "finding": "During this review, the official website returned organizational information and past pop-up events; it did not confirm 914 N California as the current public visitor address.",
+      "next_action": "Check the current location, opening arrangements, and Walton/California entrance; directory listings alone are insufficient for confirmation.",
+      "id": "osm-way-209392625",
+      "name": "Read / Write Library",
+      "category": "civic",
+      "reviewed_on": "2026-12-08",
+      "priority": "high",
+      "current_road_name": "North California Avenue",
+      "current_endpoint_lon_lat": [
+        -87.69676,
+        41.897949
+      ],
+      "approach_straight_line_m": 23.8,
+      "current_anchor_basis": "unverified_poi_coordinate",
+      "osm_source_url": "https://www.openstreetmap.org/way/209392625",
+      "entrance_coordinate_verified": false,
+      "curb_legality_status": "unverified",
+      "pickup_permission_status": "unverified",
+      "dropoff_permission_status": "unverified",
+      "waiting_permission_status": "unverified",
+      "approved_pickup_point": null,
+      "approved_dropoff_point": null,
+      "bookable": false,
+      "official_uber_pickup": false
+    }
+  ]
+}

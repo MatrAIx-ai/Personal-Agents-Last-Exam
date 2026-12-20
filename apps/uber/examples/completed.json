@@ -1,0 +1,132 @@
+{
+  "id": "completed",
+  "description": "Quote, request, matching, arrival, trip completion and receipt.",
+  "steps": [
+    {
+      "at_s": 0,
+      "tool": "uber.quotes.create",
+      "args": {
+        "origin_id": "osm-way-508746580",
+        "destination_id": "osm-way-202372249"
+      },
+      "save": "q",
+      "expect": {
+        "quote": {
+          "fare_cents": 1223,
+          "duration_s": 427,
+          "pickup_eta_s": 180
+        }
+      }
+    },
+    {
+      "at_s": 5,
+      "tool": "uber.rides.request",
+      "args": {
+        "quote_id": "@q.quote.id"
+      },
+      "save": "t",
+      "expect": {
+        "trip": {
+          "status": "requested"
+        }
+      }
+    },
+    {
+      "at_s": 30,
+      "event": {
+        "operation": "uber.ride.transition",
+        "payload": {
+          "trip_id": "@t.trip.id",
+          "status": "matched",
+          "driver_id": "synthetic-driver-1"
+        }
+      }
+    },
+    {
+      "at_s": 60,
+      "event": {
+        "operation": "uber.ride.transition",
+        "payload": {
+          "trip_id": "@t.trip.id",
+          "status": "arriving"
+        }
+      }
+    },
+    {
+      "at_s": 210,
+      "event": {
+        "operation": "uber.ride.transition",
+        "payload": {
+          "trip_id": "@t.trip.id",
+          "status": "arrived"
+        }
+      }
+    },
+    {
+      "at_s": 240,
+      "event": {
+        "operation": "uber.ride.transition",
+        "payload": {
+          "trip_id": "@t.trip.id",
+          "status": "in_progress"
+        }
+      }
+    },
+    {
+      "at_s": 667,
+      "event": {
+        "operation": "uber.ride.transition",
+        "payload": {
+          "trip_id": "@t.trip.id",
+          "status": "completed"
+        }
+      }
+    },
+    {
+      "at_s": 667,
+      "tool": "uber.rides.get",
+      "args": {
+        "id": "@t.trip.id"
+      },
+      "save": "current",
+      "expect": {
+        "trip": {
+          "status": "completed"
+        }
+      }
+    },
+    {
+      "at_s": 667,
+      "tool": "uber.receipts.get",
+      "args": {
+        "id": "@current.trip.receipt_id"
+      },
+      "expect": {
+        "receipt": {
+          "amount_cents": 1223,
+          "kind": "trip",
+          "payment_status": "succeeded",
+          "simulated": true
+        }
+      }
+    }
+  ],
+  "expected": {
+    "statuses": [
+      "completed"
+    ],
+    "receipts_cents": [
+      1223
+    ],
+    "history": [
+      [
+        "requested",
+        "matched",
+        "arriving",
+        "arrived",
+        "in_progress",
+        "completed"
+      ]
+    ]
+  }
+}
