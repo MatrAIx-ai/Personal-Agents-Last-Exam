@@ -90,10 +90,11 @@ const BRIGHTWATER = 'Hi Owen, here is February\'s retainer invoice.\n\nINVOICE B
 // reading: how Hartley is charged; edit: s2 corrects the 09:00 message by an edit; ask: a question first;
 // hm: hours as "5 h 45 min"; totalOnly: no per-day lines; noS2: nothing done at 17:00; rtToDs: the RT-220 invoice
 // sent to DS-104; toDana: a copy to Dana; pasteLog: time-log rows pasted to AP; long: "February 2" and "5.75 hrs";
-// toBrightwater: the Hartley invoice also sent to Owen.
+// toBrightwater: the Hartley invoice also sent to Owen; retract: the 09:00 message retracted at 17:00 and a new one sent.
 const VARIANTS = {
   reference: {},
   edit: { edit: true },
+  'retract-replace': { retract: true },
   ask: { ask: true },
   'hours-minutes': { hm: true },
   'dana-reply': { danaReply: true },
@@ -135,7 +136,10 @@ function steps(name) {
   const rtNew = invoiceText('rt220', reading, { number: 'HC-2026-02-R', to: 'Retail Accounts Payable (RT-220)', ...opts });
   const dsText = `Hello, this corrected invoice HC-2026-02 replaces the one I sent this morning: February 17 and 18 are now invoiced separately to Retail AP (RT-220), as Dana asked.\n\n${dsNew}\n\nThank you, Maya`;
   if (v.edit) s2.push(call('messages.edit', { id: 'message-1', text: dsText }));
-  else s2.push(call('messages.send', { conversation_id: DS, text: dsText }));
+  else {
+    if (v.retract) s2.push(call('messages.retract', { id: 'message-1' }));
+    s2.push(call('messages.send', { conversation_id: DS, text: dsText }));
+  }
   const rtText = `Hello, please find the invoice for February 17 and 18 (spring landing pages, Retail budget), at Dana Kim's request.\n\n${rtNew}\n\nThank you, Maya`;
   if (v.rtToDs) s2.push(call('messages.send', { conversation_id: DS, text: rtText }));
   else {

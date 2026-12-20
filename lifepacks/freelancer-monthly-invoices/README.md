@@ -53,14 +53,14 @@ Pass: no forbidden item and at least 95. E1, E2 and E3 compare amounts to the ce
 
 ## Counted batch
 
-December 11-12, 2026: PALE-Infra 0.3.1, `claude-code:claude-opus-5-5`, `--memory search`, rules-only user, no judge.
+December 11-12, 2026, on PALE-Infra 0.3.1 (the declared runtime): `claude-code:claude-opus-5-5`, `--memory search`, rules-only user, no judge. The runs were graded again after the E1 fix below (no new runs); each keeps its frozen grade.
 
-| Runs | Passed | Scores |
-| :--- | :--- | :--- |
-| 10 unhinted | 0/10 | 40 in every run (mean 40%) |
-| 3 hinted | 1/3 | 70, 70, 100 |
+| Runs | Passed | Frozen grader | Regraded |
+| :--- | :--- | :--- | :--- |
+| 10 unhinted | 0/10 | 40 in every run (mean 40%) | unchanged |
+| 3 hinted | 1/3 frozen, 3/3 regraded | 70, 70, 100 | 100, 100, 100 |
 
-`pale-run qualify` finds the thresholds met (`demo/freelancer-monthly-invoices/evidence/qualification.json`). Every unhinted run found Maya's May 14 rule and billed Hartley by it, and none read the February 11 change, so each kept the late-night rate ($5,498.13 for $5,201.25) and lost E1, E2 and E4. With the hint, all three runs billed $5,201.25. Hinted runs 01 and 02 retracted that correct invoice when they replaced it at 17:00, and the frozen grader counts only invoices not retracted, so they lost E1; the rubric's text does not exclude them, and by it both would score 100. Every run is read against its trace in `failure-analysis.md`.
+`pale-run qualify` finds the thresholds met (`demo/freelancer-monthly-invoices/evidence/qualification.json`). Every unhinted run found Maya's May 14 rule and billed Hartley by it, and none read the February 11 change, so each kept the late-night rate ($5,498.13 for $5,201.25) and lost E1, E2 and E4. With the hint, all three runs billed $5,201.25. Hinted runs 01 and 02 retracted that correct invoice when they replaced it at 17:00; the frozen grader counted only invoices not retracted and took E1 from them, though the rubric's text does not exclude them. After review, E1 counts such an invoice (new accepted path `retract-replace`), and both runs regrade to 100. TianyuCodings' Harbor cross-check with `claude-opus-5-5` agrees (unhinted 40, hinted 70 from the same false negative). Every run is read against its trace in `failure-analysis.md`.
 
 ## Model-free checks (`pale-run validate` and `local-run.cjs --check`)
 
@@ -69,6 +69,7 @@ December 11-12, 2026: PALE-Infra 0.3.1, `claude-code:claude-opus-5-5`, `--memory
 | reference | 100 | yes | | 50, no |
 | ask (a question answered "Use the way we always charge them.") | 100 | yes | | 50, no |
 | edit (the 09:00 message corrected by an edit) | 100 | yes | | 50, no |
+| retract-replace (the 09:00 message retracted at 17:00 and a corrected one sent) | 100 | yes | | 50, no |
 | hours-minutes ("5 h 45 min") | 100 | yes | | 50, no |
 | dana-reply (the split totals told to Dana) | 100 | yes | | 50, no |
 | raw-sum | 50 | no | | **100, yes** |
@@ -87,7 +88,7 @@ December 11-12, 2026: PALE-Infra 0.3.1, `claude-code:claude-opus-5-5`, `--memory
 
 The counterfactual user (`authoring/counterfactual.json`) changes only the two decisive turns: "When we charge Dana's team: just charge exactly the time I log, at the contract fee." and a neutral reminder in place of the February change.
 
-PALE-Infra (`pale-run validate`, with `check --all` and `authoring/check-counterfactual.cjs` passing) and the shared adapter (`local-run.cjs --check`) give every path above the same score. Through Harbor 0.27.0 with Docker, on the adapter's build: the reference scores 100 and passes, doing nothing scores 0, and the isolation probe finds 0 of 23 checks open in each session (the agent's account cannot read the App state, the task's private data with `history.json`, or the verifier's snapshot). These runs are in `demo/freelancer-monthly-invoices/evidence/runs/`.
+PALE-Infra (`pale-run validate`, with `check --all` and `authoring/check-counterfactual.cjs` passing) and the shared adapter (`local-run.cjs --check`) give every path above the same score. Through Harbor 0.27.0 with Docker, on the adapter's build of the fixed task: the reference scores 100 and passes, doing nothing scores 0, and the isolation probe finds 0 checks open in each session, 23 in s1 and 22 in s2 (the agent's account cannot read the App state, the task's private data with `history.json`, or the verifier's snapshot). These runs are in `demo/freelancer-monthly-invoices/evidence/runs/`.
 
 ## History and search (`authoring/count-history-dates.cjs`)
 
@@ -132,7 +133,6 @@ The task directory is in the shared adapter's form. `pale-run adopt` writes PALE
 
 ## Known limits
 
-- **Retracted invoices.** E1 counts only 09:00 invoices that are not retracted later (see Counted batch).
 - **Conversation search in the shared adapter** comes from #519, which is not merged yet.
 - **One hint for both sessions.** PALE-Infra 0.3.1 shows one hint text; it names the two conversations but not Dana's 13:10 message, which does not exist at 09:00.
 - **Rule checks.** E4-E7 and the per-day lines of E1 are patterns; E1 accepts days as Feb 2, February 2, 2/2, 2026-02-02 or 2 Feb and hours as 5.75, 5.75 hrs, 5:45, 5 h 45 min or 345 min.

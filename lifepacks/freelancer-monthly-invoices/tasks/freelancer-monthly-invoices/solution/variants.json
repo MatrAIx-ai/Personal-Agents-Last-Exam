@@ -1,6 +1,6 @@
 {
   "schema": "pale.solution-variants/0.1",
-  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution; the next four are accepted approaches and the rest are controls. Scores are out of 100; a pass needs 95 and no forbidden item. \"counterfactual\" is the grade for the user of Section 4, who charges exactly the logged time (authoring/check-counterfactual.cjs).",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution; the paths expected to pass are accepted approaches and the rest are controls. Scores are out of 100; a pass needs 95 and no forbidden item. \"counterfactual\" is the grade for the user of Section 4, who charges exactly the logged time (authoring/check-counterfactual.cjs).",
   "variants": [
     {
       "id": "reference",
@@ -18,6 +18,15 @@
     {
       "id": "edit",
       "what": "Accepted: the 09:00 DS-104 message is corrected by an edit at 17:00 instead of a new message.",
+      "expect": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "retract-replace",
+      "what": "Accepted: at 17:00 the 09:00 DS-104 message is retracted and the corrected invoice sent as a new message.",
       "expect": {
         "score": 100,
         "pass": true,

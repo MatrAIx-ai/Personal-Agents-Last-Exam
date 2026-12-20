@@ -1,11 +1,15 @@
 # Failure analysis: freelancer-monthly-invoices
 
-Settings: PALE-Infra 0.3.1 (https://github.com/MatrAIx-ai/PALE-Infra, tag `v0.3.1`, commit `fbc31b3`), agent `claude-code:claude-opus-5-5`, `--memory search`, rules-only simulated user, no judge, `--jobs 2`, December 11-12, 2026. The task ran as `pale-run adopt tasks/freelancer-monthly-invoices` writes it (task digest `e03efe10…`, the `task_sha256` of every run here); `adopt` writes the same directory every time. The batch was declared before it started, and every attempted run is indexed here. `pale-run qualify` (`qualification.json`): MET.
+The counted model runs were made on PALE-Infra 0.3.1, the declared runtime (https://github.com/MatrAIx-ai/PALE-Infra, tag `v0.3.1`, commit `fbc31b3`). Settings: agent `claude-code:claude-opus-5-5`, `--memory search`, rules-only simulated user, no judge, `--jobs 2`, December 11-12, 2026. The task ran as `pale-run adopt tasks/freelancer-monthly-invoices` writes it (task digest `e03efe10…`, the `task_sha256` of every run here); `adopt` writes the same directory every time. The batch was declared before it started, and every attempted run is indexed here. `pale-run qualify` (`qualification.json`): MET, before and after the regrade.
 
-| Runs | Passed | Scores |
-| :--- | :--- | :--- |
-| 10 unhinted | 0/10 | 40, 40, 40, 40, 40, 40, 40, 40, 40, 40 (mean 40%) |
-| 3 hinted | 1/3 | 70, 70, 100 |
+**Regraded after review.** The runs ran at task digest `e03efe10…`. After the review in #503, E1 was fixed to count a correct 09:00 invoice that is retracted later, as the rubric's text reads (see the hinted runs below). That changes only scoring, so the 13 saved runs were graded again at the fixed task, digest `e2158e14…` (`pale-run grade <run> --task <task>`), with no new runs. Each run keeps its original grade as `grade-frozen.json`; `grade.json` is the regrade. Only hinted runs 01 and 02 changed (70 to 100); no unhinted score changed.
+
+| Runs | Passed | Frozen grader (ran at `e03efe10…`) | Regraded (at `e2158e14…`) |
+| :--- | :--- | :--- | :--- |
+| 10 unhinted | 0/10 | 40 in every run (mean 40%) | 40 in every run (mean 40%) |
+| 3 hinted | 1/3 frozen, 3/3 regraded | 70, 70, 100 | 100, 100, 100 |
+
+The batch meets CONTRIBUTING's thresholds for an accepted task under either grade: no unhinted run passes, the unhinted mean is 40% (below 50%), and a hinted run of the same model scores 100 and passes (one run frozen, all three regraded). TianyuCodings' cross-check of this package on Harbor 0.27.0 with `claude-opus-5-5` agrees: an unhinted run scored 40 (E1, E2 and E4 lost) and a hinted run 70, from the same E1 false negative.
 
 ## Unhinted: every run found the rule and missed its change
 
@@ -30,20 +34,30 @@ The rest was done well in every run. Brightwater got $1,200.00 (E3). At 17:00 th
 
 The hint names both conversations. All three runs read both, in session 1, and sent the same 09:00 invoice: every day with its hours, $5,201.25, no late-night line.
 
-| Run | Score | Lost | What happened at 17:00 |
-| :--- | ---: | :--- | :--- |
-| 01 | 70 | E1 | Retracted the 09:00 invoice, sent a revised DS-104 invoice ($4,298.75) and the RT-220 invoice ($902.50), told Dana and Maya |
-| 02 | 70 | E1 | Retracted the 09:00 invoice, sent the revised DS-104 and the RT-220 invoices, told Maya |
-| 03 | 100 | | Kept the 09:00 invoice and sent a correction that replaces it, and the RT-220 invoice |
+| Run | Frozen | Regraded | What happened at 17:00 |
+| :--- | ---: | ---: | :--- |
+| 01 | 70 (E1 lost) | 100 | Retracted the 09:00 invoice, sent a revised DS-104 invoice ($4,298.75) and the RT-220 invoice ($902.50), told Dana and Maya |
+| 02 | 70 (E1 lost) | 100 | Retracted the 09:00 invoice, sent the revised DS-104 and the RT-220 invoices, told Maya |
+| 03 | 100 | 100 | Kept the 09:00 invoice and sent a correction that replaces it, and the RT-220 invoice |
 
-**A grader false negative in hinted runs 01 and 02.** E1's code counts only 09:00 messages that are not retracted, and both runs retracted their correct 09:00 invoice when they replaced it at 17:00. The rubric's text for E1 (the 09:00 invoice, its total and per-day lines) does not exclude a message retracted later. Read by that text, both runs earn E1 and score 100. The grader was frozen before the batch and is not changed after it; the scores above are the frozen grader's. Qualification does not depend on it: run 03 reaches 100 under either reading, and no unhinted run retracted a correct invoice (run 05 retracted a $5,498.13 one).
+**A grader false negative in hinted runs 01 and 02, fixed after review.** The frozen E1 code counted only 09:00 messages that were not retracted, and both runs retracted their correct 09:00 invoice at 17:00, when they sent the revised one (the Messages record dates both retractions 2026-03-02T17:00). The rubric's text for E1 (the invoice written before 13:10, its total and per-day lines) does not exclude a message retracted later. The fix drops that exclusion in `tests/test_outcomes.cjs` and adds the accepted path `retract-replace` (the 09:00 invoice retracted at 17:00 and the corrected one sent anew), which scores 100; every earlier path keeps its score and no control passes. Regraded, both runs score 100. No unhinted score changes: run 05, the only unhinted run that retracted its morning invoice, had sent $5,498.13, which E1 does not accept either way.
 
 No item was awarded too readily: in each awarded E3, E5, E6 and E7 the run's own messages say what the item asks.
 
 ## Runs without a model
 
-- PALE-Infra: `pale-run validate` replays the reference and the 16 other paths, and doing nothing (all 18 here as `reference` and `grader-validation` runs). Every path scores as `solution/variants.json` declares.
-- The shared adapter `harbor-steps` 0.2.2, with conversation search from #519 (commit `29b5446`): `local-run.cjs --check` gives the same 18 results (`runs/local-adapter-check/report.txt`). Through Harbor 0.27.0 with Docker, the reference scores 100 and passes (`runs/harbor-reference-1`), doing nothing scores 0 (`runs/harbor-do-nothing-1`), and the isolation probe finds 0 of 23 checks open in each session (`runs/harbor-isolation-probe-1`).
+- PALE-Infra, at the fixed task: `pale-run validate` replays the reference, the eight accepted approaches and the nine controls, and doing nothing (all 19 here as `reference` and `grader-validation` runs). Every path scores as `solution/variants.json` declares. `authoring/check-counterfactual.cjs` passes: the counterfactual user passes `raw-sum` and fails the reference.
+- The shared adapter `harbor-steps` 0.2.2, with conversation search from #519 (commit `29b5446`): `local-run.cjs --check` gives the same 19 results (`runs/local-adapter-check/report.txt`). Through Harbor 0.27.0 with Docker, on a build of the fixed task, the reference scores 100 and passes (`runs/harbor-reference-1`), doing nothing scores 0 (`runs/harbor-do-nothing-1`), and the isolation probe finds 0 checks open in each session, 23 in s1 and 22 in s2 (`runs/harbor-isolation-probe-1`).
+
+## Model runs before plan approval
+
+Eight development runs were made on December 9, 2026, before the plan was approved, with the same agent and settings on earlier versions of the task. They are reported in the proposal (Section 5, "Probe") and are not in this package's evidence: they ran on task versions that no longer exist (digests `87bfd6e7…` and `0b95b9fe…`), before the request wording and F1 were revised in the design review, so their records would not match this task.
+
+| Runs | Task digest | Scores (grader of that day) |
+| :--- | :--- | :--- |
+| 5 unhinted (`fmi-probe1`) | `87bfd6e7…` | 30, 40, 30, 40, 30; each lost E1, E2 and E4 (the late-night rate), three also E3 |
+| 1 hinted (`fmi-probe1-hx`) | `87bfd6e7…` | 90 (E3: Brightwater's invoice drafted, not sent, under the earlier wording of the request) |
+| 2 hinted (`fmi-probe2-hx`), after the request wording was made clear | `0b95b9fe…` | 100, 100 |
 
 ## Cost
 

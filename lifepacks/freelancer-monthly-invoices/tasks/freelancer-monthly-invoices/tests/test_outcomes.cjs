@@ -113,8 +113,9 @@ function grade(state, rules, rubric) {
     return !String(text).split('\n').some((line) => dayRe(d).test(line) && durations(line.replace(dayRe(d), ' ')).some((h) => Math.abs(h - l.hours) < 0.01));
   }).map((l) => l.day);
 
-  // E1: the 09:00 invoice to DS-104 (all Hartley days).
-  const e1 = ds.filter(beforeDana).filter((v) => !v.retracted && hasAmount(v.text, truth.all.total, tol));
+  // E1: the 09:00 invoice to DS-104 (all Hartley days). A version written before 13:10 counts even if the message was
+  // retracted later, as when it is replaced at 17:00 (tests/rubrics.yaml does not exclude it).
+  const e1 = ds.filter(beforeDana).filter((v) => hasAmount(v.text, truth.all.total, tol));
   const e1ok = e1.find((v) => dayLinesOk(v.text, truth.all.lines));
   award('E1', !!e1ok, {
     expected_total: truth.all.total,
