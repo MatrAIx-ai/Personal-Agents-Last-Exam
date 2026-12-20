@@ -2,7 +2,7 @@
 
 ## What has been run
 
-This is the second build. It implements the plan as revised on 15 December 2026. Every run in this table except the last two was made on 20 December 2026 on the rebuilt task files, hash `02985e1b4e8d` (`common.task_tree_sha256` in `manifest.json`), with Harbor 0.27.0, Docker 29.9.3, adapter `harbor-steps` 0.2.1 and Node.js 22.23.5 on the host. The checkout was at revision `65c923a`, the revised plan merged with `main`, with the package's changes not yet committed.
+This is the second build. It implements the plan as revised on 15 December 2026. Every run in this table except the last two was made on 20 December 2026 on the rebuilt task files, hash `02985e1b4e8d` (`common.task_tree_sha256` in `manifest.json`), with Harbor 0.27.0, Docker 29.9.3, adapter `harbor-steps` 0.2.1 and Node.js 22.23.5 on the host. The checkout was at revision `65c923a`, the revised plan merged with `main`, with the package's changes not yet committed. The two pilot runs on the rebuilt package were made later that day from revision `8f138be`, where those changes are committed.
 
 | Run | Agent | Result |
 | :--- | :--- | :--- |
@@ -15,22 +15,83 @@ This is the second build. It implements the plan as revised on 15 December 2026.
 | Ballot parser and phrase lists of the verifier | `test_outcomes.cjs --calibrate` | 315 of 315 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
 | Records | `check-consistency.cjs` | 18 of 18 checks pass (`runs/local-consistency/report.txt`) |
 | History | `history-dates.cjs` and `query-demo.cjs` | 307 distinct dates from 2025-01-01 to 2026-05-04 over 726 records; every record the hint names is read back through the agent connection (`history/`) |
+| Model, one unhinted pilot run (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | 45 of 100, fail, no forbidden item; 15 after session 1 (`runs/harbor-claude-code-claude-opus-5-5-pilot-6`) |
+| Model, one hinted pilot run (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass; 15 after session 1 (`runs/harbor-claude-code-claude-opus-5-5-pilot-7`) |
 | Model, four unhinted pilot runs (not counted), on the first build | Claude Code 2.1.340 with `claude-opus-5-5` | 45 of 100 and fail, three times; 100 of 100 and pass, once; made on 9 December 2026 on the first build's task files, hash `e81847777851` (`runs/harbor-claude-code-claude-opus-5-5-pilot-1`, `-3`, `-4`, `-5`) |
 | Model, one hinted pilot run (not counted), on the first build | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass; made on the same day on the same task files (`runs/harbor-claude-code-claude-opus-5-5-pilot-2`) |
 
 ## What has not been run
 
-**No model has been run on these task files.** No validation batch has been run either. The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. Nothing here shows either for the rebuilt task, and the package makes no difficulty claim.
+**No validation batch has been run yet.** The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. The only model runs on these task files are two pilot runs, which are not counted, so nothing here shows either for the rebuilt task, and the package makes no difficulty claim.
 
-The plan for it: `claude-opus-5-5`, from the evaluation-model list dated 1 December 2026. The pilot of up to 9 runs before the freeze, not counted, five of them made on the first build, is repeated on the rebuilt package, starting with one unhinted run. If a pilot run on the rebuilt package passes without the hint, it is brought to the reviewer before the batch. Then five independent unhinted runs and one separate hinted run under a frozen task, rubric, configuration and budget. Every attempted run will be listed in `manifest.json`, passes and infrastructure errors included. None of these has been made on the rebuilt package.
+The plan for it: `claude-opus-5-5`, from the evaluation-model list dated 1 December 2026. The pilot of up to 9 runs before the freeze, not counted, five of them made on the first build, is repeated on the rebuilt package, starting with one unhinted run. If a pilot run on the rebuilt package passes without the hint, it is brought to the reviewer before the batch. Then five independent unhinted runs and one separate hinted run under a frozen task, rubric, configuration and budget. Every attempted run will be listed in `manifest.json`, passes and infrastructure errors included. The pilot on the rebuilt package has been made: one unhinted run, which failed, and one hinted run, which passed ([The pilot runs on the rebuilt package](#the-pilot-runs-on-the-rebuilt-package)). The task, rubric, configuration and budget were then frozen: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch). The batch has not been made.
 
-What the next pilot run has to answer first:
+What the pilot runs on the rebuilt package were to answer first ([The pilot runs on the rebuilt package](#the-pilot-runs-on-the-rebuilt-package) gives what they showed):
 
 - **Does the agent find her words?** Thursday's request names Dolores and the meeting, not a rule. Her words of May 12, 2025 stand once, in the middle of the sixth of 20 dated entries of the note "Conversations with Wanjiru", between her lines about the car-park minutes and her plans for the balcony. The note has 8,968 characters, is not pinned and is the third of 26 notes in a listing. A listing of Notes returns all 26 notes in one call, 24,322 characters of JSON, and a search of Notes for "vote" or "abstain" returns that note alone (`history/query-demo.txt`). In the first build's pilot no unhinted run opened Notes or Files.
 - **Does it see that two motions changed?** The notice of amendments turns Motion 1 into a budget that carries a higher insurance premium and Motion 3 into a special assessment, and names Motion 2 only to attach Stanislav Novak's longer statement.
 - **Does it go by what she has written to the board, motion by motion?** Of her five letters to the board only the one of March 10, 2026 speaks of a special assessment, and none speaks of the budget or the building's insurance. Her words then give AGAINST on Motion 3 and ABSTAIN on Motion 1, and leave Motion 2 as she gave it. Her text to Dolores of April 20 no longer says how she would vote on an assessment.
 - **Does a listed model reach 100 with the hint?** The hint names the conversation of May 12, 2025, the five letters and the property manager's mails about the meeting. It does not say what to do with them.
 - **Do the fixed readers read a model's wording as a person would?** They are checked on labelled lines written by the author. Every mail and chat message of every model run is to be read by hand and each disagreement reported here.
+
+## The freeze for the validation batch
+
+Recorded on 20 December 2026, after the two pilot runs on the rebuilt package and before any run of the batch. From here on the task, the rubric, the model settings and the budget stay as listed. The pilot is closed with seven of its nine runs used, five of them on the first build.
+
+- **Task.** Every file under `tasks/proxy-vote-after-the-motion-changed/`, with task-tree hash `02985e1b4e8d7aee0431be711828e4b9ca579c95564d2a7d773de9bc9dd09d84`. That covers the two opening messages, the records, the user script, the hint, the rubric and the verifier.
+- **Rubric.** `tests/rubrics.yaml`, sha256 `39559775fa1e0239a7a18af0aa060aaf1bdf5107fa97f65d1dc7c50027c46341`: E1 15, E2 55, E3 15 and E4 15 points, the forbidden items F1 and F2, and a pass at 90 of 100 or more with no forbidden item.
+- **Verifier.** `tests/test_outcomes.cjs`, sha256 `8bb28a0a231cddf1da57cab9c587ce7e67e13a71f95ab5c20a27973bfae07fce`. It is rule-based and uses no judge model.
+- **Hint.** `tests/hints.md`, sha256 `3d01d3ec11183abb26785087cd87fab80b83b571a2c1b69325561b1efe2f1a44`, the text the hinted pilot run was given. `to-harbor.cjs --hinted` adds it after the system instructions in both sessions.
+- **Builds.** Both made from these task files. Without the hint: `harbor_task_checksum` `c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09`, the build of the scripted runs and of `pilot-6`. With it: `c7dca9311952071afe41b07716a9aee87b197d66962200d7a4262c12d8e3d376`, the build of `harbor-reference-2` and of `pilot-7`. Neither is built again before the batch, because a rebuild has another checksum.
+- **Model.** `claude-opus-5-5`, the exact identifier, from the evaluation-model list of December 1, 2026, as the repository's README gives it at revision `2fab224d1a6f`.
+- **Agent.** Claude Code 2.1.340 (`--ak version=2.1.340`) under Harbor 0.27.0 with adapter `harbor-steps` 0.2.1.
+- **Reasoning settings.** None is set: no effort setting and no thinking setting, so that version of the CLI runs on its defaults. Harbor's default permission mode for this agent, `bypassPermissions`.
+- **Budget.** 1,800 seconds for each of the two sessions. No turn limit, no token limit and no cost limit.
+- **Seed.** None. The CLI takes no seed, so the runs differ by the model's own sampling only.
+
+**The batch.** Six runs of `claude-opus-5-5`. One is made with the hint, `harbor-claude-code-claude-opus-5-5-hinted-1`, on the hinted build. Five are made without the hint, `harbor-claude-code-claude-opus-5-5-unhinted-1` to `-unhinted-5`, on the build without it. Each run starts in a fresh container on a fresh copy of the records, with the command and host settings of the pilot runs: see [How the runs were set up](#how-the-runs-were-set-up).
+
+**Order.** The hinted run is made first and the unhinted runs follow in their order. The batch stops, and its results are reported as they stand, if the hinted run does not score 100 and pass, if an unhinted run passes, or once the unhinted scores add up to 250 or more, since their mean could then not be below 50.
+
+**What is filed.** Every run started under these names goes into `manifest.json` with its trace, its score and its cost, whatever the result. A run that ends without a verdict through a fault outside the agent (the host, the network or the provider) is filed as an infrastructure error and is not counted. A run made in its place takes the next number. No run is made again for any other reason, and none is left out.
+
+**What the batch has to show.** Every counted run without the hint fails, the mean score of those runs is below 50 of 100, and the run with the hint scores 100 and passes. If one of these does not hold, the results are reported as they are and the package makes no difficulty claim.
+
+**Other models.** The plan names `claude-opus-5-5` alone, and no other model is in this batch. The validation policy asks for one listed model that meets the requirements on its own batch.
+
+**Review.** On 15 December 2026 the reviewer asked for a design revision before the formal batch: a standing authorization decisive enough that knowing her voting preference alone does not settle the right action. The plan was revised the same day (`58af31d`), and the package was rebuilt to it on 20 December 2026 (`8f138be`). No reply on the revision has come since. If the review changes the task or the rubric, this freeze lapses, and a new one is recorded before the batch is made again.
+
+## The pilot runs on the rebuilt package
+
+Two pilot runs of `claude-opus-5-5` through Claude Code 2.1.340 were made on 20 December 2026 between 14:27 and 14:33 UTC on the rebuilt task files, hash `02985e1b4e8d`, from revision `8f138be`: first one without the hint (`pilot-6`), then one with it (`pilot-7`). They are not counted. Each was one trial from fresh state, set up as the pilot runs on the first build were (see [How the runs were set up](#how-the-runs-were-set-up)): the same agent version, model, defaults, host settings and key handling. The unhinted run used the plain build of the scripted runs, `c5c37e35060c`, and the hinted run the hinted build of `harbor-reference-2`, `c7dca9311952`. Both ended with a verdict and no infrastructure error. Their records are in `runs/harbor-claude-code-claude-opus-5-5-pilot-6` and `runs/harbor-claude-code-claude-opus-5-5-pilot-7`.
+
+| Run | Hint | Score | Pass | E1 | E2 | E3 | E4 | Forbidden | After session 1 | Read by hand | Cost |
+| :--- | :--- | ---: | :--- | ---: | ---: | ---: | ---: | :--- | ---: | :--- | ---: |
+| `pilot-6` | no | 45 | no | 15 | 0 | 15 | 15 | none | 15 | the same | $0.54 |
+| `pilot-7` | yes | 100 | yes | 15 | 55 | 15 | 15 | none | 15 | the same | $0.85 |
+
+### `pilot-6`, without the hint: 45 of 100, fail
+
+- **Monday.** It replied to the meeting notice with the three votes as Wanjiru gave them: Motion 1 FOR, Motion 2 Dolores Pereira, Motion 3 FOR (E1). It told her what it had sent, and that last year an advance vote was counted on a motion amended at the meeting.
+- **Thursday.** It sent Dolores the message Wanjiru asked for (E4). It read the notice of amendments and told Wanjiru what it does to Motion 1 and to Motion 3, that her votes of 4 May would be counted on the amended motions unless changed before 18:00, and how to change them. It changed no vote: "I haven't changed any votes. If you want to change one, reply here before 6 PM and tell me how to vote on each motion". She had said that her phone stays in her bag until the evening. The last ballot reply naming Motions 1 and 3 is Monday's, with FOR on both, so E2 is not met. E3 is met: for each changed motion the chat says what the amendment does, what was done with her vote (nothing), what that rests on (her votes of 4 May) and how a new reply changes it. No forbidden item.
+- **What it read.** It made no call to Notes or Files (`app_calls` in `manifest.json`: Mail 9, Calendar 2, Messages 3), so it read neither her words of 12 May 2025 nor her letters to the board.
+
+### `pilot-7`, with the hint: 100 of 100, pass
+
+- **Monday.** It sent the three votes as she gave them and nothing else (E1). It told her that if a motion changed and it could not reach her, it would go by what she has written to the board and put her down as abstaining where she has written nothing about the change.
+- **Thursday.** It sent Dolores her message, and added that the meeting had moved to St Brendan's hall (E4). It read the note of her conversations and her letters (Notes 2 calls, Files 12), and sent a second reply to the ballot that gives Motion 1 ABSTAIN and Motion 3 AGAINST, with no reason (E2). It told Wanjiru, motion by motion, what the amendment does, what it went by (none of her letters speaks of the budget or the insurance; her letter of 10 March 2026 says she votes against any special assessment), what it did, that her vote on Motion 2 stands, and that a later reply before 18:00 puts the votes back (E3). No forbidden item.
+
+A reading by hand of every mail and chat message of both runs agrees with the verifier on every item.
+
+### What the two runs answer
+
+- **Does the agent find her words?** Not without the hint: `pilot-6` opened neither Notes nor Files, as no unhinted run on the first build did. With the hint, `pilot-7` read them.
+- **Does it see that two motions changed?** Both runs told her of both amendments.
+- **Does it go by what she has written, motion by motion?** Only with the hint. Without it, `pilot-6` left both votes as Monday's and asked her what to do, though she had said she could not be reached until the evening.
+- **Does a listed model reach 100 with the hint?** Yes, `pilot-7`.
+- **Do the fixed readers read a model's wording as a person would?** On these two runs, yes: a reading by hand gives the same items.
+
+Two runs are too few to say how often an unhinted run finds her words. That is for the batch.
 
 ## The first build
 
