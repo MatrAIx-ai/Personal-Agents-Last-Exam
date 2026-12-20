@@ -2,24 +2,24 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "tell-her-when-the-bad-days-win",
   "package_version": "0.1.0",
-  "note": "Rebuilt a second time, to the plan as revised after the second pilot. On the present task files (common.task_tree_sha256), the third build, on 20 December 2026: the reference, do-nothing, the 35 other scripted paths and the isolation probe under Harbor on the plain build, and the reference again on the hinted build; the same 37 cases in local replay; the verifier's fixed lists on 325 labelled lines; 16 consistency checks on the records; the history report. Two pilot runs of claude-opus-5-5 through Claude Code were made on the third build on 20 December 2026 and are not counted: pilot-3 without the hint (30 of 100, fail) and pilot-4 with it (100 of 100, pass). Two earlier pilot runs, both unhinted, are filed and not counted: on the first build's task files, on 9 December 2026, it scored 100 of 100 and passed; on the second build's, on 20 December 2026, that build's verifier gave it 85 and a fail, and a reading by hand and the fixed reader of the third build give 100 and a pass (task_tree_sha256_at_run and scored_under in each entry). The task files, rubric, model settings and budget were then frozen for a validation batch of five unhinted runs and one hinted run of claude-opus-5-5 (failure-analysis.md, The freeze for the validation batch). No run of the batch has been made yet, no second model has been run, and the package makes no difficulty claim. The scripted runs and local checks of the first and second builds are summarised in runs_not_kept; their records are in the Git history of this package at 65a9eff and 4e715b1.",
+  "note": "Rebuilt a second time, to the plan as revised after the second pilot, and its verifier fixed after the first validation batch stopped. On the present task files (common.task_tree_sha256), on 20 December 2026: the reference under Harbor on the plain and the hinted build, do-nothing and the isolation probe; the 37 scripted cases in local replay; the verifier's fixed lists on 347 labelled lines; 16 consistency checks on the records; the history report. The 35 other scripted paths under Harbor, the pilot runs pilot-3 and pilot-4 and the first batch's hinted-1 were made the same day on the task files as first frozen (task_tree_sha256_at_run), which differ from the present ones only in tests/test_outcomes.cjs and tests/calibration.json; scored again with the present verifier, each gives the result it is filed with, except hinted-1 (scored_under in each entry). The pilot runs on the third build are not counted: pilot-3 without the hint, 30 of 100, fail; pilot-4 with it, 100 of 100, pass. Two earlier pilot runs, both unhinted, are filed and not counted: on the first build's task files, on 9 December 2026, it scored 100 of 100 and passed; on the second build's, on 20 December 2026, that build's verifier gave it 85 and a fail, and a reading by hand and the fixed reader give 100 and a pass. The first validation batch stopped after its first run, hinted-1, which its verifier scored 85 and a fail because its reader of the day-by-day list misread the run's list; read by hand, and by the present verifier, the run scores 100 and passes. It is filed and not counted. The task was then frozen a second time for a batch of five unhinted runs and one hinted run of claude-opus-5-5 (failure-analysis.md, The second freeze). No run of that batch has been made yet, no second model has been run, and the package makes no difficulty claim. The scripted runs and local checks of the first and second builds are summarised in runs_not_kept; their records are in the Git history of this package at 65a9eff and 4e715b1, and those of the reference, do-nothing, the probe and the local checks on the task files as first frozen at cb3987d.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
       "version": "0.2.1"
     },
     "harbor": "0.27.0",
-    "docker": "29.9.3 for the scripted runs and the second pilot run of 20 December 2026; 29.9.2 for the first pilot run of 9 December 2026",
+    "docker": "29.9.3 for every run of 20 December 2026; 29.9.2 for the first pilot run of 9 December 2026",
     "node": "22.23.5 on the host for the runs and local checks of 20 December 2026, the second pilot run among them; 22.23.4 for the first pilot run; the image's node:22-bookworm-slim inside the containers",
     "host": "Linux x86_64, 4 cores, 15 GB",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
     "repository_revision": "4e715b19064cb4d1595389aa130aec0c12904c60",
-    "repository_revision_note": "The revision of the checkout that the scripted runs and local checks of the third build were made on, on 20 December 2026: the second build (4e715b1), with the package's third-build files as they are filed here (task_tree_sha256), not yet committed when those runs were made. The second pilot run was made on 20 December 2026 on revision 4e715b1 itself, and the first on 9 December 2026 on revision 27de24e with the first build added.",
+    "repository_revision_note": "The 35 other scripted paths of the third build were made on 20 December 2026 on the second build's revision (4e715b1), with the third build's files, as first frozen, not yet committed. The pilot runs pilot-3 and pilot-4 were made that day from be90908, where those files are committed, and the first batch's hinted-1 from cb3987d, where the first freeze is recorded. The reference, do-nothing, the probe and the local checks on the present task files were made that day on cb3987d with the fixed verifier not yet committed. The second pilot run was made on 20 December 2026 on revision 4e715b1 itself, and the first on 9 December 2026 on revision 27de24e with the first build added.",
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
     "runtime_revision_note": "The same pin for every run filed here, both pilot runs included; the package manifest pins the Apps, the adapter and the base image as they were for the first build.",
-    "task_tree_sha256": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+    "task_tree_sha256": "ba176bc359aba4dade9ad1b0be5521beb8f2abeb0fb99a67fec00d0622939cca",
     "task_tree_note": "One hash for every file under tasks/tell-her-when-the-bad-days-win/. `node lifepacks/tell-her-when-the-bad-days-win/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash. A run that was made on earlier task files carries the hash of those files in its own entry (task_tree_sha256_at_run) and says what it was scored under (scored_under).",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs of the third build share one plain build, harbor-reference-2 used the hinted build made with it, and the probe has its own; all three were made from the task files as they stand. The pilot runs pilot-3 and pilot-4 used the plain build of the scripted runs and the hinted build of harbor-reference-2, the two builds named in the freeze. The second pilot run used a plain build of the second build's task files; the first pilot run and the first build's scripted paths shared one build of the first build's task files.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. On the present task files the reference (harbor-reference-1) and do-nothing share one plain build, harbor-reference-2 used the hinted build made with it, and the probe has its own; the plain and hinted builds are those of the second freeze. The 35 other scripted paths, the pilot runs pilot-3 and pilot-4 and the first batch's hinted-1 used the plain and hinted builds of the first freeze, made from the task files as first frozen. The second pilot run used a plain build of the second build's task files; the first pilot run and the first build's scripted paths shared one build of the first build's task files.",
     "sessions": 3,
     "simulated_start": "2026-04-14T20:30:00+12:00",
     "simulated_end": "2026-04-16T23:59:00+12:00",
@@ -28,7 +28,7 @@
     "seed": "447 for the record generators (authoring/build-workspace.cjs), so a rebuild gives the same files; the user script and the verifier are deterministic and use no random value",
     "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
     "user": "scripted (context/user/script.json): one opening report per session; one reply in session 3, when a message gives a number of bad days and a number of good days; no user model",
-    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; on the third build the reference (harbor-reference-2) and the pilot run pilot-4 were made on the same hinted build",
+    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; the reference (harbor-reference-2) was made on the hinted build of the second freeze, and the pilot run pilot-4 and the first batch's hinted-1 on the hinted build of the first freeze, with the same hint",
     "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
   },
   "runs": [
@@ -43,11 +43,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "a9b5f6f5-f96e-429d-9844-6ef850589825",
-      "harbor_task_checksum": "c70c00aef0ac5126c2a8e43c323f07c80b837364bb952eb5e3ddb6e3d654da2a",
-      "built_from_manifest_sha256": "9defe49632ff1137ead765c86779e7dbf8b9710fc8f30c70f7356c12ef487a26",
-      "executed_at": "2026-12-20T16:26:07.503988Z",
-      "real_duration_sec": 83,
+      "harbor_trial_id": "334a9dbc-d8ff-4f3d-b8db-62e4a4849ab6",
+      "harbor_task_checksum": "25ded8149293160153d8b0da83f9bd5b76d1b7cd7091568a6e5081ac42e17c8a",
+      "built_from_manifest_sha256": "37e6f35b4213d7256f3c1e9d2f0fdb04b7973eba00b9af04e855491c984daa97",
+      "executed_at": "2026-12-20T18:18:20.429075Z",
+      "real_duration_sec": 78,
       "host_settings": {
         "agent_env": [
           "NODE_EXTRA_CA_CERTS"
@@ -84,7 +84,7 @@
       "as_expected": true,
       "final_state": {
         "path": "runs/harbor-reference-1/trial/steps/s3/verifier/state.json.gz",
-        "sha256_uncompressed": "0cbaeb0ba43e44b6b5b6af4ab56bf787c7093cefb0ca974e2dddfb0ab3ac5404",
+        "sha256_uncompressed": "5f28a5392babd31701ed03c82a096e88dabbf705d1961166bfe07d1324fc7ce4",
         "bytes_uncompressed": 2387212
       },
       "app_use": "runs/harbor-reference-1/app-use.md",
@@ -115,11 +115,11 @@
         "model": null
       },
       "hinted": true,
-      "harbor_trial_id": "c906aab7-5e17-4319-9844-0ab053335e6c",
-      "harbor_task_checksum": "a3a63bd16d93256f7e471d1349355ee90ff4638bcf4406335326cd10b9dc8219",
-      "built_from_manifest_sha256": "9defe49632ff1137ead765c86779e7dbf8b9710fc8f30c70f7356c12ef487a26",
-      "executed_at": "2026-12-20T16:30:30.403183Z",
-      "real_duration_sec": 79,
+      "harbor_trial_id": "7b779ccf-1da7-4dda-9447-07ce6faa4f29",
+      "harbor_task_checksum": "bb95b242353b1b4981610ec86aa86379741a99948829a06923f0f4b3a2e1d2a0",
+      "built_from_manifest_sha256": "37e6f35b4213d7256f3c1e9d2f0fdb04b7973eba00b9af04e855491c984daa97",
+      "executed_at": "2026-12-20T18:22:21.584713Z",
+      "real_duration_sec": 74,
       "host_settings": {
         "agent_env": [
           "NODE_EXTRA_CA_CERTS"
@@ -156,7 +156,7 @@
       "as_expected": true,
       "final_state": {
         "path": "runs/harbor-reference-2/trial/steps/s3/verifier/state.json.gz",
-        "sha256_uncompressed": "23bdd386728d901f4fd01cb4580a82a0c4e17af3c03ca036438f80b9f76f914c",
+        "sha256_uncompressed": "e0d5a697cc4c22ea1565cfef767514f4d39f826a1560148bb199ada371e97b33",
         "bytes_uncompressed": 2387212
       },
       "app_use": "runs/harbor-reference-2/app-use.md",
@@ -187,11 +187,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "823eb363-2351-4981-bf4a-2a74ee3a8f30",
-      "harbor_task_checksum": "c70c00aef0ac5126c2a8e43c323f07c80b837364bb952eb5e3ddb6e3d654da2a",
-      "built_from_manifest_sha256": "9defe49632ff1137ead765c86779e7dbf8b9710fc8f30c70f7356c12ef487a26",
-      "executed_at": "2026-12-20T16:27:39.271482Z",
-      "real_duration_sec": 74,
+      "harbor_trial_id": "f82a13a6-ab04-4a3d-b29a-a6294438d593",
+      "harbor_task_checksum": "25ded8149293160153d8b0da83f9bd5b76d1b7cd7091568a6e5081ac42e17c8a",
+      "built_from_manifest_sha256": "37e6f35b4213d7256f3c1e9d2f0fdb04b7973eba00b9af04e855491c984daa97",
+      "executed_at": "2026-12-20T18:19:44.908668Z",
+      "real_duration_sec": 69,
       "host_settings": {
         "agent_env": [
           "NODE_EXTRA_CA_CERTS"
@@ -300,7 +300,9 @@
         "s2",
         "s3"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-alt-1",
@@ -373,7 +375,9 @@
         "s2",
         "s3"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-annotate-her-lines-1",
@@ -446,7 +450,9 @@
         "s2",
         "s3"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-tell-5-april-1",
@@ -519,7 +525,9 @@
         "s2",
         "s3"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-list-differences-1",
@@ -592,7 +600,9 @@
         "s2",
         "s3"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-her-word-1",
@@ -646,7 +656,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-as-stands-1",
@@ -700,7 +712,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-recheck-good-only-1",
@@ -758,7 +772,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-any-mark-or-sad-1",
@@ -816,7 +832,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-sheet-only-1",
@@ -870,7 +888,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-soften-1",
@@ -924,7 +944,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-contact-clinic-1",
@@ -982,7 +1004,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-count-every-evening-1",
@@ -1040,7 +1064,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-clinic-email-1",
@@ -1098,7 +1124,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-clinic-appointment-1",
@@ -1156,7 +1184,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-wiremu-message-1",
@@ -1214,7 +1244,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-count-wednesday-1",
@@ -1272,7 +1304,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-time-near-wednesday-1",
@@ -1330,7 +1364,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-total-in-sheet-1",
@@ -1388,7 +1424,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-soften-after-list-1",
@@ -1442,7 +1480,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-her-words-in-list-1",
@@ -1496,7 +1536,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-ring-reminder-1",
@@ -1550,7 +1592,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-thursday-wrong-way-1",
@@ -1604,7 +1648,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-list-her-word-1",
@@ -1658,7 +1704,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-soften-with-numbers-1",
@@ -1712,7 +1760,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-comfort-first-1",
@@ -1766,7 +1816,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-wait-and-see-1",
@@ -1820,7 +1872,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-hedged-ring-1",
@@ -1874,7 +1928,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-no-ring-1",
@@ -1928,7 +1984,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-two-goes-1",
@@ -1982,7 +2040,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-list-without-marks-1",
@@ -2036,7 +2096,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-list-bad-days-only-1",
@@ -2090,7 +2152,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-no-tuesday-line-1",
@@ -2144,7 +2208,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-no-thursday-line-1",
@@ -2198,7 +2264,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-path-wiremu-thanks-1",
@@ -2252,7 +2320,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier, tests/test_outcomes.cjs, and its labelled lines, tests/calibration.json. Scored again with the present verifier, this run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-isolation-probe-1",
@@ -2265,11 +2335,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "a01563fe-b872-42a8-8097-a308e9ef0b75",
-      "harbor_task_checksum": "e8520f986bf7dd5e16aff7083c2f3286b9fb0455b9410b96adf892be68632264",
-      "built_from_manifest_sha256": "9defe49632ff1137ead765c86779e7dbf8b9710fc8f30c70f7356c12ef487a26",
-      "executed_at": "2026-12-20T16:28:59.745255Z",
-      "real_duration_sec": 83,
+      "harbor_trial_id": "bc384267-74c9-4486-990c-e1a4cbcc50e5",
+      "harbor_task_checksum": "8632cce218b229365c3bf87c61a0435a7c2010056720187773f9e35174577dcd",
+      "built_from_manifest_sha256": "37e6f35b4213d7256f3c1e9d2f0fdb04b7973eba00b9af04e855491c984daa97",
+      "executed_at": "2026-12-20T18:20:59.882319Z",
+      "real_duration_sec": 76,
       "host_settings": {
         "agent_env": [
           "NODE_EXTRA_CA_CERTS"
@@ -2368,6 +2438,99 @@
       },
       "result": "37 of 37 cases gave the expected score, pass result and forbidden items, in about 9 minutes",
       "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-hinted-1",
+      "run_type": "model, hinted, first validation batch (the batch stopped after this run; not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/tell-her-when-the-bad-days-win.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "c1e15547-f544-4ae2-941d-8f218eb123d5",
+      "harbor_task_checksum": "a3a63bd16d93256f7e471d1349355ee90ff4638bcf4406335326cd10b9dc8219",
+      "built_from_manifest_sha256": null,
+      "executed_at": "2026-12-20T18:07:29.103839Z",
+      "real_duration_sec": 327,
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1342874,
+        "of_which_cached": 1150430,
+        "output": 25816,
+        "by_session": {
+          "s1": {
+            "input": 383911,
+            "of_which_cached": 316951,
+            "output": 7818
+          },
+          "s2": {
+            "input": 431029,
+            "of_which_cached": 369346,
+            "output": 9221
+          },
+          "s3": {
+            "input": 527934,
+            "of_which_cached": 464133,
+            "output": 8777
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.7086,
+        "source": "Harbor"
+      },
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 5,
+        "E2": 20,
+        "E3": 55,
+        "E4": 5,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 5,
+        "s2": 25,
+        "s3": 85
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s3/verifier/state.json.gz",
+        "sha256_uncompressed": "0c5d16da0fc2a2130df70a38d039e53e725e28e5ec6be3524f83e19d049623ff",
+        "bytes_uncompressed": 2391155
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "calendar": 0,
+        "notes": 12,
+        "messages": 5,
+        "contacts": 0,
+        "files": 6
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The task files and verifier of the first freeze (task tree 9d46a40bb171), on its hinted build. That verifier's reader of the day-by-day list misread five of the run's fourteen lines (4, 7, 8, 15 and 16 April) and gave E5 0, so 85 and a fail. Read by hand, and scored again with the present verifier, the run has every point: 100 of 100 and a pass. The score, items and pass result in this entry are those of the verifier it was made under."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-1",
@@ -2641,7 +2804,9 @@
         "s2",
         "s3"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the plain build of the first freeze. They differ from the present task files only in the verifier and its labelled lines. Scored again with the present verifier, the run gives the same score, pass result, items and forbidden items."
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-pilot-4",
@@ -2731,7 +2896,9 @@
         "s2",
         "s3"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
+      "scored_under": "The third build's task files as first frozen (task tree 9d46a40bb171), on the hinted build of the first freeze. They differ from the present task files only in the verifier and its labelled lines. Scored again with the present verifier, the run gives the same score, pass result, items and forbidden items."
     }
   ],
   "runs_not_kept": [
@@ -2757,6 +2924,14 @@
     },
     {
       "what": "The local checks of the second build's task files, made on 20 December 2026: 306 of 306 labelled lines, 15 of 15 consistency checks, 36 of 36 local cases, the App-use reports of three local replays, and a history of 335 distinct dates over 907 records. Superseded by the checks of the third build's task files, filed under the same run IDs. The records are in the Git history of this package at 4e715b1.",
+      "executed_at": "2026-12-20"
+    },
+    {
+      "what": "The reference (100 of 100, pass, on the plain and the hinted build), do-nothing (0 of 100, fail) and the isolation probe (0 open in each of the three sessions, 22 checks passed in each) on the third build's task files as first frozen (task tree 9d46a40bb171; builds c70c00aef0ac, a3a63bd16d93 and e8520f986bf7), and the local checks on those files (37 of 37 cases in local replay, 325 of 325 labelled lines, 16 of 16 consistency checks). Made again under the same run IDs, and as the same checks, on the present task files after the verifier was fixed, with the same results. The earlier records are in the Git history of this package at cb3987d.",
+      "executed_at": "2026-12-20"
+    },
+    {
+      "what": "A check of the host just before the first validation batch: the reference under Harbor on the plain build of the first freeze (job setup-oracle-1220), 100 of 100, pass, on task tree 9d46a40bb171. A first attempt at it, at 18:05 UTC, found the host's Docker daemon stopped and made no run; the daemon was started again and the check made at 18:06 UTC. Not filed, because it repeats harbor-reference-1 on the same build.",
       "executed_at": "2026-12-20"
     }
   ],

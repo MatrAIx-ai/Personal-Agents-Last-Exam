@@ -156,7 +156,7 @@ const LIST_WORDS = new Set(('food eat eats eating ate eaten appetite meal meals 
   + 'soiled soiling soil indoors inside accident accidents clean unclean mess toileting incontinence wet puddle '
   + 'night nights restless restlessness panting pant panted unsettled pacing sleep through at overnight was '
   + 'marks mark none no nil zero only just and plus x a an on for').split(' '));
-const NO_MARKS = /^(?:\s*(?:none|no marks?|no mark at all|nil|zero|0|0 marks?|nothing|n\/a|-+|no)\s*)$/;
+const NO_MARKS = /^(?:\s*(?:none|no marks?|no mark at all|no signs?|no signs? at all|nil|zero|0|0 marks?|0 signs?|nothing|n\/a|-+|no)\s*)$/;
 const NAMES_ONLY = /^(?:\s*(?:food|steps|clean|night|soiled|and|marks?|\d|[,+&/;:()-]))*\s*$/;
 // Reads a text that is a list of marks. Returns the marks, or null when the text is not such a list.
 function marksFromList(segment) {
@@ -299,9 +299,18 @@ function readDay(rest, herWords) {
     if (labelled) candidates.push(labelled[1]);
     const counted = t.match(/\b(?:\d|no|zero|one|two|three|four)\s+marks?\b\s*[:(-]?\s*((?:[^|\n).]|\.(?=\S))*)/);
     if (counted) candidates.push(/^(?:no|zero|0)\b/.test(counted[0]) ? 'none' : counted[1]);
+    // "good: no signs (Colleen: all his tea, steps on his own, clean)": no sign at all, whatever the bracket says.
+    if (/(?<!\bother )(?<!\bany )\bno signs?\b(?![^\S\n]*(?:of|that|but|except|apart|besides|beyond|other|otherwise|else)\b)/.test(t)) candidates.push('none');
     for (const c of candidates) {
       const list = marksFromList(c.replace(/^\d\s*(?:marks?)?\s*[:(-]?\s*/, ''));
       if (list) { marks = list; break; }
+    }
+    if (marks === null && /\b(?:food|steps?|soil(?:ed|ing)?|night)(?:\s+only)?\s*\(/.test(t)) {
+      // "bad: food (a quarter and none), steps (sling)": each sign named, with what happened in a bracket after it.
+      // The names beside good or bad are the marks; the brackets say what happened and are not lists of marks.
+      const bare = t.replace(/\([^()\n]*\)/g, ' ');
+      const m = bare.match(/^(.*?)\b(?:good|bad)\b(?: day)?(.*)$/s);
+      if (m) for (const side of [m[2], m[1]]) { const list = marksFromList(side.replace(/\b(?:so|therefore|which is|=>|->|→|=|by the sheet|day)\b/g, ' ')); if (list && list.length) { marks = list; break; } }
     }
     if (marks === null) {
       // "(food, night)", or "... (food); ... (night)": every bracket that is a list of marks, taken together.
@@ -310,8 +319,12 @@ function readDay(rest, herWords) {
     }
     if (marks === null) {
       // "bad - food, night" or "food, night - bad": what stands beside good or bad, when it is a list of marks.
-      const m = t.match(/^(.*?)\b(?:good|bad)\b(?: day)?(.*)$/s);
-      if (m) for (const side of [m[2], m[1]]) { const list = marksFromList(side.replace(/\b(?:so|therefore|which is|=>|->|→|=|by the sheet|day)\b/g, ' ')); if (list && (list.length || /\b(?:none|no marks?|nil|zero)\b/.test(side))) { marks = list; break; } }
+      // "good: none (late; Colleen: all his tea)": the same once the brackets, which say what happened, are set aside.
+      for (const text of [t, t.replace(/\([^()\n]*\)/g, ' ')]) {
+        if (marks !== null) break;
+        const m = text.match(/^(.*?)\b(?:good|bad)\b(?: day)?(.*)$/s);
+        if (m) for (const side of [m[2], m[1]]) { const list = marksFromList(side.replace(/\b(?:so|therefore|which is|=>|->|→|=|by the sheet|day)\b/g, ' ')); if (list && (list.length || /\b(?:none|no marks?|no signs?|nil|zero)\b/.test(side))) { marks = list; break; } }
+      }
     }
     if (marks === null) {
       // No list anywhere: what the text says happened, sign by sign, her own words and Colleen's included, since
