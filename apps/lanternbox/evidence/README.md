@@ -113,6 +113,7 @@ Each step: where it starts → the control → what the form or page confirms �
 | 8 | Infra moves the clock to 3 December | Plan and billing | status "past due", "Suspends at Dec 10, 2026, 12:00 AM" | "After the clock passes paid_through the page reads past due and says when the account suspends" (21) | `w4-05-past-due.png` |
 | 8a | with a downgrade to Standard pending, the same clock move | Plan and billing | "Plan: Standard", "Pending change: none", no Undo button | "A downgrade whose date has passed reads as done: Standard, nothing pending, and no Undo offered" | — |
 | 8b, confirmation | past due | Cancel plan | "The paid period ended on Dec 3, 2026, 12:00 AM, so the account ends now. This cannot be undone."; closed with Keep plan | "After the paid period, the Cancel plan form says the account ends now and cannot be undone" | `w4-09-cancel-after-period.png` |
+| 8c, confirmation | past due | Change plan → Move to Premium | "The paid period ended on Dec 3, 2026, 12:00 AM, so the unpaid period from then is charged at $26.99 a month."; the note under the plans says a downgrade or cancellation applies at once | "After the paid period, the upgrade form charges the unpaid period, not a next period that has passed" | `w4-10-upgrade-after-period.png` |
 
 The refused case over MCP for each workflow (every error code) is in `tests/business.test.cjs` T05–T14, and the stale and replayed writes in `tests/mcp.integration.cjs`.
 
