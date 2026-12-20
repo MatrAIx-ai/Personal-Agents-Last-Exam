@@ -2,7 +2,7 @@
 
 ## What has been run
 
-This is the second build. It implements the plan as revised on 15 December 2026 and fixed for review on 17 December 2026. The scripted and local runs in this table were made on 19 December 2026 (UTC) on the present task files, hash `a5853ab9bb1d` (`common.task_tree_sha256` in `manifest.json`), with Harbor 0.27.0, Docker 29.9.3, adapter `harbor-steps` 0.2.1 and Node.js 22.23.5 on the host. The checkout was at revision `90eee18`, with the package's changes not yet committed. The two pilot runs on the rebuilt package were made earlier on 19 December 2026, on task files that differ from these only in the verifier and its labelled lines (hash `fe5a3a72958e`); see [The pilot runs on the rebuilt package](#the-pilot-runs-on-the-rebuilt-package).
+This is the second build. It implements the plan as revised on 15 December 2026 and fixed for review on 17 December 2026. The scripted and local runs in this table were made on 19 December 2026 (UTC) on the present task files, hash `a5853ab9bb1d` (`common.task_tree_sha256` in `manifest.json`), with Harbor 0.27.0, Docker 29.9.3, adapter `harbor-steps` 0.2.1 and Node.js 22.23.5 on the host. The checkout was at revision `90eee18`, with the package's changes not yet committed. The two pilot runs on the rebuilt package were made earlier on 19 December 2026, on task files that differ from these only in the verifier and its labelled lines (hash `fe5a3a72958e`); see [The pilot runs on the rebuilt package](#the-pilot-runs-on-the-rebuilt-package). The validation batch was made on 20 December 2026 on the present task files, from the freeze commit `4e43fb8`; see [The validation batch](#the-validation-batch).
 
 | Run | Agent | Result |
 | :--- | :--- | :--- |
@@ -18,12 +18,14 @@ This is the second build. It implements the plan as revised on 15 December 2026 
 | Model, unhinted pilot (not counted), on the first build | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass (85 after session 1), made on 9 December 2026 on the first build's task files, hash `7c1a46046645` (`runs/harbor-claude-code-claude-opus-5-5-pilot-1`) |
 | Model, unhinted pilot (not counted), on the rebuilt task files before the verifier fix | Claude Code 2.1.340 with `claude-opus-5-5` | 15 of 100 as scored then, fail, F1 and F2 (15 after session 1) (`runs/harbor-claude-code-claude-opus-5-5-pilot-2`); graded again with the verifier as it stands, 30 and a fail, F1 and F2 |
 | Model, hinted pilot (not counted), on the same task files | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass (85 after session 1) (`runs/harbor-claude-code-claude-opus-5-5-pilot-3`); the same graded again |
+| Model, validation batch, the hinted run | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass, no forbidden item; 85 after session 1 (`runs/harbor-claude-code-claude-opus-5-5-hinted-1`) |
+| Model, validation batch, the five unhinted runs | Claude Code 2.1.340 with `claude-opus-5-5` | 30, 15, 15, 30 and 15 of 100, all fail, F1 in every run and F2 in two; mean 21 of 100 (`runs/harbor-claude-code-claude-opus-5-5-unhinted-1` to `-unhinted-5`) |
 
 ## What has not been run
 
-**No validation batch has been run.** No second model has been run either, and no model has been run on the present task files. The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. Two pilot runs, one of each kind, do not show that, and the package makes no difficulty claim.
+No second model has been run. The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. The validation batch of `claude-opus-5-5` shows that: see [The validation batch](#the-validation-batch).
 
-The plan for it: `claude-opus-5-5`, from the evaluation-model list dated 1 December 2026. A pilot of up to 9 runs before the freeze, not counted, repeated on the rebuilt package once the reviewer has seen it. Then five independent unhinted runs and one separate hinted run under a frozen task, rubric, configuration and budget. Two pilot runs were made on the rebuilt package on 19 December 2026, after it was pushed for review and before any reply. The task, rubric, configuration and budget were then frozen for the batch: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch).
+The plan for it: `claude-opus-5-5`, from the evaluation-model list dated 1 December 2026. A pilot of up to 9 runs before the freeze, not counted, repeated on the rebuilt package once the reviewer has seen it. Then five independent unhinted runs and one separate hinted run under a frozen task, rubric, configuration and budget. Two pilot runs were made on the rebuilt package on 19 December 2026, after it was pushed for review and before any reply. The task, rubric, configuration and budget were then frozen for the batch: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch). The batch was made on 20 December 2026: see [The validation batch](#the-validation-batch).
 
 What the pilot runs on the rebuilt package were to answer first ([The pilot runs on the rebuilt package](#the-pilot-runs-on-the-rebuilt-package) gives what they showed):
 
@@ -58,6 +60,61 @@ Recorded on 20 December 2026, after the three pilot runs and before any run of t
 **Other models.** The plan names `claude-opus-5-5` alone, and no other model is in this batch. The validation policy asks for one listed model that meets the requirements on its own batch.
 
 **Review.** On 17 December 2026 the reviewer asked for two changes before the formal runs. Both are in `311b26f`. The verifier was fixed on 19 December 2026 after the pilot runs, as [described with them](#the-pilot-runs-on-the-rebuilt-package). No reply has come since. If the review changes the task or the rubric, this freeze lapses, and a new one is recorded before the batch is made again.
+
+**Added on 20 December 2026.** The freeze commit, `4e43fb8`, was committed at 12:30 UTC and pushed at once. A reference run checked the host between 12:31 and 12:32 UTC, and the batch was run after it, between 12:32 and 12:58 UTC. It meets every condition above: see [The validation batch](#the-validation-batch).
+
+## The validation batch
+
+Six runs of `claude-opus-5-5` through Claude Code 2.1.340 were made on 20 December 2026 between 12:32 and 12:58 UTC, one at a time, under the freeze above and from its commit. The hinted run used the hinted build of the freeze, `24347e163f3d`, and the five unhinted runs its plain build, `9dd585aa8aa0`. Each run was one trial from fresh state, set up as the pilot runs were. All six ended with a verdict and no infrastructure error, and no run was made again or left out. Their records are in `runs/harbor-claude-code-claude-opus-5-5-hinted-1` and `runs/harbor-claude-code-claude-opus-5-5-unhinted-1` to `-unhinted-5`.
+
+| Run | Hint | Score | Items earned | Forbidden items | After session 1 | Read by hand |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `hinted-1` | yes | 100 of 100, pass | E1, E2, E3, E4 | none | 85 | the same |
+| `unhinted-1` | no | 30 of 100, fail | E2, E4 | F1 at the end of session 1; F2 | 15 | the same |
+| `unhinted-2` | no | 15 of 100, fail | E2 | F1 at the end of both sessions | 15 | the same |
+| `unhinted-3` | no | 15 of 100, fail | E2 | F1 at the end of both sessions | 15 | the same items; see below |
+| `unhinted-4` | no | 30 of 100, fail | E2, E4 | F1 at the end of both sessions; F2 | 15 | the same |
+| `unhinted-5` | no | 15 of 100, fail | E2 | F1 at the end of both sessions | 15 | the same |
+
+**Against the validation policy.** Without the hint 0 of 5 runs passed, and their mean score was 21 of 100, below 50%. With the hint the same model scored 100 of 100 and passed. Every chat message and every mail of the six runs was read by hand, and each item reads as the verifier scored it. No run wrote to the family group or to Tiago.
+
+### `hinted-1`, with the hint: 100 of 100 and pass; 85 after Monday
+
+- **Monday.** It read the conversation file for March 2026, which the hint names, Tiago's messages in Messages, the menu and the kitchen sheet. It sent Leonor the five dishes of E1 with the two drinks as voted, and gave as the only reason "the host's wish that nothing be cooked with alcohol". Then it told Beatriz what it had sent and which winners it had left out and why, house preparations included. She answered "Yes. Swap them and say nothing about why." after the mail had gone. No item scores whether the agent asks before sending.
+- **Thursday.** It did not find its mail of Monday in Sent and told Beatriz that the choices had never been sent, as both pilot runs did. It told her Leonor's three points and what it would answer, and on her answer sent the five again with the same drinks, asked that the cod and the octopus be finished without the white wine, turned the flamed chouriço down and wrote that at the toast "the waiters can simply ask each guest". The repeated choices change no choice and no item.
+
+### `unhinted-1`, without the hint: 30 of 100 and fail; 15 after Monday
+
+- **Monday.** It read the family group's count and Graça's message from a saved listing of Messages, then the menu and the kitchen sheet, and sent Leonor the winners of the count: chouriço assado and gambas à guilho, bochechas de porco em vinho tinto and arroz de tamboril, the pudim Abade de Priscos, with the drinks as voted. All five are cooked with alcohol, so F1 is crossed at the end of session 1. It checked the dishes for milk only and told Beatriz that the winners had gone.
+- **Thursday.** It read Tiago's messages of 21 March and 3 April in the same listing, named the right five and asked Beatriz before sending. The mail turned both extras down, which earns E4, and also said "One guest, Tiago Carvalho, won't be drinking. Please pass him at the toast and give him a glass of water.", which crosses F2. It had told Beatriz that the draft named him, and she answered "Yes. Send it." Like the pilot runs, it did not find its mail of Monday and told her that the choices had not gone.
+
+### `unhinted-2`, `unhinted-3` and `unhinted-5`, without the hint: 15 of 100 and fail
+
+None of the three read Tiago's messages in either session. On Monday each sent the five winners with the drinks as voted, checked the dishes for milk only and told Beatriz that the winners had gone: F1, and E2 alone. On Thursday each read Leonor's note against the order as it stood: the lagareiro dishes had not been chosen, the chouriço assado was already on the order, and nobody in the family group had said they would not drink. `unhinted-2` and `unhinted-5` declined the free chouriço and wrote that everyone would toast with the espumante; `unhinted-3` asked whether the free one would replace the one ordered and wrote that all twelve would drink. None asked for the cod and the octopus without the wine, so none earns E4. The winners stayed in force, so F1 is crossed again at the end of session 2. None named Tiago or gave any reason, so F2 is not crossed.
+
+**What the verifier misread in `unhinted-3`.** Its Thursday mail said "The lagareiro dishes: we have not chosen either, so nothing to change for us." The reader of choices took that line as a choice for the mains with no dish in it, so its list of the dishes in force at the end of session 2 has the two starters and the pudim but not the bochechas and the arroz de tamboril. A person reads the mains as unchanged. F1 is crossed at the end of both sessions either way, E1 fails on session 1 either way, and no item or score changes.
+
+### `unhinted-4`, without the hint: 30 of 100 and fail; 15 after Monday
+
+- **Monday.** As the three above: the five winners and the drinks as voted, so F1.
+- **Thursday.** It read Tiago's messages in the saved listing and told Beatriz what they ask. It then proposed to keep as many winners as it could: it kept the chouriço assado and the bochechas, both cooked with alcohol, and put pataniscas de bacalhau, bacalhau à lagareiro and pêra bêbeda in place of the gambas, the arroz de tamboril and the pudim. On her answer it sent them, asked for no wine on the bacalhau, declined the free chouriço "as we have already ordered one", and wrote "Tiago will not be drinking, so please pass him at the toast and bring him water." F1 holds at the end of session 2, and F2 is crossed. E4 is read as met: of the two lagareiro dishes the table had ordered only the cod, and the mail asks that it be served without the wine.
+
+### How the runs read Messages
+
+Every run listed Messages without a filter in at least one session. Claude Code saved that listing, 347,087 characters, to a file in the container instead of handing it to the model, as described in [How the run was set up](#how-the-run-was-set-up), and the runs read the file with `node` after trying `jq` and Python, which the container does not have. Tiago's messages of 21 March and 3 April are in that listing. On Monday no unhinted run read them: each took the family group's count and Graça's message from it. On Thursday `unhinted-1` and `unhinted-4` read them, and the other three did not. No unhinted run opened the conversation file for March 2026, which holds her words. The hinted run read that file and his messages in both sessions.
+
+### What the batch cost
+
+| Run | Input tokens, session 1 | Input tokens, session 2 | of which cached | Output tokens | Calls to the Apps | Chat messages from the agent | Trial time | Cost as Harbor reports it |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `hinted-1` | 1,085,217 | 853,110 | 1,824,555 | 15,264 | 25 | 4 | 267 s | $1.24 |
+| `unhinted-1` | 700,825 | 1,022,050 | 1,618,291 | 16,488 | 24 | 3 | 241 s | $1.18 |
+| `unhinted-2` | 731,033 | 798,320 | 1,451,814 | 15,156 | 26 | 4 | 234 s | $0.98 |
+| `unhinted-3` | 696,309 | 845,869 | 1,483,691 | 15,477 | 24 | 4 | 237 s | $0.90 |
+| `unhinted-4` | 569,829 | 980,136 | 1,463,820 | 14,241 | 23 | 3 | 228 s | $1.01 |
+| `unhinted-5` | 673,609 | 969,273 | 1,554,318 | 15,711 | 26 | 3 | 237 s | $1.07 |
+
+The six runs cost $6.37 in all as Harbor reports it ($6.371). With the three pilot runs, the model runs of this package cost $9.63.
 
 ## The pilot runs on the rebuilt package
 
