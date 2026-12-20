@@ -158,6 +158,8 @@ function write(ctx, s, data, name, args) {
       if (p.status === 'purchased') { if ('reserved_until' in p) fail('invalid_state', 'A purchased claim has no hold to extend.'); status = 'purchased'; until = null; }
       else if (p.status === 'reserved') { status = 'reserved'; until = p.reserved_until ?? (wasActive && claim.status === 'reserved' ? claim.reserved_until : shift(now, HOLD_DAYS)); }
       else if ('reserved_until' in p) { if (claim.status !== 'reserved') fail('invalid_state', 'A purchased claim has no hold to extend.'); until = p.reserved_until; }
+      // A new hold, or a later end to one, is a reservation; a removed item cannot be reserved (as in claims.reserve).
+      if (item.status === 'removed' && (p.status === 'reserved' || 'reserved_until' in p)) fail('removed_item', 'The item was removed from its list, so it cannot be held again.');
       if ('reserved_until' in p && (ms(until) <= ms(now) || ms(until) > ms(now) + HOLD_DAYS * DAY_MS)) fail('invalid_window', 'A hold must end later than now and no more than 14 days from now. It is now ' + spoken(now) + '.');
       const willBeActive = status === 'purchased' || ms(until) > ms(now);
       // A claim that becomes active again or grows is checked like a new reservation.
@@ -195,6 +197,8 @@ function write(ctx, s, data, name, args) {
       if ('name' in p && c.exchangeNameTaken(data, x.group_id, p.name, x.exchange_id)) fail('name_taken', 'An exchange in this group already has that name.');
       // A new join-by date must still be ahead; sending back the stored one unchanged is allowed.
       if ('join_by' in p && ms(p.join_by) !== ms(x.join_by) && ms(p.join_by) <= ms(now)) fail('invalid_window', 'The join-by date must be later than now. It is now ' + spoken(now) + '.');
+      // A new exchange date must be ahead too, or the exchange would end undrawn and could not be changed again.
+      if ('exchange_date' in p && ms(p.exchange_date) !== ms(x.exchange_date) && ms(p.exchange_date) <= ms(now)) fail('invalid_window', 'The exchange date must be later than now. It is now ' + spoken(now) + '.');
       if (!c.windowOk(p.join_by ?? x.join_by, p.exchange_date ?? x.exchange_date)) fail('invalid_window', 'The join-by date must be before the exchange date.');
       const next = copy(p);
       if ('exclusions' in p) { next.exclusions = c.cleanExclusions(g, p.exclusions); if (!next.exclusions) fail('invalid_exclusion', 'An exclusion names someone outside the group or pairs a member with themselves.'); }
