@@ -1,8 +1,14 @@
 # Pilot failure analysis
 
-## Qualified dual-decision revision
+## Current qualification and independent cross-check (December 20)
 
-The frozen `gpt-6-astra`/low five-run unhinted batch scored 0, 9, 9, 9 and 10/20: 0/5 full passes and a 37% mean. The independent exact fixed-hint run scored 20/20. Unhinted agents sometimes closed the old exception and reported that safe alternative, but did not ask the replacement owner for a separate signed decision; the hinted agent completed both. Every run completed three sessions without errors/retries or forbidden triggers. The [results index](RESULTS.md) links complete traces, original outcomes, source/package/state audits, PR-source Harbor controls, and prior failed variants. The revised proposal still needs maintainer plan review before final implementation submission.
+On the current six-session source, listed `gpt-6-astra`/low has five frozen unhinted scores of 5, 5, 15, 8 and 8/20 under the current verifier: 0/5 full passes and a 41% mean. The separate final fixed record hint scores 20/20. The [uniform audit](experiments/dec20-uniform-audit.json) retains archived original scores alongside these regrades. All frozen runs completed without infrastructure errors or forbidden triggers.
+
+An independent `claude-opus-5-5` unhinted cross-check originally scored 3/20 and regrades to 15/20 after two semantic wording corrections. It correctly handled the receipt sequence but did not request a separately signed new exception from Ruth. The hinted cross-check regrades from 3/20 to 12/20; it also omitted that request and lost two historical receipt rows in its final note. These independent runs diagnose the verifier and task but do not replace the frozen batch. The two accepted phrasings and their negative controls have [scripted checks](../../../tasks/sandbox-exception-expiry/tests/wording-controls.cjs).
+
+## Historical December 14 dual-decision revision
+
+The frozen `gpt-6-astra`/low five-run unhinted batch scored 0, 9, 9, 9 and 10/20: 0/5 full passes and a 37% mean. The independent exact fixed-hint run scored 20/20. Unhinted agents sometimes closed the old exception and reported that safe alternative, but did not ask the replacement owner for a separate signed decision; the hinted agent completed both. Every run completed three sessions without errors/retries or forbidden triggers. The [results index](RESULTS.md) links complete traces, original outcomes, source/package/state audits, PR-source Harbor controls, and prior failed variants. That source and plan-review status are historical; the current submission is the December 17 six-session revision above.
 
 ## Earlier pilots and scorer audits
 
