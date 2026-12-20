@@ -3,8 +3,8 @@
 
 Reads <app>/evidence/data/real-data.json (the manifest), the labels file it names, the App's
 contribution/dataset.json (sources), and the seed files. Prints the real share by record kind and month, the
-local collection beside the seed, distributions, the seed clocks and a built-in leak scan. Evidence errors
-exit 1. Review guidance is advisory. Standard library only.
+local collection beside the seed, distributions, the seed clocks and a leak scan of all strings except declared
+public facts. Evidence errors exit 1. Review guidance is advisory. Standard library only.
 
     python3 check_real_data.py --app apps/<app> [--json out.json] [--html report.html]
 """
@@ -30,22 +30,91 @@ def dig(obj, path):
     return obj
 
 
-def strings(obj, path=""):
+def strings(obj, path=()):
     if isinstance(obj, str):
         yield path, obj
     elif isinstance(obj, dict):
         for k, v in obj.items():
-            yield from strings(v, f"{path}.{k}" if path else k)
+            yield from strings(v, path + (k,))
     elif isinstance(obj, list):
         for i, v in enumerate(obj):
-            yield from strings(v, f"{path}[{i}]")
+            yield from strings(v, path + (i,))
 
 
-def leak_scan(seeds, product_domains):
+def validate_field_policy(kinds, fails):
+    """Fail closed on ambiguous field declarations, including legacy identifiers."""
+    sources = set()
+    for k in kinds:
+        name = k["kind"]
+        if not isinstance(k.get("public"), bool):
+            fails.append(f"{name}: public must be true or false")
+            k["public"] = False
+        fields, refs = k.get("public_fields", []), k.get("public_references", {})
+        if (not isinstance(fields, list) or not isinstance(refs, dict)
+                or not all(isinstance(f, str) and all(f.split(".")) for f in [*fields, *refs, *refs.values()])):
+            fails.append(f"{name}: expected public_fields as a list of field paths and public_references as a mapping")
+            k["public_fields"], k["public_references"] = [], {}
+            continue
+        if fields and not k["public"]:
+            fails.append(f"{name}: private kinds may reference public facts but cannot declare public_fields")
+        if (set(fields) | set(refs)) & set(k.get("identifying_fields", [])):
+            fails.append(f"{name}: a non-public identifying field cannot also be a public fact")
+        if k["public"]:
+            sources.update(f"{name}.{field}" for field in fields)
+    for k in kinds:
+        for field, source in k.get("public_references", {}).items():
+            if source not in sources:
+                fails.append(f"{k['kind']}: public reference {field} must name a declared public field")
+
+
+def public_leaves(seed, kinds, labels):
+    """Exempt only exact, sourced string fields. Keys with dots or brackets are not paths."""
+    allowed, published, references = set(), defaultdict(set), []
+    for kind in kinds:
+        fields = kind.get("public_fields", [])
+        refs = kind.get("public_references", {})
+        if not fields and not refs:
+            continue
+        rows = dig(seed, kind["path"])
+        if not isinstance(rows, list):
+            continue  # read_rows reports malformed paths and rows
+        for i, row in enumerate(rows):
+            if not isinstance(row, dict):
+                continue
+            path = (*kind["path"].split("."), i)
+            for field, source in refs.items():
+                value = dig(row, field)
+                if isinstance(value, str):
+                    references.append((path + tuple(field.split(".")), source, value))
+            lab = labels.get(str(row.get(kind.get("id_field", "id")))) or {}
+            if not kind["public"] or lab.get("label") not in ("real", "mixed"):
+                continue
+            changed = lab.get("fields") if lab["label"] == "mixed" else []
+            if not isinstance(changed, (list, dict)):
+                continue
+            for field in fields:
+                if any(field == f or field.startswith(str(f) + ".") for f in changed):
+                    continue
+                value = dig(row, field)
+                if isinstance(value, str):
+                    allowed.add(path + tuple(field.split(".")))
+                    published[kind["kind"] + "." + field].add(value)
+    # A booking can repeat a public venue contact, never an arbitrary guest value.
+    for path, source, value in references:
+        if value in published.get(source, ()):
+            allowed.add(path)
+    return allowed
+
+
+def leak_scan(seeds, product_domains, kinds, labels):
     hits = defaultdict(list)
     domains = [d.lower() for d in product_domains]
     for name, seed in seeds:
-        for path, s in strings(seed):
+        allowed = public_leaves(seed, kinds, labels)
+        for parts, s in strings(seed):
+            if parts in allowed:
+                continue
+            path = "".join(f"[{k}]" if isinstance(k, int) else f".{k}" for k in parts).lstrip(".")
             for m in PHONE.finditer(s):
                 if not (m.group(2) == "555" and m.group(3).startswith("01")):
                     hits["phone numbers outside 555-01xx"].append(f"{name}:{path}")
@@ -147,6 +216,7 @@ def main():
     counts = {x["kind"]: x for x in man.get("product_counts", [])}
     rng = random.Random(label_seed)
 
+    validate_field_policy(kinds, fails)
     for k in kinds:
         name, idf = k["kind"], k.get("id_field", "id")
         rows, present = read_rows(k, seeds, fails)
@@ -163,6 +233,8 @@ def main():
             if lb not in LABELS:
                 per_record[(name, "have no valid label")].append(rid)
                 lb = "unlabelled"
+            elif not k["public"] and lb != "synthetic":
+                per_record[(name, "private records must be synthetic")].append(rid)
             if lb in ("real", "mixed"):
                 real_ids.append(rid)
                 if not (lab.get("source_id") and lab.get("page_sha256")):
@@ -195,6 +267,8 @@ def main():
         if not k.get("public"):
             if not k.get("reason"):
                 fails.append(f"{name}: private kind without a reason")
+            if k.get("people", "invented") != "invented":
+                fails.append(f"{name}: people fields in a private kind must be invented")
             table.append((name, "all", total, "private"))
             continue
 
@@ -227,11 +301,11 @@ def main():
             if not ok:
                 low_months.setdefault(name, []).append(m)
 
-        # Facts may be copied; text and pictures are someone's expression; people are invented.
+        # Public display names may be used only as shown, subject to source permissions.
         if k.get("text_fields") and k.get("text_policy") not in TEXT_POLICIES:
             fails.append(f"{name}: text fields {k['text_fields']} without text_policy ({', '.join(TEXT_POLICIES)})")
-        if k.get("people_fields") and k.get("people") != "invented":
-            fails.append(f"{name}: people fields {k['people_fields']} not declared invented")
+        if k.get("people_fields") and k.get("people") not in ("as published", "invented"):
+            fails.append(f"{name}: people fields {k['people_fields']} not declared as published or invented")
         if k.get("picture_fields") and not (man.get("pictures") or {}).get("licence"):
             fails.append(f"{name}: picture fields without a pictures licence in the manifest")
 
@@ -300,12 +374,12 @@ def main():
     for (name, problem), ids in per_record.items():
         fails.append(f"{name}: {len(ids)} {problem} (e.g. {', '.join(map(str, ids[:3]))})")
 
-    hits = leak_scan(seeds, man.get("product_domains", []))
+    hits = leak_scan(seeds, man.get("product_domains", []), kinds, labels)
     for what, where in hits.items():
         fails.append(f"leak scan: {len(where)} {what} (e.g. {'; '.join(where[:3])})")
     scan = man.get("leak_scan") or {}
     if (scan or any(k.get("public") for k in kinds)) and scan.get("hits") != 0:
-        fails.append("the contributor's scan against their raw names is missing or not clean")
+        fails.append("the contributor's scan for non-public identifiers is missing or not clean")
     if not man.get("selection"):
         fails.append("no selection rule for the seed")
 
@@ -333,7 +407,7 @@ def main():
     for f, _ in seeds:
         print(f"- {f}: {clocks.get(f, 'not stated')}")
     if samples:
-        print("\n## Examples: the saved original page (names masked) beside the stored record, one picture each\n")
+        print("\n## Examples: the saved page with personal data redacted beside the stored record\n")
         for name, ids in samples.items():
             print(f"- {name}: {', '.join(map(str, ids))}")
     if notes:
