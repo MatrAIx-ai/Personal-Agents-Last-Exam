@@ -870,6 +870,10 @@ function formatAppealReason(reason) {
   return APPEAL_REASON_LABELS[raw] || raw;
 }
 
+function effectiveStatus(record) {
+  return (record && (record.effective_status || record.status)) || '';
+}
+
 function labelOf(token) {
   if (!token) return '—';
   const k = String(token).toLowerCase();
@@ -1713,24 +1717,26 @@ function renderBorrowingView() {
   const allHolds = filterByCard(state.holds);
 
   const currentLoans = allLoans
-    .filter((l) => l.status !== 'returned')
+    .filter((l) => effectiveStatus(l) !== 'returned')
     .sort((a, b) => Date.parse(a.due_at) - Date.parse(b.due_at));
   const historyLoans = allLoans
-    .filter((l) => l.status === 'returned')
+    .filter((l) => effectiveStatus(l) === 'returned')
     .sort((a, b) => Date.parse(b.returned_at || b.checked_out_at) - Date.parse(a.returned_at || a.checked_out_at));
 
   const currentHolds = allHolds
-    .filter((h) => ['ready_for_pickup', 'queued', 'suspended'].includes(h.status))
+    .filter((h) => ['ready_for_pickup', 'queued', 'suspended'].includes(effectiveStatus(h)))
     .sort((a, b) => {
-      if (a.status === 'ready_for_pickup' && b.status !== 'ready_for_pickup') return -1;
-      if (b.status === 'ready_for_pickup' && a.status !== 'ready_for_pickup') return 1;
+      const sa = effectiveStatus(a);
+      const sb = effectiveStatus(b);
+      if (sa === 'ready_for_pickup' && sb !== 'ready_for_pickup') return -1;
+      if (sb === 'ready_for_pickup' && sa !== 'ready_for_pickup') return 1;
       return Date.parse(a.placed_at) - Date.parse(b.placed_at);
     });
   const historyHolds = allHolds
-    .filter((h) => ['checked_out', 'expired', 'cancelled'].includes(h.status))
+    .filter((h) => ['checked_out', 'expired', 'cancelled'].includes(effectiveStatus(h)))
     .sort((a, b) => Date.parse(b.placed_at) - Date.parse(a.placed_at));
 
-  const readyCount = currentHolds.filter((h) => h.status === 'ready_for_pickup').length;
+  const readyCount = currentHolds.filter((h) => effectiveStatus(h) === 'ready_for_pickup').length;
   const dueSoonCount = currentLoans.filter((l) => Date.parse(l.due_at) - Date.parse(state.virtualNow) <= 4 * 86400000).length;
 
   const currentItems = [
@@ -1775,7 +1781,8 @@ function renderBorrowingView() {
             const active = selected && selected.id === item.id;
             if (item.kind === 'hold') {
               const h = item.data;
-              const dateLabel = h.status === 'ready_for_pickup' && h.pickup_expires_at
+              const hStatus = effectiveStatus(h);
+              const dateLabel = hStatus === 'ready_for_pickup' && h.pickup_expires_at
                 ? `Pick up by ${formatDate(h.pickup_expires_at)}`
                 : `Placed ${formatDate(h.placed_at)}`;
               return el('button', {
@@ -1792,13 +1799,14 @@ function renderBorrowingView() {
                 el('span', { class: 'record-title' }, h.title_name || h.title_id),
                 el('span', { class: 'record-subtitle' }, branchName(h.pickup_branch_id)),
                 el('div', { class: 'row-bottom' },
-                  el('span', { class: 'tag' }, labelOf(h.status)),
-                  h.status === 'queued' ? el('span', { class: 'tag' }, `Queue #${h.queue_position}`) : null
+                  el('span', { class: 'tag' }, labelOf(hStatus)),
+                  hStatus === 'queued' ? el('span', { class: 'tag' }, `Queue #${h.queue_position}`) : null
                 )
               );
             }
             const l = item.data;
-            const dateLabel = l.status === 'returned' ? `Returned ${formatDate(l.returned_at)}` : `Due ${formatDate(l.due_at)}`;
+            const lStatus = effectiveStatus(l);
+            const dateLabel = lStatus === 'returned' ? `Returned ${formatDate(l.returned_at)}` : `Due ${formatDate(l.due_at)}`;
             return el('button', {
               class: 'record',
               type: 'button',
@@ -1813,7 +1821,7 @@ function renderBorrowingView() {
               el('span', { class: 'record-title' }, l.title_name || l.title_id),
               el('span', { class: 'record-subtitle' }, branchName(l.branch_id)),
               el('div', { class: 'row-bottom' },
-                el('span', { class: 'tag' }, labelOf(l.status)),
+                el('span', { class: 'tag' }, labelOf(lStatus)),
                 el('span', { class: 'tag' }, `Renewals: ${l.renewals_used}`)
               )
             );
@@ -1830,12 +1838,13 @@ function renderBorrowingView() {
     detailPane = el('section', { class: 'detail' }, el('div', { class: 'empty' }, el('h3', {}, 'Select a loan or hold')));
   } else if (selected.kind === 'hold') {
     const h = selected.data;
+    const hStatus = effectiveStatus(h);
     const actions = [];
-    if (h.status === 'queued') {
+    if (hStatus === 'queued') {
       actions.push(el('button', { type: 'button', id: 'pause-hold-btn', onClick: () => openPauseHoldDialog(h) }, 'Pause Hold'));
       actions.push(el('button', { type: 'button', id: 'change-branch-btn', onClick: () => openChangeBranchDialog(h) }, 'Change Pickup Branch'));
     }
-    if (h.status === 'suspended') {
+    if (hStatus === 'suspended') {
       actions.push(el('button', {
         type: 'button',
         class: 'primary',
@@ -1843,7 +1852,7 @@ function renderBorrowingView() {
         onClick: () => performWrite(`resume-${h.id}`, 'shelfmark-library.hold.resume', { hold_id: h.id }, () => `Hold on "${h.title_name || h.title_id}" resumed in queue.`),
       }, 'Resume Hold'));
     }
-    if (['queued', 'suspended', 'ready_for_pickup'].includes(h.status)) {
+    if (['queued', 'suspended', 'ready_for_pickup'].includes(hStatus)) {
       actions.push(el('button', { type: 'button', id: 'cancel-hold-btn', onClick: () => openCancelHoldDialog(h) }, 'Cancel Hold'));
     }
     detailPane = el('section', { class: 'detail', 'aria-label': 'Hold details' },
@@ -1852,7 +1861,7 @@ function renderBorrowingView() {
         el('span', { class: 'kicker' }, `Hold Request · ${cardName(h.card_id)}`),
         el('h2', {}, h.title_name || h.title_id),
         el('div', { class: 'tags' },
-          el('span', { class: 'tag' }, labelOf(h.status)),
+          el('span', { class: 'tag' }, labelOf(hStatus)),
           el('span', { class: 'tag' }, branchName(h.pickup_branch_id))
         ),
         metaRow('Cardholder', cardName(h.card_id)),
@@ -1860,15 +1869,16 @@ function renderBorrowingView() {
         metaRow('Placed On', formatDate(h.placed_at)),
         h.ready_at ? metaRow('Ready Since', formatDate(h.ready_at)) : null,
         h.pickup_expires_at ? metaRow('Pickup Deadline', formatDateTime(h.pickup_expires_at)) : null,
-        h.resume_at ? metaRow('Scheduled Resume', formatDate(h.resume_at)) : null
+        hStatus === 'suspended' && h.resume_at ? metaRow('Scheduled Resume', formatDate(h.resume_at)) : null
       )
     );
   } else {
     const l = selected.data;
+    const lStatus = effectiveStatus(l);
     const titleObj = state.allTitlesUnfiltered.find((t) => t.id === l.title_id);
     const maxRen = titleObj ? titleObj.max_renewals : 2;
     const waiting = titleObj ? titleObj.queued_patrons : 0;
-    const isReturned = l.status === 'returned';
+    const isReturned = lStatus === 'returned';
     const actions = [];
     if (!isReturned) {
       actions.push(el('button', {
@@ -1890,7 +1900,7 @@ function renderBorrowingView() {
         el('span', { class: 'kicker' }, `Loan · ${cardName(l.card_id)}`),
         el('h2', {}, l.title_name || l.title_id),
         el('div', { class: 'tags' },
-          el('span', { class: 'tag' }, labelOf(l.status)),
+          el('span', { class: 'tag' }, labelOf(lStatus)),
           el('span', { class: 'tag' }, `Renewals ${l.renewals_used}/${maxRen}`)
         ),
         metaRow('Cardholder', cardName(l.card_id)),
@@ -2332,8 +2342,8 @@ function renderNotFoundView() {
 
 function render() {
   const root = document.getElementById('app');
-  const activeLoansCount = filterByCard(state.loans).filter((l) => l.status !== 'returned').length;
-  const activeHoldsCount = filterByCard(state.holds).filter((h) => ['ready_for_pickup', 'queued', 'suspended'].includes(h.status)).length;
+  const activeLoansCount = filterByCard(state.loans).filter((l) => effectiveStatus(l) !== 'returned').length;
+  const activeHoldsCount = filterByCard(state.holds).filter((h) => ['ready_for_pickup', 'queued', 'suspended'].includes(effectiveStatus(h))).length;
   const openFinesCount = filterByCard(state.fines).filter((f) => ['open', 'disputed'].includes(f.status)).length;
 
   const navItems = [
