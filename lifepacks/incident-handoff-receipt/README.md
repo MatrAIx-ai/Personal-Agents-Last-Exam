@@ -26,4 +26,4 @@ uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/incident-handoff-rec
 uvx --from harbor==0.27.0 harbor run -p .artifacts/lifepack/incident-handoff-receipt -a nop -o /tmp/incident-handoff-receipt-nop -y
 ```
 
-The [reviewer results](demo/incident-handoff-receipt/evidence/RESULTS.md) link all model attempts, original outcomes, semantic regrades and complete traces. The reviewer-directed record-only hint and uniform semantic scorer qualify on listed `gpt-6-astra`/low: five unhinted trials scored 5/20 each (0/5 full passes, 25% mean), and the separate frozen fixed-hint run scored 20/20. Local controls pass 18/18. Final maintainer validation remains pending.
+The [reviewer results](demo/incident-handoff-receipt/evidence/RESULTS.md) link model attempts, original outcomes, semantic regrades and traces. The December 17 source met the local gate on listed `gpt-6-astra`/low, but a maintainer's independent `claude-opus-5-5` unhinted run passed 20/20. The current source removes two direct answers from the event records and needs fresh model qualification. Its earlier batch is retained as historical evidence and is not counted for the revised source.

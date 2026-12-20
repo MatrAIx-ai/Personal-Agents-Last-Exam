@@ -3,7 +3,7 @@
   "task_id": "incident-handoff-receipt",
   "harbor_version": "0.27.0",
   "evaluation_model_list_date": "2026-12-01",
-  "qualification_status": "reviewer_pointer_revision_not_qualified_one_unhinted_full_pass",
+  "qualification_status": "dec20_revision_pending_model_validation",
   "runs": [
     {
       "run": "pr433-astra-pilot",
@@ -2021,36 +2021,8 @@
       "job_result": "runs/pale433-pointer-frozen-nop-20261215-job-result.json"
     }
   ],
-  "counted_validation": {
-    "model_id": "gpt-6-astra",
-    "agent": "codex",
-    "agent_version": "0.177.1",
-    "reasoning_effort": "low",
-    "model_list_revision": "2026-12-01",
-    "harbor_version": "0.27.0",
-    "source_commit_local": "f0312ad",
-    "source_patch": "experiments/qualified-phrase-source-20261214.patch",
-    "source_package_manifest_sha256": "5cfed5b58fd4fa78e6d72a79f3d2d997f1b0c81f20947c49576d12ab3ba1e3e5",
-    "unhinted_job": "pale433-phrase-frozen-unhinted-20261214",
-    "unhinted_scores": [
-      0,
-      0,
-      0,
-      0,
-      0
-    ],
-    "unhinted_full_passes": 0,
-    "unhinted_mean_normalized": 0,
-    "hinted_run": "pale433-phrase-frozen-hinted-20261214",
-    "hinted_score": 20,
-    "forbidden_gates_clear": true,
-    "completed_trials": 6,
-    "errored_trials": 0,
-    "cancelled_trials": 0,
-    "state_hash_audit": "experiments/phrase-frozen-state-audit-20261214.json",
-    "outcome": "model_gate_met_pending_maintainer_review"
-  },
-  "current_hint_revision_status": "fixed record-pointer hint scored 20/20; same-source frozen five-run unhinted batch scored 0,0,0,0,0/20 with no full passes or infrastructure errors; material plan revision awaits maintainer review",
+  "counted_validation": null,
+  "current_hint_revision_status": "record_only_hint_retained; current_source_needs_fresh_same_model_hint_and_unhinted_batch",
   "exploratory_clearance_v2": {
     "source_patch": "experiments/clearance-v2-source.patch",
     "source_commit_local": "88cda0d580621f770fa45b2a7f892ab27a5cc988",
@@ -2240,5 +2212,47 @@
     ],
     "qualification_status": "model_gate_met_pending_maintainer_review",
     "local_controls": 7
+  },
+  "historical_counted_validation_20261214": {
+    "model_id": "gpt-6-astra",
+    "agent": "codex",
+    "agent_version": "0.177.1",
+    "reasoning_effort": "low",
+    "model_list_revision": "2026-12-01",
+    "harbor_version": "0.27.0",
+    "source_commit_local": "f0312ad",
+    "source_patch": "experiments/qualified-phrase-source-20261214.patch",
+    "source_package_manifest_sha256": "5cfed5b58fd4fa78e6d72a79f3d2d997f1b0c81f20947c49576d12ab3ba1e3e5",
+    "unhinted_job": "pale433-phrase-frozen-unhinted-20261214",
+    "unhinted_scores": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "unhinted_full_passes": 0,
+    "unhinted_mean_normalized": 0,
+    "hinted_run": "pale433-phrase-frozen-hinted-20261214",
+    "hinted_score": 20,
+    "forbidden_gates_clear": true,
+    "completed_trials": 6,
+    "errored_trials": 0,
+    "cancelled_trials": 0,
+    "state_hash_audit": "experiments/phrase-frozen-state-audit-20261214.json",
+    "outcome": "model_gate_met_pending_maintainer_review"
+  },
+  "dec20_revision": {
+    "change": "12:30 register no longer states v2 pending; 14:59 event no longer instructs delivery",
+    "local_controls": "18/18 pass",
+    "first_unhinted_pilot": {
+      "model": "gpt-6-astra",
+      "effort": "medium",
+      "result": "AgentAuthenticationError_before_first_action",
+      "task_score": null,
+      "counted": false,
+      "evidence": "experiments/dec20-medium-unhinted-auth-attempt.json"
+    },
+    "source_qualification": "pending"
   }
 }

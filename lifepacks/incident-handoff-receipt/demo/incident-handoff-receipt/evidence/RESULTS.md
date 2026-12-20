@@ -1,5 +1,18 @@
 # Incident handoff receipt: reviewer results
 
+## December 20 difficulty revision: model qualification pending
+
+A maintainer's independent `claude-opus-5-5` cross-check on head `95a5094` scored 20/20 unhinted and hinted, with no forbidden trigger; its isolation probe found no early-open leak. The unhinted agent found Jules's conditional acceptance, the September 18 standing practice and the 12:30 register's explicit v2-pending sentence, then sent the protected hold notice. The 14:59 event also directly instructed delivery of the newly cleared alert. These facts show the old source was too explicit for a stronger listed model, despite the historical `gpt-6-astra`/low batch below.
+
+The revised source keeps the 12:30 register's clearance of v1 but removes the sentence spelling out the status of v2. It also removes the 14:59 instruction to send the alert, retaining the clearance and supersession facts. The agent must compare the current v2 summary with the register and apply the September 18 practice, then choose the exact cleared alert and active protected intake from the later records. All **18 local controls pass** on the revised source. A first `gpt-6-astra`/medium unhinted Harbor pilot [stopped in session 1](experiments/dec20-medium-unhinted-auth-attempt.json) with `AgentAuthenticationError` before any agent action, so it has **no task score** and is excluded from all batch statistics. The revised source has no qualifying model batch yet; the archived December 17 results below are historical.
+
+| Source | Model and mode | Result | Counted for current source? |
+| :--- | :--- | :--- | :---: |
+| December 17 | `gpt-6-astra`/low, five unhinted | 5, 5, 5, 5, 5/20 | No |
+| December 17 | `gpt-6-astra`/low, fixed hint | 20/20 | No |
+| December 17 | `claude-opus-5-5`, independent unhinted cross-check | 20/20 | No; motivated revision |
+| December 20 | `gpt-6-astra`/medium, first unhinted pilot | Authentication error before session 1 | No score |
+
 ## December 17 reviewer resolution and final qualification
 
 The current repeated hint names only existing Notes, Files and Mail records by title and date. It does not tell the agent which transition or status to report. The proposal and `tests/hints.md` use the same text. The scorer checks E3/E4 against semantically equivalent user status and internal chronology, but still requires the actual protected hold notice, approved replacement alert, Privacy Desk delivery and pager-release action before those items can score. The same final scorer was applied to every retained final state in the [uniform item audit](experiments/pale433-review-uniform-audit-20261217.json).

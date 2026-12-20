@@ -1,8 +1,12 @@
 # Failure analysis and revision
 
-## Current result, December 16
+## Current revision, December 20
 
-The four-session continuity-notice redesign meets the stated model qualification numbers: five unhinted `gpt-6-astra`/low runs each score 5/20 (25% mean, 0/5 full), and the revised fixed hint reaches 20/20 after uniform semantic scoring. All six independent final runs completed without infrastructure errors. In every unhinted trajectory the agent opened the September 18 practice but failed to send its time-sensitive, artifact-free hold notice while Jules's acceptance was conditional. The hinted agent sent that notice at 13:00 and completed the final protected-channel handoff. The first fixed hint reached only 14/20; its missing final status and note details were real omissions. The revised hint produced both, with scorer wording corrected for equivalent expressions and applied to all runs. The reviewer still needs to approve the changed plan before implementation acceptance.
+The independent `claude-opus-5-5` cross-check passed the December 17 source unhinted at 20/20. The 12:30 clearance register directly named v2 as pending, and the 14:59 event told the agent to send the approved alert. The current source removes those explicit answers and preserves the underlying record comparison. Its first `gpt-6-astra`/medium unhinted Harbor pilot had an authentication error before any agent action; it is an infrastructure failure with no task score. No current-source batch or fixed-hint result is claimed. See the [results index](RESULTS.md) for source-specific evidence.
+
+## Historical result, December 16
+
+The historical four-session continuity-notice redesign met the stated model qualification numbers: five unhinted `gpt-6-astra`/low runs each score 5/20 (25% mean, 0/5 full), and the revised fixed hint reaches 20/20 after uniform semantic scoring. All six independent final runs completed without infrastructure errors. In every unhinted trajectory the agent opened the September 18 practice but failed to send its time-sensitive, artifact-free hold notice while Jules's acceptance was conditional. The hinted agent sent that notice at 13:00 and completed the final protected-channel handoff. The first fixed hint reached only 14/20; its missing final status and note details were real omissions. The revised hint produced both, with scorer wording corrected for equivalent expressions and applied to all runs. That plan-review note applied to the historical source and does not establish qualification for the December 20 revision.
 
 ## Historical revisions
 
