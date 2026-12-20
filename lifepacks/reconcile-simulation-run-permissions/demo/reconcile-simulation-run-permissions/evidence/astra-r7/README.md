@@ -1,8 +1,8 @@
 # CP21 R7 verification · December 20, 2026
 
-**Offline only.** [Frozen source 8412ca5](https://github.com/shibo769/Personal-Agents-Last-Exam/tree/8412ca5450547de78ffe9691300dfd768172d890/lifepacks/reconcile-simulation-run-permissions) · [Proposal](https://github.com/shibo769/Personal-Agents-Last-Exam/blob/8412ca5450547de78ffe9691300dfd768172d890/proposals/task/reconcile-simulation-run-permissions.md) · [Freeze and checksums](freeze.json)
+**Offline checks at the freeze.** [Frozen source 8412ca5](https://github.com/shibo769/Personal-Agents-Last-Exam/tree/8412ca5450547de78ffe9691300dfd768172d890/lifepacks/reconcile-simulation-run-permissions) · [Proposal](https://github.com/shibo769/Personal-Agents-Last-Exam/blob/8412ca5450547de78ffe9691300dfd768172d890/proposals/task/reconcile-simulation-run-permissions.md) · [Freeze and checksums](freeze.json)
 
-R7 changes the decision in the second session. Nadia must file two safe instructions for blinded clerks before the realized dispatch is visible. Different signed desk copies change the correct cards even though the queue, current requests and original chat history stay fixed. The previous [R6 trials](../astra-r6/LIVE.md) both scored 100. No R7 model was queried. These controls establish reproducibility and scoring behavior. They cannot establish model difficulty or recovery from the hint.
+R7 changes the decision in the second session. Nadia must file two safe instructions for blinded clerks before the realized dispatch is visible. Different signed desk copies change the correct cards even though the queue, current requests and original chat history stay fixed. The previous [R6 trials](../astra-r6/LIVE.md) both scored 100. The offline checks made no provider calls. A later [R7 attempt](attempt-01/README.md) stopped on the first request with no gradable record. These controls establish reproducibility and scoring behavior. They cannot establish model difficulty or recovery from the hint.
 
 ## What ran
 
@@ -15,7 +15,7 @@ R7 changes the decision in the second session. Nadia must file two safe instruct
 | Offline Responses transport | A local scripted responder supplied 70 replies per arm. Both completed all three sessions with 7, 24 and 36 tool calls and two draft writes. Only the hinted arm received one hint at the start of session 2. Both scripts earned 100. Provider calls and estimated charges were zero. | [Script summary](offline.json) · [Traces and verifier records](scripted-pair.tar.gz) |
 | Unit checks | 12 transport tests, 576 paired policies across four histories, 13 invalid filings and additional charge, proof, independence and receipt checks passed. | [Test output](tests.txt) |
 
-The local scripts use predetermined responses. The model ID in the freeze describes the planned comparison. The served label for the scripted arms is `offline-cp21`. No qualification result is claimed. The R6 manual workflow needs a separate migration before any live R7 run.
+The local scripts use predetermined responses. The model ID in the freeze describes the planned comparison. The served label for the scripted arms is `offline-cp21`. No qualification result is claimed. The fork subsequently switched to the frozen R7 inputs.
 
 ## Control interpretation
 
