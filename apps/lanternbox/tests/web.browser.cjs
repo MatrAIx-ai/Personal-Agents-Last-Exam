@@ -262,6 +262,8 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     // Time alone: Infra moves the clock, the page reads the new status after Refresh.
     await view('account'); await page.click('a[data-view=plans]'); await settle();
     await page.locator('[data-plan-id="standard"] [data-action="plan.change"]').click(); await save();
+    if ((await data()).profiles.length >= 4) { await view('profiles');
+      check('With a downgrade still to come, the New profile reason names the plan the limit comes from', /Standard, which starts on Dec 3, 2026, 12:00 AM, allows 4 profiles/.test(await page.textContent('#profiles-full')) && !/Premium plan allows 4/.test(await page.textContent('#profiles-full'))); }
     snap = await infra.call('env.snapshot');
     await infra.call('env.advance_time', {expected_version: snap.version, virtual_now: '2026-12-03T00:00:00-05:00', request_id: 'web-clock'});
     await view('account');
@@ -274,6 +276,13 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('After the paid period, the Cancel plan form says the account ends now and cannot be undone', /The paid period ended on Dec 3, 2026, 12:00 AM, so the account ends now\. This cannot be undone\./.test(await page.textContent('dialog')));
     await shot('w4-09-cancel-after-period', 'W4, confirmation: cancelling after the paid period ends the account now');
     await page.click('dialog .form-actions button:has-text("Keep plan")'); await page.waitForFunction(() => !document.querySelector('dialog').open);
+    await page.click('a[data-view=plans]'); await settle();
+    check('After the paid period, Change plan says how an upgrade is charged and that a downgrade or cancellation applies at once', /An upgrade starts at once and is charged for the unpaid period\. A downgrade takes effect at once, and a cancellation ends the account at once; neither can be undone\./.test(await page.textContent('.detail')) &&
+      !/waits for the end of the paid period/.test(await page.textContent('.detail')));
+    await page.locator('[data-plan-id="premium"] [data-action="plan.change"]').click(); await page.waitForSelector('dialog[open] form');
+    check('After the paid period, the upgrade form charges the unpaid period, not a next period that has passed', /The paid period ended on Dec 3, 2026, 12:00 AM, so the unpaid period from then is charged at \$26\.99 a month\./.test(await page.textContent('dialog')) && !/from the next period/.test(await page.textContent('dialog')));
+    await shot('w4-10-upgrade-after-period', 'W4, confirmation: an upgrade after the paid period charges the unpaid period');
+    await page.keyboard.press('Escape'); await page.waitForFunction(() => !document.querySelector('dialog').open);
 
     // Management stays out of reach, even when requested directly from the page.
     const direct = await page.evaluate(async () => { const {csrf} = await (await fetch('/session')).json();

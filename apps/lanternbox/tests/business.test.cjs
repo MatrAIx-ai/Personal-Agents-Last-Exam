@@ -119,7 +119,7 @@ test('T03 [W1] availability at each boundary: upcoming, available, leaving_soon 
 test('T04 [W1] account, plans, charges, devices and notifications; plans.list says whether a move is possible and why not', () => {
   const f = fixture(), before = f.data, a = f.call('account.get');
   assert.equal(a.now, CLOCK);
-  assert.deepEqual({...a.account, last_charge: a.account.last_charge.charge_id}, {account_id: 'lanternbox-okoro', owner_profile_id: 'prof-sana', status: 'active', plan_id: 'standard', paid_through: PAID_THROUGH, pending: null,
+  assert.deepEqual({...a.account, last_charge: a.account.last_charge.charge_id}, {account_id: 'lanternbox-okoro', owner_profile_id: 'prof-sana', status: 'active', plan_id: 'standard', paid_through: PAID_THROUGH, pending: null, ended_at: null,
     profile_count: 4, profile_limit: 4, suspends_at: null, next_charge: {period_start: PAID_THROUGH, plan_id: 'standard', amount_cents: 1999}, last_charge: 'chg-2026-11'});
   assert.deepEqual(f.call('plans.list').plans.map(p => [p.plan_id, p.max_profiles, p.price_cents, p.current, p.move, p.can_move_now, p.blockers, p.takes_effect]), [
     ['basic', 2, 899, false, 'downgrade', false, ['too_many_profiles: 4 profiles, 2 allowed'], null], ['standard', 4, 1999, true, 'none', false, ['same_plan'], null], ['premium', 5, 2699, false, 'upgrade', true, [], CLOCK]]);
@@ -649,6 +649,24 @@ test('T17 [W4] after the paid period: a due downgrade reads as done, cancel ends
   refuses(k, () => k.call('profiles.update', {id: 'prof-timi', patch: {name: '\t'}}), 'invalid_arguments');
   k.call('profiles.delete', {id: 'prof-bisi'});
   refuses(k, () => k.call('profiles.create', {profile: {name: '  ', kind: 'adult'}}), 'invalid_arguments');
+});
+
+test('T18 [W4] a cancellation that has taken effect is not pending; ended_at says when; an applied downgrade is not called pending', () => {
+  // Cancelled before paid_through: once the clock passes it, the account is cancelled, nothing is pending, and it ended at paid_through.
+  const f = fixture(); f.call('plan.cancel', {});
+  assert.deepEqual([account(f).pending.kind, account(f).ended_at], ['cancel', null]);
+  f.advance('2026-12-05T10:00:00-05:00');
+  assert.deepEqual([account(f).status, account(f).pending, account(f).ended_at], ['cancelled', null, PAID_THROUGH]);
+  assert.ok(f.call('plans.list').plans.every(p => !p.blockers.includes('pending_cancellation') && p.blockers.includes('account_inactive')));
+  // Cancelled while past due: it ends at the time of the request, which is not before the request.
+  const g = fixture(); g.advance('2026-12-05T10:00:00-05:00');
+  assert.deepEqual(g.call('plan.cancel', {}), {id: g.data.account_id, ends_at: '2026-12-05T10:00:00-05:00'});
+  assert.deepEqual([account(g).status, account(g).pending, account(g).ended_at, g.data.account.pending.due_at], ['cancelled', null, '2026-12-05T10:00:00-05:00', '2026-12-05T10:00:00-05:00']);
+  // On Premium with four profiles, a move to Standard (4 profiles) applies at paid_through; the limit message then names no pending downgrade.
+  const h = fixture(); h.call('plan.change', {id: 'premium'}); h.call('plan.change', {id: 'standard'});
+  assert.throws(() => h.call('profiles.create', {profile: {name: 'Guest', kind: 'adult'}}), e => e.code === 'limit_reached' && /pending downgrade/.test(e.message));
+  h.advance('2026-12-05T10:00:00-05:00');
+  assert.throws(() => h.call('profiles.create', {profile: {name: 'Guest', kind: 'adult'}}), e => e.code === 'limit_reached' && e.message === 'The plan allows 4 profiles.');
 });
 
 test('fixtures: the generated history is consistent, dated from 2025 and matches the plan\'s household', () => {
