@@ -34,7 +34,7 @@
     "executed_revision": "509b536c",
     "verifier_audit_revision_parent": "a351ae1a",
     "task_content_sha256": "0e18e5fb85c7cb7f97bd81cc1d77ac44684395882d0f2e52f9b386f4796aeca1",
-    "task_inputs_sha256": "01dcbc389005f04ac8dfaca7ea94b608f10bcac92fb05b46d810d29b1088f03a",
+    "task_inputs_sha256": "0f86de29946974d2f35457e0b8a873446b55a66737c658c17f1fcd87617a2f21",
     "hash_method": "task_content_sha256 hashes root manifest entries under tasks/ excluding tests/ (unchanged from 509b536c); task_inputs_sha256 hashes all tasks/ entries including final tests/. Each run entry records its exact Harbor task_checksum.",
     "harbor_task_checksum_unhinted": "5e9bf61de4bb79a25fc1708d1df1fbf9e3ab6b2ffde199d7c6cf5bd28c1fb69d",
     "harbor_task_checksum_hinted": "7477c34b38f02926625c9ebe3e37e5ef9d364f9fcf33c08746ca07818e35c680",
@@ -46,7 +46,13 @@
     "verifier": "tests/test_outcomes.cjs (deterministic Node.js; optional structured judge not configured)",
     "user": "scripted (context/user/script.json), no user model",
     "seed": "fixed authored 11-month MetroWatch Brief records",
-    "redaction_note": "Private Azure/Foundry endpoint hostnames and custom env-var names in Harbor job/trial config and logs were redacted to https://<redacted-openai-compatible-endpoint>/openai/v1 and OPENAI_API_KEY; trajectories, verifier outcomes, reward files and state snapshots are verbatim."
+    "redaction_note": "Private Azure/Foundry endpoint hostnames and custom env-var names in Harbor job/trial config and logs were redacted to https://<redacted-openai-compatible-endpoint>/openai/v1 and OPENAI_API_KEY; trajectories, verifier outcomes, reward files and state snapshots are verbatim.",
+    "local_refresh": {
+      "mode": "local-run.cjs, fresh state, no containers",
+      "node": "v24.20.0",
+      "checkout_revision": "10cdbd20a853413003ea7077db34edaa134a2044",
+      "refreshed_at": "2026-12-20T16:08:54.699Z"
+    }
   },
   "runs": [
     {
@@ -506,8 +512,8 @@
       "path": "runs/reference",
       "agent": "oracle",
       "variant": "reference",
-      "executed_at": "2026-12-15T15:58:02.051Z",
-      "real_duration_sec": 8.357,
+      "executed_at": "2026-12-20T16:08:36.447Z",
+      "real_duration_sec": 6.419,
       "score": 20,
       "normalized": 1,
       "pass": true,
@@ -526,8 +532,8 @@
       "path": "runs/alt",
       "agent": "oracle",
       "variant": "alt",
-      "executed_at": "2026-12-15T15:58:10.421Z",
-      "real_duration_sec": 7.499,
+      "executed_at": "2026-12-20T16:08:42.879Z",
+      "real_duration_sec": 7.317,
       "score": 20,
       "normalized": 1,
       "pass": true,
@@ -546,8 +552,8 @@
       "path": "runs/nop",
       "agent": "nop",
       "variant": "nop",
-      "executed_at": "2026-12-15T15:58:17.931Z",
-      "real_duration_sec": 4.537,
+      "executed_at": "2026-12-20T16:08:50.207Z",
+      "real_duration_sec": 4.481,
       "score": 0,
       "normalized": 0,
       "pass": false,
@@ -575,11 +581,11 @@
   ],
   "runs_not_kept": [
     {
-      "what": "opencode 1.19.6 + openai/gpt-6-astra (effort=medium) on revision c3250bf8 (before E5 phoneCount 'verbal update' phrasing fix): pilot oc2 unhinted scored 6/20 (30%, fail) and hinted scored 20/20 (100%, pass); first frozen-batch rollout r1 passed unhinted at 20/20 (100%, pass), while hinted h1 scored 18/20 (missing E5 on 'verbal update', fixed in 509b536c). Batch halted and replaced by the frozen 509b536c effort=low batch.",
+      "what": "opencode 1.19.6 + openai/gpt-6-astra (effort=medium) on revision c3250bf8 (before E5 phoneCount 'verbal update' phrasing fix): pilot oc2 unhinted scored 6/20 (30%, fail) and hinted scored 20/20 (100%, pass); first frozen-batch rollout r1 passed unhinted at 20/20 (100%, pass), while hinted h1 scored 18/20 (missing E5 on 'verbal update', fixed in 509b536c). Batch halted and replaced by the frozen 509b536c effort=low batch. Raw traces/states are unavailable because those runs executed on an ephemeral Volcengine ECS VM that was destroyed without downloading discarded-batch artifacts.",
       "executed_at": "2026-12-16T00:30:00Z to 2026-12-16T02:01:00Z"
     },
     {
-      "what": "gemini-cli + gemini-4-argon (optional listed model comparison on frozen revision 509b536c): default effort unhinted scored 18/20 (90%, fail via F3; 589 shell calls over 30m26s); effort=low unhinted scored 18/20 (90%, pass). Disclosed prominently in failure-analysis.md; per CONTRIBUTING.md, another listed model passing does not disqualify qualification established on gpt-6-astra.",
+      "what": "gemini-cli + gemini-4-argon (optional listed model comparison on frozen revision 509b536c): default effort unhinted scored 18/20 (90%, fail via F3; 589 shell calls over 30m26s); effort=low unhinted scored 18/20 (90%, pass). Disclosed prominently in failure-analysis.md; per CONTRIBUTING.md, another listed model passing does not disqualify qualification established on gpt-6-astra. Raw traces/states are unavailable because those comparison runs executed on an ephemeral Volcengine ECS VM that was destroyed without downloading non-qualifying comparison artifacts.",
       "executed_at": "2026-12-16T07:35:00Z to 2026-12-16T08:45:00Z"
     },
     {

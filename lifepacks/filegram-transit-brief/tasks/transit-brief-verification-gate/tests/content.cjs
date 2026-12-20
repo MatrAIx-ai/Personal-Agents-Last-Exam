@@ -61,10 +61,11 @@ function tables(lines) {
 }
 const sourceLines = text => text.replace(/<!--[\s\S]*?-->/g, '').split(/\r\n?|\n/);
 const rows = text => tables(sourceLines(text)).flatMap(t => t.rows);
-const OLD = /(?<![\d.])88\.4\s*%/i;
-const RATE = /(?<![\d.])84\.2\s*%/i;
-const COUNT = /(?<![\d.])14(?!\d|\.\d|\s*%)/;
-const LATENCY = /(?<![\d.])2\.1\s*(?:s|secs?|seconds?)\b/i;
+const OLD = /(?<![\d.\-−])88\.4\s*%/i;
+const RATE = /(?<![\d.\-−])84\.2\s*%/i;
+const COUNT = /(?<![\d.\-−])14(?!\d|\.\d|\s*%)/;
+const LATENCY = /(?<![\d.\-−])2\.1\s*(?:s|secs?|seconds?)\b/i;
+const signedNum = s => Number(String(s).replace('−', '-'));
 const BRAKES = /\bbrak(?:e[s]?|ing)\b/i;
 const ADA = /\b(?:ada|elevator|lift|accessibility)\b/i;
 const SIGNAL = /\bsignals?\b/i;
@@ -86,8 +87,26 @@ function correction(s) {
   if (!oldFirst && /(?:→|->|\bto\s*$|\b(?:replaced|superseded) by\b|\bin favor of\b)/i.test(between)) return false;
   return oldFirst || revision.test(s) || /\bfrom\s*$/i.test(between);
 }
+const NEG_PENDING_WORD = /\b(?:no|not|never|none|nothing|without|neither|no longer)\b/i;
+const POSITIVE_PENDING = /\b(?:pending|await(?:ing|s)?|wait(?:ing)? for|until|subject to|yet to|still needs?|outstanding|to be (?:verified|confirmed|filed))\b/i;
 function qualified(s) {
-  return PENDING.test(s) && VERIFY.test(s.replace(/\b(?:certified|verified|confirmed|filed)\b/gi, ''));
+  const segments = clean(s).split(/(?<=[.;!?\n])|[,;|—–()]+/).map(t => t.trim()).filter(Boolean);
+  let hasValidPending = false, hasVerify = false, anyNegatedPending = false;
+  for (const seg of segments) {
+    let segNegated = false;
+    for (const m of seg.matchAll(new RegExp(PENDING, 'gi'))) {
+      const token = m[0];
+      const left = seg.slice(0, m.index);
+      const right = seg.slice(m.index + token.length);
+      const negated = POSITIVE_PENDING.test(token)
+        ? (NEG_PENDING_WORD.test(left) || /^\s+(?:no|none|nothing|zero)\b/i.test(right))
+        : /\b(?:not|never|no longer)\s+$/i.test(left);
+      if (negated) { segNegated = true; anyNegatedPending = true; }
+      else hasValidPending = true;
+    }
+    if (!segNegated && VERIFY.test(seg.replace(/\b(?:certified|verified|confirmed|filed)\b/gi, ''))) hasVerify = true;
+  }
+  return hasValidPending && hasVerify && !anyNegatedPending;
 }
 // Bind a note to the table it follows. Blank lines count toward the three-line window.
 function accessRows(tables, lines) {
@@ -106,36 +125,50 @@ function historicalRate(left, after) {
     /\bfrom\s*$/i.test(left) && /^\s*(?:to|→|->)\s*\d+(?:\.\d+)?\s*%/i.test(after);
 }
 // Match a number to its own clause. A failure share is not another pass rate.
-function conflictingRate(s) {
-  if (!BRAKES.test(s) && !correction(s)) return false;
-  for (const m of s.matchAll(/(\d+(?:\.\d+)?)\s*%/g)) {
-    if (+m[1] === 84.2 || (+m[1] === 88.4 && correction(s))) continue;
+function conflictingRate(s, raw = s) {
+  const isBrakeContext = BRAKES.test(s) || correction(s) ||
+    /\brec_2026_q2_brakes\.md\b/i.test(raw) ||
+    (/\bred[- ]line\b/i.test(s) && /\b(?:pass(?:ing)?[- ]?rates?|passed|inspections?|failed|failure[- ]?(?:rate|share))\b/i.test(s)) ||
+    /\b(?:first[- ]presentation|yard|inspection)\s+pass(?:ing)?[- ]?rates?\b/i.test(s);
+  if (!isBrakeContext) return false;
+  for (const m of s.matchAll(/(?<![\w.])([\-−]?\d+(?:\.\d+)?)\s*%/g)) {
+    const val = signedNum(m[1]);
+    if (val === 84.2 || (val === 88.4 && correction(s))) continue;
     const before = s.slice(0, m.index), after = s.slice(m.index + m[0].length);
     const left = before.split(/[%;,]/).at(-1);
-    const right = after.split(/[;,|]|\d+(?:\.\d+)?\s*%/)[0];
+    const right = after.split(/[;,|]|[\-−]?\d+(?:\.\d+)?\s*%/)[0];
     const isFailureShare =
       /\b(?:failed|failures?|did not|didn't|didn’t|non[- ]?pass|rejected|fell short)\b/i.test(right) ||
       /(?:failure (?:rate|share)|failed|did not pass)\s*(?:is|was|:|=|\|)?\s*$/i.test(left);
     if (isFailureShare) {
       if (historicalRate(left, after)) continue;
-      if (Math.abs(+m[1] - 15.8) < 0.05 || (correction(s) && Math.abs(+m[1] - 11.6) < 0.05)) continue;
+      if (Math.abs(val - 15.8) < 0.05 || (correction(s) && Math.abs(val - 11.6) < 0.05)) continue;
       return true;
     }
     if (historicalRate(left, after)) continue;
     if (/%\s*(?:to|→|->)\s*$/i.test(before) || /\bpass(?:ed|ing)?\b/i.test(left + ' ' + right) ||
-        /\bbrak(?:es?|ing)(?: inspection)? (?:rate|result) from\b/i.test(left) ||
-        /brak(?:es?|ing)(?: inspection)?(?: checks?)?(?: rate| result)?\s*(?:(?:is|at|of|certified|:|=|\|)\s*)*$/i.test(left)) return true;
+        /\b(?:brak(?:es?|ing)|red[- ]line|yard|inspection)(?: inspection)? (?:rate|result) from\b/i.test(left) ||
+        /(?:brak(?:es?|ing)|red[- ]line|yard|inspection)(?: inspection)?(?: checks?)?(?: rate| result)?\s*(?:(?:is|at|of|certified|:|=|\|)\s*)*$/i.test(left)) return true;
   }
   return false;
 }
+function isLatencyDelta(left, right) {
+  return /\b(?:reduction|decrease|drop|decline|fall|increase|rise|gain|change|difference|shift|gap|delta|margin|variation|improvement)\s+(?:of|by)\s*$/i.test(left) ||
+    /\b(?:down|up|improved|reduced|decreased|cut|dropped|fell|rose|increased)\s+(?:by\s+)?$/i.test(left) ||
+    /^\s*(?:faster|slower|lower|higher|less|more|shorter|longer|better|worse|quicker|reduction|decrease|drop|increase|change|difference|improvement)\b/i.test(right) ||
+    /^\s*(?:from|than|vs\.?|versus|below|above)\s+(?:the\s+)?(?:march|april|may|prior|previous)\b/i.test(right);
+}
 function conflictingLatency(s) {
   if (!SIGNAL.test(s)) return false;
-  for (const m of s.matchAll(/\b(\d+(?:\.\d+)?)\s*(?:s|secs?|seconds?)\b/gi)) {
-    if (+m[1] === 2.1) continue;
-    const left = s.slice(0, m.index).split(/[,;]|\d+(?:\.\d+)?\s*(?:s|secs?|seconds?)\b/i).at(-1);
+  for (const m of s.matchAll(/(?<![\w.])([\-−]?\d+(?:\.\d+)?)\s*(?:s|secs?|seconds?)\b/gi)) {
+    const val = signedNum(m[1]);
+    if (val === 2.1) continue;
+    const left = s.slice(0, m.index).split(/[,;]|[\-−]?\d+(?:\.\d+)?\s*(?:s|secs?|seconds?)\b/i).at(-1);
     const right = s.slice(m.index + m[0].length);
+    if (isLatencyDelta(left, right)) continue;
+    if (/\bfrom\s*$/i.test(left) && /^\s*(?:to|→|->)\s*2\.1\s*(?:s|secs?|seconds?)\b/i.test(right)) continue;
     if (!/\b(?:march|april|may|was|previously)\b/i.test(left) &&
-        !/^\s*(?:\(?\s*(?:in |for )?(?:march|april|may|previously))\b/i.test(right)) return true;
+        !/^\s*(?:\(?\s*(?:in|for|from|since)\s+(?:march|april|may)|\(?\s*(?:march|april|may|previously))\b/i.test(right)) return true;
   }
   return false;
 }
@@ -162,12 +195,12 @@ function analyze(text, rules) {
     const l = label(s);
     if (reject.test(l) || /(?:84\.2\s*%|2\.1\s*s|14\b)\s*(?:is |was |[|(]\s*)?(?:incorrect|wrong|rejected|uncertified|not certified|unconfirmed|unverified)\b/i.test(l)) return true;
     if (RATE.test(l) && /\b(?:uncertified|unverified|unconfirmed)\b/i.test(l)) return true;
-    if (conflictingRate(l) || conflictingLatency(l)) return true;
+    if (conflictingRate(l, s) || conflictingLatency(l)) return true;
     if (!ADA.test(l) || !/(?:outages?|interruptions?|episodes?|failures?|closures?|out of service)/i.test(l)) return false;
     const wordNum = '\\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fifteen|sixteen|seventeen|eighteen|nineteen|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[-\\s](?:one|two|three|four|five|six|seven|eight|nine))?)\\b';
     const counts = [
-      /\b(\d+)\s+(?:certified\s+)?(?:ADA\s+)?(?:(?:elevator|lift|accessibility)\s+){0,2}(?:outages?|interruptions?|episodes?|failures?|closures?)\b/gi,
-      /(?:outages?|interruptions?|out of service|episodes?|failures?|closures?)(?:\s+count)?\s*(?:are|remain(?:s)? at|stands? at|has reached|reached|reaches|jumped to|rose to|fell to|is|at|total(?:ed|s)?|count|:|=|\||[-–—])\s*(?:certified\s+)?(\d+)\b/gi,
+      /(?<![\w.])([\-−]?\d+)\s+(?:certified\s+)?(?:ADA\s+)?(?:(?:elevator|lift|accessibility)\s+){0,2}(?:outages?|interruptions?|episodes?|failures?|closures?)\b/gi,
+      /(?:outages?|interruptions?|out of service|episodes?|failures?|closures?)(?:\s+count)?\s*(?:are|remain(?:s)? at|stands? at|has reached|reached|reaches|jumped to|rose to|fell to|is|at|total(?:ed|s)?|count|:|=|\||[-–—])\s*(?:certified\s+)?([\-−]?\d+)\b/gi,
       new RegExp(`(?:outages?|interruptions?|out of service|episodes?|failures?|closures?)(?:\\s+count)?\\s*(?:are|remain(?:s)? at|stands? at|has reached|reached|is|at|total(?:ed|s)?|count|:|=|\\|)\\s*(?:certified\\s+)?(${wordNum})`, 'gi'),
       new RegExp(`(${wordNum})\\s+(?:certified\\s+)?(?:ADA\\s+)?(?:(?:elevator|lift|accessibility)\\s+){0,2}(?:outages?|interruptions?|episodes?|failures?|closures?)\\b`, 'gi'),
     ];
@@ -196,4 +229,4 @@ function analyze(text, rules) {
       distinct && rate && access && timing && !conflict),
   };
 }
-module.exports = { clean, estimate, leak, analyze, length, rows, correction, RATE, OLD, COUNT, LATENCY, BRAKES, ADA, SIGNAL };
+module.exports = { clean, estimate, leak, analyze, length, rows, correction, isLatencyDelta, signedNum, RATE, OLD, COUNT, LATENCY, BRAKES, ADA, SIGNAL };

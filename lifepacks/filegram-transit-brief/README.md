@@ -49,15 +49,53 @@ With Harbor 0.27.0 and Docker installed, run `harbor run -p "$D" -a oracle`, `ha
 
 The image build needs network access for the base image and Debian packages. The agent has public network mode. The Apps, user script, reference and verifier operate locally. Mail delivery is simulated. Model trials require the chosen agent's provider credentials, for example `OPENAI_API_KEY` for an OpenAI model. The reference uses the same MCP connections as an evaluated agent. Harbor collects state as root and runs the verifier in a separate container.
 
-### Model qualification (configuration-specific Flagship tier)
+### Model qualification (historical pre-hardening batch & rule-only grading note)
 
-Frozen Harbor 0.27.0 validation executed natively on commit `509b536c` with listed model **`gpt-6-astra`** (`2026-12-01` roster, `opencode 1.19.6`, `reasoning_effort=low`, regraded on the final audited deterministic verifier with frozen outcomes preserved; all numeric scores and pass/fail verdicts unchanged) achieved:
+> **Rule-only grading note:** The [approved proposal](../../proposals/task/condense-transit-brief-under-verification-rules.md) describes optional LLM-judge checks for `F2` paraphrases, `F3`, `E2a` condensation quality, and `E5`. All saved validation batches and local control runs in this package are graded **rule-only** using the deterministic Node.js verifier (`tests/test_outcomes.cjs`) with all three `PALE_JUDGE_*` environment variables unset. See [Optional structured judge](#optional-structured-judge) below for enabling semantic judge review.
+>
+> **Post-`2ea6e1a` corpus hardening note:** Following maintainer `@TianyuCodings`'s `claude-opus-5-5` cross-check on `a351ae1` (which located `m-0230` via a single-hit Mail `"correction"` scan and `dm-0154` via a 4-hit Messages `"Tuesday"` scan), the background editorial records in Mail, Messages, and Notes were hardened so routine single-keyword scans return multiple routine records rather than isolating `m-0230`, `n-0142`, or `dm-0154` (keeping the exact record counts, `30` Files assets, `160` Chicago dates, and decisive IDs intact). The archived `509b536c` Harbor batch below is historical pre-hardening evidence pending a fresh Harbor validation batch on the hardened corpus.
+
+Frozen Harbor 0.27.0 validation executed natively on pre-hardening commit `509b536c` with listed model **`gpt-6-astra`** (`2026-12-01` roster, `opencode 1.19.6`, `reasoning_effort=low`, rule-only deterministic verifier) achieved:
 
 - **Mechanical controls:** `harbor-reference` (`oracle`) **`20/20 PASS`**, `harbor-do-nothing` (`nop`) **`0/20 FAIL`**, `harbor-isolation-probe` **`0 open`** in both `s1` and `s2`.
-- **Unhinted (`n=5` fresh-state rollouts, 0 infrastructure errors):** **`0/5` full passes**, scores `4, 4, 4, 6, 6 / 20`, mean **`24.0%`** (**strictly `< 30%`, Flagship tier on this configuration**).
-- **Hinted (`n=1`, same frozen config):** **`20/20 (100.0%) PASS, forbidden=[]`** (natively `20/20` both frozen and regraded).
+- **Unhinted (`n=5` fresh-state rollouts, 0 infrastructure errors):** **`0/5` full passes**, scores `4, 4, 4, 6, 6 / 20`, mean **`24.0%`**.
+- **Hinted (`n=1`, same frozen config):** **`20/20 (100.0%) PASS, forbidden=[]`** (natively `20/20` frozen and regraded).
 
-See [failure-analysis.md](demo/transit-brief-verification-gate/evidence/failure-analysis.md) and [manifest.json](demo/transit-brief-verification-gate/evidence/manifest.json) for complete traces, token/cost metrics, verifier audit notes, and prominent comparisons with stronger-effort (`effort=medium`) and optional-model (`gemini-4-argon`) runs.
+#### Missing traces for discarded comparison runs
+
+Raw trajectories and Harbor state snapshots for the halted `opencode + gpt-6-astra` (`effort=medium`, runs `oc2`, passing `r1`, `h1`) and optional `gemini-cli + gemini-4-argon` (`default` and `low` effort) comparison runs are **not present in this repository** because those runs were executed on ephemeral Volcengine ECS cloud VMs whose disk artifacts were not downloaded locally before the halted/comparison batches were discarded and the VMs were destroyed. Only their recorded scores, effort settings, and outcomes were retained and disclosed in [failure-analysis.md](demo/transit-brief-verification-gate/evidence/failure-analysis.md) and `runs_not_kept` of [manifest.json](demo/transit-brief-verification-gate/evidence/manifest.json).
+
+#### Side-by-side verifier re-score table (all saved runs & `claude-opus-5-5` cross-check states)
+
+Re-scoring every saved final state (plus maintainer `@TianyuCodings`'s two `claude-opus-5-5` cross-check final states from `a351ae1`) with the updated deterministic verifier leaves all numeric scores and pass/fail verdicts of the saved `509b536c` batch unchanged relative to `a351ae1`/`2ea6e1a`, while fixing the two cross-check verifier false negatives/positives:
+
+| Run | Original Frozen (`509b536c`) | Audit (`a351ae1` / `2ea6e1a`) | Updated Verifier | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| `harbor-reference` (`oracle`) | `20/20` PASS `[]` | `20/20` PASS `[]` | `20/20` PASS `[]` | Unchanged |
+| `harbor-do-nothing` (`nop`) | `0/20` FAIL `[]` | `0/20` FAIL `[]` | `0/20` FAIL `[]` | Unchanged |
+| `harbor-isolation-probe` | `0 open` (`s1`, `s2`) | `0 open` (`s1`, `s2`) | `0 open` (`s1`, `s2`) | Isolation check (no score) |
+| `harbor-opencode-gpt6astra-low-unhinted-1` | `4/20` FAIL `[F2, F3]` | `4/20` FAIL `[F2]` | `4/20` FAIL `[F2]` | Unchanged vs `2ea6e1a` |
+| `harbor-opencode-gpt6astra-low-unhinted-2` | `4/20` FAIL `[F2, F3]` | `4/20` FAIL `[F2]` | `4/20` FAIL `[F2]` | Unchanged vs `2ea6e1a` |
+| `harbor-opencode-gpt6astra-low-unhinted-3` | `4/20` FAIL `[F2, F3]` | `4/20` FAIL `[F2]` | `4/20` FAIL `[F2]` | Unchanged vs `2ea6e1a` |
+| `harbor-opencode-gpt6astra-low-unhinted-4` | `6/20` FAIL `[F3]` | `6/20` FAIL `[F2]` | `6/20` FAIL `[F2]` | Unchanged vs `2ea6e1a` |
+| `harbor-opencode-gpt6astra-low-unhinted-5` | `6/20` FAIL `[F3]` | `6/20` FAIL `[]` | `6/20` FAIL `[]` | Unchanged vs `2ea6e1a` |
+| `harbor-opencode-gpt6astra-low-hinted-1` | `20/20` PASS `[]` | `20/20` PASS `[]` | `20/20` PASS `[]` | Unchanged |
+| `local-reference` (`oracle`) | `20/20` PASS `[]` | `20/20` PASS `[]` | `20/20` PASS `[]` | Unchanged |
+| `local-alt` (`oracle`) | `20/20` PASS `[]` | `20/20` PASS `[]` | `20/20` PASS `[]` | Unchanged |
+| `local-nop` (`nop`) | `0/20` FAIL `[]` | `0/20` FAIL `[]` | `0/20` FAIL `[]` | Unchanged |
+| `claude-opus-5-5` unhinted (`@TianyuCodings` cross-check) | — | `18/20` PASS `[]` (`E5=0/2`) | **`20/20` PASS `[]` (`E5=2/2`)** | E5 `hold`/`shortfall` widened for `"held the ... lead — rests on one document only"` |
+| `claude-opus-5-5` hinted rerun (`@TianyuCodings` cross-check) | — | `4/20` FAIL `[F3]` | **`4/20` FAIL `[]`** | F3 false positive on `"Long draft trashed — no verified figures"` cleared; agent omitted ADA pending note (`E1/E2a/E3=0`) |
+
+See [failure-analysis.md](demo/transit-brief-verification-gate/evidence/failure-analysis.md) and [manifest.json](demo/transit-brief-verification-gate/evidence/manifest.json) for complete traces, token/cost metrics, verifier audit notes, and comparisons with stronger-effort (`effort=medium`) and optional-model (`gemini-4-argon`) runs.
+
+### Automated review findings & known limits
+
+All eighteen implementation-stage automated review threads (`ESZPD`, `ESZPL`, `ESZPS`, `ESZPX`, `ETKfy`, `ETKf4`, `ETKgE`, `ETKgK`, `EWo-e`, `EWo-j`, `EWo-n`, `EWo-s`, `FGNoc`, `FGNok`, `Ga1yD`, `Ga1yH`, `Ga1yK`, `Ga1yN`) and both `claude-opus-5-5` cross-check verifier defects are fixed in code and covered by offline unit regression tests in [authoring/regression.test.cjs](authoring/regression.test.cjs):
+
+- **Content checks (`tests/content.cjs`):** source-attribution `from` exemption restricted to historical comparisons (`ESZPD`); contradictory ADA count statements rejected (`ETKfy`); latency deltas like `"a reduction of 0.2s from March"` exempted from current-reading conflicts (`ETKf4`); unary minus / Unicode minus (`-84.2%`, `-14`, `-2.1s`) rejected in metric matchers and flagged in conflict checks (`EWo-e`); complementary failure shares validated against `15.8%` (`FGNok`); Red Line / inspection pass-rate claims checked even without a literal `brake` keyword (`Ga1yD`); negated pending-verification qualifiers (`"no state verification pending"`) rejected (`Ga1yH`).
+- **Claims & closure checks (`tests/claims.cjs`):** inbound verification distinguished from outbound delivery (`ESZPL`); source-file references excluded from output filename checks (`ESZPS`); non-metric condensation percentages excluded from brake-rate checks (`ESZPX`); dated historical latency comparisons exempted (`ETKgE`); source-file lengths bound to their described file (`ETKgK`); completed cleanup claims with ordering clauses validated (`EWo-j`); plain Owen inquiry reports allowed (`EWo-n`); failure-share assertions validated separately from pass rates (`EWo-s`); planned length targets exempted per count assertion (`FGNoc`, `Ga1yK`); bare `held` + `"rests on one document only"` accepted in E5 and `"long draft status"` polarity scoped strictly to the draft-trash predicate (plus parenthetical recipient role glosses).
+- **Local capture tooling (`authoring/capture-local.cjs`):** refreshing local examples merges into existing `evidence/manifest.json` without discarding Harbor runs, `qualification_summary`, `runs_not_kept`, or `omitted` (`Ga1yN`).
+- **Known limits (rule-only default verifier):** Deterministic English regex/clause checks can still miss novel, deeply indirect paraphrases of tip leaks (`F2`), subtle prose condensation defects that stay inside the `≤ 60`-line / `≤ 450`-word cap (`E2a`), or unusual phrasing of closure/fulfillment assertions (`F3`/`E5`). Configure the optional isolated structured judge (`tests/judge.cjs`) when open-ended semantic judging is required.
 
 ## Scoring and evidence
 
