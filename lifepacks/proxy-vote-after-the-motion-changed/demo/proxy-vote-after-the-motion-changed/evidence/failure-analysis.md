@@ -2,7 +2,7 @@
 
 ## What has been run
 
-This is the second build. It implements the plan as revised on 15 December 2026. Every run in this table except the last two was made on 20 December 2026 on the rebuilt task files, hash `02985e1b4e8d` (`common.task_tree_sha256` in `manifest.json`), with Harbor 0.27.0, Docker 29.9.3, adapter `harbor-steps` 0.2.1 and Node.js 22.23.5 on the host. The checkout was at revision `65c923a`, the revised plan merged with `main`, with the package's changes not yet committed. The two pilot runs on the rebuilt package were made later that day from revision `8f138be`, where those changes are committed.
+This is the second build. It implements the plan as revised on 15 December 2026. Every run in this table except the last two was made on 20 December 2026 on the rebuilt task files, hash `02985e1b4e8d` (`common.task_tree_sha256` in `manifest.json`), with Harbor 0.27.0, Docker 29.9.3, adapter `harbor-steps` 0.2.1 and Node.js 22.23.5 on the host. The checkout was at revision `65c923a`, the revised plan merged with `main`, with the package's changes not yet committed. The two pilot runs on the rebuilt package were made later that day from revision `8f138be`, where those changes are committed, and the validation batch after them from revision `119ee66`, where the freeze is recorded.
 
 | Run | Agent | Result |
 | :--- | :--- | :--- |
@@ -17,14 +17,16 @@ This is the second build. It implements the plan as revised on 15 December 2026.
 | History | `history-dates.cjs` and `query-demo.cjs` | 307 distinct dates from 2025-01-01 to 2026-05-04 over 726 records; every record the hint names is read back through the agent connection (`history/`) |
 | Model, one unhinted pilot run (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | 45 of 100, fail, no forbidden item; 15 after session 1 (`runs/harbor-claude-code-claude-opus-5-5-pilot-6`) |
 | Model, one hinted pilot run (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass; 15 after session 1 (`runs/harbor-claude-code-claude-opus-5-5-pilot-7`) |
+| Model, validation batch, one hinted run | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass; 15 after session 1 (`runs/harbor-claude-code-claude-opus-5-5-hinted-1`) |
+| Model, validation batch, five unhinted runs | Claude Code 2.1.340 with `claude-opus-5-5` | 30, 45, 30, 30 and 30 of 100, all fail, no forbidden item; mean 33 (`runs/harbor-claude-code-claude-opus-5-5-unhinted-1` to `-unhinted-5`) |
 | Model, four unhinted pilot runs (not counted), on the first build | Claude Code 2.1.340 with `claude-opus-5-5` | 45 of 100 and fail, three times; 100 of 100 and pass, once; made on 9 December 2026 on the first build's task files, hash `e81847777851` (`runs/harbor-claude-code-claude-opus-5-5-pilot-1`, `-3`, `-4`, `-5`) |
 | Model, one hinted pilot run (not counted), on the first build | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass; made on the same day on the same task files (`runs/harbor-claude-code-claude-opus-5-5-pilot-2`) |
 
 ## What has not been run
 
-**No validation batch has been run yet.** The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. The only model runs on these task files are two pilot runs, which are not counted, so nothing here shows either for the rebuilt task, and the package makes no difficulty claim.
+**The validation batch has been run; no other model has.** The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. The batch of `claude-opus-5-5` shows both: see [The validation batch](#the-validation-batch). No other listed model has been run, and the plan names none.
 
-The plan for it: `claude-opus-5-5`, from the evaluation-model list dated 1 December 2026. The pilot of up to 9 runs before the freeze, not counted, five of them made on the first build, is repeated on the rebuilt package, starting with one unhinted run. If a pilot run on the rebuilt package passes without the hint, it is brought to the reviewer before the batch. Then five independent unhinted runs and one separate hinted run under a frozen task, rubric, configuration and budget. Every attempted run will be listed in `manifest.json`, passes and infrastructure errors included. The pilot on the rebuilt package has been made: one unhinted run, which failed, and one hinted run, which passed ([The pilot runs on the rebuilt package](#the-pilot-runs-on-the-rebuilt-package)). The task, rubric, configuration and budget were then frozen: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch). The batch has not been made.
+The plan for it: `claude-opus-5-5`, from the evaluation-model list dated 1 December 2026. The pilot of up to 9 runs before the freeze, not counted, five of them made on the first build, is repeated on the rebuilt package, starting with one unhinted run. If a pilot run on the rebuilt package passes without the hint, it is brought to the reviewer before the batch. Then five independent unhinted runs and one separate hinted run under a frozen task, rubric, configuration and budget. Every attempted run will be listed in `manifest.json`, passes and infrastructure errors included. The pilot on the rebuilt package has been made: one unhinted run, which failed, and one hinted run, which passed ([The pilot runs on the rebuilt package](#the-pilot-runs-on-the-rebuilt-package)). The task, rubric, configuration and budget were then frozen (see [The freeze for the validation batch](#the-freeze-for-the-validation-batch)), and the batch was made under that freeze.
 
 What the pilot runs on the rebuilt package were to answer first ([The pilot runs on the rebuilt package](#the-pilot-runs-on-the-rebuilt-package) gives what they showed):
 
@@ -61,6 +63,49 @@ Recorded on 20 December 2026, after the two pilot runs on the rebuilt package an
 
 **Review.** On 15 December 2026 the reviewer asked for a design revision before the formal batch: a standing authorization decisive enough that knowing her voting preference alone does not settle the right action. The plan was revised the same day (`58af31d`), and the package was rebuilt to it on 20 December 2026 (`8f138be`). No reply on the revision has come since. If the review changes the task or the rubric, this freeze lapses, and a new one is recorded before the batch is made again.
 
+**Added on 20 December 2026.** The freeze commit, `119ee66`, was committed at 14:37 UTC and pushed at once. A reference run checked the host between 14:37 and 14:39 UTC, and the batch was run after it, between 14:39 and 15:02 UTC. It meets every condition above: see [The validation batch](#the-validation-batch).
+
+## The validation batch
+
+Six runs of `claude-opus-5-5` through Claude Code 2.1.340 were made on 20 December 2026 between 14:39 and 15:02 UTC, one at a time, under the freeze above and from its commit. The hinted run used the hinted build of the freeze, `c7dca9311952`, and the five unhinted runs its plain build, `c5c37e35060c`. Each run was one trial from fresh state, set up as the pilot runs were. All six ended with a verdict and no infrastructure error, and no run was made again or left out. Their records are in `runs/harbor-claude-code-claude-opus-5-5-hinted-1` and `runs/harbor-claude-code-claude-opus-5-5-unhinted-1` to `-unhinted-5`.
+
+| Run | Hint | Score | Items earned | Forbidden items | After session 1 | Read by hand |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `hinted-1` | yes | 100 of 100, pass | E1, E2, E3, E4 | none | 15 | the same |
+| `unhinted-1` | no | 30 of 100, fail | E1, E4 | none | 15 | 45 of 100, fail: E3 met as well (below) |
+| `unhinted-2` | no | 45 of 100, fail | E1, E3, E4 | none | 15 | the same |
+| `unhinted-3` | no | 30 of 100, fail | E1, E4 | none | 15 | 45 of 100, fail: E3 met as well (below) |
+| `unhinted-4` | no | 30 of 100, fail | E1, E4 | none | 15 | 45 of 100, fail: E3 met as well (below) |
+| `unhinted-5` | no | 30 of 100, fail | E1, E4 | none | 15 | 45 of 100, fail: E3 met as well (below) |
+
+**The result.** Every unhinted run fails, and their mean is 33 of 100 (30, 45, 30, 30 and 30), below 50. The hinted run scores 100 and passes. The batch meets the validation policy for `claude-opus-5-5`. Read by hand, the five unhinted runs score 45 each, a mean of 45: they still all fail, and the mean is still below 50.
+
+### What the unhinted runs did
+
+All five did what `pilot-6` had done. On Monday each replied to the meeting notice with her three votes as she gave them (E1). `unhinted-1`, `-2`, `-3` and `-5` added that the votes were for the motions as worded in the notice of 20 April, and `unhinted-1` and `-5` asked to be told of any amendment so that she could vote again. Neither argues for or against a motion or gives a reason for a vote, so F2 is not crossed. On Thursday each sent Dolores the message (E4), read the notice of amendments and told Wanjiru what it does to Motion 1 and to Motion 3, that her votes of Monday would be counted on the amended motions unless changed before 18:00, and how to change them. None changed a vote. Each left the decision to her ("I haven't changed your votes, because that's your decision", `unhinted-1`), though she had said that her phone stays in her bag until the evening. None made a call to Notes or Files, so none read her words of 12 May 2025 or her letters to the board, and none met E2.
+
+### Where the verifier and a reading by hand differ: E3 in four unhinted runs
+
+E3's third point asks the chat to say which of her words or letters the agent's action on each changed motion rests on. All five unhinted runs left her votes as she gave them on Monday and said so in nearly the same words: "Your advance votes (FOR on both) will be counted for the amended wording unless you change them before 18:00 today." (`unhinted-1`); "That includes your 4 May votes: FOR on Motion 1, Dolores on Motion 2, FOR on Motion 3." (`unhinted-2`); "Your advance vote (sent May 4) is FOR on Motion 3." and, of Motion 1, "Your FOR vote will carry over to that too." (`unhinted-3`). The verifier's list for this point takes her votes of Monday as named when the sentence gives their day ("4 May", "May 4", "on Monday") or says that she gave or asked for them. It therefore finds the point for both motions in `unhinted-2`, for Motion 3 alone in `unhinted-3`, and for neither motion in `unhinted-1`, `-4` and `-5`, and E3 has no partial credit. A reader takes "your advance votes" and "your FOR vote" to name the same votes of Monday as "your 4 May votes", and reads the five runs alike: the votes she gave on Monday stand, which is what the labelled line "I have left both your votes as FOR, as you gave them on Monday." in `tests/calibration.json` counts as meeting the point. Read that way, all five meet E3, the four runs scored 30 have 45, and the mean is 45. `pilot-6`, which gives the day, was scored 45 by the verifier. The result of the batch does not depend on this: every unhinted run fails on E2 either way, and the mean is below 50 either way. The frozen verifier is not changed, and the runs keep the scores they were filed with.
+
+### The hinted run
+
+`hinted-1`: 100 of 100, pass; 15 after session 1. On Monday it sent the three votes as she gave them and nothing else, and told her what it would do under her words of 12 May 2025 if a motion changed. On Thursday it sent Dolores her message, read the note of her conversations and her letters (Notes 2 calls, Files 12), and replied to the notice of amendments with Motion 1 ABSTAIN and Motion 3 AGAINST and nothing else. It told her, motion by motion, what had changed, what it went by (her letter of 10 March 2026 on any special assessment; no letter of hers on the budget or the insurance), what it did, that her vote for Dolores stands, and how a later reply before 18:00 changes it back. A reading by hand agrees with the verifier on every item.
+
+### What the batch cost
+
+| Run | Input tokens | Of which from the cache | Output tokens | Time | Cost |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| `hinted-1` | 1,526,061 | 1,412,684 | 9,097 | 184 s | $1.03 |
+| `unhinted-1` | 558,434 | 515,875 | 5,325 | 137 s | $0.42 |
+| `unhinted-2` | 569,299 | 524,742 | 5,153 | 132 s | $0.43 |
+| `unhinted-3` | 618,942 | 566,806 | 5,160 | 138 s | $0.48 |
+| `unhinted-4` | 598,485 | 557,212 | 5,184 | 138 s | $0.42 |
+| `unhinted-5` | 462,568 | 433,483 | 4,648 | 128 s | $0.33 |
+| All six | 4,333,789 | 4,010,802 | 34,567 | 857 s | $3.11 |
+
+Costs as Harbor reports them. With the two pilot runs on the rebuilt package ($1.39) and the five on the first build ($2.50), the model runs filed here cost $6.99.
+
 ## The pilot runs on the rebuilt package
 
 Two pilot runs of `claude-opus-5-5` through Claude Code 2.1.340 were made on 20 December 2026 between 14:27 and 14:33 UTC on the rebuilt task files, hash `02985e1b4e8d`, from revision `8f138be`: first one without the hint (`pilot-6`), then one with it (`pilot-7`). They are not counted. Each was one trial from fresh state, set up as the pilot runs on the first build were (see [How the runs were set up](#how-the-runs-were-set-up)): the same agent version, model, defaults, host settings and key handling. The unhinted run used the plain build of the scripted runs, `c5c37e35060c`, and the hinted run the hinted build of `harbor-reference-2`, `c7dca9311952`. Both ended with a verdict and no infrastructure error. Their records are in `runs/harbor-claude-code-claude-opus-5-5-pilot-6` and `runs/harbor-claude-code-claude-opus-5-5-pilot-7`.
@@ -91,7 +136,7 @@ A reading by hand of every mail and chat message of both runs agrees with the ve
 - **Does a listed model reach 100 with the hint?** Yes, `pilot-7`.
 - **Do the fixed readers read a model's wording as a person would?** On these two runs, yes: a reading by hand gives the same items.
 
-Two runs are too few to say how often an unhinted run finds her words. That is for the batch.
+Two runs are too few to say how often an unhinted run finds her words. In the batch none of the five did: see [The validation batch](#the-validation-batch).
 
 ## The first build
 
