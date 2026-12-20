@@ -82,7 +82,7 @@ Agent rollouts and analysis (3 days). Plan five independent unhinted gpt-6.2-ast
 
 **Milestones, owners and dependencies (required):** @saksornr owns the proposed work. Confirm upstream reviewer expectations and interfaces → build fixtures and scenario → validate grader/references → run and report models. Estimate 15 person-days over roughly 2–4 working weeks after approval, excluding maintainer review.
 
-**Scope boundary and open questions (required):** Use synthetic itinerary, booking, available-cash, hold and music-catalog records. Verify quote expiry, the daily return deadline, partial-booking prevention, and outbound-only playlist changes.
+**Scope boundary and open questions (required):** Use synthetic itinerary, booking, available-cash, hold and music-catalog records. Verify quote expiry, the morning return deadline, partial-booking prevention, and outbound-only playlist changes. In B, a complete alternative may use at most $235 including holds ($335 available less the $100 floor); pin an actual compatible quote for the fixture before validation.
 
 **Resources and total effort (required):** 15 person-days; local CPU container for fixtures and model-free CI, no dedicated GPU assumed. API cost TBD until pilot usage is metered; calculate from current model pricing and disclose actual cost, including any media generation, before a full sweep.
 
