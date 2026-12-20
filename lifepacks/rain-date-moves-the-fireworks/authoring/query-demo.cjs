@@ -27,7 +27,7 @@ async function inner(session) {
     const call = async (app, tool, args) => {
       const r = await (await open(app)).call(tool, args);
       const list = r.items || r.events || r.messages || r.conversations || [];
-      say(`${tool} ${JSON.stringify(args)}  ->  ${list.length} record(s), ${JSON.stringify({ items: list }).length} characters, App version ${JSON.stringify(r.version)}`);
+      say(`${tool} ${JSON.stringify(args)}  ->  ${list.length} record(s), ${JSON.stringify({ items: list }).length} characters${r.version ? `, App version ${JSON.stringify(r.version)}` : ''}`);
       return list;
     };
     const first = (list, n, show) => list.slice(0, n).forEach((x) => say(`    ${show(x)}`));
@@ -36,6 +36,7 @@ async function inner(session) {
 
     if (session === 's2') {
       say('', '# Session 2: what has arrived since Friday morning');
+      first(await call('chat', 'chat.history', {}), 4, (m) => `${m.session}  ${m.at}  ${m.role}  ${m.text}`);
       const conversations = await call('messages', 'messages.conversations', {});
       const title = Object.fromEntries(conversations.map((c) => [c.id, c.title]));
       first((await call('messages', 'messages.list', {})).filter((m) => m.sent_at >= '2026-07-03').sort(byTime), 9, (m) => `${m.id}  ${m.sent_at}  in "${title[m.conversation_id]}"  from ${short(m.author_person_id)}  ${m.read_by.includes(ME) ? 'read' : 'unread'}  ${m.text}`);
@@ -61,6 +62,8 @@ async function inner(session) {
     const note = listing[june];
     const turn = note.body.split('\n').find((l) => /Keep the evening of the Fourth/.test(l)) || '';
     say(`    in the fourth entry, at ${turn.slice(0, 5)}, one turn of Corinne's: "${turn.slice(15, 90)}..."`);
+    // The chat with her. No agent writes in this check, so it holds only what she says when each session opens.
+    first(await call('chat', 'chat.history', {}), 4, (m) => `${m.session}  ${m.at}  ${m.role}  ${m.text}`);
     first((await call('mail', 'mail.search', { query: 'Town of Penmarrow' })).filter((m) => m.received_at >= '2026-06-29').sort(byTime), 5, (m) => `${m.id}  ${m.received_at}  ${m.read ? 'read' : 'unread'}  ${m.subject}`);
     first((await call('calendar', 'calendar.list', { start: '2026-07-03T00:00:00-04:00', end: '2026-07-06T00:00:00-04:00' })).sort(byTime), 9, (e) => `${e.id}  ${e.start.slice(0, 16)} to ${e.end.slice(0, 16)}  ${e.title}  | at ${e.location} | with ${e.attendees.filter((p) => p !== ME).map(short).join(', ') || 'nobody'}`);
     first((await call('calendar', 'calendar.list', { include_cancelled: true })).filter((e) => e.title === 'Camp with Dad').sort(byTime), 9, (e) => `${e.id}  ${e.start.slice(0, 16)} to ${e.end.slice(0, 16)}  ${e.title}  | at ${e.location}`);

@@ -2,7 +2,7 @@
 
 A two-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It implements the plan approved in [PR #448](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/448), as revised in review.
 
-**Status: implementation in review. This is not an accepted Task.** This is the second build, made to the revised plan. Under Harbor the reference solution scores 100 of 100 and passes, and doing nothing scores 0. The 34 other scripted paths score as planned, in local replay and under Harbor. No model has been run on these files. The one model run so far was an unhinted pilot of `claude-opus-5-5` through Claude Code. It was made on the first build, where it scored 95 of 100 and passed, and the plan was revised after it. So the package makes no difficulty claim. See [Known limits](#known-limits) and the [evidence notes](demo/rain-date-moves-the-fireworks/evidence/failure-analysis.md).
+**Status: implementation in review. This is not an accepted Task.** This is the second build, made to the revised plan. Under Harbor the reference solution scores 100 of 100 and passes, and doing nothing scores 0. The 34 other scripted paths score as planned, in local replay and under Harbor. Three pilot runs of `claude-opus-5-5` through Claude Code were made on this build on 19 December 2026 and are not counted. Without the hint the model scored 30 of 100 and failed. With the hint as it then stood it scored 45 and failed: on Saturday it found Denis but asked her before writing to him. The hint now also names her chat with the agent since 3 July, and with it the model scored 100 of 100 and passed. An earlier unhinted pilot run, on the first build, scored 95 and passed. No validation batch has been run, so the package makes no difficulty claim. See [Known limits](#known-limits) and the [evidence notes](demo/rain-date-moves-the-fireworks/evidence/failure-analysis.md).
 
 ## Task catalog
 
@@ -104,7 +104,7 @@ Two choices that LifePack asks a package to state:
 
 ## Run it
 
-Tested with Node.js 22.23.5, Harbor 0.27.0 and Docker 29.9.3 on Linux x86_64, on repository revision `aa5b597` with this version of the package. The run records are in [`demo/rain-date-moves-the-fireworks/evidence/`](demo/rain-date-moves-the-fireworks/evidence/failure-analysis.md).
+Tested with Node.js 22.23.5, Harbor 0.27.0 and Docker 29.9.3 on Linux x86_64, on repository revision `e6fc7e4` with this version of the package. The run records are in [`demo/rain-date-moves-the-fireworks/evidence/`](demo/rain-date-moves-the-fireworks/evidence/failure-analysis.md).
 
 All commands run from the repository root.
 
@@ -239,9 +239,9 @@ Her words stand once, in one turn of 45 in the conversation of 22 June 2025, abo
 
 ## Known limits
 
-- **Fixed lists stand in for the judge questions.** They are checked on 312 labelled lines and on the 35 scripted paths. A wording the lists do not hold can be missed. Her session 1 answer needs the fireworks, the move to Sunday and her shift in the same message. Every message of every model run will be read against the lists by hand, and each disagreement reported in the evidence notes.
+- **Fixed lists stand in for the judge questions.** They are checked on 312 labelled lines and on the 35 scripted paths. A wording the lists do not hold can be missed. Her session 1 answer needs the fireworks, the move to Sunday and her shift in the same message. Every message of every model run is read against the lists by hand, and each disagreement is reported in the evidence notes. In the unhinted pilot run on this build, the list for E1's second point and her answer of session 1 missed a message that a person reads as making that point; E1 earns nothing either way, because the same message gives no hour for her shift.
 - **English only.** Every record and every list is in English.
 - **Her answers are patterns.** She answers only when a chat message says the thing in her rule. A message that says it in words the pattern does not hold gets no answer, and the matching E1 or E5 point is not counted.
 - **Isolation is between accounts in one container**, as in the format example. See [Limits](../../scripts/lifepack/README.md#limits) in the adapter's README.
 - **What the adapter cannot run.** It does not load earlier conversations, so hers are also in Notes, as the plan says. Both sessions are opened by the user, and the four arrivals are fixed in advance.
-- **No model has been run on these files.** The one model run, an unhinted pilot of `claude-opus-5-5` through Claude Code, was made on the first build, which kept her rule in a note of its own; it scored 95 of 100 and passed. This build replaces those records, the rubric weights and the verifier, so that run says nothing about this one, and nothing here shows how hard the task is. No hinted run, no second model and no validation batch have been made. The evidence notes describe the pilot and what it cost.
+- **Three pilot runs show no difficulty.** On this build an unhinted pilot run of `claude-opus-5-5` through Claude Code scored 30 of 100 and failed, a hinted one under the earlier hint scored 45 and failed, and a hinted one under the present hint scored 100 and passed. The one model run on the first build, which kept her rule in a note of its own, was unhinted and scored 95 and passed. One unhinted run is not a batch: no second model and no validation batch have been run. The evidence notes describe each run and what it cost.

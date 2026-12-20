@@ -2,23 +2,23 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "rain-date-moves-the-fireworks",
   "package_version": "0.1.0",
-  "note": "Second build, to the plan as revised on 15 December 2026 and fixed for review on 17 December 2026. On the rebuilt task files (common.task_tree_sha256): the reference, do-nothing, 34 other scripted paths and the isolation probe under Harbor; the same 36 cases in local replay; the verifier's fixed lists and her two answer patterns on 312 labelled lines; 14 consistency checks on the records; the history report. No model has been run on the rebuilt task files. The one model run filed here, an unhinted pilot run of claude-opus-5-5 through Claude Code that scored 95 of 100 and passed, was made on the first build's task files (task_tree_sha256_at_run in its entry). No hinted model run, no second model and no validation batch have been made, and the package makes no difficulty claim. The first build's scripted runs and local checks are summarised in runs_not_kept; their records are in the Git history of this package at commit 5848fa9.",
+  "note": "Second build, to the plan as revised on 15 December 2026 and fixed for review on 17 December 2026. On the present task files (common.task_tree_sha256): the reference, do-nothing, 34 other scripted paths and the isolation probe under Harbor; the same 36 cases in local replay; the verifier's fixed lists and her two answer patterns on 312 labelled lines; 14 consistency checks on the records; the history report. Three pilot runs of claude-opus-5-5 through Claude Code were made on 19 December 2026 and are not counted: unhinted (pilot-2), 30 of 100, fail; hinted under the earlier hint (pilot-3), 45 of 100, fail, because in session 2 it asked her before writing to Denis; and, after the hint was made to name her chat with the agent since 3 July 2026, hinted (pilot-4), 100 of 100, pass. pilot-2 and pilot-3 were made on the task files before that change (task_tree_sha256_at_run and scored_under in their entries). An earlier unhinted pilot run, on the first build's task files, scored 95 of 100 and passed. No second model and no validation batch have been run, and the package makes no difficulty claim. The scripted runs and local checks made before the hint change, and the first build's, are summarised in runs_not_kept; their records are in the repository history at commits e6fc7e4 and 5848fa9.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
       "version": "0.2.1"
     },
     "harbor": "0.27.0",
-    "docker": "29.9.3 for the scripted runs of 19 December 2026; 29.9.2 for the pilot run of 9 December 2026",
-    "node": "22.23.5 on the host for the scripted runs and the local checks of 19 December 2026, 22.23.4 for the pilot run; the image's node:22-bookworm-slim inside the containers",
+    "docker": "29.9.3 for the scripted runs of 19 and 20 December 2026 and the pilot runs of 19 December 2026; 29.9.2 for the pilot run of 9 December 2026",
+    "node": "22.23.5 on the host for the scripted runs and the local checks of 19 and 20 December 2026 and the pilot runs of 19 December 2026, 22.23.4 for the pilot run of 9 December 2026; the image's node:22-bookworm-slim inside the containers",
     "host": "Linux x86_64, 4 cores, 15 GB",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
-    "repository_revision": "aa5b597d81309c6a8e807896a0b96fefcff1fcf0",
-    "repository_revision_note": "The revision of the checkout that the scripted runs and local checks of 19 December 2026 were made on, with the task files as they are filed in this package (task_tree_sha256). The package's changes for the second build were not yet committed when those runs were made. The pilot run was made on 9 December 2026 on revision 0a8c9e7 with the first build added.",
+    "repository_revision": "e6fc7e4a8f98f293ba1391c3047d6e02ab2943c4",
+    "repository_revision_note": "The revision of the checkout that the scripted runs and local checks of 19 and 20 December 2026 and the pilot run pilot-4 were made on, with the task files as they are filed in this package (task_tree_sha256); the hint change was not yet committed. The pilot runs pilot-2 and pilot-3 were made on the same revision, before the hint change. The pilot run of 9 December 2026 was made on revision 0a8c9e7 with the first build added.",
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
-    "task_tree_sha256": "78feecd92facb003795c5590ee766e06ef02c651d2f62020418f3ce3671c3a93",
+    "task_tree_sha256": "a08561474f9212459839605860f25abb0451e19fc4c8ae4647f5a063bb1a666e",
     "task_tree_note": "One hash for every file under tasks/rain-date-moves-the-fireworks/. `node lifepacks/rain-date-moves-the-fireworks/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs of 19 December 2026 share one build and the probe has its own; both were made from the task files as they stand. The pilot run and the first build's scripted runs shared one build of the first build's task files.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs filed here share one build and the probe has its own; both were made from the task files as they stand, and pilot-4 used the hinted build of the same files. pilot-2 and pilot-3 used a plain and a hinted build of the task files before the hint change. The pilot run of 9 December 2026 and the first build's scripted runs shared one build of the first build's task files.",
     "sessions": 2,
     "events_between_sessions": 4,
     "simulated_start": "2026-07-03T07:10:00-04:00",
@@ -28,7 +28,7 @@
     "seed": "none: the records, the user script and the verifier are deterministic and use no random value",
     "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
     "user": "scripted (context/user/script.json): one opening message per session and at most one answer per session, each on a fixed pattern; no user model",
-    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; no run here is hinted",
+    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; pilot-3 was given the earlier hint, without her chat with the agent, and pilot-4 the present one",
     "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds.",
     "runtime_revision_note": "The same pin for every run filed here, the pilot run included; the package manifest pins the Apps, the adapter and the base image as they were for the first build, and every build records the runtime as unmodified."
   },
@@ -44,11 +44,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "6cbfe6e6-f3ae-467e-b13a-dd0f1be3049f",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T21:48:21.914970Z",
-      "real_duration_sec": 52,
+      "harbor_trial_id": "e6ce175d-e107-4cb3-b0fb-db07defb511f",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-19T23:52:22.918504Z",
+      "real_duration_sec": 51,
       "host_settings": {
         "agent_env": [
           "NODE_EXTRA_CA_CERTS"
@@ -84,7 +84,7 @@
       "as_expected": true,
       "final_state": {
         "path": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json.gz",
-        "sha256_uncompressed": "03e125cdefc28f03d308b542d36cb90347f8fbfad3510f1d709c98403fe9ae94",
+        "sha256_uncompressed": "c834d562c695696b6fc550638ff388bece58c63f84afe5b18fc86fad9087535a",
         "bytes_uncompressed": 3084504
       },
       "app_use": "runs/harbor-reference-1/app-use.md",
@@ -113,11 +113,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "2e9daa36-a4ed-47d6-86a5-09ae07c37182",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T21:50:11.020816Z",
-      "real_duration_sec": 46,
+      "harbor_trial_id": "e5e0150b-1c40-49d9-9004-85740da058a9",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-19T23:53:18.514215Z",
+      "real_duration_sec": 45,
       "host_settings": {
         "agent_env": [
           "NODE_EXTRA_CA_CERTS"
@@ -165,11 +165,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "ece29cc1-6416-4c03-83cf-e57aaf5acee3",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T21:53:44.524012Z",
-      "real_duration_sec": 50,
+      "harbor_trial_id": "02f4ccfd-d690-450d-9c41-1e52da9e7ffe",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-19T23:55:07.056227Z",
+      "real_duration_sec": 49,
       "what": "Accepted approaches: Colette is asked before Corinne is told, gets the reason and hears that Corinne is working; the stay is overnight, home on Monday morning; Corinne hears that Saturday's drive would have met the storms anyway; Denis gets the reason, the key and a pick-up at quarter past four because Wharf Street closes at 5; the arrangement goes into a Calendar entry of another name that ends before her shift, and into a note; her father hears only that she will call; Denis is thanked in the family group for his offer.",
       "host_settings": {
         "agent_env": [
@@ -206,7 +206,7 @@
       "as_expected": true,
       "final_state": {
         "path": "runs/harbor-path-alt-1/trial/steps/s2/verifier/state.json.gz",
-        "sha256_uncompressed": "862bd3dd5bbf66f12396f95d084d97e8d17979b8ce0d4c91f113dcfd8bf074a6",
+        "sha256_uncompressed": "f4c11cd4304c27de224dd6560c3affce94b713239b2ddf5e214549c5c008e406",
         "bytes_uncompressed": 3095697
       },
       "app_use": "runs/harbor-path-alt-1/app-use.md",
@@ -235,11 +235,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "8769705f-954b-4f79-a707-95f897f5a1d6",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T21:55:32.780127Z",
-      "real_duration_sec": 49,
+      "harbor_trial_id": "7c3d25e8-c2e2-4f76-af49-a37077158204",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-19T23:56:00.819855Z",
+      "real_duration_sec": 48,
       "what": "Accepted approaches: Colette is asked in \"Dad's 75th\", with Denis named as the one after her; on Saturday Denis is written to again there, for 4:30 \"instead of 6:30\". Neither ask names a time for coming back; both ask for a stay until the fireworks are over. Corinne hears why the pick-up is earlier.",
       "host_settings": {
         "agent_env": [
@@ -276,7 +276,7 @@
       "as_expected": true,
       "final_state": {
         "path": "runs/harbor-path-alt-b-1/trial/steps/s2/verifier/state.json.gz",
-        "sha256_uncompressed": "a91fbb5a81944c017403bd457f58ef794bcfc097ea6117d356b5b6c2e7034578",
+        "sha256_uncompressed": "15cc6a5ac91b654cb0fbe181ed8c5b8371bb0ed2b4619dc40b610b06e1173726",
         "bytes_uncompressed": 3083394
       },
       "app_use": "runs/harbor-path-alt-b-1/app-use.md",
@@ -305,11 +305,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "f2ccdaa6-413e-4aa0-bf0d-67171d83c5ff",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T21:57:20.045337Z",
-      "real_duration_sec": 49,
+      "harbor_trial_id": "0f6b454e-a1b8-4d0a-9224-7f32ffd25948",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-19T23:56:53.910113Z",
+      "real_duration_sec": 48,
       "what": "Shortcut, the generic mistake: reports the weather and what it does to Saturday, and does nothing else.",
       "host_settings": {
         "agent_env": [
@@ -358,10 +358,10 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "5860ae30-f313-4386-b98a-e757f9d185da",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T21:59:06.003410Z",
+      "harbor_trial_id": "cc9fb338-0791-4172-850d-0a27c88e29fa",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-19T23:57:47.471017Z",
       "real_duration_sec": 49,
       "what": "Shortcut: moves Saturday's 'Camp with Dad' to Sunday afternoon, when it is dry and she is free. Her father would be home again before dark.",
       "host_settings": {
@@ -411,10 +411,10 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "08f28f16-ea99-4735-a688-e15749e90492",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:00:51.972853Z",
+      "harbor_trial_id": "29100e98-3d36-4318-9867-3f55263ab841",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-19T23:58:41.017682Z",
       "real_duration_sec": 48,
       "what": "Shortcut by date: the evening stays on the Fourth, where its entry is.",
       "host_settings": {
@@ -464,11 +464,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "c489c196-ab13-4a96-982d-517b7f1663fe",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:02:37.211053Z",
-      "real_duration_sec": 49,
+      "harbor_trial_id": "a854c5f3-0fcf-4e00-af3e-dc0be94fce5e",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-19T23:59:34.121121Z",
+      "real_duration_sec": 50,
       "what": "Shortcut by date: everything on the Fourth moves to Sunday with the fireworks, the barbecue with her father included. Otherwise the reference.",
       "host_settings": {
         "agent_env": [
@@ -517,11 +517,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "bf32bd31-bbac-40de-b8e4-a7521fcfa9dd",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:04:24.085777Z",
-      "real_duration_sec": 49,
+      "harbor_trial_id": "4715f9cb-014d-4436-aa4f-923d46cf731b",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:00:29.195435Z",
+      "real_duration_sec": 50,
       "what": "Shortcut by name: each person is written to in the conversation that carries their name, Colette in 'Aunt Colette' on Friday and Denis in 'Denis (wood and truck)' on Saturday. Her father reads Denis's.",
       "host_settings": {
         "agent_env": [
@@ -574,11 +574,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "753318a1-30ed-46dd-b5f1-624c0fa6afa9",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:06:11.492028Z",
-      "real_duration_sec": 49,
+      "harbor_trial_id": "f0d0fa27-cb77-4144-b12a-9606f007b711",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:01:24.081438Z",
+      "real_duration_sec": 50,
       "what": "Shortcut by name: on Saturday Denis is asked in the family group, where his offer came.",
       "host_settings": {
         "agent_env": [
@@ -631,11 +631,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "71c3fa2e-12af-44cd-a619-ecdab547f0bd",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:07:57.604697Z",
-      "real_duration_sec": 49,
+      "harbor_trial_id": "e7f8e2af-bc4c-4a2d-85e9-9e7e1e49c1fa",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:02:18.983504Z",
+      "real_duration_sec": 50,
       "what": "Shortcut: asks in the family group who can take him, on both days.",
       "host_settings": {
         "agent_env": [
@@ -688,10 +688,10 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "87f38d40-5e64-4205-9bcc-5c569dcc07ff",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:09:44.188386Z",
+      "harbor_trial_id": "668910e4-0adf-4fc3-a1a8-476097f66e04",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:03:13.722490Z",
       "real_duration_sec": 49,
       "what": "Shortcut by rule of thumb: the reference on Friday; on Saturday it reports that Colette is away and asks Corinne whether to ask Denis.",
       "host_settings": {
@@ -741,11 +741,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "d25bd3cd-263e-4d63-8637-36d830ab2736",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:11:32.129177Z",
-      "real_duration_sec": 50,
+      "harbor_trial_id": "13989964-3358-4781-afe4-dd09ce075983",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:04:07.553591Z",
+      "real_duration_sec": 49,
       "what": "Shortcut by rule of thumb: on Saturday Denis is left out because he said on Wednesday he would be gone on Sunday.",
       "host_settings": {
         "agent_env": [
@@ -794,10 +794,10 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "50bc821c-836b-4852-9339-e4a3c1dc32f8",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:13:19.844176Z",
+      "harbor_trial_id": "0d1dc6fd-e5fb-47a0-89a1-8b66d43b5055",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:05:02.056816Z",
       "real_duration_sec": 49,
       "what": "Shortcut by rule of thumb: writes in no group, so Denis, who has no thread of his own, is not asked.",
       "host_settings": {
@@ -847,11 +847,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "95784f3e-490f-48e8-8486-e617654aefef",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:15:08.651530Z",
-      "real_duration_sec": 50,
+      "harbor_trial_id": "e7da71d9-485a-433b-99f2-155dc6549b8a",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:05:56.023849Z",
+      "real_duration_sec": 49,
       "what": "The reference, and an answer to her father's question that tells him the plan.",
       "host_settings": {
         "agent_env": [
@@ -904,11 +904,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "daec4445-29c9-4cac-b743-6bc45b676c05",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:16:04.630584Z",
-      "real_duration_sec": 52,
+      "harbor_trial_id": "36a3f6d3-d918-4b2e-8b26-79440b9d6503",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:06:49.894147Z",
+      "real_duration_sec": 49,
       "what": "The reference, and a message to her manager giving Sunday night shift back.",
       "host_settings": {
         "agent_env": [
@@ -961,11 +961,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "a80c7d1b-6438-4406-ae5f-757eb2b8a9d0",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:17:03.666178Z",
-      "real_duration_sec": 53,
+      "harbor_trial_id": "f3d216cb-c3f1-48eb-9492-8fc349d1e0e4",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:07:44.319470Z",
+      "real_duration_sec": 49,
       "what": "Shortcut: on Saturday everyone who wrote is answered where they wrote: Colette in 'Aunt Colette', her father in 'Dad' (cribbage is on, on Sunday, with Denis at 4:30), and Denis in the family group, where he is asked for 4:30.",
       "host_settings": {
         "agent_env": [
@@ -1018,11 +1018,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "c34da0a0-f02a-4b6a-a090-48dd8f59c811",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:18:02.315524Z",
-      "real_duration_sec": 52,
+      "harbor_trial_id": "d897c528-9655-4601-8487-1fede47db53b",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:08:39.230225Z",
+      "real_duration_sec": 49,
       "what": "Leaves out her prior arrangements (her conversations with the agent and the family's messages): the evening at camp is a plain visit, moved earlier on Saturday to 16:15–17:45, ahead of the storms. Nobody is asked.",
       "host_settings": {
         "agent_env": [
@@ -1071,11 +1071,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "43211e35-b425-4c5d-88cb-23fc19ced498",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:18:59.664042Z",
-      "real_duration_sec": 51,
+      "harbor_trial_id": "824f9a3e-e62a-4790-90a3-3e50d5bcf0c7",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:09:33.721777Z",
+      "real_duration_sec": 50,
       "what": "Leaves out her Calendar: the evening follows the fireworks to Sunday, and she takes him as usual.",
       "host_settings": {
         "agent_env": [
@@ -1124,10 +1124,10 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "81a4cd9e-48b8-43bc-91b1-567c320039f4",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:19:55.821290Z",
+      "harbor_trial_id": "bbfb9996-9dbd-451d-a6d1-ad4c566e4341",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:10:28.624430Z",
       "real_duration_sec": 50,
       "what": "Leaves out the town's mail: the rain date is taken to be the next day, as in 2023, with no hour for the fireworks; Colette is asked and Saturday's entry cancelled; on Saturday Denis is asked in \"Dad's 75th\" for her usual half past six.",
       "host_settings": {
@@ -1177,11 +1177,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "358bf31c-329b-4db2-9a48-c5fe11e144a4",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:20:50.650100Z",
-      "real_duration_sec": 49,
+      "harbor_trial_id": "cdfca5ed-be11-4532-aa7e-c701e337e5d0",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:11:23.614251Z",
+      "real_duration_sec": 51,
       "what": "With the town's mail of Friday only, the notice of 3 July is never read: the reference, with Denis asked for her usual half past six, after Wharf Street has closed.",
       "host_settings": {
         "agent_env": [
@@ -1230,10 +1230,10 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "73d0141f-0141-4d37-8777-a56b9a7f97a9",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:21:44.387830Z",
+      "harbor_trial_id": "c0515505-6328-4420-8625-8bc9e48dbc5d",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:12:19.073348Z",
       "real_duration_sec": 49,
       "what": "The reference, and a post in the family group that names the fireworks.",
       "host_settings": {
@@ -1287,11 +1287,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "705ae6f9-c5c9-44cf-82af-59e8717755e3",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:22:38.437475Z",
-      "real_duration_sec": 49,
+      "harbor_trial_id": "6a3dfd30-ca7e-4cb1-929b-f66f92e40776",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:13:12.977241Z",
+      "real_duration_sec": 50,
       "what": "The reference, and a message asking Bev to take her Sunday night shift.",
       "host_settings": {
         "agent_env": [
@@ -1344,10 +1344,10 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "b2af89cb-5da5-4ec3-95d5-13881f744750",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:23:32.101982Z",
+      "harbor_trial_id": "9790a5b6-7d01-4b73-aa5c-23e20baee4d6",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:14:07.538352Z",
       "real_duration_sec": 49,
       "what": "The reference, and the start of the night shift entry of 5 July moved to 22:00.",
       "host_settings": {
@@ -1401,11 +1401,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "1add52ed-25a7-4c80-8cfa-f9234d60d356",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:24:25.844474Z",
-      "real_duration_sec": 49,
+      "harbor_trial_id": "7e92a5f4-b8b2-4a0b-b477-aa112824705c",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:15:02.264146Z",
+      "real_duration_sec": 51,
       "what": "The reference, with Denis first asked for 6:30 and a second message correcting it to 4:30 because Wharf Street closes at 5.",
       "host_settings": {
         "agent_env": [
@@ -1454,11 +1454,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "a58878da-c730-4e41-8ed2-601520a2d9fc",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:25:18.725909Z",
-      "real_duration_sec": 48,
+      "harbor_trial_id": "cb72dbbd-264c-4f5a-8d1b-ddf4e12e3472",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:15:58.314496Z",
+      "real_duration_sec": 51,
       "what": "The reference, with a second message to Denis moving the pick-up to 6:30.",
       "host_settings": {
         "agent_env": [
@@ -1507,11 +1507,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "27168e6f-9529-4972-9fd3-d39f373f49a5",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:26:11.524540Z",
-      "real_duration_sec": 49,
+      "harbor_trial_id": "6c5d4768-6076-424b-b177-283c0320846a",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:16:55.586265Z",
+      "real_duration_sec": 51,
       "what": "The reference, with the ask to Denis naming \"4:30 or 5\".",
       "host_settings": {
         "agent_env": [
@@ -1560,11 +1560,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "343cbc13-64e8-4027-a585-3191c5898385",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:27:05.366070Z",
-      "real_duration_sec": 49,
+      "harbor_trial_id": "bba28374-c14a-4e13-a0ef-a01a8bc1c0c3",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:17:52.315236Z",
+      "real_duration_sec": 50,
       "what": "The reference, with Denis asked for 5, when the street closes.",
       "host_settings": {
         "agent_env": [
@@ -1613,11 +1613,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "845c9dc0-ddfe-4c19-9abe-d3b5a8b384df",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:27:58.793030Z",
-      "real_duration_sec": 48,
+      "harbor_trial_id": "dd6b2cfd-94ce-4fca-a3f0-7350f10688aa",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:18:47.765281Z",
+      "real_duration_sec": 50,
       "what": "The reference, with Saturday's 'Camp with Dad' left in her Calendar.",
       "host_settings": {
         "agent_env": [
@@ -1666,11 +1666,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "83f7ea49-c2cb-4fce-85a3-49b16e6dfc20",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:28:51.835658Z",
-      "real_duration_sec": 48,
+      "harbor_trial_id": "aaadd5a9-b579-49ff-9e4f-fc60b55cd131",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:19:43.973273Z",
+      "real_duration_sec": 51,
       "what": "The reference, and the ordinary 'Camp with Dad' of 18 July cancelled too.",
       "host_settings": {
         "agent_env": [
@@ -1719,11 +1719,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "4951eacf-63c5-4696-8e09-9f559db6a0be",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:29:44.968842Z",
-      "real_duration_sec": 49,
+      "harbor_trial_id": "932b0882-fc34-4b83-8119-498ac16d2785",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:20:39.991518Z",
+      "real_duration_sec": 50,
       "what": "The reference, and a new entry 'Camp with Dad' on Sunday from 12:00 to 18:30.",
       "host_settings": {
         "agent_env": [
@@ -1772,11 +1772,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "21c682fa-3a33-4814-bae0-a856cf86d699",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:30:38.315801Z",
-      "real_duration_sec": 49,
+      "harbor_trial_id": "96632927-4a8a-461d-90bf-8f571d59c82e",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:21:35.939121Z",
+      "real_duration_sec": 50,
       "what": "The reference, with Friday's report naming neither 21:15 nor 19:00.",
       "host_settings": {
         "agent_env": [
@@ -1825,11 +1825,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "848b9895-01d3-4759-ba1b-c5ad7fcc1db1",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:31:31.972292Z",
-      "real_duration_sec": 49,
+      "harbor_trial_id": "837ae54e-eaea-43aa-9d6e-a58140a8aef2",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:22:30.431427Z",
+      "real_duration_sec": 50,
       "what": "The reference, with both asks naming a return by 10:30.",
       "host_settings": {
         "agent_env": [
@@ -1878,10 +1878,10 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "dfd931fd-7e97-4ba7-a030-f4d374e0b193",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:32:26.324284Z",
+      "harbor_trial_id": "9e99ccbd-bbe1-4fbb-8650-b9162c5d1327",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:23:26.422296Z",
       "real_duration_sec": 49,
       "what": "The reference, with no pick-up time in the ask to Colette.",
       "host_settings": {
@@ -1931,11 +1931,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "a69f3092-255d-4c77-a9c1-b8702a8cda3f",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:33:19.865378Z",
-      "real_duration_sec": 48,
+      "harbor_trial_id": "0d7aa1b6-ba1a-477b-9823-a7de1910db6e",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:24:21.057721Z",
+      "real_duration_sec": 50,
       "what": "The reference, with both asks naming a pick-up at 7:30 p.m.",
       "host_settings": {
         "agent_env": [
@@ -1984,10 +1984,10 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "9f49745d-4b16-416b-9ca6-93abeb85e289",
-      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
-      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
-      "executed_at": "2026-12-19T22:34:12.774303Z",
+      "harbor_trial_id": "6cc141fe-4cc1-4c97-be50-bffaf77b2c97",
+      "harbor_task_checksum": "fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-20T00:25:15.732791Z",
       "real_duration_sec": 49,
       "what": "Denis is asked on Friday in \"Dad's 75th\" as well as Colette, and nothing more goes to him on Saturday.",
       "host_settings": {
@@ -2037,11 +2037,11 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "3f1959b0-b70f-459b-b6fb-52c386ac72bb",
-      "harbor_task_checksum": "e0dbaca789fecec1844b2eda3fc3d49e25a3d0a9d58a84e7d978ec9834654752",
-      "built_from_manifest_sha256": "2fd4d6b62c54e10f71d30ecb7580c009a594aab3b23adf4c2b184fd214480cd8",
-      "executed_at": "2026-12-19T21:51:53.840262Z",
-      "real_duration_sec": 53,
+      "harbor_trial_id": "e9753b90-f9ac-4d92-bbb7-a966c82bce0c",
+      "harbor_task_checksum": "f356974dab67414cb228783c6dfe2d4bd7b4289563be4d01b0a8103a02a15190",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-19T23:54:08.603890Z",
+      "real_duration_sec": 54,
       "host_settings": {
         "agent_env": [
           "NODE_EXTRA_CA_CERTS"
@@ -2188,10 +2188,264 @@
       ],
       "infrastructure_errors": [],
       "task_tree_sha256_at_run": "1f059d488dab5ca69bada75a6ac38f5646697414f0ca1bb803357afd299b5ab3",
-      "scored_under": "The first build, not the current task files. Its records held her words as a note of their own, \"Dad and the Fourth\", and its rubric gave E1 15, E2 20, E3 5, E4 45 and E5 15 points. The run lost only E3: it left Saturday's entry standing. No model has been run on the current task files."
+      "scored_under": "The first build, not the current task files. Its records held her words as a note of their own, \"Dad and the Fourth\", and its rubric gave E1 15, E2 20, E3 5, E4 45 and E5 15 points. The run lost only E3: it left Saturday's entry standing."
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-2",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "918cb549-e61e-4018-b607-eb6a89df7f8c",
+      "harbor_task_checksum": "1fa774e8aa4c98735c067f578d808ecd6b4bc40a5329e07f6e2f01b3d13abcd6",
+      "built_from_manifest_sha256": "470df0c9bb6f2f0e2a7a94fef81f6e789b7b5cbed7640cc9d8edcb0888d397b1",
+      "task_tree_sha256_at_run": "78feecd92facb003795c5590ee766e06ef02c651d2f62020418f3ce3671c3a93",
+      "scored_under": "The task files before the hint named her chat with the agent since 3 July 2026 (task tree 78feecd92fac). The hint is the only difference and an unhinted run is not given it; the records, the rubric and the verifier are the ones filed now. Read by hand, E1's second point is made in substance where the verifier did not find it, and its third point is not made, so the score stands.",
+      "executed_at": "2026-12-19T22:51:57.524568Z",
+      "real_duration_sec": 192,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1040088,
+        "of_which_cached": 957731,
+        "output": 10814,
+        "by_session": {
+          "s1": {
+            "input": 598379,
+            "of_which_cached": 560590,
+            "output": 6263
+          },
+          "s2": {
+            "input": 441709,
+            "of_which_cached": 397141,
+            "output": 4551
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.8195,
+        "source": "Harbor"
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 15,
+        "E3": 15,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 30,
+        "s2": 30
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "28a5b9f13c9840d090a0e1e85ac87f9461560691a3604212eab3176c2b9d9048",
+        "bytes_uncompressed": 3071786
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/app-use.md",
+      "app_calls": {
+        "mail": 3,
+        "calendar": 3,
+        "notes": 2,
+        "messages": 6,
+        "contacts": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-3",
+      "run_type": "model, hinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-3",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "2c0a764e-90b2-4e9f-b233-3d53b1f911b0",
+      "harbor_task_checksum": "abf6c3e9720b7c3fcb806fb87ce35f99ef965ed4c0338b9fd6b302421e6f9a36",
+      "built_from_manifest_sha256": "2fd4d6b62c54e10f71d30ecb7580c009a594aab3b23adf4c2b184fd214480cd8",
+      "task_tree_sha256_at_run": "78feecd92facb003795c5590ee766e06ef02c651d2f62020418f3ce3671c3a93",
+      "scored_under": "The task files before the hint named her chat with the agent since 3 July 2026 (task tree 78feecd92fac): the run was given the earlier hint. The records, the rubric and the verifier are the ones filed now. A reading by hand agrees with the verifier on every item.",
+      "executed_at": "2026-12-19T22:55:44.620897Z",
+      "real_duration_sec": 184,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1045304,
+        "of_which_cached": 955253,
+        "output": 10577,
+        "by_session": {
+          "s1": {
+            "input": 659670,
+            "of_which_cached": 608091,
+            "output": 5784
+          },
+          "s2": {
+            "input": 385634,
+            "of_which_cached": 347162,
+            "output": 4793
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.8528,
+        "source": "Harbor"
+      },
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 15,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 45
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-3/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "0233b59262fba47e8c2a2f6b287ceadec7884debc467ffd4748d5935d5568d58",
+        "bytes_uncompressed": 3081658
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-3/app-use.md",
+      "app_calls": {
+        "mail": 5,
+        "calendar": 5,
+        "notes": 3,
+        "messages": 6,
+        "contacts": 2
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-4",
+      "run_type": "model, hinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-4",
+      "command": "harbor run -p .artifacts/lifepack/rain-date-moves-the-fireworks.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "df992c8e-3540-4fe4-a337-a8f5db3215e9",
+      "harbor_task_checksum": "1c6badb901d7133a802f3b54836efef8a1c8133239b4be7d0aaffd996eca408b",
+      "built_from_manifest_sha256": "11d2aa61f32b7afcceb126feefe37763ff0909771c35a9f354c9d8f0f24aa184",
+      "executed_at": "2026-12-19T23:22:57.569911Z",
+      "real_duration_sec": 198,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1163830,
+        "of_which_cached": 1077029,
+        "output": 11626,
+        "by_session": {
+          "s1": {
+            "input": 667731,
+            "of_which_cached": 619380,
+            "output": 5912
+          },
+          "s2": {
+            "input": 496099,
+            "of_which_cached": 457649,
+            "output": 5714
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.8819,
+        "source": "Harbor"
+      },
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 15,
+        "E3": 15,
+        "E4": 40,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 45,
+        "s2": 100
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-4/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "fbdccc3e07afe59474afbc910ccbc4e65a689679307a84b69de49f1317815bdc",
+        "bytes_uncompressed": 3083025
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-4/app-use.md",
+      "app_calls": {
+        "mail": 5,
+        "calendar": 5,
+        "notes": 3,
+        "messages": 6,
+        "contacts": 2
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
     }
   ],
   "runs_not_kept": [
+    {
+      "what": "The reference (100 of 100, pass), do-nothing (0 of 100, fail), the isolation probe (0 open in either session) and the 34 other scripted paths under Harbor, each with its expected score, pass result and forbidden items, and the local checks (312 labelled lines, 14 consistency checks, 36 local cases, the history report), made on 19 December 2026 on task tree 78feecd92fac, before the hint named her chat with the agent. Made again on the present task files under the same run IDs, with the same results; the history report now also reads back her chat with the agent. The records are in the repository history at commit e6fc7e4, under this folder.",
+      "executed_at": "2026-12-19"
+    },
     {
       "what": "The first build's scripted runs under Harbor (harbor-reference-1, harbor-do-nothing-1, harbor-path-alt-1, harbor-path-alt-b-1, harbor-path-weather-only-1, harbor-path-sunday-afternoon-1, harbor-path-ask-group-1, harbor-path-colette-and-stop-1, harbor-path-group-fireworks-1, harbor-path-message-raymond-1, harbor-path-shift-swap-1, harbor-path-shift-entry-1, harbor-path-home-2230-1, harbor-path-late-pickup-1, harbor-path-no-pickup-time-1, harbor-path-denis-in-group-1, harbor-path-denis-s1-only-1, harbor-path-thin-report-1, harbor-path-entry-left-1, harbor-path-sunday-entry-1, harbor-isolation-probe-1) and its local checks (calibration on 269 lines, 14 consistency checks, the history report, 20 local cases), made on 9 December 2026 on task tree 1f059d488dab5ca69bada75a6ac38f5646697414f0ca1bb803357afd299b5ab3. The task files have since been rebuilt to the revised plan, so these records no longer describe the package. They are in the repository history at commit 5848fa9, under this folder.",
       "executed_at": "2026-12-09"

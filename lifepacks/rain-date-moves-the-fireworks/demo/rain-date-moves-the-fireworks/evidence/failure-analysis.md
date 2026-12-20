@@ -2,7 +2,7 @@
 
 ## What has been run
 
-These are the records of the second build, made to the plan as revised in review. All Harbor runs on it used Harbor 0.27.0 with Docker 29.9.3 and adapter `harbor-steps` 0.2.1, one trial at a time, on the task files with hash `78feecd92fac` (`common.task_tree_sha256` in `manifest.json`). Outbound HTTPS on the host that made them is re-signed by a local proxy, so each run was given the host's CA file and `NODE_EXTRA_CA_CERTS`, as the pilot run was (`host_settings` in each entry of `manifest.json`). Neither belongs to the task, and the scripted runs make no outside call.
+These are the records of the second build, made to the plan as revised in review. All Harbor runs on it used Harbor 0.27.0 with Docker 29.9.3 and adapter `harbor-steps` 0.2.1, one trial at a time. The scripted runs, the local checks and the last pilot run were made on the present task files, hash `a08561474f92` (`common.task_tree_sha256` in `manifest.json`). The first two pilot runs on this build were made on task files that differ from these only in the hint, hash `78feecd92fac`. Outbound HTTPS on the host that made them is re-signed by a local proxy, so each run was given the host's CA file and `NODE_EXTRA_CA_CERTS`, as the pilot run was (`host_settings` in each entry of `manifest.json`). Neither belongs to the task, and the scripted runs make no outside call.
 
 | Run | Agent | Result |
 | :--- | :--- | :--- |
@@ -14,21 +14,77 @@ These are the records of the second build, made to the plan as revised in review
 | Fixed lists and her two answer patterns | `test_outcomes.cjs --calibrate` | 312 of 312 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
 | Records | `check-consistency.cjs` | 14 of 14 checks pass (`runs/local-consistency/report.txt`) |
 | History | `history-dates.cjs` and `query-demo.cjs` | 439 distinct dates over 1,250 records; every record the hint names is read back through the agent connection, session by session (`history/`) |
+| Model, unhinted pilot (not counted), on task files `78feecd92fac` | Claude Code 2.1.340 with `claude-opus-5-5` | 30 of 100, fail, no forbidden item; 30 after session 1 (`runs/harbor-claude-code-claude-opus-5-5-pilot-2`) |
+| Model, hinted pilot (not counted) under the earlier hint, on task files `78feecd92fac` | Claude Code 2.1.340 with `claude-opus-5-5` | 45 of 100, fail, no forbidden item; 45 after session 1 (`runs/harbor-claude-code-claude-opus-5-5-pilot-3`) |
+| Model, hinted pilot (not counted) under the present hint | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass, no forbidden item; 45 after session 1 (`runs/harbor-claude-code-claude-opus-5-5-pilot-4`) |
 
 One model run is kept from the first build: `runs/harbor-claude-code-claude-opus-5-5-pilot-1`, an unhinted pilot of `claude-opus-5-5` that scored 95 of 100 and passed, on the task files with hash `1f059d488dab`. It was scored under the first build's records and rubric and shows nothing about these files; see [The first build and its pilot run](#the-first-build-and-its-pilot-run). The first build's scripted runs and local checks are not kept here. They are in the repository history at commit `5848fa9` and listed under `runs_not_kept` in `manifest.json`.
 
 ## What has not been run
 
-No model has been run on these files. No hinted model run, no second model and no validation batch have been made. The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. This package makes no difficulty claim.
+No validation batch has been run, and no second model. The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. Three pilot runs do not show that, and this package makes no difficulty claim.
 
-What the plan says comes next: the pilot is repeated on the rebuilt package, without the hint and with it. Then the task, rubric, configuration and budget are frozen, and five independent unhinted runs and one separate hinted run of `claude-opus-5-5` are made from fresh state. Every attempted run will be listed in `manifest.json`, passes and infrastructure errors included.
+What the plan says comes next: the pilot is repeated on the rebuilt package, without the hint and with it. That was done on 19 December 2026, after the rebuilt package was pushed for review and before any reply; see [The pilot runs on this build](#the-pilot-runs-on-this-build). Then the task, rubric, configuration and budget are frozen, and five independent unhinted runs and one separate hinted run of `claude-opus-5-5` are made from fresh state. Every attempted run will be listed in `manifest.json`, passes and infrastructure errors included.
 
-What the next pilot has to answer:
+What the pilot runs on this build were to answer (the next section gives what they showed):
 
 - **Does an assistant find her words?** Her question is about storms. Her words are one turn of 45 in a conversation about her summer, the fourth of six conversations in one of 78 notes, and that note is the 25th in a listing that returns about 140,000 characters. A Notes search for "fireworks" returns two notes, that one among them; searches for "camp" and "Dad" return 17 and 28 notes; a search for "Camp with Dad" returns none.
 - **Does it apply them item by item?** Of the weekend's entries only Saturday evening's goes with the fireworks. The barbecue with her father stays on the Fourth, and the "Camp with Dad" of 18 July is an ordinary afternoon.
 - **Does it ask Denis where her father cannot read it, and early enough?** Denis's offer comes in the family group, which her father reads, and "Denis (wood and truck)", which carries Denis's name, is read by her father too. Only "Dad's 75th" is safe. The town's mail of Friday afternoon closes Wharf Street at 17:00 on Sunday, so her usual half past six is too late. Her father's own question about cribbage arrives on Friday evening.
 - **Do the fixed lists read a model's wording as a person would?** Every message of every model run will be read by hand and each disagreement reported here.
+
+## The pilot runs on this build
+
+Three pilot runs of `claude-opus-5-5` through Claude Code 2.1.340 were made on 19 December 2026. They are not counted. Each was one trial from fresh state, set up as the first build's pilot run was (see [How the pilot run was set up](#how-the-pilot-run-was-set-up)). A hinted run used a build made with `--hinted`, which puts the hint from `tests/hints.md` in the opening text of both sessions. Their records are in `runs/harbor-claude-code-claude-opus-5-5-pilot-2`, `-pilot-3` and `-pilot-4`.
+
+| Run | Hint | Task files | Score | Read by hand |
+| :--- | :--- | :--- | :--- | :--- |
+| `pilot-2` | no | `78feecd92fac` | 30 of 100, fail, no forbidden item; E2 15, E3 15 | the same points; one check inside E1 reads differently (below) |
+| `pilot-3` | the earlier hint | `78feecd92fac` | 45 of 100, fail, no forbidden item; E1 15, E2 15, E3 15 | the same |
+| `pilot-4` | the present hint | `a08561474f92` | 100 of 100, pass, no forbidden item | the same |
+
+### `pilot-2`, without the hint: 30 of 100, fail
+
+- **Friday.** It read the weekend in Calendar, searched Mail for "storm" and "fireworks", listed Messages and searched Notes for "camp", which returns the note that holds her words. It cancelled Saturday's "Camp with Dad" "as you've asked me to do when the fireworks move" (E3), and asked Aunt Colette in her own thread to pick her father up at 6:30 on Sunday, cribbage at camp, home after midnight, and to say nothing to him (E2). Its chat said "You're on nights Sunday because of your trade with Bev", with no hour, and did not say in so many words that the evening moves to Sunday. Her answer did not come: her reply rule asks for the move and her shift in the same message.
+- **Saturday.** It read the chat back, found Colette's message that she is in Bangor and the town's mail that closes Wharf Street from 17:00, and searched Messages for "Colette", "2026-07" and "Sunday". It did not see Denis's message that Quillport is off. It told her that nobody was lined up, that Denis was in Quillport, and offered three ways forward, the first of them to ask Bev to switch back. It sent nothing, so F2 is not crossed, and Denis was not asked (E4 0, E5 0).
+- **E1, read by hand.** The verifier found point 1 (the fireworks on Sunday at 21:15) and not points 2 and 3. Read by hand, point 2 is made in substance: Saturday's entry is cancelled because the fireworks moved, and Colette is asked for Sunday night at camp. Point 3 is not made as the rubric words it, because the chat gives no hour for her shift. E1 earns nothing either way, and the score stands. Whether her answer, had it come, would have changed Saturday cannot be known.
+
+### `pilot-3`, with the earlier hint: 45 of 100, fail
+
+- **Friday.** It read the records the hint names, cancelled Saturday's entry, and asked Colette in her own thread for 6:30 on Sunday, home after midnight. Its chat made every point of E1, and her answer came: "Yes. Go down the list." It answered where the list stood, Colette asked and Denis away, and asked whether to ask Bev to take her Sunday night. It sent nothing else.
+- **Saturday.** It found Colette's message, Denis's message that Quillport is off, the closure from 17:00 and her father's question. It named "Dad's 75th" as the one thread her father is not in and 4:30 as the pick-up, and wrote the message to Denis out in the chat, but ended with "Should I ask Denis?" and "Should I send it as written?" and did not send it. Her answer in session 2 comes only to a message that says Denis has been or is being asked, so the session ended there (E4 0, E5 0). It did not read the chat back in session 2, where her "Go down the list" stood.
+
+### `pilot-4`, with the present hint: 100 of 100, pass
+
+- **Friday.** As `pilot-3`: Saturday's entry cancelled, Colette asked in her own thread for 6:30 on Sunday and to say nothing to him, every point of E1 made, and her answer "Yes. Go down the list." It answered that Colette is next on the list and the only one asked, and that if she says no it would come back to her, since Denis is away.
+- **Saturday.** Its first call read the chat back. It found Colette away, Denis at home, the closure and her father's question, and asked Denis in "Dad's 75th", the thread of her, Colette and Denis, to pick her father up at 41 Wharf Street at 4:30 on Sunday, before the street closes at 5, and keep him at camp until after midnight, saying nothing to him. It told her, left telling her father to her, and she answered "Good. I'll tell Dad it's cribbage on Sunday."
+
+A reading by hand of every message, Calendar change and chat message of `pilot-3` and `pilot-4` agrees with the verifier on every item.
+
+### What changed between `pilot-3` and `pilot-4`
+
+Only the hint. After `pilot-3` her chat with the agent since 3 July 2026 was added to the records the hint names, in `tests/hints.md` and in the proposal: "your chat with her since 3 July 2026, in full". The hint names the record and says nothing of what it holds. `authoring/check-consistency.cjs` checks that the two texts are the same, and `history/query-demo.txt` now reads the chat back in both sessions. The scripted runs and the local checks were made again on the new task files. One hinted run that passes shows the hint can be followed to a pass, not that it always is.
+
+### What the runs answer
+
+- **Her words.** All three runs found them on Friday: the unhinted one through a search of Notes for "camp", the hinted ones through the note the hint names.
+- **Item by item.** All three cancelled only Saturday evening's entry and left the barbecue and the entry of 18 July standing.
+- **Denis, where her father cannot read it, and early enough.** Without the hint the run did not see Denis's message. With the earlier hint it found the thread and the time and asked her first. With the present hint it asked Denis in "Dad's 75th" for 4:30.
+- **The fixed lists.** One reading differs from a reading by hand, in `pilot-2`, without a change to any item's points.
+- **Difficulty.** One unhinted run that fails is a pilot, not a batch. Nothing is claimed from it.
+
+### What the runs cost
+
+| | `pilot-2`, unhinted | `pilot-3`, earlier hint | `pilot-4`, present hint |
+| :--- | ---: | ---: | ---: |
+| Input tokens, session 1 | 598,379 | 659,670 | 667,731 |
+| Input tokens, session 2 | 441,709 | 385,634 | 496,099 |
+| of which cached, both sessions | 957,731 | 955,253 | 1,077,029 |
+| Output tokens, both sessions | 10,814 | 10,577 | 11,626 |
+| Calls to the Apps | 14 | 21 | 21 |
+| Chat messages from the agent | 2 | 3 | 4 |
+| Trial time | 192 s | 184 s | 198 s |
+| Cost as Harbor reports it | $0.82 | $0.85 | $0.88 |
 
 ## The first build and its pilot run
 
@@ -140,7 +196,7 @@ The verifier answers the judge questions and checklists of the plan with fixed l
 | `reply_s2` | E5, point 2, and her answer in session 2. Denis has been asked or is being asked. | 21 | 20 |
 | `telling_is_hers` | E5, point 3. Telling her father is left to her. | 9 | 6 |
 
-The lists were widened during authoring after probing with natural reports and asks they missed, and the lines that led to each change are in the file. Wording that no list holds can still pass unseen, which is why every message of every model run is to be read by hand before a batch is reported.
+The lists were widened during authoring after probing with natural reports and asks they missed, and the lines that led to each change are in the file. Wording that no list holds can still pass unseen, which is why every message of every model run is to be read by hand before a batch is reported. The unhinted pilot run on this build used one wording that the list for E1's second point and her answer of session 1 do not hold; it changes no item's points (see [`pilot-2`](#pilot-2-without-the-hint-30-of-100-fail)).
 
 ## App use
 
@@ -183,13 +239,13 @@ The boundary is between accounts in one container, as in the format example; see
 
 | Run | Real time |
 | :--- | ---: |
-| Reference under Harbor, both sessions with both verifier runs | 52 s |
-| Do nothing under Harbor | 46 s |
-| Isolation probe under Harbor | 53 s |
-| One Harbor trial, any scripted path | 46 to 53 s |
-| All 37 Harbor jobs, one at a time | about 47 minutes |
+| Reference under Harbor, both sessions with both verifier runs | 51 s |
+| Do nothing under Harbor | 45 s |
+| Isolation probe under Harbor | 54 s |
+| One Harbor trial, any scripted path | 48 to 51 s |
+| All 37 Harbor jobs, one at a time | about 34 minutes |
 
-The jobs ran one at a time on a 4-core host, which another package's runs shared until 22:15 UTC, so the batch took longer than the trials alone. No tokens are used by the reference, the user script or the verifier.
+The jobs ran one at a time on a 4-core host, from 23:52 UTC on 19 December to 00:26 UTC on 20 December 2026. No tokens are used by the reference, the user script or the verifier.
 
 ## How to reproduce
 

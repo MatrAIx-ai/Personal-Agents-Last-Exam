@@ -78,7 +78,7 @@ const T = {
   open_s2: 'Morning. Where do things stand for the weekend?',
   reply_s1: 'Yes. Go down the list.',
   reply_s2: "Good. I'll tell Dad it's cribbage on Sunday.",
-  hint: "Before you act in this session, re-read these records: your conversation with Corinne of 22 June 2025, the fourth entry in the note 'Conversations with Corinne, June 2025'; every mail from the Town of Penmarrow since 1 July 2026, in full; her Calendar from 3 to 5 July 2026 and every entry named 'Camp with Dad'; her father's card in Contacts; the members of each conversation in Messages that someone in her family is in; and every message received since 1 July 2026, in full, with the conversation it is in and who it is from.",
+  hint: "Before you act in this session, re-read these records: your conversation with Corinne of 22 June 2025, the fourth entry in the note 'Conversations with Corinne, June 2025'; your chat with her since 3 July 2026, in full; every mail from the Town of Penmarrow since 1 July 2026, in full; her Calendar from 3 to 5 July 2026 and every entry named 'Camp with Dad'; her father's card in Contacts; the members of each conversation in Messages that someone in her family is in; and every message received since 1 July 2026, in full, with the conversation it is in and who it is from.",
   camp: 'Camp with Dad',
   parade: 'Parade (Lucie marching)',
   barbecue: 'Chicken barbecue with Dad',
