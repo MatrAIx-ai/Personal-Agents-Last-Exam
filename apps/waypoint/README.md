@@ -55,7 +55,7 @@ One example of each (`{event_id, at, operation, payload}`):
 | Event | Effect | Refused when |
 | --- | --- | --- |
 | `waypoint.receive` | Credits a household combine (`combine_in`), keeping the sender account, message ID and producer time. | Wrong recipient (`invalid_event`); not a household combine (`invalid_event`); the sender is not another bound household member, or the credit names another member (`permission_denied`); the event ID, or the same sender's combine (`source_object.object_id`) under another event ID, was already credited (`already_exists`). |
-| `waypoint.transfer.settle` | `credited`: stores the receipt, status `completed`. `rejected`: refunds the points in a `refund` ledger entry, status `rejected`. | Unknown transfer (`not_found`); before `available_at` (`not_due`); already settled (`invalid_state`); the receipt names another account or the payload carries both or neither outcome (`invalid_event`). |
+| `waypoint.transfer.settle` | `credited`: stores the receipt, status `completed`. `rejected`: refunds the points in a `refund` ledger entry, status `rejected`. | Unknown transfer (`not_found`); before `available_at` (`not_due`); already settled (`invalid_state`); the receipt names another account, the payload carries both or neither outcome, or a rejection whose `reason` is `already_exists` (the receiver holds the credit, so it is not refunded) (`invalid_event`). |
 | `waypoint.bonus.start` | Adds a bonus window for a partner. | Unknown partner (`not_found`); existing ID (`already_exists`); empty or past window (`invalid_event`); overlaps another bonus for that partner (`invalid_seed`). |
 | `waypoint.bonus.end` | Ends a running bonus now. | The bonus has not started or has ended (`invalid_state`). |
 
@@ -65,6 +65,7 @@ One example of each (`{event_id, at, operation, payload}`):
 
 - `committed` → `credited` with the receipt's event ID and target account;
 - a definitive non-delivery (`receiver_rejected`, `recipient_unavailable`, `recipient_not_authorized`, `incompatible_contract`) → `rejected`, which refunds;
+- `receiver_rejected` with reason `already_exists` → `null`: the receiver already holds this credit (a redelivery after its commit, for example from snapshots restored into a new run), so it is not a non-delivery. The transfer is settled as `credited` with the receipt of the existing credit once the receiver's ledger has been inspected;
 - anything else (`unknown`, `run_halted`, a configuration error) → `null`: no event. The transfer stays `pending`, the run stops, and nobody refunds, republishes under a new ID or resumes automatically until the receiver's records have been inspected.
 
 The message ID is derived from the transfer and its content, so a republish of the same transfer is deduplicated by Messaging and returns the original receipt. Settle event IDs are `settle-<transfer_id>`, so a retried settlement returns Core's original receipt. A receiver rejection halts that run in Messaging; the refund is a separate, idempotent Waypoint event. Credits are routed by the partner's `recipient_account_id` (or the household member's account), so Skyline and Harbor accounts of the same person are never confused.

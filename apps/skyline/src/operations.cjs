@@ -114,6 +114,10 @@ function acceptAlternative(ctx, data, b, args) {
   if (!alt) c.fail('invalid_arguments', 'That alternative is not offered for this booking.');
   const fresh = alt.flight_ids.map(id => inv.flight(data, id));
   if (fresh.some(f => c.ms(f.departs_at) <= c.ms(ctx.virtual_now))) c.fail('invalid_state', 'An alternative flight has already departed.');
+  // Flown travel stays on the booking: once a segment this alternative would drop has departed, the offer can no longer be taken.
+  if (ch.replaces.some(id => !alt.flight_ids.includes(id) && c.ms(inv.flight(data, id).departs_at) <= c.ms(ctx.virtual_now))) {
+    c.fail('invalid_state', 'A flight this alternative replaces has already departed.');
+  }
   const start = b.segments.indexOf(ch.replaces[0]);
   const segments = [...b.segments.slice(0, start), ...alt.flight_ids, ...b.segments.slice(start + ch.replaces.length)];
   if (!inv.legal(data, segments.map(id => inv.flight(data, id)))) c.fail('invalid_state', 'The alternative no longer connects legally.');

@@ -10,6 +10,7 @@
 // the pages on the public Web Host. Everything on the pages is that run's App state.
 const fs = require('node:fs'), os = require('node:os'), path = require('node:path'), assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '../../..');
+// Started again on the same run, it prepares the account afresh: what was changed on the pages is gone.
 // The runtime is loaded when a run is prepared or served, so tests can use the helpers here on their own.
 const runtime = () => ({Client:require(path.join(root, 'runtime/client.cjs')).Client, start:require(path.join(root, 'runtime/web/server.cjs')).start});
 const plan = require('./gui-demo.json');
@@ -25,6 +26,10 @@ async function prepare({run, stateDir}) {
   const agent = new Client(APP, 'agent', run, stateDir, APP + '-gui-demo-agent', {registry});
   await infra.initialize();
   try {
+    // A run that was prepared before still holds its receipts and whatever was changed on the pages, so the
+    // preparation always starts from a reset and the same command can be repeated with the same --state-dir and --run.
+    const found = await infra.call('env.snapshot'), cleared = await infra.call('env.reset', {expected_version:found.version, profile:'sandbox'});
+    assert.equal(cleared.status, 'ready', JSON.stringify(cleared).slice(0, 400));
     const snap = await infra.call('env.snapshot'), bundle = structuredClone(snap.snapshot.resources.bundle);
     bundle.dataset = {...structuredClone(descriptor), expected_counts:{records:plugin.records(seed).length, assets:0}};
     bundle.catalog.assets = []; bundle.blobs = {};

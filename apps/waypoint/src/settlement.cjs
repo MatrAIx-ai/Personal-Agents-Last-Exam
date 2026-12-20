@@ -14,6 +14,9 @@ function deliverable(snapshotData, now) {
 
 // Router outcomes that prove the credit was not applied anywhere, so a refund is safe.
 const DEFINITIVE_REJECTIONS = ['receiver_rejected', 'recipient_unavailable', 'recipient_not_authorized', 'incompatible_contract'];
+// Except a receiver that refuses because it already holds this credit (a redelivery after its commit,
+// for example from snapshots restored into a new run): the points are there, so nothing is refunded.
+const alreadyApplied = receipt => receipt.code === 'receiver_rejected' && receipt.reason === 'already_exists';
 
 // The settle event for one publish result, or null when the outcome is not known: then the
 // transfer stays pending and the run stops for reconciliation (no refund, no new message ID).
@@ -23,7 +26,7 @@ function settleEvent(transfer, receipt, at) {
     return {...base, payload:{transfer_id:transfer.id, outcome:'credited',
       receipt:{event_id:receipt.event_id, target_app_id:receipt.target.app_id, target_account_id:receipt.target.account_id}}};
   }
-  if (receipt.status === 'rejected' && DEFINITIVE_REJECTIONS.includes(receipt.code)) {
+  if (receipt.status === 'rejected' && DEFINITIVE_REJECTIONS.includes(receipt.code) && !alreadyApplied(receipt)) {
     return {...base, payload:{transfer_id:transfer.id, outcome:'rejected',
       rejection:{code:receipt.code, reason:typeof receipt.reason === 'string' ? receipt.reason : ''}}};
   }

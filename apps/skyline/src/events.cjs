@@ -47,31 +47,29 @@ function sold(ctx, data, event) {
   return data;
 }
 
-// Path checks for offered alternatives: consecutive airports and legal connections.
+// Path checks for offered alternatives: known flights that have not departed, consecutive airports and legal connections.
 function checkAlternatives(ctx, data, alternatives) {
   if (new Set(alternatives.map(a => a.id)).size !== alternatives.length) c.fail('invalid_event', 'Duplicate alternative ID.');
-  const ends = new Set();
   for (const a of alternatives) {
     const flights = a.flight_ids.map(id => data.flights.find(f => f.id === id));
     if (flights.some(f => !f)) c.fail('invalid_event', 'An alternative names an unknown flight.');
     if (flights.some(f => c.ms(f.departs_at) <= c.ms(ctx.virtual_now))) c.fail('invalid_event', 'An alternative flight has already departed.');
     if (!inv.legal(data, flights)) c.fail('invalid_event', 'An alternative is not a legal path.');
-    ends.add(flights[0].origin + '-' + flights.at(-1).dest);
   }
-  if (ends.size > 1) c.fail('invalid_event', 'All alternatives must connect the same two airports.');
-  return alternatives.length ? [...ends][0].split('-') : null;
 }
 
-// The booked segments an alternative replaces: the shortest run of segments around the changed
-// flight that starts and ends at the alternatives' endpoints.
-function replacedRange(data, booking, flightId, ends) {
-  const k = booking.segments.indexOf(flightId);
-  if (!ends) return [flightId];
-  const flights = booking.segments.map(id => inv.flight(data, id));
-  let i = k, j = k;
-  while (i >= 0 && flights[i].origin !== ends[0]) i--;
-  while (j < flights.length && flights[j].dest !== ends[1]) j++;
-  if (i < 0 || j >= flights.length) c.fail('invalid_event', 'The alternatives do not fit booking ' + booking.id + '.');
+// The booked segments one alternative replaces: the shortest run of segments around the changed
+// flight that starts and ends at the alternative's endpoints. Null when the alternative does not fit
+// this booking: its endpoints are not on the trip, the run starts with a segment that has already
+// departed (flown travel is never replaced), the cabin is missing on one of its flights, or the
+// itinerary it leaves would not connect legally.
+function replacedRange(ctx, data, booking, flightId, alternative) {
+  const flights = booking.segments.map(id => inv.flight(data, id)), offered = alternative.flight_ids.map(id => inv.flight(data, id));
+  let i = booking.segments.indexOf(flightId), j = i;
+  while (i >= 0 && flights[i].origin !== offered[0].origin) i--;
+  while (j < flights.length && flights[j].dest !== offered.at(-1).dest) j++;
+  if (i < 0 || j >= flights.length || c.ms(flights[i].departs_at) <= c.ms(ctx.virtual_now)) return null;
+  if (offered.some(f => !f.cabins[booking.cabin]) || !inv.legal(data, [...flights.slice(0, i), ...offered, ...flights.slice(j + 1)])) return null;
   return booking.segments.slice(i, j + 1);
 }
 
@@ -87,24 +85,28 @@ function scheduleChanged(ctx, data, event) {
   f.arrives_at = p.arrives_at;
   data.inventory_revision++;
   c.log(ctx, 'skyline.flight_retimed', {record_id:f.id, minutes:shift});
-  const ends = checkAlternatives(ctx, data, p.alternatives);
-  const flightOf = id => inv.flight(data, id);
+  checkAlternatives(ctx, data, p.alternatives);
+  const flightOf = id => inv.flight(data, id), fitted = new Set();
+  let affected = 0;
   for (const b of data.bookings.filter(b => b.status === 'ticketed' && b.segments.includes(f.id))) {
     const reason = !inv.legal(data, b.segments.map(flightOf)) ? 'illegal_connection' : shift >= 60 ? 'time_change' : null;
     if (!reason) continue;
-    const replaces = replacedRange(data, b, f.id, ends);
-    const start = b.segments.indexOf(replaces[0]);
-    for (const a of p.alternatives) {
-      const path = [...b.segments.slice(0, start), ...a.flight_ids, ...b.segments.slice(start + replaces.length)].map(flightOf);
-      if (a.flight_ids.some(id => !flightOf(id).cabins[b.cabin]) || !inv.legal(data, path)) {
-        c.fail('invalid_event', 'Alternative ' + a.id + ' does not work for booking ' + b.id + '.');
-      }
-    }
-    b.change = {change_id:p.change_id, reason, flight_id:f.id, replaces, alternatives:c.copy(p.alternatives), deadline:p.deadline,
+    affected++;
+    // Bookings on the same flight can be different trips, so each is offered the alternatives that fit
+    // its own. A change replaces one run of segments: when fitting alternatives connect different
+    // airports, the first of them in the event's order decides the run and the others are left out.
+    const fits = p.alternatives.map(a => ({a, run:replacedRange(ctx, data, b, f.id, a)})).filter(x => x.run);
+    for (const x of fits) fitted.add(x.a.id);
+    const replaces = fits.length ? fits[0].run : [f.id];
+    const alternatives = fits.filter(x => x.run.join() === replaces.join()).map(x => x.a);
+    b.change = {change_id:p.change_id, reason, flight_id:f.id, replaces, alternatives:c.copy(alternatives), deadline:p.deadline,
       status:'open', accepted_alternative_id:null};
     c.stamp(ctx, b, 'schedule_change', {change_id:p.change_id, reason});
     notices.scheduleChange(ctx, data, b, f, flightOf);
   }
+  // One trip cannot refuse an alternative meant for another, but an alternative no affected booking can take is an error.
+  const unused = affected ? p.alternatives.find(a => !fitted.has(a.id)) : null;
+  if (unused) c.fail('invalid_event', 'Alternative ' + unused.id + ' does not fit any affected booking.');
   return data;
 }
 

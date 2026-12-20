@@ -24,7 +24,7 @@ const root = path.resolve(__dirname, '../../../..');
 const APPS = ['waypoint', 'skyline', 'harbor'];
 const HARNESS = Object.fromEntries(APPS.map(a => [a, require(path.join(root, 'apps', a, 'tests/harness.cjs'))]));
 const PLUGIN = Object.fromEntries(APPS.map(a => [a, require(path.join(root, 'apps', a, 'plugin.cjs'))]));
-const VERSION = '1.1.0', SEED = 'pale-points-2025-2026', START = '2024-12-02', LAST = '2026-12-31';
+const VERSION = '1.2.0', SEED = 'pale-points-2025-2026', START = '2024-12-02', LAST = '2026-12-31';
 const END = Date.parse('2026-12-31T23:59:59-06:00');
 
 // ---------- helpers ----------
@@ -66,18 +66,19 @@ const THANKSGIVING = HOLIDAY('Thanksgiving'), CHRISTMAS = HOLIDAY('Christmas'), 
 const MEMORIAL = HOLIDAY('Memorial'), LABOR = HOLIDAY('Labor');
 
 // ---------- world: airports, the airline's network, hotels ----------
-// Real airport codes, cities and IANA time zones; coordinates (rounded) only size the flight times.
-const AIRPORTS = [
-  ['MSP', 'Minneapolis', 'America/Chicago', 44.88, -93.22], ['ORD', 'Chicago', 'America/Chicago', 41.98, -87.90],
-  ['ATL', 'Atlanta', 'America/New_York', 33.64, -84.43], ['SEA', 'Seattle', 'America/Los_Angeles', 47.45, -122.31],
-  ['DEN', 'Denver', 'America/Denver', 39.86, -104.67], ['BOS', 'Boston', 'America/New_York', 42.36, -71.01],
-  ['IAH', 'Houston', 'America/Chicago', 29.99, -95.34], ['SFO', 'San Francisco', 'America/Los_Angeles', 37.62, -122.38],
-  ['LAX', 'Los Angeles', 'America/Los_Angeles', 33.94, -118.41], ['JFK', 'New York', 'America/New_York', 40.64, -73.78],
-  ['MCO', 'Orlando', 'America/New_York', 28.43, -81.31], ['HNL', 'Honolulu', 'Pacific/Honolulu', 21.32, -157.92],
-  ['CUN', 'Cancun', 'America/Cancun', 21.04, -86.87], ['MEX', 'Mexico City', 'America/Mexico_City', 19.44, -99.07],
-  ['HND', 'Tokyo', 'Asia/Tokyo', 35.55, 139.78], ['LHR', 'London', 'Europe/London', 51.47, -0.45],
-  ['CDG', 'Paris', 'Europe/Paris', 49.01, 2.55], ['LIS', 'Lisbon', 'Europe/Lisbon', 38.77, -9.13]
-].map(([code, city, timezone, lat, lon]) => ({code, city, timezone, lat, lon}));
+// Airports come from the open register in sources.json (wikidata-airports): the code, the city it serves
+// and the coordinates, which only size the flight times. Two things are not on that page and are set
+// here: the IANA time zone, and the short city name an airline prints where the register's differs.
+const ZONES = {MSP:'America/Chicago', ORD:'America/Chicago', ATL:'America/New_York', SEA:'America/Los_Angeles', DEN:'America/Denver', BOS:'America/New_York',
+  IAH:'America/Chicago', SFO:'America/Los_Angeles', LAX:'America/Los_Angeles', JFK:'America/New_York', MCO:'America/New_York', HNL:'Pacific/Honolulu',
+  CUN:'America/Cancun', MEX:'America/Mexico_City', HND:'Asia/Tokyo', LHR:'Europe/London', CDG:'Europe/Paris', LIS:'Europe/Lisbon'};
+const PRINTED = {MSP:'Minneapolis', ORD:'Chicago', JFK:'New York', CUN:'Cancun'};
+const AIRPORTS = fact('wikidata-airports').airports.map(a => {
+  const city = PRINTED[a.iata] || a.serves[0], round = n => Math.round(n * 100) / 100;
+  if (a.serves.length !== 1 && !a.serves.includes(city)) throw new Error('Pick the printed city of ' + a.iata + ' from ' + a.serves.join(', '));
+  // as_published: the seed's city is one of the names the register gives.
+  return {code:a.iata, city, timezone:ZONES[a.iata], lat:round(a.latitude), lon:round(a.longitude), as_published:a.serves.includes(city), register:a};
+});
 const AP = Object.fromEntries(AIRPORTS.map(a => [a.code, a]));
 const HUBS = ['ORD', 'DEN', 'ATL', 'SFO', 'JFK'];
 const US = new Set(['MSP', 'ORD', 'ATL', 'SEA', 'DEN', 'BOS', 'IAH', 'SFO', 'LAX', 'JFK', 'MCO', 'HNL']);
@@ -590,8 +591,13 @@ function household(name) {
         for (const id of booked) at(when, 'cancel flight', () => { if (sk.data.bookings.find(b => b.id === id).status === 'ticketed') sk.call('skyline.manage', {booking_id:id, action:'cancel'}); });
       }
     }
-    // The hotel, booked a little after the flights.
-    if (trip.city) at(later(tz, now, int(r, 20, 1800)), 'hotel ' + trip.city, () => stay(m, trip.city, trip.dep, trip.ret, rng(m.id + 'stay' + trip.dep), trip.source, state, trip.pay));
+    // The hotel, booked a little after the flights. The stay starts the day the outbound lands, on the hotel's calendar:
+    // an overnight flight lands a day or two after the day it leaves, and a night before that would go unused.
+    if (trip.city) at(later(tz, now, int(r, 20, 1800)), 'hotel ' + trip.city, () => {
+      const out = sk.data.bookings.find(b => b.id === booked[0]), lands = sk.data.flights.find(f => f.id === out.segments.at(-1)).arrives_at;
+      const checkIn = dayOf(HOTELS.find(h => h.city === trip.city).timezone, lands);
+      if (checkIn < trip.ret) stay(m, trip.city, checkIn, trip.ret, rng(m.id + 'stay' + trip.dep), trip.source, state, trip.pay);
+    });
     // A schedule change on one flight of one direction, with alternatives.
     for (const id of booked) {
       if (r() > 0.17 || state.cancelAt) continue;
@@ -793,6 +799,28 @@ const ROWS = {
   harbor:d => [...d.reservations.map(x => ['reservation', 'reservation:' + x.id, x.created_at, x.id]), ...d.notices.map(x => ['notice_' + x.kind, 'notice:' + x.id, x.created_at, x.id]),
     ...d.certificates.map(x => ['certificate', 'certificate:' + x.id, x.created_at, x.id]), ...d.ledger.map(x => ['ledger_' + x.kind, 'ledger:' + x.id, x.at, x.id])]
 };
+// Why a row is not real, by code; every row that is not real carries one.
+const REASONS = {
+  'member-record':'A fictional member\'s own record. Real members\' accounts are private and none were collected.',
+  'member-record-holiday':'A fictional member\'s record for a trip or stay dated on a real federal holiday (collected dates); the member and the rest of the record are generated.',
+  'app-notice':'A message the App wrote to a fictional member about one of their records.',
+  'opening-balance':'The balance a fictional member carried into the account history.',
+  'airport-register':'A real airport: code, served city and coordinates are from the open register. The IANA time zone is not on that page and is set by the generator; where the register names the city differently (New York City, Cancún) the seed prints the short name an airline uses.',
+  'invented-airline':'Approved plan: data and image collection N/A. A flight of the invented airline or its invented partner; times follow the distance between the real airports, seat maps and award seats are generated. The original shows award seats only after sign-in.',
+  'program-prices':'Approved plan: data and image collection N/A. The invented program\'s own award prices; no page was collected for them.',
+  'invented-hotel':'Approved plan: data and image collection N/A. An invented hotel in a real city; category, cash rate and category changes are generated.',
+  'invented-hotel-holiday-blackout':'An invented hotel whose award blackout nights are real federal holiday dates (collected); the rest is generated.',
+  'invented-partner':'The transfer partners are this Environment\'s own invented programs, Skyline Miles and Harbor Hotels, because the workflow needs their Apps; rate, increment and minimum are the generator\'s.',
+  'invented-offer':'A dated transfer bonus of the invented programs.'
+};
+// Public kinds describe the program; personal kinds are one fictional member's records.
+const RECORD_KINDS = {
+  waypoint:{partner:'public', bonus:'public', ledger:'personal', transfer:'personal'},
+  skyline:{airport:'public', flight:'public', award_chart_row:'public', booking:'personal', notice:'personal', ledger:'personal', passenger:'personal', payment_label:'personal', charge:'personal'},
+  harbor:{hotel:'public', award_chart_row:'public', reservation:'personal', certificate:'personal', notice:'personal', ledger:'personal', payment_label:'personal', charge:'personal'}
+};
+// The record kind of a row type: ledger_earn is a ledger entry, notice_booking_confirmed a notice, partner_transfer and household_combine are transfers.
+const kindOf = type => type.startsWith('ledger_') ? 'ledger' : type.startsWith('notice_') ? 'notice' : type === 'partner_transfer' || type === 'household_combine' ? 'transfer' : type;
 function provenance(item) {
   const rows = [];
   // Records follow the label of what produced them: a booking's ledger and notices share its label.
@@ -805,13 +833,37 @@ function provenance(item) {
     if (source) l = of(viaRef(source)) || l;
     if (!l) l = {kind:'synthetic', sources:['points-generator']};
     if (id === 'ledger-opening') l = {kind:'synthetic', sources:['points-generator'], note:'balance carried into the account history'};
-    rows.push({record, type, date, kind:l.kind, sources:l.sources, ...(l.note ? {note:l.note} : {})});
+    const reason = id === 'ledger-opening' ? 'opening-balance' : type === 'bonus' ? 'invented-offer' : l.kind === 'mixed' ? 'member-record-holiday' : type.startsWith('notice_') ? 'app-notice' : 'member-record';
+    rows.push({record, type, date, kind:l.kind, sources:l.sources, reason, ...(l.note ? {note:l.note} : {})});
   }
-  if (item.app === 'harbor') for (const h of d.hotels) {
-    const mixed = h.blackout_dates.length > 0;
-    rows.push({record:'hotel:' + h.id, type:'hotel', date:null, kind:mixed ? 'mixed' : 'synthetic', sources:mixed ? ['opm-federal-holidays', 'points-generator'] : ['points-generator'],
-      reference:true, note:mixed ? 'a fictional hotel whose award blackout dates are real federal holidays' : 'a fictional hotel in a real city'});
+  // Rows the coverage count does not date: the program's reference tables (reference) and the small
+  // personal lists beside the dated records (aux). They are labelled so the real share covers every kind.
+  const generated = (record, type, date, reason, flag) => rows.push({record, type, date, kind:'synthetic', sources:['points-generator'], reason, [flag]:true});
+  if (item.app === 'waypoint') for (const x of d.partners) generated('partner:' + x.id, 'partner', null, 'invented-partner', 'reference');
+  if (item.app === 'skyline') {
+    for (const x of d.airports) {
+      const a = AP[x.code];
+      rows.push({record:'airport:' + x.code, type:'airport', date:null, kind:'mixed', sources:['wikidata-airports', 'points-generator'], reason:'airport-register', reference:true,
+        fields:a.as_published ? ['timezone'] : ['city', 'timezone'], note:a.register.name + ' (' + a.register.wikidata_id + ', ' + a.register.icao + '); the register gives the city as ' + a.register.serves.join(' / ')});
+    }
+    for (const x of d.flights) generated('flight:' + x.id, 'flight', x.departs_at, 'invented-airline', 'reference');
+    for (const x of d.award_chart) generated('chart:' + x.origin + '-' + x.dest + '-' + x.cabin, 'award_chart_row', null, 'program-prices', 'reference');
+    for (const x of d.passengers) generated('passenger:' + x.id, 'passenger', null, 'member-record', 'aux');
   }
+  if (item.app === 'harbor') {
+    for (const h of d.hotels) {
+      const mixed = h.blackout_dates.length > 0;
+      rows.push({record:'hotel:' + h.id, type:'hotel', date:null, kind:mixed ? 'mixed' : 'synthetic', sources:mixed ? ['opm-federal-holidays', 'points-generator'] : ['points-generator'],
+        reason:mixed ? 'invented-hotel-holiday-blackout' : 'invented-hotel', reference:true, ...(mixed ? {fields:['blackout_dates']} : {}),
+        note:mixed ? 'a fictional hotel whose award blackout dates are real federal holidays' : 'a fictional hotel in a real city'});
+    }
+    for (const x of d.award_chart) generated('chart:category-' + x.category, 'award_chart_row', null, 'program-prices', 'reference');
+  }
+  if (item.app !== 'waypoint') {
+    for (const x of d.payment_labels) generated('payment_label:' + x, 'payment_label', null, 'member-record', 'aux');
+    for (const x of d.charges) generated('charge:' + x.id, 'charge', x.at, 'member-record', 'aux');
+  }
+  for (const r of rows) if (!RECORD_KINDS[item.app][kindOf(r.type)]) throw new Error('No record kind for ' + item.app + ' ' + r.type);
   return rows;
 }
 
@@ -826,8 +878,8 @@ function build() {
       for (const row of provenance(item)) rows.push({seed:item.id, ...row});
     }
     const records = mine.reduce((n, i) => n + PLUGIN[app].records(i.seed).length, 0);
-    const sources = SOURCES.map(s => ({source_id:s.source_id, kind:'collected', description:'Public page read with curl; only the facts in examples/workflows/points-trip/dataset/sources.json are used (sha256 ' + s.sha256 + ').',
-      uri:s.uri, license:'Facts only; no text, images or code copied', usage:'review_required', collection:{method:s.collection, collected_at:s.collected_at}, generation:null}));
+    const sources = SOURCES.filter(s => s.apps.includes(app)).map(s => ({source_id:s.source_id, kind:'collected', description:'Public page read with curl; only the facts in examples/workflows/points-trip/dataset/sources.json are used (sha256 ' + s.sha256 + ').',
+      uri:s.uri, license:s.license || 'Facts only; no text, images or code copied', usage:s.license ? 'permitted' : 'review_required', collection:{method:s.collection, collected_at:s.collected_at}, generation:null}));
     sources.push({source_id:'points-generator', kind:'synthetic', description:'Fictional members, card purchases, transfers, award bookings, hotel stays and program events, played through Waypoint, Skyline and Harbor\'s own tools and events.', uri:null, license:'MIT', usage:'permitted', collection:null,
       generation:{method:'scripted simulation through the three Apps\' test harnesses (tools, events, validateSeed after every step)', tool:'examples/workflows/points-trip/dataset/build.cjs', tool_version:VERSION, seed:SEED,
         parameters:{window:'2025-01-01..2026-12-31', members:MEMBERS.length, households:new Set(MEMBERS.map(m => m.household)).size, timezone_database:process.versions.tz}}});
@@ -835,12 +887,13 @@ function build() {
       skyline:'award bookings for one to four travelers with per-segment seats, bookings funded by Waypoint transfers, seat changes, cancellations with refunds, schedule changes with alternatives accepted or expired, and the notices Skyline sent; each account carries the flights and award chart rows of the itineraries its member searched',
       harbor:'stays paid with points, Points + Cash, cash and free-night certificates, cancellations, transfers in, yearly category changes, certificates issued and expired, and one account whose points expire after 24 months without activity'}[app];
     files.set('apps/' + app + '/data/dataset.json', json({schema_version:'pale.dataset.v1', dataset_id:app + '-2025-2026', version:VERSION,
-      description:'Seven fictional members in five households, December 2024 to December 2026: ' + what + '. Holiday trips and resort blackout dates follow the real federal holiday dates; everything else is synthetic.',
+      description:'Seven fictional members in five households, December 2024 to December 2026: ' + what + '. Holiday trips and resort blackout dates follow the real federal holiday dates' + (app === 'skyline' ? ', and the airports are taken from an open register' : '') + '; everything else is synthetic.',
       record_source_ids:sources.map(s => s.source_id), sources, transformations:['Each account is a separate seed loaded with env.load_seed; records are the App\'s own state after the played history.', 'Times carry the member\'s or the airport\'s or hotel\'s local offset.'],
       expected_counts:{records, assets:0}, quality_policy:{duplicate_records:'reject', duplicate_assets:'reject', missing_assets:'allow_declared'},
       review:{status:'pending', reviewer:null, notes:'2025-2026 evaluation dataset for proposal #193; see data/README.md. Automated checks do not replace human review of realism and reuse permissions.'}}));
     files.set('apps/' + app + '/data/provenance.json', json({schema:'pale.' + app + '.provenance/1', generated_by:'examples/workflows/points-trip/dataset/build.cjs', version:VERSION, seed:SEED,
-      kinds:{real:'states facts from a collected page', mixed:'a fictional member\'s record for a real date (a federal holiday) or a fictional hotel with real holiday blackout dates', synthetic:'generated'},
+      kinds:{real:'states facts from a collected page', mixed:'joins collected facts with generated parts: a real airport with the generator\'s time zone, a fictional member\'s record for a real date (a federal holiday), or a fictional hotel with real holiday blackout dates', synthetic:'generated'},
+      record_kinds:RECORD_KINDS[app], reasons:Object.fromEntries(Object.entries(REASONS).filter(([id]) => rows.some(r => r.reason === id))),
       seeds:mine.map(i => ({seed:i.id, member:i.member.id, household:i.member.household, file:'data/corpus/' + i.id + '.json',
         sha256:hash(files.get('apps/' + app + '/data/corpus/' + i.id + '.json')), records:PLUGIN[app].records(i.seed).length})),
       rows}));

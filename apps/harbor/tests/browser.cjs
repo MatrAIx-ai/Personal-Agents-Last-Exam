@@ -23,6 +23,13 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
   let host, readOnly, infra, browser;
   try {
     await prepare({run:'browser-test', stateDir});
+    // The same command on the same run again: the account is prepared afresh, with nothing left of the first start.
+    const held = async () => {
+      const c = new Client('harbor', 'infra', 'browser-test', stateDir, 'harbor-browser-test-restart', {registry}); await c.initialize();
+      try { return JSON.stringify((await c.call('env.snapshot')).snapshot.data); } finally { await c.close(); }
+    };
+    const once = await held(); await prepare({run:'browser-test', stateDir});
+    check('gui-demo.cjs can be started again on the same run and prepares the account afresh', once.length > 2 && once === await held());
     host = await start({app:'harbor', registry, run:'browser-test', stateDir, profile:'sandbox'});
     infra = new Client('harbor', 'infra', 'browser-test', stateDir, 'harbor-browser-test', {registry}); await infra.initialize();
     browser = await chromium.launch({headless:true, ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {})});
@@ -300,6 +307,56 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scroll at ' + route);
     }
     check('At phone width no page scrolls sideways'); await open(TOKYO); await shot('12-phone-results');
+
+    // 13a. A price that changes while the review is open is shown again before anything is booked.
+    await page.setViewportSize({width:1280, height:800});
+    await event({event_id:'browser-category-atlanta', at:'2027-01-04T09:20:00-06:00', operation:'harbor.category.change', payload:{hotel_id:'hotel-atlanta', category:4, effective_at:'2027-01-04T09:30:00-06:00'}});
+    await open('/book?hotel=hotel-atlanta&in=2027-06-01&out=2027-06-02&pay=points_cash');
+    const before13 = await stays(), held13 = (await me()).balance;
+    check('The review shows the price at the category in effect', (await total()) === 'Points6,000Charged to your card$100.00Points after this stay' + num(held13 - 6000) && held13 === 48300);
+    await page.getByLabel('Pay with').focus(); // a control in use keeps the page from redrawing on its own
+    assert.equal((await infra.call('env.advance_time', {expected_version:(await infra.call('env.snapshot')).version, virtual_now:'2027-01-04T09:31:00-06:00', request_id:'browser-clock-price'})).status, 'committed');
+    await page.waitForTimeout(6000); // long enough for the page to have read the account again
+    await complete().click(); await page.locator('.toast').waitFor();
+    check('When the category changed meanwhile nothing is booked at the new price: the page says the price changed and shows the new total', (await page.locator('.toast').getAttribute('class')).includes('bad') &&
+      (await page.locator('.toast').textContent()).includes('The price of this stay changed') && (await stays()).length === before13.length && (await me()).balance === held13 &&
+      (await total()) === 'Points7,500Charged to your card$125.00Points after this stay' + num(held13 - 7500));
+    await complete().click(); await page.locator('.toast.good', {hasText:'Your stay is booked.'}).waitFor();
+    const dearer = await newest(before13);
+    check('Complete booking on the new total books at that price, as MCP reads back', dearer.category_locked === 4 && dearer.points === 7500 && dearer.cash_cents === 12500 && (await me()).balance === held13 - 7500);
+
+    // 13a (continued). A booking whose answer is lost on the way back: completing it again sends the same request, not a second booking.
+    await open('/book?hotel=hotel-atlanta&in=2027-06-03&out=2027-06-04&pay=cash');
+    const before13c = await stays(), noise = errors.length;
+    let asked = 0;
+    await page.route('**/api/call', async route => {
+      if (route.request().postDataJSON().name !== 'harbor.book' || asked++) return route.continue();
+      await route.fetch(); await route.abort('aborted'); // Core booked the stay; the page never hears of it
+    });
+    await complete().click(); await page.locator('.toast.bad').waitFor();
+    const said = await page.locator('.toast.bad').textContent(), made = (await stays()).filter(r => !before13c.some(b => b.id === r.id));
+    check('A booking whose answer is lost was made once, and the page says it got no answer', made.length === 1 && made[0].cash_cents === 17900 && new URL(page.url()).pathname === '/book' && said.includes('did not answer'));
+    await complete().click(); await page.locator('.toast.good', {hasText:'Your stay is booked. Confirmation ' + made[0].confirmation}).waitFor();
+    await page.unroute('**/api/call');
+    errors.splice(noise, errors.length, ...errors.slice(noise).filter(m => !m.includes('net::ERR_ABORTED'))); // the browser's own line for the dropped answer
+    check('Completing it again finishes that same booking instead of making a second one, as MCP reads back', asked === 2 && (await stays()).length === before13c.length + 1 && new URL(page.url()).pathname === '/stays/' + made[0].id &&
+      (await me()).charges.filter(c => c.ref && c.ref.reservation_id === made[0].id).length === 1);
+
+    // 13b. Points that expired, then new points: the pages show when the new points expire, not the old expiry.
+    const lapse = (await me()).expires_at, hero = () => page.locator('.hero').textContent();
+    await event({event_id:'browser-expire', at:lapse, operation:'harbor.points.expire', payload:{}});
+    await open('/account');
+    check('Expired points show the date they expired', lapse === '2029-01-04T09:31:00-06:00' && (await me()).forfeited_at === lapse && (await hero()) === 'Points0Member numberHH-89270818Points expiredJan 4, 2029');
+    await event({event_id:'browser-credit-2', at:'2029-01-10T10:00:00-06:00', operation:'harbor.receive', payload:{recipient_account_id:'harbor-grace', message:{specversion:'1.0', id:'loyalty-credit-browser-2', source:'urn:pale:app:waypoint:account:waypoint-grace',
+      type:'org.pale.loyalty.credit.v1', time:'2029-01-10T09:59:30-06:00', datacontenttype:'application/json', dataschema:'urn:pale:loyalty-credit:1', data:{channel:'channel.loyalty-credit', recipient:{kind:'app_account_ref', app_id:'harbor', id:'harbor-grace'},
+        source_object:{app_id:'waypoint', account_id:'waypoint-grace', object_type:'transfer', object_id:'transfer-10'}, content:{kind:'partner_transfer', member_person_id:'person-grace', member_number:'HH-89270818', points:5000, base_points:5000, bonus_pct:0}, extensions:[]}}}});
+    await open('/account');
+    const renewed = await me();
+    check('Points that arrive after an expiry show their own expiry date on the account', renewed.forfeited_at === lapse && renewed.expires_at === '2031-01-10T10:00:00-06:00' && (await hero()) === 'Points5,000Member numberHH-89270818Points expireJan 10, 2031' &&
+      (await page.locator('main .fine').last().textContent()).includes('Points expire after 24 months without activity.') && (await page.locator('main .fine').last().textContent()).includes('Last activity: Jan 10, 2029.'));
+    await open('/'); const card = await page.locator('.cards3').textContent();
+    await open('/hotels?city=Tokyo&in=2029-03-01&out=2029-03-02');
+    check('Home and the search side panel show the same date', card.includes('Expire Jan 10, 2031 without new activity') && (await page.locator('.results-side').textContent()).startsWith('Your points5,000Expire Jan 10, 2031 without new activity'));
     check('No script errors and no failed requests during the whole run', errors.length === 0 && failed.length === 0);
     if (errors.length || failed.length) throw Error(JSON.stringify({errors, failed}));
 

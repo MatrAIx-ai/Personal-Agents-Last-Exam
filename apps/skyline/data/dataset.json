@@ -1,10 +1,11 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "skyline-2025-2026",
-  "version": "1.1.0",
-  "description": "Seven fictional members in five households, December 2024 to December 2026: award bookings for one to four travelers with per-segment seats, bookings funded by Waypoint transfers, seat changes, cancellations with refunds, schedule changes with alternatives accepted or expired, and the notices Skyline sent; each account carries the flights and award chart rows of the itineraries its member searched. Holiday trips and resort blackout dates follow the real federal holiday dates; everything else is synthetic.",
+  "version": "1.2.0",
+  "description": "Seven fictional members in five households, December 2024 to December 2026: award bookings for one to four travelers with per-segment seats, bookings funded by Waypoint transfers, seat changes, cancellations with refunds, schedule changes with alternatives accepted or expired, and the notices Skyline sent; each account carries the flights and award chart rows of the itineraries its member searched. Holiday trips and resort blackout dates follow the real federal holiday dates, and the airports are taken from an open register; everything else is synthetic.",
   "record_source_ids": [
     "opm-federal-holidays",
+    "wikidata-airports",
     "points-generator"
   ],
   "sources": [
@@ -22,6 +23,19 @@
       "generation": null
     },
     {
+      "source_id": "wikidata-airports",
+      "kind": "collected",
+      "description": "Public page read with curl; only the facts in examples/workflows/points-trip/dataset/sources.json are used (sha256 273c5da023240290e47c013e4e570747c5231b77de216e01fc4dba719525b7c3).",
+      "uri": "https://query.wikidata.org/sparql",
+      "license": "CC0 1.0 (Wikidata)",
+      "usage": "permitted",
+      "collection": {
+        "method": "one GET to the Wikidata Query Service (SPARQL, JSON results), 2026-12-19. Where two entities share a code (HNL), the one that names a served city is the civil airport.",
+        "collected_at": "2026-12-19T20:44:55-06:00"
+      },
+      "generation": null
+    },
+    {
       "source_id": "points-generator",
       "kind": "synthetic",
       "description": "Fictional members, card purchases, transfers, award bookings, hotel stays and program events, played through Waypoint, Skyline and Harbor's own tools and events.",
@@ -32,7 +46,7 @@
       "generation": {
         "method": "scripted simulation through the three Apps' test harnesses (tools, events, validateSeed after every step)",
         "tool": "examples/workflows/points-trip/dataset/build.cjs",
-        "tool_version": "1.1.0",
+        "tool_version": "1.2.0",
         "seed": "pale-points-2025-2026",
         "parameters": {
           "window": "2025-01-01..2026-12-31",

@@ -13,7 +13,7 @@ Waypoint's original is a bank's card-rewards portal (Chase Ultimate Rewards' tra
 - App: Waypoint Rewards 1.0.0 at the commit that adds this file, served by `node apps/waypoint/examples/gui-demo.cjs --port 4572` on the unmodified public Web Host (`runtime/web/server.cjs`) with `registry.points.json`.
 - State: the dataset account `waypoint-grace` (Grace Lindqvist, synthetic) loaded through Core at 2027-01-04 08:30 Central. [`examples/gui-demo.json`](../examples/gui-demo.json) applies, as Infra, a 25% bonus to Harbor that is running, a 20% bonus to Skyline that is announced and 60,000 points combined from her household member, then sends 20,000 points to Harbor over the Agent's MCP tools, so one transfer is on its way.
 - Browser: Google Chrome 158.0.8127.109 (headless) driven by Playwright 1.56.1, viewport 1280×800 and, for the last picture, 375×812. The browser's time zone is Pacific/Kiritimati, a day ahead of the program's clock, so a page that used the viewer's clock would show the wrong day. Pictures are the viewport, saved 960 px wide.
-- The whole sequence is [`tests/browser.cjs`](../tests/browser.cjs): `node apps/waypoint/tests/browser.cjs` repeats it and writes its 47 checks to `.artifacts/waypoint/report.json`. Each write below is read back through the Agent's MCP tools; Infra events are applied by the test through Core on the same run.
+- The whole sequence is [`tests/browser.cjs`](../tests/browser.cjs): `node apps/waypoint/tests/browser.cjs` repeats it and writes its 50 checks to `.artifacts/waypoint/report.json`. Each write below is read back through the Agent's MCP tools; Infra events are applied by the test through Core on the same run.
 
 ## Ordered demonstration
 
@@ -31,4 +31,4 @@ Waypoint's original is a bank's card-rewards portal (Chase Ultimate Rewards' tra
 | 10 | Open Bonuses ([10](10-offers.jpg)) | Available, Coming soon and Ended with counts | `waypoint.bonuses` |
 | 11 | Overview at 375 px ([11](11-phone-overview.jpg)) | One column, no sideways scroll | — |
 
-The test goes on to cover what the pictures do not: the amount's refusals, a bonus ending while the review is open, a transfer refused because the balance was spent elsewhere, a bonus starting without a reload, every address opened directly, Back and Forward, and the read-only profile, which shows no way to transfer or combine.
+The test goes on to cover what the pictures do not: the amount's refusals, a bonus ending while the review is open, a transfer refused because the balance was spent elsewhere, a bonus starting without a reload, every address opened directly, Back and Forward, a transfer whose answer is lost (confirming again finishes the same transfer, with one debit), and the read-only profile, which shows no way to transfer or combine.

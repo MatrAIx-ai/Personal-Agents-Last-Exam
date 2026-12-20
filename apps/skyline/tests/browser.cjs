@@ -23,6 +23,13 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
   let host, readOnly, infra, browser;
   try {
     await prepare({run:'browser-test', stateDir});
+    // The same command on the same run again: the account is prepared afresh, with nothing left of the first start.
+    const held = async () => {
+      const c = new Client('skyline', 'infra', 'browser-test', stateDir, 'skyline-browser-test-restart', {registry}); await c.initialize();
+      try { return JSON.stringify((await c.call('env.snapshot')).snapshot.data); } finally { await c.close(); }
+    };
+    const once = await held(); await prepare({run:'browser-test', stateDir});
+    check('gui-demo.cjs can be started again on the same run and prepares the account afresh', once.length > 2 && once === await held());
     host = await start({app:'skyline', registry, run:'browser-test', stateDir, profile:'sandbox'});
     infra = new Client('skyline', 'infra', 'browser-test', stateDir, 'skyline-browser-test', {registry}); await infra.initialize();
     browser = await chromium.launch({headless:true, ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {})});
@@ -235,6 +242,9 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     await shot('10-account');
     await page.getByLabel('Show').selectOption('redeem'); await page.waitForURL(/type=redeem/); await settled();
     check('The activity filter lists only flight rewards', (await page.locator('.tools .count').textContent()) === me.ledger.filter(x => x.kind === 'redeem').length + ' entries');
+    const spent = me.ledger.filter(x => x.kind === 'redeem').sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+    check('A flight reward shows the points it took with a minus sign, as the ledger has them', spent.points < 0 && (await page.locator('.table tbody tr').first().locator('td[data-label=Points]').textContent()) === '−' + num(-spent.points) &&
+      await page.locator('.table tbody td[data-label=Points].minus').count() === await page.locator('.table tbody tr').count() && await page.locator('.table tbody td[data-label=Points].plus').count() === 0);
     await page.getByLabel('Year').selectOption('2025'); await page.waitForURL(/year=2025/); await settled();
     check('The year filter narrows it further', (await page.locator('.tools .count').textContent()) === me.ledger.filter(x => x.kind === 'redeem' && x.at.startsWith('2025')).length + ' entries');
     await page.getByLabel('Show').selectOption('refund'); await page.getByText('Nothing matches these filters.').waitFor();

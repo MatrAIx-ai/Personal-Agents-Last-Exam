@@ -241,6 +241,29 @@ test('the runner helper maps router results to settlements and leaves unknown ou
   assert.equal(settleEvent(t, {status:'committed', event_id:'router-1', target:{app_id:'skyline', account_id:'skyline-daniel'}}, iso).event_id, 'settle-transfer-7');
 });
 
+test('a credit the receiver already holds is not refunded: the transfer stays pending for reconciliation', {skip:!fs.existsSync(path.resolve(__dirname, '../../skyline/tests/harness.cjs')) && 'Skyline not present'}, () => {
+  // Snapshots taken between the receiver's credit and the sender's settlement, restored into a new run:
+  // the transfer is deliverable again, and the router delivers it under a new event ID.
+  const f = fixture(), skyline = require('../../skyline/tests/harness.cjs').fixture();
+  const r = f.call('waypoint.transfer', {partner_id:'skyline', points:10000}), message = f.call('waypoint.transfer.outbound', {id:r.id}).message;
+  const deliver = eventId => ({event_id:eventId, at:'2027-08-24T21:00:01-05:00', operation:'skyline.receive', payload:{recipient_account_id:'skyline-daniel', message}});
+  skyline.event(deliver('router-run-1'));
+  assert.deepEqual([skyline.data.balance, f.data.balance], [42400, 171600]);
+  let refused;
+  try { skyline.event(deliver('router-run-2')); } catch (e) { refused = e.code; }
+  assert.equal(refused, 'already_exists');
+  // The router reports the receiver's refusal; it is not proof that the points were not delivered.
+  const receipt = {status:'rejected', code:'receiver_rejected', reason:refused, stop_run:true};
+  assert.deepEqual(deliverable(f.data, f.ctx.virtual_now).map(t => t.id), [r.id]);
+  assert.equal(settleEvent(transfer(f, r.id), receipt, '2027-08-24T21:00:02-05:00'), null);
+  // Infra cannot record it as a refund either.
+  unchanged(f, () => f.event(settle(r.id, '2027-08-24T21:00:02-05:00', {outcome:'rejected', rejection:{code:'receiver_rejected', reason:'already_exists'}})), code('invalid_event'));
+  assert.deepEqual([transfer(f, r.id).status, f.data.balance, skyline.data.balance], ['pending', 171600, 42400]);
+  // Reconciliation settles it with the receipt of the credit the receiver holds.
+  f.event(settle(r.id, '2027-08-24T21:05:00-05:00', credited('skyline', 'skyline-daniel', 'router-run-1')));
+  assert.deepEqual([transfer(f, r.id).status, f.data.balance], ['completed', 171600]);
+});
+
 test('seed validation rejects broken ledgers, foreign routes and inconsistent transfers', () => {
   const f = fixture();
   const mutate = fn => { const d = f.data; fn(d); return d; };

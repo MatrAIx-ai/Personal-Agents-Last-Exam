@@ -40,17 +40,18 @@ What has no tool or event in the Apps is appended to the seed and reloaded, so `
 
 ## What is real
 
-No real member, booking or stay is in here, so no record is labelled real. What is real are dates from one public page read once with curl on 2026-11-30 for the Notify dataset (#191) and reused here with the same hash (`sources.json`):
+No real member, booking or stay is in here, so no record is labelled real. What is real are the dates of one public page, read once with curl on 2026-11-30 for the Notify dataset (#191) and reused here with the same hash, and the airports of an open register, queried once on 2026-12-19 (`sources.json`):
 
 | Source | Used for |
 | --- | --- |
 | OPM federal holidays 2025-2026 | Thanksgiving, Christmas, Independence Day, Memorial Day and Labor Day trips (Marcus, Tomás, Hannah, Ada); award blackout nights at the Orlando, Waikiki and Cancun hotels |
+| Wikidata airports (CC0), 18 airports by IATA code | Skyline's airport table: code, served city and the coordinates that size the flight times. The IANA time zone is not on that page and is set in `build.cjs`; for JFK and CUN the seed prints the short city name |
 
-Bookings, notices and ledger entries of those trips, and the three hotels with holiday blackouts, are labelled mixed (66 rows in the window, plus the hotel rows); everything else is synthetic: the people, their spending, the airline's schedule and prices, the hotels and the program events. Airport codes, cities and time zones are real; the airline, the hotel brand and the bank program are fictional.
+Bookings, notices and ledger entries of those trips, the three hotels with holiday blackouts and the airports are labelled mixed (66 dated rows in the window, plus 18 hotel rows and 108 airport rows); everything else is synthetic: the people, their spending, the airline's schedule and prices, the hotels and the program events. The airline, the hotel brand and the bank program are fictional.
 
-Which record kinds the originals publish, and why each is synthetic here, is in `apps/<app>/evidence/data/record-kinds.md`.
+Every record of every kind has a row in `apps/<app>/data/provenance.json` with its label, its sources and, when it is not real, a reason. `coverage.cjs --write` counts them by record kind and by month into `apps/<app>/data/real-share.md`. Which record kinds the originals publish is in `apps/<app>/evidence/data/record-kinds.md`.
 
-Version 1.1.0 (2026-12-13) rewords the notices Skyline and Harbor write (dates, airports, amounts and cards as their pages show them); records, dates and counts are those of 1.0.0.
+Version 1.1.0 (2026-12-13) rewords the notices Skyline and Harbor write (dates, airports, amounts and cards as their pages show them); records, dates and counts are those of 1.0.0. Version 1.2.0 (2026-12-19) starts a hotel stay on the day the outbound flight lands (12 Harbor stays are one night shorter), reads the airports from the register and labels every record kind; Waypoint's and Skyline's seeds are byte-identical to 1.1.0.
 
 ## Run it
 

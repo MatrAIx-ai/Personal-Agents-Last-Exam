@@ -318,6 +318,75 @@ test('schedule change events are validated before anything changes', () => {
   reject({deadline:'2027-08-26T07:00:00-05:00'}, 'invalid_event');
 });
 
+test('each booking on a retimed flight is offered the alternatives that fit its own trip', () => {
+  // Daniel flies HND → SFO only; Mei continues to ORD on the same PC12.
+  const two = () => {
+    const f = fixture();
+    fund(f);
+    f.ctx.virtual_now = '2027-08-25T09:05:00-05:00';
+    const [short] = search(f, {dest:'SFO', pax:1}), daniel = f.call('skyline.book', {option_id:short.option_id, passenger_ids:['pax-daniel'], payment_label:'card-travel'});
+    const [through] = search(f, {pax:1}), mei = f.call('skyline.book', {option_id:through.option_id, passenger_ids:['pax-mei'], payment_label:'card-travel'});
+    assert.deepEqual([booking(f, daniel.id).segments, booking(f, mei.id).segments], [['PC12-2027-10-21'], ['PC12-2027-10-21', 'LK480-2027-10-21']]);
+    return {f, daniel, mei};
+  };
+  const offer = (f, id) => { const ch = booking(f, id).change; return [ch.reason, ch.replaces, ch.alternatives.map(a => a.id)]; };
+  // Alternatives to ORD do not fit the trip that ends at SFO: it still gets its change and notice, with no alternative.
+  const a = two();
+  a.f.event(delay());
+  assert.equal(flight(a.f, 'PC12-2027-10-21').departs_at, '2027-10-21T20:30:00+09:00');
+  assert.deepEqual(offer(a.f, a.daniel.id), ['time_change', ['PC12-2027-10-21'], []]);
+  assert.deepEqual(offer(a.f, a.mei.id), ['illegal_connection', ['PC12-2027-10-21', 'LK480-2027-10-21'], ['alt-same-day', 'alt-next-day']]);
+  const sent = a.f.data.notices.filter(n => n.kind === 'schedule_change');
+  assert.deepEqual(sent.map(n => n.ref.booking_id), [a.daniel.id, a.mei.id]);
+  assert.match(sent[0].body, /No alternative flight is offered\./);
+  assert.match(sent[1].body, /Option 2: /);
+  // One event can carry alternatives for both trips; each booking takes its own.
+  const b = two(), ALT_SFO = {id:'alt-sfo', flight_ids:['PC12-2027-10-22']};
+  b.f.event(delay({alternatives:[ALT_NEXT, ALT_SFO]}));
+  assert.deepEqual(offer(b.f, b.daniel.id), ['time_change', ['PC12-2027-10-21'], ['alt-sfo']]);
+  assert.deepEqual(offer(b.f, b.mei.id), ['illegal_connection', ['PC12-2027-10-21', 'LK480-2027-10-21'], ['alt-next-day']]);
+  unchanged(b.f, () => b.f.call('skyline.manage', {booking_id:b.daniel.id, action:'accept_alternative', alternative_id:'alt-next-day'}), code('invalid_arguments'));
+  b.f.call('skyline.manage', {booking_id:b.daniel.id, action:'accept_alternative', alternative_id:'alt-sfo'});
+  b.f.call('skyline.manage', {booking_id:b.mei.id, action:'accept_alternative', alternative_id:'alt-next-day'});
+  assert.deepEqual([booking(b.f, b.daniel.id).segments, booking(b.f, b.mei.id).segments], [['PC12-2027-10-22'], ALT_NEXT.flight_ids]);
+  // An alternative that fits no affected booking is still an error, and nothing changes.
+  const c3 = two();
+  unchanged(c3.f, () => c3.f.event(delay({alternatives:[ALT_NEXT, {id:'alt-x', flight_ids:['PC11-2027-10-22']}]})), code('invalid_event'));
+});
+
+test('a schedule change during the trip leaves flown segments alone', () => {
+  const NOON_SFO = '2027-10-21T12:00:00-07:00'; // PC12 has landed at SFO; LK480 leaves at 14:15
+  const retime = alternatives => ({event_id:'schedule-in-trip', at:NOON_SFO, operation:'skyline.schedule.changed',
+    payload:{change_id:'chg-in-trip', flight_id:'LK480-2027-10-21', departs_at:'2027-10-21T16:15:00-07:00', arrives_at:'2027-10-21T22:30:00-05:00',
+      alternatives, deadline:'2027-10-21T15:00:00-07:00'}});
+  const f = fixture();
+  fund(f);
+  f.ctx.virtual_now = '2027-08-25T09:05:00-05:00';
+  const b = bookReturn(f);
+  // LK488 leaves ten minutes earlier here, so it is a legal connection (360 minutes) after PC12.
+  const data = f.data;
+  Object.assign(data.flights.find(x => x.id === 'LK488-2027-10-21'), {departs_at:'2027-10-21T17:20:00-07:00', arrives_at:'2027-10-21T23:35:00-05:00'});
+  f.load(data);
+  // An itinerary from HND would replace the flown PC12: it fits no booking, so the event is refused.
+  unchanged(f, () => f.event(retime([ALT_NEXT])), code('invalid_event'));
+  // A later flight from SFO replaces only the onward segment.
+  f.event(retime([{id:'alt-later', flight_ids:['LK488-2027-10-21']}]));
+  assert.deepEqual([booking(f, b.id).change.reason, booking(f, b.id).change.replaces], ['time_change', ['LK480-2027-10-21']]);
+  const out = f.call('skyline.manage', {booking_id:b.id, action:'accept_alternative', alternative_id:'alt-later'});
+  assert.deepEqual(booking(f, b.id).segments, ['PC12-2027-10-21', 'LK488-2027-10-21']);
+  assert.deepEqual(out.seats.filter(s => s.flight_id === 'PC12-2027-10-21').map(s => s.seat), ['1D', '1F']); // the flown seats stay on the record
+  assert.ok(['1D', '1F'].every(s => cabin(f, 'PC12-2027-10-21').taken.includes(s)));
+  // A change opened before the trip cannot be taken once a segment it replaces has departed.
+  const g = fixture();
+  fund(g);
+  g.ctx.virtual_now = '2027-08-25T09:05:00-05:00';
+  const late = bookReturn(g);
+  g.event(delay({deadline:'2027-10-22T00:00:00-05:00'}));
+  g.ctx.virtual_now = NOON_SFO; // the retimed PC12 left HND at 20:30 Tokyo time and is in the air
+  unchanged(g, () => g.call('skyline.manage', {booking_id:late.id, action:'accept_alternative', alternative_id:'alt-next-day'}), code('invalid_state'));
+  assert.deepEqual(booking(g, late.id).segments, ['PC12-2027-10-21', 'LK480-2027-10-21']);
+});
+
 test('accepting before the deadline keeps the pair together at no cost', () => {
   const f = fixture();
   const b = changed(f);

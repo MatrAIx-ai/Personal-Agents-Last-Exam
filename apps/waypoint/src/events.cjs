@@ -17,6 +17,8 @@ function settle(ctx, data, payload) {
     t.status = 'completed';
   } else {
     if (!payload.rejection || payload.receipt) c.fail('invalid_event', 'A rejected outcome carries the rejection only.');
+    // A receiver that answers already_exists holds the credit: a refund would leave the points spendable in both Apps.
+    if (payload.rejection.reason === 'already_exists') c.fail('invalid_event', 'The receiver already holds this credit; settle it as credited with its receipt.');
     // The refund is a separate ledger entry in the same transfer record; it is applied once.
     const row = c.post(ctx, data, {kind:'refund', points:t.base_points, description:'Refund of rejected ' + t.id,
       ref:{kind:t.kind === 'partner_transfer' ? 'transfer' : 'combine', id:t.id}});

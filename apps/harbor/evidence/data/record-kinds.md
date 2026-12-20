@@ -3,7 +3,7 @@
 Collected: N/A for this App's own records; the approved plan (`proposals/environment/points-and-awards.md`, "Data and image collection") has no external data. One public page is reused from the Notify dataset for dates only: `opm-federal-holidays`, read 2026-11-30 (`data/dataset.json`). Seeds: `data/corpus/harbor-<member>.json` (6 accounts).
 Window: 2025-01-01 to 2026-12-31. Counting timezone: America/Chicago.
 
-Counts are over all 6 seeds. Kinds marked with * are held once per account, so the same rows repeat in every seed. Labels for the dated records are in `data/provenance.json`; reference rows (marked *) are not dated records and have no row there except Harbor's hotels.
+Counts are over all 6 seeds. Kinds marked with * are held once per account, so the same rows repeat in every seed. Every record of every kind has a labelled row in `data/provenance.json`; [`data/real-share.md`](../../data/real-share.md) counts them by kind and by month.
 
 | Record kind | Public? | Time-sensitive? | Source IDs / URLs | Collected locally | In the seed | Real / mixed / filled / synthetic | Reason if synthetic |
 | --- | --- | --- | --- | ---: | ---: | --- | --- |

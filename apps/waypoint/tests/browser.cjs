@@ -23,6 +23,13 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
   let host, readOnly, infra, browser;
   try {
     await prepare({run:'browser-test', stateDir});
+    // The same command on the same run again: the account is prepared afresh, with nothing left of the first start.
+    const held = async () => {
+      const c = new Client('waypoint', 'infra', 'browser-test', stateDir, 'waypoint-browser-test-restart', {registry}); await c.initialize();
+      try { return JSON.stringify((await c.call('env.snapshot')).snapshot.data); } finally { await c.close(); }
+    };
+    const once = await held(); await prepare({run:'browser-test', stateDir});
+    check('gui-demo.cjs can be started again on the same run and prepares the account afresh', once.length > 2 && once === await held());
     host = await start({app:'waypoint', registry, run:'browser-test', stateDir, profile:'sandbox'});
     infra = new Client('waypoint', 'infra', 'browser-test', stateDir, 'waypoint-browser-test', {registry}); await infra.initialize();
     browser = await chromium.launch({headless:true, ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? {executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH} : {})});
@@ -243,6 +250,26 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scroll at ' + route);
     }
     check('At phone width no page scrolls sideways'); await open('/'); await shot('11-phone-overview');
+
+    // 11b. A confirmation whose answer is lost on the way back: confirming again sends the same request, not a second transfer.
+    await page.setViewportSize({width:1280, height:800});
+    await open('/transfer/skyline/review?points=1000&ok=1');
+    const before11 = await transfers(), held11 = (await me()).balance, noise = errors.length;
+    let asked = 0;
+    await page.route('**/api/call', async route => {
+      if (route.request().postDataJSON().name !== 'waypoint.transfer' || asked++) return route.continue();
+      await route.fetch(); await route.abort('aborted'); // Core applied the transfer; the page never hears of it
+    });
+    await send.click(); await page.locator('.toast.bad').waitFor();
+    const said = await page.locator('.toast.bad').textContent(), applied = (await transfers()).filter(t => !before11.some(b => b.id === t.id));
+    check('A transfer whose answer is lost was made once, and the page says it got no answer and asks again', applied.length === 1 && (await me()).balance === held11 - 1000 &&
+      new URL(page.url()).pathname === '/transfer/skyline/review' && !(await agree.isChecked()) && said.includes('did not answer'));
+    await agree.check(); await page.waitForURL(/ok=1/); await settled();
+    await send.click(); await page.locator('.toast.good', {hasText:'1,000 points are on their way to Skyline Miles.'}).waitFor();
+    await page.unroute('**/api/call');
+    errors.splice(noise, errors.length, ...errors.slice(noise).filter(m => !m.includes('net::ERR_ABORTED'))); // the browser's own line for the dropped answer
+    check('Confirming again finishes that same transfer instead of sending a second one, as MCP reads back', asked === 2 && (await transfers()).length === before11.length + 1 && (await me()).balance === held11 - 1000 &&
+      new URL(page.url()).pathname === '/transfers/' + applied[0].id);
     check('No script errors and no failed requests during the whole run', errors.length === 0 && failed.length === 0);
     if (errors.length || failed.length) throw Error(JSON.stringify({errors, failed}));
 

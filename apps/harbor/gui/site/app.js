@@ -48,6 +48,9 @@ const HISTORY = {booked:'Booked', cancelled:'Cancelled', issued:'Issued', used:'
 const LEDGER = {opening:'Opening balance', transfer_in:'Transfer from Waypoint Rewards', redeem:'Award stay', refund:'Points returned', expire:'Points expired'};
 const NOTICE = {booking_confirmed:['Reservation', 'ok'], category_change:['Category change', 'warn'], expiry_warning:['Points expiring', 'off']};
 const today = () => state.now.slice(0, 10);
+// forfeited_at is history: the last time points expired. The balance is expired only until new activity
+// gives it a later deadline (points arriving afterwards expire on expires_at like any others).
+const lapsed = me => !!me.forfeited_at && ms(me.expires_at) <= ms(me.forfeited_at);
 // Photographs of the hotels' neighbourhoods (img/hotels/, credited on /credits). A hotel without one is shown without a picture.
 const PHOTOS = new Set(['hotel-atlanta', 'hotel-boston', 'hotel-cancun', 'hotel-chicago-loop', 'hotel-denver', 'hotel-ginza', 'hotel-haneda', 'hotel-houston', 'hotel-kyoto', 'hotel-lisbon', 'hotel-london', 'hotel-mexico-city', 'hotel-minneapolis', 'hotel-new-york', 'hotel-orlando', 'hotel-paris', 'hotel-san-francisco', 'hotel-santa-monica', 'hotel-seattle', 'hotel-waikiki']);
 const photo = (id, name, cls) => PHOTOS.has(id) ? h('img', {class:cls, src:'/img/hotels/' + id + '.jpg', alt:'The neighbourhood of ' + name, width:'960', height:'640'}) : null;
@@ -194,7 +197,7 @@ async function homePage(query) {
     feature,
     h('div', {class:'cards3'},
       h('a', {class:'card', href:'/account'}, h('span', {class:'card-k'}, 'Your points'), h('strong', {}, points(me.balance)),
-        h('span', {}, me.forfeited_at ? 'Points expired on ' + dayPlain(me.forfeited_at) : me.balance ? 'Expire ' + dayPlain(me.expires_at) + ' without new activity' : 'Points activity ›')),
+        h('span', {}, lapsed(me) ? 'Points expired on ' + dayPlain(me.forfeited_at) : me.balance ? 'Expire ' + dayPlain(me.expires_at) + ' without new activity' : 'Points activity ›')),
       h('a', {class:'card', href:'/account/awards'}, h('span', {class:'card-k'}, 'Free night certificates'), h('strong', {}, String(certs.length)),
         h('span', {}, certs.length ? 'Use by ' + dayPlain(certs.map(c => c.expires_on).sort()[0]) : 'Awards ›')),
       h('a', {class:'card', href:'/stays'}, h('span', {class:'card-k'}, 'Upcoming stays'), h('strong', {}, String(next.length)), h('span', {}, 'My stays ›'))),
@@ -216,7 +219,7 @@ function walletPanel() {
   const me = state.me, certs = activeCerts();
   return h('aside', {class:'results-side'},
     h('section', {class:'panel'}, h('h2', {}, 'Your points'), h('p', {class:'big'}, points(me.balance)),
-      h('p', {class:'muted'}, me.forfeited_at ? 'Points expired on ' + dayPlain(me.forfeited_at) : me.balance ? 'Expire ' + dayPlain(me.expires_at) + ' without new activity' : 'No points yet'),
+      h('p', {class:'muted'}, lapsed(me) ? 'Points expired on ' + dayPlain(me.forfeited_at) : me.balance ? 'Expire ' + dayPlain(me.expires_at) + ' without new activity' : 'No points yet'),
       h('a', {href:'/account'}, 'Points activity ›')),
     h('section', {class:'panel'}, h('h2', {}, 'Free night certificates'),
       certs.length ? h('ul', {class:'timeline'}, certs.map(c => h('li', {}, 'Up to Category ' + c.category_cap, h('span', {}, 'One night, check-in on or before ' + dayPlain(c.expires_on))))) : h('p', {class:'muted'}, 'You have no certificate to use.'),
@@ -332,7 +335,9 @@ async function bookPage(query) {
   const me = state.me, method = ['points', 'points_cash', 'certificate', 'cash'].includes(query.get('pay')) ? query.get('pay') : 'points';
   const certs = activeCerts().filter(c => o.eligible_certificate_ids.includes(c.id)), cert = certs.find(c => c.id === query.get('cert')) || certs[0];
   const card = me.payment_labels.includes(query.get('card')) ? query.get('card') : me.payment_labels[0];
-  const p = o.prices, cost = method === 'points' ? [p.points.points, 0] : method === 'points_cash' ? (p.points_cash ? [p.points_cash.points, p.points_cash.cash_cents] : null) : method === 'cash' ? [0, p.cash.cash_cents] : [0, 0];
+  // What a way to pay costs at an offer's prices: [points, cents], or null where it is not offered.
+  const costOf = x => method === 'points' ? [x.prices.points.points, 0] : method === 'points_cash' ? (x.prices.points_cash ? [x.prices.points_cash.points, x.prices.points_cash.cash_cents] : null) : method === 'cash' ? [0, x.prices.cash.cash_cents] : [0, 0];
+  const cost = costOf(o);
   const why = !o.dates_open ? 'Check-in must be after today at the hotel.' :
     method !== 'cash' && !o.award_available ? 'No award nights on ' + o.blackout_nights.map(dayFull).join(', ') + '.' :
     method === 'points_cash' && !cost ? 'Points + Cash is not offered at Category ' + o.category + '.' :
@@ -342,8 +347,18 @@ async function bookPage(query) {
   const book = async event => {
     event.target.disabled = true;
     const payment = {method, ...(method === 'certificate' ? {certificate_id:cert.id} : {}), ...(needsCard ? {payment_label:card} : {})};
+    // harbor.book prices the stay at the moment it commits, so it is sent against the reading this total came from.
+    // If the program has moved on since, the stay is priced again and booked only at the total shown here; a new
+    // total is shown first and booked when the member completes the booking again.
+    const samePrice = async () => {
+      await reread();
+      const [, now] = await offerFor(id, s);
+      if (!now || now.category !== o.category || JSON.stringify(costOf(now)) !== JSON.stringify(cost)) {
+        throw Object.assign(Error('The price of this stay changed while you were reviewing it. Nothing was booked: check the new total, then complete the booking.'), {code:'price_changed'});
+      }
+    };
     try {
-      const out = await write('harbor.book', {hotel_id:o.hotel_id, check_in:s.in, check_out:s.out, payment}, reread);
+      const out = await write('harbor.book', {hotel_id:o.hotel_id, check_in:s.in, check_out:s.out, payment}, samePrice, found.version);
       await reread(); state.toast = {kind:'good', text:'Your stay is booked. Confirmation ' + out.confirmation + '.'}; go('/stays/' + idPart(out.id));
     } catch (e) { await reread().catch(() => {}); state.toast = {kind:'bad', text:e.message}; go(here({}), true); }
   };
@@ -432,7 +447,7 @@ function accountPage(tab, query) {
   const me = state.me, base = '/account' + (tab === 'activity' ? '' : '/' + tab);
   const tabs = h('nav', {class:'tabs', 'aria-label':'Account'}, [['activity', 'Points activity', '/account'], ['awards', 'Awards', '/account/awards'], ['charges', 'Card charges', '/account/charges']].map(([k, t, href]) => h('a', {href, 'aria-current':k === tab ? 'page' : null}, t)));
   const hero = h('section', {class:'hero'}, h('div', {}, h('span', {}, 'Points'), h('strong', {}, points(me.balance))), h('div', {}, h('span', {}, 'Member number'), h('strong', {}, me.member_number)),
-    h('div', {}, h('span', {}, me.forfeited_at ? 'Points expired' : 'Points expire'), h('strong', {}, me.forfeited_at ? dayPlain(me.forfeited_at) : me.balance ? dayPlain(me.expires_at) : '—')));
+    h('div', {}, h('span', {}, lapsed(me) ? 'Points expired' : 'Points expire'), h('strong', {}, lapsed(me) ? dayPlain(me.forfeited_at) : me.balance ? dayPlain(me.expires_at) : '—')));
   const stayLink = x => x.ref && x.ref.reservation_id && stayOf(x.ref.reservation_id) ? h('a', {href:'/stays/' + idPart(x.ref.reservation_id)}, stayOf(x.ref.reservation_id).hotel.name) : '';
   let body;
   if (tab === 'awards') {
@@ -455,7 +470,7 @@ function accountPage(tab, query) {
         charges ? h('td', {'data-label':'Card'}, cardName(x.label)) : h('td', {'data-label':'Points', class:x.points < 0 ? 'minus' : 'plus'}, (x.points < 0 ? '−' : '+') + points(Math.abs(x.points))),
         charges ? h('td', {'data-label':'Amount', class:x.amount_cents < 0 ? 'plus' : null}, money(x.amount_cents)) : h('td', {'data-label':'Balance'}, points(x.balance_after))))))) : empty('Nothing matches this filter.', base, 'Show everything'),
     pager(base, query, page, pages),
-    charges ? null : h('p', {class:'fine'}, me.forfeited_at ? 'Your points expired after ' + me.inactivity_months + ' months without activity.' : 'Points expire after ' + me.inactivity_months + ' months without activity. An award stay paid with points or a transfer in counts as activity; returned points, cash stays and certificate stays do not. Last activity: ' + dayPlain(me.last_activity_at) + '.')];
+    charges ? null : h('p', {class:'fine'}, lapsed(me) ? 'Your points expired after ' + me.inactivity_months + ' months without activity.' : 'Points expire after ' + me.inactivity_months + ' months without activity. An award stay paid with points or a transfer in counts as activity; returned points, cash stays and certificate stays do not. Last activity: ' + dayPlain(me.last_activity_at) + '.')];
   }
   return frame('/account', 'My account', [hero, tabs, body]);
 }

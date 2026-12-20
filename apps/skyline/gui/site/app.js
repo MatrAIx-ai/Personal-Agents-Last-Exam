@@ -491,7 +491,8 @@ function accountPage(tab, query) {
     const charges = tab === 'charges', kind = query.get('type') || '', year = query.get('year') || '';
     const all = newest(charges ? me.charges : me.ledger, x => x.at);
     const years = [...new Set(all.map(x => x.at.slice(0, 4)))];
-    const sign = x => charges ? x.amount_cents : (['redeem'].includes(x.kind) ? -x.points : x.points);
+    // The ledger is signed: a flight reward is a negative entry, a transfer in or returned points a positive one.
+    const sign = x => charges ? x.amount_cents : x.points;
     const rows = all.filter(x => (!year || x.at.startsWith(year)) && (!kind || (charges ? (kind === 'refund') === (x.amount_cents < 0) : x.kind === kind)));
     const size = 10, pages = Math.max(1, Math.ceil(rows.length / size)), page = Math.min(pages, Math.max(1, +(query.get('page') || 1) || 1));
     const ref = x => x.ref && x.ref.booking_id ? h('a', {href:'/trips/' + idPart(x.ref.booking_id)}, locatorOf(x.ref.booking_id) || 'Booking') : '';
