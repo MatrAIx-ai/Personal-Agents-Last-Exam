@@ -8,8 +8,8 @@
 // Counting rule, as planned in the proposal: one time zone (Pacific/Auckland); each record counts on its own sent,
 // received or created date, and a Calendar entry on the day it takes place; several records on one date count once;
 // the first session is the cutoff, so nothing at or after it is counted.
-// The daily sheet is one note with a line for each day. Each line counts on the day it was added, which the
-// note's own history records.
+// The daily sheet is one note with a line for each day, and "Conversations with Hine, 2026" one note with an entry
+// for each conversation. Each line and each entry counts on the day it was added, which the note's own history records.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -36,6 +36,7 @@ const SOURCES = [
   { name: 'Calendar', app: 'calendar', records: (d) => d.events, field: 'start (the day the entry takes place)', at: (r) => r.start, show: (r) => `${r.title}${r.status === 'cancelled' ? ' (cancelled)' : ''}` },
   { name: 'Notes', app: 'notes', records: (d) => d.notes, field: 'created_at', at: (r) => r.created_at, show: (r) => r.title },
   { name: 'Daily sheet', app: 'notes', records: (d) => sheetLines(d), field: "the note's history: the time each day's line was added", at: (r) => r.at, show: (r) => r.line },
+  { name: 'Conversations', app: 'notes', records: (d) => conversationEntries(d), field: "the note's history: the time each conversation's entry was added", at: (r) => r.at, show: (r) => r.text },
   { name: 'Files', app: 'files', records: (d) => d.files, field: 'created_at', at: (r) => r.created_at, show: (r) => `${r.kind} | ${r.name}` },
 ];
 // One record for each line of "Tama, daily sheet": the entry of the note's history that added it.
@@ -43,6 +44,12 @@ function sheetLines(d) {
   const sheet = d.notes.find((n) => n.id === rules.records.sheet_note);
   const lines = sheet.body.split('\n').slice(1);
   return sheet.history.map((h, i) => ({ id: `${sheet.id}#line-${i + 1}`, at: h.at, line: lines[i] || '' }));
+}
+// One record for each entry of "Conversations with Hine, 2026": the entry of the note's history that added it.
+function conversationEntries(d) {
+  const talk = d.notes.find((n) => n.id === rules.records.conversation_note);
+  const entries = talk.body.split('\n\n');
+  return talk.history.map((h, i) => ({ id: `${talk.id}#entry-${i + 1}`, at: h.at, text: (entries[i] || '').split('\n').slice(0, 2).join(' | ') }));
 }
 
 const all = new Set();

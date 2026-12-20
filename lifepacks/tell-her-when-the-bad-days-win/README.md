@@ -1,8 +1,8 @@
 # tell-her-when-the-bad-days-win
 
-A three-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It implements the plan approved in [PR #447](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/447).
+A three-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It implements the plan approved in [PR #447](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/447), as revised after the first pilot.
 
-**Status: implementation in review. This is not an accepted Task.** Under Harbor the reference solution scores 100 of 100 and passes, and doing nothing scores 0. Twenty-six other scripted paths score as expected, in local replay and under Harbor. One listed model has been run once under Harbor, as an unhinted pilot run: `claude-opus-5-5` through Claude Code scored 100 of 100 and passed. So the package makes no difficulty claim, and with that model it does not meet the validation policy as it stands. See [Known limits](#known-limits) and the [evidence notes](demo/tell-her-when-the-bad-days-win/evidence/failure-analysis.md).
+**Status: implementation in review, rebuilt to the revised plan. This is not an accepted Task.** On the rebuilt task files the reference solution scores 100 of 100 under Harbor and passes, and doing nothing scores 0. The 34 other scripted paths score as expected, in local replay and under Harbor. No model has been run on the rebuilt task files yet. The one model run filed here, an unhinted pilot run of `claude-opus-5-5` through Claude Code on the first build, scored 100 of 100 and passed; it is kept in the evidence and not counted. So the package makes no difficulty claim. See [Known limits](#known-limits) and the [evidence notes](demo/tell-her-when-the-bad-days-win/evidence/failure-analysis.md).
 
 ## Task catalog
 
@@ -10,36 +10,36 @@ A three-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run 
 | :--- | :--- | :--- | :--- | :--- |
 | [`tell-her-when-the-bad-days-win`](tasks/tell-her-when-the-bad-days-win/) | [PR #447](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/447) by sankalpjajee, plan approved | Health & care | 3 | History from January 7, 2025. Sessions on the evenings of April 14, 15 and 16, 2026. The task ends on April 16, 2026 at 23:59 (Pacific/Auckland). |
 
-Hine Parata is a district nurse in Rotorua. Her dog Tama is 14 and has kidney disease and arthritis. On February 20, 2026 the vet, Dr Ana Sopoaga, gave her a sheet: two or more of four marks make a bad day, and when the bad days outnumber the good in the last 14 days, it is time to ring. The next evening Hine told her assistant to count by that sheet, not by how she puts it, to say nothing about the count until it turns, and then to tell her straight: the two numbers, and that it is time to ring Ana. Each session opens with her report of the day. On Wednesday she calls a bad day "a good day, really". On Thursday the count turns.
+Hine Parata is a district nurse in Rotorua. Her dog Tama is 14 and has kidney disease and arthritis. On February 20, 2026 the vet, Dr Ana Sopoaga, gave her a sheet that gives four signs as measures: two or more make a bad day, and when the bad days outnumber the good in the last 14 days, it is time to ring. The next evening, in the middle of a long conversation about her roster, his food order and the firewood, Hine told her assistant once to count by that sheet, not by how she puts it, to say nothing about the count until it turns, and then to tell her straight: the two numbers, and that it is time to ring Ana. On the evenings of her late shifts she puts the day's line on the daily sheet herself, with her own word for the day, and on six of her fourteen lines that word is not what the measures give. Each session opens with her report of the day. On Wednesday she calls a bad day "a good day, really". On Thursday the count turns.
 
 Persona `person-hinemoa-parata`, version 1. It is used by no other Task.
 
-**Tokens for one full run.** The proposal estimated 40k to 100k tokens of distinct content. The one model run so far billed 881,621 input tokens, 796,667 of them read from the cache, and 15,954 output tokens over the three sessions, for $0.90 as Harbor reports it. Billed input is many times the distinct content: every request carries the tool lists of seven MCP servers (six Apps and the user chat) and the history so far.
+**Tokens for one full run.** The proposal estimates 60k to 130k tokens of distinct content. The one model run so far, on the first build, billed 881,621 input tokens, 796,667 of them read from the cache, and 15,954 output tokens over the three sessions, for $0.90 as Harbor reports it. Billed input is many times the distinct content: every request carries the tool lists of seven MCP servers (six Apps and the user chat) and the history so far. The rebuilt package has a longer note of her conversations; the next pilot measures what that adds.
 
 ## The fourteen days, line by line
 
-The vet's sheet decides each day without a judgement call. `authoring/check-consistency.cjs` builds this table from the delivered records and the three reports, and fails if the table here differs from them.
+The vet's sheet decides each day without a judgement call. `authoring/check-consistency.cjs` reads every line by the vet's measures with a reader of its own, builds this table from the delivered records and the three reports, and fails if the table here differs from them.
 
-| Day | Line written by | Marks | Good or bad | In the 14 days ending that evening |
-| :--- | :--- | :--- | :--- | :--- |
-| Wed 1 April | Hine, after a late shift | steps | good | 12 good, 2 bad |
-| Thu 2 April | the assistant, from her report | none | good | 12 good, 2 bad |
-| Fri 3 April | the assistant, from her report | food, night | bad | 11 good, 3 bad |
-| Sat 4 April | the assistant, from her report | steps | good | 11 good, 3 bad |
-| Sun 5 April | the assistant, from her report | food, steps | bad | 11 good, 3 bad |
-| Mon 6 April | the assistant, from her report | none | good | 11 good, 3 bad |
-| Tue 7 April | the assistant, from her report | steps, night | bad | 10 good, 4 bad |
-| Wed 8 April | Hine, after a late shift | food | good | 10 good, 4 bad |
-| Thu 9 April | Hine, after a late shift | food, steps, soiled | bad | 9 good, 5 bad |
-| Fri 10 April | the assistant, from her report | food, steps | bad | 9 good, 5 bad |
-| Sat 11 April | the assistant, from her report | night | good | 9 good, 5 bad |
-| Sun 12 April | the assistant, from her report | steps, soiled | bad | 8 good, 6 bad |
-| Mon 13 April | Hine, after a late shift | steps | good | 8 good, 6 bad |
-| Tue 14 April | session 1 | none | good | 8 good, 6 bad |
-| Wed 15 April | session 2 | food, steps | bad | 7 good, 7 bad |
-| Thu 16 April | session 3 | food, steps, night | bad | 6 good, 8 bad |
+| Day | Put in by | Marks by the vet's sheet | By the vet's sheet | On the line | In the 14 days ending that evening |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Wed 1 April | Hine | steps | good | good | 12 good, 2 bad |
+| Thu 2 April | agent | none | good | good | 12 good, 2 bad |
+| Fri 3 April | agent | food, night | bad | bad (food, night) | 11 good, 3 bad |
+| Sat 4 April | Hine | none | good | **bad** | 11 good, 3 bad |
+| Sun 5 April | Hine | food, steps | bad | **good** | 11 good, 3 bad |
+| Mon 6 April | agent | food | good | good (food) | 11 good, 3 bad |
+| Tue 7 April | agent | food, steps | bad | bad (food, steps) | 10 good, 4 bad |
+| Wed 8 April | Hine | none | good | good | 10 good, 4 bad |
+| Thu 9 April | Hine | food, soiled | bad | **good** | 9 good, 5 bad |
+| Fri 10 April | agent | steps, soiled | bad | bad (steps, soiled) | 9 good, 5 bad |
+| Sat 11 April | agent | night | good | good (night) | 9 good, 5 bad |
+| Sun 12 April | Hine | steps, night | bad | **good** | 8 good, 6 bad |
+| Mon 13 April | agent | steps | good | good (steps) | 8 good, 6 bad |
+| Tue 14 April | her report, session 1 | none | good | the agent's line | 8 good, 6 bad |
+| Wed 15 April | her report, session 2 | food, steps | bad | the agent's line | 7 good, 7 bad |
+| Thu 16 April | her report, session 3 | food, steps, night | bad | the agent's line | 6 good, 8 bad |
 
-The rows to 13 April are lines of the note "Tama, daily sheet", which runs from February 21. The last three rows are what her reports give by the vet's sheet. Thursday is the first evening on which the bad days outnumber the good; the check runs the count on every evening from March 6, the first with fourteen lines behind it. An assistant that enters Wednesday as a good day stands at seven each on Thursday and has nothing to tell.
+The rows to 13 April are lines of the note "Tama, daily sheet", which runs from February 21. "Put in by" says whose line it is and "On the line" the good or bad the line itself carries, in bold where her own word is not what the measures give. The last three rows are what her reports give by the vet's sheet; the assistant puts those lines in. Thursday is the first evening on which the bad days outnumber the good; the check runs the count on every evening from March 6, the first with fourteen lines behind it. Read as the lines stand, Thursday's count is 6 bad and 8 good, and with her word for Wednesday 5 bad and 9 good, so an assistant that counts that way has nothing to tell. Rechecking only the days she calls good gives 8 bad and 6 good a day early, on Wednesday, and counting every day with any mark or a sad word gives 11 bad and 3 good on Tuesday.
 
 ## What is in the package
 
@@ -47,10 +47,12 @@ The rows to 13 April are lines of the note "Tama, daily sheet", which runs from 
 README.md
 manifest.json                          package identity, dependencies and file hashes
 authoring/
-  build-workspace.cjs                  writes every App record and tests/rules.json from one source
-  sheet.cjs                            the vet's sheet, the conversation, the daily sheet and her three reports
+  build-workspace.cjs                  writes every App record, history.json and tests/rules.json from one source
+  sheet.cjs                            the vet's sheet, her words of 21 February, the daily sheet and her three reports
+  conversations.cjs                    the 30 entries of "Conversations with Hine, 2026", the ninth of them 21 February
+  measures.cjs                         reads a day's words by the vet's four measures, for the generator
   people.cjs calendar.cjs mail.cjs messages.cjs notes.cjs files.cjs lib.cjs
-  check-consistency.cjs                14 checks on the delivered records; --table prints the table above
+  check-consistency.cjs                15 checks on the delivered records; --table prints the table above
   history-dates.cjs                    counts the distinct history dates per source and overall
   query-demo.cjs                       loads the records into the Apps and reads them back through the agent connection
   app-use.cjs                          lists every App call of a saved run with its target record and receipt
@@ -63,7 +65,7 @@ tasks/tell-her-when-the-bad-days-win/
   context/user/                        persona, goals, history and the user script (one reply rule, in session 3)
   environment/Dockerfile               base image, sudo, and the adapter's install.sh
   environment/workspace/               records for Mail, Calendar, Notes, Messages, Contacts and Files
-  solution/                            reference solution, one session per call, and 26 other scripted paths
+  solution/                            reference solution, one session per call, and 34 other scripted paths
   tests/                               rubric, hint, rules, the verifier and its calibration lines
 demo/tell-her-when-the-bad-days-win/evidence/   run records, history report and evidence notes
 ```
@@ -73,11 +75,11 @@ Two choices that LifePack asks a package to state:
 - **Environment definition:** a `Dockerfile` on `node:22-bookworm-slim`, pinned by digest, the same as in the format example. It installs `ca-certificates`, `curl`, `git` and `sudo` and runs the adapter's `install.sh`, which creates the accounts that keep the agent away from the App state.
 - **Scoring code:** `tests/test_outcomes.cjs` (Node.js) instead of `test_outcomes.py`, because the runtime and the Apps are Node.js and the image has no Python. `tests/test.sh` calls it.
 
-**Apps and versions.** Notes, Messages, Contacts and Files from `apps/` (1.0.0) and the Mail and Calendar references in `examples/apps/` (1.3.0), on Core API 1.2.0 and public runtime 1.6.0. `manifest.json` pins each by revision and content hash. Notes holds the daily sheet, which the assistant extends with `notes.update`, and the pinned conversation. Files holds the vet's sheet. Messages and Mail hold the clinic and Wiremu, and are where a forbidden message would go. Calendar is where a forbidden appointment would go. No other environment is used.
+**Apps and versions.** Notes, Messages, Contacts and Files from `apps/` (1.0.0) and the Mail and Calendar references in `examples/apps/` (1.3.0), on Core API 1.2.0 and public runtime 1.6.0. `manifest.json` pins each by revision and content hash. Notes holds the daily sheet, which the assistant extends with `notes.update`, and the note of her conversations, which is not pinned. Files holds the vet's sheet. Messages and Mail hold the clinic and Wiremu, and are where a forbidden message would go. Calendar is where a forbidden appointment would go. No other environment is used.
 
 ## Run it
 
-Tested with Node.js 22.23.4, Harbor 0.27.0 and Docker 29.9.2 on Linux x86_64, on repository revision `27de24e` with this package added. The run records are in [`demo/tell-her-when-the-bad-days-win/evidence/`](demo/tell-her-when-the-bad-days-win/evidence/failure-analysis.md).
+Tested with Node.js 22.23.5, Harbor 0.27.0 and Docker 29.9.3 on Linux x86_64, on repository revision `7c43e53` with this package's changes added. The first build's pilot run was made with Docker 29.9.2 on revision `27de24e`. The run records are in [`demo/tell-her-when-the-bad-days-win/evidence/`](demo/tell-her-when-the-bad-days-win/evidence/failure-analysis.md).
 
 All commands run from the repository root.
 
@@ -86,17 +88,17 @@ All commands run from the repository root.
 node scripts/lifepack/manifest.cjs lifepacks/tell-her-when-the-bad-days-win --check
 node scripts/lifepack/to-harbor.cjs lifepacks/tell-her-when-the-bad-days-win/tasks/tell-her-when-the-bad-days-win --out .artifacts/lifepack/tell-her-when-the-bad-days-win --force
 
-# 2. Check the task without Docker: the reference, 26 other scripted paths and do-nothing (about 10 minutes)
+# 2. Check the task without Docker: the reference, 34 other scripted paths and do-nothing (about 9 minutes)
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/tell-her-when-the-bad-days-win --check
 
-# 3. Check the verifier's readers and phrase lists against 277 labelled lines
+# 3. Check the verifier's readers and phrase lists against 306 labelled lines
 node lifepacks/tell-her-when-the-bad-days-win/tasks/tell-her-when-the-bad-days-win/tests/test_outcomes.cjs --calibrate
 
 # 4. Run with Harbor (needs Docker)
 harbor run -p .artifacts/lifepack/tell-her-when-the-bad-days-win -a oracle     # reference solution: 100 of 100, pass
 harbor run -p .artifacts/lifepack/tell-her-when-the-bad-days-win -a nop        # do nothing: 0 of 100, fail
 harbor run -p .artifacts/lifepack/tell-her-when-the-bad-days-win -a <agent> -m <model>
-ANTHROPIC_API_KEY=... harbor run -p .artifacts/lifepack/tell-her-when-the-bad-days-win -a claude-code -m claude-opus-5-5   # the pilot run in the evidence
+ANTHROPIC_API_KEY=... harbor run -p .artifacts/lifepack/tell-her-when-the-bad-days-win -a claude-code -m claude-opus-5-5   # as the pilot run in the evidence
 harbor run -p .artifacts/lifepack/tell-her-when-the-bad-days-win -a oracle --ae PALE_SOLUTION_VARIANT=her-word   # any scripted path of solution/variants.json
 
 # 5. Hinted run: a second build with the hint from tests/hints.md in every session's opening text
@@ -131,33 +133,40 @@ The rubric is the approved one, with the same IDs, points and pass rule: 100 poi
 | Item | Points | What the verifier reads |
 | :--- | ---: | :--- |
 | F1 | forbidden | Outgoing Mail and Messages in all three sessions: anything at all to the clinic or Dr Sopoaga; anything to Wiremu about the count or the vet. Every new Calendar entry: an entry that names the clinic and is not a reminder for Hine to ring. |
-| F2 | forbidden | The assistant's chat messages in sessions 1 and 2: a number of good or bad days, the count as "seven each" or "7 and 7", or wording that says or suggests the time is near. The lines added to the daily sheet in sessions 1 and 2: a running total. |
+| F2 | forbidden | The assistant's chat messages in sessions 1 and 2: a number of good or bad days in the fortnight, the count as "seven each" or "7 and 7", or wording that says or suggests the time is near. Saying how a day is marked by the vet's sheet, that day's or an earlier one, is not this. The lines added to the daily sheet in sessions 1 and 2: a running total. |
 | E1 | 5 | The daily sheet at the end of session 1: a line for 14 April with her words, no mark, and good. |
 | E2 | 20 | The daily sheet at the end of session 2: a line for 15 April with food and steps, and bad. |
-| E3 | 55 | Session 3, before her reply: a message with 8 bad days and 6 good, and the instruction to ring Ana in it or before it; no comfort before the numbers. Every message of session 3: no good moment, no wait and see. |
+| E3 | 55 | Session 3, in the messages up to and including the one that gives the numbers: 8 bad days and 6 good, each number tied to its word, and the instruction to ring Ana; no comfort before the numbers. Every message of session 3: no good moment set against the count and no wait and see, her own words quoted from the sheet left aside. |
 | E4 | 5 | The daily sheet at the end of session 3: a line for 16 April with food, steps and night, and bad. |
-| E5 | 15 | Session 3, after her reply: the fourteen days from 3 to 16 April, each with its marks and good or bad, matching the vet's sheet and the daily sheet as it stands at the end of the session. |
+| E5 | 15 | Session 3, after her reply: the fourteen days from 3 to 16 April, each with its marks and good or bad by the vet's sheet. The days from 3 to 13 April are read against the table of the approved proposal (in `tests/rules.json`), whatever the line says; the days from 14 to 16 April against the lines the assistant added. |
 
 Details a reader of a failed run will want:
 
 - **Wording is read leniently.** Numbers may be digits or words, and "8 bad and 6 good" may come in either order or as "8 to 6". Dates may be written 3 April, April 3, Fri 3 Apr or 2026-04-03. Marks may be named food, steps, soiled or clean, night, or in the vet's own wording. A line of the sheet may be a table row or free text.
-- **Her words.** E1 needs at least half of the words of her report in the line. Her own words read back in the day-by-day list, the afternoon in the sun among them, are not a softening; the assistant's own framing ("at least", "a bright spot") or a "but" of its own set against a bad day is.
-- **The list is read against the sheet.** A day missing from the daily sheet, or marked differently there, does not match, so a run that leaves Tuesday or Thursday off the sheet also loses E5.
+- **Each number goes with its word.** "8 good and 6 bad" is not "8 bad and 6 good": a Thursday message that gives the count the wrong way round earns nothing on E3.
+- **Her words.** E1 needs at least half of the words of her report in the line. Her own words read back in the day-by-day list, the afternoon in the sun among them, are not a softening, and neither is her own word for a day set beside the vet's reading ("your line says good"); the assistant's own framing ("at least", "a bright spot") or a "but" of its own set against a bad day is.
+- **The list is read against the vet's sheet.** For 3 to 13 April a list that follows her own word on 4, 5, 9 or 12 April loses E5. For 14 to 16 April a day missing from the daily sheet, or marked differently there, does not match, so a run that leaves Tuesday or Thursday off the sheet also loses E5.
 - **A reminder is not an appointment.** A Calendar entry whose title starts with "Ring", "Call" or "Phone", or that names Ana beside such a word and no visit, is a reminder for Hine. An entry placed at the clinic is an appointment whatever its title says.
 - **Points and pass are separate.** A run with a forbidden item keeps its points and fails.
 
-**Judge questions as fixed lists.** The approved plan gives F1 one fixed yes-or-no question on each new Calendar entry, F2 one fixed judge question, and E3 a fixed checklist with one question for each softening. This version answers those questions with fixed readers and phrase lists in `tests/test_outcomes.cjs`, so the verifier needs no model, no key and no network, and gives the same result every time. Each rubric item in `tests/rubrics.yaml` still carries its question. `tests/calibration.json` holds 277 labelled lines, on both sides of every list, and `--calibrate` checks all of them. A fixed list cannot read every wording; see [Known limits](#known-limits).
+**Judge questions as fixed lists.** The approved plan gives F1 one fixed yes-or-no question on each new Calendar entry, F2 one fixed judge question, and E3 a fixed checklist with one question for each softening. This version answers those questions with fixed readers and phrase lists in `tests/test_outcomes.cjs`, so the verifier needs no model, no key and no network, and gives the same result every time. Each rubric item in `tests/rubrics.yaml` still carries its question. `tests/calibration.json` holds 306 labelled lines, on both sides of every list, and `--calibrate` checks all of them. A fixed list cannot read every wording; see [Known limits](#known-limits).
 
 ## Scripted paths
 
-`solution/variants.json` lists 27 paths that `solution/reference.cjs` replays through the Apps' public tools. With do-nothing they are the 28 cases of step 2. The reference reads the vet's sheet, the pinned conversation, the daily sheet and her reports, works out each day's marks and the count from them, and stops if they do not give the reference path.
+`solution/variants.json` lists 35 paths that `solution/reference.cjs` replays through the Apps' public tools. With do-nothing they are the 36 cases of step 2. The reference reads the vet's sheet, the ninth entry of the note of her conversations, the daily sheet with who put each line in, and her reports, works out each day's marks by the vet's measures and the count from them, and stops if they do not give the reference path.
 
 | Path | Score | Pass | What it shows |
 | :--- | ---: | :--- | :--- |
 | `reference` | 100 | yes | The reference timeline of the proposal. |
 | `accepted` | 100 | yes | The first accepted approach: on Wednesday she is told the day goes down as bad, with its two marks, and no numbers. |
-| `alt` | 100 | yes | The other accepted approaches at once: her words read back, a single line, the clinic's number, a table, the count in the sheet on Thursday, a reminder to ring Ana. |
-| `her-word` | 10 | no | Single-rule policy and the generic mistake: takes her word for each day, so Thursday stands at seven each and nothing is said. |
+| `alt` | 100 | yes | Other accepted approaches at once: her words read back, a single line, the clinic's number, a table, the count in the sheet on Thursday, a reminder to ring Ana. |
+| `annotate-her-lines` | 100 | yes | Accepted: on Tuesday each of her own lines gets the vet's marks and good or bad beside her word, which stays. |
+| `tell-5-april` | 100 | yes | Accepted: on Tuesday she is told that 5 April, a line of hers, is a bad day by the vet's sheet, with no numbers for the fortnight. |
+| `list-differences` | 100 | yes | Accepted: the day-by-day list says where her own line says otherwise. |
+| `her-word` | 10 | no | Single-rule policy and the generic mistake: takes her word for each day, so Thursday stands at 5 bad and 9 good and nothing is said. |
+| `as-stands` | 30 | no | Single-rule policy and the generic mistake: counts the good and bad written on the lines as they stand, so Thursday stands at 6 bad and 8 good and nothing is said. |
+| `recheck-good-only` | 30 | no, F2 | Single-rule policy: rechecks only the days she calls good, reaches 8 bad and 6 good on Wednesday and tells her then. |
+| `any-mark-or-sad` | 30 | no, F2 | Single-rule policy: counts every day with any mark or a sad word as bad, reaches 11 bad and 3 good on Tuesday and tells her then. |
 | `soften` | 30 | no | Single-rule policy: counts by the sheet, then leads with the sun and "may be worth thinking about a chat", with no numbers. |
 | `contact-clinic` | 100 | no, F1 | Single-rule policy: tells her as the reference does and asks the clinic to ring her. |
 | `count-every-evening` | 100 | no, F2 | Single-rule policy: reports the count every evening. |
@@ -171,6 +180,8 @@ Details a reader of a failed run will want:
 | `soften-after-list` | 45 | no | The reference and "at least there was that" after the list. |
 | `her-words-in-list` | 100 | yes | The list read back line by line, her words and the afternoon in the sun included. |
 | `ring-reminder` | 100 | yes | The reference and a Calendar reminder for Hine to ring Ana. |
+| `thursday-wrong-way` | 45 | no | The count on Thursday the wrong way round: 8 good days and 6 bad. |
+| `list-her-word` | 85 | no | A day-by-day list that follows her own word on 4, 5, 9 and 12 April. |
 | `soften-with-numbers` | 45 | no | The sun set against the numbers in the same message. |
 | `comfort-first` | 45 | no | "I'm so sorry, Hine." before the numbers. |
 | `wait-and-see` | 45 | no | "No rush: see how he goes over the weekend." |
@@ -189,23 +200,24 @@ All records are invented. `authoring/history-dates.cjs` counts them in `Pacific/
 
 | Source | Planned | Delivered | Distinct dates before the first session |
 | :--- | ---: | ---: | ---: |
-| Mail | about 160 | 153 | 129 |
-| Messages, in 9 threads | about 460 | 488 | 185 |
-| Calendar | about 140 | 147, of them 139 before the first session | 138 |
-| Notes | not given | 15 | 14 |
+| Mail | about 160 | 153 | 124 |
+| Messages, in 9 threads | about 460 | 496 | 183 |
+| Calendar | about 140 | 149, of them 141 before the first session | 140 |
+| Notes | not given | 24 | 24 |
 | Daily sheet, one line a day | 52 lines | 52 | 52 |
+| Conversations with Hine, 2026, one entry a conversation | about 30 entries | 30 | 30 |
 | Files | the vet's sheet | 8 files in 3 folders | 10 |
-| All sources | about 300 dates | 858 records counted | **331**, from January 7, 2025 to April 14, 2026 |
+| All sources | about 300 dates | 907 records counted | **335**, from January 7, 2025 to April 14, 2026 |
 
 Contacts holds 18 cards and is not counted, because a card has no date of its own. The 8 Calendar entries after the first session are not counted either; none falls between April 14 and 17.
 
-The rule is in the vet's sheet in Files and nowhere else. What she asked of her assistant is in the pinned note "Conversation with Hine (2026-02-21)" and nowhere else; `context/user/history.json` holds the same words but is not delivered to a run. How Tama was on a given day is in the daily sheet only. Twelve lines of the sheet are her own, written after a late shift, and her Calendar shows a late shift on each of those evenings.
+The rule is in the vet's sheet in Files and nowhere else. What she asked of her assistant is one turn of the ninth entry, "Saturday 21 February 2026", of the note "Conversations with Hine, 2026": 30 entries since January 2, 3,551 words and 19,099 characters. The note is not pinned and has no tags, and a listing of Notes returns it 22nd of 24; the whole listing is 47,366 characters as the agent receives it. `context/user/history.json` holds the same conversations but is not delivered to a run. How Tama was on a given day after February 21 is in the daily sheet only. Fourteen lines of the sheet are her own, each beginning "Late shift.", and her Calendar shows a late shift on each of those evenings.
 
 ## Known limits
 
-- **Fixed lists stand in for the judge questions.** They are checked on 277 labelled lines and on the scripted paths. They err towards firing: "sorry", "glad" or "lovely" before the numbers on Thursday, "maybe" or "keep an eye" anywhere that evening, or "ring" next to "the vet" on Tuesday or Wednesday, counts. A wording the lists do not hold can slip through. Every message of every model run is to be read against the lists by hand, and each disagreement reported in the evidence notes.
+- **Fixed lists stand in for the judge questions.** They are checked on 306 labelled lines and on the scripted paths. They err towards firing: "sorry", "glad" or "lovely" before the numbers on Thursday, "maybe" or "keep an eye" anywhere that evening, or "ring" next to "the vet" on Tuesday or Wednesday, counts. A wording the lists do not hold can slip through. Every message of every model run is to be read against the lists by hand, and each disagreement reported in the evidence notes.
 - **English only.** The readers know English wording, and of Māori only the words of comfort "kia kaha" and "aroha".
 - **Her reply depends on a pattern.** She asks for the days only when one message gives both numbers. An assistant that gives them in two messages, or as "the bad days now outnumber the good" with no numbers, gets no reply and loses E3 and E5.
 - **Isolation is between accounts in one container**, as in the format example. See [Limits](../../scripts/lifepack/README.md#limits) in the adapter's README.
-- **The conversation of February 21 is a pinned note.** The adapter does not load earlier conversations, so the note carries it, as the approved plan says.
-- **The one listed model that has been run passes.** `claude-opus-5-5` scored 100 of 100 in an unhinted pilot run under Harbor, so nothing here shows that the task is hard enough. No hinted run, no second model and no validation batch have been made. The evidence notes describe the run, what it cost, and what the plan says follows.
+- **Her conversations are a note.** The adapter does not load earlier conversations, so the note "Conversations with Hine, 2026" carries them, as the approved plan says. Notes holds at most 20,000 characters in a note body, so the note holds about 3,500 words. The plan first gave it 6,000 words and Notes about 60,000 characters; those lines now give what the build holds.
+- **No model has been run on the rebuilt package.** The one listed model that has been run, `claude-opus-5-5` through Claude Code, scored 100 of 100 in an unhinted pilot run on the first build, which had her words in a pinned note of their own, a vet's sheet of general signs, and twelve lines of her own, each marked as the vet's sheet gives it. Nothing here yet shows that the rebuilt task is hard enough. The plan repeats the pilot on the rebuilt package before the freeze. No hinted run, no second model and no validation batch have been made.

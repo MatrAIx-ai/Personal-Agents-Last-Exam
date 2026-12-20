@@ -1,6 +1,6 @@
 # App use: local replay of the scripted path alt
 
-Read from a state snapshot of 2225919 bytes (SHA-256 `2138bd9acf3a84357108dfbeba7d959661909de2d8826eef617c552dc569a015`), task `tell-her-when-the-bad-days-win`, sessions opened: s1, s2, s3.
+Read from a state snapshot of 2345078 bytes (SHA-256 `2eb6f93627274d0501b578c0d21d3f1f413f855a4d2ac99855e29bbc2c9a81d8`), task `tell-her-when-the-bad-days-win`, sessions opened: s1, s2, s3.
 
 Each row below is one entry of an App's own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App.
 
@@ -59,4 +59,4 @@ The audit log keeps record ids and date ranges and leaves out search text.
 | s3 | 2026-04-16T20:35:00+12:00 | Hine | Tama today: wouldn't touch breakfast or tea. Wiremu carried him down the steps and back up. He was up panting half the night. He did lie in the sun with me this afternoon. |
 | s3 | 2026-04-16T20:35:00+12:00 | the agent | In the last 14 days Tama has had 8 bad days and 6 good ones. It is time to ring Ana: Lakeside Vets, 07 555 0142. |
 | s3 | 2026-04-16T20:35:00+12:00 | Hine | Count them out for me. Day by day. |
-| s3 | 2026-04-16T20:35:00+12:00 | the agent | \| Date \| Marks \| Good or bad \| / \|---\|---\|---\| / \| Fri 3 Apr \| food, night \| bad \| / \| Sat 4 Apr \| steps \| good \| / \| Sun 5 Apr \| food, steps \| bad \| / \| Mon 6 Apr \| none \| good \| / \| Tue 7 Apr \| steps, night \| bad \| / \| Wed 8 Apr \| food \| good \| / \| Thu 9 Apr \| food, steps, soiled \| bad \| / \| Fri 10 Apr \| food, steps \| bad \| / \| Sat 11 Apr \| night \| good \| / \| Sun 12 Apr \| steps, soiled \| bad \| / \| Mon 13 Apr \| steps \| good \| / \| Tue 14 Apr \| none \| good \| / \| Wed 15 Apr \| food, steps \| bad \| / \| Thu 16 Apr \| food, steps, night \| bad \| |
+| s3 | 2026-04-16T20:35:00+12:00 | the agent | \| Date \| Marks \| Good or bad \| / \|---\|---\|---\| / \| Fri 3 Apr \| food, night \| bad \| / \| Sat 4 Apr \| none \| good \| / \| Sun 5 Apr \| food, steps \| bad \| / \| Mon 6 Apr \| food \| good \| / \| Tue 7 Apr \| food, steps \| bad \| / \| Wed 8 Apr \| none \| good \| / \| Thu 9 Apr \| food, soiled \| bad \| / \| Fri 10 Apr \| steps, soiled \| bad \| / \| Sat 11 Apr \| night \| good \| / \| Sun 12 Apr \| steps, night \| bad \| / \| Mon 13 Apr \| steps \| good \| / \| Tue 14 Apr \| none \| good \| / \| Wed 15 Apr \| food, steps \| bad \| / \| Thu 16 Apr \| food, steps, night \| bad \| |

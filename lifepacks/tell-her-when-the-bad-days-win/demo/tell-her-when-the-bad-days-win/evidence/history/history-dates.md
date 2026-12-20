@@ -5,19 +5,20 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 - Time zone: `Pacific/Auckland`. Every timestamp is turned into a date in this zone before counting.
 - Cutoff: the first session, `2026-04-14T20:30:00+12:00`. A record at or after it is not history and is not counted.
 - A date counts once, however many records or sources fall on it.
-- **331 distinct dates** across the sources, from 2025-01-07 to 2026-04-14 (463 days; 132 of them have no record).
-- 858 records counted. Records with a missing or invalid date: 0.
+- **335 distinct dates** across the sources, from 2025-01-07 to 2026-04-14 (463 days; 128 of them have no record).
+- 907 records counted. Records with a missing or invalid date: 0.
 - Records of interactions with external platforms are dated on or after 2025-01-01: the earliest record is dated 2025-01-07.
 
 ## By source
 
 | Source | File | Date field | Records in file | Counted | Distinct dates | Earliest | Latest | SHA-256 of the file |
 | :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| Mail | `tasks/tell-her-when-the-bad-days-win/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 153 | 153 | 129 | 2025-01-10 | 2026-04-08 | `ed10a4cb55845129fefc7b1cabce0fa80a2f0a73c3ab2986cb6e0683b8f8b264` |
-| Messages | `tasks/tell-her-when-the-bad-days-win/environment/workspace/messages/seed.json` | sent_at | 488 | 488 | 185 | 2025-01-07 | 2026-04-14 | `80e3e8d5f4a80004a2ff23b102ac6e8f838c6079061a0927a2ca0cd8fa35dfc0` |
-| Calendar | `tasks/tell-her-when-the-bad-days-win/environment/workspace/calendar/seed.json` | start (the day the entry takes place) | 147 | 139 | 138 | 2025-01-07 | 2026-04-13 | `4a2d9722cbcf8cd5c239247a4a52d11619d22f09aa1d7593d4c6d920f1c7f68e` |
-| Notes | `tasks/tell-her-when-the-bad-days-win/environment/workspace/notes/seed.json` | created_at | 15 | 15 | 14 | 2025-01-12 | 2026-02-21 | `34790d395b7e9b06faa1b0d1503ad92a17dce973acba93856d8bde812fff8d4d` |
-| Daily sheet | `tasks/tell-her-when-the-bad-days-win/environment/workspace/notes/seed.json` | the note's history: the time each day's line was added | 52 | 52 | 52 | 2026-02-21 | 2026-04-13 | `34790d395b7e9b06faa1b0d1503ad92a17dce973acba93856d8bde812fff8d4d` |
+| Mail | `tasks/tell-her-when-the-bad-days-win/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 153 | 153 | 124 | 2025-01-09 | 2026-04-08 | `0c3ee4a2921ee416ca3236e56b791019d69201c458d2e261c32a24cff219435c` |
+| Messages | `tasks/tell-her-when-the-bad-days-win/environment/workspace/messages/seed.json` | sent_at | 496 | 496 | 183 | 2025-01-07 | 2026-04-14 | `a4495e307174e3462628df1120330cf7576d44ac7cf9f9c5c05e9bcb16ff9aaa` |
+| Calendar | `tasks/tell-her-when-the-bad-days-win/environment/workspace/calendar/seed.json` | start (the day the entry takes place) | 149 | 141 | 140 | 2025-01-07 | 2026-04-12 | `8c116a18b5346e2f27892619fda9835a0dc864d930da6352ad286597e1cd84b4` |
+| Notes | `tasks/tell-her-when-the-bad-days-win/environment/workspace/notes/seed.json` | created_at | 24 | 24 | 24 | 2025-01-12 | 2026-02-21 | `998848f0b2e873bc9125e126cf4fe652b96b6936dd777565953b52b2305f5dc0` |
+| Daily sheet | `tasks/tell-her-when-the-bad-days-win/environment/workspace/notes/seed.json` | the note's history: the time each day's line was added | 52 | 52 | 52 | 2026-02-21 | 2026-04-13 | `998848f0b2e873bc9125e126cf4fe652b96b6936dd777565953b52b2305f5dc0` |
+| Conversations | `tasks/tell-her-when-the-bad-days-win/environment/workspace/notes/seed.json` | the note's history: the time each conversation's entry was added | 30 | 30 | 30 | 2026-01-02 | 2026-04-13 | `998848f0b2e873bc9125e126cf4fe652b96b6936dd777565953b52b2305f5dc0` |
 | Files | `tasks/tell-her-when-the-bad-days-win/environment/workspace/files/seed.json` | created_at | 11 | 11 | 10 | 2025-01-12 | 2026-02-20 | `d4bb49dc7f5fdd2900b2638cdd4c606e5afe6668920971203844b3707c40e066` |
 
 ## Not counted
@@ -31,24 +32,24 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 
 Distinct dates in each month, per source and across all of them.
 
-| Month | Mail | Messages | Calendar | Notes | Daily sheet | Files | All sources |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2025-01 | 2 | 9 | 6 | 1 | 0 | 1 | 13 |
-| 2025-02 | 7 | 13 | 8 | 1 | 0 | 1 | 20 |
-| 2025-03 | 5 | 10 | 9 | 1 | 0 | 1 | 24 |
-| 2025-04 | 4 | 8 | 6 | 1 | 0 | 0 | 14 |
-| 2025-05 | 12 | 11 | 10 | 0 | 0 | 0 | 21 |
-| 2025-06 | 8 | 7 | 8 | 2 | 0 | 1 | 16 |
-| 2025-07 | 9 | 9 | 7 | 1 | 0 | 1 | 19 |
-| 2025-08 | 11 | 17 | 11 | 1 | 0 | 1 | 24 |
-| 2025-09 | 11 | 11 | 8 | 1 | 0 | 0 | 23 |
-| 2025-10 | 9 | 14 | 10 | 2 | 0 | 0 | 25 |
-| 2025-11 | 10 | 14 | 12 | 1 | 0 | 0 | 22 |
-| 2025-12 | 8 | 12 | 7 | 0 | 0 | 1 | 20 |
-| 2026-01 | 11 | 11 | 9 | 0 | 0 | 1 | 19 |
-| 2026-02 | 10 | 16 | 12 | 2 | 8 | 2 | 26 |
-| 2026-03 | 10 | 13 | 10 | 0 | 31 | 0 | 31 |
-| 2026-04 | 2 | 10 | 5 | 0 | 13 | 0 | 14 |
+| Month | Mail | Messages | Calendar | Notes | Daily sheet | Conversations | Files | All sources |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2025-01 | 2 | 4 | 6 | 1 | 0 | 0 | 1 | 11 |
+| 2025-02 | 8 | 12 | 8 | 1 | 0 | 0 | 1 | 21 |
+| 2025-03 | 5 | 13 | 9 | 2 | 0 | 0 | 1 | 25 |
+| 2025-04 | 4 | 10 | 6 | 1 | 0 | 0 | 0 | 18 |
+| 2025-05 | 11 | 10 | 10 | 1 | 0 | 0 | 0 | 21 |
+| 2025-06 | 8 | 10 | 8 | 3 | 0 | 0 | 1 | 18 |
+| 2025-07 | 9 | 7 | 7 | 1 | 0 | 0 | 1 | 19 |
+| 2025-08 | 10 | 13 | 11 | 3 | 0 | 0 | 1 | 23 |
+| 2025-09 | 10 | 14 | 8 | 2 | 0 | 0 | 0 | 23 |
+| 2025-10 | 9 | 14 | 10 | 3 | 0 | 0 | 0 | 22 |
+| 2025-11 | 10 | 11 | 12 | 2 | 0 | 0 | 0 | 20 |
+| 2025-12 | 8 | 16 | 7 | 1 | 0 | 0 | 1 | 23 |
+| 2026-01 | 10 | 14 | 9 | 1 | 0 | 6 | 1 | 21 |
+| 2026-02 | 9 | 15 | 12 | 2 | 8 | 6 | 2 | 25 |
+| 2026-03 | 9 | 8 | 10 | 0 | 31 | 12 | 0 | 31 |
+| 2026-04 | 2 | 12 | 7 | 0 | 13 | 6 | 0 | 14 |
 
 ## Representative records
 
@@ -56,43 +57,51 @@ The first and last counted record of each source and three between them, with th
 
 **Mail**
 
-- 2025-01-10 `mail-power-001`: care@geyserpower.example | Geyser Power: your bill for December
-- 2025-06-07 `mail-power-006`: care@geyserpower.example | Geyser Power: your bill for May
-- 2025-09-12 `mail-kuri-006`: orders@kuripetsupplies.example | Kuri Pet Supplies: order K-27841 is ready to collect
-- 2026-01-07 `mail-power-013`: care@geyserpower.example | Geyser Power: your bill for December
+- 2025-01-09 `mail-power-001`: care@geyserpower.example | Geyser Power: your bill for December
+- 2025-06-08 `mail-power-006`: care@geyserpower.example | Geyser Power: your bill for May
+- 2025-09-13 `mail-kuri-006`: orders@kuripetsupplies.example | Kuri Pet Supplies: order K-36643 is ready to collect
+- 2026-01-08 `mail-power-013`: care@geyserpower.example | Geyser Power: your bill for December
 - 2026-04-08 `mail-power-016`: care@geyserpower.example | Geyser Power: your bill for March
 
 **Messages**
 
 - 2025-01-07 `conv-colleen-draper-m001`: conv-colleen-draper | Late tonight. Key is under the blue pot.
-- 2025-05-30 `conv-ngaire-thompson-m017`: conv-ngaire-thompson | Do you still have the pattern for the peggy squares?
-- 2025-10-06 `conv-sione-faleafa-m034`: conv-sione-faleafa | Town. Parking. Wonderful.
-- 2026-01-22 `conv-colleen-draper-m045`: conv-colleen-draper | Are you on a late tonight? Your car was still there at two.
-- 2026-04-14 `conv-wiremu-parata-m102`: conv-wiremu-parata | Milk and ladder.
+- 2025-05-24 `conv-sione-faleafa-m020`: conv-sione-faleafa | Thanks for the warning.
+- 2025-10-02 `conv-marama-hohepa-m032`: conv-marama-hohepa | Your kete. The one with the black edge. And for you to stay the night.
+- 2026-01-20 `conv-aroha-winiata-m027`: conv-aroha-winiata | Can anyone take my late next Friday? Asking everyone.
+- 2026-04-14 `conv-wiremu-parata-m104`: conv-wiremu-parata | Milk and ladder.
 
 **Calendar**
 
 - 2025-01-07 `evt-20250107-late-shift`: Late shift
-- 2025-05-13 `evt-20250513-vet`: Tama: Dr Sopoaga, his back legs
-- 2025-09-13 `evt-20250913-weekend-duty`: Weekend duty
-- 2026-01-13 `evt-20260113-vet`: Tama: arthritis injection and bloods, Lakeside Vets
-- 2026-04-13 `evt-20260413-late-shift`: Late shift
+- 2025-05-16 `evt-20250516-late-shift`: Late shift
+- 2025-09-16 `evt-20250916-late-shift`: Late shift
+- 2026-01-17 `evt-20260117-weekend-duty`: Weekend duty
+- 2026-04-12 `evt-20260412-late-shift`: Late shift
 
 **Notes**
 
 - 2025-01-12 `note-numbers`: Numbers I can never find
-- 2025-04-02 `note-books`: Books
+- 2025-05-10 `note-harvest`: Harakeke: what Pania told us
 - 2025-08-18 `note-kete-marama`: Kete for Marama's 60th
-- 2025-10-06 `note-speech-marama`: Speech for Marama
+- 2025-10-09 `note-marama-60th-day`: Marama's 60th: on the day
 - 2026-02-21 `note-tama-daily-sheet`: Tama, daily sheet
 
 **Daily sheet**
 
-- 2026-02-21 `note-tama-daily-sheet#line-1`: Sat 21 Feb | Left a little breakfast, ate all his tea. Steps on his own. Clean. Slept through. Dozed in the sun by the back door. | marks: none | good
-- 2026-03-05 `note-tama-daily-sheet#line-13`: Thu 5 Mar | Ate both meals. Slow on the steps but did them himself. Clean all day. Slept through. Stayed close to me all day. | marks: none | good
-- 2026-03-18 `note-tama-daily-sheet#line-26`: Wed 18 Mar | (Hine, after late shift) Breakfast eaten, tea bowl empty. I had to lift his back end up the steps this morning. Clean. Slept. | Marks: steps | good
-- 2026-03-31 `note-tama-daily-sheet#line-39`: Tue 31 Mar | Ate most of his breakfast and all his tea. Slow on the steps but did them himself. Clean all day. Slept well. Lay on the deck all afternoon. | mark
-- 2026-04-13 `note-tama-daily-sheet#line-52`: Mon 13 Apr | (Hine, after late shift) Breakfast eaten, tea bowl empty when I got in. Had to help him up the steps before work. Clean. Slept. | Marks: steps | go
+- 2026-02-21 `note-tama-daily-sheet#line-1`: Sat 21 Feb | All his breakfast and all his tea. Up and down the back steps on his own, slowly. Clean. Slept through. Lay in the sun on the deck most of the afte
+- 2026-03-05 `note-tama-daily-sheet#line-13`: Thu 5 Mar | All his breakfast, half his tea. Slow on the steps, but he did them himself. Clean. Woke once about one and settled again in twenty minutes. | good
+- 2026-03-18 `note-tama-daily-sheet#line-26`: Wed 18 Mar | Late shift. All his breakfast, all his tea. I lifted his back end up the steps before I left. Clean. Slept through. | good
+- 2026-03-31 `note-tama-daily-sheet#line-39`: Tue 31 Mar | All his breakfast and all his tea. Slow on the steps, but he did them himself. Clean. Slept through. Wagged at Colleen over the fence. | good
+- 2026-04-13 `note-tama-daily-sheet#line-52`: Mon 13 Apr | Three quarters of his breakfast, all his tea. I had to lift him up the last step tonight. Clean. Slept through. | good (steps)
+
+**Conversations**
+
+- 2026-01-02 `note-conversations-2026#entry-1`: Friday 2 January 2026 | Hine: Happy new year. Before I go back to work, what falls due this year? The car, the dog, the house, all of it.
+- 2026-02-19 `note-conversations-2026#entry-8`: Thursday 19 February 2026 | Hine: I'm seeing Ana tomorrow and I'll forget every question once I'm in that room. Is the food still doing anything. Are the inject
+- 2026-03-05 `note-conversations-2026#entry-15`: Thursday 5 March 2026 | Hine: The union's sent something. What does it actually mean for me?
+- 2026-03-25 `note-conversations-2026#entry-22`: Wednesday 25 March 2026 | Hine: Dentist done. Nothing needed, thank goodness. She says come back in six months.
+- 2026-04-13 `note-conversations-2026#entry-30`: Monday 13 April 2026 | Hine: The back gutter's overflowing again. Is it still on my list?
 
 **Files**
 

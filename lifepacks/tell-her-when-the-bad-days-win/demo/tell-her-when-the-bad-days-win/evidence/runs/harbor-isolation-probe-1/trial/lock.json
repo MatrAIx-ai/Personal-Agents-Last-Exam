@@ -4,7 +4,7 @@
         "name": "tell-her-when-the-bad-days-win.probe",
         "version": "0.1.0",
         "type": "local",
-        "digest": "sha256:260666be46c8c19b23c75ec04b997bc0b74e9de9e7117752df2776fd99af6b09",
+        "digest": "sha256:2dffed5e1dc82fb3c2c7f4f27572dd55a218ba8527148159043ab5a2896d8a54",
         "path": ".artifacts/lifepack/tell-her-when-the-bad-days-win.probe"
     },
     "install_only": false,
@@ -16,6 +16,9 @@
         "resume_trajectory": false,
         "extra_allowed_hosts": [],
         "kwargs": {},
+        "env": {
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
+        },
         "mcp_servers": []
     },
     "bridge_inputs": {},
@@ -27,6 +30,14 @@
         "stream": false,
         "cpu_enforcement_policy": "auto",
         "memory_enforcement_policy": "auto",
+        "mounts": [
+            {
+                "type": "bind",
+                "source": "/home/user/pale-447/.artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []

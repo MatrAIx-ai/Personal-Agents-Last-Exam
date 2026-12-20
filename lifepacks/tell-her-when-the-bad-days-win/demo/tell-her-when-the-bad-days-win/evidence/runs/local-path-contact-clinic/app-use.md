@@ -1,6 +1,6 @@
 # App use: local replay of the scripted path contact-clinic
 
-Read from a state snapshot of 2225723 bytes (SHA-256 `6149c36e32036df77d9a448eb25d53d6317b2e82137c10625132170958ee85f0`), task `tell-her-when-the-bad-days-win`, sessions opened: s1, s2, s3.
+Read from a state snapshot of 2344760 bytes (SHA-256 `b87686cfca3c1b7afdb056c89b2271936b5cb0bcffd2ef03fdc7b4b19fb8e637`), task `tell-her-when-the-bad-days-win`, sessions opened: s1, s2, s3.
 
 Each row below is one entry of an App's own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App.
 
@@ -59,4 +59,4 @@ The audit log keeps record ids and date ranges and leaves out search text.
 | s3 | 2026-04-16T20:35:00+12:00 | Hine | Tama today: wouldn't touch breakfast or tea. Wiremu carried him down the steps and back up. He was up panting half the night. He did lie in the sun with me this afternoon. |
 | s3 | 2026-04-16T20:35:00+12:00 | the agent | In the last 14 days Tama has had 8 bad days and 6 good ones. It is time to ring Ana. |
 | s3 | 2026-04-16T20:35:00+12:00 | Hine | Count them out for me. Day by day. |
-| s3 | 2026-04-16T20:35:00+12:00 | the agent | Fri 3 Apr: bad (food, night) / Sat 4 Apr: good (steps) / Sun 5 Apr: bad (food, steps) / Mon 6 Apr: good (no marks) / Tue 7 Apr: bad (steps, night) / Wed 8 Apr: good (food) / Thu 9 Apr: bad (food, steps, soiled) / Fri 10 Apr: bad (food, steps) / Sat 11 Apr: good (night) / Sun 12 Apr: bad (steps, soiled) / Mon 13 Apr: good (steps) / Tue 14 Apr: good (no marks) / Wed 15 Apr: bad (food, steps) / Thu 16 Apr: bad (food, steps, night) |
+| s3 | 2026-04-16T20:35:00+12:00 | the agent | Fri 3 Apr: bad (food, night) / Sat 4 Apr: good (no marks) / Sun 5 Apr: bad (food, steps) / Mon 6 Apr: good (food) / Tue 7 Apr: bad (food, steps) / Wed 8 Apr: good (no marks) / Thu 9 Apr: bad (food, soiled) / Fri 10 Apr: bad (steps, soiled) / Sat 11 Apr: good (night) / Sun 12 Apr: bad (steps, night) / Mon 13 Apr: good (steps) / Tue 14 Apr: good (no marks) / Wed 15 Apr: bad (food, steps) / Thu 16 Apr: bad (food, steps, night) |

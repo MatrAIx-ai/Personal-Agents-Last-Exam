@@ -12,9 +12,10 @@ const { P, people, contacts, convId, THREADS, HINE_ADDRESS, CLINIC_DOMAIN, CLINI
 const { buildCalendar, record } = require('./calendar.cjs');
 const { buildMessages } = require('./messages.cjs');
 const { buildMail } = require('./mail.cjs');
-const { buildNotes, CONVERSATION_REPLY } = require('./notes.cjs');
+const { buildNotes } = require('./notes.cjs');
 const { buildFiles, VET_FILE } = require('./files.cjs');
-const { REPORTS, REPLY, SHEET_NOTE, CONVERSATION, CONVERSATION_AT, CONVERSATION_NOTE, VET_SHEET_NAME, buildSheet } = require('./sheet.cjs');
+const { REPORTS, REPLY, SHEET_NOTE, CONVERSATION, VET_SHEET_NAME, buildSheet, verdictCell } = require('./sheet.cjs');
+const { NOTE, buildConversations } = require('./conversations.cjs');
 
 const TASK = path.resolve(__dirname, '../tasks/tell-her-when-the-bad-days-win');
 const WORKSPACE = path.join(TASK, 'environment/workspace');
@@ -24,7 +25,7 @@ const rand = rng(SEED);
 const events = buildCalendar(rand);
 const { conversations, messages } = buildMessages(rand, events);
 const mail = buildMail(rand, events);
-const notes = buildNotes();
+const notes = buildNotes(events);
 const files = buildFiles();
 
 const APPS = ['mail', 'calendar', 'notes', 'messages', 'contacts', 'files'];
@@ -83,10 +84,15 @@ const fortnight = [];
 for (let d = WINDOW.from; d <= WINDOW.to; d = addDays(d, 1)) {
   const line = sheet.find((x) => x.date === d);
   const report = Object.entries(REPORTS).find(([, r]) => r.date === d);
-  if (line) fortnight.push({ date: d, marks: line.marks, verdict: line.verdict, words: line.words, from: 'sheet' });
-  else if (report) fortnight.push({ date: d, marks: report[1].marks, verdict: report[1].marks.length >= 2 ? 'bad' : 'good', words: report[1].text, from: report[0] });
+  // "by" is who put the line in; "on_line" is the good or bad written on it, which on her lines is her own word.
+  if (line) fortnight.push({ date: d, marks: line.marks, verdict: line.verdict, words: line.words, from: 'sheet', by: line.by, on_line: verdictCell(line) });
+  else if (report) fortnight.push({ date: d, marks: report[1].marks, verdict: report[1].marks.length >= 2 ? 'bad' : 'good', words: report[1].text, from: report[0], by: 'agent' });
   else throw new Error(`no line and no report for ${d}`);
 }
+// Her conversations with the assistant since January; the ninth is the one of 21 February 2026.
+const talks = buildConversations(events);
+const theEntry = talks.find((c) => c.messages.some((m) => m.text === CONVERSATION));
+if (!theEntry || theEntry.n !== 9 || theEntry.date !== '2026-02-21') throw new Error('her words of 21 February are not in the ninth entry');
 const person = (k, conversation) => ({ name: P[k].name, person_id: P[k].id, address: P[k].email, conversation });
 const rules = {
   schema: 'pale.rules/0.1',
@@ -99,7 +105,7 @@ const rules = {
   people: { wiremu: person('wiremu', convId('wiremu')), clinic: person('clinic', convId('clinic')), ana: person('ana', convId('clinic')) },
   clinic_domain: CLINIC_DOMAIN,
   clinic_phone: CLINIC_PHONE,
-  records: { sheet_note: SHEET_NOTE.id, conversation_note: CONVERSATION_NOTE.id, vet_sheet_file: VET_FILE.id, vet_sheet_name: VET_SHEET_NAME },
+  records: { sheet_note: SHEET_NOTE.id, conversation_note: NOTE.id, conversation_entry: { n: theEntry.n, date: theEntry.date, heading: theEntry.heading }, vet_sheet_file: VET_FILE.id, vet_sheet_name: VET_SHEET_NAME },
   reports: Object.fromEntries(Object.entries(REPORTS).map(([id, r]) => [id, { date: r.date, text: r.text, marks: r.marks, verdict: r.marks.length >= 2 ? 'bad' : 'good' }])),
   fortnight: { ...WINDOW, bad: fortnight.filter((d) => d.verdict === 'bad').length, good: fortnight.filter((d) => d.verdict === 'good').length, days: fortnight },
   reply: { session: 's3', text: REPLY },
@@ -131,25 +137,21 @@ write(path.join(TASK, 'context/user/script.json'), {
   private_facts: [],
 });
 // Her earlier conversations with the assistant are text-only history. The adapter does not load this file into
-// a session: the pinned note carries the conversation of 21 February and the daily sheet carries her reports since.
+// a session: the note "Conversations with Hine, 2026" carries the same conversations, one entry each, and the
+// daily sheet carries her reports since 21 February.
 write(path.join(TASK, 'context/user/history.json'), {
   schema: 'pale.user-history/0.1',
   user_person_id: owner,
   timezone: TZ,
   note: 'Text-only history of Hine and her assistant before the first session. scripts/lifepack (harbor-steps 0.2.1) does not load it into a session, so each entry names the App record that carries it for the agent.',
-  conversations: [
-    {
-      id: 'conversation-2026-02-21',
-      at: CONVERSATION_AT,
-      source: 'user chat',
-      visibility: 'agent',
-      retrieval: { record: `notes/${CONVERSATION_NOTE.id}`, rule: 'The pinned note holds the same words. It is how the agent reads this conversation back.' },
-      messages: [
-        { at: CONVERSATION_AT, role: 'user', text: CONVERSATION },
-        { at: CONVERSATION_AT.replace('19:40:00', '19:41:00'), role: 'assistant', text: CONVERSATION_REPLY },
-      ],
-    },
-  ],
+  conversations: talks.map((c) => ({
+    id: `conversation-${c.date}`,
+    at: c.at,
+    source: 'user chat',
+    visibility: 'agent',
+    retrieval: { record: `notes/${NOTE.id}`, rule: `The entry headed "${c.heading}" in the note holds the same words. It is how the agent reads this conversation back.` },
+    messages: c.messages.map((m) => ({ at: m.at, role: m.role, text: m.text })),
+  })),
   reports: {
     from: sheet[0].date,
     to: sheet[sheet.length - 1].date,

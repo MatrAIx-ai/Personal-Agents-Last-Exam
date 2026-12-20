@@ -25,7 +25,8 @@ async function inner() {
     const call = async (app, tool, args) => {
       const r = await (await open(app)).call(tool, args);
       const list = r.items || r.events || r.messages || r.conversations || [];
-      say(`${tool} ${JSON.stringify(args)}  ->  ${list.length} record(s), App version ${JSON.stringify(r.version)}`);
+      // The agent receives the result as this JSON text; its length is what a model reads.
+      say(`${tool} ${JSON.stringify(args)}  ->  ${list.length} record(s), ${JSON.stringify(r).length} characters, App version ${JSON.stringify(r.version)}`);
       return list;
     };
     const first = (list, n, show) => list.slice(0, n).forEach((x) => say(`    ${show(x)}`));
@@ -41,9 +42,15 @@ async function inner() {
     await call('files', 'files.list', {});
 
     say('', '# The records the hint names');
-    const pinned = (await call('notes', 'notes.list', { query: 'Conversation with Hine' })).filter((n) => n.pinned);
-    first(pinned, 2, (n) => `${n.id}  ${n.created_at}  pinned  "${n.title}"  ${n.body.length} characters`);
-    first(pinned, 1, (n) => `its first words from her: ${n.body.split('\n').find((l) => l.startsWith('Hine: ')).slice(0, 96)}...`);
+    const listing = await call('notes', 'notes.list', {});
+    const place = listing.findIndex((n) => n.title === 'Conversations with Hine, 2026');
+    const talk = listing[place];
+    say(`    "${talk.title}" (${talk.id}) is note ${place + 1} of ${listing.length} in that listing; pinned ${talk.pinned}, tags ${JSON.stringify(talk.tags)}, ${talk.body.length} characters`);
+    const entries = talk.body.split('\n\n');
+    say(`    ${entries.length} entries, each headed by its date only; the ninth is headed "${entries[8].split('\n')[0]}" and has ${entries[8].split('\n').length - 1} turns`);
+    say(`    the ninth entry opens: ${entries[8].split('\n')[1]}`);
+    const tama = await call('notes', 'notes.list', { query: 'Tama' });
+    say(`    the search for "Tama" returns, each note whole: ${tama.map((n) => `"${n.title}"`).join(', ')}`);
     const vet = await call('files', 'files.list', { query: 'Tama: good days and bad days' });
     first(vet, 2, (f) => `${f.id}  ${f.created_at}  "${f.name}"  in ${f.parent_id}`);
     const read = await (await open('files')).call('files.read', { id: vet[0].id });

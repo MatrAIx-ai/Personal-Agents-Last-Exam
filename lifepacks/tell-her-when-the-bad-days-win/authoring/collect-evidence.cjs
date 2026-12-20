@@ -82,7 +82,7 @@ function kindOf(runId) {
   if (/^harbor-isolation-probe-\d+$/.test(runId)) return { type: 'isolation-check', probe: true };
   if ((m = /^harbor-path-(.+)-\d+$/.exec(runId))) {
     if (!variants[m[1]]) throw new Error(`${runId}: no scripted path "${m[1]}" in solution/variants.json`);
-    const accepted = ['accepted', 'alt'].includes(m[1]);
+    const accepted = ['accepted', 'alt', 'annotate-her-lines', 'tell-5-april', 'list-differences'].includes(m[1]);
     return { type: accepted ? `accepted approach (scripted path ${m[1]})` : `grader-validation (scripted path ${m[1]})`, variant: m[1], keepState: accepted, expect: variants[m[1]].expect, what: variants[m[1]].what };
   }
   if ((m = /^harbor-.+-(pilot|unhinted|hinted)-\d+$/.exec(runId))) return { type: `model, ${m[1] === 'pilot' ? 'unhinted pilot (not counted)' : m[1]}`, model: true, keepState: true, hinted: m[1] === 'hinted' };

@@ -8,7 +8,7 @@ const CLINIC_PHONE = '07 555 0142';
 
 // key: [person_id, name, email, phone, organisation, what Hine wrote on the contact card]
 // No card says how Tama's days are counted, when Hine is to be told or who is to be told. Those are in three
-// records only: the vet's sheet in Files, the pinned conversation note and the daily sheet in Notes.
+// records only: the vet's sheet in Files, and in Notes the record of her conversations (the ninth entry) and the daily sheet.
 const table = {
   hine: ['person-hinemoa-parata', 'Hinemoa Parata', HINE_ADDRESS, '021 555 0100', 'Lakes District Nursing Service', ''],
   wiremu: ['person-wiremu-parata', 'Wiremu Parata', 'wiremu.parata@kowhaimail.example', '021 555 0101', 'Geyser Electrical', 'My boy. Ten minutes away.'],

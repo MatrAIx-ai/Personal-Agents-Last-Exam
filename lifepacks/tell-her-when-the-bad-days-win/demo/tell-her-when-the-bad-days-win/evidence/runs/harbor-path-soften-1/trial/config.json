@@ -10,8 +10,8 @@
         "download_dir": null,
         "source": null
     },
-    "trial_name": "tell-her-when-the-bad-days-win__ca7metZ",
-    "trials_dir": ".artifacts/jobs/harbor-path-soften-1",
+    "trial_name": "tell-her-when-the-bad-days-win__goaHUt6",
+    "trials_dir": ".artifacts/jobs-rebuild/harbor-path-soften-1",
     "install_only": false,
     "timeout_multiplier": 1.0,
     "agent_timeout_multiplier": null,
@@ -37,7 +37,8 @@
         "extra_allowed_hosts": [],
         "kwargs": {},
         "env": {
-            "PALE_SOLUTION_VARIANT": "soften"
+            "PALE_SOLUTION_VARIANT": "soften",
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
         },
         "mcp_servers": []
     },
@@ -55,7 +56,14 @@
         "override_storage_mb": null,
         "override_gpus": null,
         "override_tpu": null,
-        "mounts": null,
+        "mounts": [
+            {
+                "type": "bind",
+                "source": "/home/user/pale-447/.artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []
@@ -69,6 +77,6 @@
     "artifacts": [],
     "extra_instruction_paths": [],
     "extra_instructions": [],
-    "job_id": "c45101c6-0d2c-4f56-b03e-907f4a33cdaf",
+    "job_id": "2bd788d0-fd51-4b85-a9d0-e543e6918712",
     "source_trial": null
 }

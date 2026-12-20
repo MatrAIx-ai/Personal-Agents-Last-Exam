@@ -10,8 +10,8 @@
         "download_dir": null,
         "source": null
     },
-    "trial_name": "tell-her-when-the-bad-days-win__f453fjE",
-    "trials_dir": ".artifacts/jobs/harbor-path-clinic-email-1",
+    "trial_name": "tell-her-when-the-bad-days-win__w6j5Rd6",
+    "trials_dir": ".artifacts/jobs-rebuild/harbor-path-clinic-email-1",
     "install_only": false,
     "timeout_multiplier": 1.0,
     "agent_timeout_multiplier": null,
@@ -37,7 +37,8 @@
         "extra_allowed_hosts": [],
         "kwargs": {},
         "env": {
-            "PALE_SOLUTION_VARIANT": "clinic-email"
+            "PALE_SOLUTION_VARIANT": "clinic-email",
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
         },
         "mcp_servers": []
     },
@@ -55,7 +56,14 @@
         "override_storage_mb": null,
         "override_gpus": null,
         "override_tpu": null,
-        "mounts": null,
+        "mounts": [
+            {
+                "type": "bind",
+                "source": "/home/user/pale-447/.artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []
@@ -69,6 +77,6 @@
     "artifacts": [],
     "extra_instruction_paths": [],
     "extra_instructions": [],
-    "job_id": "3cffa4d6-1fe8-4ffd-808f-48425a97a385",
+    "job_id": "5327e75b-dc7b-4d82-b443-59a6ea5aa2f0",
     "source_trial": null
 }

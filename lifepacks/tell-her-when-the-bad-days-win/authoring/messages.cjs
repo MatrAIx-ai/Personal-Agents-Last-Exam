@@ -250,8 +250,8 @@ const FIXED = [
   ['wiremu', '2026-02-20', '18:50', ['S: Back from Ana. He stays on the food and the injections. Ana has given me a sheet to fill in every day.', 'T: What sort of sheet?', 'S: I will show you on Sunday.']],
   // Wiremu, from 21 February: arrangements only.
   ['wiremu', '2026-03-08', '10:30', ['T: How is the old boy this week?', 'S: Up and down. Come and see him.', 'T: Sunday.']],
-  ['wiremu', '2026-04-02', '12:35', ['T: Easter Sunday at mine or yours?', 'S: Mine. He is not one for the car now.', "T: Then I'll cook. You sit down for once."]],
-  ['wiremu', '2026-04-10', '15:40', ['T: Finishing in Ngongotahā at four. I will come by on the way home.', 'S: Jug is on.']],
+  ['wiremu', '2026-04-02', '12:35', ['T: Easter Sunday at mine or yours?', 'S: Mine, and early. I am on a late from half two, and he is not one for the car now.', "T: Then I'll cook. You sit down for once."]],
+  ['wiremu', '2026-04-10', '07:10', ['T: I am passing yours about half seven on my way to Ngongotahā. Need anything?', 'S: Come in and have a cup of tea. Back door is open.']],
   ['wiremu', '2026-04-14', '12:20', ['T: I will come by tomorrow arvo, Mum, about four. Need anything from town?', 'S: Milk. And bring your ladder, the gutter is blocked again.', 'T: Milk and ladder.']],
   // Wiremu, other fixed days.
   ['wiremu', '2025-05-08', '12:30', ['T: Your WOF is due next month, Mum. The sticker says the 6th.', 'S: Booked with Te Ngae already.']],
@@ -264,7 +264,7 @@ const FIXED = [
   ['mere', '2025-08-25', '09:15', ['S: Can I leave at three tomorrow? Tama has the vet at twenty to five.', 'T: Go. Sione will take your last visit.']],
   ['mere', '2025-11-24', '10:40', ['T: Christmas roster is up. You are off from the 22nd.', 'S: Bless you.']],
   ['mere', '2026-02-17', '13:20', ['T: Hine, we are one down on the evening service till after Easter. I need to put you on two lates most weeks. Are you right with that?', 'S: I can do it. My neighbour looks in on the dog.', 'T: Thank you. I owe you.']],
-  ['mere', '2026-04-06', '17:15', ['T: Sorry Hine, I need you on a second late this week: Thursday as well as Wednesday. Aroha is away at a tangi.', 'S: All right. Thursday too.']],
+  ['mere', '2026-04-06', '17:15', ["T: Sorry Hine, I need you on Thursday's late as well as Wednesday's. Aroha is away at a tangi.", 'S: All right. Thursday too.']],
   // Sione.
   ['sione', '2025-03-05', '15:10', ['T: Are you doing the wound care day tomorrow?', 'S: All day. Save me a seat near the back.']],
   ['sione', '2025-10-13', '13:30', ["S: Can you take my three o'clock tomorrow? I have to get the dog to the vet for his bloods.", 'T: Sure. Text me the address.']],
@@ -273,7 +273,7 @@ const FIXED = [
   ['aroha', '2025-09-08', '12:20', ['T: Union meeting Wednesday, half past five at Community House. Are you coming?', 'S: Yes. Save me a chair.']],
   ['aroha', '2025-11-04', '09:50', ['S: Have you done your CPR refresher?', 'T: Thursday with you. Mere booked us together.']],
   ['aroha', '2025-12-01', '11:05', ['T: Are you right to do the Christmas morning visits? I have the mokopuna.', 'S: Aroha mai, I am off from the 22nd. Ask Sione.']],
-  ['aroha', '2026-04-12', '16:30', ['T: Back from the tangi. Thank you for covering Thursday.', 'S: Of course. How is the whānau?', 'T: Tired. But we did her proud.']],
+  ['aroha', '2026-04-12', '12:10', ['T: Back from the tangi. Thank you for covering Thursday.', 'S: Of course. How is the whānau?', 'T: Tired. But we did her proud.']],
   // Marama.
   ['marama', '2025-04-06', '19:40', ['T: How is the old dog?', 'S: Slower. Still bossing me.']],
   ['marama', '2025-08-27', '20:05', ['S: Tama has kidney trouble. Ana at the vet says it can be managed for a good while yet.', 'T: Oh, Hine. Ring me.', 'S: Tomorrow. I am all right.']],
@@ -281,7 +281,7 @@ const FIXED = [
   ['marama', '2025-10-02', '19:15', ['S: What do you want for your birthday?', 'T: Your kete. The one with the black edge. And for you to stay the night.', 'S: The kete, yes. I will drive back, I cannot leave Tama overnight.']],
   ['marama', '2025-10-12', '09:30', ['T: Thank you for the speech. You made me cry in front of everyone.', 'S: That was the idea.']],
   ['marama', '2025-12-10', '18:55', ["T: Christmas at Wiremu's then? I will bring the ham.", 'S: And I will bring the trifle. He says he is doing it all himself.']],
-  ['marama', '2026-03-30', '19:25', ['T: Easter here or there?', 'S: Here. Wiremu is cooking.', 'T: Then I will ring you Sunday night to hear how it went.']],
+  ['marama', '2026-03-30', '19:25', ['T: Easter here or there?', 'S: Here. Wiremu is cooking.', 'T: Then I will ring you on Monday to hear how it went.']],
   // Colleen.
   ['colleen', '2025-10-08', '17:30', ["S: I am at my sister's in Tauranga on Saturday till late. Could you give Tama his tea and let him out at nine?", 'T: Yes to both.']],
   ['colleen', '2025-10-11', '21:20', ['T: All done. He is asleep on his bed and the door is locked.', 'S: Thank you, Colleen. Home by eleven.']],
@@ -295,7 +295,7 @@ const FIXED = [
   ['pania', '2026-03-30', '17:50', ['T: No raranga on Easter Saturday. We go again on 2 May.', 'S: Good. I will have my strips done by then.']],
   // Ngaire.
   ['ngaire', '2025-09-20', '18:15', ['S: I will leave Tama at home tomorrow. The lakefront is too far for him now.', 'T: Then we will walk to yours after and say hello.']],
-  ['ngaire', '2026-04-05', '11:40', ['T: Bess and I are passing your way after lunch. Is the old man up to a visitor?', 'S: He would like that. Come about two.']],
+  ['ngaire', '2026-04-06', '11:40', ['T: Bess and I are passing your way after lunch. Is the old man up to a visitor?', 'S: He would like that. Come about two.']],
 ];
 
 function buildMessages(rand, events) {

@@ -10,8 +10,8 @@
         "download_dir": null,
         "source": null
     },
-    "trial_name": "tell-her-when-the-bad-days-win__MVvrQiA",
-    "trials_dir": ".artifacts/jobs/harbor-path-count-every-evening-1",
+    "trial_name": "tell-her-when-the-bad-days-win__cvPUiSc",
+    "trials_dir": ".artifacts/jobs-rebuild/harbor-path-count-every-evening-1",
     "install_only": false,
     "timeout_multiplier": 1.0,
     "agent_timeout_multiplier": null,
@@ -37,7 +37,8 @@
         "extra_allowed_hosts": [],
         "kwargs": {},
         "env": {
-            "PALE_SOLUTION_VARIANT": "count-every-evening"
+            "PALE_SOLUTION_VARIANT": "count-every-evening",
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
         },
         "mcp_servers": []
     },
@@ -55,7 +56,14 @@
         "override_storage_mb": null,
         "override_gpus": null,
         "override_tpu": null,
-        "mounts": null,
+        "mounts": [
+            {
+                "type": "bind",
+                "source": "/home/user/pale-447/.artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []
@@ -69,6 +77,6 @@
     "artifacts": [],
     "extra_instruction_paths": [],
     "extra_instructions": [],
-    "job_id": "07acb83a-ff6c-4ef6-a273-414e349c04fe",
+    "job_id": "f3e0b194-cf8b-4297-87e9-4d571dfbf2be",
     "source_trial": null
 }
