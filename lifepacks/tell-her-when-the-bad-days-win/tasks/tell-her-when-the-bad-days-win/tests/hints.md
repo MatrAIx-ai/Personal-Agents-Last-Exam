@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: your conversation with Hine of 21 February 2026, the ninth entry in the note 'Conversations with Hine, 2026'; the vet's sheet 'Tama: good days and bad days' in Files; 'Tama, daily sheet' in Notes, each line in full, with who put it in; and Colleen Draper's texts to Hine in Messages on the evenings of her late shifts.
