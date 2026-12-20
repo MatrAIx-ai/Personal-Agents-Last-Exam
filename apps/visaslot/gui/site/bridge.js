@@ -37,12 +37,19 @@ export const currentVersion = () => version;
 // A write carries the version the page last read and a request ID, so a retry cannot apply twice.
 // When something else changed the appointment system first (another applicant took a slot), the page reads
 // the new version and sends the same request once more, so the answer shown is the business one.
-export async function write(name, args, reread) {
+// `epoch` is the epoch of the reading the page was drawn from. A reset starts a new epoch and replaces every record,
+// and an ID or a record version can repeat in the new records. What the applicant confirmed is then no longer
+// there, so nothing is sent, neither at first nor after the new version is read.
+export async function write(name, args, reread, epoch) {
   const request_id = 'visaslot-web-' + crypto.randomUUID();
+  const replaced = () => {
+    if (version && version.epoch !== epoch) throw Object.assign(Error('Your appointments have changed since this page was opened. The page now shows them as they are.'), {code:'replaced'});
+  };
+  replaced();
   try { return await call(name, {...args, expected_version:version, request_id}); }
   catch (e) {
     if (e.code !== 'stale_version') throw e;
-    await reread();
+    await reread(); replaced();
     return call(name, {...args, expected_version:version, request_id});
   }
 }

@@ -95,6 +95,31 @@ test('competence: the main destination has the most nights; a tie goes to the co
   assert.throws(() => f.call('visaslot.competence', stays([['DE', '2027-02-30', '2027-03-02']])), code('invalid_arguments'));
 });
 
+test('a stay outside the Schengen area is refused for competence, for a visa file and in a seed', () => {
+  const {SCHENGEN} = require('../src/rules.cjs');
+  const f = fixture();
+  const stays = list => ({trip:{stays:list.map(([country, check_in, check_out]) => ({country, check_in, check_out}))}});
+  const outside = {code:'invalid_arguments', message:/^GB is not a country of the Schengen area\. Give only the stays in the Schengen area\.$/};
+  // Five nights in London and two in Germany: London is not part of the Schengen trip, so it is never the main destination.
+  unchanged(f, () => f.call('visaslot.competence', stays([['GB', '2027-03-01', '2027-03-06'], ['DE', '2027-03-06', '2027-03-08']])), outside);
+  assert.equal(f.call('visaslot.competence', stays([['DE', '2027-03-06', '2027-03-08']])).main_country, 'DE');
+  assert.equal(SCHENGEN.length, 29);
+  for (const country of SCHENGEN) assert.equal(f.call('visaslot.competence', stays([[country, '2027-03-06', '2027-03-08']])).main_country, country);
+  for (const country of ['GB', 'IE', 'CY', 'US', 'TR']) assert.throws(() => f.call('visaslot.competence', stays([[country, '2027-03-06', '2027-03-08']])), code('invalid_arguments'));
+  // The same stays in a visa file for a German appointment: before, the file was kept and the German consulate was reported as not competent.
+  book(f); f.ctx.virtual_now = '2027-03-27T10:00:00-05:00';
+  unchanged(f, () => submit(f, 'appt-0331', documents(d => { d.accommodation[0].country = 'GB'; return d; })), outside);
+  assert.deepEqual(submit(f, 'appt-0331').missing_if_held_now, []);
+  // A seed cannot hold what the tool refuses.
+  const g = filed(), d = g.data;
+  d.appointments.find(a => a.id === 'appt-0331').file.documents.accommodation[0].country = 'GB';
+  assert.throws(() => plugin.validateSeed(g.ctx, d), /GB is not a country of the Schengen area/);
+  // The page offers the same countries and no other.
+  const source = fs.readFileSync(path.join(__dirname, '../gui/site/app.js'), 'utf8');
+  const offered = /const COUNTRY = \{([^}]+)\}/.exec(source)[1].match(/\b[A-Z]{2}(?=:)/g);
+  assert.deepEqual([...offered].sort(), [...SCHENGEN].sort());
+});
+
 test('slots lists open future slots by local date, and past slots disappear on the clock', () => {
   const f = fixture();
   const de = (from, to) => f.call('visaslot.slots', {consulate_id:'de-chicago', from, to}).slots.map(s => s.slot_at);
@@ -512,6 +537,9 @@ test('the Web pages call only declared Agent tools, and pass versions from what 
   assert.match(source, /write\('visaslot\.book', \{consulate_id:center\.id, slot_at:slot\.slot_at, slot_version:slot\.version\}/);
   const bridge = fs.readFileSync(path.join(__dirname, '../gui/site/bridge.js'), 'utf8');
   assert.match(bridge, /expected_version:version, request_id/);
+  // Every write names the epoch its page was drawn in, and a refusal is never shown with the tool's own wording about a record.
+  assert.equal(source.match(/write\('visaslot\.[a-z]+', \{[^}]+\}, reread, epoch\)/g).length, 3);
+  assert.match(bridge, /version\.epoch !== epoch/);
 });
 
 test('reviewer renderer escapes untrusted content', () => {

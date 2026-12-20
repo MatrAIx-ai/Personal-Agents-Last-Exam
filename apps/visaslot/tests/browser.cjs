@@ -242,6 +242,12 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     await page.getByRole('button', {name:'Remove'}).first().click();
     await page.getByRole('button', {name:'Find My Consulate'}).click(); await page.getByRole('heading', {name:'Your main destination is France'}).waitFor();
     check('Remove takes a stay out; a country with no consulate here says so', (await page.locator('.result').textContent()).includes('No consulate of France takes appointments here.'));
+    // Five nights in London and two in Germany: London is not a Schengen stay, so it is not counted and not named.
+    await page.goto(host.url + '/where-to-apply?stay=GB,2027-03-01,2027-03-06&stay=DE,2027-03-06,2027-03-08');
+    await page.getByText('GB is not a country of the Schengen area. Give only the stays in the Schengen area.').waitFor();
+    check('A stay outside the Schengen area is refused in Where to Apply: no main destination is named', await page.locator('.result').count() === 0);
+    const offered = await page.getByLabel('Country').first().locator('option').evaluateAll(list => list.map(o => o.value).filter(Boolean).sort());
+    check('The Country list offers the 29 Schengen countries and no other', JSON.stringify(offered) === JSON.stringify([...require('../src/rules.cjs').SCHENGEN].sort()));
     await page.goto(host.url + '/where-to-apply?stay=DE,2027-02-21,2027-02-25'); await page.locator('.result .center').click(); await title('Book an Appointment').waitFor();
     check('The consulate in the answer opens its booking page', page.url().endsWith('/book?center=' + DE));
 
@@ -272,6 +278,45 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     await page.getByText(/^(That time on|No time is open on) Thursday, January 14, 2027/).waitFor();
     check('A slot taken while the keyboard is on the form leaves the page by itself', await page.locator('.confirm').count() === 0 && await page.getByRole('button', {name:'Book Appointment'}).isDisabled());
     check('A day that was never open is not said to have been open', await told('center=' + DE + '&date=2026-12-19') === 'No time is open on Saturday, December 19, 2026. Choose another date.');
+
+    // 9b. An appointment that changes elsewhere while its page is open. The refusal is told in the applicant's words,
+    // without the record's ID or version, and the page shows the appointment as it is now.
+    const agentWrite = async (name, args, tag) => {
+      const r = await mcp(name, {...args, expected_version:await version(), request_id:'browser-' + tag});
+      assert.equal(r.status, 'committed', JSON.stringify(r).slice(0, 300)); return r;
+    };
+    const bookOver = async (slot, tag) => (await agentWrite('visaslot.book', {consulate_id:DE, slot_at:slot.slot_at, slot_version:slot.version}, tag)).appointment;
+    const plain = async () => { const text = await page.locator('main').textContent(); return !/appt-\d|version \d|\bde-losangeles\b/.test(text); };
+    const openCancel = async id => { await page.goto(host.url + '/appointments/' + id); await title('Your Appointment').waitFor(); await page.getByRole('button', {name:'Cancel Appointment'}).click(); await page.locator('dialog[open]').waitFor(); };
+    const [one, two] = await slots(DE); // two open times, on different days
+    const first = await bookOver(one, 'book-a');
+    await openCancel(first.id);
+    const movedElsewhere = (await agentWrite('visaslot.reschedule', {id:first.id, appointment_version:first.version, slot_at:two.slot_at, slot_version:two.version}, 'move-a')).appointment;
+    await page.locator('dialog').getByRole('button', {name:'Cancel Appointment'}).click();
+    await page.getByText(/^This appointment was moved in the meantime, to \w{3}, \w{3} \d+, 20\d\d, \d+:\d\d [AP]M\. The page now shows its current state\.$/).waitFor();
+    check('Cancel on an appointment that was moved elsewhere is refused in plain words, without its ID or version, and the page shows the new time',
+      await plain() && await page.locator('dialog[open]').count() === 0 && (await appointments()).find(a => a.id === first.id).status === 'booked' &&
+      (await page.locator('.slip-head, .facts').allTextContents()).join(' ').includes(await page.evaluate(iso => { const m = /T(\d{2}):(\d{2})/.exec(iso), hour = +m[1]; return (hour % 12 || 12) + ':' + m[2] + ' ' + (hour < 12 ? 'AM' : 'PM'); }, movedElsewhere.slot_at)));
+    await page.getByRole('button', {name:'Cancel Appointment'}).click(); await page.locator('dialog[open]').waitFor();
+    await agentWrite('visaslot.cancel', {id:first.id, appointment_version:movedElsewhere.version}, 'cancel-a');
+    await page.locator('dialog').getByRole('button', {name:'Cancel Appointment'}).click();
+    await page.getByText('This appointment was cancelled in the meantime. The page now shows its current state.').waitFor();
+    check('Cancel on an appointment that was cancelled elsewhere says so in plain words and the page shows it as Cancelled',
+      await plain() && await page.locator('dialog[open]').count() === 0 && (await page.locator('.facts .badge').textContent()) === 'Cancelled' && await page.getByRole('button', {name:'Cancel Appointment'}).count() === 0);
+    await shot('15-changed-meanwhile');
+    // The same on the move form: the appointment is cancelled elsewhere just before the page's request arrives.
+    const [here, there] = await slots(DE), second = await bookOver(here, 'book-b');
+    await page.goto(host.url + '/appointments/' + second.id + '/reschedule?date=' + there.slot_at.slice(0, 10) + '&time=' + there.slot_at.slice(11, 16)); await page.locator('.confirm').waitFor();
+    let armed = true;
+    await page.route('**/api/call', async route => {
+      if (armed && route.request().postDataJSON()?.name === 'visaslot.reschedule') { armed = false; await agentWrite('visaslot.cancel', {id:second.id, appointment_version:second.version}, 'cancel-b'); }
+      await route.continue();
+    });
+    await page.getByRole('button', {name:'Move Appointment'}).click();
+    await page.getByText('This appointment was cancelled in the meantime. The page now shows its current state.').waitFor(); await page.unroute('**/api/call');
+    check('Move on an appointment that was cancelled elsewhere leads to the appointment as it is now, with the same plain words',
+      await plain() && await title('Your Appointment').count() === 1 && (await page.locator('.facts .badge').textContent()) === 'Cancelled' && !armed);
+
     await page.setViewportSize({width:375, height:812});
     for (const route of ['/', '/book?center=' + DE + '&date=2027-01-19', '/appointments?show=held', '/appointments/appt-0114', '/documents', '/where-to-apply?stay=DE,2027-02-21,2027-02-25', '/credits']) {
       await page.goto(host.url + route); await page.locator('.page-head h1').waitFor();
@@ -280,6 +325,30 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     check('At phone width no page scrolls sideways'); await page.goto(host.url + '/book?center=' + DE + '&date=2027-01-19&pick=date'); await page.locator('.cal-pop').waitFor();
     check('At phone width the date picker stays inside the page', await page.evaluate(() => { const r = document.querySelector('.cal-pop').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1; }));
     await page.locator('.date-field').scrollIntoViewIfNeeded(); await shot('14-phone-book');
+    await page.setViewportSize({width:1280, height:800});
+
+    // 9c. The records are replaced while a confirmation is open: a new seed is loaded, and it holds an appointment with
+    // the same ID and the same version at another time. The open confirmation is about the old one, so nothing is cancelled.
+    const {seed, binding} = JSON.parse(fs.readFileSync(path.join(root, 'apps/visaslot/data/corpus', plan.seed + '.json')));
+    const replace = async tag => {
+      const snap = await infra.call('env.snapshot');
+      const loaded = await infra.call('env.load_seed', {expected_version:snap.version, request_id:'browser-' + tag, data:seed, binding, policies:snap.snapshot.policies,
+        bundle:snap.snapshot.resources.bundle, virtual_now:plan.now});
+      assert.equal(loaded.status, 'ready', JSON.stringify(loaded).slice(0, 400));
+    };
+    // A day with two open times and no appointment of its own: an appointment's ID is made from its day.
+    const sameDay = async () => { const days = new Map(); for (const s of await slots(DE)) days.set(s.slot_at.slice(0, 10), [...(days.get(s.slot_at.slice(0, 10)) || []), s]);
+      return [...days.values()].find(d => d.length >= 2 && !seed.appointments.some(a => a.slot_at.slice(5, 10) === d[0].slot_at.slice(5, 10))); };
+    await replace('replace-1');
+    const old = await bookOver((await sameDay())[0], 'book-old');
+    await openCancel(old.id);
+    await replace('replace-2');
+    const other = await bookOver((await sameDay())[1], 'book-other');
+    assert.deepEqual([other.id, other.version, other.slot_at === old.slot_at], [old.id, old.version, false], 'the new records hold another appointment with the old ID and version');
+    await page.locator('dialog').getByRole('button', {name:'Cancel Appointment'}).click();
+    await page.getByText('Your appointments have changed since this page was opened. The page now shows them as they are.').waitFor();
+    check('A confirmation left open while the records were replaced cancels nothing, even when the new records reuse its ID and version',
+      await plain() && await page.locator('dialog[open]').count() === 0 && (await appointments()).find(a => a.id === old.id).status === 'booked' && (await page.locator('.facts .badge').textContent()) === 'Booked');
     check('No script errors and no failed requests during the whole run', errors.length === 0 && failed.length === 0);
     if (errors.length || failed.length) throw Error(JSON.stringify({errors, failed}));
 

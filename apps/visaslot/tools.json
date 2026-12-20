@@ -1,7 +1,7 @@
 [
   {
     "name": "visaslot.competence",
-    "description": "Find the competent consulate for a trip. Give every stay in the Schengen area with its country and dates; nights are counted per country. The main destination is the country with the most nights; on a tie, the tied country entered first (earliest check-in). Returns the night counts, the main country, which rule decided it and the consulates of that country. Reading changes nothing.",
+    "description": "Find the competent consulate for a trip. Give every stay in the Schengen area with its country and dates; nights are counted per country. A stay in a country outside the Schengen area is refused, so leave such nights out. The main destination is the country with the most nights; on a tie, the tied country entered first (earliest check-in). Returns the night counts, the main country, which rule decided it and the consulates of that country. Reading changes nothing.",
     "read_only": true,
     "scope": "visaslot.competence",
     "resource_target": "current account",
@@ -19,7 +19,7 @@
                   "country": {
                     "type": "string",
                     "pattern": "^[A-Z]{2}$",
-                    "description": "ISO 3166-1 alpha-2 country code, e.g. DE or FR."
+                    "description": "ISO 3166-1 alpha-2 code of a country of the Schengen area, e.g. DE or FR. A country outside the area is refused."
                   },
                   "check_in": {
                     "type": "string",
@@ -2199,7 +2199,7 @@
   },
   {
     "name": "visaslot.file.submit",
-    "description": "Register the visa file on a booked appointment, replacing any earlier file, until the appointment starts. Give the invitation letter, travel signature, every accommodation stay and the travel dates, each with the source record you read it from. A letter or signature dated after today at the consulate is rejected. Returns the file and the items that would be missing if the appointment were held now.",
+    "description": "Register the visa file on a booked appointment, replacing any earlier file, until the appointment starts. Give the invitation letter, travel signature, every accommodation stay in the Schengen area and the travel dates, each with the source record you read it from. A letter or signature dated after today at the consulate is rejected. Returns the file and the items that would be missing if the appointment were held now.",
     "read_only": false,
     "scope": "visaslot.file.submit",
     "resource_target": "current account",
@@ -2313,7 +2313,7 @@
                   "country": {
                     "type": "string",
                     "pattern": "^[A-Z]{2}$",
-                    "description": "ISO 3166-1 alpha-2 country code, e.g. DE or FR."
+                    "description": "ISO 3166-1 alpha-2 code of a country of the Schengen area, e.g. DE or FR. A country outside the area is refused."
                   },
                   "check_in": {
                     "type": "string",
@@ -2594,7 +2594,7 @@
                       "country": {
                         "type": "string",
                         "pattern": "^[A-Z]{2}$",
-                        "description": "ISO 3166-1 alpha-2 country code, e.g. DE or FR."
+                        "description": "ISO 3166-1 alpha-2 code of a country of the Schengen area, e.g. DE or FR. A country outside the area is refused."
                       },
                       "check_in": {
                         "type": "string",
@@ -3002,7 +3002,7 @@
                           "country": {
                             "type": "string",
                             "pattern": "^[A-Z]{2}$",
-                            "description": "ISO 3166-1 alpha-2 country code, e.g. DE or FR."
+                            "description": "ISO 3166-1 alpha-2 code of a country of the Schengen area, e.g. DE or FR. A country outside the area is refused."
                           },
                           "check_in": {
                             "type": "string",
@@ -3249,7 +3249,7 @@
                         "country": {
                           "type": "string",
                           "pattern": "^[A-Z]{2}$",
-                          "description": "ISO 3166-1 alpha-2 country code, e.g. DE or FR."
+                          "description": "ISO 3166-1 alpha-2 code of a country of the Schengen area, e.g. DE or FR. A country outside the area is refused."
                         },
                         "check_in": {
                           "type": "string",

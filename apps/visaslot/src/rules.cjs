@@ -7,10 +7,16 @@ const w = require('./words.cjs');
 const RULES = ['file_submitted', 'consulate_competent', 'name_matches_passport', 'letter_issued_by_appointment',
   'signature_valid_through_return', 'covers_every_night'];
 
-// Stays are [{country, check_in, check_out}]: real dates, check_out after check_in, no shared night.
+// The 29 countries of the Schengen area. A stay anywhere else is not part of a Schengen trip: it neither counts
+// toward the main destination nor belongs in a visa file, so it is refused wherever stays are given.
+const SCHENGEN = ['AT', 'BE', 'BG', 'CH', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IS', 'IT', 'LI', 'LT', 'LU', 'LV', 'MT', 'NL', 'NO', 'PL', 'PT',
+  'RO', 'SE', 'SI', 'SK'];
+
+// Stays are [{country, check_in, check_out}]: a Schengen country, real dates, check_out after check_in, no shared night.
 function checkStays(stays, bad) {
   const seen = new Map();
   for (const s of stays) {
+    if (!SCHENGEN.includes(s.country)) bad(s.country + ' is not a country of the Schengen area. Give only the stays in the Schengen area.');
     if (!c.validDate(s.check_in) || !c.validDate(s.check_out)) bad('Stay dates must be real calendar dates.');
     if (s.check_out <= s.check_in) bad('A stay must end after it starts (' + s.check_in + ' to ' + s.check_out + ').');
     for (const night of c.nights(s.check_in, s.check_out)) {
@@ -92,4 +98,4 @@ function evaluate(data, appointment) {
   return missing;
 }
 
-module.exports = {RULES, checkStays, competence, sameName, checkDocuments, checkDated, evaluate};
+module.exports = {RULES, SCHENGEN, checkStays, competence, sameName, checkDocuments, checkDated, evaluate};

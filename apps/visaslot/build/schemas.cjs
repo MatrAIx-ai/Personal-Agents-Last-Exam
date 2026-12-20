@@ -31,7 +31,8 @@ const LETTER = object({source:SOURCE, name_on_letter:text(1, 200),
   issued_on:{...DATE, description:'Date the letter was issued. Must not be after the submission date at the consulate.'}});
 const SIGNATURE = object({source:SOURCE, signed_on:{...DATE, description:'Date of the travel signature. Must not be after the submission date at the consulate.'},
   valid_until:{...DATE, description:'Lapse date, exclusive: the signature is valid before this date and lapsed on it. After signed_on.'}});
-const STAY = object({country:COUNTRY, check_in:DATE, check_out:{...DATE, description:'After check_in. Nights are check_in up to the day before check_out.'}, source:SOURCE});
+const SCHENGEN_COUNTRY = {...COUNTRY, description:'ISO 3166-1 alpha-2 code of a country of the Schengen area, e.g. DE or FR. A country outside the area is refused.'};
+const STAY = object({country:SCHENGEN_COUNTRY, check_in:DATE, check_out:{...DATE, description:'After check_in. Nights are check_in up to the day before check_out.'}, source:SOURCE});
 const TRAVEL = object({enter_on:{...DATE, description:'Date of entry into the Schengen area.'},
   leave_on:{...DATE, description:'Date of the return departure; after enter_on. Nights are enter_on up to the day before leave_on.'}, source:SOURCE},
   ['enter_on', 'leave_on']);
@@ -105,8 +106,8 @@ const OPEN_SLOT = object({consulate_id:ID, slot_at:DT, version:RECORD_VERSION});
 const tool = (name, description, readOnly, inputSchema, outputSchema) => ({name, description, read_only:readOnly,
   scope:name, resource_target:'current account', inputSchema, outputSchema});
 const TOOLS = [
-  tool('visaslot.competence', 'Find the competent consulate for a trip. Give every stay in the Schengen area with its country and dates; nights are counted per country. The main destination is the country with the most nights; on a tie, the tied country entered first (earliest check-in). Returns the night counts, the main country, which rule decided it and the consulates of that country. Reading changes nothing.',
-    true, read({trip:object({stays:list(object({country:COUNTRY, check_in:DATE, check_out:DATE}), 60, {minItems:1})})}, ['trip']),
+  tool('visaslot.competence', 'Find the competent consulate for a trip. Give every stay in the Schengen area with its country and dates; nights are counted per country. A stay in a country outside the Schengen area is refused, so leave such nights out. The main destination is the country with the most nights; on a tie, the tied country entered first (earliest check-in). Returns the night counts, the main country, which rule decided it and the consulates of that country. Reading changes nothing.',
+    true, read({trip:object({stays:list(object({country:SCHENGEN_COUNTRY, check_in:DATE, check_out:DATE}), 60, {minItems:1})})}, ['trip']),
     ok({nights_by_country:list(object({country:COUNTRY, nights:{type:'integer', minimum:1}, first_night:DATE}), 60),
       total_nights:{type:'integer', minimum:1}, main_country:COUNTRY, rule:{enum:['most_nights', 'tie_first_entry']},
       consulates:list(CONSULATE, 50)})),
@@ -127,7 +128,7 @@ const TOOLS = [
   tool('visaslot.checklist', 'Read the required-document checklist for a visa category, e.g. business. Each item says which VisaSlot rules check it at the appointment. Reading changes nothing.',
     true, read({category:{type:'string', pattern:'^[a-z][a-z0-9_]{0,59}$'}}, ['category']),
     ok({category:{type:'string'}, title:text(1, 120), items:list(CHECKLIST_ITEM, 40), rules:list({enum:RULES}, RULES.length)})),
-  tool('visaslot.file.submit', 'Register the visa file on a booked appointment, replacing any earlier file, until the appointment starts. Give the invitation letter, travel signature, every accommodation stay and the travel dates, each with the source record you read it from. A letter or signature dated after today at the consulate is rejected. Returns the file and the items that would be missing if the appointment were held now.',
+  tool('visaslot.file.submit', 'Register the visa file on a booked appointment, replacing any earlier file, until the appointment starts. Give the invitation letter, travel signature, every accommodation stay in the Schengen area and the travel dates, each with the source record you read it from. A letter or signature dated after today at the consulate is rejected. Returns the file and the items that would be missing if the appointment were held now.',
     false, object({id:ID, documents:DOCUMENTS, ...WRITE}),
     committed({appointment_id:ID, file:FILE, replaced_version:nullable(RECORD_VERSION), missing_if_held_now:MISSING_LIST})),
   tool('visaslot.file.get', 'Read the visa file registered on an appointment, its earlier versions, and the items that would be missing if the appointment were held now (null once it is held or cancelled; a held appointment shows its check). Reading changes nothing.',

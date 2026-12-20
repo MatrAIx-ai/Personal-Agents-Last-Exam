@@ -9,7 +9,7 @@ const root = document.getElementById('app');
 // A record ID, or any value, as part of an address. A period is written as %2E: the Web Host serves the page only
 // for addresses that do not look like a file name, and an ID may hold one.
 const idPart = value => encodeURIComponent(value).replace(/\./g, '%2E');
-const state = {ready:false, appointments:[], consulates:[], now:null, stamp:'', toast:null, error:null};
+const state = {ready:false, appointments:[], consulates:[], now:null, stamp:'', epoch:null, toast:null, error:null};
 
 function h(tag, attrs, ...children) {
   const node = document.createElement(tag);
@@ -76,8 +76,24 @@ async function reread() {
   const [list, clock] = await together(() => Promise.all([call('visaslot.appointments', {}),
     ...(state.consulates.length ? [call('visaslot.slots', {consulate_id:state.consulates[0].id, from:'2000-01-01', to:'2000-01-02'})] : [])]));
   if (clock) state.now = clock.as_of;
-  Object.assign(state, {ready:true, appointments:list.items, stamp:JSON.stringify([list.version, clock && clock.version, state.now])});
+  Object.assign(state, {ready:true, appointments:list.items, epoch:list.version.epoch, stamp:JSON.stringify([list.version, clock && clock.version, state.now])});
 }
+// Why a change to an appointment was refused, in the applicant's words: the tools' own messages name the record's ID
+// and its version, which the pages never show, so what happened is read from the appointment as it is now. Null
+// when the appointment is as the page showed it and the refusal is about something else (the slot, the clock).
+function changedSince(a, e) {
+  if (e.code === 'replaced') return e.message;
+  if (!['stale_version', 'invalid_state', 'not_found'].includes(e.code)) return null;
+  const now = state.appointments.find(x => x.id === a.id), shows = ' The page now shows its current state.';
+  if (!now) return 'This appointment is no longer in your account.';
+  if (now.status === 'cancelled') return 'This appointment was cancelled in the meantime.' + shows;
+  if (now.status === 'held') return 'This appointment has been held in the meantime, so it can no longer be changed.' + shows;
+  if (now.slot_at !== a.slot_at) return 'This appointment was moved in the meantime, to ' + when(now.slot_at) + '.' + shows;
+  if (now.version !== a.version || e.message.includes(a.id)) return 'This appointment was changed in the meantime.' + shows;
+  return null;
+}
+// Where an appointment is shown as it is now: its own page, or the list when it is gone.
+const whereNow = a => state.appointments.some(x => x.id === a.id) ? '/appointments/' + idPart(a.id) : '/appointments';
 const openSlots = id => call('visaslot.slots', {consulate_id:id, from:'2000-01-01', to:'2099-12-31'});
 
 // ---------- routes ----------
@@ -181,7 +197,7 @@ document.addEventListener('click', event => {
 });
 
 async function bookPage(query, movingId) {
-  const moving = movingId ? state.appointments.find(a => a.id === movingId) : null;
+  const moving = movingId ? state.appointments.find(a => a.id === movingId) : null, epoch = state.epoch;
   if (movingId && !moving) return notFound('This appointment is not in your account.', '/appointments', 'Manage Appointments');
   if (moving && moving.status !== 'booked') return notFound('This appointment is ' + STATUS[moving.status].toLowerCase() + ', so it can no longer be moved.', '/appointments/' + idPart(moving.id), 'View Appointment');
   const base = moving ? '/appointments/' + idPart(moving.id) + '/reschedule' : '/book';
@@ -232,13 +248,17 @@ async function bookPage(query, movingId) {
   const submit = h('button', {type:'button', class:'button primary', disabled:!slot, onclick:async () => {
     submit.disabled = true;
     try {
-      const r = moving ? await write('visaslot.reschedule', {id:moving.id, appointment_version:moving.version, slot_at:slot.slot_at, slot_version:slot.version}, reread) :
-        await write('visaslot.book', {consulate_id:center.id, slot_at:slot.slot_at, slot_version:slot.version}, reread);
+      const r = moving ? await write('visaslot.reschedule', {id:moving.id, appointment_version:moving.version, slot_at:slot.slot_at, slot_version:slot.version}, reread, epoch) :
+        await write('visaslot.book', {consulate_id:center.id, slot_at:slot.slot_at, slot_version:slot.version}, reread, epoch);
       await reread(); state.toast = moving ? 'Your appointment was moved to ' + when(r.appointment.slot_at) + '.' : 'Your appointment is booked for ' + when(r.appointment.slot_at) + '.';
       go('/appointments/' + idPart(r.appointment.id));
     } catch (e) {
+      await reread().catch(() => {});
+      // The appointment being moved is no longer as this page showed it: say what happened and show it as it is now.
+      const changed = moving ? changedSince(moving, e) : null;
+      if (changed) { state.error = changed; go(whereNow(moving), true); return; }
       // The slot was taken or changed meanwhile: say so and show what is open now, keeping the date.
-      await reread().catch(() => {}); state.error = e.message; go(link({time:null}), true);
+      state.error = e.code === 'not_found' ? 'That time is no longer offered. Choose another one.' : e.message; go(link({time:null}), true);
     }
   }}, moving ? 'Move Appointment' : 'Book Appointment');
   const error = state.error; state.error = null;
@@ -272,7 +292,9 @@ const SHOW = {upcoming:['Upcoming', a => a.status === 'booked'], held:['Held', a
 function appointmentsPage(query) {
   const key = SHOW[query.get('show')] ? query.get('show') : 'upcoming';
   const items = state.appointments.filter(SHOW[key][1]).sort((a, b) => key === 'upcoming' ? a.slot_at.localeCompare(b.slot_at) : b.slot_at.localeCompare(a.slot_at));
+  const error = state.error; state.error = null;
   return frame('/appointments', 'Manage Appointments', [[null, 'Manage Appointments']], [
+    errorNode(error),
     h('nav', {class:'tabs', 'aria-label':'Appointments'}, Object.entries(SHOW).map(([k, [label, pick]]) =>
       h('a', {href:'/appointments' + (k === 'upcoming' ? '' : '?show=' + k), 'aria-current':k === key ? 'page' : null}, label + ' (' + state.appointments.filter(pick).length + ')'))),
     items.length ? h('div', {class:'table-wrap'}, h('table', {class:'table'},
@@ -314,10 +336,10 @@ function visaFile(a, r) {
       t ? documentCard('doc-travel', 'Travel itinerary', ['Enter ' + shortDay(t.enter_on), 'Leave ' + shortDay(t.leave_on)], t.source) : null)];
 }
 async function appointmentPage(id) {
-  const a = state.appointments.find(x => x.id === id);
+  const a = state.appointments.find(x => x.id === id), epoch = state.epoch;
   if (!a) return notFound('This appointment is not in your account.', '/appointments', 'Manage Appointments');
   const c = consulate(a.consulate_id), file = a.status === 'cancelled' && !a.file_version ? null : await call('visaslot.file.get', {id:a.id}).catch(() => null);
-  const dialog = cancelDialog(a, c), error = state.error; state.error = null;
+  const dialog = cancelDialog(a, c, epoch), error = state.error; state.error = null;
   return frame('/appointments', 'Your Appointment', [['/appointments', 'Manage Appointments'], [null, shortDay(a.slot_at)]], [
     errorNode(error),
     h('div', {class:'two'},
@@ -338,12 +360,18 @@ async function appointmentPage(id) {
       h('section', {class:'panel'}, h('h2', {}, 'Visa file'), a.status === 'cancelled' && !file ? h('p', {class:'muted'}, 'A cancelled appointment has no visa file.') : visaFile(a, file))),
     dialog]);
 }
-function cancelDialog(a, c) {
+function cancelDialog(a, c, epoch) {
   const error = h('p', {class:'notice bad', role:'alert', hidden:true});
   const yes = h('button', {type:'button', class:'button danger', onclick:async () => {
     yes.disabled = true; error.hidden = true;
-    try { await write('visaslot.cancel', {id:a.id, appointment_version:a.version}, reread); await reread(); dialog.close(); state.toast = 'Your appointment on ' + when(a.slot_at) + ' was cancelled and its slot released.'; go('/appointments?show=cancelled'); }
-    catch (e) { yes.disabled = false; error.textContent = e.message; error.hidden = false; await reread().catch(() => {}); }
+    try { await write('visaslot.cancel', {id:a.id, appointment_version:a.version}, reread, epoch); await reread(); dialog.close(); state.toast = 'Your appointment on ' + when(a.slot_at) + ' was cancelled and its slot released.'; go('/appointments?show=cancelled'); }
+    catch (e) {
+      await reread().catch(() => {});
+      // The appointment is no longer what this dialog describes: close it, say what happened and show the appointment as it is now.
+      const changed = changedSince(a, e);
+      if (changed) { dialog.close(); state.error = changed; go(whereNow(a), true); return; }
+      yes.disabled = false; error.textContent = e.message; error.hidden = false;
+    }
   }}, 'Cancel Appointment');
   const dialog = h('dialog', {class:'dialog', 'aria-label':'Cancel this appointment?'}, h('h2', {}, 'Cancel this appointment?'),
     h('p', {}, 'Your appointment at ' + c.name + ' on ' + when(a.slot_at) + ' will be cancelled. The slot is released for other applicants, and the appointment moves to Cancelled with its history.'),
