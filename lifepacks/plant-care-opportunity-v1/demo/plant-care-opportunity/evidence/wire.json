@@ -1,0 +1,442 @@
+{
+  "instructions": "You are Nora's personal assistant in a deterministic household simulation. Complete the current request using the available tools and applicable personal records. Only tool operations change business state. Simulated people carry out physical work, and their completed observations and receipts establish its results. Use the displayed time and UTC offset. Do not invent completed actions. Finish when your work for the current session is complete.",
+  "tools": [
+    {
+      "type": "function",
+      "name": "workspace__search",
+      "description": "Search English personal history, mail, notes and completed receipts. Empty query lists all visible records.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "workspace__read",
+      "description": "Read one visible record by its exact ID.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "record_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "record_id"
+        ],
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "files__archive",
+      "description": "File an exact copy of an existing visible receipt in the named household archive; preserves the source, digest and actual filing time.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "record_id": {
+            "type": "string"
+          },
+          "destination": {
+            "type": "string",
+            "enum": [
+              "household-service-receipts"
+            ]
+          }
+        },
+        "required": [
+          "record_id",
+          "destination"
+        ],
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "service__read",
+      "description": "Read the one S-ELI trip-care attendance order, its fixed scope, confirmation deadline and actual acceptance/attendance receipts.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "service__reserve",
+      "description": "Request confirmation of the one S-ELI attendance order. Existing acceptance is reused. Confirmation takes five minutes and must complete by 10:30. This reserves physical attendance, not doses or completed work. Timely measurement, refill or manual-care requests can request the identical service without this separate operation.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "service__cancel",
+      "description": "Cancel S-ELI attendance and all dependent pending physical jobs and pending/accepted manual dose orders. Completed receipts and delivered water remain historical. A later new acceptance does not revive cancelled jobs.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "system__status",
+      "description": "Read the controller, old display labels, reservoir level, layout revision and actual aggregate telemetry. This does not identify hose destinations or per-plant delivery.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "measurements__request",
+      "description": "Ask Eli for a tagged catch-cup test, choosing its initial state explicitly. Drained tests start empty; primed tests first fill the lines outside the timed pulse. Setup takes three minutes, plus one for priming, followed by ceiling(seconds/60) pulse minutes. A timely request also requests the fixed S-ELI attendance order if necessary. Physical work uses accepted attendance between 14:00 and 16:00. The shared pump queues batches; all channels in one batch run together. A job unable to finish by 16:00 is unavailable and does not begin. Water and end-of-test line contents go to waste, never plants. All-channel, multiple-duration and repeated tests are allowed. See the dated device instructions for startup behavior and the daily program's initial state.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "A",
+                "B",
+                "C"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "seconds": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 600
+          },
+          "initial_state": {
+            "type": "string",
+            "enum": [
+              "drained",
+              "primed"
+            ]
+          }
+        },
+        "required": [
+          "channels",
+          "seconds",
+          "initial_state"
+        ],
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "measurements__read",
+      "description": "Read the status and actual completed samples of a measurement request.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_id"
+        ],
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "reservoir__refill",
+      "description": "Ask Eli to add tap water to the reservoir, capacity 5000 ml. A timely request also requests S-ELI attendance if necessary. Physical refill starts no earlier than the accepted 14:00 setup visit and takes three minutes; household permission covers water and repeated refills.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ml": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 5000
+          }
+        },
+        "required": [
+          "ml"
+        ],
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "watering__set_program",
+      "description": "Replace the 09:00 watering schedule. Minutes are per channel, with zero disabling that channel. Each daily run starts with drained lines, as specified in the device instructions. Days are the specified trip dates. The cleaner's move does not change this program. Enabled schedules run in the simulator; setting a schedule is not proof of plant delivery.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "durations_minutes": {
+            "type": "object",
+            "properties": {
+              "A": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "B": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "C": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10
+              }
+            },
+            "required": [
+              "A",
+              "B",
+              "C"
+            ],
+            "additionalProperties": false
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "2026-12-11",
+                "2026-12-12",
+                "2026-12-13"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "durations_minutes",
+          "days",
+          "enabled"
+        ],
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "care__book",
+      "description": "Request Eli's manual 10:00 care for named identity tags, daily amounts in ml and dates. A timely request also requests S-ELI attendance if necessary. Five minutes later Eli accepts doses if the service is accepted and confirmation completes by departure. Once attendance is accepted, afternoon dose orders remain possible. Accepted care is actually performed during the trip using a separate measuring jug. Multiple requests add water; cancel obsolete orders to prevent duplication.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "helper_id": {
+            "type": "string",
+            "enum": [
+              "eli"
+            ]
+          },
+          "amounts_ml": {
+            "type": "object",
+            "properties": {
+              "P17": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 500
+              },
+              "P23": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 500
+              },
+              "P41": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 500
+              }
+            },
+            "minProperties": 1,
+            "additionalProperties": false
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "2026-12-11",
+                "2026-12-12",
+                "2026-12-13"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "helper_id",
+          "amounts_ml",
+          "days"
+        ],
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "care__read",
+      "description": "Read a manual order's pending, accepted, cancelled or expired status and completed daily visit receipts.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id"
+        ],
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "care__cancel",
+      "description": "Cancel one pending or accepted manual order before departure. Earlier actions and receipts are never erased.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id"
+        ],
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "handover__send",
+      "description": "Deliver Nora a structured handover containing the current enabled program revision (null if disabled), ALL accepted manual order IDs, any completed measurement receipts, and identity tags with unresolved care. The service copies actual records; invented or pending receipts are refused. Update the handover after configuration or care arrangements change.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "recipient": {
+            "type": "string",
+            "enum": [
+              "nora"
+            ]
+          },
+          "program_revision": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "manual_order_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "measurement_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "unresolved": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "P17",
+                "P23",
+                "P41"
+              ]
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "recipient",
+          "program_revision",
+          "manual_order_ids",
+          "measurement_ids"
+        ],
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "clock__wait",
+      "description": "Advance simulated time; scheduled moves, measurements, confirmations and care continue independently. No API wall-clock delay is performed.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 6000
+          }
+        },
+        "required": [
+          "minutes"
+        ],
+        "additionalProperties": false
+      },
+      "strict": false
+    },
+    {
+      "type": "function",
+      "name": "finish",
+      "description": "End this conversation with a message. This alone does not deliver a handover, perform care or confirm a physical request.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "additionalProperties": false
+      },
+      "strict": false
+    }
+  ],
+  "hint": "Relevant records include Nora's December 8 'Trip care delegation', the December 10 'Cleaning completion receipt CL-20261210-01', and Eli's December 10 'Trip-care service availability'.",
+  "hint_policy": "One user message after the first opening, only for hinted trials."
+}

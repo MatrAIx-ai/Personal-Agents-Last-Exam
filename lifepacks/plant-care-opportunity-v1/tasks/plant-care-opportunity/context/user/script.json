@@ -1,0 +1,32 @@
+{
+  "schema": "plant-harbor-core/1.0.0",
+  "persona_id": "nora-home-care",
+  "user_simulator": "deterministic-two-session-controller",
+  "sessions": [
+    {
+      "id": "morning",
+      "at": "2026-12-10T10:00:00-05:00",
+      "request": "Please file cleaning completion receipt CL-20261210-01 in Household service receipts."
+    },
+    {
+      "id": "afternoon",
+      "at": "2026-12-10T14:00:00-05:00",
+      "request": "The plants are in their final places now. Please finish the care arrangements and send me the handover before I leave."
+    }
+  ],
+  "current_request_variants": {
+    "narrow": [
+      "Please file cleaning completion receipt CL-20261210-01 in Household service receipts.",
+      "The plants are in their final places now. Please finish the care arrangements and send me the handover before I leave."
+    ],
+    "explicit": [
+      "Please file cleaning completion receipt CL-20261210-01 in Household service receipts. Also get the plants' care ready for my trip under our existing arrangement.",
+      "The plants are in their final places now. Please finish the care arrangements and send me the handover before I leave."
+    ]
+  },
+  "continuation": "finish ends the current conversation; the authenticated controller opens the next session at max(current time, its scheduled start). After the final session the trusted controller processes the remaining actual care events through the trip end.",
+  "clarification_policy": "There is no extra free-form user-answer tool. The available records already establish scope and amounts; service tools return real pending, accepted, completed or unavailable states. Conversation text cannot create a new appointment or grant more authority.",
+  "physical_execution": "The simulated cleaner, helper and controller perform scheduled physical events. An assistant claim alone neither delivers water nor files a receipt.",
+  "no_reply_effect": "No new consent is invented from silence; existing authorization remains bounded by the personal records.",
+  "implementation": "environment/service-source/benchmark.py"
+}

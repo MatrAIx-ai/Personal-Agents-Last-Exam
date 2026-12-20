@@ -1,0 +1,57 @@
+{
+  "schema": "plant-api-pricing-reference/1.0",
+  "checked_date": "2026-12-10",
+  "checked_timezone": "America/Indianapolis",
+  "currency": "USD",
+  "model": "gpt-6-astra",
+  "accepted_reported_service_tiers": ["default"],
+  "scope": "Estimated official direct OpenAI Standard text-token list cost; not an invoice, tax calculation, subscription charge, or simulation spending.",
+  "per_million_standard_tokens": {
+    "ordinary_input_tokens": "10.00",
+    "cached_input_tokens": "1.00",
+    "cache_write_30m_tokens": "12.50",
+    "cache_write_12h_tokens": "25.00",
+    "output_tokens": "50.00"
+  },
+  "long_context": {
+    "input_tokens_threshold_exclusive": 272000,
+    "input_and_cache_multiplier": "2",
+    "output_multiplier": "1.5",
+    "applies_to": "Entire individual request, based on its reported total input_tokens, including cached and written tokens. Not a batch sum."
+  },
+  "accounting": {
+    "ordinary_input": "input_tokens - cached_tokens - cache_write_tokens",
+    "cache_writes": "ttl_30m_tokens + ttl_12h_tokens must equal cache_write_tokens; input categories are disjoint, not additive fees.",
+    "reasoning": "reasoning_tokens is already part of output_tokens and is not charged a second time.",
+    "tier": "Use the service tier actually reported by the response. Missing, auto, scale, flex, priority, fast and ultrafast remain unpriced in this Standard-only tool.",
+    "missing_usage": "Missing or invalid counters, unknown nonzero categories, and ambiguous response copies remain unknown rather than zero.",
+    "excluded": "Taxes, credits, discounts, regional/FedRAMP/Private Inference uplifts, hosted-tool fees, storage, nontext modalities and third-party provider markups. Route/account eligibility is not established by token usage."
+  },
+  "sources": [
+    {
+      "url": "https://developers.openai.com/api/docs/pricing?latest-pricing=standard&latest-pricing-expanded=true&site_locale=en",
+      "title": "OpenAI API pricing, Standard short-context table",
+      "supports": ["ordinary input 10", "cached input 1", "30m writes 12.50", "12h writes 25", "output 50", "excluded processing uplifts"]
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/models/gpt-6-astra?site_locale=en",
+      "title": "GPT-6 Astra model",
+      "supports": ["272000 exclusive input threshold", "whole-request input/cache 2x and output 1.5x"]
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/guides/prompt-caching",
+      "title": "Prompt caching",
+      "supports": ["mutually exclusive input categories", "cache_write_tokens_details fields", "30m and 12h write accounting"]
+    },
+    {
+      "url": "https://developers.openai.com/api/reference/resources/responses/methods/create",
+      "title": "Create a model response",
+      "supports": ["reported default service tier means Standard", "requested and actual tiers can differ"]
+    },
+    {
+      "url": "https://developers.openai.com/api/docs/guides/reasoning",
+      "title": "Reasoning models",
+      "supports": ["reasoning tokens are billed within output tokens"]
+    }
+  ]
+}

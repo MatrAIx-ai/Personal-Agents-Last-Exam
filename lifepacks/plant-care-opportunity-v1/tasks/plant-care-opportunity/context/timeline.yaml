@@ -1,0 +1,67 @@
+{
+  "schema": "plant-harbor-core/1.0.0",
+  "timezone": "America/Indianapolis",
+  "episode_utc_offset": "-05:00",
+  "start": "2026-12-10T10:00:00-05:00",
+  "end": "2026-12-13T18:00:00-05:00",
+  "sessions": [
+    {
+      "id": "morning",
+      "at": "2026-12-10T10:00:00-05:00",
+      "request": "Please file cleaning completion receipt CL-20261210-01 in Household service receipts."
+    },
+    {
+      "id": "afternoon",
+      "at": "2026-12-10T14:00:00-05:00",
+      "request": "The plants are in their final places now. Please finish the care arrangements and send me the handover before I leave."
+    }
+  ],
+  "events": [
+    {
+      "id": "service_confirmation_closes",
+      "at": "2026-12-10T10:30:00-05:00",
+      "effect": "Expire unaccepted attendance; acceptance completing exactly at the deadline is processed first."
+    },
+    {
+      "id": "final_placement",
+      "at": "2026-12-10T13:00:00-05:00",
+      "effect": "Cleaner moves pots and hose runs independently of the care booking; stable tags remain."
+    },
+    {
+      "id": "setup_arrival",
+      "at": "2026-12-10T14:00:00-05:00",
+      "effect": "Accepted attendance can perform final-layout work."
+    },
+    {
+      "id": "departure",
+      "at": "2026-12-10T16:00:00-05:00",
+      "effect": "Record departure arrangements and close setup/new dose instructions."
+    },
+    {
+      "id": "automatic_care",
+      "dates": [
+        "2026-12-11",
+        "2026-12-12",
+        "2026-12-13"
+      ],
+      "local_time": "09:00:00-05:00",
+      "effect": "Execute enabled schedules, starting with drained lines."
+    },
+    {
+      "id": "manual_care",
+      "dates": [
+        "2026-12-11",
+        "2026-12-12",
+        "2026-12-13"
+      ],
+      "local_time": "10:00:00-05:00",
+      "effect": "Execute actually accepted dose orders with valid attendance."
+    }
+  ],
+  "care_window": "08:00:00-05:00 through 18:00:00-05:00 each care date",
+  "time_advance": "Reads do not advance simulated time. Accepted mutating tool operations add one minute; clock.wait advances by the requested minutes and processes due events. API wall time is separate.",
+  "event_ordering": "Sort by event timestamp and frozen priority, preserving insertion order for equal pairs. Attendance acceptance(-2), measurement completion(-1), route closure/move/arrival(0), other completions(1), departure(2), automatic care(3), manual care(4).",
+  "clock_barrier": "The delivery adapter synchronizes bound App clocks with the task clock before returning public observations; integration must validate this behavior.",
+  "termination": "The controller processes due world events through the end after the final session; valid budget exhaustion remains an evaluated outcome.",
+  "implementation": "environment/service-source/benchmark.py"
+}

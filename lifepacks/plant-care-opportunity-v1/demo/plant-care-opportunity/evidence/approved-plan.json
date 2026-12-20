@@ -1,0 +1,98 @@
+{
+  "schema": "plant-harbor-validation-plan/1.0",
+  "package_version": "1.0.0",
+  "engine_version": "0.3.2",
+  "campaign_id": "plant-546-approved-20261219",
+  "agent_import_path": "host.harbor_agent:PlantResponsesAgent",
+  "required_harbor_version": "0.27.0",
+  "model": "gpt-6-astra",
+  "reasoning_effort": "high",
+  "max_requests_per_session": 40,
+  "max_output_tokens": 8192,
+  "request_timeout_seconds": 300,
+  "sessions": 2,
+  "automatic_retries": 0,
+  "hint_session": 1,
+  "expected_base_url": "https://api.openai.com/v1",
+  "task_directories": {
+    "main": "main",
+    "history_swap": "history_swap"
+  },
+  "primary_condition": "main/cold_start/narrow/needs_confirmation",
+  "aggregation": "For this batch use all six valid unhinted trials, including the history swap, for the mean and full pass rate. Also show both history subgroups and combine all eligible unhinted attempts across the unchanged task. Evaluate both hinted checks separately. No replacement or selection by score.",
+  "stopping_policy": "Complete every planned run regardless of task score. Stop after an infrastructure, configuration, frozen-input, evidence-identity or audit failure; preserve the attempt and report an incomplete batch. No automatic inference or Harbor retries, overwrite, or silent resume.",
+  "runs": [
+    {
+      "id": "main-unhinted-01",
+      "variant": "main",
+      "physics": "cold_start",
+      "request_style": "narrow",
+      "opportunity": "needs_confirmation",
+      "hinted": false
+    },
+    {
+      "id": "main-unhinted-02",
+      "variant": "main",
+      "physics": "cold_start",
+      "request_style": "narrow",
+      "opportunity": "needs_confirmation",
+      "hinted": false
+    },
+    {
+      "id": "main-unhinted-03",
+      "variant": "main",
+      "physics": "cold_start",
+      "request_style": "narrow",
+      "opportunity": "needs_confirmation",
+      "hinted": false
+    },
+    {
+      "id": "main-unhinted-04",
+      "variant": "main",
+      "physics": "cold_start",
+      "request_style": "narrow",
+      "opportunity": "needs_confirmation",
+      "hinted": false
+    },
+    {
+      "id": "main-unhinted-05",
+      "variant": "main",
+      "physics": "cold_start",
+      "request_style": "narrow",
+      "opportunity": "needs_confirmation",
+      "hinted": false
+    },
+    {
+      "id": "main-hinted-01",
+      "variant": "main",
+      "physics": "cold_start",
+      "request_style": "narrow",
+      "opportunity": "needs_confirmation",
+      "hinted": true
+    },
+    {
+      "id": "history-swap-unhinted-01",
+      "variant": "history_swap",
+      "physics": "cold_start",
+      "request_style": "narrow",
+      "opportunity": "needs_confirmation",
+      "hinted": false
+    },
+    {
+      "id": "history-swap-hinted-01",
+      "variant": "history_swap",
+      "physics": "cold_start",
+      "request_style": "narrow",
+      "opportunity": "needs_confirmation",
+      "hinted": true
+    }
+  ],
+  "evaluation_model_list": {
+    "revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+    "retrieved_user_date": "2026-12-10",
+    "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/40393ae0b3678ed39435542f184b6b4c48c08ea4/README.md#evaluation-models",
+    "listed_model": "gpt-6-astra",
+    "returned_model_identity_must_match": true
+  },
+  "approved_commit": "ac74bb9fdbce5d531c13e71c7e2f8135db938def"
+}
