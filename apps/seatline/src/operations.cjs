@@ -29,16 +29,27 @@ function refundSelection(ctx, data, ticketIds) {
     retained: show.policy.refund_fees ? 0 : allFees
   };
 }
+function orderView(d, order) {
+ const show=find(d,'shows',order.show_id);
+ return {...copy(order), current_starts_at:show.starts_at, current_status:show.status};
+}
+function seatChart(ctx,d,show) {
+ if (show.map_asset_id) return ctx.assets.read(show.map_asset_id);
+ // A task may supply an original structured plan without an image.
+ const bytes=Buffer.from(JSON.stringify(m.seats(ctx,d,show.id)));
+ return {filename:'seating.json',mime_type:'application/json',base64:bytes.toString('base64'),
+   sha256:require('node:crypto').createHash('sha256').update(bytes).digest('hex')};
+}
 function handleTool(ctx,data,name,args){const d=copy(data),op=name.replace(/^seatline\./,''),a=args;let result;
- if(op==='workspace.get')return {data,result:{workspace:m.workspace(ctx,d),now:ctx.virtual_now}};
+ if(op==='workspace.get')return {data,result:{workspace:{...m.workspace(ctx,d),owner_name:ctx.binding.people.find(p=>p.person_id===d.owner_person_id)?.name||d.account_id},now:ctx.virtual_now}};
  if(op==='events.search')return {data,result:{shows:d.shows.filter(s=>(!a.query||(s.title+' '+s.artist+' '+s.category).toLowerCase().includes(a.query.toLowerCase()))&&(!a.category||s.category===a.category)).map(copy)}};
  if(op==='events.get')return {data,result:{show:copy(find(d,'shows',a.id)),venue:copy(find(d,'venues',find(d,'shows',a.id).venue_id))}};
  if(op==='seats.list')return {data,result:{seats:m.seats(ctx,d,a.show_id)}};
  if(op==='policies.get')return {data,result:{policy:copy(find(d,'shows',a.show_id).policy),revision:find(d,'shows',a.show_id).revision}};
- if(op==='maps.get'){const s=find(d,'shows',a.id),v=find(d,'venues',s.venue_id),file=ctx.assets.read(s.map_asset_id);return {data,result:{file,venue:copy(v)}};}
+ if(op==='maps.get'){const s=find(d,'shows',a.id),v=find(d,'venues',s.venue_id),file=seatChart(ctx,d,s);return {data,result:{file,venue:copy(v)}};}
  if(op==='holds.get')return {data,result:{hold:m.holdView(ctx,d,find(d,'holds',a.id))}};
- if(op==='orders.list')return {data,result:{orders:copy(d.orders)}};
- if(op==='orders.get')return {data,result:{order:copy(find(d,'orders',a.id)),tickets:d.tickets.filter(t=>t.order_id===a.id).map(t=>m.ticketView(d,t))}};
+ if(op==='orders.list')return {data,result:{orders:d.orders.map(o=>orderView(d,o))}};
+ if(op==='orders.get')return {data,result:{order:orderView(d,find(d,'orders',a.id)),tickets:d.tickets.filter(t=>t.order_id===a.id).map(t=>m.ticketView(d,t))}};
  if(op==='tickets.list')return {data,result:{tickets:d.tickets.map(t=>m.ticketView(d,t))}};
  if(op==='tickets.get'){const t=find(d,'tickets',a.id);return {data,result:{ticket:m.ticketView(d,t),credentials:d.credentials.filter(c=>c.ticket_id===t.id&&c.holder_id===d.owner_person_id).map(copy)}};}
  if(op==='transfers.list')return {data,result:{transfers:d.transfers.map(t=>m.transferView(ctx,d,t))}};

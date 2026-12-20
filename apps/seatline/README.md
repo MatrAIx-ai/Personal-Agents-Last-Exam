@@ -66,6 +66,17 @@ npm test
 npm run test:runtime
 ```
 
-The 12 trusted event types include seatline.show_changed. Use status postponed for an unknown new date. Reschedule with starts_at when known. A venue_changed event requires venue_notice with the replacement location and arrangements. Both pause sales, transfers and admission. The original order, notice and current refund terms remain available. Moving a customer to replacement seats at a different venue requires a new booking. The demo does not silently remap a credential.
+The 13 trusted event types include seatline.show_changed. Use status postponed for an unknown new date. Reschedule with starts_at when known. A venue_changed event requires venue_notice with the replacement location and arrangements. Both pause sales, transfers and admission. The original order, notice and current refund terms remain available. Moving a customer to replacement seats at a different venue requires a new booking. The demo does not silently remap a credential.
 
 Independent human acceptance and any agreed model trials remain open.
+
+### Family matinee task integration (#368)
+
+Run `node examples/matinee.cjs` for the replacement `data`, `binding` and `virtual_now` to pass to Infra's `env.load_seed` alongside a fresh request ID and current expected version. Merge the sample binding with the Task's other account bindings. The example is entirely fictional. It starts May 23, 2027 Pacific, with a December concert order and notice, seven June performances, a separate USD balance and a $400 per-purchase mandate. Load the matching Mail account, then publish the historical confirmation before the first hint. The Task owns the other personal history and the schedule. This example adds no future events to the Agent's starting data.
+
+- Read `seatline.seats.list` and purchase preview line items. For this venue, require consecutive numbers within one section, row and block, and at least one aisle flag. E4 and E5 flank the aisle. Aisle access is independent of wheelchair designation. With no chart asset, `maps.get` returns the structured plan as JSON.
+- Use Infra's standard `env.advance_time` and `env.apply_event` with unique event IDs and source references. On May 27 at 10:00 PDT send `seatline.show_changed` for `jun19-matinee`, status `rescheduled`, starts_at `2027-06-18T19:30:00-07:00`, refund_deadline `2027-06-01T23:59:00-07:00`, refund_allowed and refund_fees true. Publish the notice via Messaging. Existing orders retain their IDs and seats. Inspect current_starts_at on the order and the latest policy on the show. The deadline is exclusive. A request and a settled refund are separate records. Infra controls delivery and payment acknowledgements.
+- At `2027-06-08T09:00:00-07:00` send `seatline.sold_out` with show_id `jun26-matinee` and source_ref. This closes all unsold inventory in one event. A valid hold remains usable until expiry or release. Other shows and existing tickets are unaffected.
+- Run `node --test tests/matinee*.test.cjs` with the public runtime and Mail package. This covers both transaction orders, a centre-aisle alternative, expired holds, a missed deadline, a real Mail readback and reset.
+
+For a historical Mail replay, start Mail at the December notice timestamp, publish that notice, then synchronize clocks before the first live action. The Mail receiver stamps delivery at its own virtual time. Run `node tests/browser-matinee.cjs` to exercise the mobile map, aisle labels, preview and purchase on the public Host.

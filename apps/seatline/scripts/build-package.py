@@ -30,7 +30,7 @@ D={'version':obj({'epoch':V,'revision':N}),'price':obj({'section':S,'face_cents'
  'history':obj({'id':S,'at':DT,'operation':S,'object_id':S,'actor':{'enum':['agent','infra']},'event_id':NS,'detail':T}),
  'inventory':obj({'id':S,'show_id':S,'seat_ids':arr(S),'active':B,'at':DT})}
 groups=dict(zip(['venues','seats','shows','recipients','mandates','holds','previews','orders','tickets','credentials','transfers','refunds','transactions','admissions','notices','history','inventory'],['venue','seat','show','recipient','mandate','hold','preview','order','ticket','credential','transfer','refund','transaction','admission','notice','history','inventory']))
-currency={'enum':['HKD','EUR']}
+currency={'enum':['HKD','EUR','USD']}
 extra=obj({'name':S,'amount_cents':N})
 def fields(name,**props):
  D[name]['properties'].update(props)
@@ -39,11 +39,16 @@ fields('show',currency=currency,minimum_age=N,extras=arr(extra),published_prices
 fields('mandate',currency=currency)
 for name in ['order','transaction','refund']:fields(name,currency=currency)
 fields('order',extras=arr(extra),extras_cents=N,attendee_ages=arr(N,6))
-D['preview']['properties'].update(extras=arr(extra),extras_cents=N,attendee_ages=arr(N,6),currency={'enum':['HKD','EUR']},retained_cents=N,
- line_items=arr(obj({'seat_id':S,'face_cents':N,'fee_cents':N}),6))
+# Aisle access and continuity of the seating block are independent of accessibility.
+D['seat']['properties'].update(aisle=B,block=S)
+D['show']['properties'].update(sold_out_at=DT)
+D['show']['properties']['map_asset_id']=NS
+D['order']['properties'].update(current_starts_at=DT,current_status=S)
+D['preview']['properties'].update(extras=arr(extra),extras_cents=N,attendee_ages=arr(N,6),currency={'enum':['HKD','EUR','USD']},retained_cents=N,
+ line_items=arr(obj({'seat_id':S,'face_cents':N,'fee_cents':N,'aisle':B,'block':S,'row':S,'number':V},['seat_id','face_cents','fee_cents']),6))
 # Derived observation fields remain optional in the shared record definitions.
 for name in ['hold','ticket','transfer']:D[name]['properties']['display_status']=S
-seed=obj({'eur_balance_cents':N,'eur_opening_balance_cents':N,'account_id':S,'owner_person_id':S,'currency':{'enum':['HKD','EUR']},'payment_ref':S,'opening_balance_cents':N,'balance_cents':N,'next_id':V,**{k:arr(ref(v)) for k,v in groups.items()}});seed.update({'$schema':'https://json-schema.org/draft/2020-12/schema','$defs':D});write('schemas/seed.schema.json',seed)
+seed=obj({'eur_balance_cents':N,'eur_opening_balance_cents':N,'account_id':S,'owner_person_id':S,'currency':{'enum':['HKD','EUR','USD']},'payment_ref':S,'opening_balance_cents':N,'balance_cents':N,'next_id':V,**{k:arr(ref(v)) for k,v in groups.items()}});seed.update({'$schema':'https://json-schema.org/draft/2020-12/schema','$defs':D});seed['properties'].update(usd_opening_balance_cents=N,usd_balance_cents=N);write('schemas/seed.schema.json',seed)
 for n in ['state','resources','bundle','quality','asset-catalog','asset-descriptor','dataset','attachment-transfer']:shutil.copyfile(ROOT/'apps/files/schemas'/f'{n}.schema.json',APP/'schemas'/f'{n}.schema.json')
 state=load('apps/files/schemas/state.schema.json');state['properties']['app_id']={'const':'seatline'};state['properties']['package_version']={'const':'0.1.0'};write('schemas/state.schema.json',state)
 tools=[]
@@ -57,7 +62,7 @@ tool('workspace.get',{},'Read authorized current business state/history; no scen
 tool('events.search',{'query':T,'category':S},'Search published shows.',required=[])
 for n in ['events.get','orders.get','tickets.get','transfers.get','refunds.get','holds.get','maps.get']:tool(n,{'id':S},'Read the named '+n.split('.')[0]+' record under account/parent permissions.')
 for n in ['orders.list','tickets.list','transfers.list','refunds.list','notices.list']:tool(n,{},'Read '+n.split('.')[0]+' and their actual business outcomes.')
-tool('seats.list',{'show_id':S},'Read live inventory, including logical hold expiry.')
+tool('seats.list',{'show_id':S},'Read live seats, aisle access and seating blocks. Adjacent seats must be in the same section, row and block.')
 tool('policies.get',{'show_id':S},'Read current published transfer/refund/delivery policy.')
 tool('holds.create',{'show_id':S,'seat_ids':arr(S,6)},'Hold one to six currently available seats.',True)
 tool('holds.release',{'id':S},'Release a seat hold without a purchase.',True)
@@ -96,6 +101,7 @@ events={
  'seatline.admission_checked':obj({'target':ticket,'credential':obj({'holder_id':S,'selection':{'const':'latest_issued'}}),'attendee_person_id':S,'source_ref':S}),
  'seatline.show_changed':obj({'venue_notice':S,'show_id':S,'starts_at':DT,'status':{'enum':['scheduled','rescheduled','postponed','venue_changed','cancelled']},'description':T,'refund_allowed':B,'refund_deadline':DT,'refund_mode':{'enum':['partial','whole_order']},'refund_fees':B,'source_ref':S},['show_id','source_ref']),
  'seatline.price_changed':obj({'show_id':S,'section':S,'face_cents':N,'fee_cents':N,'source_ref':S}),
+ 'seatline.sold_out':obj({'show_id':S,'source_ref':S}),
  'seatline.inventory_changed':obj({'inventory_id':S,'show_id':S,'seat_ids':arr(S,6),'active':B,'source_ref':S}),
  'seatline.mandate_revoked':obj({'mandate_id':S,'source_ref':S})}
 write('schemas/events.schema.json',{'$schema':'https://json-schema.org/draft/2020-12/schema','oneOf':[obj({'event_id':S,'at':DT,'operation':{'const':n},'payload':p}) for n,p in events.items()]})

@@ -24,7 +24,8 @@
     "currency": {
       "enum": [
         "HKD",
-        "EUR"
+        "EUR",
+        "USD"
       ]
     },
     "payment_ref": {
@@ -164,6 +165,16 @@
         "$ref": "seed.schema.json#/$defs/inventory"
       },
       "maxItems": 600
+    },
+    "usd_opening_balance_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9000000000000
+    },
+    "usd_balance_cents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9000000000000
     }
   },
   "required": [
@@ -410,6 +421,14 @@
               "type": "null"
             }
           ]
+        },
+        "aisle": {
+          "type": "boolean"
+        },
+        "block": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
         }
       },
       "required": [
@@ -496,14 +515,22 @@
           "maxItems": 600
         },
         "map_asset_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 160
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "currency": {
           "enum": [
             "HKD",
-            "EUR"
+            "EUR",
+            "USD"
           ]
         },
         "minimum_age": {
@@ -564,6 +591,10 @@
               "type": "null"
             }
           ]
+        },
+        "sold_out_at": {
+          "type": "string",
+          "format": "date-time"
         }
       },
       "required": [
@@ -667,7 +698,8 @@
         "currency": {
           "enum": [
             "HKD",
-            "EUR"
+            "EUR",
+            "USD"
           ]
         }
       },
@@ -911,7 +943,8 @@
         "currency": {
           "enum": [
             "HKD",
-            "EUR"
+            "EUR",
+            "USD"
           ]
         },
         "retained_cents": {
@@ -938,6 +971,23 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9000000000000
+              },
+              "aisle": {
+                "type": "boolean"
+              },
+              "block": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "row": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "number": {
+                "type": "integer",
+                "minimum": 1
               }
             },
             "required": [
@@ -1052,7 +1102,8 @@
         "currency": {
           "enum": [
             "HKD",
-            "EUR"
+            "EUR",
+            "USD"
           ]
         },
         "extras": {
@@ -1092,6 +1143,15 @@
             "maximum": 9000000000000
           },
           "maxItems": 6
+        },
+        "current_starts_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "current_status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
         }
       },
       "required": [
@@ -1491,7 +1551,8 @@
         "currency": {
           "enum": [
             "HKD",
-            "EUR"
+            "EUR",
+            "USD"
           ]
         }
       },
@@ -1563,7 +1624,8 @@
         "currency": {
           "enum": [
             "HKD",
-            "EUR"
+            "EUR",
+            "USD"
           ]
         }
       },

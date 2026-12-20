@@ -1095,6 +1095,50 @@
           "format": "date-time"
         },
         "operation": {
+          "const": "seatline.sold_out"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "show_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "source_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          },
+          "required": [
+            "show_id",
+            "source_ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
           "const": "seatline.inventory_changed"
         },
         "payload": {

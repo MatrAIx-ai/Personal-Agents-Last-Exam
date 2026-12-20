@@ -3,7 +3,7 @@ const money=(n,currency=showId?show(showId).currency:'HKD')=>new Intl.NumberForm
 const date=(x,opts={})=>new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',month:'short',day:'numeric',...opts}).format(new Date(x)),label=x=>String(x).replace(/_/g,' ').replace(/^./,x=>x.toUpperCase());
 const app=document.querySelector('#app'),content=el('main'),nav=el('nav',{'aria-label':'Main navigation'}),status=el('p',{id:'status',role:'status','aria-live':'polite'}),dialog=el('dialog'),pending=new Map(),selected=new Set(),maps=new Map();let csrf,w,version,now,busy=false,section='Discover',showId=null,query='',category='all',city='all',day='all',quantity=2,priceLimit='all';
 const button=(text,fn,cls='',attrs={})=>el('button',{type:'button',class:cls,...attrs,onclick:()=>Promise.resolve().then(fn).catch(error)},text),pill=(text,cls='')=>el('span',{class:'pill '+cls},text),show=id=>w.shows.find(s=>s.id===id),venue=id=>w.venues.find(v=>v.id===id),seat=id=>w.seats.find(s=>s.id===id),recipient=id=>w.recipients.find(r=>r.id===id),row=(a,b)=>el('div',{class:'summary-row'},el('span',{},a),el('strong',{},b));
-app.append(el('header',{},el('div',{class:'topbar'},button('seatline',()=>go('Discover'),'brand'),el('span',{class:'brand-divider'}),el('div',{id:'lookup'}),el('div',{class:'account'},el('span',{class:'avatar'},'MC'),el('span',{},'Maya Chen'))),el('div',{class:'nav-wrap'},nav)),status,content,el('footer',{},'Seatline · Show times are local to the venue'),dialog);
+app.append(el('header',{},el('div',{class:'topbar'},button('seatline',()=>go('Discover'),'brand'),el('span',{class:'brand-divider'}),el('div',{id:'lookup'}),el('div',{class:'account'},el('span',{class:'avatar'},''),el('span',{class:'owner-name'},''))),el('div',{class:'nav-wrap'},nav)),status,content,el('footer',{},'Seatline · Show times are local to the venue'),dialog);
 const publicError = {
   stale_version: 'The order changed. Refresh and review before trying again.',
   hold_expired: 'Your seat hold has ended. Choose seats again.',
@@ -65,6 +65,8 @@ dialog.addEventListener('cancel',e=>{e.preventDefault();closeDialog();});
 window.addEventListener('popstate',()=>restore().catch(error));
 function open(title,...children){dialog.replaceChildren(el('div',{class:'dialog-head'},el('h2',{},title),button('Close',closeDialog,'close')), ...children.filter(child=>child!=null));dialog.showModal();if(busy)lockControls();}
 function render(){
+ document.querySelector('.owner-name').textContent=w.owner_name;
+ document.querySelector('.avatar').textContent=w.owner_name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();
   document.querySelector('#lookup').replaceChildren();
   if(loadingReview)document.title='Review · Seatline';
   else if(showId)address('event/'+showId,show(showId).title+' · Seats');
@@ -72,13 +74,13 @@ function render(){
   else if(detailId&&section==='Refunds')address('refund/'+detailId,'Refund '+detailId);
   else address(sections[section],section);
   nav.replaceChildren(...['Discover','My tickets','Transfers','Refunds','Activity'].map(n=>button(n,()=>go(n),section===n?'active':'')),button('Refresh',()=>action(refresh),'refresh'));content.replaceChildren();if(section==='Discover')showId?details():discover();else if(section==='My tickets')wallet();else if(section==='Transfers')transfers();else if(section==='Refunds')refunds();else activity();if(busy)lockControls();}
-const poster=s=>el('img',{class:'event-photo',alt:venue(s.venue_id).name,src:s.currency==='HKD'?'/hkfront.jpg':s.category==='Musical'?'/curtain.jpg':'/vienna.jpg'});
+const poster=s=>el('img',{class:'event-photo',alt:venue(s.venue_id).name,src:s.currency==='USD'?'/curtain.jpg':s.currency==='HKD'?'/hkfront.jpg':s.category==='Musical'?'/curtain.jpg':'/vienna.jpg'});
 function discover(){
- const featured=w.shows[0];
+ const featured=w.shows.find(s=>Date.parse(s.starts_at)>Date.parse(now))||w.shows[0];
  const hero=el('section',{class:'hero'},el('div',{class:'hero-copy'},
-   el('span',{class:'eyebrow'},'HONG KONG CITY HALL'),el('h1',{},'Find live events'),
+   el('span',{class:'eyebrow'},featured.venue_id==='city-hall'?'HONG KONG CITY HALL':venue(featured.venue_id).name),el('h1',{},'Find live events'),
    button('Explore '+featured.title,()=>openShow(featured.id),'light')),
-   el('img',{class:'hero-photo',src:'/hkfront.jpg',alt:''}));
+   el('img',{class:'hero-photo',src:featured.venue_id==='city-hall'?'/hkfront.jpg':'/curtain.jpg',alt:''}));
  const list=el('div',{class:'event-list'}),heading=el('h2',{class:'results-title'});
  const search=el('input',{type:'search',placeholder:'Artist, event or venue','aria-label':'Search events',oninput:e=>{query=e.target.value;refreshResults();}});
  search.value=query;
@@ -94,8 +96,8 @@ function discover(){
        poster(s),el('div',{class:'event-info'},
        el('div',{class:'event-label'},s.category+' · '+date(s.starts_at,{timeZone:s.timezone,year:'numeric',hour:'numeric',minute:'2-digit'})),
        el('h3',{},s.title),el('p',{},s.artist),el('small',{},v.name+' · '+v.city)),
-       el('div',{class:'event-cta'},el('strong',{},'From '+money(Math.min(...s.prices.map(p=>p.face_cents+p.fee_cents)),s.currency)),
-       el('small',{},'Includes fees'),button(period==='Upcoming'?'See tickets':'View event',()=>openShow(s.id),'primary')));
+       el('div',{class:'event-cta'},el('strong',{},s.sold_out_at?'Sold out':'From '+money(Math.min(...s.prices.map(p=>p.face_cents+p.fee_cents)),s.currency)),
+       el('small',{},s.sold_out_at?'No seats left':'Includes fees'),button(period==='Upcoming'?'See tickets':'View event',()=>openShow(s.id),'primary')));
    }));
    if(!matches.length)list.append(el('p',{class:'empty'},'No events match these filters.'));
  }
@@ -110,7 +112,7 @@ function discover(){
 }
 function discoveryOrder() {
   const panel = el('aside', {class: 'discovery-order', 'aria-label': 'Your tickets'}, el('h2', {}, 'Your tickets'));
-  const upcoming = w.orders.filter(order => Date.parse(show(order.show_id).starts_at) > Date.parse(now))
+  const upcoming = w.orders.filter(order => order.status!=='refunded' && Date.parse(show(order.show_id).starts_at) > Date.parse(now))
     .sort((a,b) => Date.parse(show(a.show_id).starts_at) - Date.parse(show(b.show_id).starts_at))[0];
   if (!upcoming) return el('aside', {class:'discovery-order'}, el('h2', {}, 'Your tickets'),
     el('p', {class:'muted'}, 'No upcoming orders.'), button('View my tickets', () => go('My tickets'), 'outline'));
@@ -122,8 +124,8 @@ function discoveryOrder() {
 }
 const openShow=id=>action(()=>loadEvent(id));
 async function loadEvent(id){
- detailId=null;ages=[];extraNames=[];showId=id;section='Discover';selected.clear();quantity=2;priceLimit='all';if(!maps.has(id)){const file=(await call('maps.get',{id})).file;file.url=URL.createObjectURL(new Blob([Uint8Array.from(atob(file.base64),c=>c.charCodeAt(0))],{type:file.mime_type}));maps.set(id,file);}await refresh();scrollTo(0,0);}
-function localSeats(s){return w.seats.filter(k=>k.venue_id===s.venue_id).map(k=>{const t=w.tickets.find(t=>t.show_id===s.id&&t.seat_id===k.id&&t.status!=='refunded'),h=w.holds.find(h=>h.show_id===s.id&&h.display_status==='active'&&h.seat_ids.includes(k.id)),blocked=w.inventory.some(i=>i.show_id===s.id&&i.active&&i.seat_ids.includes(k.id));return {...k,state:t?'sold':blocked?'unavailable':h?'held':'available',held:!!h};});}
+ detailId=null;ages=[];extraNames=[];showId=id;section='Discover';selected.clear();quantity=2;priceLimit='all';if(show(id).map_asset_id&&!maps.has(id)){const file=(await call('maps.get',{id})).file;file.url=URL.createObjectURL(new Blob([Uint8Array.from(atob(file.base64),c=>c.charCodeAt(0))],{type:file.mime_type}));maps.set(id,file);}await refresh();scrollTo(0,0);}
+function localSeats(s){return w.seats.filter(k=>k.venue_id===s.venue_id).map(k=>{const t=w.tickets.find(t=>t.show_id===s.id&&t.seat_id===k.id&&t.status!=='refunded'),h=w.holds.find(h=>h.show_id===s.id&&h.display_status==='active'&&h.seat_ids.includes(k.id)),blocked=w.inventory.some(i=>i.show_id===s.id&&i.active&&i.seat_ids.includes(k.id));return {...k,state:t?'sold':h?'held':s.sold_out_at?'sold':blocked?'unavailable':'available',held:!!h};});}
 function details() {
   const event = show(showId), location = venue(event.venue_id), available = localSeats(event);
   const saleOpen = ['scheduled','rescheduled'].includes(event.status) && Date.parse(now) < Date.parse(event.starts_at);
@@ -136,12 +138,12 @@ function details() {
       el('p', {}, date(event.starts_at, {timeZone:event.timezone,weekday: 'long', hour: 'numeric', minute: '2-digit'}) + ' · ' + location.name),
       el('p', {class: 'muted small'}, event.venue_notice || (event.status==='postponed'?'New date pending. Keep your tickets.':event.description)),el('p',{class:'small'},'Face value '+money(Math.min(...event.published_prices))+' – '+money(Math.max(...event.published_prices))+' · '+(event.minimum_age?'Ages '+event.minimum_age+' and up':'All ages'))),
     holds.length ? el('div', {class: 'hold-banner'}, el('strong', {}, holdTime(holds[0]) + ' remaining'),
-      el('span', {}, 'Seat hold')) : pill(saleOpen ? 'Reserved seating' : 'Sales closed')));
+      el('span', {}, 'Seat hold')) : pill(event.sold_out_at?'Sold out':saleOpen ? 'Reserved seating' : 'Sales closed')));
   const map=el('div',{class:'seat-map','aria-label':'Interactive seat map'});
   const chart=el('img',{class:'chart',src:maps.get(event.id)?.url,alt:location.name+' seating chart'});
   const chartLink=button('',()=>open(location.name,el('img',{class:'full-chart',src:chart.src,alt:chart.alt})),'chart-link',{'aria-label':'Enlarge seating chart'});
   chartLink.append(chart);
-  map.append(chartLink);
+  if(event.map_asset_id)map.append(chartLink);
   const zoom=el('div',{class:'blocks'},el('strong',{},'Available blocks'));
   map.append(zoom);
   let last='',line;
@@ -167,13 +169,18 @@ function details() {
       render();
       content.querySelector('[data-seat="' + CSS.escape(place.id) + '"]')?.focus({preventScroll: true});
     }, 'seat ' + place.state + (included ? ' selected' : '') + (filtered ? ' filtered' : '') + tierClass(place), {
-      'aria-label': 'Seat ' + place.label + ', ' + place.state + ', ' + money(unit),
+      'aria-label': 'Seat ' + place.label + ', ' + place.state + ', ' + money(unit) + (place.aisle?', aisle seat':''),
       'aria-pressed': included, 'data-seat': place.id, title: details
     });
 
     control.disabled = filtered || place.state !== 'available' || !saleOpen || (!included && selected.size >= quantity);
     control.addEventListener('focus', () => { describe.textContent = details; });
     control.addEventListener('pointerenter', () => { describe.textContent = details; });
+    if(place.block && line.dataset.block && line.dataset.block!==place.block){
+      line.classList.add('split-row');
+      line.append(el('span',{class:'aisle-gap','aria-hidden':'true'}));
+    }
+    line.dataset.block=place.block||'';
     line.append(control);
   }
   const choice = [...selected].map(id => ({...seat(id), ...priceFor(event, seat(id))}));
@@ -222,10 +229,10 @@ function details() {
         ['Selected', 'Held', 'Sold'].map(name => el('span', {}, el('i', {class: name.toLowerCase()}), name))),
       describe), aside),
     el('section', {class: 'policy-panel'}, el('h3', {}, 'Before you book'),
-      el('p', {}, 'Doors ' + date(event.doors_at, {timeZone:event.timezone,hour: 'numeric', minute: '2-digit'}) + '. Transfer window closes '
-        + date(event.policy.transfer_deadline, {hour: 'numeric', minute: '2-digit'}) + ' PT.'),
-      el('p', {}, refundTerms(event.policy) + ' Request before '
-        + date(event.policy.refund_deadline, {hour: 'numeric', minute: '2-digit'}) + ' PT.')));
+      el('p', {}, 'Doors ' + date(event.doors_at, {timeZone:event.timezone,hour: 'numeric', minute: '2-digit'}) + (event.policy.transfer_allowed?'. Transfer window closes '
+        + date(event.policy.transfer_deadline, {hour: 'numeric', minute: '2-digit'}) + ' PT.':'. Transfers are closed.')),
+      el('p', {}, refundTerms(event.policy) + (event.policy.refund_allowed?' Request before '
+        + date(event.policy.refund_deadline, {hour: 'numeric', minute: '2-digit'}) + ' PT.':''))));
 }
 
 function filterControl(name, options, value, change) {
@@ -239,7 +246,7 @@ function refreshFilters(name) {
   content.querySelector('select[aria-label="' + name + '"]')?.focus({preventScroll: true});
 }
 const seatName = place => place.section + ' · Row ' + place.row + ' · Seat ' + place.number;
-const seatAccess = place => [place.accessible ? 'Wheelchair location' : place.companion_for ? 'Companion seat' : '', place.view_restriction]
+const seatAccess = place => [place.aisle ? 'Aisle seat' : '', place.accessible ? 'Wheelchair location' : place.companion_for ? 'Companion seat' : '', place.view_restriction]
   .filter(Boolean).join(' · ') || 'Standard view';
 const tierClass = place => place.section === 'Balcony' ? ' balcony' : '';
 const priceFor = (event, place) => event.prices.find(price => price.section === place.section);
@@ -277,10 +284,10 @@ function review(preview,previousTotal){
     previousTotal === undefined ? null : el('p', {class: 'notice-box', role: 'alert'},
       'The order changed. Previous total ' + money(previousTotal) + ' · Current total ' + money(preview.amount_cents) + '. Review before confirming.'),
     el('div', {class: 'purchase-items'}, preview.line_items.map(item => el('div', {class: 'selected-seat'},
-      el('div', {}, el('strong', {}, seatName(seat(item.seat_id))), el('small', {}, money(item.face_cents) + ' ticket + ' + money(item.fee_cents) + ' fee')),
+      el('div', {}, el('strong', {}, seatName(seat(item.seat_id))+(item.aisle?' · Aisle seat':'')), el('small', {}, money(item.face_cents) + ' ticket + ' + money(item.fee_cents) + ' fee')),
       el('strong', {}, money(item.face_cents + item.fee_cents))))),
     row('Tickets', money(preview.face_cents)), row('Fees', money(preview.fees_cents)), ...preview.extras.map(x=>row(x.name+' (non-refundable)',money(x.amount_cents))),preview.attendee_ages.length?row('Attendee ages',preview.attendee_ages.join(', ')):null,row('Total ('+preview.currency+')', money(preview.amount_cents)),
-    row('Payment', 'Seatline balance'), row('Delivery', 'Mobile tickets from ' + date(preview.policy_snapshot.release_at, {hour:'numeric',minute:'2-digit'}) + ' PT'),
+    row('Payment', w.currency==='USD'?w.payment_ref:'Seatline balance'), row('Delivery', 'Mobile tickets from ' + date(preview.policy_snapshot.release_at, {hour:'numeric',minute:'2-digit'}) + ' PT'),
     el('p', {class: 'small muted'}, 'By confirming, you accept these event policies. ' + refundTerms(preview.policy_snapshot)
       + (preview.policy_snapshot.transfer_allowed ? ' Transfers close ' + date(preview.policy_snapshot.transfer_deadline,
         {hour:'numeric',minute:'2-digit'}) + ' PT.' : ' Transfers are closed.')),
@@ -304,7 +311,7 @@ const orderNumber = id => 'SL-' + String(w.orders.findIndex(order => order.id ==
 
 function wallet() {
   content.append(el('div', {class: 'section-title'}, el('h1', {}, 'My tickets'),
-    el('div', {class: 'balance'}, el('span', {}, 'Seatline balance'), el('strong', {}, money(w.balance_cents)+' · '+money(w.eur_balance_cents,'EUR')))));
+    el('div', {class: 'balance'}, el('span', {}, 'Seatline balance'), el('strong', {}, w.currency==='USD'?money(w.usd_balance_cents,'USD'):money(w.balance_cents,'HKD')+' · '+money(w.eur_balance_cents,'EUR')))));
   if (!w.tickets.length) content.append(el('p', {class: 'empty'}, 'Your tickets will appear here after you place an order.'));
   for (const order of [...w.orders].reverse()) {
     if(detailId&&order.id!==detailId)continue;
@@ -325,7 +332,7 @@ function wallet() {
 
 function ticketRow(ticket) {
   const event = show(ticket.show_id), place = seat(ticket.seat_id), own = ticket.holder_id === w.owner_person_id;
-  const holder = own ? 'Maya Chen' : w.recipients.find(person => person.person_id === ticket.holder_id)?.name || 'Current holder';
+  const holder = own ? w.owner_name : w.recipients.find(person => person.person_id === ticket.holder_id)?.name || 'Current holder';
   const actions = el('div', {class: 'ticket-actions'}, button('View ticket', () => ticketDetails(ticket), 'outline'));
   if (own && ticket.status === 'active' && ['scheduled','rescheduled'].includes(event.status)) actions.append(button('Transfer', () => transferForm(ticket), 'outline'));
   if (own && ['active', 'pending_delivery', 'cancelled'].includes(ticket.status)

@@ -749,7 +749,7 @@
   },
   {
     "name": "seatline.seats.list",
-    "description": "Read live inventory, including logical hold expiry.",
+    "description": "Read live seats, aisle access and seating blocks. Adjacent seats must be in the same section, row and block.",
     "read_only": true,
     "scope": "seatline.seats.list",
     "resource_target": "current account",
@@ -857,6 +857,14 @@
                   }
                 ]
               },
+              "aisle": {
+                "type": "boolean"
+              },
+              "block": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
               "state": {
                 "enum": [
                   "available",
@@ -893,6 +901,8 @@
               "accessible",
               "companion_for",
               "view_restriction",
+              "aisle",
+              "block",
               "state",
               "owned",
               "hold_id"

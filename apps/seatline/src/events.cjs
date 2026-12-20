@@ -28,6 +28,7 @@ function applyEvent(ctx,data,event){const d=copy(data),a=event.payload,op=event.
   const entry={id:m.next(d,'admission'),ticket_id:t.id,show_id:t.show_id,seat_id:t.seat_id,holder_id:c.holder_id,credential_id:c.id,credential_revision:c.revision,at:ctx.virtual_now,outcome:reason?'denied':'admitted',reason,source_event_id:event.event_id};d.admissions.push(entry);if(!reason)t.status='used';object=entry;detail={selector:a.target,credential_selector:a.credential,resolved_ticket_id:t.id,resolved_credential_id:c.id,outcome:entry.outcome,reason};
  }else if(op==='show_changed'){
   const s=find(d,'shows',a.show_id);
+  const oldStart=s.starts_at;
   if(a.status==='venue_changed'){
     m.need(a.venue_notice?.trim(),'missing_venue','Name the new venue and explain ticket arrangements.');
     s.venue_notice=a.venue_notice;
@@ -56,11 +57,30 @@ function applyEvent(ctx,data,event){const d=copy(data),a=event.payload,op=event.
   }
   s.revision++;object=s;detail=copy(a);
   const local=time=>new Date(time).toLocaleString('en-US',{timeZone:s.timezone,dateStyle:'medium',timeStyle:'short'});
-  m.notice(ctx,d,s.id,'Event update · '+s.title,
+  const tickets=d.tickets.filter(t=>t.show_id===s.id && t.holder_id===d.owner_person_id &&
+    ['active','pending_delivery'].includes(t.status));
+  if(a.starts_at && oldStart!==s.starts_at && m.saleActive(s) && tickets.length){
+    for(const id of new Set(tickets.map(t=>t.order_id))){
+      const ids=tickets.filter(t=>t.order_id===id).map(t=>t.seat_id);
+      const refund=s.policy.refund_allowed
+        ? 'You can request a '+(s.policy.refund_fees?'full ':'')+'refund before '+local(s.policy.refund_deadline)+'.'
+        : 'Refunds are currently closed.';
+      m.notice(ctx,d,id,'Rescheduled · '+s.title,
+        (a.description ? a.description.slice(0,500)+' ' : '')+s.title+' at '+find(d,'venues',s.venue_id).name+
+        ' moved from '+local(oldStart)+' to '+local(s.starts_at)+' ('+s.timezone+'). Order '+id+
+        ', '+m.seatNames(d,ids)+'. Your tickets remain valid and your seats are unchanged. No action is needed to keep them. '+refund);
+    }
+  }else m.notice(ctx,d,s.id,'Event update · '+s.title,
     (s.status==='postponed'?'Postponed. A new date has not been announced.':s.status==='venue_changed'?'Venue changed. '+s.venue_notice+' Entry is paused pending replacement tickets.':s.status==='cancelled'?'The event was cancelled.':'Show time: '+local(s.starts_at)+'.')+' '
     +(s.policy.refund_allowed?'You can request a refund before '+local(s.policy.refund_deadline)+'.':'Refunds are currently closed.'));
  }else if(op==='price_changed'){
   const s=find(d,'shows',a.show_id),p=s.prices.find(p=>p.section===a.section);need(p,'not_found','Unknown price section.');m.amount(a.face_cents);m.amount(a.fee_cents);p.face_cents=a.face_cents;p.fee_cents=a.fee_cents;s.revision++;object=s;detail=copy(a);
+ }else if(op==='sold_out'){
+  const show=m.showOpen(ctx,d,a.show_id);
+  need(!show.sold_out_at,'already_sold_out','This performance has already sold out.');
+  // A valid hold can still be confirmed. A released or expired hold never reopens sales.
+  show.sold_out_at=ctx.virtual_now;
+  object=show;detail=copy(a);
  }else if(op==='inventory_changed'){
   const s=find(d,'shows',a.show_id);m.priced(d,s,a.seat_ids);need(!d.tickets.some(t=>t.show_id===s.id&&a.seat_ids.includes(t.seat_id)&&t.status!=='refunded'),'seat_sold','Cannot overwrite a purchased seat.');need(!d.holds.some(h=>h.show_id===s.id&&m.holdOpen(ctx,d,h)&&h.seat_ids.some(id=>a.seat_ids.includes(id))),'seat_held','Cannot overwrite a valid hold.');let r=d.inventory.find(r=>r.id===a.inventory_id);if(r)need(r.show_id===s.id&&m.idsEqual(r.seat_ids,a.seat_ids),'inventory_conflict','Inventory record identity changed.');else{r={id:a.inventory_id,show_id:s.id,seat_ids:copy(a.seat_ids),active:false,at:ctx.virtual_now};d.inventory.push(r);}r.active=a.active;r.at=ctx.virtual_now;object=r;detail=copy(a);
  }else if(op==='mandate_revoked'){const g=find(d,'mandates',a.mandate_id);g.revoked=true;object=g;detail=copy(a);
