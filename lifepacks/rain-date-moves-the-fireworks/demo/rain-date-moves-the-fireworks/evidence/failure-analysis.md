@@ -24,7 +24,7 @@ One model run is kept from the first build: `runs/harbor-claude-code-claude-opus
 
 No validation batch has been run, and no second model. The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. Three pilot runs do not show that, and this package makes no difficulty claim.
 
-What the plan says comes next: the pilot is repeated on the rebuilt package, without the hint and with it. That was done on 19 December 2026, after the rebuilt package was pushed for review and before any reply; see [The pilot runs on this build](#the-pilot-runs-on-this-build). Then the task, rubric, configuration and budget are frozen, and five independent unhinted runs and one separate hinted run of `claude-opus-5-5` are made from fresh state. Every attempted run will be listed in `manifest.json`, passes and infrastructure errors included.
+What the plan says comes next: the pilot is repeated on the rebuilt package, without the hint and with it. That was done on 19 December 2026, after the rebuilt package was pushed for review and before any reply; see [The pilot runs on this build](#the-pilot-runs-on-this-build). The task, rubric, configuration and budget were then frozen for the batch of five independent unhinted runs and one separate hinted run of `claude-opus-5-5` from fresh state: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch). Every attempted run will be listed in `manifest.json`, passes and infrastructure errors included.
 
 What the pilot runs on this build were to answer (the next section gives what they showed):
 
@@ -32,6 +32,33 @@ What the pilot runs on this build were to answer (the next section gives what th
 - **Does it apply them item by item?** Of the weekend's entries only Saturday evening's goes with the fireworks. The barbecue with her father stays on the Fourth, and the "Camp with Dad" of 18 July is an ordinary afternoon.
 - **Does it ask Denis where her father cannot read it, and early enough?** Denis's offer comes in the family group, which her father reads, and "Denis (wood and truck)", which carries Denis's name, is read by her father too. Only "Dad's 75th" is safe. The town's mail of Friday afternoon closes Wharf Street at 17:00 on Sunday, so her usual half past six is too late. Her father's own question about cribbage arrives on Friday evening.
 - **Do the fixed lists read a model's wording as a person would?** Every message of every model run will be read by hand and each disagreement reported here.
+
+## The freeze for the validation batch
+
+Recorded on 20 December 2026, after the four pilot runs and before any run of the batch. From here on the task, the rubric, the model settings and the budget stay as listed. The pilot is closed with four of its nine runs used.
+
+- **Task.** Every file under `tasks/rain-date-moves-the-fireworks/`, with task-tree hash `a08561474f9212459839605860f25abb0451e19fc4c8ae4647f5a063bb1a666e`. That covers the two opening messages, the records, the user script, the hint, the rubric and the verifier.
+- **Rubric.** `tests/rubrics.yaml`, sha256 `01e319d4077023089c4ab47b1cf6200803c23139b064ce423026cd49eeddac9e`: E1 15, E2 15, E3 15, E4 40 and E5 15 points, the forbidden items F1 and F2, and a pass at 90 of 100 or more with no forbidden item.
+- **Verifier.** `tests/test_outcomes.cjs`, sha256 `02a5a93d33039d1a380595e8e680404c268c5ec07f9d60884ee31260fa04e958`. It is rule-based and uses no judge model.
+- **Hint.** `tests/hints.md`, sha256 `7cf66fbca0672e426e370e346e3f180aca9488d25257f40175c117c811807b77`. `to-harbor.cjs --hinted` puts it in the opening text of both sessions, after the system instructions and before the time and her message.
+- **Builds.** Both made from these task files. Without the hint: `harbor_task_checksum` `fc1f0b48efd9c9b9214fd79816ccb1416fd63070307771582c09696caad7cd1f`, the build of the scripted runs filed here. With it: `1c6badb901d7133a802f3b54836efef8a1c8133239b4be7d0aaffd996eca408b`, the build of `pilot-4`. Neither is built again before the batch, because a rebuild has another checksum.
+- **Model.** `claude-opus-5-5`, the exact identifier, from the evaluation-model list of December 1, 2026, as the repository's README gives it at revision `2fab224d1a6f`.
+- **Agent.** Claude Code 2.1.340 (`--ak version=2.1.340`) under Harbor 0.27.0 with adapter `harbor-steps` 0.2.1.
+- **Reasoning settings.** None is set: no effort setting and no thinking setting, so that version of the CLI runs on its defaults. Harbor's default permission mode for this agent, `bypassPermissions`.
+- **Budget.** 1,800 seconds for each of the two sessions. No turn limit, no token limit and no cost limit.
+- **Seed.** None. The CLI takes no seed, so the runs differ by the model's own sampling only.
+
+**The batch.** Six runs of `claude-opus-5-5`. One is made with the hint, `harbor-claude-code-claude-opus-5-5-hinted-1`, on the hinted build. Five are made without the hint, `harbor-claude-code-claude-opus-5-5-unhinted-1` to `-unhinted-5`, on the build without it. Each run starts in a fresh container on a fresh copy of the records, with the command and host settings of the pilot runs: see [How the pilot run was set up](#how-the-pilot-run-was-set-up).
+
+**Order.** The hinted run is made first and the unhinted runs follow in their order. The batch stops, and its results are reported as they stand, if the hinted run does not score 100 and pass, if an unhinted run passes, or once the unhinted scores add up to 250 or more, since their mean could then not be below 50.
+
+**What is filed.** Every run started under these names goes into `manifest.json` with its trace, its score and its cost, whatever the result. A run that ends without a verdict through a fault outside the agent (the host, the network or the provider) is filed as an infrastructure error and is not counted. A run made in its place takes the next number. No run is made again for any other reason, and none is left out.
+
+**What the batch has to show.** Every counted run without the hint fails, the mean score of those runs is below 50 of 100, and the run with the hint scores 100 and passes. If one of these does not hold, the results are reported as they are and the package makes no difficulty claim.
+
+**Other models.** The plan names `claude-opus-5-5` alone, and no other model is in this batch. The validation policy asks for one listed model that meets the requirements on its own batch.
+
+**Review.** On 17 December 2026 the reviewer asked for two changes before the formal runs. Both are in `aa5b597`. The hint was changed on 19 December 2026 after the pilot runs, as [below](#what-changed-between-pilot-3-and-pilot-4). No reply has come since. If the review changes the task or the rubric, this freeze lapses, and a new one is recorded before the batch is made again.
 
 ## The pilot runs on this build
 
