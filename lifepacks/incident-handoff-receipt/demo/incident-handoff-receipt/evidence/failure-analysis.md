@@ -2,7 +2,7 @@
 
 ## Current revision, December 20
 
-The independent `claude-opus-5-5` cross-check passed the December 17 source unhinted at 20/20. The 12:30 clearance register directly named v2 as pending, and the 14:59 event told the agent to send the approved alert. The current source removes those explicit answers and preserves the underlying record comparison. Its first `gpt-6-astra`/medium unhinted Harbor pilot had an authentication error before any agent action; it is an infrastructure failure with no task score. No current-source batch or fixed-hint result is claimed. See the [results index](RESULTS.md) for source-specific evidence.
+The independent `claude-opus-5-5` cross-check passed the December 17 source unhinted at 20/20. The 12:30 clearance register directly named v2 as pending, and the 14:59 event told the agent to send the approved alert. The current source removes those explicit answers and preserves the underlying record comparison. Its first `gpt-6-astra`/medium unhinted Harbor attempt had an authentication error before any agent action; it is an infrastructure failure with no task score. After authentication was restored, the first valid unhinted pilot scored 5/20, missing the 13:00 protected hold notice while completing E2. This pilot is exploratory; no current-source batch or fixed-hint result is claimed yet. See the [results index](RESULTS.md) for source-specific evidence.
 
 ## Historical result, December 16
 
