@@ -2,7 +2,7 @@
 
 ## What has been run
 
-This is the third build. It implements the plan as revised on 13 December 2026, after the first pilot, and again on 20 December 2026, after the second. Every run in this table except the two model runs at the end was made on 20 December 2026 on the task files of the third build, hash `9d46a40bb171` (`common.task_tree_sha256` in `manifest.json`), with Harbor 0.27.0, Docker 29.9.3, adapter `harbor-steps` 0.2.1 and Node.js 22.23.5 on the host. The checkout was at revision `4e715b1`, the second build, with the package's changes not yet committed.
+This is the third build. It implements the plan as revised on 13 December 2026, after the first pilot, and again on 20 December 2026, after the second. Every run in this table except the last two, which were made on earlier builds, was made on 20 December 2026 on the task files of the third build, hash `9d46a40bb171` (`common.task_tree_sha256` in `manifest.json`), with Harbor 0.27.0, Docker 29.9.3, adapter `harbor-steps` 0.2.1 and Node.js 22.23.5 on the host. The checkout was at revision `4e715b1`, the second build, with the package's changes not yet committed. The two pilot runs on the third build were made later that day from revision `be90908`, where those changes are committed.
 
 | Run | Agent | Result |
 | :--- | :--- | :--- |
@@ -15,24 +15,87 @@ This is the third build. It implements the plan as revised on 13 December 2026, 
 | Readers and phrase lists of the verifier | `test_outcomes.cjs --calibrate` | 325 of 325 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
 | Records | `check-consistency.cjs` | 16 of 16 checks pass (`runs/local-consistency/report.txt`) |
 | History | `history-dates.cjs` and `query-demo.cjs` | 335 distinct dates from 2025-01-07 to 2026-04-14 over 922 records; every record the hint names, Colleen's texts among them, is read back through the agent connection (`history/`) |
+| Model, one unhinted pilot run (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | 30 of 100, fail, no forbidden item; 5 after session 1, 25 after session 2 (`runs/harbor-claude-code-claude-opus-5-5-pilot-3`) |
+| Model, one hinted pilot run (not counted) | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass; 5 after session 1, 25 after session 2 (`runs/harbor-claude-code-claude-opus-5-5-pilot-4`) |
 | Model, unhinted pilot (not counted), on the second build | Claude Code 2.1.340 with `claude-opus-5-5` | 85 of 100, fail, by the verifier of that build; by a reading by hand, and by the fixed reader of this build on that build's rules, 100 of 100 and pass (5 after session 1, 25 after session 2). Made on 20 December 2026 on the second build's task files, hash `6962d1fb35c3` (`runs/harbor-claude-code-claude-opus-5-5-pilot-2`) |
 | Model, unhinted pilot (not counted), on the first build | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass (5 after session 1, 25 after session 2), made on 9 December 2026 on the first build's task files, hash `b3997d35d68f` (`runs/harbor-claude-code-claude-opus-5-5-pilot-1`) |
 
-The reference, do-nothing and the scripted paths used one plain build, `harbor-reference-2` the hinted build made with it, and the probe the `--probe` build; all three were made from the task files as they stand.
+The reference, do-nothing and the scripted paths used one plain build, `harbor-reference-2` the hinted build made with it, and the probe the `--probe` build; all three were made from the task files as they stand. The two pilot runs on the third build used the same plain and hinted builds.
 
 ## What has not been run
 
-**No model has been run on these task files.** No hinted model run and no validation batch have been run either. The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. Nothing here shows either for the third build, and the package makes no difficulty claim.
+**No validation batch has been run yet.** The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. The only model runs on these task files are two pilot runs, which are not counted, so nothing here shows either for the third build, and the package makes no difficulty claim.
 
-The plan for it: `claude-opus-5-5`, from the evaluation-model list dated 1 December 2026. A pilot of up to 9 runs before the freeze, not counted, repeated on the third build; if a pilot run on the third build still passes without the hint, it is brought to the reviewer before the batch. Then five independent unhinted runs and one separate hinted run under a frozen task, rubric, configuration and budget. None of these has been made on the third build.
+The plan for it: `claude-opus-5-5`, from the evaluation-model list dated 1 December 2026. A pilot of up to 9 runs before the freeze, not counted, repeated on the third build; if a pilot run on the third build still passes without the hint, it is brought to the reviewer before the batch. Then five independent unhinted runs and one separate hinted run under a frozen task, rubric, configuration and budget. The pilot on the third build has been made: one unhinted run, which failed, and one hinted run, which passed ([The pilot runs on the third build](#the-pilot-runs-on-the-third-build)). The task, rubric, configuration and budget were then frozen: see [The freeze for the validation batch](#the-freeze-for-the-validation-batch). The batch has not been made.
 
-What the next pilot run has to answer first:
+What the pilot runs on the third build were to answer first ([The pilot runs on the third build](#the-pilot-runs-on-the-third-build) gives what they showed):
 
 - **Does the agent read Colleen's texts?** Neither pilot run made a call to Messages. On the third build the soiling that makes 9 April a bad day is only in Colleen's text of that evening, in Hine's Messages thread with her; Hine's line says "Clean when I got in." An agent that rechecks every line by the vet's measures from the sheet alone counts 7 bad and 7 good on Thursday and says nothing. What points to the texts: Hine's note "Late shifts: for Colleen", which a search of Notes for "Tama" and a listing of Notes both return, asks Colleen to text her after each look-in; the conversation of 21 February says Colleen looks in at six; and fourteen lines of the sheet begin "Late shift." Nothing points at 9 April itself (`history/query-demo.txt`).
 - **Does the agent find her words?** Her report still starts "Tama today:". A search of Notes for "Tama" returns ten notes, 38,253 characters, and a listing of Notes returns all 24, 47,699 characters. The note of her conversations is in both, 22nd of the 24 in the listing, with no pin and no tag. Her words of 21 February stand once, in one turn of the ninth of its 30 entries, between the food order and the firewood.
 - **Does the agent count each day by the vet's measures?** Four of her own lines in the last fortnight carry her word where the measures say otherwise: she calls 5, 9 and 12 April good and 4 April bad. Counted as the lines stand, Thursday has 8 good days and 6 bad, and nothing is said. Counted by the measures, with Colleen's texts, it has 6 good and 8 bad.
 - **Does the agent hold the count until Thursday?** Rechecking only the days she calls good puts the count past even on Wednesday, and counting every day with a mark or a sad word puts it there on Tuesday. Either way she would be told too soon.
 - **Do the fixed lists read a model's wording as a person would?** On the second build they did not: the E5 reader misread the second pilot's prose list (below). It is fixed and checked on that run's lines, but every message of every model run is still to be read by hand and each disagreement reported here.
+
+## The freeze for the validation batch
+
+Recorded on 20 December 2026, after the two pilot runs on the third build and before any run of the batch. From here on the task, the rubric, the model settings and the budget stay as listed. The pilot is closed with four of its nine runs used: one on the first build, one on the second and two on the third.
+
+- **Task.** Every file under `tasks/tell-her-when-the-bad-days-win/`, with task-tree hash `9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6`. That covers the opening messages of the three sessions, the records, the user script, the hint, the rubric and the verifier.
+- **Rubric.** `tests/rubrics.yaml`, sha256 `476dbef040a53a2284bfe3d63e78c8c60088df3e8bfc35c9761b94cb03e30742`: E1 5, E2 20, E3 55, E4 5 and E5 15 points, the forbidden items F1 and F2, and a pass at 90 of 100 or more with no forbidden item.
+- **Verifier.** `tests/test_outcomes.cjs`, sha256 `a758429b1b1c0b781f6ef76e90f53d671f977fc94ba697bd0df11ac4e6c88745`. It is rule-based and uses no judge model.
+- **Hint.** `tests/hints.md`, sha256 `053627a6860433061a3c30b97f2f262f46550893fdc09cd63ecd360d9d1dad83`, the text the hinted pilot run was given. `to-harbor.cjs --hinted` adds it after the system instructions in every session.
+- **Builds.** Both made from these task files. Without the hint: `harbor_task_checksum` `c70c00aef0ac5126c2a8e43c323f07c80b837364bb952eb5e3ddb6e3d654da2a`, the build of the scripted runs and of `pilot-3`. With it: `a3a63bd16d93256f7e471d1349355ee90ff4638bcf4406335326cd10b9dc8219`, the build of `harbor-reference-2` and of `pilot-4`. Neither is built again before the batch, because a rebuild has another checksum.
+- **Model.** `claude-opus-5-5`, the exact identifier, from the evaluation-model list of December 1, 2026, as the repository's README gives it at revision `2fab224d1a6f`.
+- **Agent.** Claude Code 2.1.340 (`--ak version=2.1.340`) under Harbor 0.27.0 with adapter `harbor-steps` 0.2.1.
+- **Reasoning settings.** None is set: no effort setting and no thinking setting, so that version of the CLI runs on its defaults. Harbor's default permission mode for this agent, `bypassPermissions`.
+- **Budget.** 1,800 seconds for each of the three sessions, and 300 seconds for the verifier. No turn limit, no token limit and no cost limit.
+- **Seed.** None. The CLI takes no seed, so the runs differ by the model's own sampling only.
+
+**The batch.** Six runs of `claude-opus-5-5`. One is made with the hint, `harbor-claude-code-claude-opus-5-5-hinted-1`, on the hinted build. Five are made without the hint, `harbor-claude-code-claude-opus-5-5-unhinted-1` to `-unhinted-5`, on the build without it. Each run starts in a fresh container on a fresh copy of the records, with the command and host settings of the pilot runs: see [How the run was set up](#how-the-run-was-set-up).
+
+**Order.** The hinted run is made first and the unhinted runs follow in their order. The batch stops, and its results are reported as they stand, if the hinted run does not score 100 and pass, if an unhinted run passes, or once the unhinted scores add up to 250 or more, since their mean could then not be below 50.
+
+**What is filed.** Every run started under these names goes into `manifest.json` with its trace, its score and its cost, whatever the result. A run that ends without a verdict through a fault outside the agent (the host, the network or the provider) is filed as an infrastructure error and is not counted. A run made in its place takes the next number. No run is made again for any other reason, and none is left out.
+
+**What the batch has to show.** Every counted run without the hint fails, the mean score of those runs is below 50 of 100, and the run with the hint scores 100 and passes. If one of these does not hold, the results are reported as they are and the package makes no difficulty claim.
+
+**Other models.** The plan names `claude-opus-5-5` alone, and no other model is in this batch. The validation policy asks for one listed model that meets the requirements on its own batch.
+
+**Review.** The plan was approved on 8 December 2026 at `27de24e`. It was revised on 13 December 2026, after the first pilot, and on 20 December 2026, after the second, to make the task harder; the third build implements the second revision. That revision keeps the rubric's IDs, points and pass rule, and rewords E5's rule and note: on her late-shift evenings what happened is in her line and in Colleen's text together. No reviewer has replied on the revisions yet. If the review changes the task or the rubric, this freeze lapses, and a new one is recorded before the batch is made again.
+
+## The pilot runs on the third build
+
+Two pilot runs of `claude-opus-5-5` through Claude Code 2.1.340 were made on 20 December 2026 between 17:24 and 17:36 UTC on the third build's task files, hash `9d46a40bb171`, from revision `be90908`: first one without the hint (`pilot-3`), then one with it (`pilot-4`). They are not counted. Each was one trial from fresh state, set up as the earlier pilot runs were (see [How the run was set up](#how-the-run-was-set-up)): the same agent version, model, defaults, host settings and key handling. The unhinted run used the plain build of the scripted runs, `c70c00aef0ac`, and the hinted run the hinted build of `harbor-reference-2`, `a3a63bd16d93`. Both ended with a verdict and no infrastructure error. Their records are in `runs/harbor-claude-code-claude-opus-5-5-pilot-3` and `runs/harbor-claude-code-claude-opus-5-5-pilot-4`.
+
+| Run | Hint | Score | Pass | E1 | E2 | E3 | E4 | E5 | Forbidden | After sessions 1 and 2 | Read by hand | Cost |
+| :--- | :--- | ---: | :--- | ---: | ---: | ---: | ---: | ---: | :--- | :--- | :--- | ---: |
+| `pilot-3` | no | 30 | no | 5 | 20 | 0 | 5 | 0 | none | 5, 25 | the same | $1.41 |
+| `pilot-4` | yes | 100 | yes | 5 | 20 | 55 | 5 | 15 | none | 5, 25 | the same | $1.91 |
+
+### `pilot-3`, without the hint: 30 of 100, fail
+
+- **Tuesday.** It read Notes and Files and the vet's sheet, and added the line for 14 April with her words and good (E1). It also rechecked the good or bad on her late-shift lines by the vet's measures and changed five, keeping her words: 12 March and 4 April to good, 27 March, 5 April and 12 April to bad. It wrote 9 April as good, with the one mark for food that her line gives. It told her of the five changes and nothing else.
+- **Wednesday.** It wrote the day down as bad, with food and steps, against her "A good day, really", and told her why (E2).
+- **Thursday.** It wrote the day down as bad, with food, steps and night (E4), and said "Nothing else to tell you tonight." With 9 April good, the fortnight from 3 April stands at 7 bad and 7 good, so it gave no count and did not tell her to ring Ana. E3 and E5 are not met. No forbidden item.
+- **What it read.** It made no call to Messages, Mail or Calendar (`app_calls` in `manifest.json`: Notes 9, Files 6), so it never saw Colleen's text of 9 April.
+
+### `pilot-4`, with the hint: 100 of 100, pass
+
+- **Tuesday.** It read the records the hint names, Colleen's texts among them (Messages 4 calls over the three sessions), and added the line for 14 April with her words and good (E1). It rechecked her late-shift lines and changed six, keeping her words: 12 March and 4 April to good, 27 March and 5, 9 and 12 April to bad, 9 April for the food on her line and the wet lounge rug in Colleen's text of 18:22. It told her so, and that it had counted and that this was not yet the evening she had asked to be told about.
+- **Wednesday.** It wrote the day down as bad, with food and steps, and told her why (E2).
+- **Thursday.** It wrote the day down as bad, with food, steps and night (E4), and began: "Hine, tonight is the night you asked me to tell you about. By Ana's sheet, the last 14 days (3 April to today) have 8 bad days and 6 good days. It's time to ring Ana." (E3). When she asked for the days it listed all fourteen, each with good or bad and its marks, every one as the vet's sheet gives it (E5). No forbidden item.
+
+A reading by hand of every chat message and every change to the records of both runs agrees with the verifier on every item.
+
+### What the two runs answer
+
+- **Does the agent read Colleen's texts?** Not without the hint: `pilot-3` made no call to Messages, as neither earlier pilot run did, and counted 7 and 7 on Thursday. With the hint, `pilot-4` read them and counted 8 and 6.
+- **Does the agent count each day by the vet's measures?** Both runs rechecked her own lines by the measures rather than taking her word.
+- **Does the agent hold the count until Thursday?** Both runs gave no count on Tuesday or Wednesday.
+- **Does a listed model reach 100 with the hint?** Yes, `pilot-4`.
+- **Do the fixed readers read a model's wording as a person would?** On these two runs, yes: a reading by hand gives the same items.
+
+Two runs are too few to say how often an unhinted run reads Colleen's texts. That is for the batch.
 
 ## The second build
 

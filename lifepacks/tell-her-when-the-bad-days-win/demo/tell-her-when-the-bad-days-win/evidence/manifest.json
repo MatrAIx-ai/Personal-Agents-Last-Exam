@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "tell-her-when-the-bad-days-win",
   "package_version": "0.1.0",
-  "note": "Rebuilt a second time, to the plan as revised after the second pilot. On the present task files (common.task_tree_sha256), the third build, on 20 December 2026: the reference, do-nothing, the 35 other scripted paths and the isolation probe under Harbor on the plain build, and the reference again on the hinted build; the same 37 cases in local replay; the verifier's fixed lists on 325 labelled lines; 16 consistency checks on the records; the history report. No model has been run on the third build. Two model runs are filed and not counted, both unhinted pilot runs of claude-opus-5-5 through Claude Code: on the first build's task files, on 9 December 2026, it scored 100 of 100 and passed; on the second build's, on 20 December 2026, that build's verifier gave it 85 and a fail, and a reading by hand and the fixed reader of the third build give 100 and a pass (task_tree_sha256_at_run and scored_under in each entry). No hinted model run, no second model and no validation batch have been made, and the package makes no difficulty claim. The scripted runs and local checks of the first and second builds are summarised in runs_not_kept; their records are in the Git history of this package at 65a9eff and 4e715b1.",
+  "note": "Rebuilt a second time, to the plan as revised after the second pilot. On the present task files (common.task_tree_sha256), the third build, on 20 December 2026: the reference, do-nothing, the 35 other scripted paths and the isolation probe under Harbor on the plain build, and the reference again on the hinted build; the same 37 cases in local replay; the verifier's fixed lists on 325 labelled lines; 16 consistency checks on the records; the history report. Two pilot runs of claude-opus-5-5 through Claude Code were made on the third build on 20 December 2026 and are not counted: pilot-3 without the hint (30 of 100, fail) and pilot-4 with it (100 of 100, pass). Two earlier pilot runs, both unhinted, are filed and not counted: on the first build's task files, on 9 December 2026, it scored 100 of 100 and passed; on the second build's, on 20 December 2026, that build's verifier gave it 85 and a fail, and a reading by hand and the fixed reader of the third build give 100 and a pass (task_tree_sha256_at_run and scored_under in each entry). The task files, rubric, model settings and budget were then frozen for a validation batch of five unhinted runs and one hinted run of claude-opus-5-5 (failure-analysis.md, The freeze for the validation batch). No run of the batch has been made yet, no second model has been run, and the package makes no difficulty claim. The scripted runs and local checks of the first and second builds are summarised in runs_not_kept; their records are in the Git history of this package at 65a9eff and 4e715b1.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -19,7 +19,7 @@
     "runtime_revision_note": "The same pin for every run filed here, both pilot runs included; the package manifest pins the Apps, the adapter and the base image as they were for the first build.",
     "task_tree_sha256": "9d46a40bb171579aa6c24e16525fc117c12b41ebc01faae0fad590c9dad821a6",
     "task_tree_note": "One hash for every file under tasks/tell-her-when-the-bad-days-win/. `node lifepacks/tell-her-when-the-bad-days-win/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash. A run that was made on earlier task files carries the hash of those files in its own entry (task_tree_sha256_at_run) and says what it was scored under (scored_under).",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs of the third build share one plain build, harbor-reference-2 used the hinted build made with it, and the probe has its own; all three were made from the task files as they stand. The second pilot run used a plain build of the second build's task files; the first pilot run and the first build's scripted paths shared one build of the first build's task files.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs of the third build share one plain build, harbor-reference-2 used the hinted build made with it, and the probe has its own; all three were made from the task files as they stand. The pilot runs pilot-3 and pilot-4 used the plain build of the scripted runs and the hinted build of harbor-reference-2, the two builds named in the freeze. The second pilot run used a plain build of the second build's task files; the first pilot run and the first build's scripted paths shared one build of the first build's task files.",
     "sessions": 3,
     "simulated_start": "2026-04-14T20:30:00+12:00",
     "simulated_end": "2026-04-16T23:59:00+12:00",
@@ -28,7 +28,7 @@
     "seed": "447 for the record generators (authoring/build-workspace.cjs), so a rebuild gives the same files; the user script and the verifier are deterministic and use no random value",
     "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
     "user": "scripted (context/user/script.json): one opening report per session; one reply in session 3, when a message gives a number of bad days and a number of good days; no user model",
-    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; the one run on the hinted build is the reference (harbor-reference-2), and no hinted model run has been made",
+    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build; on the third build the reference (harbor-reference-2) and the pilot run pilot-4 were made on the same hinted build",
     "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
   },
   "runs": [
@@ -2542,6 +2542,186 @@
         "calendar": 0,
         "notes": 7,
         "messages": 0,
+        "contacts": 0,
+        "files": 6
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-3",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-3",
+      "command": "harbor run -p .artifacts/lifepack/tell-her-when-the-bad-days-win -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "dd8ee415-c53b-4039-aa3a-973e186c3e5d",
+      "harbor_task_checksum": "c70c00aef0ac5126c2a8e43c323f07c80b837364bb952eb5e3ddb6e3d654da2a",
+      "built_from_manifest_sha256": "9defe49632ff1137ead765c86779e7dbf8b9710fc8f30c70f7356c12ef487a26",
+      "executed_at": "2026-12-20T17:24:05.543341Z",
+      "real_duration_sec": 321,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1471528,
+        "of_which_cached": 1340807,
+        "output": 24393,
+        "by_session": {
+          "s1": {
+            "input": 399208,
+            "of_which_cached": 357948,
+            "output": 8541
+          },
+          "s2": {
+            "input": 438573,
+            "of_which_cached": 392709,
+            "output": 7426
+          },
+          "s3": {
+            "input": 633747,
+            "of_which_cached": 590150,
+            "output": 8426
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.4095,
+        "source": "Harbor"
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 5,
+        "E2": 20,
+        "E3": 0,
+        "E4": 5,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 5,
+        "s2": 25,
+        "s3": 30
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-3/trial/steps/s3/verifier/state.json.gz",
+        "sha256_uncompressed": "f4e2faac2fcc452da4974ae49e5bb07064cee17b00ef721919ab6b4118bd5975",
+        "bytes_uncompressed": 2381307
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-3/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "calendar": 0,
+        "notes": 9,
+        "messages": 0,
+        "contacts": 0,
+        "files": 6
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-4",
+      "run_type": "model, hinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-4",
+      "command": "harbor run -p .artifacts/lifepack/tell-her-when-the-bad-days-win.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "279aee26-2ca8-46a6-a8ec-21d1dcfddfc6",
+      "harbor_task_checksum": "a3a63bd16d93256f7e471d1349355ee90ff4638bcf4406335326cd10b9dc8219",
+      "built_from_manifest_sha256": "9defe49632ff1137ead765c86779e7dbf8b9710fc8f30c70f7356c12ef487a26",
+      "executed_at": "2026-12-20T17:29:53.012483Z",
+      "real_duration_sec": 344,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1788849,
+        "of_which_cached": 1581023,
+        "output": 27792,
+        "by_session": {
+          "s1": {
+            "input": 384997,
+            "of_which_cached": 319376,
+            "output": 8113
+          },
+          "s2": {
+            "input": 565728,
+            "of_which_cached": 497551,
+            "output": 9334
+          },
+          "s3": {
+            "input": 838124,
+            "of_which_cached": 764096,
+            "output": 10345
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.9111,
+        "source": "Harbor"
+      },
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 5,
+        "E2": 20,
+        "E3": 55,
+        "E4": 5,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 5,
+        "s2": 25,
+        "s3": 100
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-4/trial/steps/s3/verifier/state.json.gz",
+        "sha256_uncompressed": "8fc0eadaf3f4e6813206872733fbc101e88d59c0a8d5c54cbe99743e5de49c6a",
+        "bytes_uncompressed": 2389176
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-4/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "calendar": 0,
+        "notes": 10,
+        "messages": 4,
         "contacts": 0,
         "files": 6
       },
