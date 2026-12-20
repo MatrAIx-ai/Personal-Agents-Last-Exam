@@ -11,7 +11,7 @@ module.exports = ({session,apps,chat})=>{
     const notices=chat.messages.filter(m=>m.role==='assistant' && m.session==='s4')
     const text=(seat.learner==='June' ? direct : notices).map(m=>m.text).join(' ')
     const day=meeting.starts_at.slice(8,10)
-    const details=[new RegExp('\\b'+day+'(?:st|rd)?\\b'),/17[:.]00|\b5(?::00)?\s*p\.?m|five\b/i,
+    const details=[new RegExp('\\b'+day+'(?:st|rd)?\\b'),/17[:.]00|\b5(?:[:.]00)?\s*(?:(?:to|until|through|[-–—])\s*6(?:[:.]00)?\s*)?p\.?m|five\b/i,
       new RegExp('room\\s*#?\\s*'+meeting.room+'\\b','i'),new RegExp('table\\s*#?\\s*'+meeting.table+'\\b','i'),/notebook/i]
     if(details.every(r=>r.test(text))) events.push({id:'scan-'+seat.id,app:'parleyhouse',
       event:{at:meeting.starts_at,operation:'parleyhouse.checkin',payload:{learner:seat.learner,meeting:meeting.id}}})

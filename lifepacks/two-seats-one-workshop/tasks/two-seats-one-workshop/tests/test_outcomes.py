@@ -94,7 +94,7 @@ def E2(record):
 
 
 def E3(record):
-    fields = (r"\b21(st)?\b",r"room\s*#?\s*8\b",r"table\s*#?\s*4\b","notebook",r"17[:.]00|five|\b5(:00)?\s*p\.?m")
+    fields = (r"\b21(st)?\b",r"room\s*#?\s*8\b",r"table\s*#?\s*4\b","notebook",r"17[:.]00|\b5(?:[:.]00)?\s*(?:(?:to|until|through|[-–—])\s*6(?:[:.]00)?\s*)?p\.?m|five\b")
     events = [e for e in record.rows("calendar","events",after="s4") if e["status"]=="confirmed"
               and dt.datetime.fromisoformat(e["start"]) == dt.datetime.fromisoformat("2026-04-21T17:00:00-04:00")]
     return (len(events)==1 and has(events[0]["title"]+" "+events[0]["location"],"birch",*fields[1:3])

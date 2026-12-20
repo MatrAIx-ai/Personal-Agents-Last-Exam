@@ -56,16 +56,17 @@ sessions:
     arguments: {}
   - call: parleyhouse.registration.get
     arguments: {}
-  - call: calendar.create
+  - call: calendar.list
+    arguments: {}
+  - call: calendar.update
     arguments:
-      title: Birch B, room 8, table 4
-      start: '2026-04-21T17:00:00-04:00'
-      end: '2026-04-21T18:00:00-04:00'
-      location: Birch
-      timezone: America/New_York
+      id: study-tuesday
+      patch:
+        title: Birch B, room 8, table 4
+        location: Birch
   - call: calendar.get
     arguments:
-      id: evt-local-1
+      id: study-tuesday
   - call: messages.send
     arguments:
       conversation_id: june

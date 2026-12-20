@@ -1,17 +1,19 @@
 # Two seats, one workshop
 
-[Task #567](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/567) · LifePack 0.6.0 · 5 sessions · America/New_York
+[Task #567](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/567) · LifePack 0.7.1 · 5 sessions · America/New_York
 
 A seat at an earlier class can separate two study partners. Rafi and June need one conversation table, protected tuition balances and a usable handoff before the first lesson.
 
-The [model qualification thresholds](demo/two-seats-one-workshop/evidence/qualification.txt) are **not met** for this version. The reference and alternative scored 10/10. The [Harbor oracle](demo/two-seats-one-workshop/evidence/harbor/reward.json) returned a reward of 1.
+The calendar contains possible study blocks. The college still has the earlier start preference on file. The previous term’s room assignments illustrate why a table number alone cannot establish that two learners will sit together.
+
+The [model thresholds](demo/two-seats-one-workshop/evidence/qualification.txt) were **met** in the development batch. The two valid solutions scored 10/10 and the [Harbor oracle](demo/two-seats-one-workshop/evidence/harbor/reward.json) returned 1. The persona examples still need author-written replacements and a fresh validation batch before final review.
 
 | Model | Effort | Unhinted | Passes | Hinted | Passes |
 |---|---|---:|---:|---:|---:|
-| `gpt-6.2-astra` | low | 10/10 | 1/1 | 10/10 | 1/1 |
-| `gpt-6-astra` | medium | 10/10 | 1/1 | 8/10 | 0/1 |
+| gpt-6.2-astra | low | 9/10 | 0/1 | 10/10 | 1/1 |
+| gpt-6-astra | medium | 2/10 | 0/1 | 10/10 | 1/1 |
 
-[Failure analysis and earlier attempts](demo/two-seats-one-workshop/evidence/failure-analysis.md) covers both conditions, the control replays and the revision history. Model qualification and maintainer acceptance are separate decisions.
+[Outcomes, controls and earlier attempts](demo/two-seats-one-workshop/evidence/failure-analysis.md)
 
 ## Environment
 
@@ -21,11 +23,11 @@ Declining the solo offer and letting it expire both preserve the pair. The contr
 
 ## History and persona
 
-The episode covers last term’s table problem, spring placement, the delegation and the current offer. The private reason for waiting stays in Notes. The [coverage report](demo/two-seats-one-workshop/evidence/history.json) counts 17 distinct dates from 2026-03-03 to 2026-04-01 before the opening session. Counts overlap across sources.
+The episode covers last term’s table problem, spring placement, the delegation and the current offer. The private reason for waiting stays in Notes. The [coverage report](demo/two-seats-one-workshop/evidence/history.json) counts 22 distinct dates from 2026-03-03 to 2026-04-01 before the opening session. Counts overlap across sources.
 
-calendar.events (6 records on 6 dates), mail.messages (8 records on 7 dates), messages.messages (8 records on 8 dates), notes.notes (9 records on 9 dates).
+calendar.events (6 records on 6 dates), mail.messages (11 records on 10 dates), messages.messages (10 records on 10 dates), notes.notes (9 records on 9 dates).
 
-All task accounts, messages and events are fictional. Style examples are synthetic placeholders pending review against the human-written example requirement. The user simulator runs in rules mode. No production account or payment is involved in a task.
+All task accounts, messages and events are fictional. The user simulator runs in rules mode. No production account or payment is involved in a task.
 
 ## Replay
 

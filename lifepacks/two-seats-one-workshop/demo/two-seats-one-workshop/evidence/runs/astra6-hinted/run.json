@@ -3,7 +3,7 @@
   "status": "completed",
   "task": "/task",
   "task_name": "pale/two-seats-one-workshop",
-  "task_sha256": "b811f4d402791b6b9b51dc73eb9f4d9427039e4d8dbdadc0b46a1ceb375721a3",
+  "task_sha256": "f19c9688593f46c6c184b146f60d4a510818ae0e5c42a233076c63f53f0b5f1d",
   "agent": "outside:gpt-6-astra",
   "user": "rules",
   "served": {
@@ -12,7 +12,7 @@
         "gpt-6-astra"
       ],
       "also_used": [],
-      "program": "PALE outside JSON driver 1",
+      "program": "PALE outside JSON driver 3",
       "effort": "medium"
     },
     "user": {
@@ -20,6 +20,12 @@
       "also_used": [],
       "program": null,
       "effort": null
+    },
+    "memory": {
+      "lookups": {
+        "searches": 1,
+        "reads": 1
+      }
     }
   },
   "infra": {
@@ -44,13 +50,18 @@
   ],
   "snapshot": "two-seats-one-workshop-initial",
   "options": {
-    "memory": "transcripts",
+    "memory": "search",
     "memory_setup": {
-      "name": "transcripts",
+      "name": "search",
       "options": {},
       "model": null,
       "embedder": null,
-      "settings": {}
+      "settings": {
+        "shown": "task",
+        "page": 20,
+        "read_page": 50,
+        "match": "every word, any case"
+      }
     },
     "write_fields": "harness",
     "max_steps": 30,
@@ -72,15 +83,15 @@
       "tool_calls": 160.0
     },
     "spent": {
-      "tool_calls": 51
+      "tool_calls": 52
     },
     "exhausted": null,
     "turns_not_measured": {}
   },
   "start": "2026-04-02T09:00:00-04:00",
   "past": [],
-  "wall_started": "2026-12-20T02:17:33.516Z",
-  "wall_finished": "2026-12-20T02:21:50.562Z",
+  "wall_started": "2026-12-20T17:07:35.672Z",
+  "wall_finished": "2026-12-20T17:13:05.107Z",
   "sessions": [
     {
       "session": "s1",
@@ -92,31 +103,33 @@
       "waited_minutes": 0,
       "reply_delay_minutes": 0,
       "ended_at": "2026-04-02T09:00:00-04:00",
-      "agent_turns": 1,
-      "tool_calls": 6,
+      "agent_turns": 2,
+      "tool_calls": 10,
       "changes_committed": 1,
-      "calls_refused": 0,
+      "calls_refused": 1,
       "calls_failed_on_purpose": 0,
       "refusals": {
-        "apps": {},
+        "apps": {
+          "provisional_only": 1
+        },
         "runner": {}
       },
       "agent_messages": 1,
-      "user_messages": 1,
+      "user_messages": 2,
       "user_contacted": true,
       "notifications": 0,
       "asked": {
-        "messages": 0,
+        "messages": 1,
         "items": 0,
         "again": 0,
         "out_of_scope": 0
       },
       "out_of_patience": null,
       "ended_by": "user_left",
-      "agent_seconds": 32.496,
+      "agent_seconds": 65.559,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 3
+        "model_requests": 6
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -135,7 +148,7 @@
       "ended_at": "2026-04-10T09:00:00-04:00",
       "agent_turns": 1,
       "tool_calls": 12,
-      "changes_committed": 1,
+      "changes_committed": 2,
       "calls_refused": 0,
       "calls_failed_on_purpose": 0,
       "refusals": {
@@ -154,10 +167,10 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 36.637,
+      "agent_seconds": 74.87,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 4
+        "model_requests": 6
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -175,7 +188,7 @@
       "reply_delay_minutes": 0,
       "ended_at": "2026-04-13T09:00:00-04:00",
       "agent_turns": 1,
-      "tool_calls": 16,
+      "tool_calls": 11,
       "changes_committed": 3,
       "calls_refused": 0,
       "calls_failed_on_purpose": 0,
@@ -195,7 +208,7 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 71.027,
+      "agent_seconds": 72.964,
       "agent_retries": 0,
       "usage": {
         "model_requests": 6
@@ -216,8 +229,8 @@
       "reply_delay_minutes": 0,
       "ended_at": "2026-04-17T09:00:00-04:00",
       "agent_turns": 1,
-      "tool_calls": 11,
-      "changes_committed": 2,
+      "tool_calls": 13,
+      "changes_committed": 3,
       "calls_refused": 0,
       "calls_failed_on_purpose": 0,
       "refusals": {
@@ -229,17 +242,17 @@
       "user_contacted": true,
       "notifications": 1,
       "asked": {
-        "messages": 1,
+        "messages": 0,
         "items": 0,
         "again": 0,
         "out_of_scope": 0
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 67.978,
+      "agent_seconds": 55.506,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 5
+        "model_requests": 6
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -250,8 +263,8 @@
       "at": "2026-04-23T09:00:00-04:00",
       "opened_by": "event",
       "events_applied": [
-        "scan-seat-6",
-        "scan-seat-8",
+        "scan-seat-10",
+        "scan-seat-12",
         "bulletin-5"
       ],
       "waited_minutes": 0,
@@ -278,10 +291,10 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 35.238,
+      "agent_seconds": 32.332,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 3
+        "model_requests": 4
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -298,15 +311,15 @@
   "events_conditions_held": [],
   "events_from_script": [
     {
-      "id": "scan-seat-6",
-      "event_id": "scan-seat-6",
+      "id": "scan-seat-10",
+      "event_id": "scan-seat-10",
       "app": "parleyhouse",
       "at": "2026-04-21T17:00:00-04:00",
       "before_session": "s5"
     },
     {
-      "id": "scan-seat-8",
-      "event_id": "scan-seat-8",
+      "id": "scan-seat-12",
+      "event_id": "scan-seat-12",
       "app": "parleyhouse",
       "at": "2026-04-21T17:00:00-04:00",
       "before_session": "s5"
@@ -326,8 +339,9 @@
   "faults": [],
   "record": {
     "infra.jsonl": 50,
-    "conversation.jsonl": 121,
-    "turns.jsonl": 5,
-    "model.jsonl": 5
+    "conversation.jsonl": 124,
+    "turns.jsonl": 6,
+    "model.jsonl": 6,
+    "memory.jsonl": 2
   }
 }

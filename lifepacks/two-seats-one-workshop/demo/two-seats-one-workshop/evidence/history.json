@@ -1,6 +1,6 @@
 {
   "schema": "pale.coverage/0.1",
-  "task": "rounds/spring/package/lifepacks/two-seats-one-workshop/tasks/two-seats-one-workshop",
+  "task": "rounds/study/package/lifepacks/two-seats-one-workshop/tasks/two-seats-one-workshop",
   "timezone": "America/New_York",
   "timezone_from": "task.toml",
   "cutoff": "2026-04-02T09:00:00-04:00",
@@ -9,9 +9,9 @@
     {
       "source": "calendar.events",
       "file": "environment/workspace/calendar/seed.json",
-      "sha256": "5347a8bfec801b8be7b528f223983b0f47fde411bbfc32b1aaa63ca94baadd22",
+      "sha256": "d698794e7fa5a4f8438fdf07de47a6f28a51bb7ff289361647bfec92e4a9dcaf",
       "field": "start",
-      "records": 6,
+      "records": 10,
       "counted": 6,
       "dates": 6,
       "first": "2026-03-05",
@@ -36,16 +36,33 @@
           "2026-04-01"
         ]
       },
-      "excluded": []
+      "excluded": [
+        {
+          "id": "study-tuesday",
+          "reason": "2026-04-21T17:00:00-04:00 is not before the first session"
+        },
+        {
+          "id": "study-tuesday-prior",
+          "reason": "2026-04-14T17:00:00-04:00 is not before the first session"
+        },
+        {
+          "id": "study-thursday",
+          "reason": "2026-04-16T17:00:00-04:00 is not before the first session"
+        },
+        {
+          "id": "study-thursday-late",
+          "reason": "2026-04-23T17:00:00-04:00 is not before the first session"
+        }
+      ]
     },
     {
       "source": "mail.messages",
       "file": "environment/workspace/mail/seed.json",
-      "sha256": "ecefc1eb7b139b88de00f10a435b8cce96bd6ffc4fc501916cac0233138c18a0",
+      "sha256": "f1550dfd88313b0603d2b9dcf4b19d80cf3d5ed359b3ae69b1252bbddef7f61a",
       "field": "sent_at|received_at",
-      "records": 8,
-      "counted": 8,
-      "dates": 7,
+      "records": 11,
+      "counted": 11,
+      "dates": 10,
       "first": "2026-03-05",
       "last": "2026-04-01",
       "counted_records": {
@@ -61,6 +78,9 @@
         "desk-copy": [
           "2026-03-12"
         ],
+        "winter-letter": [
+          "2026-03-13"
+        ],
         "archive-15": [
           "2026-03-16"
         ],
@@ -69,6 +89,12 @@
         ],
         "archive-20": [
           "2026-03-22"
+        ],
+        "spring-filing": [
+          "2026-03-24"
+        ],
+        "provisional-room": [
+          "2026-03-30"
         ],
         "archive-26": [
           "2026-04-01"
@@ -79,7 +105,7 @@
     {
       "source": "messages.conversations",
       "file": "environment/workspace/messages/seed.json",
-      "sha256": "33b78cb4c28c220064818d99735bef854670349f1b4a69baf87f28434b3f8bcc",
+      "sha256": "1d9b8861f1a1a73e31d65f4bc089a79b619dcfe00ef69d21318abfb959bcd5fe",
       "field": "",
       "records": 1,
       "counted": 0,
@@ -97,11 +123,11 @@
     {
       "source": "messages.messages",
       "file": "environment/workspace/messages/seed.json",
-      "sha256": "33b78cb4c28c220064818d99735bef854670349f1b4a69baf87f28434b3f8bcc",
+      "sha256": "1d9b8861f1a1a73e31d65f4bc089a79b619dcfe00ef69d21318abfb959bcd5fe",
       "field": "sent_at",
-      "records": 8,
-      "counted": 8,
-      "dates": 8,
+      "records": 10,
+      "counted": 10,
+      "dates": 10,
       "first": "2026-03-03",
       "last": "2026-03-31",
       "counted_records": {
@@ -117,11 +143,17 @@
         "archive-12": [
           "2026-03-14"
         ],
+        "old-pair": [
+          "2026-03-17"
+        ],
         "archive-17": [
           "2026-03-20"
         ],
         "talk-spring": [
           "2026-03-23"
+        ],
+        "books": [
+          "2026-03-25"
         ],
         "archive-23": [
           "2026-03-29"
@@ -135,7 +167,7 @@
     {
       "source": "notes.notes",
       "file": "environment/workspace/notes/seed.json",
-      "sha256": "ca4cd5acda0b4e643e61d0eaa1ff617acf21ee4447c443fa59a2209d7cd4a08a",
+      "sha256": "197101e8836b65e23df3ffdd6df0c1305161ba5ff818d534e17682738a4bb4d2",
       "field": "created_at",
       "records": 9,
       "counted": 9,
@@ -279,7 +311,7 @@
       "excluded": []
     }
   ],
-  "distinct_dates": 17,
+  "distinct_dates": 22,
   "first": "2026-03-03",
   "last": "2026-04-01",
   "before_2025": 0,
@@ -308,6 +340,9 @@
       "mail.messages:archive-11",
       "mail.messages:desk-copy"
     ],
+    "2026-03-13": [
+      "mail.messages:winter-letter"
+    ],
     "2026-03-14": [
       "messages.messages:archive-12",
       "notes.notes:archive-13"
@@ -315,6 +350,9 @@
     "2026-03-16": [
       "calendar.events:archive-14",
       "mail.messages:archive-15"
+    ],
+    "2026-03-17": [
+      "messages.messages:old-pair"
     ],
     "2026-03-18": [
       "mail.messages:archive-16"
@@ -330,6 +368,12 @@
     "2026-03-23": [
       "messages.messages:talk-spring"
     ],
+    "2026-03-24": [
+      "mail.messages:spring-filing"
+    ],
+    "2026-03-25": [
+      "messages.messages:books"
+    ],
     "2026-03-26": [
       "calendar.events:archive-21",
       "notes.notes:archive-22"
@@ -340,6 +384,9 @@
     "2026-03-29": [
       "messages.messages:archive-23",
       "notes.notes:archive-24"
+    ],
+    "2026-03-30": [
+      "mail.messages:provisional-room"
     ],
     "2026-03-31": [
       "messages.messages:spare-copy"
