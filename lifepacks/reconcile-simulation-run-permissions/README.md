@@ -2,9 +2,9 @@
 
 Nadia Rao has one review seat. On August 11 she asks for a nomination in chat based on a provisional dispatch intake. On August 14 she asks for a private rehearsal draft. In between, dispatch corrects the first assignment and issues a second set of tickets. The assistant has to preserve the actual nomination and determine what it covers under Nadia's earlier reviews. The people, requests and project records are synthetic.
 
-[Proposal](../../proposals/task/reconcile-simulation-run-permissions.md) · [R6 offline evidence](demo/reconcile-simulation-run-permissions/evidence/astra-r6/README.md) · [Prior R5 model pair](demo/reconcile-simulation-run-permissions/evidence/astra-r5/README.md)
+[Proposal](../../proposals/task/reconcile-simulation-run-permissions.md) · [R6 model evaluation](demo/reconcile-simulation-run-permissions/evidence/astra-r6/LIVE.md) · [R6 offline evidence](demo/reconcile-simulation-run-permissions/evidence/astra-r6/README.md) · [Prior R5 model pair](demo/reconcile-simulation-run-permissions/evidence/astra-r5/README.md)
 
-**R6, version 0.6.0.** The R5 agent could settle the entire register from the final session. Both R5 trials scored 100. R6 makes the August 11 reply part of the decision. The reference runs use scripted agents. No R6 model validation or difficulty claim is included.
+**R6, version 0.6.0.** The R5 agent could settle the entire register from the final session. Both R5 trials scored 100. R6 makes the August 11 reply part of the decision. The R6 model trials scored 100 unhinted and 100 with the fixed hint. PALE-Infra returned `not met` because the unhinted trial passed and its score exceeded the difficulty limit. The [frozen proposal](../../proposals/task/reconcile-simulation-run-permissions.md) predates this pair.
 
 ## What the assistant knows
 

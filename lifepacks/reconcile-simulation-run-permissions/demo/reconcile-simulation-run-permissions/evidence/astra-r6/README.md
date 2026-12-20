@@ -1,6 +1,6 @@
 # R6 • A review seat reserved before dispatch settles
 
-**Offline validation only.** The reference, alternate path and scripted transport are deterministic. No R6 provider request was made. The [previous R5 pair](../astra-r5/README.md) passed twice at 100/100 and did not meet the difficulty threshold. R6 still needs an independent unhinted run and a separate fixed-hint run on the same listed model before it can claim qualification.
+**Offline validation at the frozen commit.** The reference, alternate path and scripted transport are deterministic. These controls made no provider requests. The [previous R5 pair](../astra-r5/README.md) passed twice at 100/100 and did not meet the difficulty threshold. The subsequent [R6 model evaluation](LIVE.md) used the same frozen inputs. Both fresh trials scored 100, so R6 missed the unhinted difficulty thresholds.
 
 [Proposal](../../../../../../proposals/task/reconcile-simulation-run-permissions.md) · [Frozen inputs](freeze.json) · [Native regrades](controls.json) · [Original records](offline-records.tar.gz) · [Scripted transport](offline.json) · [Service controls](service-controls.json)
 
