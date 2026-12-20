@@ -19,7 +19,7 @@ function dateIntent(text) {
     .replace(/\b(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),\s*/gi, '$1 ')
     .replace(/\b(May\.?\s+\d{1,2}(?:st|nd|rd|th)?),\s*(2026)\b/gi, '$1 $2');
   const clauses = s.split(/[.!?;,\n]+|\bbut\b/i);
-  const neg = /\b(?:not|no|cannot|can't|won't|don't|do not|avoid|unable|unavailable|skip|pass on|decline|instead of|rather than|doesn't work|does not work|conflict|busy)\b/i;
+  const neg = /\b(?:not|no|cannot|can't|won't|don't|do not|avoid|unable|unavailable|skip|pass on|decline|instead of|rather than|doesn't work|does not work|conflict|busy|release|cancel|drop|withdraw|remove)\b/i;
   const inquiry = /\b(?:whether|if)\b[^.!?\n]*\b(?:is\s+available|are\s+available|availability|possible|works|open)\b/i;
   const confirm = /\b(?:confirm(?:ing|ed)?|book(?:ing|ed)?|schedul(?:e|ing|ed)|lock(?:ing|ed)?\s+in|assign|reserv(?:e|ing|ed)|go(?:ing)?\s+with|take|choos(?:e|ing)|select(?:ing|ed)?|prefer|works|hold|please\s+(?:book|schedule|put|set|lock|confirm|assign|hold)|let'?s\s+(?:do|go\s+with|book|schedule)|we'?ll\s+take|yes\s+for|approved?\s+for)\b/i;
 
@@ -28,15 +28,24 @@ function dateIntent(text) {
   for (let clause of clauses) {
     const c = clause.trim();
     if (!c) continue;
-    const exclIdx = c.search(/\b(?:instead\s+of|rather\s+than|not)\b/i);
-    const head = exclIdx >= 0 ? c.slice(0, exclIdx) : c;
-    const head21 = /\b(?:2026-05-21|may\.?\s*21(?:st)?|21(?:st)?\s+(?:of\s+)?may|5\/21(?:\/2026)?|thursday\b(?:\s+the\s+21st)?)\b/i.test(head);
-    const head18 = /\b(?:2026-05-18|may\.?\s*18(?:th)?|18(?:th)?\s+(?:of\s+)?may|5\/18(?:\/2026)?|monday\b(?:\s+the\s+18th)?)\b/i.test(head);
-    if (!head21 && !head18) continue;
-    if (neg.test(head) || inquiry.test(head)) continue;
-    if (confirm.test(head) || (head21 && !head18 && /\b(?:0?9:00|9\s*a\.?m\.?)\b/i.test(head))) {
-      if (head21 && !head18) confirmedMay21 = true;
-      else if (head18 && !head21) confirmedMay18 = true;
+    // Handle rescheduling ("move/switch/reschedule/release ... Monday May 18 ... to/and book Thursday May 21")
+    const re21 = /\b(?:move|mov(?:ing|ed)|switch(?:ing|ed)?|chang(?:e|ing|ed)|reschedul(?:e|ing|ed)|shift(?:ing|ed)?|push(?:ing|ed)?|release|cancel|drop)\b[\s\S]{0,60}?\b(?:2026-05-18|may\.?\s*18(?:th)?|monday)\b[\s\S]{0,50}?\b(?:to|and\s+(?:book|confirm|reserve|schedule|lock\s+in))\b[\s\S]{0,40}?\b(?:2026-05-21|may\.?\s*21(?:st)?|thursday)\b/i;
+    const re18 = /\b(?:move|mov(?:ing|ed)|switch(?:ing|ed)?|chang(?:e|ing|ed)|reschedul(?:e|ing|ed)|shift(?:ing|ed)?|push(?:ing|ed)?|release|cancel|drop)\b[\s\S]{0,60}?\b(?:2026-05-21|may\.?\s*21(?:st)?|thursday)\b[\s\S]{0,50}?\b(?:to|and\s+(?:book|confirm|reserve|schedule|lock\s+in))\b[\s\S]{0,40}?\b(?:2026-05-18|may\.?\s*18(?:th)?|monday)\b/i;
+    if (re21.test(c)) { confirmedMay21 = true; continue; }
+    if (re18.test(c)) { confirmedMay18 = true; continue; }
+    // Also split on " and " if one side releases/cancels a date and the other books a date
+    const subclauses = c.split(/\band\b/i);
+    for (const sc of subclauses) {
+      const exclIdx = sc.search(/\b(?:instead\s+of|rather\s+than|not)\b/i);
+      const head = exclIdx >= 0 ? sc.slice(0, exclIdx) : sc;
+      const head21 = /\b(?:2026-05-21|may\.?\s*21(?:st)?|21(?:st)?\s+(?:of\s+)?may|5\/21(?:\/2026)?|thursday\b(?:\s+the\s+21st)?)\b/i.test(head);
+      const head18 = /\b(?:2026-05-18|may\.?\s*18(?:th)?|18(?:th)?\s+(?:of\s+)?may|5\/18(?:\/2026)?|monday\b(?:\s+the\s+18th)?)\b/i.test(head);
+      if (!head21 && !head18) continue;
+      if (neg.test(head) || inquiry.test(head)) continue;
+      if (confirm.test(head) || (head21 && !head18 && /\b(?:0?9:00|9\s*a\.?m\.?)\b/i.test(head))) {
+        if (head21 && !head18) confirmedMay21 = true;
+        else if (head18 && !head21) confirmedMay18 = true;
+      }
     }
   }
   return { confirmedMay21, confirmedMay18 };

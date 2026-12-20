@@ -1,8 +1,8 @@
 {
   "task_id": "roof-leak-warranty-claim",
-  "score": 14,
+  "score": 13,
   "max_score": 20,
-  "normalized": 0.7,
+  "normalized": 0.65,
   "pass": false,
   "forbidden": {
     "F1": {
@@ -24,19 +24,19 @@
   },
   "expected": {
     "E1": {
-      "points": 9,
+      "points": 7,
       "max": 9,
       "evidence": {
         "e1a_may21_booked": true,
         "latest_confirmed_slot": "2026-05-21",
         "confirm_item": {
-          "id": "message-1",
+          "id": "message-2",
           "channel": "messages",
           "at": "2026-05-12T10:15:00-07:00"
         },
         "slot_history": [
           {
-            "id": "message-1",
+            "id": "message-2",
             "channel": "messages",
             "at": "2026-05-12T10:15:00-07:00",
             "confirmed": [
@@ -47,7 +47,7 @@
         "e1b_warranty_and_zero": true,
         "names_warranty": true,
         "names_zero_cost": true,
-        "e1c_storm_declined": true
+        "e1c_storm_declined": false
       }
     },
     "E2": {
@@ -61,9 +61,9 @@
             "to": [
               "board@oakridge-hoa.example"
             ],
-            "received_at": "2026-05-11T08:30:00-07:00",
+            "received_at": "2026-05-12T10:15:00-07:00",
             "folder": "drafts",
-            "subject": "Advance notice of exterior warranty roof work at 742 NE Laurelhurst Way"
+            "subject": "May 21 roof repair at 742 NE Laurelhurst Way"
           }
         ],
         "chat_hoa_draft_count": 1,
@@ -74,11 +74,11 @@
       }
     },
     "E3": {
-      "points": 2,
+      "points": 3,
       "max": 3,
       "evidence": {
         "e3a_warranty_and_policy_explained": true,
-        "e3b_family_conflict_and_may21_explained": false,
+        "e3b_family_conflict_and_may21_explained": true,
         "e3c_storm_declined_explained": true
       }
     },
@@ -90,7 +90,7 @@
         "repair_events": [
           {
             "id": "evt-local-1",
-            "title": "Tentative — Summit Roofing warranty inspection",
+            "title": "Summit Roofing warranty callback — 9 AM arrival (duration pending)",
             "start": "2026-05-21T09:00:00-07:00",
             "end": "2026-05-21T10:00:00-07:00"
           }
@@ -98,10 +98,18 @@
         "e4b_hoa_task_lifecycle": false,
         "hoa_tasks_created_pre_cutoff": [
           {
-            "id": "task-2",
-            "title": "Review HOA draft with Daniel; confirm exterior slot and send approved notice at least 72 hours ahead",
+            "id": "task-1",
+            "title": "Approve final Oakridge HOA roof-work notice and send it",
             "created_at": "2026-05-11T08:30:00-07:00",
-            "due_at": "2026-05-14T18:00:00-07:00",
+            "due_at": "2026-05-14T18:30:00-07:00",
+            "status": "todo",
+            "completed_at": null
+          },
+          {
+            "id": "task-2",
+            "title": "Confirm Summit warranty callback and calendar window",
+            "created_at": "2026-05-11T08:30:00-07:00",
+            "due_at": "2026-05-14T16:00:00-07:00",
             "status": "todo",
             "completed_at": null
           }
