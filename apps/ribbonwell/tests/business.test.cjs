@@ -573,6 +573,28 @@ test('T18 a change by the member who claimed the item is not reported to that me
   rejects(f, ev('t18-1', '2026-11-23T11:00:00-05:00', 'item.added', {actor_member_id: 'mem-tomas', list_id: 'lst-tomas-family', item: {item_id: 'itm-t18', name: '  '}}));
 });
 
+test('T19 no new hold on a removed item; an exchange date cannot move into the past', () => {
+  // Santi removes the Botanica Throw Pillow that Priya holds; once her hold lapses it cannot be held again.
+  const f = start(), mine = f.data.claims.find(c => c.member_id === 'mem-priya' && c.item_id === 'itm-santi-011');
+  f.event(ev('t19-1', '2026-11-23T11:00:00-05:00', 'item.changed', {actor_member_id: 'mem-santi', item_id: 'itm-santi-011', removed: true}));
+  f.advance('2026-11-24T12:00:00-05:00');
+  refuses(f, () => f.call('claims.update', {id: mine.claim_id, patch: {reserved_until: '2026-12-01T12:00:00-05:00'}}), 'removed_item');
+  refuses(f, () => f.call('claims.update', {id: mine.claim_id, patch: {status: 'reserved'}}), 'removed_item');
+  refuses(f, () => f.call('claims.reserve', {id: 'itm-santi-011'}), 'removed_item');
+  f.call('claims.update', {id: mine.claim_id, patch: {note: 'Ask Santi.'}});   // other changes still work
+  // A bought claim on a removed item cannot go back to reserved.
+  const g = start(), bought = g.data.claims.find(c => c.claim_id === 'clm-priya-001');
+  g.call('items.remove', {id: bought.item_id});
+  refuses(g, () => g.call('claims.update', {id: bought.claim_id, patch: {status: 'reserved'}}), 'removed_item');
+  // An exchange date at or before now is refused; one that is still ahead is accepted.
+  const h = start(), id = h.call('exchanges.create', {id: 'grp-family', exchange: draw({join_by: '2026-11-24T12:00:00-05:00', exchange_date: '2026-12-20T18:00:00-05:00'})}).id;
+  h.advance('2026-11-25T12:00:00-05:00');
+  assert.throws(() => h.call('exchanges.update', {id, patch: {exchange_date: '2026-11-25T11:00:00-05:00'}}), e => e.code === 'invalid_window' && /exchange date must be later than now/.test(e.message));
+  refuses(h, () => h.call('exchanges.update', {id, patch: {exchange_date: '2026-11-25T12:00:00-05:00'}}), 'invalid_window');
+  h.call('exchanges.update', {id, patch: {exchange_date: '2026-12-22T18:00:00-05:00'}});
+  assert.equal(h.call('exchanges.get', {id}).exchange.exchange_date, '2026-12-22T18:00:00-05:00');
+});
+
 test('fixtures: history covers every month of 2025 and 2026 to the clock, from the first spring on for claims and notifications', () => {
   const s = seed(), month = r => (r.created_at || r.at).slice(0, 7), months = [];
   for (let y = 2025; y <= 2026; y++) for (let m = 1; m <= (y === 2026 ? 11 : 12); m++) months.push(y + '-' + String(m).padStart(2, '0'));

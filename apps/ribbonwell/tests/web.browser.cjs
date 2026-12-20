@@ -267,7 +267,12 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
       check('When the only change is the removal, My shopping says "it was taken off the list" with no empty "changed"', /Since you claimed it, it was taken off the list\./.test(await claimCard(c.claim_id).textContent()));
       await claimCard(c.claim_id).locator('button', {hasText: 'Edit'}).click(); await formOpen();
       check('"Gift for an exchange" offers only exchanges where the list owner is her giftee', (await page.locator('dialog select[name=exchange] option').allTextContents()).join('|') === 'Not for an exchange');
+      check('A claim on a removed item offers no new hold date', await page.locator('dialog [name=until]').count() === 0);
       await page.click('dialog button:has-text("Cancel")'); await page.waitForFunction(() => !document.querySelector('dialog').open); }
+    // A change by a list manager (Tomas manages Arun's list) is not credited to the owner: the line names nobody.
+    await infra.call('env.apply_event', {expected_version: (await snapshot()).version, event: {event_id: 'web-manager', at: '2026-11-24T21:05:00-05:00', operation: 'ribbonwell.item.changed', payload: {actor_member_id: 'mem-tomas', item_id: 'itm-arun-004', patch: {price_cents: 4200}}}});
+    await page.goto(host.url + '/#/home'); await h2('Raman family'); await page.goto(host.url + '/#/claims'); await h2('Shopping list');
+    check('A manager\'s change shows in My shopping without naming the owner', /Since you claimed it, the price was changed\./.test(await claimCard('clm-priya-005').textContent()) && !/Arun Raman-Varga changed/.test(await claimCard('clm-priya-005').textContent()));
     await page.goto(host.url + '/#/nowhere'); await h2('Raman family');
     check('An unknown address opens Groups', await page.locator('[data-view=home][aria-current=page]').count() === 1);
     // Two failures are caused on purpose above: the dropped response of the retry check and the refused management request.
