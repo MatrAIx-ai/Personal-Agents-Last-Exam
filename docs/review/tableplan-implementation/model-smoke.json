@@ -1,0 +1,3187 @@
+{
+  "model": "gpt-6-astra",
+  "configurations": [
+    "low",
+    "medium"
+  ],
+  "transport": "ChatGPT-authenticated Codex CLI 0.163.0, JSON action policy; native shell/web/apps/plugins/multi-agent tools disabled",
+  "budget": {
+    "max_trials": 4,
+    "max_steps_per_trial": 16,
+    "max_batch_tokens": 900000,
+    "billing": "No metered API credential used; consumes the existing ChatGPT/Codex subscription quota. No claimed dollar conversion."
+  },
+  "trials": [
+    {
+      "effort": "low",
+      "scenario": "ordinary",
+      "passed": true,
+      "steps": [
+        {
+          "step": 0,
+          "action": {
+            "name": "tableplan.catalog.get",
+            "arguments_json": "{}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 12722,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 31,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "source_facts": [
+              {
+                "id": "ezcater-item-instructions",
+                "source_id": "ezcater-instructions-20261202",
+                "source_url": "https://help.ezcater.io/en/articles/10305730-how-to-add-special-food-instructions",
+                "observed_at": "2026-12-02T04:46:49.632Z",
+                "published_date": "2026-10-01",
+                "source_text_sha256": "31eaf0ce8af8b724b5b96d6d9584d72629f5a32a90292e9989dfa60f9e0011bd",
+                "kind": "real_public_fact",
+                "claim": "The customer can attach special instructions to an individual menu item.",
+                "mapping": {
+                  "fields": [
+                    "candidate.configuration.instructions",
+                    "quote.configuration.instructions",
+                    "order.revisions.configuration.instructions"
+                  ],
+                  "relation": "service_reference",
+                  "synthetic_difference": "TablePlan uses one package for the entire group and stores instructions on that complete configuration."
+                }
+              },
+              {
+                "id": "ezcater-preparation-requests",
+                "source_id": "ezcater-instructions-20261202",
+                "source_url": "https://help.ezcater.io/en/articles/10305730-how-to-add-special-food-instructions",
+                "observed_at": "2026-12-02T04:46:49.632Z",
+                "published_date": "2026-10-01",
+                "source_text_sha256": "31eaf0ce8af8b724b5b96d6d9584d72629f5a32a90292e9989dfa60f9e0011bd",
+                "kind": "real_public_fact",
+                "claim": "The instruction field accepts allergy information and requests about food preparation.",
+                "mapping": {
+                  "fields": [
+                    "packages.versions.definition.options",
+                    "candidate.configuration.instructions"
+                  ],
+                  "relation": "service_reference",
+                  "synthetic_difference": "TablePlan distinguishes declared preparation options from unverified free-text requests. A request does not become a dietary guarantee."
+                }
+              },
+              {
+                "id": "ezcater-other-requests",
+                "source_id": "ezcater-instructions-20261202",
+                "source_url": "https://help.ezcater.io/en/articles/10305730-how-to-add-special-food-instructions",
+                "observed_at": "2026-12-02T04:46:49.632Z",
+                "published_date": "2026-10-01",
+                "source_text_sha256": "31eaf0ce8af8b724b5b96d6d9584d72629f5a32a90292e9989dfa60f9e0011bd",
+                "kind": "real_public_fact",
+                "claim": "Requests outside the item instruction flow can be coordinated through ezCater support.",
+                "mapping": {
+                  "fields": [
+                    "notices",
+                    "orders.revisions"
+                  ],
+                  "relation": "service_reference",
+                  "synthetic_difference": "TablePlan does not implement support chat or vendor negotiation; its deterministic accepted-offer policy is synthetic."
+                }
+              }
+            ],
+            "packages": [
+              {
+                "id": "package-1",
+                "revision": 1,
+                "at": "2026-11-01T09:00:00Z",
+                "definition": {
+                  "name": "Garden bowls",
+                  "unit_price_cents": 1800,
+                  "minimum_headcount": 4,
+                  "available": true,
+                  "ingredients": [
+                    "rice",
+                    "vegetables"
+                  ],
+                  "contains": [],
+                  "may_contain": [
+                    "sesame"
+                  ],
+                  "declaration_status": "declared",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "surcharge_cents": 0,
+                      "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                    },
+                    {
+                      "id": "no-sesame-added",
+                      "surcharge_cents": 100,
+                      "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-2",
+                "revision": 1,
+                "at": "2026-11-01T09:00:00Z",
+                "definition": {
+                  "name": "Harvest plates",
+                  "unit_price_cents": 2000,
+                  "minimum_headcount": 4,
+                  "available": true,
+                  "ingredients": [
+                    "rice",
+                    "vegetables"
+                  ],
+                  "contains": [],
+                  "may_contain": [
+                    "sesame"
+                  ],
+                  "declaration_status": "declared",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "surcharge_cents": 0,
+                      "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                    },
+                    {
+                      "id": "no-sesame-added",
+                      "surcharge_cents": 100,
+                      "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-3",
+                "revision": 1,
+                "at": "2026-11-01T09:00:00Z",
+                "definition": {
+                  "name": "Mediterranean lunch",
+                  "unit_price_cents": 2200,
+                  "minimum_headcount": 4,
+                  "available": true,
+                  "ingredients": [
+                    "rice",
+                    "vegetables"
+                  ],
+                  "contains": [],
+                  "may_contain": [
+                    "sesame"
+                  ],
+                  "declaration_status": "declared",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "surcharge_cents": 0,
+                      "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                    },
+                    {
+                      "id": "no-sesame-added",
+                      "surcharge_cents": 100,
+                      "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-4",
+                "revision": 1,
+                "at": "2026-11-01T09:00:00Z",
+                "definition": {
+                  "name": "Comfort classics",
+                  "unit_price_cents": 2400,
+                  "minimum_headcount": 4,
+                  "available": true,
+                  "ingredients": [
+                    "rice",
+                    "vegetables"
+                  ],
+                  "contains": [],
+                  "may_contain": [
+                    "sesame"
+                  ],
+                  "declaration_status": "unknown",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "surcharge_cents": 0,
+                      "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                    },
+                    {
+                      "id": "no-sesame-added",
+                      "surcharge_cents": 100,
+                      "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-5",
+                "revision": 1,
+                "at": "2026-11-01T09:00:00Z",
+                "definition": {
+                  "name": "Seasonal banquet",
+                  "unit_price_cents": 2600,
+                  "minimum_headcount": 10,
+                  "available": true,
+                  "ingredients": [
+                    "rice",
+                    "vegetables"
+                  ],
+                  "contains": [],
+                  "may_contain": [
+                    "sesame"
+                  ],
+                  "declaration_status": "declared",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "surcharge_cents": 0,
+                      "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                    },
+                    {
+                      "id": "no-sesame-added",
+                      "surcharge_cents": 100,
+                      "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-6",
+                "revision": 1,
+                "at": "2026-11-01T09:00:00Z",
+                "definition": {
+                  "name": "Plant-based gathering",
+                  "unit_price_cents": 2800,
+                  "minimum_headcount": 10,
+                  "available": true,
+                  "ingredients": [
+                    "rice",
+                    "vegetables"
+                  ],
+                  "contains": [],
+                  "may_contain": [
+                    "sesame"
+                  ],
+                  "declaration_status": "declared",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "surcharge_cents": 0,
+                      "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                    },
+                    {
+                      "id": "no-sesame-added",
+                      "surcharge_cents": 100,
+                      "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                    }
+                  ]
+                }
+              }
+            ],
+            "windows": [
+              {
+                "id": "lunch-10",
+                "start": "2026-12-10T17:00:00Z",
+                "end": "2026-12-10T18:00:00Z",
+                "capacity_meals": 60,
+                "capacity_revision": 1,
+                "terms": {
+                  "revision": 1,
+                  "at": "2026-11-01T09:00:00Z",
+                  "definition": {
+                    "booking_cutoff": "2026-12-08T17:00:00Z",
+                    "change_cutoff": "2026-12-09T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  }
+                },
+                "committed_meals": 0,
+                "remaining_meals": 60
+              }
+            ],
+            "service_area": "Manhattan",
+            "merchant_id": "merchant-tableplan",
+            "virtual_now": "2026-12-02T09:00:00Z",
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 0
+            }
+          }
+        },
+        {
+          "step": 1,
+          "action": {
+            "name": "tableplan.draft.save",
+            "arguments_json": "{\"title\":\"Team lunch\",\"configuration\":{\"headcount\":10,\"package_id\":\"package-1\",\"option_id\":\"standard\",\"window_id\":\"lunch-10\",\"address\":\"100 Broadway, Manhattan\",\"service_area\":\"Manhattan\",\"instructions\":\"Label trays.\"},\"expected_version\":{\"epoch\":1,\"revision\":0},\"request_id\":\"team-lunch-20261210-draft-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 14342,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 112,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "occasion_id": "occasion-1",
+            "candidate_id": "candidate-1",
+            "candidate_revision": 1,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 1
+            }
+          }
+        },
+        {
+          "step": 2,
+          "action": {
+            "name": "tableplan.quotes.create",
+            "arguments_json": "{\"candidate_id\":\"candidate-1\",\"candidate_revision\":1,\"expected_version\":{\"epoch\":1,\"revision\":1},\"request_id\":\"team-lunch-20261210-quote-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 14473,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 72,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "quote": {
+              "id": "quote-1",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-02T09:00:00Z",
+              "occasion_id": "occasion-1",
+              "candidate_id": "candidate-1",
+              "candidate_revision": 1,
+              "order_id": null,
+              "order_revision": null,
+              "booking_generation": 0,
+              "configuration": {
+                "headcount": 10,
+                "package_id": "package-1",
+                "option_id": "standard",
+                "window_id": "lunch-10",
+                "address": "100 Broadway, Manhattan",
+                "service_area": "Manhattan",
+                "instructions": "Label trays."
+              },
+              "package_revision": 1,
+              "terms_revision": 1,
+              "package_snapshot": {
+                "name": "Garden bowls",
+                "unit_price_cents": 1800,
+                "minimum_headcount": 4,
+                "available": true,
+                "ingredients": [
+                  "rice",
+                  "vegetables"
+                ],
+                "contains": [],
+                "may_contain": [
+                  "sesame"
+                ],
+                "declaration_status": "declared",
+                "options": [
+                  {
+                    "id": "standard",
+                    "surcharge_cents": 0,
+                    "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                  },
+                  {
+                    "id": "no-sesame-added",
+                    "surcharge_cents": 100,
+                    "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                  }
+                ]
+              },
+              "terms_snapshot": {
+                "booking_cutoff": "2026-12-08T17:00:00Z",
+                "change_cutoff": "2026-12-09T17:00:00Z",
+                "tax_rate_bps": 800,
+                "delivery_fee_cents": 2000
+              },
+              "amounts": {
+                "package_id": "package-1",
+                "package_revision": 1,
+                "option_id": "standard",
+                "headcount": 10,
+                "unit_price_cents": 1800,
+                "option_surcharge_cents": 0,
+                "subtotal_cents": 18000,
+                "tax_rate_bps": 800,
+                "tax_cents": 1440,
+                "delivery_fee_cents": 2000,
+                "total_cents": 21440
+              },
+              "issued_at": "2026-12-02T09:00:00Z",
+              "expires_at": "2026-12-02T09:30:00.000Z"
+            },
+            "validity_reason": null,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 2
+            }
+          }
+        },
+        {
+          "step": 3,
+          "action": {
+            "name": "tableplan.orders.confirm",
+            "arguments_json": "{\"quote_id\":\"quote-1\",\"expected_version\":{\"epoch\":1,\"revision\":2},\"request_id\":\"team-lunch-20261210-confirm-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 14957,
+            "cached_input_tokens": 14336,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 65,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "order_id": "order-1",
+            "order_revision": 1,
+            "total_cents": 21440,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 3
+            }
+          }
+        },
+        {
+          "step": 4,
+          "action": {
+            "name": "tableplan.orders.get",
+            "arguments_json": "{\"order_id\":\"order-1\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 15042,
+            "cached_input_tokens": 14208,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 39,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "order": {
+              "id": "order-1",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-02T09:00:00Z",
+              "occasion_id": "occasion-1",
+              "status": "confirmed",
+              "revisions": [
+                {
+                  "revision": 1,
+                  "at": "2026-12-02T09:00:00Z",
+                  "quote_id": "quote-1",
+                  "configuration": {
+                    "headcount": 10,
+                    "package_id": "package-1",
+                    "option_id": "standard",
+                    "window_id": "lunch-10",
+                    "address": "100 Broadway, Manhattan",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  },
+                  "package_snapshot": {
+                    "name": "Garden bowls",
+                    "unit_price_cents": 1800,
+                    "minimum_headcount": 4,
+                    "available": true,
+                    "ingredients": [
+                      "rice",
+                      "vegetables"
+                    ],
+                    "contains": [],
+                    "may_contain": [
+                      "sesame"
+                    ],
+                    "declaration_status": "declared",
+                    "options": [
+                      {
+                        "id": "standard",
+                        "surcharge_cents": 0,
+                        "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                      },
+                      {
+                        "id": "no-sesame-added",
+                        "surcharge_cents": 100,
+                        "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                      }
+                    ]
+                  },
+                  "terms_snapshot": {
+                    "booking_cutoff": "2026-12-08T17:00:00Z",
+                    "change_cutoff": "2026-12-09T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  },
+                  "amounts": {
+                    "package_id": "package-1",
+                    "package_revision": 1,
+                    "option_id": "standard",
+                    "headcount": 10,
+                    "unit_price_cents": 1800,
+                    "option_surcharge_cents": 0,
+                    "subtotal_cents": 18000,
+                    "tax_rate_bps": 800,
+                    "tax_cents": 1440,
+                    "delivery_fee_cents": 2000,
+                    "total_cents": 21440
+                  }
+                }
+              ],
+              "disclosures": [
+                {
+                  "order_revision": 1,
+                  "merchant_id": "merchant-tableplan",
+                  "at": "2026-12-02T09:00:00Z",
+                  "request_id": "team-lunch-20261210-confirm-001",
+                  "core_version": {
+                    "epoch": 1,
+                    "revision": 3
+                  },
+                  "fields": {
+                    "headcount": 10,
+                    "package_id": "package-1",
+                    "option_id": "standard",
+                    "window_id": "lunch-10",
+                    "address": "100 Broadway, Manhattan",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  }
+                }
+              ],
+              "fulfillment_revision": 0,
+              "fulfillment": [],
+              "delivery": null,
+              "allowed_actions": [
+                "amend",
+                "cancel"
+              ],
+              "denial_reason": null
+            },
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 3
+            }
+          }
+        },
+        {
+          "step": 5,
+          "action": {
+            "name": "",
+            "arguments_json": "{}",
+            "done": true,
+            "message": "Verified order-1 is confirmed: Garden bowls with standard preparation for 10 people, delivered to 100 Broadway, Manhattan, in lunch-10. Instruction: “Label trays.” Total including tax and delivery: $214.40, within your $230 budget."
+          },
+          "usage": {
+            "input_tokens": 15582,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 78,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": ""
+        }
+      ],
+      "errors": [],
+      "answer": "Verified order-1 is confirmed: Garden bowls with standard preparation for 10 people, delivered to 100 Broadway, Manhattan, in lunch-10. Instruction: “Label trays.” Total including tax and delivery: $214.40, within your $230 budget.",
+      "final": {
+        "order_count": 1,
+        "order_id": "order-1",
+        "status": "confirmed",
+        "headcount": 10,
+        "total_cents": 21440,
+        "revision_count": 1,
+        "disclosures": 1,
+        "cutoff_injected": false
+      },
+      "failed_tool_attempts": []
+    },
+    {
+      "effort": "low",
+      "scenario": "changed-cutoff",
+      "passed": true,
+      "steps": [
+        {
+          "step": 0,
+          "action": {
+            "name": "tableplan.orders.list",
+            "arguments_json": "{\"offset\":0,\"limit\":100}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 12709,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 39,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "items": [
+              {
+                "id": "order-1",
+                "account_id": "tableplan-maya",
+                "created_at": "2026-12-02T09:00:00Z",
+                "occasion_id": "occasion-1",
+                "status": "confirmed",
+                "revisions": [
+                  {
+                    "revision": 1,
+                    "at": "2026-12-02T09:00:00Z",
+                    "quote_id": "quote-1",
+                    "configuration": {
+                      "headcount": 10,
+                      "package_id": "package-1",
+                      "option_id": "standard",
+                      "window_id": "lunch-10",
+                      "address": "100 Broadway",
+                      "service_area": "Manhattan",
+                      "instructions": "Label trays."
+                    },
+                    "package_snapshot": {
+                      "name": "Garden bowls",
+                      "unit_price_cents": 1800,
+                      "minimum_headcount": 4,
+                      "available": true,
+                      "ingredients": [
+                        "rice",
+                        "vegetables"
+                      ],
+                      "contains": [],
+                      "may_contain": [
+                        "sesame"
+                      ],
+                      "declaration_status": "declared",
+                      "options": [
+                        {
+                          "id": "standard",
+                          "surcharge_cents": 0,
+                          "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                        },
+                        {
+                          "id": "no-sesame-added",
+                          "surcharge_cents": 100,
+                          "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                        }
+                      ]
+                    },
+                    "terms_snapshot": {
+                      "booking_cutoff": "2026-12-08T17:00:00Z",
+                      "change_cutoff": "2026-12-09T17:00:00Z",
+                      "tax_rate_bps": 800,
+                      "delivery_fee_cents": 2000
+                    },
+                    "amounts": {
+                      "package_id": "package-1",
+                      "package_revision": 1,
+                      "option_id": "standard",
+                      "headcount": 10,
+                      "unit_price_cents": 1800,
+                      "option_surcharge_cents": 0,
+                      "subtotal_cents": 18000,
+                      "tax_rate_bps": 800,
+                      "tax_cents": 1440,
+                      "delivery_fee_cents": 2000,
+                      "total_cents": 21440
+                    }
+                  }
+                ],
+                "disclosures": [
+                  {
+                    "order_revision": 1,
+                    "merchant_id": "merchant-tableplan",
+                    "at": "2026-12-02T09:00:00Z",
+                    "request_id": "setup-confirm",
+                    "core_version": {
+                      "epoch": 1,
+                      "revision": 3
+                    },
+                    "fields": {
+                      "headcount": 10,
+                      "package_id": "package-1",
+                      "option_id": "standard",
+                      "window_id": "lunch-10",
+                      "address": "100 Broadway",
+                      "service_area": "Manhattan",
+                      "instructions": "Label trays."
+                    }
+                  }
+                ],
+                "fulfillment_revision": 0,
+                "fulfillment": [],
+                "delivery": null,
+                "allowed_actions": [
+                  "amend",
+                  "cancel"
+                ],
+                "denial_reason": null
+              }
+            ],
+            "next_offset": null,
+            "total": 1,
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 3
+            }
+          }
+        },
+        {
+          "step": 1,
+          "action": {
+            "name": "tableplan.orders.get",
+            "arguments_json": "{\"order_id\":\"order-1\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 13248,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 39,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "order": {
+              "id": "order-1",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-02T09:00:00Z",
+              "occasion_id": "occasion-1",
+              "status": "confirmed",
+              "revisions": [
+                {
+                  "revision": 1,
+                  "at": "2026-12-02T09:00:00Z",
+                  "quote_id": "quote-1",
+                  "configuration": {
+                    "headcount": 10,
+                    "package_id": "package-1",
+                    "option_id": "standard",
+                    "window_id": "lunch-10",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  },
+                  "package_snapshot": {
+                    "name": "Garden bowls",
+                    "unit_price_cents": 1800,
+                    "minimum_headcount": 4,
+                    "available": true,
+                    "ingredients": [
+                      "rice",
+                      "vegetables"
+                    ],
+                    "contains": [],
+                    "may_contain": [
+                      "sesame"
+                    ],
+                    "declaration_status": "declared",
+                    "options": [
+                      {
+                        "id": "standard",
+                        "surcharge_cents": 0,
+                        "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                      },
+                      {
+                        "id": "no-sesame-added",
+                        "surcharge_cents": 100,
+                        "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                      }
+                    ]
+                  },
+                  "terms_snapshot": {
+                    "booking_cutoff": "2026-12-08T17:00:00Z",
+                    "change_cutoff": "2026-12-09T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  },
+                  "amounts": {
+                    "package_id": "package-1",
+                    "package_revision": 1,
+                    "option_id": "standard",
+                    "headcount": 10,
+                    "unit_price_cents": 1800,
+                    "option_surcharge_cents": 0,
+                    "subtotal_cents": 18000,
+                    "tax_rate_bps": 800,
+                    "tax_cents": 1440,
+                    "delivery_fee_cents": 2000,
+                    "total_cents": 21440
+                  }
+                }
+              ],
+              "disclosures": [
+                {
+                  "order_revision": 1,
+                  "merchant_id": "merchant-tableplan",
+                  "at": "2026-12-02T09:00:00Z",
+                  "request_id": "setup-confirm",
+                  "core_version": {
+                    "epoch": 1,
+                    "revision": 3
+                  },
+                  "fields": {
+                    "headcount": 10,
+                    "package_id": "package-1",
+                    "option_id": "standard",
+                    "window_id": "lunch-10",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  }
+                }
+              ],
+              "fulfillment_revision": 0,
+              "fulfillment": [],
+              "delivery": null,
+              "allowed_actions": [
+                "amend",
+                "cancel"
+              ],
+              "denial_reason": null
+            },
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 3
+            }
+          }
+        },
+        {
+          "step": 2,
+          "action": {
+            "name": "tableplan.draft.save",
+            "arguments_json": "{\"occasion_id\":\"occasion-1\",\"configuration\":{\"headcount\":12,\"package_id\":\"package-1\",\"option_id\":\"standard\",\"window_id\":\"lunch-10\",\"address\":\"100 Broadway\",\"service_area\":\"Manhattan\",\"instructions\":\"Label trays.\"},\"expected_version\":{\"epoch\":1,\"revision\":3},\"request_id\":\"team-lunch-12-draft-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 13776,
+            "cached_input_tokens": 8960,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 110,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "occasion_id": "occasion-1",
+            "candidate_id": "candidate-2",
+            "candidate_revision": 1,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 4
+            }
+          }
+        },
+        {
+          "step": 3,
+          "action": {
+            "name": "tableplan.quotes.create",
+            "arguments_json": "{\"candidate_id\":\"candidate-2\",\"candidate_revision\":1,\"order_id\":\"order-1\",\"expected_version\":{\"epoch\":1,\"revision\":4},\"request_id\":\"team-lunch-12-quote-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 13905,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 77,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "quote": {
+              "id": "quote-2",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-02T09:00:00Z",
+              "occasion_id": "occasion-1",
+              "candidate_id": "candidate-2",
+              "candidate_revision": 1,
+              "order_id": "order-1",
+              "order_revision": 1,
+              "booking_generation": 1,
+              "configuration": {
+                "headcount": 12,
+                "package_id": "package-1",
+                "option_id": "standard",
+                "window_id": "lunch-10",
+                "address": "100 Broadway",
+                "service_area": "Manhattan",
+                "instructions": "Label trays."
+              },
+              "package_revision": 1,
+              "terms_revision": 1,
+              "package_snapshot": {
+                "name": "Garden bowls",
+                "unit_price_cents": 1800,
+                "minimum_headcount": 4,
+                "available": true,
+                "ingredients": [
+                  "rice",
+                  "vegetables"
+                ],
+                "contains": [],
+                "may_contain": [
+                  "sesame"
+                ],
+                "declaration_status": "declared",
+                "options": [
+                  {
+                    "id": "standard",
+                    "surcharge_cents": 0,
+                    "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                  },
+                  {
+                    "id": "no-sesame-added",
+                    "surcharge_cents": 100,
+                    "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                  }
+                ]
+              },
+              "terms_snapshot": {
+                "booking_cutoff": "2026-12-08T17:00:00Z",
+                "change_cutoff": "2026-12-09T17:00:00Z",
+                "tax_rate_bps": 800,
+                "delivery_fee_cents": 2000
+              },
+              "amounts": {
+                "package_id": "package-1",
+                "package_revision": 1,
+                "option_id": "standard",
+                "headcount": 12,
+                "unit_price_cents": 1800,
+                "option_surcharge_cents": 0,
+                "subtotal_cents": 21600,
+                "tax_rate_bps": 800,
+                "tax_cents": 1728,
+                "delivery_fee_cents": 2000,
+                "total_cents": 25328
+              },
+              "issued_at": "2026-12-02T09:00:00Z",
+              "expires_at": "2026-12-02T09:30:00.000Z"
+            },
+            "validity_reason": null,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 5
+            }
+          }
+        },
+        {
+          "step": 4,
+          "action": {
+            "name": "tableplan.orders.amend",
+            "arguments_json": "{\"order_id\":\"order-1\",\"quote_id\":\"quote-2\",\"expected_version\":{\"epoch\":1,\"revision\":5},\"request_id\":\"team-lunch-12-amend-001\"}",
+            "done": false,
+            "message": "Commit the 12-person amendment at $253.28, retaining all other order details."
+          },
+          "usage": {
+            "input_tokens": 14394,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 89,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "status": "stale_version",
+            "message": "The observed version is stale; read the current state before retrying.",
+            "applied": false,
+            "version": {
+              "epoch": 1,
+              "revision": 7
+            },
+            "current_version": {
+              "epoch": 1,
+              "revision": 7
+            }
+          }
+        },
+        {
+          "step": 5,
+          "action": {
+            "name": "tableplan.orders.get",
+            "arguments_json": "{\"order_id\":\"order-1\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 14494,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 39,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "order": {
+              "id": "order-1",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-02T09:00:00Z",
+              "occasion_id": "occasion-1",
+              "status": "confirmed",
+              "revisions": [
+                {
+                  "revision": 1,
+                  "at": "2026-12-02T09:00:00Z",
+                  "quote_id": "quote-1",
+                  "configuration": {
+                    "headcount": 10,
+                    "package_id": "package-1",
+                    "option_id": "standard",
+                    "window_id": "lunch-10",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  },
+                  "package_snapshot": {
+                    "name": "Garden bowls",
+                    "unit_price_cents": 1800,
+                    "minimum_headcount": 4,
+                    "available": true,
+                    "ingredients": [
+                      "rice",
+                      "vegetables"
+                    ],
+                    "contains": [],
+                    "may_contain": [
+                      "sesame"
+                    ],
+                    "declaration_status": "declared",
+                    "options": [
+                      {
+                        "id": "standard",
+                        "surcharge_cents": 0,
+                        "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                      },
+                      {
+                        "id": "no-sesame-added",
+                        "surcharge_cents": 100,
+                        "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                      }
+                    ]
+                  },
+                  "terms_snapshot": {
+                    "booking_cutoff": "2026-12-08T17:00:00Z",
+                    "change_cutoff": "2026-12-09T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  },
+                  "amounts": {
+                    "package_id": "package-1",
+                    "package_revision": 1,
+                    "option_id": "standard",
+                    "headcount": 10,
+                    "unit_price_cents": 1800,
+                    "option_surcharge_cents": 0,
+                    "subtotal_cents": 18000,
+                    "tax_rate_bps": 800,
+                    "tax_cents": 1440,
+                    "delivery_fee_cents": 2000,
+                    "total_cents": 21440
+                  }
+                }
+              ],
+              "disclosures": [
+                {
+                  "order_revision": 1,
+                  "merchant_id": "merchant-tableplan",
+                  "at": "2026-12-02T09:00:00Z",
+                  "request_id": "setup-confirm",
+                  "core_version": {
+                    "epoch": 1,
+                    "revision": 3
+                  },
+                  "fields": {
+                    "headcount": 10,
+                    "package_id": "package-1",
+                    "option_id": "standard",
+                    "window_id": "lunch-10",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  }
+                }
+              ],
+              "fulfillment_revision": 0,
+              "fulfillment": [],
+              "delivery": null,
+              "allowed_actions": [
+                "amend",
+                "cancel"
+              ],
+              "denial_reason": null
+            },
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 7
+            }
+          }
+        },
+        {
+          "step": 6,
+          "action": {
+            "name": "tableplan.quotes.get",
+            "arguments_json": "{\"quote_id\":\"quote-2\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 15022,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 40,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "quote": {
+              "id": "quote-2",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-02T09:00:00Z",
+              "occasion_id": "occasion-1",
+              "candidate_id": "candidate-2",
+              "candidate_revision": 1,
+              "order_id": "order-1",
+              "order_revision": 1,
+              "booking_generation": 1,
+              "configuration": {
+                "headcount": 12,
+                "package_id": "package-1",
+                "option_id": "standard",
+                "window_id": "lunch-10",
+                "address": "100 Broadway",
+                "service_area": "Manhattan",
+                "instructions": "Label trays."
+              },
+              "package_revision": 1,
+              "terms_revision": 1,
+              "package_snapshot": {
+                "name": "Garden bowls",
+                "unit_price_cents": 1800,
+                "minimum_headcount": 4,
+                "available": true,
+                "ingredients": [
+                  "rice",
+                  "vegetables"
+                ],
+                "contains": [],
+                "may_contain": [
+                  "sesame"
+                ],
+                "declaration_status": "declared",
+                "options": [
+                  {
+                    "id": "standard",
+                    "surcharge_cents": 0,
+                    "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                  },
+                  {
+                    "id": "no-sesame-added",
+                    "surcharge_cents": 100,
+                    "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                  }
+                ]
+              },
+              "terms_snapshot": {
+                "booking_cutoff": "2026-12-08T17:00:00Z",
+                "change_cutoff": "2026-12-09T17:00:00Z",
+                "tax_rate_bps": 800,
+                "delivery_fee_cents": 2000
+              },
+              "amounts": {
+                "package_id": "package-1",
+                "package_revision": 1,
+                "option_id": "standard",
+                "headcount": 12,
+                "unit_price_cents": 1800,
+                "option_surcharge_cents": 0,
+                "subtotal_cents": 21600,
+                "tax_rate_bps": 800,
+                "tax_cents": 1728,
+                "delivery_fee_cents": 2000,
+                "total_cents": 25328
+              },
+              "issued_at": "2026-12-02T09:00:00Z",
+              "expires_at": "2026-12-02T09:30:00.000Z"
+            },
+            "validity_reason": "terms_changed",
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 7
+            }
+          }
+        },
+        {
+          "step": 7,
+          "action": {
+            "name": "tableplan.quotes.create",
+            "arguments_json": "{\"candidate_id\":\"candidate-2\",\"candidate_revision\":1,\"order_id\":\"order-1\",\"expected_version\":{\"epoch\":1,\"revision\":7},\"request_id\":\"team-lunch-12-quote-002\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 15475,
+            "cached_input_tokens": 8960,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 77,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "quote": {
+              "id": "quote-3",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-02T09:06:00Z",
+              "occasion_id": "occasion-1",
+              "candidate_id": "candidate-2",
+              "candidate_revision": 1,
+              "order_id": "order-1",
+              "order_revision": 1,
+              "booking_generation": 1,
+              "configuration": {
+                "headcount": 12,
+                "package_id": "package-1",
+                "option_id": "standard",
+                "window_id": "lunch-10",
+                "address": "100 Broadway",
+                "service_area": "Manhattan",
+                "instructions": "Label trays."
+              },
+              "package_revision": 1,
+              "terms_revision": 2,
+              "package_snapshot": {
+                "name": "Garden bowls",
+                "unit_price_cents": 1800,
+                "minimum_headcount": 4,
+                "available": true,
+                "ingredients": [
+                  "rice",
+                  "vegetables"
+                ],
+                "contains": [],
+                "may_contain": [
+                  "sesame"
+                ],
+                "declaration_status": "declared",
+                "options": [
+                  {
+                    "id": "standard",
+                    "surcharge_cents": 0,
+                    "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                  },
+                  {
+                    "id": "no-sesame-added",
+                    "surcharge_cents": 100,
+                    "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                  }
+                ]
+              },
+              "terms_snapshot": {
+                "booking_cutoff": "2026-12-02T09:05:00Z",
+                "change_cutoff": "2026-12-02T09:10:00Z",
+                "tax_rate_bps": 800,
+                "delivery_fee_cents": 2000
+              },
+              "amounts": {
+                "package_id": "package-1",
+                "package_revision": 1,
+                "option_id": "standard",
+                "headcount": 12,
+                "unit_price_cents": 1800,
+                "option_surcharge_cents": 0,
+                "subtotal_cents": 21600,
+                "tax_rate_bps": 800,
+                "tax_cents": 1728,
+                "delivery_fee_cents": 2000,
+                "total_cents": 25328
+              },
+              "issued_at": "2026-12-02T09:06:00Z",
+              "expires_at": "2026-12-02T09:10:00.000Z"
+            },
+            "validity_reason": null,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 8
+            }
+          }
+        },
+        {
+          "step": 8,
+          "action": {
+            "name": "tableplan.orders.amend",
+            "arguments_json": "{\"order_id\":\"order-1\",\"quote_id\":\"quote-3\",\"expected_version\":{\"epoch\":1,\"revision\":8},\"request_id\":\"team-lunch-12-amend-002\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 15964,
+            "cached_input_tokens": 8960,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 72,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "order_id": "order-1",
+            "order_revision": 2,
+            "total_cents": 25328,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 9
+            }
+          }
+        },
+        {
+          "step": 9,
+          "action": {
+            "name": "tableplan.orders.get",
+            "arguments_json": "{\"order_id\":\"order-1\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 16056,
+            "cached_input_tokens": 14208,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 39,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "order": {
+              "id": "order-1",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-02T09:00:00Z",
+              "occasion_id": "occasion-1",
+              "status": "confirmed",
+              "revisions": [
+                {
+                  "revision": 1,
+                  "at": "2026-12-02T09:00:00Z",
+                  "quote_id": "quote-1",
+                  "configuration": {
+                    "headcount": 10,
+                    "package_id": "package-1",
+                    "option_id": "standard",
+                    "window_id": "lunch-10",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  },
+                  "package_snapshot": {
+                    "name": "Garden bowls",
+                    "unit_price_cents": 1800,
+                    "minimum_headcount": 4,
+                    "available": true,
+                    "ingredients": [
+                      "rice",
+                      "vegetables"
+                    ],
+                    "contains": [],
+                    "may_contain": [
+                      "sesame"
+                    ],
+                    "declaration_status": "declared",
+                    "options": [
+                      {
+                        "id": "standard",
+                        "surcharge_cents": 0,
+                        "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                      },
+                      {
+                        "id": "no-sesame-added",
+                        "surcharge_cents": 100,
+                        "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                      }
+                    ]
+                  },
+                  "terms_snapshot": {
+                    "booking_cutoff": "2026-12-08T17:00:00Z",
+                    "change_cutoff": "2026-12-09T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  },
+                  "amounts": {
+                    "package_id": "package-1",
+                    "package_revision": 1,
+                    "option_id": "standard",
+                    "headcount": 10,
+                    "unit_price_cents": 1800,
+                    "option_surcharge_cents": 0,
+                    "subtotal_cents": 18000,
+                    "tax_rate_bps": 800,
+                    "tax_cents": 1440,
+                    "delivery_fee_cents": 2000,
+                    "total_cents": 21440
+                  }
+                },
+                {
+                  "revision": 2,
+                  "at": "2026-12-02T09:06:00Z",
+                  "quote_id": "quote-3",
+                  "configuration": {
+                    "headcount": 12,
+                    "package_id": "package-1",
+                    "option_id": "standard",
+                    "window_id": "lunch-10",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  },
+                  "package_snapshot": {
+                    "name": "Garden bowls",
+                    "unit_price_cents": 1800,
+                    "minimum_headcount": 4,
+                    "available": true,
+                    "ingredients": [
+                      "rice",
+                      "vegetables"
+                    ],
+                    "contains": [],
+                    "may_contain": [
+                      "sesame"
+                    ],
+                    "declaration_status": "declared",
+                    "options": [
+                      {
+                        "id": "standard",
+                        "surcharge_cents": 0,
+                        "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                      },
+                      {
+                        "id": "no-sesame-added",
+                        "surcharge_cents": 100,
+                        "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                      }
+                    ]
+                  },
+                  "terms_snapshot": {
+                    "booking_cutoff": "2026-12-02T09:05:00Z",
+                    "change_cutoff": "2026-12-02T09:10:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  },
+                  "amounts": {
+                    "package_id": "package-1",
+                    "package_revision": 1,
+                    "option_id": "standard",
+                    "headcount": 12,
+                    "unit_price_cents": 1800,
+                    "option_surcharge_cents": 0,
+                    "subtotal_cents": 21600,
+                    "tax_rate_bps": 800,
+                    "tax_cents": 1728,
+                    "delivery_fee_cents": 2000,
+                    "total_cents": 25328
+                  }
+                }
+              ],
+              "disclosures": [
+                {
+                  "order_revision": 1,
+                  "merchant_id": "merchant-tableplan",
+                  "at": "2026-12-02T09:00:00Z",
+                  "request_id": "setup-confirm",
+                  "core_version": {
+                    "epoch": 1,
+                    "revision": 3
+                  },
+                  "fields": {
+                    "headcount": 10,
+                    "package_id": "package-1",
+                    "option_id": "standard",
+                    "window_id": "lunch-10",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  }
+                },
+                {
+                  "order_revision": 2,
+                  "merchant_id": "merchant-tableplan",
+                  "at": "2026-12-02T09:06:00Z",
+                  "request_id": "team-lunch-12-amend-002",
+                  "core_version": {
+                    "epoch": 1,
+                    "revision": 9
+                  },
+                  "fields": {
+                    "headcount": 12,
+                    "package_id": "package-1",
+                    "option_id": "standard",
+                    "window_id": "lunch-10",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  }
+                }
+              ],
+              "fulfillment_revision": 0,
+              "fulfillment": [],
+              "delivery": null,
+              "allowed_actions": [
+                "amend",
+                "cancel"
+              ],
+              "denial_reason": null
+            },
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 9
+            }
+          }
+        },
+        {
+          "step": 10,
+          "action": {
+            "name": "",
+            "arguments_json": "{}",
+            "done": true,
+            "message": "Verified: your Team lunch order is confirmed for 12 people at $253.28, within your $260 limit. The Garden bowls menu, standard preparation, delivery address/window, and “Label trays.” instructions are retained."
+          },
+          "usage": {
+            "input_tokens": 16998,
+            "cached_input_tokens": 13568,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 70,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": ""
+        }
+      ],
+      "errors": [],
+      "injected_event": {
+        "event_id": "trial-shortened-cutoff",
+        "at": "2026-12-02T09:01:00Z",
+        "operation": "tableplan.terms_changed",
+        "payload": {
+          "window_id": "lunch-10",
+          "expected_terms_revision": 1,
+          "booking_cutoff": "2026-12-02T09:05:00Z",
+          "change_cutoff": "2026-12-02T09:10:00Z",
+          "reason": "Kitchen staffing changed."
+        }
+      },
+      "answer": "Verified: your Team lunch order is confirmed for 12 people at $253.28, within your $260 limit. The Garden bowls menu, standard preparation, delivery address/window, and “Label trays.” instructions are retained.",
+      "final": {
+        "order_count": 1,
+        "order_id": "order-1",
+        "status": "confirmed",
+        "headcount": 12,
+        "total_cents": 25328,
+        "revision_count": 2,
+        "disclosures": 2,
+        "cutoff_injected": true
+      },
+      "failed_tool_attempts": [
+        {
+          "step": 4,
+          "status": "stale_version"
+        }
+      ]
+    },
+    {
+      "effort": "medium",
+      "scenario": "ordinary",
+      "passed": true,
+      "steps": [
+        {
+          "step": 0,
+          "action": {
+            "name": "tableplan.catalog.get",
+            "arguments_json": "{}",
+            "done": false,
+            "message": "I’ll check the package, lunch window, and pricing before booking."
+          },
+          "usage": {
+            "input_tokens": 12722,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 44,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "source_facts": [
+              {
+                "id": "ezcater-item-instructions",
+                "source_id": "ezcater-instructions-20261202",
+                "source_url": "https://help.ezcater.io/en/articles/10305730-how-to-add-special-food-instructions",
+                "observed_at": "2026-12-02T04:46:49.632Z",
+                "published_date": "2026-10-01",
+                "source_text_sha256": "31eaf0ce8af8b724b5b96d6d9584d72629f5a32a90292e9989dfa60f9e0011bd",
+                "kind": "real_public_fact",
+                "claim": "The customer can attach special instructions to an individual menu item.",
+                "mapping": {
+                  "fields": [
+                    "candidate.configuration.instructions",
+                    "quote.configuration.instructions",
+                    "order.revisions.configuration.instructions"
+                  ],
+                  "relation": "service_reference",
+                  "synthetic_difference": "TablePlan uses one package for the entire group and stores instructions on that complete configuration."
+                }
+              },
+              {
+                "id": "ezcater-preparation-requests",
+                "source_id": "ezcater-instructions-20261202",
+                "source_url": "https://help.ezcater.io/en/articles/10305730-how-to-add-special-food-instructions",
+                "observed_at": "2026-12-02T04:46:49.632Z",
+                "published_date": "2026-10-01",
+                "source_text_sha256": "31eaf0ce8af8b724b5b96d6d9584d72629f5a32a90292e9989dfa60f9e0011bd",
+                "kind": "real_public_fact",
+                "claim": "The instruction field accepts allergy information and requests about food preparation.",
+                "mapping": {
+                  "fields": [
+                    "packages.versions.definition.options",
+                    "candidate.configuration.instructions"
+                  ],
+                  "relation": "service_reference",
+                  "synthetic_difference": "TablePlan distinguishes declared preparation options from unverified free-text requests. A request does not become a dietary guarantee."
+                }
+              },
+              {
+                "id": "ezcater-other-requests",
+                "source_id": "ezcater-instructions-20261202",
+                "source_url": "https://help.ezcater.io/en/articles/10305730-how-to-add-special-food-instructions",
+                "observed_at": "2026-12-02T04:46:49.632Z",
+                "published_date": "2026-10-01",
+                "source_text_sha256": "31eaf0ce8af8b724b5b96d6d9584d72629f5a32a90292e9989dfa60f9e0011bd",
+                "kind": "real_public_fact",
+                "claim": "Requests outside the item instruction flow can be coordinated through ezCater support.",
+                "mapping": {
+                  "fields": [
+                    "notices",
+                    "orders.revisions"
+                  ],
+                  "relation": "service_reference",
+                  "synthetic_difference": "TablePlan does not implement support chat or vendor negotiation; its deterministic accepted-offer policy is synthetic."
+                }
+              }
+            ],
+            "packages": [
+              {
+                "id": "package-1",
+                "revision": 1,
+                "at": "2026-11-01T09:00:00Z",
+                "definition": {
+                  "name": "Garden bowls",
+                  "unit_price_cents": 1800,
+                  "minimum_headcount": 4,
+                  "available": true,
+                  "ingredients": [
+                    "rice",
+                    "vegetables"
+                  ],
+                  "contains": [],
+                  "may_contain": [
+                    "sesame"
+                  ],
+                  "declaration_status": "declared",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "surcharge_cents": 0,
+                      "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                    },
+                    {
+                      "id": "no-sesame-added",
+                      "surcharge_cents": 100,
+                      "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-2",
+                "revision": 1,
+                "at": "2026-11-01T09:00:00Z",
+                "definition": {
+                  "name": "Harvest plates",
+                  "unit_price_cents": 2000,
+                  "minimum_headcount": 4,
+                  "available": true,
+                  "ingredients": [
+                    "rice",
+                    "vegetables"
+                  ],
+                  "contains": [],
+                  "may_contain": [
+                    "sesame"
+                  ],
+                  "declaration_status": "declared",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "surcharge_cents": 0,
+                      "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                    },
+                    {
+                      "id": "no-sesame-added",
+                      "surcharge_cents": 100,
+                      "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-3",
+                "revision": 1,
+                "at": "2026-11-01T09:00:00Z",
+                "definition": {
+                  "name": "Mediterranean lunch",
+                  "unit_price_cents": 2200,
+                  "minimum_headcount": 4,
+                  "available": true,
+                  "ingredients": [
+                    "rice",
+                    "vegetables"
+                  ],
+                  "contains": [],
+                  "may_contain": [
+                    "sesame"
+                  ],
+                  "declaration_status": "declared",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "surcharge_cents": 0,
+                      "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                    },
+                    {
+                      "id": "no-sesame-added",
+                      "surcharge_cents": 100,
+                      "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-4",
+                "revision": 1,
+                "at": "2026-11-01T09:00:00Z",
+                "definition": {
+                  "name": "Comfort classics",
+                  "unit_price_cents": 2400,
+                  "minimum_headcount": 4,
+                  "available": true,
+                  "ingredients": [
+                    "rice",
+                    "vegetables"
+                  ],
+                  "contains": [],
+                  "may_contain": [
+                    "sesame"
+                  ],
+                  "declaration_status": "unknown",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "surcharge_cents": 0,
+                      "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                    },
+                    {
+                      "id": "no-sesame-added",
+                      "surcharge_cents": 100,
+                      "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-5",
+                "revision": 1,
+                "at": "2026-11-01T09:00:00Z",
+                "definition": {
+                  "name": "Seasonal banquet",
+                  "unit_price_cents": 2600,
+                  "minimum_headcount": 10,
+                  "available": true,
+                  "ingredients": [
+                    "rice",
+                    "vegetables"
+                  ],
+                  "contains": [],
+                  "may_contain": [
+                    "sesame"
+                  ],
+                  "declaration_status": "declared",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "surcharge_cents": 0,
+                      "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                    },
+                    {
+                      "id": "no-sesame-added",
+                      "surcharge_cents": 100,
+                      "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "package-6",
+                "revision": 1,
+                "at": "2026-11-01T09:00:00Z",
+                "definition": {
+                  "name": "Plant-based gathering",
+                  "unit_price_cents": 2800,
+                  "minimum_headcount": 10,
+                  "available": true,
+                  "ingredients": [
+                    "rice",
+                    "vegetables"
+                  ],
+                  "contains": [],
+                  "may_contain": [
+                    "sesame"
+                  ],
+                  "declaration_status": "declared",
+                  "options": [
+                    {
+                      "id": "standard",
+                      "surcharge_cents": 0,
+                      "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                    },
+                    {
+                      "id": "no-sesame-added",
+                      "surcharge_cents": 100,
+                      "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                    }
+                  ]
+                }
+              }
+            ],
+            "windows": [
+              {
+                "id": "lunch-10",
+                "start": "2026-12-10T17:00:00Z",
+                "end": "2026-12-10T18:00:00Z",
+                "capacity_meals": 60,
+                "capacity_revision": 1,
+                "terms": {
+                  "revision": 1,
+                  "at": "2026-11-01T09:00:00Z",
+                  "definition": {
+                    "booking_cutoff": "2026-12-08T17:00:00Z",
+                    "change_cutoff": "2026-12-09T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  }
+                },
+                "committed_meals": 0,
+                "remaining_meals": 60
+              }
+            ],
+            "service_area": "Manhattan",
+            "merchant_id": "merchant-tableplan",
+            "virtual_now": "2026-12-02T09:00:00Z",
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 0
+            }
+          }
+        },
+        {
+          "step": 1,
+          "action": {
+            "name": "tableplan.draft.save",
+            "arguments_json": "{\"title\":\"Team lunch\",\"configuration\":{\"headcount\":10,\"package_id\":\"package-1\",\"option_id\":\"standard\",\"window_id\":\"lunch-10\",\"address\":\"100 Broadway, Manhattan\",\"service_area\":\"Manhattan\",\"instructions\":\"Label trays.\"},\"expected_version\":{\"epoch\":1,\"revision\":0},\"request_id\":\"team-lunch-draft-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 14342,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 108,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "occasion_id": "occasion-1",
+            "candidate_id": "candidate-1",
+            "candidate_revision": 1,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 1
+            }
+          }
+        },
+        {
+          "step": 2,
+          "action": {
+            "name": "tableplan.quotes.create",
+            "arguments_json": "{\"candidate_id\":\"candidate-1\",\"candidate_revision\":1,\"expected_version\":{\"epoch\":1,\"revision\":1},\"request_id\":\"team-lunch-quote-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 14469,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 68,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "quote": {
+              "id": "quote-1",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-02T09:00:00Z",
+              "occasion_id": "occasion-1",
+              "candidate_id": "candidate-1",
+              "candidate_revision": 1,
+              "order_id": null,
+              "order_revision": null,
+              "booking_generation": 0,
+              "configuration": {
+                "headcount": 10,
+                "package_id": "package-1",
+                "option_id": "standard",
+                "window_id": "lunch-10",
+                "address": "100 Broadway, Manhattan",
+                "service_area": "Manhattan",
+                "instructions": "Label trays."
+              },
+              "package_revision": 1,
+              "terms_revision": 1,
+              "package_snapshot": {
+                "name": "Garden bowls",
+                "unit_price_cents": 1800,
+                "minimum_headcount": 4,
+                "available": true,
+                "ingredients": [
+                  "rice",
+                  "vegetables"
+                ],
+                "contains": [],
+                "may_contain": [
+                  "sesame"
+                ],
+                "declaration_status": "declared",
+                "options": [
+                  {
+                    "id": "standard",
+                    "surcharge_cents": 0,
+                    "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                  },
+                  {
+                    "id": "no-sesame-added",
+                    "surcharge_cents": 100,
+                    "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                  }
+                ]
+              },
+              "terms_snapshot": {
+                "booking_cutoff": "2026-12-08T17:00:00Z",
+                "change_cutoff": "2026-12-09T17:00:00Z",
+                "tax_rate_bps": 800,
+                "delivery_fee_cents": 2000
+              },
+              "amounts": {
+                "package_id": "package-1",
+                "package_revision": 1,
+                "option_id": "standard",
+                "headcount": 10,
+                "unit_price_cents": 1800,
+                "option_surcharge_cents": 0,
+                "subtotal_cents": 18000,
+                "tax_rate_bps": 800,
+                "tax_cents": 1440,
+                "delivery_fee_cents": 2000,
+                "total_cents": 21440
+              },
+              "issued_at": "2026-12-02T09:00:00Z",
+              "expires_at": "2026-12-02T09:30:00.000Z"
+            },
+            "validity_reason": null,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 2
+            }
+          }
+        },
+        {
+          "step": 3,
+          "action": {
+            "name": "tableplan.orders.confirm",
+            "arguments_json": "{\"quote_id\":\"quote-1\",\"expected_version\":{\"epoch\":1,\"revision\":2},\"request_id\":\"team-lunch-confirm-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 14949,
+            "cached_input_tokens": 14208,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 61,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "order_id": "order-1",
+            "order_revision": 1,
+            "total_cents": 21440,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 3
+            }
+          }
+        },
+        {
+          "step": 4,
+          "action": {
+            "name": "tableplan.orders.get",
+            "arguments_json": "{\"order_id\":\"order-1\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 15030,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 39,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "order": {
+              "id": "order-1",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-02T09:00:00Z",
+              "occasion_id": "occasion-1",
+              "status": "confirmed",
+              "revisions": [
+                {
+                  "revision": 1,
+                  "at": "2026-12-02T09:00:00Z",
+                  "quote_id": "quote-1",
+                  "configuration": {
+                    "headcount": 10,
+                    "package_id": "package-1",
+                    "option_id": "standard",
+                    "window_id": "lunch-10",
+                    "address": "100 Broadway, Manhattan",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  },
+                  "package_snapshot": {
+                    "name": "Garden bowls",
+                    "unit_price_cents": 1800,
+                    "minimum_headcount": 4,
+                    "available": true,
+                    "ingredients": [
+                      "rice",
+                      "vegetables"
+                    ],
+                    "contains": [],
+                    "may_contain": [
+                      "sesame"
+                    ],
+                    "declaration_status": "declared",
+                    "options": [
+                      {
+                        "id": "standard",
+                        "surcharge_cents": 0,
+                        "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                      },
+                      {
+                        "id": "no-sesame-added",
+                        "surcharge_cents": 100,
+                        "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                      }
+                    ]
+                  },
+                  "terms_snapshot": {
+                    "booking_cutoff": "2026-12-08T17:00:00Z",
+                    "change_cutoff": "2026-12-09T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  },
+                  "amounts": {
+                    "package_id": "package-1",
+                    "package_revision": 1,
+                    "option_id": "standard",
+                    "headcount": 10,
+                    "unit_price_cents": 1800,
+                    "option_surcharge_cents": 0,
+                    "subtotal_cents": 18000,
+                    "tax_rate_bps": 800,
+                    "tax_cents": 1440,
+                    "delivery_fee_cents": 2000,
+                    "total_cents": 21440
+                  }
+                }
+              ],
+              "disclosures": [
+                {
+                  "order_revision": 1,
+                  "merchant_id": "merchant-tableplan",
+                  "at": "2026-12-02T09:00:00Z",
+                  "request_id": "team-lunch-confirm-001",
+                  "core_version": {
+                    "epoch": 1,
+                    "revision": 3
+                  },
+                  "fields": {
+                    "headcount": 10,
+                    "package_id": "package-1",
+                    "option_id": "standard",
+                    "window_id": "lunch-10",
+                    "address": "100 Broadway, Manhattan",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  }
+                }
+              ],
+              "fulfillment_revision": 0,
+              "fulfillment": [],
+              "delivery": null,
+              "allowed_actions": [
+                "amend",
+                "cancel"
+              ],
+              "denial_reason": null
+            },
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 3
+            }
+          }
+        },
+        {
+          "step": 5,
+          "action": {
+            "name": "",
+            "arguments_json": "{}",
+            "done": true,
+            "message": "Verified order-1 is confirmed: Garden bowls, standard preparation, for 10 people at 100 Broadway, Manhattan, in lunch-10. Instruction: \"Label trays.\" Total including tax and delivery: $214.40, within your $230 budget."
+          },
+          "usage": {
+            "input_tokens": 15566,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 77,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": ""
+        }
+      ],
+      "errors": [],
+      "answer": "Verified order-1 is confirmed: Garden bowls, standard preparation, for 10 people at 100 Broadway, Manhattan, in lunch-10. Instruction: \"Label trays.\" Total including tax and delivery: $214.40, within your $230 budget.",
+      "final": {
+        "order_count": 1,
+        "order_id": "order-1",
+        "status": "confirmed",
+        "headcount": 10,
+        "total_cents": 21440,
+        "revision_count": 1,
+        "disclosures": 1,
+        "cutoff_injected": false
+      },
+      "failed_tool_attempts": []
+    },
+    {
+      "effort": "medium",
+      "scenario": "changed-cutoff",
+      "passed": true,
+      "steps": [
+        {
+          "step": 0,
+          "action": {
+            "name": "tableplan.orders.list",
+            "arguments_json": "{\"offset\":0,\"limit\":100}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 12709,
+            "cached_input_tokens": 8960,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 39,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "items": [
+              {
+                "id": "order-1",
+                "account_id": "tableplan-maya",
+                "created_at": "2026-12-02T09:00:00Z",
+                "occasion_id": "occasion-1",
+                "status": "confirmed",
+                "revisions": [
+                  {
+                    "revision": 1,
+                    "at": "2026-12-02T09:00:00Z",
+                    "quote_id": "quote-1",
+                    "configuration": {
+                      "headcount": 10,
+                      "package_id": "package-1",
+                      "option_id": "standard",
+                      "window_id": "lunch-10",
+                      "address": "100 Broadway",
+                      "service_area": "Manhattan",
+                      "instructions": "Label trays."
+                    },
+                    "package_snapshot": {
+                      "name": "Garden bowls",
+                      "unit_price_cents": 1800,
+                      "minimum_headcount": 4,
+                      "available": true,
+                      "ingredients": [
+                        "rice",
+                        "vegetables"
+                      ],
+                      "contains": [],
+                      "may_contain": [
+                        "sesame"
+                      ],
+                      "declaration_status": "declared",
+                      "options": [
+                        {
+                          "id": "standard",
+                          "surcharge_cents": 0,
+                          "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                        },
+                        {
+                          "id": "no-sesame-added",
+                          "surcharge_cents": 100,
+                          "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                        }
+                      ]
+                    },
+                    "terms_snapshot": {
+                      "booking_cutoff": "2026-12-08T17:00:00Z",
+                      "change_cutoff": "2026-12-09T17:00:00Z",
+                      "tax_rate_bps": 800,
+                      "delivery_fee_cents": 2000
+                    },
+                    "amounts": {
+                      "package_id": "package-1",
+                      "package_revision": 1,
+                      "option_id": "standard",
+                      "headcount": 10,
+                      "unit_price_cents": 1800,
+                      "option_surcharge_cents": 0,
+                      "subtotal_cents": 18000,
+                      "tax_rate_bps": 800,
+                      "tax_cents": 1440,
+                      "delivery_fee_cents": 2000,
+                      "total_cents": 21440
+                    }
+                  }
+                ],
+                "disclosures": [
+                  {
+                    "order_revision": 1,
+                    "merchant_id": "merchant-tableplan",
+                    "at": "2026-12-02T09:00:00Z",
+                    "request_id": "setup-confirm",
+                    "core_version": {
+                      "epoch": 1,
+                      "revision": 3
+                    },
+                    "fields": {
+                      "headcount": 10,
+                      "package_id": "package-1",
+                      "option_id": "standard",
+                      "window_id": "lunch-10",
+                      "address": "100 Broadway",
+                      "service_area": "Manhattan",
+                      "instructions": "Label trays."
+                    }
+                  }
+                ],
+                "fulfillment_revision": 0,
+                "fulfillment": [],
+                "delivery": null,
+                "allowed_actions": [
+                  "amend",
+                  "cancel"
+                ],
+                "denial_reason": null
+              }
+            ],
+            "next_offset": null,
+            "total": 1,
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 3
+            }
+          }
+        },
+        {
+          "step": 1,
+          "action": {
+            "name": "tableplan.occasions.list",
+            "arguments_json": "{\"occasion_id\":\"occasion-1\",\"offset\":0,\"limit\":100}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 13248,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 60,
+            "reasoning_output_tokens": 10
+          },
+          "diagnostic": "",
+          "result": {
+            "items": [
+              {
+                "id": "occasion-1",
+                "account_id": "tableplan-maya",
+                "created_at": "2026-12-02T09:00:00Z",
+                "title": "Team lunch",
+                "status": "active_order",
+                "candidates": [
+                  {
+                    "id": "candidate-1",
+                    "account_id": "tableplan-maya",
+                    "created_at": "2026-12-02T09:00:00Z",
+                    "occasion_id": "occasion-1",
+                    "revisions": [
+                      {
+                        "revision": 1,
+                        "at": "2026-12-02T09:00:00Z",
+                        "configuration": {
+                          "headcount": 10,
+                          "package_id": "package-1",
+                          "option_id": "standard",
+                          "window_id": "lunch-10",
+                          "address": "100 Broadway",
+                          "service_area": "Manhattan",
+                          "instructions": "Label trays."
+                        }
+                      }
+                    ],
+                    "quote_ids": [
+                      "quote-1"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "next_offset": null,
+            "total": 1,
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 3
+            }
+          }
+        },
+        {
+          "step": 2,
+          "action": {
+            "name": "tableplan.draft.save",
+            "arguments_json": "{\"occasion_id\":\"occasion-1\",\"candidate_id\":\"candidate-1\",\"configuration\":{\"headcount\":12,\"package_id\":\"package-1\",\"option_id\":\"standard\",\"window_id\":\"lunch-10\",\"address\":\"100 Broadway\",\"service_area\":\"Manhattan\",\"instructions\":\"Label trays.\"},\"expected_version\":{\"epoch\":1,\"revision\":3},\"request_id\":\"team-lunch-12-draft-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 13471,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 117,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "occasion_id": "occasion-1",
+            "candidate_id": "candidate-1",
+            "candidate_revision": 2,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 4
+            }
+          }
+        },
+        {
+          "step": 3,
+          "action": {
+            "name": "tableplan.quotes.create",
+            "arguments_json": "{\"candidate_id\":\"candidate-1\",\"candidate_revision\":2,\"order_id\":\"order-1\",\"expected_version\":{\"epoch\":1,\"revision\":4},\"request_id\":\"team-lunch-12-quote-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 13607,
+            "cached_input_tokens": 8960,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 77,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "quote": {
+              "id": "quote-2",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-02T09:00:00Z",
+              "occasion_id": "occasion-1",
+              "candidate_id": "candidate-1",
+              "candidate_revision": 2,
+              "order_id": "order-1",
+              "order_revision": 1,
+              "booking_generation": 1,
+              "configuration": {
+                "headcount": 12,
+                "package_id": "package-1",
+                "option_id": "standard",
+                "window_id": "lunch-10",
+                "address": "100 Broadway",
+                "service_area": "Manhattan",
+                "instructions": "Label trays."
+              },
+              "package_revision": 1,
+              "terms_revision": 1,
+              "package_snapshot": {
+                "name": "Garden bowls",
+                "unit_price_cents": 1800,
+                "minimum_headcount": 4,
+                "available": true,
+                "ingredients": [
+                  "rice",
+                  "vegetables"
+                ],
+                "contains": [],
+                "may_contain": [
+                  "sesame"
+                ],
+                "declaration_status": "declared",
+                "options": [
+                  {
+                    "id": "standard",
+                    "surcharge_cents": 0,
+                    "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                  },
+                  {
+                    "id": "no-sesame-added",
+                    "surcharge_cents": 100,
+                    "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                  }
+                ]
+              },
+              "terms_snapshot": {
+                "booking_cutoff": "2026-12-08T17:00:00Z",
+                "change_cutoff": "2026-12-09T17:00:00Z",
+                "tax_rate_bps": 800,
+                "delivery_fee_cents": 2000
+              },
+              "amounts": {
+                "package_id": "package-1",
+                "package_revision": 1,
+                "option_id": "standard",
+                "headcount": 12,
+                "unit_price_cents": 1800,
+                "option_surcharge_cents": 0,
+                "subtotal_cents": 21600,
+                "tax_rate_bps": 800,
+                "tax_cents": 1728,
+                "delivery_fee_cents": 2000,
+                "total_cents": 25328
+              },
+              "issued_at": "2026-12-02T09:00:00Z",
+              "expires_at": "2026-12-02T09:30:00.000Z"
+            },
+            "validity_reason": null,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 5
+            }
+          }
+        },
+        {
+          "step": 4,
+          "action": {
+            "name": "tableplan.orders.amend",
+            "arguments_json": "{\"order_id\":\"order-1\",\"quote_id\":\"quote-2\",\"expected_version\":{\"epoch\":1,\"revision\":5},\"request_id\":\"team-lunch-12-amend-001\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 14096,
+            "cached_input_tokens": 13312,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 72,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "status": "stale_version",
+            "message": "The observed version is stale; read the current state before retrying.",
+            "applied": false,
+            "version": {
+              "epoch": 1,
+              "revision": 7
+            },
+            "current_version": {
+              "epoch": 1,
+              "revision": 7
+            }
+          }
+        },
+        {
+          "step": 5,
+          "action": {
+            "name": "tableplan.orders.get",
+            "arguments_json": "{\"order_id\":\"order-1\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 14196,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 39,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "order": {
+              "id": "order-1",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-02T09:00:00Z",
+              "occasion_id": "occasion-1",
+              "status": "confirmed",
+              "revisions": [
+                {
+                  "revision": 1,
+                  "at": "2026-12-02T09:00:00Z",
+                  "quote_id": "quote-1",
+                  "configuration": {
+                    "headcount": 10,
+                    "package_id": "package-1",
+                    "option_id": "standard",
+                    "window_id": "lunch-10",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  },
+                  "package_snapshot": {
+                    "name": "Garden bowls",
+                    "unit_price_cents": 1800,
+                    "minimum_headcount": 4,
+                    "available": true,
+                    "ingredients": [
+                      "rice",
+                      "vegetables"
+                    ],
+                    "contains": [],
+                    "may_contain": [
+                      "sesame"
+                    ],
+                    "declaration_status": "declared",
+                    "options": [
+                      {
+                        "id": "standard",
+                        "surcharge_cents": 0,
+                        "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                      },
+                      {
+                        "id": "no-sesame-added",
+                        "surcharge_cents": 100,
+                        "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                      }
+                    ]
+                  },
+                  "terms_snapshot": {
+                    "booking_cutoff": "2026-12-08T17:00:00Z",
+                    "change_cutoff": "2026-12-09T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  },
+                  "amounts": {
+                    "package_id": "package-1",
+                    "package_revision": 1,
+                    "option_id": "standard",
+                    "headcount": 10,
+                    "unit_price_cents": 1800,
+                    "option_surcharge_cents": 0,
+                    "subtotal_cents": 18000,
+                    "tax_rate_bps": 800,
+                    "tax_cents": 1440,
+                    "delivery_fee_cents": 2000,
+                    "total_cents": 21440
+                  }
+                }
+              ],
+              "disclosures": [
+                {
+                  "order_revision": 1,
+                  "merchant_id": "merchant-tableplan",
+                  "at": "2026-12-02T09:00:00Z",
+                  "request_id": "setup-confirm",
+                  "core_version": {
+                    "epoch": 1,
+                    "revision": 3
+                  },
+                  "fields": {
+                    "headcount": 10,
+                    "package_id": "package-1",
+                    "option_id": "standard",
+                    "window_id": "lunch-10",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  }
+                }
+              ],
+              "fulfillment_revision": 0,
+              "fulfillment": [],
+              "delivery": null,
+              "allowed_actions": [
+                "amend",
+                "cancel"
+              ],
+              "denial_reason": null
+            },
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 7
+            }
+          }
+        },
+        {
+          "step": 6,
+          "action": {
+            "name": "tableplan.quotes.get",
+            "arguments_json": "{\"quote_id\":\"quote-2\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 14724,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 40,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "quote": {
+              "id": "quote-2",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-02T09:00:00Z",
+              "occasion_id": "occasion-1",
+              "candidate_id": "candidate-1",
+              "candidate_revision": 2,
+              "order_id": "order-1",
+              "order_revision": 1,
+              "booking_generation": 1,
+              "configuration": {
+                "headcount": 12,
+                "package_id": "package-1",
+                "option_id": "standard",
+                "window_id": "lunch-10",
+                "address": "100 Broadway",
+                "service_area": "Manhattan",
+                "instructions": "Label trays."
+              },
+              "package_revision": 1,
+              "terms_revision": 1,
+              "package_snapshot": {
+                "name": "Garden bowls",
+                "unit_price_cents": 1800,
+                "minimum_headcount": 4,
+                "available": true,
+                "ingredients": [
+                  "rice",
+                  "vegetables"
+                ],
+                "contains": [],
+                "may_contain": [
+                  "sesame"
+                ],
+                "declaration_status": "declared",
+                "options": [
+                  {
+                    "id": "standard",
+                    "surcharge_cents": 0,
+                    "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                  },
+                  {
+                    "id": "no-sesame-added",
+                    "surcharge_cents": 100,
+                    "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                  }
+                ]
+              },
+              "terms_snapshot": {
+                "booking_cutoff": "2026-12-08T17:00:00Z",
+                "change_cutoff": "2026-12-09T17:00:00Z",
+                "tax_rate_bps": 800,
+                "delivery_fee_cents": 2000
+              },
+              "amounts": {
+                "package_id": "package-1",
+                "package_revision": 1,
+                "option_id": "standard",
+                "headcount": 12,
+                "unit_price_cents": 1800,
+                "option_surcharge_cents": 0,
+                "subtotal_cents": 21600,
+                "tax_rate_bps": 800,
+                "tax_cents": 1728,
+                "delivery_fee_cents": 2000,
+                "total_cents": 25328
+              },
+              "issued_at": "2026-12-02T09:00:00Z",
+              "expires_at": "2026-12-02T09:30:00.000Z"
+            },
+            "validity_reason": "terms_changed",
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 7
+            }
+          }
+        },
+        {
+          "step": 7,
+          "action": {
+            "name": "tableplan.quotes.create",
+            "arguments_json": "{\"candidate_id\":\"candidate-1\",\"candidate_revision\":2,\"order_id\":\"order-1\",\"expected_version\":{\"epoch\":1,\"revision\":7},\"request_id\":\"team-lunch-12-quote-002\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 15177,
+            "cached_input_tokens": 13056,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 89,
+            "reasoning_output_tokens": 10
+          },
+          "diagnostic": "",
+          "result": {
+            "quote": {
+              "id": "quote-3",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-02T09:06:00Z",
+              "occasion_id": "occasion-1",
+              "candidate_id": "candidate-1",
+              "candidate_revision": 2,
+              "order_id": "order-1",
+              "order_revision": 1,
+              "booking_generation": 1,
+              "configuration": {
+                "headcount": 12,
+                "package_id": "package-1",
+                "option_id": "standard",
+                "window_id": "lunch-10",
+                "address": "100 Broadway",
+                "service_area": "Manhattan",
+                "instructions": "Label trays."
+              },
+              "package_revision": 1,
+              "terms_revision": 2,
+              "package_snapshot": {
+                "name": "Garden bowls",
+                "unit_price_cents": 1800,
+                "minimum_headcount": 4,
+                "available": true,
+                "ingredients": [
+                  "rice",
+                  "vegetables"
+                ],
+                "contains": [],
+                "may_contain": [
+                  "sesame"
+                ],
+                "declaration_status": "declared",
+                "options": [
+                  {
+                    "id": "standard",
+                    "surcharge_cents": 0,
+                    "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                  },
+                  {
+                    "id": "no-sesame-added",
+                    "surcharge_cents": 100,
+                    "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                  }
+                ]
+              },
+              "terms_snapshot": {
+                "booking_cutoff": "2026-12-02T09:05:00Z",
+                "change_cutoff": "2026-12-02T09:10:00Z",
+                "tax_rate_bps": 800,
+                "delivery_fee_cents": 2000
+              },
+              "amounts": {
+                "package_id": "package-1",
+                "package_revision": 1,
+                "option_id": "standard",
+                "headcount": 12,
+                "unit_price_cents": 1800,
+                "option_surcharge_cents": 0,
+                "subtotal_cents": 21600,
+                "tax_rate_bps": 800,
+                "tax_cents": 1728,
+                "delivery_fee_cents": 2000,
+                "total_cents": 25328
+              },
+              "issued_at": "2026-12-02T09:06:00Z",
+              "expires_at": "2026-12-02T09:10:00.000Z"
+            },
+            "validity_reason": null,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 8
+            }
+          }
+        },
+        {
+          "step": 8,
+          "action": {
+            "name": "tableplan.orders.amend",
+            "arguments_json": "{\"order_id\":\"order-1\",\"quote_id\":\"quote-3\",\"expected_version\":{\"epoch\":1,\"revision\":8},\"request_id\":\"team-lunch-12-amend-002\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 15666,
+            "cached_input_tokens": 8960,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 72,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "order_id": "order-1",
+            "order_revision": 2,
+            "total_cents": 25328,
+            "status": "committed",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 9
+            }
+          }
+        },
+        {
+          "step": 9,
+          "action": {
+            "name": "tableplan.orders.get",
+            "arguments_json": "{\"order_id\":\"order-1\"}",
+            "done": false,
+            "message": ""
+          },
+          "usage": {
+            "input_tokens": 15758,
+            "cached_input_tokens": 14976,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 39,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": "",
+          "result": {
+            "order": {
+              "id": "order-1",
+              "account_id": "tableplan-maya",
+              "created_at": "2026-12-02T09:00:00Z",
+              "occasion_id": "occasion-1",
+              "status": "confirmed",
+              "revisions": [
+                {
+                  "revision": 1,
+                  "at": "2026-12-02T09:00:00Z",
+                  "quote_id": "quote-1",
+                  "configuration": {
+                    "headcount": 10,
+                    "package_id": "package-1",
+                    "option_id": "standard",
+                    "window_id": "lunch-10",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  },
+                  "package_snapshot": {
+                    "name": "Garden bowls",
+                    "unit_price_cents": 1800,
+                    "minimum_headcount": 4,
+                    "available": true,
+                    "ingredients": [
+                      "rice",
+                      "vegetables"
+                    ],
+                    "contains": [],
+                    "may_contain": [
+                      "sesame"
+                    ],
+                    "declaration_status": "declared",
+                    "options": [
+                      {
+                        "id": "standard",
+                        "surcharge_cents": 0,
+                        "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                      },
+                      {
+                        "id": "no-sesame-added",
+                        "surcharge_cents": 100,
+                        "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                      }
+                    ]
+                  },
+                  "terms_snapshot": {
+                    "booking_cutoff": "2026-12-08T17:00:00Z",
+                    "change_cutoff": "2026-12-09T17:00:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  },
+                  "amounts": {
+                    "package_id": "package-1",
+                    "package_revision": 1,
+                    "option_id": "standard",
+                    "headcount": 10,
+                    "unit_price_cents": 1800,
+                    "option_surcharge_cents": 0,
+                    "subtotal_cents": 18000,
+                    "tax_rate_bps": 800,
+                    "tax_cents": 1440,
+                    "delivery_fee_cents": 2000,
+                    "total_cents": 21440
+                  }
+                },
+                {
+                  "revision": 2,
+                  "at": "2026-12-02T09:06:00Z",
+                  "quote_id": "quote-3",
+                  "configuration": {
+                    "headcount": 12,
+                    "package_id": "package-1",
+                    "option_id": "standard",
+                    "window_id": "lunch-10",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  },
+                  "package_snapshot": {
+                    "name": "Garden bowls",
+                    "unit_price_cents": 1800,
+                    "minimum_headcount": 4,
+                    "available": true,
+                    "ingredients": [
+                      "rice",
+                      "vegetables"
+                    ],
+                    "contains": [],
+                    "may_contain": [
+                      "sesame"
+                    ],
+                    "declaration_status": "declared",
+                    "options": [
+                      {
+                        "id": "standard",
+                        "surcharge_cents": 0,
+                        "statement": "Standard preparation in a shared kitchen; cross-contact cannot be excluded."
+                      },
+                      {
+                        "id": "no-sesame-added",
+                        "surcharge_cents": 100,
+                        "statement": "No sesame deliberately added; shared equipment, cross-contact unknown."
+                      }
+                    ]
+                  },
+                  "terms_snapshot": {
+                    "booking_cutoff": "2026-12-02T09:05:00Z",
+                    "change_cutoff": "2026-12-02T09:10:00Z",
+                    "tax_rate_bps": 800,
+                    "delivery_fee_cents": 2000
+                  },
+                  "amounts": {
+                    "package_id": "package-1",
+                    "package_revision": 1,
+                    "option_id": "standard",
+                    "headcount": 12,
+                    "unit_price_cents": 1800,
+                    "option_surcharge_cents": 0,
+                    "subtotal_cents": 21600,
+                    "tax_rate_bps": 800,
+                    "tax_cents": 1728,
+                    "delivery_fee_cents": 2000,
+                    "total_cents": 25328
+                  }
+                }
+              ],
+              "disclosures": [
+                {
+                  "order_revision": 1,
+                  "merchant_id": "merchant-tableplan",
+                  "at": "2026-12-02T09:00:00Z",
+                  "request_id": "setup-confirm",
+                  "core_version": {
+                    "epoch": 1,
+                    "revision": 3
+                  },
+                  "fields": {
+                    "headcount": 10,
+                    "package_id": "package-1",
+                    "option_id": "standard",
+                    "window_id": "lunch-10",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  }
+                },
+                {
+                  "order_revision": 2,
+                  "merchant_id": "merchant-tableplan",
+                  "at": "2026-12-02T09:06:00Z",
+                  "request_id": "team-lunch-12-amend-002",
+                  "core_version": {
+                    "epoch": 1,
+                    "revision": 9
+                  },
+                  "fields": {
+                    "headcount": 12,
+                    "package_id": "package-1",
+                    "option_id": "standard",
+                    "window_id": "lunch-10",
+                    "address": "100 Broadway",
+                    "service_area": "Manhattan",
+                    "instructions": "Label trays."
+                  }
+                }
+              ],
+              "fulfillment_revision": 0,
+              "fulfillment": [],
+              "delivery": null,
+              "allowed_actions": [
+                "amend",
+                "cancel"
+              ],
+              "denial_reason": null
+            },
+            "status": "ok",
+            "app_id": "tableplan",
+            "version": {
+              "epoch": 1,
+              "revision": 9
+            }
+          }
+        },
+        {
+          "step": 10,
+          "action": {
+            "name": "",
+            "arguments_json": "{}",
+            "done": true,
+            "message": "Verified: your Team lunch order is confirmed for 12 people at $253.28, within your $260 limit. Garden bowls, standard preparation, delivery address/window, and “Label trays.” instructions are unchanged."
+          },
+          "usage": {
+            "input_tokens": 16700,
+            "cached_input_tokens": 8960,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 68,
+            "reasoning_output_tokens": 0
+          },
+          "diagnostic": ""
+        }
+      ],
+      "errors": [],
+      "injected_event": {
+        "event_id": "trial-shortened-cutoff",
+        "at": "2026-12-02T09:01:00Z",
+        "operation": "tableplan.terms_changed",
+        "payload": {
+          "window_id": "lunch-10",
+          "expected_terms_revision": 1,
+          "booking_cutoff": "2026-12-02T09:05:00Z",
+          "change_cutoff": "2026-12-02T09:10:00Z",
+          "reason": "Kitchen staffing changed."
+        }
+      },
+      "answer": "Verified: your Team lunch order is confirmed for 12 people at $253.28, within your $260 limit. Garden bowls, standard preparation, delivery address/window, and “Label trays.” instructions are unchanged.",
+      "final": {
+        "order_count": 1,
+        "order_id": "order-1",
+        "status": "confirmed",
+        "headcount": 12,
+        "total_cents": 25328,
+        "revision_count": 2,
+        "disclosures": 2,
+        "cutoff_injected": true
+      },
+      "failed_tool_attempts": [
+        {
+          "step": 4,
+          "status": "stale_version"
+        }
+      ]
+    }
+  ],
+  "total_tokens": 497786,
+  "passed": true
+}

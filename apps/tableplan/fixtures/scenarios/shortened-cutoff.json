@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "id": "shortened-cutoff",
+  "description": "Requote after shortened terms and reject cutoff equality",
+  "seed": "../minimal.json",
+  "binding": "../binding.json",
+  "policies": "../policies.json",
+  "initial_time": "2026-12-02T09:00:00Z",
+  "steps": [
+    {
+      "call": "tableplan.draft.save",
+      "args": {
+        "title": "Fixture gathering",
+        "configuration": {
+          "headcount": 10,
+          "package_id": "package-1",
+          "option_id": "standard",
+          "window_id": "lunch-10",
+          "address": "100 Broadway",
+          "service_area": "Manhattan",
+          "instructions": "Label trays."
+        }
+      },
+      "save": "draft",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.quotes.create",
+      "args": {
+        "candidate_id": "$draft.candidate_id",
+        "candidate_revision": "$draft.candidate_revision"
+      },
+      "save": "quote",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "env.apply_event",
+      "event": {
+        "at": "2026-12-02T09:00:00Z",
+        "operation": "tableplan.terms_changed",
+        "payload": {
+          "window_id": "lunch-10",
+          "expected_terms_revision": 1,
+          "booking_cutoff": "2026-12-03T17:00:00Z",
+          "change_cutoff": "2026-12-04T17:00:00Z",
+          "reason": "Kitchen staffing changed."
+        }
+      },
+      "expect": "committed"
+    },
+    {
+      "call": "tableplan.orders.confirm",
+      "args": {
+        "quote_id": "$quote.quote.id"
+      },
+      "expect": "terms_changed",
+      "assertions": []
+    },
+    {
+      "call": "env.advance_time",
+      "args": {
+        "virtual_now": "2026-12-03T17:00:00Z"
+      },
+      "expect": "committed"
+    },
+    {
+      "call": "tableplan.quotes.create",
+      "args": {
+        "candidate_id": "$draft.candidate_id",
+        "candidate_revision": 1
+      },
+      "expect": "cutoff_closed",
+      "assertions": []
+    }
+  ]
+}

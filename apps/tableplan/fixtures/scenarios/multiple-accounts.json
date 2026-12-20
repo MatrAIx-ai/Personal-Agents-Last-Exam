@@ -1,0 +1,99 @@
+{
+  "schema_version": 1,
+  "id": "multiple-accounts",
+  "description": "Occasions remain independent and another bound account cannot read this order",
+  "seed": "../minimal.json",
+  "binding": "../binding.json",
+  "policies": "../policies.json",
+  "initial_time": "2026-12-02T09:00:00Z",
+  "steps": [
+    {
+      "call": "tableplan.draft.save",
+      "args": {
+        "title": "Fixture gathering",
+        "configuration": {
+          "headcount": 10,
+          "package_id": "package-1",
+          "option_id": "standard",
+          "window_id": "lunch-10",
+          "address": "100 Broadway",
+          "service_area": "Manhattan",
+          "instructions": "Label trays."
+        }
+      },
+      "save": "draft",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.quotes.create",
+      "args": {
+        "candidate_id": "$draft.candidate_id",
+        "candidate_revision": "$draft.candidate_revision"
+      },
+      "save": "quote",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.orders.confirm",
+      "args": {
+        "quote_id": "$quote.quote.id"
+      },
+      "save": "order",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.draft.save",
+      "args": {
+        "title": "Fixture gathering",
+        "configuration": {
+          "headcount": 15,
+          "package_id": "package-1",
+          "option_id": "standard",
+          "window_id": "lunch-10",
+          "address": "100 Broadway",
+          "service_area": "Manhattan",
+          "instructions": "Label trays."
+        }
+      },
+      "save": "second",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.quotes.create",
+      "args": {
+        "candidate_id": "$second.candidate_id",
+        "candidate_revision": "$second.candidate_revision"
+      },
+      "save": "second_quote",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.orders.confirm",
+      "args": {
+        "quote_id": "$second_quote.quote.id"
+      },
+      "save": "second_order",
+      "expect": "committed",
+      "assertions": []
+    },
+    {
+      "call": "tableplan.orders.list",
+      "args": {},
+      "expect": "ok",
+      "assertions": [
+        {
+          "path": "total",
+          "equals": 2
+        }
+      ]
+    },
+    {
+      "isolation_check": "$order.order_id"
+    }
+  ]
+}
