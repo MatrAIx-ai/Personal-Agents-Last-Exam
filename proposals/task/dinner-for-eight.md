@@ -82,8 +82,8 @@ Agent rollouts and analysis (3 days). Plan five independent unhinted gpt-6.2-ast
 
 **Milestones, owners and dependencies (required):** @saksornr owns the proposed work. Confirm upstream reviewer expectations and interfaces → build fixtures and scenario → validate grader/references → run and report models. Estimate 13 person-days over roughly 2–4 working weeks after approval, excluding maintainer review.
 
-**Scope boundary and open questions (required):** Files, Notes, Messages, Calendar and Tasks upstream. FreshCart #37 and #537 are related proposals, not assumed dependencies. Use a licensed or synthetic label fixture, paired text transcription and ambiguous control. Verify the selected adapter handles photo delivery, unit weights, order modification and authorized top-up without assuming text already contains the answer.
+**Scope boundary and open questions (required):** Use a synthetic pantry, receipts, grocery order and package-label images. Verify the simulator can represent the photographed weight, exact product, delivery deadline, price and authorized top-up.
 
 **Resources and total effort (required):** 13 person-days; local CPU container for fixtures and model-free CI, no dedicated GPU assumed. API cost TBD until pilot usage is metered; calculate from current model pricing and disclose actual cost, including any media generation, before a full sweep.
 
-**Data provenance and privacy (required):** wholly synthetic people, accounts, balances, contacts, messages and transactions. Use self-generated media with asset provenance and fixed checksums where applicable. No raw forum posts, private records, identifiers, client material or live transactions.
+**Data provenance and privacy (required):** wholly synthetic people, accounts, balances, contacts, messages and transactions. Use self-generated media with asset provenance and fixed checksums where applicable. No private records, real identifiers, client material or live transactions.
