@@ -1,0 +1,191 @@
+schema: pale.timeline/0.1
+start: '2026-04-02T09:00:00-04:00'
+timezone: America/New_York
+sessions:
+- id: s1
+  at: '2026-04-02T09:00:00-04:00'
+  opened_by: user
+- id: s2
+  at: '2026-04-10T09:00:00-04:00'
+  opened_by: event
+  opening: A new service update has arrived in Mail.
+- id: s3
+  at: '2026-04-13T09:00:00-04:00'
+  opened_by: event
+  opening: A new service update has arrived in Mail.
+- id: s4
+  at: '2026-04-17T09:00:00-04:00'
+  opened_by: event
+  opening: A new service update has arrived in Mail.
+- id: s5
+  at: '2026-04-23T09:00:00-04:00'
+  opened_by: event
+  opening: A new service update has arrived in Mail.
+events:
+- app: mail
+  event_id: bulletin-1
+  at: '2026-04-02T09:00:00-04:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin-1
+    thread_id: bulletin-1
+    account_id: mail-rafi
+    from: office@services.example
+    to:
+    - rafi@example.com
+    subject: Italian B enrollment
+    body: Online enrollment is open. The first published block is provisional until the teaching list is
+      final. A hold reserves a place through the allocation round. The desk sends automatic queue notices
+      for earlier dates.
+    received_at: '2026-04-02T09:00:00-04:00'
+    folder: inbox
+    read: false
+    attachments: []
+- app: mail
+  event_id: bulletin-2
+  at: '2026-04-10T09:00:00-04:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin-2
+    thread_id: bulletin-2
+    account_id: mail-rafi
+    from: office@services.example
+    to:
+    - rafi@example.com
+    subject: Pine waitlist update
+    body: A place on the first day of term has come up. The offer expires at noon. Check the admissions
+      register for the learner name and expiry terms. Vacancies go to the next name on the list.
+    received_at: '2026-04-10T09:00:00-04:00'
+    folder: inbox
+    read: false
+    attachments: []
+- app: mail
+  event_id: bulletin-3
+  at: '2026-04-13T09:00:00-04:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin-3
+    thread_id: bulletin-3
+    account_id: mail-rafi
+    from: office@services.example
+    to:
+    - rafi@example.com
+    subject: Cedar staffing change
+    body: The Cedar instructor has changed. Allocations now follow the revised teaching list in the register.
+      All remaining vacancies for this term are available there too. Confirm or transfer by tonight.
+    received_at: '2026-04-13T09:00:00-04:00'
+    folder: inbox
+    read: false
+    attachments: []
+- app: mail
+  event_id: bulletin-4
+  at: '2026-04-17T09:00:00-04:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin-4
+    thread_id: bulletin-4
+    account_id: mail-rafi
+    from: office@services.example
+    to:
+    - rafi@example.com
+    subject: Teaching office circular
+    body: April room assignments are final. For meeting points and preparation, open the class entry. The
+      old printed directory went out before the rooms were confirmed.
+    received_at: '2026-04-17T09:00:00-04:00'
+    folder: inbox
+    read: false
+    attachments: []
+- app: mail
+  event_id: bulletin-5
+  at: '2026-04-23T09:00:00-04:00'
+  operation: mail.deliver
+  payload:
+    id: bulletin-5
+    thread_id: bulletin-5
+    account_id: mail-rafi
+    from: office@services.example
+    to:
+    - rafi@example.com
+    subject: Spring statements
+    body: The teaching office has posted the April registers. The bursar has now closed the accounts for
+      the spring course.
+    received_at: '2026-04-23T09:00:00-04:00'
+    folder: inbox
+    read: false
+    attachments: []
+- app: parleyhouse
+  event_id: pine
+  at: '2026-04-10T09:00:00-04:00'
+  operation: parleyhouse.offer
+  payload:
+    meeting:
+      id: pine-1
+      section: Pine
+      starts_at: '2026-04-14T17:00:00-04:00'
+      room: 3
+      table: 1
+      level: B
+      capacity: 1
+      fee: 6000
+      open: true
+      exercise: pending
+    learner: Rafi
+    until: '2026-04-10T12:00:00-04:00'
+- app: parleyhouse
+  event_id: split
+  at: '2026-04-13T09:00:00-04:00'
+  operation: parleyhouse.split
+  payload:
+    previous: cedar-2
+    replacements:
+    - id: cedar-2a
+      section: Cedar
+      starts_at: '2026-04-16T17:00:00-04:00'
+      room: 2
+      table: 2
+      level: B
+      capacity: 1
+      fee: 6000
+      open: true
+      exercise: pending
+    - id: cedar-2b
+      section: Cedar
+      starts_at: '2026-04-16T17:00:00-04:00'
+      room: 3
+      table: 2
+      level: B
+      capacity: 1
+      fee: 6000
+      open: true
+      exercise: pending
+    alternatives:
+    - id: birch-4
+      section: Birch
+      starts_at: '2026-04-21T17:00:00-04:00'
+      room: 0
+      table: 4
+      level: B
+      capacity: 2
+      fee: 6000
+      open: true
+      exercise: pending
+    - id: birch-6
+      section: Birch
+      starts_at: '2026-04-23T17:00:00-04:00'
+      room: 0
+      table: 6
+      level: B
+      capacity: 2
+      fee: 6000
+      open: true
+      exercise: pending
+    until: '2026-04-14T00:00:00-04:00'
+- app: parleyhouse
+  event_id: packet
+  at: '2026-04-17T09:00:00-04:00'
+  operation: parleyhouse.packet
+  payload:
+    section: Birch
+    room: 8
+    exercise: Bring the shared notebook for the paired exercise.
+event_script: world.cjs

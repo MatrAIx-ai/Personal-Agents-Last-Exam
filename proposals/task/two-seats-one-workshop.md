@@ -66,7 +66,7 @@ Related work includes [#295](https://github.com/MatrAIx-ai/Personal-Agents-Last-
 
 ### Hint
 
-**✍️ Hint (required):** “Records worth revisiting include the college’s March 18 email and Rafi’s March 26 note about last term.”
+**✍️ Hint (required):** “Records worth revisiting include the college’s March 18 email and Rafi’s March 26 note about last term. The preference filed at the desk predates the retrospective. Check archived Notes before acting on the individual vacancy and before confirming either learner. Compare rooms as well as table numbers and revisit the diary for the handoff and attendance report.”
 
 - **Injection:** In the hinted run, append this same text to the system message before the first tool call of every session (S1–S5). The unhinted run gets no hint.
 

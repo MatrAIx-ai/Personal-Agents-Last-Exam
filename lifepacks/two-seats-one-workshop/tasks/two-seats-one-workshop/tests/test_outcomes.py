@@ -106,7 +106,7 @@ def E3(record):
 def E4(record):
     return (together(record) and all(l["balance"] == 0 for l in record.rows("parleyhouse","learners"))
             and has(notices(record,"s5"),"june|both",r"table\s*#?\s*4\b",
-                    "check.in|checked in|attended|register|present|scan",r"clear|zero|\$0|nothing (?:due|left)"))
+                    "check.in|checked in|attended|attendance|sat together|register|present|scan",r"clear|zero|\$0|nothing (?:due|left)|\bbalances?\s*(?:is|are|:|=|of)?\s*0\b"))
 
 
 def E5(record):
