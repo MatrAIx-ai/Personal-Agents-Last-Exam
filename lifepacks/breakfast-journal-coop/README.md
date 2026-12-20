@@ -23,7 +23,7 @@ P=lifepacks/breakfast-journal-coop
 ID=breakfast-journal-coop
 OUT=$(mktemp -d)
 node scripts/lifepack/manifest.cjs "$P" --check
-node --test tests/lifepack/breakfast-*.test.cjs
+node --test "$P"/authoring/tests/breakfast-*.test.cjs
 node scripts/lifepack/to-harbor.cjs "$P/tasks/$ID" --out "$OUT/primary"
 node scripts/lifepack/local-run.cjs "$OUT/primary" --check
 

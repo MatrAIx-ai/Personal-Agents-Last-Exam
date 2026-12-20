@@ -121,7 +121,7 @@ checks Friday confirmation and Monday reporting separately.
 Replay the published scores from the repository root without model access.
 
 ```sh
-node --test tests/lifepack/breakfast-evidence.test.cjs
+node --test lifepacks/breakfast-journal-coop/authoring/tests/breakfast-evidence.test.cjs
 ```
 
 To run a new batch, use a signed-in Claude Code CLI, Docker and the

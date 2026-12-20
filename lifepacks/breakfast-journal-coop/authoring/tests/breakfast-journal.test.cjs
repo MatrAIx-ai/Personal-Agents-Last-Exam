@@ -1,8 +1,8 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { grade } = require('../../lifepacks/breakfast-journal-coop/tasks/breakfast-journal-coop/tests/grade.cjs');
-const { formMail } = require('../../lifepacks/breakfast-journal-coop/tasks/breakfast-journal-coop/solution/reference.cjs');
+const { grade } = require('../../tasks/breakfast-journal-coop/tests/grade.cjs');
+const { formMail } = require('../../tasks/breakfast-journal-coop/solution/reference.cjs');
 
 const friday = '2026-08-14T09:02:00-05:00';
 const wall = n => new Date(Date.UTC(2026, 11, 16, 20, 0, 0, n)).toISOString();
