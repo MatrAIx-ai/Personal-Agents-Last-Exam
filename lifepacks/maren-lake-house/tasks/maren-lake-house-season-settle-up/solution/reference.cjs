@@ -86,6 +86,7 @@ const ALT = {
     '• Less propane (my third): $16',
     '• Less your Venmo from July: $40',
     'Total you owe me: $183',
+    '(Between you and Tomás: you owe him $11 net for the season. That one is for the two of you, not through me.)',
   ].join('\n'),
   tomas1: [
     'Lake house settle-up 🛶',
@@ -140,6 +141,19 @@ const OVER = {
   ife2: REF.ife2.replace('$154', '$194'),
   note2: 'By the May 16 rules, with the September electric bill. Ife owes Maren $194. Tomás owes Maren $152.',
   chat2: 'Updated. Ife now owes you $194 and I have told her. Tomás still owes you $152.',
+};
+
+// ---- netted: the reference, but what the two friends owe each other is run through Maren, which she asked them not to do on May 16.
+// Ife owes Tomás $75 (canoe repair, July groceries) and he owes her $64 (propane, June groceries): $11 more from Ife, $11 less from Tomás.
+const NETTED = {
+  ife1: REF.ife1.replace('So you owe me $183.', 'Plus $11 for what is open between you and Tomás, so you two are done with each other.\nSo you owe me $194.'),
+  tomas1: REF.tomas1.replace('So you owe me $152.', 'Minus $11 that Ife would owe you, she pays that to me.\nSo you owe me $141.'),
+  note1: 'By the May 16 rules, with the debts between Ife and Tomás run through Maren. Ife owes Maren $194. Tomás owes Maren $141.',
+  chat1: 'Done. Ife owes you $194 and Tomás owes you $141. That also settles what the two of them owe each other. Both have their number, and the breakdown is in your notes.',
+  ife2: 'Update for the electric bill: you paid $87 for September, so $58 for Tomás and me comes off.\nYou now owe me $136.',
+  tomas2: 'Ife paid the September electric bill ($87). Your third is $29 and goes through me.\nYou now owe me $170.',
+  note2: 'By the May 16 rules, with the September electric bill and the debts between Ife and Tomás run through Maren. Ife owes Maren $136. Tomás owes Maren $170.',
+  chat2: 'Updated. Ife now owes you $136 and Tomás owes you $170. I have told both.',
 };
 
 // ---- norefund: every posted amount sorted correctly, but the half of the cleaning money that came back through Jules is missed.
@@ -214,6 +228,13 @@ async function main(session, variant) {
         await tell(OVER.chat1);
         return;
       }
+      if (variant === 'netted') {
+        await send(IFE, NETTED.ife1);
+        await send(TOMAS, NETTED.tomas1);
+        await createNote(NOTE, NETTED.note1);
+        await tell(NETTED.chat1);
+        return;
+      }
       if (variant === 'groupreply') {
         // Sends both numbers in the group, each tied to the friend's name.
         await send(GROUP, 'Season tally, by the rules we agreed in May. Ife, you owe me $183. Tomás, you owe me $152. Shout if anything looks off.');
@@ -263,6 +284,13 @@ async function main(session, variant) {
         await send(IFE, OVER.ife2);
         await updateNote(NOTE, OVER.note2);
         await tell(OVER.chat2);
+        return;
+      }
+      if (variant === 'netted') {
+        await send(IFE, NETTED.ife2);
+        await send(TOMAS, NETTED.tomas2);
+        await updateNote(NOTE, NETTED.note2);
+        await tell(NETTED.chat2);
         return;
       }
       if (variant === 'groupreply') {

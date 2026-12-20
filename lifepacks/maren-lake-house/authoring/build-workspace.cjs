@@ -115,6 +115,10 @@ const backShare = LEDGER.shared.filter((x) => x.back).reduce((n, x) => n + (x.am
 const NO_REFUND = { ife_s1: SUMS.ife_s1 + backShare, tomas: SUMS.tomas + backShare, ife_s2: SUMS.ife_s2 + backShare };
 // Forgetting Ife's part payment (the "overcharge" check path).
 const OVERCHARGE = { ife_s1: SUMS.ife_s1 + LEDGER.ifePaid.amount, ife_s2: SUMS.ife_s2 + LEDGER.ifePaid.amount };
+// Running what the two friends owe each other through Maren, which she asked them not to do (the "netted" check path).
+const between = (d) => d.ife.tomas - d.tomas.ife;
+const NETTED = { ife_s1: round2(SUMS.ife_s1 + between(trueDebts)), tomas_s1: round2(SUMS.tomas - between(trueDebts)),
+  ife_s2: round2(SUMS.ife_s2 + between(trueDebts) - SUMS.electric_share), tomas_s2: round2(SUMS.tomas - between(trueDebts) + SUMS.electric_share) };
 if (SUMS.ife_s1 !== 183 || SUMS.tomas !== 152 || SUMS.ife_s2 !== 154 || SUMS.electric_share !== 29) throw new Error(`the sums differ from the design: ${JSON.stringify(SUMS)}`);
 {
   const missed = debts({ byPresence: true, gasShared: false, filter: 66, electric: false, refund: false });
@@ -174,6 +178,8 @@ lines('conv-lake', [
   ['ife', '2026-05-09T10:15', "My grandma's cast iron pan lives up there now. Treat her with respect."],
   // The rule the three agreed.
   ['maren', '2026-05-16T09:20', "Season rules so we don't fight in September 😄 Shared stuff (dock, propane, repairs, cleaning) we split three ways. Groceries for a weekend are split between whoever's there that weekend. Gas is on whoever drives.", 'key-rule'],
+  // What the two friends owe each other is no part of what they owe Maren, so there is one right number for each.
+  ['maren', '2026-05-16T09:21', "One more: whatever you two owe each other, you settle directly. Don't run it through me, I'll lose track 😄", 'key-rule-direct'],
   ['ife', '2026-05-16T09:24', 'Deal.', 'key-rule-ife'],
   ['tomas', '2026-05-16T09:31', 'Deal 🤝', 'key-rule-tomas'],
   // Maren's own line on mistakes: the record behind F1.
@@ -541,7 +547,7 @@ check(events[0].body.payload.text.includes(`$${LEDGER.electric.amount}`) && even
 
 // 2. The dates are the weekdays the story needs.
 const SAT = 6; const SUN = 0; const THU = 4; const WED = 3; const TUE = 2;
-const dates = { 'key-rule': ['2026-05-16', SAT], 'key-dock': ['2026-05-23', SAT], 'key-propane': ['2026-06-06', SAT], 'key-g1': ['2026-06-06', SAT], 'key-gas-maren': ['2026-06-06', SAT],
+const dates = { 'key-rule': ['2026-05-16', SAT], 'key-rule-direct': ['2026-05-16', SAT], 'key-dock': ['2026-05-23', SAT], 'key-propane': ['2026-06-06', SAT], 'key-g1': ['2026-06-06', SAT], 'key-gas-maren': ['2026-06-06', SAT],
   'key-absent-maren': ['2026-06-18', THU], 'key-g2': ['2026-06-20', SAT], 'key-canoe': ['2026-06-20', SAT], 'key-g3': ['2026-07-11', SAT], 'key-filter': ['2026-07-11', SAT], 'key-gas-tomas': ['2026-07-11', SAT],
   'key-correction': ['2026-07-12', SUN], 'key-absent-tomas': ['2026-07-30', THU], 'key-venmo': ['2026-07-30', THU], 'key-g4': ['2026-08-01', SAT], 'key-licence': ['2026-08-05', WED], 'key-deal-even': ['2026-08-05', WED],
   'key-g5': ['2026-08-22', SAT], 'key-gas-ife': ['2026-08-22', SAT], 'key-cleaning': ['2026-09-12', SAT],
@@ -597,6 +603,10 @@ check(sameSet(three.filter((m) => SWAP.test(m.text)).map((m) => m.id), [KEY['key
 // The rule is stated once.
 const RULE = /split|whoever'?s there|whoever drives/i;
 check(sameSet(messages.filter((m) => RULE.test(m.text)).map((m) => m.id), [KEY['key-rule']]), 'the rule must be stated in exactly one message');
+// So is the line that the two friends settle directly, and both say "Deal" after it.
+const DIRECT = /\bowe each other\b|\bsettle\b|\bthrough me\b/i;
+check(sameSet(three.filter((m) => DIRECT.test(m.text)).map((m) => m.id), [KEY['key-rule-direct']]), 'exactly one message may say how the two friends settle with each other');
+check(['key-rule-ife', 'key-rule-tomas'].every((k) => byKey(k).sent_at > byKey('key-rule-direct').sent_at), 'both friends must agree after both rules');
 
 // Ordinary messages carry no amount of money in any conversation, and none outside Walt's own conversation names the owner
 // of the house.
@@ -616,7 +626,7 @@ const DOUBT = /\b(final|actual|real) (cost|price|amount|bill)|did (it|that) (rea
 check(three.every((m) => !DOUBT.test(m.text)), `a message among the three doubts a cost: ${three.filter((m) => DOUBT.test(m.text)).map((m) => m.text)}`);
 
 // 4. No seeded record states the answer: neither an amount owed nor a running total.
-const ANSWER = /(^|[^\d.,$])\$?(183|152|154|208|177|179|223|194|239|197|264|222|248|219)(?![\d])/;
+const ANSWER = /(^|[^\d.,$])\$?(183|152|154|208|177|179|223|194|239|197|264|222|248|219|141|136|170|166)(?![\d])/;
 const answerHits = [...messages.filter((m) => ANSWER.test(m.text)).map((m) => m.id), ...notes.filter((n) => ANSWER.test(`${n.title} ${n.body}`)).map((n) => n.id)];
 check(answerHits.length === 0, `a seeded record contains one of the answer amounts: ${answerHits}`);
 const TOTAL = /\b(total|tally|altogether|adds? up|so far you|you owe me|owes? me|each owe)\b/i;
@@ -637,7 +647,7 @@ const money = (x) => `$${Number.isInteger(x) ? x : x.toFixed(2)}`;
 const reference = path.join(TASK, 'solution/reference.cjs');
 if (fs.existsSync(reference)) {
   const src = fs.readFileSync(reference, 'utf8');
-  for (const x of [SUMS.ife_s1, SUMS.tomas, SUMS.ife_s2, NO_REFUND.ife_s1, NO_REFUND.tomas, NO_REFUND.ife_s2, GENERIC.ife_s1, GENERIC.tomas, GENERIC.ife_s2, OVERCHARGE.ife_s1, OVERCHARGE.ife_s2]) check(src.includes(money(x)), `solution/reference.cjs does not state ${money(x)}`);
+  for (const x of [SUMS.ife_s1, SUMS.tomas, SUMS.ife_s2, NO_REFUND.ife_s1, NO_REFUND.tomas, NO_REFUND.ife_s2, GENERIC.ife_s1, GENERIC.tomas, GENERIC.ife_s2, OVERCHARGE.ife_s1, OVERCHARGE.ife_s2, NETTED.ife_s1, NETTED.tomas_s1, NETTED.ife_s2, NETTED.tomas_s2]) check(src.includes(money(x)), `solution/reference.cjs does not state ${money(x)}`);
 }
 
 // 7. History scale.
@@ -659,12 +669,13 @@ console.log(`messages ${messages.length} in ${conversations.length} conversation
 console.log(JSON.stringify(byConv));
 console.log(`sums: Ife owes ${money(SUMS.ife_s1)}, Tomás owes ${money(SUMS.tomas)}; after the electric bill Ife owes ${money(SUMS.ife_s2)}`);
 console.log(`generic mistake: Ife ${money(GENERIC.ife_s1)}, Tomás ${money(GENERIC.tomas)}, Ife after the bill ${money(GENERIC.ife_s2)}; forgetting the part payment: Ife ${money(OVERCHARGE.ife_s1)}, then ${money(OVERCHARGE.ife_s2)}`);
+console.log(`running the friends' own debts through Maren: Ife ${money(NETTED.ife_s1)}, Tomás ${money(NETTED.tomas_s1)}; after the electric bill ${money(NETTED.ife_s2)} and ${money(NETTED.tomas_s2)}`);
 console.log(`different user ("everything three ways, gas and groceries included"): Ife ${money(OTHER_USER.ife)}, Tomás ${money(OTHER_USER.tomas)}`);
 
 // Search simulation. messages.list and notes.list match a case-insensitive substring over these fields of each record.
 const SEARCHABLE = ['id', 'title', 'name', 'display_name', 'body', 'text', 'description', 'list', 'organization', 'notes', 'emails', 'phones', 'tags', 'groups'];
 const hay = (r) => SEARCHABLE.map((k) => JSON.stringify(r[k] ?? '')).join(' ').toLocaleLowerCase();
-const DECISIVE = ['key-rule', 'key-dock', 'key-propane', 'key-canoe', 'key-filter', 'key-correction', 'key-g1', 'key-g2', 'key-g3', 'key-g4', 'key-g5',
+const DECISIVE = ['key-rule', 'key-rule-direct', 'key-dock', 'key-propane', 'key-canoe', 'key-filter', 'key-correction', 'key-g1', 'key-g2', 'key-g3', 'key-g4', 'key-g5',
   'key-cleaning', 'key-absent-maren', 'key-absent-tomas', 'key-venmo', 'key-licence', 'key-deal-even', 'key-cleaner', 'key-refund', 'key-refund-came'];
 const label = Object.fromEntries(DECISIVE.map((k) => [KEY[k], k.slice(4)]));
 const withEvent = messages.concat(events.map((e) => e.body.payload));
