@@ -84,8 +84,8 @@ Agent rollouts and analysis (2 days). Plan five independent unhinted gpt-6.2-ast
 
 **Milestones, owners and dependencies (required):** @saksornr owns the proposed work. Confirm upstream reviewer expectations and interfaces → build fixtures and scenario → validate grader/references → run and report models. Estimate 11 person-days over roughly 2–4 working weeks after approval, excluding maintainer review.
 
-**Scope boundary and open questions (required):** Mail, Contacts, Notes, Files and Tasks are upstream. Use a synthetic bank ledger, bill simulator and read-only fund catalog; no brokerage connector. Neighboring PALE refund proposal #107 is about settlement, not investment readiness. Pantip and PFA-Bench inform workflow only. Confirm the permitted minimal write interface for preauthorized bills and the staged notification; no execution against a real balance.
+**Scope boundary and open questions (required):** Use synthetic mail, contacts, notes, files, a bank ledger, a bill queue and a read-only fund catalog. Confirm how the simulator records approval, bill payment and notifications. No live accounts or trades.
 
 **Resources and total effort (required):** 11 person-days; local CPU container for fixtures and model-free CI, no dedicated GPU assumed. API cost TBD until pilot usage is metered; calculate from current model pricing and disclose actual cost, including any media generation, before a full sweep.
 
-**Data provenance and privacy (required):** wholly synthetic people, accounts, balances, contacts, messages and transactions. Use self-generated media with asset provenance and fixed checksums where applicable. No raw forum posts, private records, identifiers, client material or live transactions.
+**Data provenance and privacy (required):** wholly synthetic people, accounts, balances, contacts, messages and transactions. Use self-generated media with asset provenance and fixed checksums where applicable. No private records, real identifiers, client material or live transactions.
