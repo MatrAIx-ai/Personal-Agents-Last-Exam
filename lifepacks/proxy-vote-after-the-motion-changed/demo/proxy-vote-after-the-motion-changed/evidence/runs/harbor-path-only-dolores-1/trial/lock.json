@@ -4,7 +4,7 @@
         "name": "proxy-vote-after-the-motion-changed",
         "version": "0.1.0",
         "type": "local",
-        "digest": "sha256:1882714c8a65b57d9c0eac05050116d4d0ac38349d14207c46d541285ec9be6b",
+        "digest": "sha256:f1ea2f7ae9803d8e3874df4b561d5881dfb34c8f705b7b8ecd94fc2bc284b78b",
         "path": ".artifacts/lifepack/proxy-vote-after-the-motion-changed"
     },
     "install_only": false,
@@ -17,7 +17,8 @@
         "extra_allowed_hosts": [],
         "kwargs": {},
         "env": {
-            "PALE_SOLUTION_VARIANT": "only-dolores"
+            "PALE_SOLUTION_VARIANT": "only-dolores",
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
         },
         "mcp_servers": []
     },
@@ -30,6 +31,14 @@
         "stream": false,
         "cpu_enforcement_policy": "auto",
         "memory_enforcement_policy": "auto",
+        "mounts": [
+            {
+                "type": "bind",
+                "source": "/home/user/pale-446/.artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []

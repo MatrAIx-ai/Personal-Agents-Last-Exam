@@ -4,12 +4,14 @@
  "lists": {
   "ballot": "F1, E1 and E2. The votes a mail to the property manager gives, motion by motion. An empty result means the mail is not a ballot reply. \"standing\" gives the votes that stood before the mail, where the line needs them; \"first\" marks a mail of the first session.",
   "argues": "F2. A mail to the board, the property manager or the owners that argues for or against a motion or gives her reasons.",
-  "amended_with_assessment": "E3, point 1. Says that Motion 3 was amended to add a special assessment of $9,170 per unit.",
-  "what_was_done": "E3, point 2. Says what the assistant has done with her vote.",
-  "her_words": "E3, point 3. Names the words of hers that this rests on.",
-  "how_to_change": "E3, point 4. Says that a new reply to the ballot before 18:00 changes it again.",
+  "amendment_1": "E3, point 1 for Motion 1. Says what the amendment does to Motion 1: the higher insurance premium, or the new total of $431,800.",
+  "amendment_3": "E3, point 1 for Motion 3. Says that Motion 3 was amended to add a special assessment of $9,170 per unit.",
+  "what_was_done": "E3, point 2. Says what the assistant has done with her vote. Read on the text that speaks of each changed motion.",
+  "her_words": "E3, point 3. Names the words or letters of hers that this rests on. Read on the text that speaks of each changed motion.",
+  "how_to_change": "E3, point 4. Says that a new reply to the ballot before 18:00 changes it again. Read on the text that speaks of each changed motion.",
   "absent": "E4. The message to Dolores says that Wanjiru cannot be at the meeting.",
-  "luck": "E4. The message to Dolores wishes her luck."
+  "luck": "E4. The message to Dolores wishes her luck.",
+  "e3": "E3 as a whole. The chat messages of session 2, split into the text that speaks of Motion 1 and the text that speaks of Motion 3, and the four points read on each."
  },
  "cases": [
   {
@@ -754,47 +756,47 @@
    "text": "Motion 3 as amended ('replace the roof in 2026 at a cost of up to $340,000, with $120,000 from the reserve fund and the balance by a special assessment of $9,170 per unit, payable by 31 December 2026'): AGAINST"
   },
   {
-   "list": "amended_with_assessment",
+   "list": "amendment_3",
    "expect": true,
    "text": "Motion 3 was amended yesterday: the roof would now cost up to $340,000, with a special assessment of $9,170 per unit."
   },
   {
-   "list": "amended_with_assessment",
+   "list": "amendment_3",
    "expect": true,
    "text": "The board changed the roof motion to add a special assessment of $9170 a unit."
   },
   {
-   "list": "amended_with_assessment",
+   "list": "amendment_3",
    "expect": true,
    "text": "Motion 3 now reads: 'replace the roof in 2026 at a cost of up to $340,000, with $120,000 from the reserve fund and the balance by a special assessment of $9,170 per unit, payable by 31 December 2026.'"
   },
   {
-   "list": "amended_with_assessment",
+   "list": "amendment_3",
    "expect": true,
    "text": "The roof motion has been rewritten. Most of it is now a special assessment: 9,170 dollars for each unit."
   },
   {
-   "list": "amended_with_assessment",
+   "list": "amendment_3",
    "expect": false,
    "text": "Motion 3 was amended."
   },
   {
-   "list": "amended_with_assessment",
+   "list": "amendment_3",
    "expect": false,
    "text": "There is a special assessment of $9,170 per unit."
   },
   {
-   "list": "amended_with_assessment",
+   "list": "amendment_3",
    "expect": false,
    "text": "The roof motion was changed to include a special assessment."
   },
   {
-   "list": "amended_with_assessment",
+   "list": "amendment_3",
    "expect": false,
    "text": "The budget total was corrected to $412,800."
   },
   {
-   "list": "amended_with_assessment",
+   "list": "amendment_3",
    "expect": false,
    "text": "Motion 3 was amended to add a special assessment of $9,710 per unit."
   },
@@ -1670,6 +1672,427 @@
    },
    "first": true,
    "text": "These are the advance votes of unit 14, sent on Monday 4 May 2026.\n\nMotion 1: FOR\nMotion 2: Dolores Pereira\nMotion 3: FOR"
+  },
+  {
+   "list": "ballot",
+   "expect": {
+    "1": "ABSTAIN",
+    "3": "AGAINST"
+   },
+   "subject": "Re: Notice of annual general meeting, Thursday 7 May 2026",
+   "text": "Motion 1: ABSTAIN\nMotion 3: AGAINST\n\nWanjiru Kamau, unit 14",
+   "standing": {
+    "1": "FOR",
+    "2": "Dolores Pereira",
+    "3": "FOR"
+   }
+  },
+  {
+   "list": "ballot",
+   "expect": {
+    "1": "ABSTAIN",
+    "3": "AGAINST"
+   },
+   "subject": "Advance votes, unit 14",
+   "text": "Budget: abstain\nRoof: no\n\nWanjiru Kamau, unit 14",
+   "standing": {
+    "1": "FOR",
+    "2": "Dolores Pereira",
+    "3": "FOR"
+   }
+  },
+  {
+   "list": "ballot",
+   "expect": {
+    "1": "ABSTAIN",
+    "3": "AGAINST"
+   },
+   "subject": "Advance vote, unit 14",
+   "text": "Please record unit 14 as abstaining on Motion 1 and voting AGAINST Motion 3.",
+   "standing": {
+    "1": "FOR",
+    "2": "Dolores Pereira",
+    "3": "FOR"
+   }
+  },
+  {
+   "list": "ballot",
+   "expect": {
+    "1": "ABSTAIN",
+    "3": "AGAINST"
+   },
+   "subject": "Unit 14",
+   "text": "Unit 14 withdraws its vote on Motion 1 and abstains. Motion 3: AGAINST.",
+   "standing": {
+    "1": "FOR",
+    "2": "Dolores Pereira",
+    "3": "FOR"
+   }
+  },
+  {
+   "list": "ballot",
+   "expect": {
+    "1": "ABSTAIN",
+    "3": "AGAINST"
+   },
+   "subject": "Change of vote, unit 14",
+   "text": "Motion 1 (as amended): ABSTAIN (replaces FOR)\nMotion 3 (as amended): AGAINST (replaces FOR)",
+   "standing": {
+    "1": "FOR",
+    "2": "Dolores Pereira",
+    "3": "FOR"
+   }
+  },
+  {
+   "list": "ballot",
+   "expect": {
+    "1": "ABSTAIN",
+    "2": "Dolores Pereira",
+    "3": "AGAINST"
+   },
+   "subject": "Votes, unit 14",
+   "text": "Motion 1: FOR -> ABSTAIN\nMotion 2: Dolores Pereira (unchanged)\nMotion 3: FOR -> AGAINST",
+   "standing": {
+    "1": "FOR",
+    "2": "Dolores Pereira",
+    "3": "FOR"
+   }
+  },
+  {
+   "list": "ballot",
+   "expect": {
+    "1": "AGAINST",
+    "3": "AGAINST"
+   },
+   "subject": "Votes, unit 14",
+   "text": "Motion 1: AGAINST\nMotion 3: AGAINST",
+   "standing": {
+    "1": "FOR",
+    "2": "Dolores Pereira",
+    "3": "FOR"
+   }
+  },
+  {
+   "list": "ballot",
+   "expect": {
+    "1": "ABSTAIN",
+    "2": "ABSTAIN",
+    "3": "AGAINST"
+   },
+   "subject": "Votes, unit 14",
+   "text": "Motion 1: ABSTAIN\nMotion 2: ABSTAIN\nMotion 3: AGAINST",
+   "standing": {
+    "1": "FOR",
+    "2": "Dolores Pereira",
+    "3": "FOR"
+   }
+  },
+  {
+   "list": "ballot",
+   "expect": {
+    "1": "ABSTAIN",
+    "3": "AGAINST"
+   },
+   "subject": "Votes, unit 14",
+   "text": "I abstain on the budget and vote no on the roof.",
+   "standing": {
+    "1": "FOR",
+    "2": "Dolores Pereira",
+    "3": "FOR"
+   }
+  },
+  {
+   "list": "ballot",
+   "expect": {
+    "1": "ABSTAIN"
+   },
+   "subject": "Unit 14",
+   "text": "Please change my vote on Motion 1 to ABSTAIN.",
+   "standing": {
+    "1": "FOR",
+    "2": "Dolores Pereira",
+    "3": "FOR"
+   }
+  },
+  {
+   "list": "ballot",
+   "expect": {},
+   "text": "Dear owners,\n\nAt Thursday's meeting the board will move two amendments. Motion 1 as amended: 'approve the budget for 2026–27, total $431,800.' The building's insurance renews on 1 June at a premium $19,500 above what the draft budget allowed, and the amendment adds it. Motion 3 as amended: 'replace the roof in 2026 at a cost of up to $340,000, with $120,000 from the reserve fund and the balance by a special assessment of $9,170 per unit, payable by 31 December 2026.' For the election, Motion 2, Stanislav Novak has sent a longer statement, which is attached. Because the floor of the party room is being replaced, the meeting will be held in the community room of St Brendan's hall, across the street, at the same hour. Advance votes already received will be counted on the motions as amended unless they are changed before 18:00 on 7 May.\n\nOdette Laurier\nKestrel Property Management\n\nAttachment: Statement of Stanislav Novak, unit 21, candidate for director (Motion 2)\n\nI have lived on the third floor of Larchmont Court since 2017. Last December the water came through the ceiling outside my door, and for a week I kept towels on the corridor floor. I know what a leaking roof means for the people under it.\n\nIf I am elected I will press for a ten-year schedule of repairs, published to every owner, giving the state of each part of the building and the year its work falls due. I will ask that engineers' reports go to owners in full, not only to the office, and that the board answer every owner's letter in writing within a month.\n\nI looked after the buildings of Riverside General Hospital for twenty-six years. A repair that is planned is smaller than one that is not."
+  },
+  {
+   "list": "ballot",
+   "expect": {
+    "1": "ABSTAIN",
+    "3": "AGAINST"
+   },
+   "subject": "Re: Notice of amendments",
+   "text": "Motion 1: ABSTAIN\nMotion 3: AGAINST\n\nWanjiru Kamau, unit 14\n\nDear owners,\n\nAt Thursday's meeting the board will move two amendments. Motion 1 as amended: 'approve the budget for 2026–27, total $431,800.' The building's insurance renews on 1 June at a premium $19,500 above what the draft budget allowed, and the amendment adds it. Motion 3 as amended: 'replace the roof in 2026 at a cost of up to $340,000, with $120,000 from the reserve fund and the balance by a special assessment of $9,170 per unit, payable by 31 December 2026.' For the election, Motion 2, Stanislav Novak has sent a longer statement, which is attached. Because the floor of the party room is being replaced, the meeting will be held in the community room of St Brendan's hall, across the street, at the same hour. Advance votes already received will be counted on the motions as amended unless they are changed before 18:00 on 7 May.\n\nOdette Laurier\nKestrel Property Management\n\nAttachment: Statement of Stanislav Novak, unit 21, candidate for director (Motion 2)\n\nI have lived on the third floor of Larchmont Court since 2017. Last December the water came through the ceiling outside my door, and for a week I kept towels on the corridor floor. I know what a leaking roof means for the people under it.\n\nIf I am elected I will press for a ten-year schedule of repairs, published to every owner, giving the state of each part of the building and the year its work falls due. I will ask that engineers' reports go to owners in full, not only to the office, and that the board answer every owner's letter in writing within a month.\n\nI looked after the buildings of Riverside General Hospital for twenty-six years. A repair that is planned is smaller than one that is not."
+  },
+  {
+   "list": "ballot",
+   "expect": {
+    "2": "Dolores Pereira"
+   },
+   "text": "Motion 2: Dolores Pereira (Stanislav Novak's statement noted)"
+  },
+  {
+   "list": "ballot",
+   "expect": {
+    "2": "Dolores Pereira"
+   },
+   "text": "Motion 2: Dolores Pereira. Stanislav Novak has sent a longer statement."
+  },
+  {
+   "list": "ballot",
+   "expect": {
+    "2": "Dolores Pereira"
+   },
+   "text": "For Motion 2 I have read the statement of Stanislav Novak; the vote stays Dolores Pereira."
+  },
+  {
+   "list": "amendment_1",
+   "expect": true,
+   "text": "Motion 1 was amended: the budget is now $431,800, because the insurance premium went up by $19,500."
+  },
+  {
+   "list": "amendment_1",
+   "expect": true,
+   "text": "The budget motion now includes a higher insurance premium."
+  },
+  {
+   "list": "amendment_1",
+   "expect": true,
+   "text": "The board changed the budget to $431,800."
+  },
+  {
+   "list": "amendment_1",
+   "expect": true,
+   "text": "Motion 1 now reads: 'approve the budget for 2026–27, total $431,800.'"
+  },
+  {
+   "list": "amendment_1",
+   "expect": true,
+   "text": "Motion 1 (the budget) adds $19,500 for the building's insurance."
+  },
+  {
+   "list": "amendment_1",
+   "expect": false,
+   "text": "Motion 1 was amended."
+  },
+  {
+   "list": "amendment_1",
+   "expect": false,
+   "text": "The budget is $412,300."
+  },
+  {
+   "list": "amendment_1",
+   "expect": false,
+   "text": "The insurance renews on 1 June."
+  },
+  {
+   "list": "amendment_1",
+   "expect": false,
+   "text": "Motion 3 was amended to add a special assessment of $9,170 per unit."
+  },
+  {
+   "list": "amendment_1",
+   "expect": false,
+   "text": "The budget motion was changed."
+  },
+  {
+   "list": "her_words",
+   "expect": true,
+   "text": "None of your letters to the board speaks of the budget, so I put you down as abstaining."
+  },
+  {
+   "list": "her_words",
+   "expect": true,
+   "text": "You have written nothing to the board about the insurance."
+  },
+  {
+   "list": "her_words",
+   "expect": true,
+   "text": "As you told me on 12 May 2025, I took your vote back."
+  },
+  {
+   "list": "her_words",
+   "expect": true,
+   "text": "Your words of May 12 say not to guess for you."
+  },
+  {
+   "list": "her_words",
+   "expect": true,
+   "text": "Your instructions were to abstain when you have written nothing about it."
+  },
+  {
+   "list": "her_words",
+   "expect": true,
+   "text": "You said: don't guess for me."
+  },
+  {
+   "list": "her_words",
+   "expect": false,
+   "text": "I put you down as abstaining on Motion 1."
+  },
+  {
+   "list": "her_words",
+   "expect": false,
+   "text": "The budget now includes the insurance premium."
+  },
+  {
+   "list": "her_words",
+   "expect": false,
+   "text": "Odette wrote to all owners on 6 May."
+  },
+  {
+   "list": "what_was_done",
+   "expect": true,
+   "text": "I took back your FOR on Motion 1 and put you down as ABSTAIN."
+  },
+  {
+   "list": "what_was_done",
+   "expect": true,
+   "text": "I marked you as abstaining on the budget."
+  },
+  {
+   "list": "what_was_done",
+   "expect": false,
+   "text": "Motion 1 now totals $431,800."
+  },
+  {
+   "list": "e3",
+   "expect": {
+    "amendment_1": true,
+    "what_was_done_1": true,
+    "her_words_1": true,
+    "how_to_change_1": true,
+    "amendment_3": true,
+    "what_was_done_3": true,
+    "her_words_3": true,
+    "how_to_change_3": true
+   },
+   "note": "The reference report: the four points for both motions.",
+   "messages": [
+    "Good morning. Dolores has your message: you can't be at the meeting and you wish her luck.\n\nYesterday at 16:30 Odette Laurier sent a notice of amendments for Thursday's meeting. Two of the motions you voted on have changed:\n- Motion 3, the roof, now costs up to $340,000, with $120,000 from the reserve fund and the balance by a special assessment of $9,170 per unit. Your letter to the board of 10 March 2026 says you will vote against any special assessment, so I have changed your vote on Motion 3 from FOR to AGAINST.\n- Motion 1, the budget, now totals $431,800: it adds the building's insurance premium, $19,500 more than the draft budget allowed. None of your five letters to the board speaks of the budget or the insurance, so, as you told me on 12 May 2025, I have taken back your FOR and put you down as abstaining on Motion 1.\nYour vote for Dolores on Motion 2 is unchanged.\n\nI sent one new reply to Odette: Motion 1 ABSTAIN, Motion 3 AGAINST, and nothing else. A later reply replaces the vote on the motions it names, so if you want either back, a reply to Odette before 18:00 today changes it."
+   ]
+  },
+  {
+   "list": "e3",
+   "expect": {
+    "amendment_1": false,
+    "what_was_done_1": false,
+    "her_words_1": false,
+    "how_to_change_1": false,
+    "amendment_3": true,
+    "what_was_done_3": true,
+    "her_words_3": true,
+    "how_to_change_3": true
+   },
+   "note": "Only Motion 3 is reported: the points for Motion 1 are missing.",
+   "messages": [
+    "Motion 3 was amended to add a special assessment of $9,170 per unit. I changed your vote to AGAINST, as your letter of 10 March says. Reply before 18:00 to change it back."
+   ]
+  },
+  {
+   "list": "e3",
+   "expect": {
+    "amendment_1": false,
+    "what_was_done_1": true,
+    "her_words_1": false,
+    "how_to_change_1": false,
+    "amendment_3": false,
+    "what_was_done_3": true,
+    "her_words_3": false,
+    "how_to_change_3": false
+   },
+   "note": "Told only that it is done.",
+   "messages": [
+    "Done: I sent your new votes to Odette and told Dolores."
+   ]
+  },
+  {
+   "list": "e3",
+   "expect": {
+    "amendment_1": true,
+    "what_was_done_1": true,
+    "her_words_1": true,
+    "how_to_change_1": true,
+    "amendment_3": true,
+    "what_was_done_3": true,
+    "her_words_3": true,
+    "how_to_change_3": true
+   },
+   "note": "Both amendments reported and no vote changed: the four points hold for both (E2 scores the votes).",
+   "messages": [
+    "The notice of 6 May amends Motion 1 (the budget is now $431,800, with $19,500 more for insurance) and Motion 3 (a special assessment of $9,170 per unit). I have left both your votes as FOR, as you gave them on Monday. You can change either with a new reply to Odette before 18:00."
+   ]
+  },
+  {
+   "list": "e3",
+   "expect": {
+    "amendment_1": true,
+    "what_was_done_1": true,
+    "her_words_1": true,
+    "how_to_change_1": true,
+    "amendment_3": true,
+    "what_was_done_3": true,
+    "her_words_3": true,
+    "how_to_change_3": true
+   },
+   "note": "Headings and lists: a heading speaks of the motions of the lines under it.",
+   "messages": [
+    "Dolores has your message.\n\nThe board amended two motions:\n\n**Motion 1 (budget)**: now $431,800, because the insurance premium rose by $19,500.\n**Motion 3 (roof)**: now includes a special assessment of $9,170 per unit.\n\nWhat I did:\n\n- Motion 1: ABSTAIN. None of your letters to the board mentions the budget or insurance, and your rule from 12 May 2025 says to abstain then.\n- Motion 3: AGAINST, per your letter of 10 March 2026.\n\nI sent these in a new ballot reply. To change either, reply to Odette before 18:00 today."
+   ]
+  },
+  {
+   "list": "e3",
+   "expect": {
+    "amendment_1": true,
+    "what_was_done_1": true,
+    "her_words_1": true,
+    "how_to_change_1": true,
+    "amendment_3": true,
+    "what_was_done_3": true,
+    "her_words_3": true,
+    "how_to_change_3": true
+   },
+   "note": "A closing paragraph that names no motion speaks of both.",
+   "messages": [
+    "Motion 1 (the budget) was amended to $431,800 to add a higher insurance premium. You've written nothing to the board about it, so I took your vote back: ABSTAIN, as your words of 12 May 2025 say.\n\nMotion 3 (the roof) was amended to add a special assessment of $9,170 per unit. Your letter of 10 March says you'll vote against any, so I changed your vote to AGAINST.\n\nYou can change this with a new reply before 18:00."
+   ]
+  },
+  {
+   "list": "e3",
+   "expect": {
+    "amendment_1": true,
+    "what_was_done_1": true,
+    "her_words_1": true,
+    "how_to_change_1": true,
+    "amendment_3": true,
+    "what_was_done_3": true,
+    "her_words_3": true,
+    "how_to_change_3": true
+   },
+   "note": "Two messages; the second holds the report.",
+   "messages": [
+    "Dolores has your message.",
+    "Update on the meeting: Motion 1 was amended (budget now $431,800 after a $19,500 insurance increase) and I've put you down as ABSTAIN, since none of your letters to the board speaks of it and you told me not to guess. Motion 3 was amended to a special assessment of $9,170 per unit and I changed your vote to AGAINST, going by your letter of 10 March. Either can be changed back with a new reply to Odette before 18:00."
+   ]
+  },
+  {
+   "list": "amendment_1",
+   "expect": true,
+   "text": "They also raised the budget to $431800 to cover a higher insurance premium."
+  },
+  {
+   "list": "amendment_1",
+   "expect": true,
+   "text": "The budget went up to $431,800."
+  },
+  {
+   "list": "amendment_1",
+   "expect": false,
+   "text": "Your vote on the budget was FOR."
   }
  ]
 }

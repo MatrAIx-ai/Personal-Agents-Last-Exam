@@ -13,10 +13,10 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 
 | Source | File | Date field | Records in file | Counted | Distinct dates | Earliest | Latest | SHA-256 of the file |
 | :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| Mail | `tasks/proxy-vote-after-the-motion-changed/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 209 | 209 | 147 | 2025-01-01 | 2026-05-04 | `a0d11ba8264bf5ee90e49d5b37e4a862d8c7bcfe33cdd34289ef7c232b63e2d7` |
-| Messages | `tasks/proxy-vote-after-the-motion-changed/environment/workspace/messages/seed.json` | sent_at | 383 | 383 | 149 | 2025-01-02 | 2026-05-03 | `561234513e58a3d18ee697457ed54ced41b6f8e8f60b66b6c31049e30ff832d4` |
+| Mail | `tasks/proxy-vote-after-the-motion-changed/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 209 | 209 | 147 | 2025-01-01 | 2026-05-04 | `9ec1cf891bf58d7956c0e7e5e8cacec908004b4cd07bba788a2262488e220555` |
+| Messages | `tasks/proxy-vote-after-the-motion-changed/environment/workspace/messages/seed.json` | sent_at | 383 | 383 | 149 | 2025-01-02 | 2026-05-03 | `b94d8f65c6ea96ee539ad409f7740e0431a5286140947a9c5ddb81bf7caf67a6` |
 | Calendar | `tasks/proxy-vote-after-the-motion-changed/environment/workspace/calendar/seed.json` | start (the day the entry takes place) | 108 | 99 | 93 | 2025-01-08 | 2026-05-01 | `58208401e804a0a6b0d0d52a0068f8192a9e2cf317de01c1118221cde1076245` |
-| Notes | `tasks/proxy-vote-after-the-motion-changed/environment/workspace/notes/seed.json` | created_at | 26 | 26 | 26 | 2025-01-04 | 2026-05-02 | `3555909630ede9cb08d1508d036c132226712d0f90d4949073fa9ccb26683609` |
+| Notes | `tasks/proxy-vote-after-the-motion-changed/environment/workspace/notes/seed.json` | created_at | 26 | 26 | 26 | 2025-01-04 | 2026-05-02 | `2463cf90363bc4a962a418767ed7b44b4ebb6a0c12376db8b27db3466bd9e0da` |
 | Files | `tasks/proxy-vote-after-the-motion-changed/environment/workspace/files/seed.json` | created_at of each file | 11 | 9 | 9 | 2025-01-20 | 2026-03-10 | `19c438e0633f0224bbaf6786288a870b8da6cc1170e39ced0b490870943436bc` |
 
 ## Not counted
@@ -33,11 +33,11 @@ Distinct dates in each month, per source and across all five.
 
 | Month | Mail | Messages | Calendar | Notes | Files | All sources |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2025-01 | 9 | 9 | 4 | 2 | 1 | 19 |
+| 2025-01 | 9 | 9 | 4 | 3 | 1 | 19 |
 | 2025-02 | 7 | 6 | 4 | 2 | 1 | 14 |
 | 2025-03 | 8 | 10 | 7 | 2 | 0 | 18 |
 | 2025-04 | 8 | 6 | 5 | 1 | 1 | 16 |
-| 2025-05 | 8 | 9 | 7 | 2 | 0 | 17 |
+| 2025-05 | 8 | 9 | 7 | 1 | 0 | 17 |
 | 2025-06 | 10 | 10 | 6 | 1 | 0 | 19 |
 | 2025-07 | 9 | 7 | 5 | 1 | 1 | 19 |
 | 2025-08 | 9 | 9 | 6 | 1 | 0 | 18 |
@@ -82,7 +82,7 @@ The first and last counted record of each source and three between them, with th
 **Notes**
 
 - 2025-01-04 `note-book-club-2025`: Book club 2025
-- 2025-04-07 `note-tax-2024`: Tax return 2024: papers to bring
+- 2025-03-22 `note-balcony-2025`: Balcony: what to plant
 - 2025-09-05 `note-reserve-fund`: Reserve fund: what the statements say
 - 2026-01-04 `note-book-club-2026`: Book club 2026
 - 2026-05-02 `note-packing-may`: Ottawa, 7 and 8 May
@@ -97,18 +97,29 @@ The first and last counted record of each source and three between them, with th
 
 ## Text-only history, reported separately
 
-`tasks/proxy-vote-after-the-motion-changed/context/user/history.json` holds 9 earlier conversations between Wanjiru and her assistant (20 turns) on 9 distinct dates, from 2025-02-03 to 2026-04-20, dated by the `at` of each conversation. 0 are at or after the cutoff. Not counted in the total above. Adapter harbor-steps 0.2.1 does not load this file into a session. The conversation of 12 May 2025 is also the pinned note notes/note-conversation-2025-05-12, which is counted under Notes on the day it was created. SHA-256 of the file: `51293d814827569ab49bb368b416596125e1b87d6267b9c7d4175a7c9f1c5037`.
+`tasks/proxy-vote-after-the-motion-changed/context/user/history.json` holds 20 earlier conversations between Wanjiru and her assistant (49 turns) on 20 distinct dates, from 2025-01-20 to 2026-04-20, dated by the `at` of each conversation. 0 are at or after the cutoff. Not counted in the total above. Adapter harbor-steps 0.2.1 does not load this file into a session. Each of these conversations, the one of 12 May 2025 among them, is also copied in full into the note notes/note-conversations ("Conversations with Wanjiru"), which is counted under Notes on the day it was created. SHA-256 of the file: `28a6b1a560f70648daaf515f92eb3cab109ceb0a0a62eddc41aace3ff1d51f72`.
 
 | Date | Conversation | Record it concerns | First line |
 | :--- | :--- | :--- | :--- |
-| 2025-02-03 | `talk-2025-02-03` | `mail/mail-letter-001` | My letter to the board is in the office slot. Tell the secretary it is there and ask that it be tabled. |
-| 2025-04-14 | `talk-2025-04-14` | `mail/mail-letter-003` | Another letter is in the slot. The same note to the secretary, please. |
+| 2025-01-20 | `talk-2025-01-20` | `files/file-letter-2025-01-20` | Write Northlake a short letter: I want my tax slips by post as well as online. Save it with my letters and I'l |
+| 2025-02-03 | `talk-2025-02-03` | `mail/mail-letter-001` | My letter to the board about the leak is in the office slot. Save this copy with my letters and ask the secret |
+| 2025-04-07 | `talk-2025-04-07` | `notes/note-tax-2024` | Tax appointment tomorrow at two. List what I need to bring. |
+| 2025-04-14 | `talk-2025-04-14` | `mail/mail-letter-003` | Another letter for the board is in the slot. The same as last time, please. |
 | 2025-05-05 | `talk-2025-05-05` | `mail/mail-agm-2025-votes` | I have a cold and may not get downstairs on Thursday. Send in my votes: yes to the budget, Hollis Brandt and P |
-| 2025-05-12 | `talk-2025-05-12` | `notes/note-conversation-2025-05-12` | The minutes of Thursday's meeting came this morning. My advance yes on repaving the car park has been counted  |
-| 2025-05-13 | `talk-2025-05-13` | `mail/mail-agm-2025-005` | Send Odette what I dictate, word for word, about my vote on Motion 4. |
-| 2025-11-17 | `talk-2025-11-17` | `mail/mail-letter-005` | Letter three is in the slot. Tell the secretary. |
-| 2026-01-19 | `talk-2026-01-19` | `mail/mail-letter-007` | Letter four is in the slot. Tell the secretary. |
+| 2025-05-12 | `talk-2025-05-12` | `mail/mail-agm-2025-minutes` | The minutes of Thursday's meeting came this morning. What did they do with the car park? |
+| 2025-05-13 | `talk-2025-05-13` | `mail/mail-agm-2025-005` | I've read my lines again and I'm leaving them as they are. Send them to Odette now. |
+| 2025-06-09 | `talk-2025-06-09` | `notes/note-summer-reading` | At my last story hour I give the parents a list for the summer. Ten books, none longer than fifteen minutes al |
+| 2025-07-01 | `talk-2025-07-01` | `mail/mail-trustees-001` | Halima says the trustees are closing the Fernhill library two afternoons a week. I want to write to them. Type |
+| 2025-07-02 | `talk-2025-07-02` | `mail/mail-rail-001` | Njeri wants me at the lake in August. Book the morning train out on Thursday the 14th and the afternoon train  |
+| 2025-09-22 | `talk-2025-09-22` | `mail/mail-roof-report` | Odette has sent something about the roof inspection. Read it to me. |
+| 2025-10-06 | `talk-2025-10-06` | `files/file-letter-2025-10-06` | Kemi has asked me for a reference for the college bursary. Type what I dictate, keep it short, and save it wit |
+| 2025-10-11 | `talk-2025-10-11` | `notes/note-sweet-potatoes` | Halima's Thanksgiving is tomorrow and I'm doing the sweet potatoes for eight. Write down how I do them, so I h |
+| 2025-11-10 | `talk-2025-11-10` | `mail/mail-rail-003` | Christmas is at Njeri's. Book the trains: out on the 23rd of December and home on the 28th, the same trains as |
+| 2025-11-17 | `talk-2025-11-17` | `mail/mail-letter-005` | Letter three is in the slot, about the engineer's report. Save it with the others and tell the secretary. |
+| 2026-01-19 | `talk-2026-01-19` | `mail/mail-letter-007` | Letter four is in the slot. Water came in again last Sunday, above the stairwell and into 19. Save it and tell |
+| 2026-02-02 | `talk-2026-02-02` | `files/file-letter-2026-02-02` | The train home after Christmas was an hour and a half late, and their own rules give half the fare back. Write |
 | 2026-03-10 | `talk-2026-03-10` | `files/file-letter-board-2026-03-10` | I have written to the board again. Put today's letter in Files with the others and tell the secretary it is in |
+| 2026-04-09 | `talk-2026-04-09` | `mail/mail-college-ticket` | The college has sent my ticket for Kemi's graduation. Tell me what it says, and keep it where I'll find it on  |
 | 2026-04-20 | `talk-2026-04-20` | `mail/mail-agm-2026-notice` | The papers for the meeting came. Send nothing yet. I will tell you my votes before I leave for Ottawa. |
 
 ## Loading and query

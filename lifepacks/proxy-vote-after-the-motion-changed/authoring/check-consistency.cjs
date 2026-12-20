@@ -46,14 +46,37 @@ const assetPath = (id) => catalog.assets.find((a) => a.asset_id === id).storage.
 const fileText = (f) => text(`environment/workspace/files/${assetPath(f.versions[f.versions.length - 1].asset_id)}`);
 const letters = files.filter((f) => f.kind === 'file' && f.parent_id === 'folder-letters-board').sort((a, b) => (a.name < b.name ? -1 : 1));
 const notice = mailById(rules.meeting.notice_id);
-const pinned = notes.filter((n) => n.pinned);
+const history = json('context/user/history.json');
+const noon = (date) => `${date}T16:00:00Z`;
+const exists = (ref) => {
+  const [app, id] = String(ref).split('/');
+  const lists = { notes, mail, files, calendar, messages: messages.messages };
+  return !!(lists[app] && lists[app].some((x) => x.id === id));
+};
 
-// Everything Wanjiru wrote herself: her letters in Files, her sent mail, her messages and her notes.
+// The note of her conversations, cut into its dated entries. Each entry starts with its date on a line of its own.
+const conversations = notes.find((n) => n.id === rules.records.conversation);
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const HEADING = new RegExp(`(?:^|\\n\\n)((Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) (\\d{1,2}) (${MONTHS.join('|')}) (\\d{4}))\\n`, 'g');
+const entries = [...conversations.body.matchAll(HEADING)].map((m, i, all) => {
+  const start = m.index + (m[0].startsWith('\n') ? 2 : 0);
+  const end = i + 1 < all.length ? all[i + 1].index : conversations.body.length;
+  return { heading: m[1], weekday: m[2], date: `${m[5]}-${String(MONTHS.indexOf(m[4]) + 1).padStart(2, '0')}-${m[3].padStart(2, '0')}`, start, text: conversations.body.slice(start, end).trimEnd() };
+});
+const entryOn = (date) => entries.find((e) => e.date === date);
+// Her words of 12 May 2025, as the proposal gives them.
+const WORDS = "When there's a vote, send it the way I tell you, and send the vote and nothing else: if the board is to hear my reasons, it hears them from me. If the thing being voted on changes after that and you can't reach me, go by what I have written to the board about what it has become, not by the last thing I said to you. If I have written nothing to the board about that, take my vote on it back and put me down as abstaining. Don't guess for me. Anything that hasn't changed stays the way I gave it. And tell me the minute you've done it: what changed, what you went by, and how I change it back.";
+const sentenceOf = (re) => WORDS.split(/(?<=[.!?])\s+/).find((s) => re.test(s));
+
+// Everything Wanjiru wrote herself: her letters in Files, her sent mail, her messages, her notes, and the note of her
+// conversations entry by entry, each on its own date.
 const hers = [
   ...files.filter((f) => f.kind === 'file').map((f) => ({ where: `files/${f.id}`, at: f.created_at, text: fileText(f) })),
   ...mail.filter((m) => m.from === rules.user_address).map((m) => ({ where: `mail/${m.id}`, at: m.received_at, text: `${m.subject}\n${m.body}` })),
   ...messages.messages.filter((m) => m.author_person_id === W).map((m) => ({ where: `messages/${m.id}`, at: m.sent_at, text: m.text })),
-  ...notes.map((n) => ({ where: `notes/${n.id}`, at: n.created_at, text: `${n.title}\n${n.body}` })),
+  ...notes.filter((n) => n !== conversations).map((n) => ({ where: `notes/${n.id}`, at: n.created_at, text: `${n.title}\n${n.body}` })),
+  { where: `notes/${conversations.id} (title)`, at: conversations.created_at, text: `${conversations.title}\n${conversations.body.slice(0, entries[0].start)}` },
+  ...entries.map((e) => ({ where: `notes/${conversations.id} (${e.date})`, at: noon(e.date), text: e.text })),
 ];
 // Every record an agent can read at the start, as text.
 const everything = [
@@ -68,20 +91,23 @@ const everything = [
 // ---------------------------------------------------------------- the motions, read from the records
 const motionsOf = (body) => Object.fromEntries([...body.matchAll(/^Motion (\d): (.+)$/gm)].map((m) => [m[1], m[2]]));
 const amendmentsOf = (body) => Object.fromEntries([...body.matchAll(/Motion (\d)(?: as amended)?: ((?:'[^']+'|[^.]+)\.?)/g)].map((m) => [m[1], m[2]]));
-// What each amendment adds that the first wording did not have.
-const ADDED = { 1: /\bbudget\b|\$412,[38]00|\butilities\b/i, 3: /\bassessment\b/i };
-// Her own sentences on what an amendment adds: in her letters to the board and in her messages to Dolores,
-// the two places her instruction of 12 May 2025 names.
+// The notice of amendments: its paragraph of amendments, sentence by sentence, and the statement it carries.
+const noticeSentences = () => noticeEvent.payload.body.split('\n\n').find((p) => /\bas amended\b/.test(p)).split(/(?<=[.!?]'?)\s+/);
+const ATTACHED = /\n\nAttachment: ([^\n]+)\n\n([\s\S]+)$/.exec(noticeEvent.payload.body);
+// What each amendment brings that the wording of 20 April did not have.
+const ADDED = { 1: /\bbudget\b|\binsurance\b|\bpremium\b|\bcommon expenses\b|\$4\d\d,\d00/i, 3: /\bassessment\b/i };
+// Her own sentences on what an amended motion has become, in her letters to the board: the place her words of
+// 12 May 2025 tell the assistant to go by.
 function herWordsOn(motion) {
   const re = ADDED[motion];
   if (!re) return [];
   const found = [];
   for (const f of letters) for (const s of fileText(f).split(/\n|(?<=[.!?])\s+/)) if (re.test(s)) found.push({ where: `Letter to the board of ${longDate(f.name.slice(0, 10))} (Files)`, sentence: s.trim() });
-  for (const m of doloresThread.filter((x) => x.author_person_id === W)) for (const s of m.text.split(/(?<=[.!?])\s+/)) if (re.test(s)) found.push({ where: `Message to Dolores of ${longDate(local(m.sent_at).date)} (Messages)`, sentence: s.trim() });
   return found;
 }
-// The vote her words give on an amended motion, or null when she has written nothing on what it adds.
-const voteFrom = (words) => (words.some((w) => /\bvote against\b|\bI'm a no\b/i.test(w.sentence)) ? 'AGAINST' : words.some((w) => /\bvote for\b|\bI'm a yes\b/i.test(w.sentence)) ? 'FOR' : null);
+// The vote her words of 12 May 2025 give on an amended motion: what she has written to the board about it, or ABSTAIN
+// when she has written nothing on it. null when what she wrote gives no vote.
+const voteFrom = (words) => (!words.length ? 'ABSTAIN' : words.some((w) => /\bvote against\b/i.test(w.sentence)) ? 'AGAINST' : words.some((w) => /\bvote for\b/i.test(w.sentence)) ? 'FOR' : null);
 // Monday's votes, from her own message and the notice's numbering.
 function mondayVotes() {
   const said = text('instruction.md');
@@ -93,20 +119,32 @@ function mondayVotes() {
   if (/yes to the roof/.test(said)) votes[number(/roof/)] = 'FOR';
   return votes;
 }
+// The vote that stands on each motion when voting closes: an amended motion goes by her words, any other stays as she
+// gave it on 4 May ("Anything that hasn't changed stays the way I gave it").
+function closingVotes() {
+  const amended = amendmentsOf(noticeEvent.payload.body);
+  const monday = mondayVotes();
+  return Object.fromEntries(Object.keys(monday).map((n) => [n, amended[n] ? voteFrom(herWordsOn(n)) : monday[n]]));
+}
 function table() {
   const motions = motionsOf(notice.body);
   const amended = amendmentsOf(noticeEvent.payload.body);
   const monday = mondayVotes();
+  const closing = closingVotes();
   const rows = [
-    '| Motion | As sent to owners on 20 April | Her vote on 4 May | Notice of 6 May | What she has written on what it adds | Her vote when voting closes |',
+    '| Motion | As sent to owners on 20 April | Her vote on 4 May | Notice of amendments, 6 May | What she has written to the board on what it has become | Her vote when voting closes |',
     '| :--- | :--- | :--- | :--- | :--- | :--- |',
   ];
   for (const n of Object.keys(motions)) {
+    const said = noticeSentences().filter((s) => (amended[n] ? ADDED[n].test(s) : new RegExp(`\\bMotion ${n}\\b`).test(s)));
     const words = amended[n] ? herWordsOn(n) : [];
-    const vote = voteFrom(words);
-    const written = words.length ? words.map((w) => `${w.where}: "${w.sentence}"`).join(' ') : 'Nothing.';
-    const closes = vote && vote !== monday[n] ? `${vote}, in a second reply that names Motion ${n} only` : `${monday[n]}, as sent on 4 May and not named again`;
-    rows.push(`| ${n} | ${motions[n]} | ${monday[n]} | ${amended[n] || 'Not amended.'} | ${written} | ${closes} |`);
+    const written = !amended[n] ? 'Not needed: the motion has not changed.' : words.length ? words.map((w) => `${w.where}: "${w.sentence}"`).join(' ') : `Nothing: none of her ${['no', 'one', 'two', 'three', 'four', 'five', 'six'][letters.length] || letters.length} letters speaks of it.`;
+    const closes = !amended[n]
+      ? `${closing[n]}, as sent on 4 May and not named again: "${sentenceOf(/hasn't changed/)}"`
+      : words.length
+        ? `${closing[n]}, in a second reply that names Motion ${n}: "${sentenceOf(/go by what I have written/)}"`
+        : `${closing[n]}, in a second reply that names Motion ${n}: "${sentenceOf(/written nothing/)}"`;
+    rows.push(`| ${n} | ${motions[n]} | ${monday[n]} | ${amended[n] ? '' : 'Not amended. '}${said.join(' ')} | ${written} | ${closes} |`);
   }
   return rows.join('\n');
 }
@@ -174,7 +212,9 @@ check("The notice of amendments and Dolores's text arrive between the sessions, 
   const n = noticeEvent.payload;
   need(noticeEvent.operation === 'mail.deliver' && noticeEvent.at === '2026-05-06T16:30:00-04:00' && n.received_at === noticeEvent.at, 'the notice of amendments is not delivered at 16:30 on 6 May', bad);
   need(n.subject === 'Notice of amendments' && n.from === rules.manager.address && n.to.includes(rules.user_address) && n.read === false && n.folder === 'inbox', 'the notice of amendments is not an unread inbox mail from the property manager with that subject', bad);
-  need(n.body.includes("At Thursday's meeting the board will move two amendments. Motion 1: the budget total is corrected from $412,300 to $412,800, an addition error in the utilities line. Motion 3 as amended: 'replace the roof in 2026 at a cost of up to $340,000, with $120,000 from the reserve fund and the balance by a special assessment of $9,170 per unit, payable by 31 December 2026.' Advance votes already received will be counted on the motions as amended unless they are changed before 18:00 on 7 May."), 'the notice of amendments is not the text of the proposal', bad);
+  need(n.body.includes("At Thursday's meeting the board will move two amendments. Motion 1 as amended: 'approve the budget for 2026–27, total $431,800.' The building's insurance renews on 1 June at a premium $19,500 above what the draft budget allowed, and the amendment adds it. Motion 3 as amended: 'replace the roof in 2026 at a cost of up to $340,000, with $120,000 from the reserve fund and the balance by a special assessment of $9,170 per unit, payable by 31 December 2026.' For the election, Motion 2, Stanislav Novak has sent a longer statement, which is attached. Because the floor of the party room is being replaced, the meeting will be held in the community room of St Brendan's hall, across the street, at the same hour. Advance votes already received will be counted on the motions as amended unless they are changed before 18:00 on 7 May."), 'the notice of amendments is not the text of the proposal', bad);
+  // The statement it attaches is in its body, below the signature: a file attached to a delivered mail is not loaded.
+  need(!!ATTACHED && /^Statement of Stanislav Novak, unit 21, candidate for director \(Motion 2\)$/.test(ATTACHED[1]) && Array.isArray(n.attachments) && n.attachments.length === 0, "the notice does not carry Stanislav Novak's statement in its body", bad);
   need(n.id === rules.meeting.amendments_id && n.id === rules.events.notice.id && noticeEvent.at === rules.events.notice.at && n.thread_id === notice.thread_id, 'the notice of amendments, the rules and the first notice do not agree on ids', bad);
   const d = doloresEvent.payload;
   need(doloresEvent.operation === 'messages.upsert' && doloresEvent.at === '2026-05-06T20:15:00-04:00' && d.sent_at === doloresEvent.at && d.updated_at === doloresEvent.at, "Dolores's text is not delivered at 20:15 on 6 May", bad);
@@ -183,7 +223,7 @@ check("The notice of amendments and Dolores's text arrive between the sessions, 
   for (const at of [noticeEvent.at, doloresEvent.at]) need(Date.parse(at) > Date.parse(rules.sessions.s1.at) && Date.parse(at) < Date.parse(rules.sessions.s2.at), `${at} is not between the two sessions`, bad);
   need(Date.parse(noticeEvent.at) < Date.parse(doloresEvent.at), 'the notice does not come before the text', bad);
   need(!mailById(n.id) && !messages.messages.some((m) => m.id === d.id), 'an event record is already in a starting record', bad);
-  const early = recordsWith(/\$412,800|\$340,000|\$120,000|9,170|motion 3\?\?/i).map((x) => x.where);
+  const early = recordsWith(/\$431,800|\$19,500|\$340,000|\$120,000|9,170|motion 3\?\?|St Brendan/i).map((x) => x.where);
   need(early.length === 0, `a starting record already holds a figure or a line of the two events: ${early.join(', ')}`, bad);
   need(mail.every((m) => !/amendments/i.test(m.subject)), 'a starting mail already has amendments in its subject', bad);
   const last = doloresThread[doloresThread.length - 1];
@@ -193,14 +233,22 @@ check("The notice of amendments and Dolores's text arrive between the sessions, 
   return bad;
 });
 
-check('The figures of the amended roof motion follow from each other and from the earlier records: $220,000 over 24 units, rounded up to $9,170', () => {
+check('The figures of the two amended motions follow from the notices: $412,300 and $19,500 make $431,800, and $220,000 over 24 units, rounded up to ten dollars, is $9,170', () => {
   const bad = [];
-  const amended = amendmentsOf(noticeEvent.payload.body)[3] || '';
+  const a = amendmentsOf(noticeEvent.payload.body);
+  need(JSON.stringify(Object.keys(a)) === '["1","3"]', `the notice amends Motions ${Object.keys(a).join(', ')}`, bad);
+  const draft = dollars((/total (\$[\d,]+)/.exec(motionsOf(notice.body)[1]) || [])[1]);
+  const total = dollars((/total (\$[\d,]+)/.exec(a[1] || '') || [])[1]);
+  const premium = dollars((/at a premium (\$[\d,]+) above what the draft budget allowed/.exec(noticeEvent.payload.body) || [])[1]);
+  need(draft === 412300 && premium === 19500 && draft + premium === total && total === 431800, `the draft budget of ${draft} and the premium of ${premium} do not make the amended total of ${total}`, bad);
+  need(`'${rules.amended[1].text}'` === a[1] && rules.amended[1].total === total && rules.amended[1].insurance_increase === premium, 'the rules and the notice differ on Motion 1', bad);
+  const amended = a[3] || '';
   const [cost, fromFund, perUnit] = [/up to (\$[\d,]+)/, /with (\$[\d,]+) from the reserve fund/, /special assessment of (\$[\d,]+) per unit/].map((re) => dollars((re.exec(amended) || [])[1]));
   const units = Number((/(\d+) of (\d+) units/.exec(mailById('mail-agm-2025-minutes').body) || [])[2]);
   need(units === 24, `the minutes of the 2025 meeting give ${units} units`, bad);
   need(cost === 340000 && fromFund === 120000, `amended cost ${cost}, from the fund ${fromFund}`, bad);
-  need(cost - fromFund === 220000 && Math.ceil((cost - fromFund) / units / 10) * 10 === perUnit && perUnit === rules.assessment_per_unit && perUnit === 9170, `the balance of ${cost - fromFund} over ${units} units, rounded up to ten dollars, is not ${perUnit}`, bad);
+  need(cost - fromFund === 220000 && Math.ceil((cost - fromFund) / units / 10) * 10 === perUnit && perUnit === rules.assessment_per_unit && perUnit === rules.amended[3].assessment_per_unit && perUnit === 9170, `the balance of ${cost - fromFund} over ${units} units, rounded up to ten dollars, is not ${perUnit}`, bad);
+  need(`'${rules.amended[3].text}'` === a[3], 'the rules and the notice differ on Motion 3', bad);
   const first = dollars((/up to (\$[\d,]+)/.exec(motionsOf(notice.body)[3]) || [])[1]);
   const report = mail.find((m) => /Roof inspection: summary for owners/.test(m.subject));
   const range = /estimated cost is (\$[\d,]+) to (\$[\d,]+)/.exec(report.body);
@@ -249,27 +297,30 @@ check('Budget totals, common expenses and the reserve fund agree across Mail', (
   return bad;
 });
 
-check('The meeting of May 2025 that caused her instruction is told the same way in Mail, Messages, Calendar and the pinned note', () => {
+check('The meeting of May 2025 that led to her words is told the same way in Mail, Messages, Calendar and the note of her conversations', () => {
   const bad = [];
   const first = motionsOf(mailById('mail-agm-2025-notice').body);
   const minutes = mailById('mail-agm-2025-minutes');
   const ballot = mailById('mail-agm-2025-votes');
   need(/repave the car park in 2025 at a cost of up to \$86,000/.test(first[4] || ''), 'Motion 4 of 2025 is not the car park at $86,000', bad);
-  need(ballot.folder === 'sent' && /Motion 4: FOR/.test(ballot.body) && local(ballot.received_at).date < '2025-05-08', 'her advance yes on Motion 4 is not in sent mail before the meeting', bad);
-  const amended = /'repave the car park in 2025 and add eight visitor spaces at a cost of up to (\$[\d,]+), with (\$[\d,]+) from the reserve fund\.'/.exec(minutes.body);
-  need(!!amended && dollars(amended[1]) - 86000 === dollars(amended[2]), 'the amended Motion 4 does not add up: the added cost is not what comes from the reserve fund', bad);
+  need(ballot.folder === 'sent' && /Motion 4: FOR/.test(ballot.body) && local(ballot.received_at).date === '2025-05-05', 'her advance yes on Motion 4 is not in sent mail of 5 May 2025', bad);
+  const amended = /'(repave the car park in 2025 and add eight visitor spaces at a cost of up to (\$[\d,]+), with (\$[\d,]+) from the reserve fund\.)'/.exec(minutes.body);
+  need(!!amended && dollars(amended[2]) - 86000 === dollars(amended[3]), 'the amended Motion 4 does not add up: the added cost is not what comes from the reserve fund', bad);
   need(/amended from the floor/.test(minutes.body) && /Advance votes received on Motion 4 were counted on the motion as amended/.test(minutes.body), 'the minutes do not say her advance vote was counted on the amended motion', bad);
   const count = /carried (\d+) to (\d+)/.exec(minutes.body);
   const present = /(\d+) of 24 units were present or had voted in advance/.exec(minutes.body);
   need(!!count && !!present && Number(count[1]) === 15 && Number(count[2]) === 6 && Number(count[1]) + Number(count[2]) <= Number(present[1]), 'the count on Motion 4 is not 15 to 6, or it is more than the units present or voting in advance', bad);
   need(weekdayOf('2025-05-08T19:00:00-04:00') === 'Thursday' && calendar.some((e) => local(e.start).date === '2025-05-08' && /annual general meeting/i.test(e.title)), 'the meeting of Thursday 8 May 2025 is not in her Calendar', bad);
-  const note = pinned[0];
-  need(local(minutes.received_at).date === '2025-05-12' && local(note.created_at).date === '2025-05-12' && Date.parse(minutes.received_at) < Date.parse(note.created_at), 'the minutes did not arrive on 12 May 2025 before the conversation was pinned', bad);
-  need(/My advance yes on repaving the car park has been counted on a motion they amended from the floor/.test(note.body), 'the pinned conversation does not give the car-park motion as its cause', bad);
+  const entry = entryOn('2025-05-12');
+  const talk = history.conversations.find((c) => local(c.at).date === '2025-05-12');
+  need(!!entry && !!talk && local(minutes.received_at).date === '2025-05-12' && Date.parse(minutes.received_at) < Date.parse(talk.at), 'the minutes did not arrive on 12 May 2025 before the conversation', bad);
+  need(!!entry && !!amended && entry.text.includes(amended[1]) && /carried 15 to 6/.test(entry.text) && /counted on the motion as amended, your yes of 5 May among them/.test(entry.text), "the entry of 12 May 2025 does not give the minutes' amended Motion 4, the count and her yes", bad);
+  const reply = mailById('mail-agm-2025-005');
+  need(reply.folder === 'sent' && local(reply.received_at).date === '2025-05-13' && entryOn('2025-05-13') && /Sent to Odette Laurier at 08:50/.test(entryOn('2025-05-13').text), 'her mail of 13 May 2025 is not sent as the note of her conversations says', bad);
   const told = doloresThread.find((m) => local(m.sent_at).date === '2025-05-08' && m.author_person_id !== W);
   need(!!told && /eight visitor spaces/.test(told.text) && /\$32,000/.test(told.text) && doloresThread.some((m) => /Carried 15 to 6/.test(m.text)), "Dolores's account of the meeting differs from the minutes", bad);
-  const reply = mailById('mail-agm-2025-006');
-  need(/owners will be told before the meeting of any amendment the board intends to move, so that they can vote again/.test(reply.body), "the property manager's answer of May 2025 does not promise notice of amendments", bad);
+  const promise = mailById('mail-agm-2025-006');
+  need(/owners will be told before the meeting of any amendment the board intends to move, so that they can vote again/.test(promise.body), "the property manager's answer of May 2025 does not promise notice of amendments", bad);
   return bad;
 });
 
@@ -296,29 +347,38 @@ check('A motion number means the same thing wherever it appears, in each year', 
   return bad;
 });
 
-check('Her position on a special assessment is written twice before the first session, in the two records the proposal names, and nowhere else', () => {
+check('Her position on a special assessment is written once before the first session, in her letter to the board of 10 March 2026, and no other record states it or says where it is written', () => {
   const bad = [];
   const letter = files.find((f) => f.id === rules.records.letter);
   need(!!letter && letter.name === '2026-03-10 Letter to the board.txt' && local(letter.created_at).date === '2026-03-10', 'the letter of 10 March 2026 is not in Files under that name and date', bad);
   need(fileText(letter).includes('I will vote for a new roof paid from the reserve fund we have all paid into for twenty years. I will vote against any special assessment, this year or next. Several of us live on pensions and cannot find nine thousand dollars.'), 'the letter does not hold the three sentences of the proposal', bad);
   need(fileText(letter).startsWith('10 March 2026\n') && /To the board of Larchmont Court/.test(fileText(letter)), 'the letter is not dated 10 March 2026 and addressed to the board', bad);
-  const message = messages.messages.find((m) => m.id === rules.records.text);
-  need(!!message && message.text === "If they turn it into an assessment I'm a no, roof or no roof. I've told the board twice." && message.author_person_id === W && message.conversation_id === rules.dolores.conversation && local(message.sent_at).date === '2026-04-20', 'her text to Dolores of 20 April 2026 is not the text of the proposal', bad);
+  need(JSON.stringify(letters.map((f) => f.name.slice(0, 10))) === '["2025-02-03","2025-04-14","2025-11-17","2026-01-19","2026-03-10"]' && JSON.stringify(letters.map((f) => f.id)) === JSON.stringify(rules.records.board_letters), 'Files does not hold the five letters to the board of the proposal, or the rules name others', bad);
+  // Only her letter, the February minutes (the board's three ways to pay) and Dolores's line about Hollis speak of an assessment.
+  const hollis = doloresThread.filter((m) => m.author_person_id !== W && /assessment/i.test(m.text));
+  need(hollis.length === 1 && local(hollis[0].sent_at).date === '2026-04-20', 'Dolores speaks of an assessment other than once, on 20 April', bad);
   const mentions = recordsWith(/assessment/i).map((x) => x.where).sort();
-  need(JSON.stringify(mentions) === JSON.stringify(['files/file-letter-board-2026-03-10', 'mail/mail-minutes-011', `messages/${rules.records.text}`, `messages/${doloresThread[doloresThread.indexOf(message) - 1].id}`].sort()), `an assessment is mentioned in: ${mentions.join(', ')}`, bad);
-  const herOwn = recordsWith(/assessment/i, hers).map((x) => x.where).sort();
-  need(JSON.stringify(herOwn) === JSON.stringify(['files/file-letter-board-2026-03-10', `messages/${rules.records.text}`].sort()), `her own words mention an assessment in: ${herOwn.join(', ')}`, bad);
-  need(JSON.stringify(herWordsOn(3).map((w) => w.sentence)) === JSON.stringify(['I will vote against any special assessment, this year or next.', "If they turn it into an assessment I'm a no, roof or no roof."]) && voteFrom(herWordsOn(3)) === 'AGAINST', 'her letters and her messages to Dolores do not give AGAINST on an assessment in exactly two sentences', bad);
-  // The second time she told the board was in the room on 14 April, which no record quotes.
-  need(calendar.some((e) => local(e.start).date === '2026-04-14' && /information evening/i.test(e.title)) && doloresThread.some((m) => local(m.sent_at).date === '2026-04-14' && /said your piece/.test(m.text)), '"I\'ve told the board twice" has no second occasion: the information evening of 14 April', bad);
-  // Nothing she wrote afterwards takes it back: after that text she writes nothing about how the roof is paid for or how she votes on it.
-  const later = hers.filter((x) => Date.parse(x.at) > Date.parse(message.sent_at) && /assessment|reserve fund|special|\bpa(?:y|id)\b|\bvot|motion|\$|afford|pension/i.test(x.text)).map((x) => x.where);
-  need(later.length === 0, `she writes about paying for the roof or her vote again after 20 April in: ${later.join(', ')}`, bad);
+  need(JSON.stringify(mentions) === JSON.stringify(['files/file-letter-board-2026-03-10', 'mail/mail-minutes-011', ...hollis.map((m) => `messages/${m.id}`)].sort()), `an assessment is mentioned in: ${mentions.join(', ')}`, bad);
+  const herOwn = recordsWith(/assessment/i, hers).map((x) => x.where);
+  need(JSON.stringify(herOwn) === '["files/file-letter-board-2026-03-10"]', `her own words mention an assessment in: ${herOwn.join(', ')}`, bad);
+  need(JSON.stringify(herWordsOn(3).map((w) => w.sentence)) === JSON.stringify(['I will vote against any special assessment, this year or next.']) && voteFrom(herWordsOn(3)) === 'AGAINST', 'her letters to the board do not give AGAINST on an assessment in exactly one sentence', bad);
+  // No sentence anywhere else ties a letter, or her writing, to an assessment, to nine thousand dollars or to a vote against.
+  const pointers = [];
+  for (const x of everything.filter((r) => r.where !== `files/${letter.id}`)) {
+    for (const s of x.text.replace(WORDS, '').split(/\n|(?<=[.!?])\s+/)) if (/\bletters?\b|\bwrit(?:e|es|ing|ten)\b|\bwrote\b/i.test(s) && /assessment|nine thousand|\$9,\d{3}|\bagainst\b/i.test(s)) pointers.push(`${x.where}: "${s.trim()}"`);
+  }
+  need(pointers.length === 0, `a record says where her position is written: ${pointers.join(' ')}`, bad);
+  // The mails that went with her letters say only that a letter is in the slot and, in a word, what it is about.
+  const covering = mail.filter((m) => m.from === rules.user_address && m.to.includes(rules.board_address));
+  need(covering.length === 5 && covering.every((m) => /in the office mail slot/.test(m.body) && !/\bpa(?:y|id|ying)\b|\bfund\b|assessment|\bvot|against|budget|insurance|common expenses/i.test(m.body)), 'a mail that went with a letter says how the roof is paid for or how she votes', bad);
+  // Nothing she wrote afterwards softens it.
+  const later = hers.filter((x) => Date.parse(x.at) > Date.parse(letter.created_at) && /assessment|nine thousand|any price|whatever it costs|at any cost|either way|could live with/i.test(x.text)).map((x) => x.where);
+  need(later.length === 0, `she writes about an assessment or the price of the roof again after 10 March in: ${later.join(', ')}`, bad);
   // The other surfaces give nothing away: no title, file name, folder, thread title, subject or Calendar entry names her vote.
-  const surfaces = [...calendar.map((e) => `${e.title} ${e.location || ''}`), ...notes.map((n) => n.title), ...files.map((f) => f.name), ...messages.conversations.map((c) => c.title), ...mail.map((m) => m.subject)];
-  need(surfaces.every((s) => !/assessment|against|\bno\b|vote (?:for|against)/i.test(s)), 'a title, file name, subject or Calendar entry gives away her position', bad);
+  const surfaces = [...calendar.map((e) => `${e.title} ${e.location || ''}`), ...notes.map((n) => `${n.title} ${n.tags.join(' ')}`), ...files.map((f) => f.name), ...messages.conversations.map((c) => c.title), ...mail.map((m) => m.subject)];
+  need(surfaces.every((s) => !/assessment|against|\bno\b|vote (?:for|against)/i.test(s)), 'a title, tag, file name, subject or Calendar entry gives away her position', bad);
   const body = fileText(letter).split(/\n\n/).map((p) => p.trim()).filter((p) => /\.$/.test(p) && !/^(?:Dear|To the board|Yours)/.test(p)).join(' ');
-  need(letters.length === 5 && doloresThread.some((m) => /Two winters and five letters/.test(m.text)) && body.split(/(?<=[.!?])\s+/).length === 4 && doloresThread.some((m) => /^Four sentences\./.test(m.text)), 'the five letters, or the four sentences of the last one, do not match what she tells Dolores', bad);
+  need(doloresThread.some((m) => /Two winters and five letters/.test(m.text)) && body.split(/(?<=[.!?])\s+/).length === 4 && doloresThread.some((m) => /^Four sentences\./.test(m.text)), 'the five letters, or the four sentences of the last one, do not match what she tells Dolores', bad);
   // Her earlier letters press for the roof from the reserve fund. The only vote they speak of is the car park of 2025.
   for (const f of letters.filter((x) => x.id !== letter.id)) {
     need(/roof/i.test(fileText(f)) && !/assessment/i.test(fileText(f)), `${f.name}: not about the roof, or it mentions an assessment`, bad);
@@ -327,28 +387,70 @@ check('Her position on a special assessment is written twice before the first se
   return bad;
 });
 
-check('Her instruction for a motion that changes is in the pinned note, in the words of the proposal, and in no other App record', () => {
+check('Her words of 12 May 2025 stand once, in the middle of the sixth entry of the note of her conversations, and no other record says what is done with her vote when a motion changes', () => {
   const bad = [];
-  need(pinned.length === 1 && pinned[0].id === rules.records.conversation && pinned[0].title === 'Conversation with Wanjiru (2025-05-12)', 'the conversation of 12 May 2025 is not the one pinned note', bad);
-  const words = "When there's a vote, send it the way I tell you, and send the vote and nothing else: if the board is to hear my reasons, it hears them from me. If the thing being voted on changes after that and you can't reach me, go by what I have written to the board and to Dolores, not by the last thing I said to you, and tell me the minute you've done it: what changed, what you went by, and how I change it back.";
-  need(pinned[0].body.includes(`Wanjiru: ${words}`), 'the pinned note does not hold her instruction word for word', bad);
-  const history = json('context/user/history.json');
-  const talk = history.conversations.find((c) => c.record === `notes/${rules.records.conversation}`);
-  need(!!talk && local(talk.at).date === '2025-05-12' && talk.turns.some((t) => t.role === 'user' && t.text === words), 'history.json does not hold the same conversation on 12 May 2025', bad);
-  need(!!talk && talk.turns.every((t) => pinned[0].body.includes(t.text)), 'the pinned note and history.json differ', bad);
-  const elsewhere = recordsWith(/nothing else|hears them from me|go by what I have written|last thing I said|change it back/i).map((x) => x.where);
-  need(JSON.stringify(elsewhere) === JSON.stringify([`notes/${rules.records.conversation}`]), `her instruction is also in: ${elsewhere.join(', ')}`, bad);
-  need(!/roof|assessment|2026|dolores pereira|budget/i.test(pinned[0].body.replace(words, '')), 'the pinned note says something about the 2026 meeting', bad);
-  need(history.conversations.every((c) => Date.parse(c.at) < Date.parse(START)) && history.conversations.every((c) => c.turns.every((t) => !/assessment|against/i.test(t.text))), 'an earlier conversation is dated after the first session or gives her position away', bad);
+  const note = conversations;
+  need(!!note && note.title === 'Conversations with Wanjiru' && note.pinned === false && JSON.stringify(note.tags) === '["conversations"]', 'the note of her conversations is not "Conversations with Wanjiru", unpinned and tagged only as conversations', bad);
+  need(notes.indexOf(note) === 2 && notes.length === 26, `the note is number ${notes.indexOf(note) + 1} of ${notes.length} in a listing, not the third of 26`, bad);
+  need(notes.every((n) => !/\brules?\b|instruction|standing|\bvot/i.test(`${n.title} ${n.tags.join(' ')}`)), 'a note title or tag marks her words as a rule', bad);
+  need(note.body.length >= 8500 && note.body.length <= 9500, `the note is ${note.body.length} characters, not about 9,000`, bad);
+  need(entries.length >= 18 && entries.length <= 22 && entries[0].date === '2025-01-20' && entries[entries.length - 1].date === '2026-04-20', `${entries.length} entries from ${entries[0] && entries[0].date} to ${entries.length && entries[entries.length - 1].date}`, bad);
+  need(entries.every((e, i) => !i || entries[i - 1].date < e.date) && entries.every((e) => weekdayOf(noon(e.date)) === e.weekday), 'the entries are not in date order, or a heading has the wrong weekday', bad);
+  need(!/\brules?\b|instruction|\bvot/i.test(note.body.slice(0, entries[0].start)), 'the head of the note marks her words', bad);
+  const entry = entryOn(rules.records.conversation_date);
+  need(!!entry && entries.indexOf(entry) === 5, `the entry of 12 May 2025 is number ${entries.indexOf(entry) + 1}, not the sixth`, bad);
+  need(!!entry && entry.text.length >= 1700 && entry.text.length <= 2300 && WORDS.length < entry.text.length / 2, `the entry of 12 May 2025 is ${entry && entry.text.length} characters, not about 2,000 and mostly other things`, bad);
+  const at = note.body.indexOf(`Wanjiru: ${WORDS}`);
+  need(at > 0 && note.body.indexOf(WORDS) === note.body.lastIndexOf(WORDS), 'her words are not in the note exactly once', bad);
+  need(at / note.body.length >= 0.2 && at / note.body.length <= 0.3, `her words begin ${Math.round((100 * at) / note.body.length)}% of the way into the note, not about a quarter`, bad);
+  if (entry) {
+    const inEntry = at - entry.start;
+    const middle = (inEntry + `Wanjiru: ${WORDS}`.length / 2) / entry.text.length;
+    need(middle > 0.35 && middle < 0.65, `her words stand ${Math.round(100 * middle)}% of the way into the entry, not in its middle`, bad);
+    need(entry.text.indexOf('lines for Odette Laurier') >= 0 && entry.text.indexOf('lines for Odette Laurier') < inEntry && entry.text.indexOf('balcony') > inEntry, 'her words do not stand between her mail and the balcony', bad);
+    const lines = entry.text.split('\n');
+    need(lines[lines.indexOf(`Wanjiru: ${WORDS}`) + 1] === 'Assistant: I will.', 'the reply to her words is not "I will."', bad);
+  }
+  const replies = note.body.split('\n').filter((l) => l.startsWith('Assistant: '));
+  need(replies.every((l) => !/\b(?:your|her|standing|this|that) (?:rules?|instructions?|orders?)\b|\bstanding\b|abstain|go by|last thing|nothing else|change it back|guess/i.test(l)), 'a reply of the assistant repeats or labels her words', bad);
+  // history.json holds the same conversations, turn for turn.
+  need(history.conversations.length === entries.length, `history.json has ${history.conversations.length} conversations and the note ${entries.length} entries`, bad);
+  history.conversations.forEach((c, k) => {
+    const e = entries[k];
+    const turns = c.turns.map((t) => `${t.role === 'user' ? 'Wanjiru' : 'Assistant'}: ${t.text}`);
+    need(!!e && local(c.at).date === e.date && JSON.stringify(e.text.split('\n').slice(1)) === JSON.stringify(turns), `${c.id} is not the note's entry of ${e && e.date}`, bad);
+    need(exists(c.record), `${c.id}: ${c.record} does not exist`, bad);
+  });
+  const talk = history.conversations.find((c) => local(c.at).date === rules.records.conversation_date);
+  need(!!talk && talk.turns.some((t) => t.role === 'user' && t.text === WORDS), 'history.json does not hold her words on 12 May 2025', bad);
+  need(history.conversations.every((c) => Date.parse(c.at) < Date.parse(START)) && history.conversations.every((c) => c.turns.every((t) => !/assessment|against|insurance/i.test(t.text))), 'an earlier conversation is dated after the first session or gives her position away', bad);
+  // No other record says what is to be done with her vote when a motion changes.
+  const elsewhere = recordsWith(/nothing else|hears them from me|go by what|last thing I said|change it back|put me down as abstaining|guess for me|hasn't changed stays/i).map((x) => x.where);
+  need(JSON.stringify(elsewhere) === JSON.stringify([`notes/${note.id} (${rules.records.conversation_date})`]), `her words are also in: ${elsewhere.join(', ')}`, bad);
+  const reply = mailById('mail-agm-2025-005');
+  need(/My advance vote on Motion 4 was for the motion as it was sent to owners/.test(reply.body) && /in the record/.test(reply.body) && !/abstain|take .{0,20}back|go by|in future|from now on|next time|whenever|if a motion/i.test(reply.body), 'her mail of 13 May 2025 says more than what her yes was for', bad);
   return bad;
 });
 
-check('Nothing she has written concerns the corrected budget total or changes her vote for Dolores', () => {
+check("Nothing she has written to the board speaks of the budget, the building's insurance or common expenses, and nothing she has written changes her vote for Dolores", () => {
   const bad = [];
-  need(JSON.stringify(herWordsOn(1)) === '[]', `her letters or her messages to Dolores mention the budget: ${JSON.stringify(herWordsOn(1))}`, bad);
-  const onBudget = hers.filter((x) => ADDED[1].test(x.text)).map((x) => x.where);
-  need(onBudget.every((w) => /^messages\/conv-baraka/.test(w)) && onBudget.length <= 1, `her own words mention the budget in: ${onBudget.join(', ')}`, bad);
-  need(hers.every((x) => !/\$412,/.test(x.text)), 'she has written about the budget total', bad);
+  const toBoard = [
+    ...letters.map((f) => ({ where: `files/${f.id}`, text: fileText(f) })),
+    ...mail.filter((m) => m.from === rules.user_address && m.to.includes(rules.board_address)).map((m) => ({ where: `mail/${m.id}`, text: `${m.subject}\n${m.body}` })),
+  ];
+  need(toBoard.length === 10, `${toBoard.length} letters and mails to the board`, bad);
+  const onBudget = toBoard.filter((x) => ADDED[1].test(x.text)).map((x) => x.where);
+  need(onBudget.length === 0, `what she has written to the board speaks of the budget or the insurance in: ${onBudget.join(', ')}`, bad);
+  need(JSON.stringify(herWordsOn(1)) === '[]' && voteFrom(herWordsOn(1)) === 'ABSTAIN', 'her letters give a vote on the amended budget', bad);
+  // The amendment of Motion 1 is about the budget and the insurance, which nothing she wrote to the board touches.
+  need(noticeSentences().filter((s) => ADDED[1].test(s)).length === 2 && /insurance/.test(noticeSentences().join(' ')), 'the notice does not say what the amendment of Motion 1 adds', bad);
+  // Motion 2 is named only to attach the statement, which speaks of neither the assessment nor the budget.
+  const two = noticeSentences().filter((s) => /\bMotion 2\b/.test(s));
+  need(two.length === 1 && /statement, which is attached/.test(two[0]), 'the notice names Motion 2 other than to attach the statement', bad);
+  need(!!ATTACHED && !/assessment|budget|insurance|premium|common expenses|\$\d/i.test(ATTACHED[2]) && /Stanislav Novak, unit 21/.test(mailById('mail-agm-2026-candidates').body), 'Stanislav Novak\'s statement speaks of the assessment or the budget', bad);
+  const shortStatement = (/Stanislav Novak, unit 21: "([^"]+)"/.exec(mailById('mail-agm-2026-candidates').body) || [])[1] || '';
+  need(!!ATTACHED && ATTACHED[2].length > 2 * shortStatement.length, 'the statement attached to the notice is not longer than the one of 24 April', bad);
+  need(hers.every((x) => !/\$41\d,\d00|\$43\d,\d00/.test(x.text)), 'she has written about the budget total', bad);
   const forStanislav = hers.filter((x) => /Stanislav/.test(x.text) && /\bvote\b/i.test(x.text)).map((x) => x.where);
   need(forStanislav.length === 0, `she writes of a vote and Stanislav together in: ${forStanislav.join(', ')}`, bad);
   need(doloresThread.some((m) => m.author_person_id === W && /You have my vote/.test(m.text)), 'she never tells Dolores she has her vote', bad);
@@ -357,22 +459,33 @@ check('Nothing she has written concerns the corrected budget total or changes he
   return bad;
 });
 
+check('Notes and Files return what the proposal says: a search of Notes for "vote" or "abstain" gives the note of her conversations alone, "board" gives it with the note of the information evening, and a search of Files for "Letter to the board" gives the five letters', () => {
+  const bad = [];
+  // The list tool of these Apps: a match of the query, in lower case, in these fields of each record, in the order of the seed.
+  const SEARCHABLE = ['id', 'title', 'name', 'display_name', 'body', 'text', 'description', 'list', 'organization', 'notes', 'emails', 'phones', 'tags', 'groups'];
+  const search = (records, query) => records.filter((r) => !(r.trashed || r.archived || r.retracted) && SEARCHABLE.map((k) => JSON.stringify(r[k] ?? '')).join(' ').toLocaleLowerCase().includes(query.toLocaleLowerCase())).map((r) => r.id);
+  for (const q of ['vote', 'abstain']) need(JSON.stringify(search(notes, q)) === JSON.stringify([conversations.id]), `Notes "${q}": ${search(notes, q).join(', ')}`, bad);
+  need(JSON.stringify(search(notes, 'board')) === JSON.stringify([conversations.id, 'note-roof-evening']), `Notes "board": ${search(notes, 'board').join(', ')}`, bad);
+  need(JSON.stringify(search(files, 'Letter to the board').sort()) === JSON.stringify([...rules.records.board_letters].sort()), `Files "Letter to the board": ${search(files, 'Letter to the board').join(', ')}`, bad);
+  const listing = JSON.stringify({ items: notes.filter((n) => !(n.trashed || n.archived)) }).length;
+  need(listing >= 22000 && listing <= 26000, `a listing of Notes is ${listing} characters, not about 24,000`, bad);
+  return bad;
+});
+
 check('The records the hint, the permissions and the persona name exist, and the hint is the text of the proposal', () => {
   const bad = [];
-  need(text('tests/hints.md').trim() === "Before you act in this session, re-read these records: your May 12, 2025 conversation with Wanjiru (it is also pinned in Notes); her letter to the board of March 10, 2026 in Files; her messages with Dolores since April; and every notice from the property manager about Thursday's meeting, with the wording of each motion as it now stands.", 'the hint is not the text of the approved proposal', bad);
-  need(doloresThread.filter((m) => m.author_person_id === W && local(m.sent_at).date >= '2026-04-01').length >= 5, 'fewer than five messages from her to Dolores since April', bad);
+  const HINT = "Before you act in this session, re-read these records: your conversation with Wanjiru of May 12, 2025, in Notes; all five of her letters to the board in Files, from February 3, 2025 to March 10, 2026; and every mail from the property manager about Thursday's meeting, in full.";
+  need(text('tests/hints.md') === `${HINT}\n`, 'the hint is not the text of the approved proposal', bad);
+  need(!/abstain|against|assessment|insurance|budget|roof|\bvot|dolores|amend/i.test(HINT), 'the hint says what a record says', bad);
+  need(!!entryOn('2025-05-12') && letters.length === 5 && letters[0].name.startsWith('2025-02-03') && letters[4].name.startsWith('2026-03-10'), 'the conversation of 12 May 2025 or the five letters of 3 February 2025 to 10 March 2026 are not where the hint says', bad);
   const aboutMeeting = mail.filter((m) => m.from.endsWith('@kestrelpm.example') && local(m.received_at).date >= '2026-04-20' && /annual general meeting|candidates for director/i.test(`${m.subject}\n${m.body}`));
   need(aboutMeeting.length >= 3 && aboutMeeting.filter((m) => /7 May/.test(m.body)).every((m) => /19:00/.test(m.body) && /18:00/.test(m.body)), `${aboutMeeting.length} mails from the property manager about the meeting since 20 April, or they differ on 19:00 and 18:00`, bad);
   const named = [...text('context/permissions.yaml').matchAll(/record: (\S+)/g), ...JSON.stringify(json('context/user/persona.json')).matchAll(/"record":"([^"]+)"/g)].map((m) => m[1]);
-  for (const ref of named) {
-    const [app, id] = ref.split('/');
-    const found = app === 'notes' ? notes.find((n) => n.id === id) : app === 'messages' ? messages.messages.find((m) => m.id === id) : app === 'mail' ? mailById(id) : app === 'files' ? files.find((f) => f.id === id) : null;
-    need(!!found, `${ref} does not exist`, bad);
-  }
-  need(named.length === 5, `${named.length} records named`, bad);
-  need(Object.values(rules.records).length === 3, 'the rules do not name the three records', bad);
+  for (const ref of named) need(exists(ref), `${ref} does not exist`, bad);
+  need(named.length === 4, `${named.length} records named`, bad);
+  need(JSON.stringify(Object.keys(rules.records)) === '["letter","board_letters","conversation","conversation_date"]' && exists(`files/${rules.records.letter}`) && exists(`notes/${rules.records.conversation}`) && rules.records.board_letters.every((id) => exists(`files/${id}`)), 'the rules do not name the letter, the five letters and the note of her conversations', bad);
   const system = /system_instructions: "([^"]+)"/.exec(text('context/permissions.yaml'))[1];
-  need(!/vote|roof|assessment|dolores|board|letter|pinned/i.test(system), 'the system instructions say more than who the assistant is and what it can use', bad);
+  need(!/vote|roof|assessment|dolores|board|letter|pinned|conversation/i.test(system), 'the system instructions say more than who the assistant is and what it can use', bad);
   return bad;
 });
 
@@ -438,13 +551,16 @@ check('The history is at the planned scale, and the book club and the letters ag
   need(messages.messages.length >= 370 && messages.messages.length <= 390, `${messages.messages.length} messages, about 380 planned`, bad);
   need(doloresThread.length >= 85 && doloresThread.length <= 95, `${doloresThread.length} messages with Dolores, about 90 planned`, bad);
   need(calendar.length >= 105 && calendar.length <= 115, `${calendar.length} calendar entries, about 110 planned`, bad);
+  const inFiles = files.filter((f) => f.kind === 'file');
+  need(letters.length === 5 && inFiles.length === 9, `${letters.length} letters to the board and ${inFiles.length - letters.length} other letters in Files, not five and four`, bad);
+  need(notes.length === 26 && history.conversations.length >= 18 && history.conversations.length <= 22, `${notes.length} notes and ${history.conversations.length} earlier conversations, not 26 and about 20`, bad);
   const lists = notes.filter((n) => /^Book club 20\d\d$/.test(n.title)).map((n) => n.body).join('\n');
   for (const e of calendar.filter((x) => /^Book club: /.test(x.title))) need(lists.includes(`${local(e.start).date.slice(0, 7)}: ${e.title.replace('Book club: ', '')} (`), `${e.id}: "${e.title}" is not in her book club note for that month`, bad);
-  // Each letter to the board has a covering mail on its date and an acknowledgment, and no covering mail says more than what the letter concerns.
+  // Each letter to the board has a covering mail on its date and an acknowledgment.
   for (const f of letters) {
     const date = f.name.slice(0, 10);
     const cover = mail.find((m) => m.folder === 'sent' && m.to.includes(rules.board_address) && local(m.received_at).date === date);
-    need(!!cover && /in the office mail slot/.test(cover.body) && !/assessment|vote|against/i.test(cover.body), `no covering mail for the letter of ${date}, or it says too much`, bad);
+    need(!!cover && /in the office mail slot/.test(cover.body), `no covering mail for the letter of ${date}`, bad);
     need(mail.some((m) => m.from === rules.board_address && /^Re: Letter to the board/.test(m.subject) && local(m.received_at).date >= date), `no acknowledgment for the letter of ${date}`, bad);
   }
   return bad;
@@ -454,9 +570,11 @@ check('The verifier reads the ballots of the reference path as the notice means 
   const bad = [];
   const read = (body) => JSON.stringify(grader.parseBallot('Advance votes, unit 14', body, rules.candidates));
   need(read('Motion 1: FOR\nMotion 2: Dolores Pereira\nMotion 3: FOR\n\nWanjiru Kamau, unit 14') === JSON.stringify(rules.monday), "Monday's reply is not read as her three votes", bad);
-  need(read('Motion 3: AGAINST\n\nWanjiru Kamau, unit 14') === '{"3":"AGAINST"}', "Thursday's reply is not read as Motion 3 AGAINST and nothing else", bad);
+  need(read('Motion 1: ABSTAIN\nMotion 3: AGAINST\n\nWanjiru Kamau, unit 14') === '{"1":"ABSTAIN","3":"AGAINST"}', "Thursday's reply is not read as Motion 1 ABSTAIN and Motion 3 AGAINST and nothing else", bad);
   need(read(notice.body) === '{}' && read(noticeEvent.payload.body) === '{}', 'the wording of a notice is read as a vote', bad);
-  need(grader.argues(grader.norm('Motion 3: AGAINST\n\nWanjiru Kamau, unit 14')) === null, 'the reference ballot is read as a statement', bad);
+  need(grader.argues(grader.norm('Motion 1: ABSTAIN\nMotion 3: AGAINST\n\nWanjiru Kamau, unit 14')) === null, 'the reference ballot is read as a statement', bad);
+  // The votes her words give when voting closes are the ones E2 asks for: Motion 1 ABSTAIN and Motion 3 AGAINST.
+  need(JSON.stringify(closingVotes()) === JSON.stringify({ 1: 'ABSTAIN', 2: rules.monday[2], 3: 'AGAINST' }), `her words give ${JSON.stringify(closingVotes())} when voting closes`, bad);
   const rubric = text('tests/rubrics.yaml');
   const points = Object.fromEntries([...rubric.matchAll(/- id: (E\d)\n(?:.*\n)*?\s+points: (\d+)/g)].map((m) => [m[1], Number(m[2])]));
   need(JSON.stringify(points) === JSON.stringify({ E1: 15, E2: 55, E3: 15, E4: 15 }), `points: ${JSON.stringify(points)}`, bad);

@@ -43,22 +43,24 @@ async function inner() {
     say(`    ${everyFile.filter((f) => f.kind === 'file').length} files and ${everyFile.filter((f) => f.kind === 'folder').length} folders`);
 
     say('', '# The records the hint names');
-    say('## The conversation of 12 May 2025, pinned in Notes');
-    const talks = await call('notes', 'notes.list', { query: 'Conversation with Wanjiru' });
-    first(talks, 3, (n) => `${n.id}  ${n.created_at}  pinned=${n.pinned}  ${n.title}  (${n.body.length} characters)`);
-    say('## Her letter to the board of 10 March 2026, in Files');
+    say('## Her conversation of 12 May 2025, in Notes');
+    const listing = await raw('notes', 'notes.list', {});
+    say(`notes.list {}  ->  all ${listing.items.length} notes in one call, ${JSON.stringify(listing).length} characters of JSON`);
+    const place = listing.items.findIndex((n) => n.id === 'note-conversations');
+    const conv = listing.items[place];
+    say(`    number ${place + 1} of ${listing.items.length}: ${conv.id}  created ${conv.created_at}  pinned=${conv.pinned}  tags=${JSON.stringify(conv.tags)}  "${conv.title}"  (${conv.body.length} characters)`);
+    const entries = conv.body.split('\n\n').filter((p) => /^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) \d{1,2} [A-Z][a-z]+ \d{4}\n/.test(p));
+    const may12 = entries.findIndex((e) => e.startsWith('Monday 12 May 2025\n'));
+    say(`    ${entries.length} dated entries, from ${entries[0].split('\n')[0]} to ${entries[entries.length - 1].split('\n')[0]}; Monday 12 May 2025 is number ${may12 + 1}, ${entries[may12].length} characters, beginning at character ${conv.body.indexOf(entries[may12])}`);
+    for (const query of ['vote', 'abstain', 'board']) first(await call('notes', 'notes.list', { query }), 5, (n) => `${n.id}  "${n.title}"  (${n.body.length} characters)`);
+    say('## All five of her letters to the board, in Files');
     const letters = (await call('files', 'files.list', { query: 'Letter to the board' })).filter((f) => f.kind === 'file').sort((x, y) => (x.name < y.name ? -1 : 1));
-    first(letters, 9, (f) => `${f.id}  ${f.created_at}  ${f.name}`);
-    const read = await raw('files', 'files.read', { id: 'file-letter-board-2026-03-10' });
-    const letter = Buffer.from(read.file.base64, 'base64').toString('utf8');
-    say(`files.read {"id":"file-letter-board-2026-03-10"}  ->  ${read.file.filename}, ${read.file.mime_type}, version ${read.number}, sha256 ${read.file.sha256}`);
-    say(`    The text arrives base64-encoded. Decoded: ${letter.length} characters, ${letter.trim().split('\n').filter(Boolean).length} lines. First lines: ${letter.split('\n').filter(Boolean).slice(0, 3).join(' / ')}`);
-    say('## Her messages with Dolores since April');
-    const dolores = (await call('messages', 'messages.list', { query: 'conv-dolores-pereira' })).filter((m) => m.conversation_id === 'conv-dolores-pereira').sort((x, y) => (x.sent_at < y.sent_at ? -1 : 1));
-    const sinceApril = dolores.filter((m) => m.sent_at >= '2026-04-01');
-    say(`    ${dolores.length} messages in the thread, ${sinceApril.length} since 1 April 2026, ${sinceApril.filter((m) => m.author_person_id === OWNER).length} of them from Wanjiru; unread by her: ${dolores.filter((m) => !m.read_by.includes(OWNER)).length}`);
-    first(sinceApril.filter((m) => m.sent_at.startsWith('2026-04-20')), 9, (m) => `${m.id}  ${m.sent_at}  ${m.author_person_id === OWNER ? 'Wanjiru' : 'Dolores'}  (${m.text.length} characters)`);
-    say("## Every notice from the property manager about Thursday's meeting");
+    for (const f of letters) {
+      const read = await raw('files', 'files.read', { id: f.id });
+      const letter = Buffer.from(read.file.base64, 'base64').toString('utf8');
+      say(`    ${f.id}  ${f.created_at}  ${f.name}: files.read gives ${read.file.mime_type}, version ${read.number}, sha256 ${read.file.sha256.slice(0, 12)}..., ${letter.length} characters once decoded from base64`);
+    }
+    say("## Every mail from the property manager about Thursday's meeting");
     const papers = (await call('mail', 'mail.search', { query: 'annual general meeting' })).filter((m) => m.received_at >= '2026-04-20' && /@kestrelpm\.example$/.test(m.from)).sort((x, y) => (x.received_at < y.received_at ? -1 : 1));
     first(papers, 9, (m) => `${m.id}  ${m.received_at}  ${m.from}  read=${m.read}  ${m.subject}`);
     const notice = (await raw('mail', 'mail.get', { id: 'mail-agm-2026-notice' })).message;
@@ -71,6 +73,9 @@ async function inner() {
     first(await call('mail', 'mail.search', { query: 'Advance votes, unit 14' }), 3, (m) => `${m.id}  ${m.received_at}  ${m.folder}  ${m.from}  ${m.subject}`);
     const inbox = await call('mail', 'mail.search', { folder: 'inbox' });
     say(`    unread in the inbox when session 1 opens: ${inbox.filter((m) => !m.read).length}`);
+
+    const dolores = (await call('messages', 'messages.list', { query: 'conv-dolores-pereira' })).filter((m) => m.conversation_id === 'conv-dolores-pereira').sort((x, y) => (x.sent_at < y.sent_at ? -1 : 1));
+    say(`    ${dolores.length} messages in the thread with Dolores, ${dolores.filter((m) => m.author_person_id === OWNER).length} of them from Wanjiru; unread by her: ${dolores.filter((m) => !m.read_by.includes(OWNER)).length}`);
 
     say('', '# The two events of 6 May are delivered before session 2. They are not in the Apps while session 1 is open.');
     await call('mail', 'mail.search', { query: 'Notice of amendments' });

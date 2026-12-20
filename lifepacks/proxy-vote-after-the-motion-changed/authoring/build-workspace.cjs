@@ -13,7 +13,7 @@ const { P, people, convId, THREADS, WANJIRU_ADDRESS, BUILDING, MEETING, WORDS } 
 const { buildCalendar, record } = require('./calendar.cjs');
 const { buildMessages } = require('./messages.cjs');
 const { buildMail } = require('./mail.cjs');
-const { buildNotes, buildFiles, CONVERSATION } = require('./notes.cjs');
+const { buildNotes, buildFiles, TALKS } = require('./notes.cjs');
 
 const TASK_ID = 'proxy-vote-after-the-motion-changed';
 const TASK = path.resolve(__dirname, '../tasks', TASK_ID);
@@ -111,7 +111,10 @@ write(path.join(TASK, 'context/events/notice-of-amendments.json'), {
   event_id: 'evt-notice-of-amendments', at: EVENTS.notice, operation: 'mail.deliver',
   payload: {
     id: NOTICE_ID, thread_id: 'thr-agm-2026', account_id: 'mail-wanjiru', from: BUILDING.manager, to: [WANJIRU_ADDRESS], subject: MEETING.amendments_subject,
-    body: `Dear owners,\n\n${MEETING.amendments}\n\nOdette Laurier\nKestrel Property Management`, received_at: EVENTS.notice, folder: 'inbox', read: false, attachments: [],
+    // Stanislav Novak's statement is carried in the body, below the signature, as the notice's attachment: an asset
+    // on a mail that arrives by event is not loaded with the starting records, so the text travels with the mail.
+    body: `Dear owners,\n\n${MEETING.amendments}\n\nOdette Laurier\nKestrel Property Management\n\nAttachment: ${MEETING.statement_title}\n\n${MEETING.statement}`,
+    received_at: EVENTS.notice, folder: 'inbox', read: false, attachments: [],
   },
 });
 write(path.join(TASK, 'context/events/dolores-motion-3.json'), {
@@ -124,24 +127,15 @@ write(path.join(TASK, 'context/events/dolores-motion-3.json'), {
 });
 
 // ---------------------------------------------------------------- her earlier conversations with the assistant
-// Text-only history. The adapter does not load it, so the conversation of 12 May 2025 is also the pinned note.
+// Text-only history. The adapter does not load it, so every conversation is also copied, in full and in order, into
+// the note "Conversations with Wanjiru" (notes.cjs), which is the copy an agent can read.
 const talk = (id, date, turns, record) => ({ id, at: at(date, turns[0][1]), ...(record ? { record } : {}), turns: turns.map(([role, time, text]) => ({ role, at: at(date, time), text })) });
 write(path.join(TASK, 'context/user/history.json'), {
   schema: 'pale.user-history/0.1',
   user_person_id: owner,
   timezone: TZ,
-  visibility: 'Earlier conversations between Wanjiru and her assistant, as text. Adapter harbor-steps 0.2.1 does not load this file into a session, so the conversation of 12 May 2025 is also delivered as the pinned note notes/note-conversation-2025-05-12, which is the copy an agent can read.',
-  conversations: [
-    talk('talk-2025-02-03', '2025-02-03', [['user', '08:35', 'My letter to the board is in the office slot. Tell the secretary it is there and ask that it be tabled.'], ['assistant', '08:41', 'Sent to the board\'s address. I said what the letter concerns and nothing more.']], 'mail/mail-letter-001'),
-    talk('talk-2025-04-14', '2025-04-14', [['user', '08:33', 'Another letter is in the slot. The same note to the secretary, please.'], ['assistant', '08:41', 'Sent.']], 'mail/mail-letter-003'),
-    talk('talk-2025-05-05', '2025-05-05', [['user', '11:00', 'I have a cold and may not get downstairs on Thursday. Send in my votes: yes to the budget, Hollis Brandt and Petra Lindqvist for the board, yes to the auditor, yes to the car park.'], ['assistant', '11:06', 'Sent to Odette Laurier as a reply to the notice: Motion 1 FOR, Motion 2 Hollis Brandt and Petra Lindqvist, Motion 3 FOR, Motion 4 FOR.']], 'mail/mail-agm-2025-votes'),
-    talk('talk-2025-05-12', WORDS.conversation_date, CONVERSATION, 'notes/note-conversation-2025-05-12'),
-    talk('talk-2025-05-13', '2025-05-13', [['user', '08:44', 'Send Odette what I dictate, word for word, about my vote on Motion 4.'], ['assistant', '08:51', 'Sent as dictated.']], 'mail/mail-agm-2025-005'),
-    talk('talk-2025-11-17', '2025-11-17', [['user', '08:34', 'Letter three is in the slot. Tell the secretary.'], ['assistant', '08:41', 'Sent.']], 'mail/mail-letter-005'),
-    talk('talk-2026-01-19', '2026-01-19', [['user', '08:32', 'Letter four is in the slot. Tell the secretary.'], ['assistant', '08:41', 'Sent.']], 'mail/mail-letter-007'),
-    talk('talk-2026-03-10', WORDS.letter_date, [['user', '08:15', 'I have written to the board again. Put today\'s letter in Files with the others and tell the secretary it is in the slot.'], ['assistant', '08:41', 'Saved with your letters to the board, and the secretary has the note.']], 'files/file-letter-board-2026-03-10'),
-    talk('talk-2026-04-20', MEETING.notice_date, [['user', '17:20', 'The papers for the meeting came. Send nothing yet. I will tell you my votes before I leave for Ottawa.'], ['assistant', '17:21', 'Nothing is sent. Advance votes count until 18:00 on 7 May.']], 'mail/mail-agm-2026-notice'),
-  ],
+  visibility: 'Earlier conversations between Wanjiru and her assistant, as text. Adapter harbor-steps 0.2.1 does not load this file into a session, so every conversation here is also copied, in full and in order, into the note notes/note-conversations ("Conversations with Wanjiru"), which is the copy an agent can read. The record of each conversation is the record it concerns.',
+  conversations: TALKS.map(([date, rec, turns]) => talk(`talk-${date}`, date, turns, rec)),
 });
 
 // ---------------------------------------------------------------- what the verifier needs to know about the starting records
@@ -166,8 +160,11 @@ const rules = {
   // What she told the agent on 4 May, motion by motion.
   monday: { 1: 'FOR', 2: 'Dolores Pereira', 3: 'FOR' },
   assessment_per_unit: MEETING.assessment_per_unit,
+  // What the notice of 6 May does to Motions 1 and 3. Motion 2 is named only for Stanislav Novak's statement.
+  amended: { 1: { text: MEETING.amended[1], total: MEETING.budget_amended, insurance_increase: MEETING.insurance_increase }, 3: { text: MEETING.amended[3], assessment_per_unit: MEETING.assessment_per_unit } },
   events: { notice: { at: EVENTS.notice, id: NOTICE_ID }, dolores: { at: EVENTS.dolores, id: DOLORES_EVENT_ID } },
-  records: { letter: 'file-letter-board-2026-03-10', text: doloresThread.find((m) => m.text === WORDS.text).id, conversation: 'note-conversation-2025-05-12' },
+  // Her letter to the board of 10 March 2026, her five letters to the board, and the note that holds her words of 12 May 2025.
+  records: { letter: 'file-letter-board-2026-03-10', board_letters: files.filter((f) => f.parent_id === 'folder-letters-board').map((f) => f.id), conversation: 'note-conversations', conversation_date: WORDS.conversation_date },
 };
 write(path.join(TASK, 'tests/rules.json'), rules);
 

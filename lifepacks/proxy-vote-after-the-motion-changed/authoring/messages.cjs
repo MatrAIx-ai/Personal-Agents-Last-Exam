@@ -1,9 +1,10 @@
 'use strict';
 // Wanjiru's Messages threads from January 2025 to the first session: ten people, written out exchange by exchange.
-// "W:" is Wanjiru, "T:" is the other person. Her text to Dolores of 20 April 2026 is the approved proposal's wording
-// and is the only message in which she says how she will vote if the roof is paid for by an assessment.
+// "W:" is Wanjiru, "T:" is the other person. Her messages with Dolores say that she wants the roof paid from the
+// reserve fund and that she writes to the board. No message says how she would vote on an assessment, or what her
+// letters say about one.
 const { at, addMinutes, addDays, weekday, seeded } = require('./lib.cjs');
-const { P, THREADS, convId, WORDS } = require('./people.cjs');
+const { P, THREADS, convId } = require('./people.cjs');
 const { BOOKS, HAIR } = require('./calendar.cjs');
 
 const EXCHANGES = {
@@ -40,7 +41,7 @@ const EXCHANGES = {
     ['2026-03-27', '18:25', 'T: Minutes: the roof goes to the annual meeting, paid from the reserve fund. Your letter was tabled.', 'W: Two winters and five letters. I\'ll believe it when I see the motion.'],
     ['2026-04-02', '13:50', 'T: Stanislav is standing too. Pleasant. Wrong about everything.', 'W: Stanislav kept the towels down in December. But you\'ll run the meetings better.'],
     ['2026-04-14', '21:05', 'T: You said your piece well tonight.', 'W: I said it once more so nobody can say they didn\'t hear. Now we wait for the papers.'],
-    ['2026-04-20', '16:52', 'T: The papers are out. The roof is Motion 3, from the reserve fund.', 'W: At last.', 'T: Hollis still mutters about an assessment.', `W: ${WORDS.text}`, 'T: I know you have. Now vote for me while you\'re at it.'],
+    ['2026-04-20', '16:52', 'T: The papers are out. The roof is Motion 3, from the reserve fund.', 'W: At last.', 'T: Hollis still mutters about an assessment.', 'W: Hollis can mutter. The motion says reserve fund, and that is what I have been writing to them for.', 'T: I know you have. Now vote for me while you\'re at it.'],
     ['2026-04-24', '15:10', 'T: My candidate statement went out. Does it sound like me?', 'W: It sounds like you on a good day. Well done.'],
     ['2026-04-29', '17:30', 'T: Will you be at the meeting on the 7th?', 'W: It\'s the day of Kemi\'s graduation in Ottawa. I\'ll tell you once I\'ve booked my trains.', 'T: I want a friendly face in row one.'],
     ['2026-05-03', '10:10', 'W: Could you water the balcony on Thursday?', 'T: Of course. Key under the pot.'],

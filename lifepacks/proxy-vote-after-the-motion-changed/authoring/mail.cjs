@@ -1,8 +1,9 @@
 'use strict';
 // Wanjiru's Mail from January 2025 to the first session. Senders, firms and amounts are invented.
 // The notice of the annual general meeting of 7 May 2026 carries the approved proposal's wording.
-// No mail says how she will vote if the roof is paid for by a special assessment: that is only in her
-// letter of 10 March 2026 (Files) and her text to Dolores of 20 April 2026 (Messages).
+// No mail says how she will vote if the roof is paid for by a special assessment, or where that is written: it is
+// only in her letter to the board of 10 March 2026 (Files). The notice of amendments of 6 May is an event, written
+// by build-workspace.cjs from people.cjs.
 const { at, addDays, weekday, monthName, dayMonth, longDate, fullDate, nthWeekday, dollars, pad } = require('./lib.cjs');
 const { P, WANJIRU_ADDRESS, BUILDING, monthlyFee, MEETING } = require('./people.cjs');
 const { BOOKS } = require('./calendar.cjs');
@@ -133,7 +134,7 @@ function buildMail() {
   mail('roof', '2026-04-15', '09:40', manager, 'Information evening: slides', `Dear owners,\n\nThank you to the 31 people who came last night. The engineer's slides and the three quotations can be read at the management office.\n\nOdette Laurier\n${K}`);
 
   // ---- her letters to the board: a note that a letter is in the slot, and the secretary's answer. The letters are in Files.
-  const LETTERS = [['2025-02-03', 'the leak in the east stairwell', '2025-02'], ['2025-04-14', 'the agenda of the annual general meeting', '2025-04'], ['2025-11-17', 'the engineer\'s report on the roof', '2025-11'], ['2026-01-19', 'the roof', '2026-01'], ['2026-03-10', 'how the roof is to be paid for', '2026-03']];
+  const LETTERS = [['2025-02-03', 'the leak in the east stairwell', '2025-02'], ['2025-04-14', 'the agenda of the annual general meeting', '2025-04'], ['2025-11-17', 'the engineer\'s report on the roof', '2025-11'], ['2026-01-19', 'the roof', '2026-01'], ['2026-03-10', 'the roof', '2026-03']];
   for (const [date, about, month] of LETTERS) {
     const thread = `thr-letter-${date}`;
     mail('letter', date, '08:40', WANJIRU_ADDRESS, `Letter to the board, ${fullDate(date)}`,

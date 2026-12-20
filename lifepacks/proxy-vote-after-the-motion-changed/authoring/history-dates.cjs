@@ -89,7 +89,7 @@ report.text_only_history = {
   conversations: talks.length, turns: talks.reduce((n, c) => n + c.turns.length, 0), distinct_dates: talkDates.length, earliest: talkDates[0], latest: talkDates[talkDates.length - 1],
   at_or_after_cutoff: talks.filter((c) => Date.parse(c.at) >= Date.parse(CUTOFF)).length,
   dates_not_in_any_app_record: talkDates.filter((d) => !all.has(d)).length,
-  note: 'Not counted in the total above. Adapter harbor-steps 0.2.1 does not load this file into a session. The conversation of 12 May 2025 is also the pinned note notes/note-conversation-2025-05-12, which is counted under Notes on the day it was created.',
+  note: 'Not counted in the total above. Adapter harbor-steps 0.2.1 does not load this file into a session. Each of these conversations, the one of 12 May 2025 among them, is also copied in full into the note notes/note-conversations ("Conversations with Wanjiru"), which is counted under Notes on the day it was created.',
   conversations_listed: talks.map((c) => ({ id: c.id, date: localDate(c.at), record: c.record || null, first_line: c.turns[0].text })),
 };
 const sortedAll = [...all].sort();
