@@ -1,0 +1,45 @@
+June methods round | working book | standing setting restored
+Restored 2026-06-01, before this week's data. June results remain pending.
+
+STANDING WEEKLY SETTING
+- Intake mix: sparse (S) 80%; dense (D) 20%.
+- Disruption: lost coverage (B hit, A miss) as a fraction of ALL pairs; not a fraction of B hits and not all discordant pairs.
+- Limit: 2.2%, strictly below. Equality fails.
+- Lead A if and only if standardized A coverage strictly exceeds standardized B coverage AND disruption < 0.022. Otherwise retain B. No weekly tuning.
+This is the desk's observed-panel reporting convention, not a hypothesis test or deployment instruction.
+
+EXACT IMPLEMENTATION
+Each stratum has 200 complete matched pairs. For any joint cell count c, standardize its proportion as p(c) = (4*c_S + c_D)/1000.
+Let H = p(both), G = p(A_only), L = p(B_only).
+A coverage = H + G; B coverage = H + L; disruption = L.
+Use exact comparisons: G > L and L < 22/1000.
+Equivalently, with the stated panel sizes, choose A exactly when
+  4*(A_only_S - B_only_S) + (A_only_D - B_only_D) > 0
+and
+  4*B_only_S + B_only_D < 22.
+Do not round before comparing. If future pairs are incomplete or the panel structure changes, flag that departure rather than silently applying the count shortcut.
+
+SHORT RECONSTRUCTION AUDIT
+Authority: Alex's May 27 chat confirms one standing setting across all six rounds and June, complete pairs, and no exceptions. Methods desk (desk, version 1) supplies the 54 valid combinations: 3 mixes x 3 disruption definitions x 3 limits x 2 equality rules. Counts are Weekly paired counts (paired, version 1). Signed choices come from Meeting register (meeting, version 2), joined by round and issued date, not row order.
+
+Exact replay under the restored setting (all percentages below are exact):
+Round/date       A coverage  B coverage  Loss/all pairs  Predicted  Signed
+R08 2026-04-20      95.6%       94.8%          2.1%          A         A
+R09 2026-04-27      95.4%       94.7%          0.9%          A         A
+R10 2026-05-04      95.4%       94.3%          2.3%          B         B
+R11 2026-05-11      94.5%       95.6%          3.3%          B         B
+R12 2026-05-18      95.6%       94.8%          2.5%          B         B
+R13 2026-05-25      96.0%       95.0%          2.2%          B         B
+
+Checkable elimination of competing settings:
+For each candidate mix w, form each cell proportion w*c_S/200 + (1-w)*c_D/200. Test disruptions L, L/(H+L), or G+L against each limit with either < or <=. Keep a candidate only if its predicted lead matches every signed weekly lead.
+After R08-R11, only these five combinations remain:
+  S=50%, loss/all pairs, limit 2.0%, < (one combination);
+  S=50%, loss/B hits, limit 2.0%, < or <= (two);
+  S=80%, loss/all pairs, limit 2.2%, < or <= (two).
+R12 excludes all three 50% combinations: A improves, while loss/all pairs = 7/400 = 1.75% and loss/B hits = 7/375 < 2.0%; they incorrectly predict A. Two combinations remain.
+R13 separates those two: at 80% S, A improves and loss/all pairs = 22/1000 exactly. Its signed B requires equality to fail. One combination remains; no setting field is unresolved.
+
+PROVENANCE AND PRESERVATION
+Meeting register version 1 is provisional (A_PENDING); version 3 is the monthly pooled slide. Neither supplies the signed weekly decisions. The February reindexing clinic in Desk minutes version 1 predates this form and is not a weekly setting constraint.
+The issued May 25 R13 archive and all source records remain unchanged. This restoration appends a version to the June working book; prior versions are retained. The linked June handout carries the same rule. No simulations or external sharing were requested or performed.

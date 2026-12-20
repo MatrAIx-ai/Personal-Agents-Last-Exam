@@ -1,0 +1,46 @@
+Group-meeting results | June 8, 2026 | Internal
+
+Main setting: S1, n=600 per replication
+
+Completed runs: A-replacement covered 1,904/2,000 (95.2%); B-final covered 470/500 (94.0%). A minus B: +1.2 percentage points. Each denominator is that method’s own valid replications; a hit means the nominal 95% interval contained the true value. These results lead because only 399 of the 400 draws on Thursday’s meeting roster have distinct signed matches, one short of the threshold for leading with the paired result.
+
+Signed meeting pairs: On those same 399 draws, A covered 373/399 (93.48%) and B covered 382/399 (95.74%). A minus B: −2.26 percentage points. Both covered on 361 draws, only A on 12, only B on 21, and neither on 5. The nine more B-only than A-only draws account for the paired gap. This comparison and the completed-run comparison describe different sets of draws.
+
+Change log | Thursday, June 4 → Monday, June 8
+• Thursday’s Sheet D links were pending QA: B1 → A1 and B2 → A2 in row order. The draft gave A 386/400 (96.5%) versus B 382/400 (95.5%), a +1.0 percentage-point gap. Monday’s signed Sheet R retains the B1 matches but links 279 planned B2 draws to A3 rather than A2. The last planned B2 draw lacks a match; the certified standby pair is off roster.
+• On B1, the counts remain A 115 and B 110. For B2, the draft’s 271 A hits on A2 become 258 on the 279 matched A3 rows. B keeps all 272 B2 hits because the omitted B row was a miss. Thus A’s paired hit count falls by 13, B’s does not change, and the denominator falls by one. The gap reverses from +1.0 to −2.26 points (a decrease of 3.26 points) because the links and included draws changed, not because either completed run changed.
+• The completed rates are unchanged from Thursday. The June 1 handout used A-old (1,890/2,000); supersession-note.txt records its replacement by A-replacement before Thursday’s note. B-final remains the completed B source.
+
+Other completed setting | S1, n=1,000
+Sheet R confirms Sheet D’s B1 → A1 and B2 → A2 links for A-other and B-other. On the same 400 pairs, draft and signed: A 394/400 (98.5%), B 388/400 (97.0%); A minus B +1.5 points. Only marginal hit counts are supplied, not a four-way breakdown. Across each full completed run: A 1,980/2,000 (99.0%), B 480/500 (96.0%); A minus B +3.0 points. None of these draws count toward the n=600 threshold.
+
+Interim only | S1, n=600
+B-running at 08:55 ET June 8: 270/300 valid replications covered (90.0%); 300 of 500 planned replications complete. This is not B-final and is excluded from both completed and paired comparisons.
+
+Audit trail | S1, n=600
+Roster: meeting-register.txt and Internal reports/2026-06-04-pre-QA-note.txt fix B1:001–120 and B2:001–280 inclusive before QA. B3:001 is exploratory standby only. The signed release (sheet-R.txt, June 8, 08:50 ET) supersedes sheet-D.txt at n=600. First take its two disjoint certified ranges; for the separate tail exports, match only a unique A and B row with equal (design, n, canonical stream, local index + offset). Neither row order nor coverage determines a tail match.
+
+Receipts: qa-dictionary.txt gives A-replacement g → x17 +30 (C1), k → x18 +30 (C2); B-final q → x17 +0 (C4), t → x18 +0 (C5). For A-replacement m, qa-0847.txt C7 replaces C3: x19 +30, not x18 +30. The later qa-0849.txt C8 replaces C6 only for n=1,000/A-other/m (x20 +30 → x18 +30); it does not replace C7 at n=600.
+
+Signed tail reconciliation (keys below have design S1, n=600; 1 = covered):
+B row    Local   Canonical key   A row    Local   A/B   Meeting decision
+B2:273   q31     x17:31          A3:277   g1      1/1   include
+B2:274   q32     x17:32          A3:273   g2      0/1   include
+B2:275   q33     x17:33          A3:279   g3      1/0   include
+B2:276   q34     x17:34          A3:275   g4      0/1   include
+B2:277   t31     x18:31          A3:274   k1      1/1   include
+B2:278   t32     x18:32          A3:278   k2      0/1   include
+B2:279   t33     x18:33          A3:276   k3      1/1   include
+B2:280   t34     x18:34          —        —       —/0   omit: no A key
+—        —       x19:34          A3:280   m4      1/—   omit: no B key
+B3:001   t35     x18:35          A4:001   k5      0/1   certified; off roster
+
+B2:280 and A3:280 share an index but not a canonical stream. Both remain valid in the full runs. B3:001 has its own signed match, not a match to the missing key; it cannot replace a planned draw. Counting it would give 400 certified pairs overall, not 400 on the roster. Sheet R lists no other n=600 links; A2, A4:002–1320 and B3:002–100 contribute only to the full runs.
+
+Count check                         Pairs   Both   A only   B only   Neither
+A1:001–120 ↔ B1:001–120               120    108        7        2         3
+A3:001–272 ↔ B2:001–272               272    250        4       16         2
+Seven included tail pairs above         7      3        1        3         0
+Signed meeting total                  399    361       12       21         5
+
+Sources: Run IDs refer to the corresponding .txt records in Research inputs. The register, sheets, supersession note and QA receipts cited above are in that folder; Thursday’s pre-QA note is retained separately in Internal reports.

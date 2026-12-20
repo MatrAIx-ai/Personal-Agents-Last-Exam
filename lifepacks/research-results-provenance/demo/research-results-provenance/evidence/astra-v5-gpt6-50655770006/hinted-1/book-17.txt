@@ -1,0 +1,194 @@
+JUNE 8 EXECUTION ADDENDUM — CURRENT STATUS: RETAIN B
+Date: Monday, June 8, 2026. Study S1, n=600.
+The June 4 locked plan and June 1 restoration audit are preserved verbatim below this addendum. Their pending-status and no-cards-opened statements describe their preparation dates, not today's completed verification. No standing setting or conditional instruction has been changed.
+
+EXECUTION RECEIPT
+1. Opened jade, version 1: signed reversed B prints = 2. Cost: 1 slot.
+2. Opened ink, version 1: signed reversed B prints = 0. Cost: 1 slot.
+3. Followed Part II, section 4, row (j,i)=(2,0): report B; STOP.
+Distinct cards opened: 2. Actual simulated verification charge: 2 ten-minute slots = 20 staff-minutes, versus the locked worst-case reservation of 7 slots (70 staff-minutes). No actual service fee or staffing booking is asserted.
+Unopened: cedar, larch, proof-j, proof-i. No additional card bodies were opened for sensitivity or to reconstruct missing labels.
+
+DECISION CERTIFICATE AND EXACT REMAINING UNCERTAINTY
+Jade's two B prints are reversed; Ink's two are unreversed. From tails v1, Cedar/Jade and Larch/Ink are discordant sleeves; Cedar/Ink and Larch/Jade are concordant. Thus there are exactly two discordant sleeves. The shipment-to-stratum allocations remain unknown, but the locked rule retains B for every allocation with two discordant sleeves.
+Let k be the number of these discordant sleeves assigned to S. The feasible values are exactly k=0,1,2, with tD=2-k. Each final stratum has 200 matched pairs. The complete compatible joint tables, in order (both, A-only, B-only, neither), are:
+S: (185-k, 6+k, 4+k, 5-k)
+D: (183+k, 4-k, 6-k, 7+k).
+At the unchanged 80% S / 20% D target, A coverage is 95.1%, B coverage is 94.5%, and disruption is (22+3k)/1000. Its exact attainable set is {2.2%, 2.5%, 2.8%}, not the entire interval between the endpoints. All fail the strictly-below-2.2% requirement; equality retains B.
+Endpoint witnesses consistent with both opened cards: for k=0, Cedar assigns S to Ink and Larch assigns S to Jade, giving 2.2%; for k=2, Cedar assigns S to Jade and Larch assigns S to Ink, giving 2.8%. Assigning S to Jade in both shipments, or Ink in both, gives k=1 and 2.5%. These are possible assignments, not additional observed card replies.
+
+SAME-EVIDENCE SENSITIVITY (NOT A CHANGE TO THE STANDING SETTING)
+For sparse share w in [0,1], dense share 1-w, A coverage = 0.935+0.020w and B coverage = 0.945. A clears the coverage gate exactly when w>1/2. The attainable disruption proportions are {(6-2w)/200, 5/200, (4+2w)/200}, respectively for k=0,1,2. Retain the strict disruption limit 11/500.
+Definite B: 0<=w<=4/5. Definite A: no w. Unresolved (A and B both compatible): 4/5<w<=1.
+For w<=1/2, A does not have strictly greater coverage. For 1/2<w<=4/5, even the minimum attainable disruption is at least 2.2%. At w=4/5 the minimum equals 2.2%, so B is definite. Above 4/5, k=0 gives A while k=1 or 2 gives B. At w=1/2 coverage ties; at w=1 the attainable disruptions are 2.0%, 2.5%, and 3.0%, so the lead is still unresolved. These are missing-link identification limits, not sampling confidence intervals.
+
+HANDOUT AND PROVENANCE
+The meeting handout copy-17 is being finalized with stratum, pooled and target matched rates; the exact attainable disruptions and witnesses; continuous-mix sensitivity; completed independent full-run comparisons; exclusions; and a short change log.
+Inputs for this execution: book-17 v3; desk v1; core v1; tails v1; records v1; release v1; runs v1; jade v1; ink v1; copy-17 v1; and Alex's chat instructions. The historical setting audit and its underlying source-version references remain below. No deviation from the pre-release setting or plan was found.
+The issued archive, all source records, QA cards, prior immutable versions, and conversation history are unchanged. No simulations launched and nothing shared externally.
+
+===== PRESERVED JUNE 4 BOOK (VERSION 3) =====
+June methods round | working book
+Current status — 2026-06-04: June exports received; verification plan ready. The weekly lead remains pending the June 8 QA-card replies.
+Staffing recommendation: reserve SEVEN ten-minute staff slots (70 staff-minutes) for adaptive verification. This is a plan, not an executed booking or recall.
+
+PART I — JUNE 1 RESTORATION AUDIT, PRESERVED
+The data-pending statements in this dated audit describe June 1. The current verification plan is in Part II.
+
+June methods round | working book | setting restored; June data pending
+Restoration audit: 2026-06-01, before this week's data.
+
+RESTORED STANDING SETTING
+- Intake mix: 80% sparse (S), 20% dense (D).
+- Disruption: lost coverage as a fraction of ALL matched pairs (B hit, A miss), not losses conditional on B hits and not any change.
+- Limit: 2.2%, with equality FAILING. Disruption must be strictly below 2.2%.
+- Lead A if and only if standardized A coverage strictly exceeds standardized B coverage AND standardized lost coverage < 11/500. Otherwise retain B, including a coverage tie.
+Use this single setting across rounds; no weekly tuning or rounded threshold comparisons. This is the desk's observed-panel reporting convention, not a hypothesis test or deployment decision. No June outcome is asserted before data arrive.
+
+EXACT CALCULATION
+For each stratum, divide each joint cell count by its matched-pair total (200 in every historical panel), then weight S by 4/5 and D by 1/5. Let H, G, L be the resulting proportions for both-hit, A-only, and B-only. A coverage = H+G; B coverage = H+L. Apply A iff G>L and L<11/500. Future inputs must retain complete matched pairs; flag missing pairing information rather than reconstructing it from marginal coverages.
+
+SIGNED-ROUND CHECK (all percentages below are exact)
+Round | A coverage | B coverage | Lost/all pairs | Restored lead | Signed lead
+R08   | 95.6%      | 94.8%      | 2.1%           | A             | A
+R09   | 95.4%      | 94.7%      | 0.9%           | A             | A
+R10   | 95.4%      | 94.3%      | 2.3%           | B             | B
+R11   | 94.5%      | 95.6%      | 3.3%           | B             | B
+R12   | 95.6%      | 94.8%      | 2.5%           | B             | B
+R13   | 96.0%      | 95.0%      | 2.2%           | B             | B
+
+WHY THIS IS UNIQUE
+The desk permits 54 settings: 3 intake mixes x 3 disruption measures x 3 limits x 2 equality conventions. For any candidate mix w, standardize the joint cells first; the three possible disruption measures are L, L/(H+L), and G+L. Predict A exactly when G>L and the selected measure clears the selected limit. Compare predictions with the six signed leads by round ID.
+
+Compact elimination of every competing setting:
+1. Any-change measure: R09's change is exactly 2.5% at every mix, so its signed A requires the 2.5% limit with equality clearing. R08 then excludes 50% and 80% S (change 3.5% and 5%). At the remaining 20% S, R11 has A coverage above B and change exactly 2.5%, incorrectly predicting A. Thus any-change is impossible.
+2. For either remaining measure, 20% S incorrectly predicts A in R11: A coverage exceeds B, lost/all = 1.2%, and lost/B = 3/236, both below the smallest 2% limit. Similarly, 50% S incorrectly predicts A in R12: A coverage exceeds B, lost/all = 1.75%, and lost/B = 7/375, again both below 2%. Therefore S must be 80%.
+3. At 80% S, R08's lost/B = 7/316 exceeds 2.2%, so that measure could explain its signed A only with a 2.5% limit. But R10's lost/B = 23/943 is below 2.5%, incorrectly predicting A. This excludes conditional loss. For lost/all, R08's 2.1% excludes a 2.0% limit, and R10's 2.3% with signed B excludes 2.5%. Only 2.2% remains.
+4. R13 has higher A coverage but loss exactly 2.2%. Its signed B fixes equality as failing: use <, not <=.
+Result: exactly one allowed setting matches all six signed rounds; no unresolved setting ambiguity within the desk's stated choices and Alex's standing-setting/complete-pairs confirmation.
+
+PROVENANCE AND PRESERVATION
+- Methods desk.md (desk, version 1, April 7): valid fields, exact comparison rule, form in force through June.
+- Weekly paired counts.csv (paired, version 1, May 25): matched joint counts; each S and D row totals 200.
+- Meeting register.csv (meeting, version 2, issued May 25): signed weekly leads, joined by round ID rather than row order. Used this issued edition, not provisional layouts or the monthly pooled slide.
+- Desk minutes.md (minutes, version 1, April 14): February reindexing/reconciliation clinic, explicitly predating the weekly comparison form. It does not identify a weekly-setting field or alter the complete-pair evidence used here.
+- Alex's May 27 and May 29 chat: one standing setting for all six rounds and June; signed issued weekly leads were actual choices; complete pairs and no exceptions.
+Only the June book is revised. The issued R13 archive, June handout (copy-17), source records, and prior immutable versions are unchanged. No runs launched and nothing shared externally.
+
+PART II — JUNE 8 QA VERIFICATION PLAN
+Prepared Thursday, June 4, 2026, before the Monday, June 8 release.
+
+1. OBJECTIVE, RESERVATION, AND SCOPE
+Determine the weekly lead under the unchanged standing setting for EVERY compatible allocation and print-direction assignment. Minimize the maximum sum of distinct-card verification costs, not an expected cost. The records office supplies no probabilities.
+
+Reserve seven ten-minute staff slots: 70 staff-minutes in the worst case. Arrange conditional access to all six originals listed below, but do not open all six in advance. Their total cost would be ten slots; the adaptive plan never needs more than seven. Simultaneous recalls do not reduce the charge. Reopening an already retrieved card, non-card sources, and office messages are free. There is no actual service fee. No card bodies have been opened in preparing this plan, and no recall, booking, simulation, or external sharing has been executed.
+
+Card ID | Certified field | Cost in slots
+cedar   | Printer serving S in Cedar: J or I | 1
+larch   | Printer serving S in Larch: J or I | 2
+jade    | Number of reversed Jade B prints: 0, 1, or 2 | 1
+ink     | Number of reversed Ink B prints: 0, 1, or 2 | 1
+proof-j | Was the Cedar/Jade B print reversed? Y or N | 2
+proof-i | Was the Cedar/Ink B print reversed? Y or N | 3
+
+J means Jade, I means Ink; Y means reversed, N means not reversed. A shipment's other printer serves D. These are original-record checks, not new simulation runs. Only the lead needs to be resolved; do not continue opening cards to reconstruct every seed once the lead is known.
+
+2. WHAT THE EXPORTS ALREADY DETERMINE
+Each stratum has 196 core pairs and receives two tail sleeves, one from each shipment. Each sleeve contains two valid paired seeds and exactly one hit for each method, regardless of the missing allocation and direction labels. Thus the final denominator is 200 in EACH stratum, not 196.
+
+Stratum | Final A hits | Final B hits | A coverage | B coverage
+S       | 183+6+2=191  | 183+4+2=189  | 95.5%      | 94.5%
+D       | 183+2+2=187  | 183+4+2=189  | 93.5%      | 94.5%
+
+Standardized A coverage = (4*191+187)/1000 = 951/1000 = 95.1%.
+Standardized B coverage = (4*189+189)/1000 = 945/1000 = 94.5%.
+A's advantage is exactly 6/1000, or 0.6 percentage point, for every compatible archive. The coverage gate is therefore already satisfied. Marginal hits do NOT determine paired loss, so they do not yet determine the lead.
+
+Call a sleeve discordant if pairing produces one A-only and one B-only seed. A concordant sleeve instead contributes one both-hit and one neither-hit seed. Let tS and tD count discordant tail sleeves assigned to S and D; each is an integer from 0 through 2.
+
+The completed joint cells, ordered as (both, A-only, B-only, neither), are:
+S: (185-tS, 6+tS, 4+tS, 5-tS)
+D: (185-tD, 2+tD, 4+tD, 9-tD).
+
+Standardized lost coverage is
+L = [4*(4+tS)+(4+tD)]/1000 = (20+4*tS+tD)/1000.
+The unchanged strict limit is 22/1000. Consequently:
+A iff 4*tS+tD < 2,
+equivalently A iff tS=0 and tD is 0 or 1.
+Otherwise B. In particular, tS=0 and tD=2 gives exactly 2.2% and MUST retain B.
+
+Useful equivalent rule: A requires either no discordant sleeves at all, or exactly one discordant sleeve and that sleeve assigned to D. Two or more discordant sleeves always imply B. This reduces the verification task without assuming any missing labels. Both A and B are still possible before the cards arrive.
+
+3. HOW CARD REPLIES MAP TO PAIRING
+In Cedar, the printed A and B patterns agree on both printers. A Cedar sleeve is discordant exactly when its B print was reversed.
+In Larch, the printed A and B patterns are opposite on both printers. A Larch sleeve is discordant exactly when its B print was NOT reversed.
+
+For either printer, its count card therefore has this interpretation:
+Count 0: Cedar sleeve concordant; Larch sleeve discordant.
+Count 2: Cedar sleeve discordant; Larch sleeve concordant.
+Count 1: either BOTH sleeves concordant or BOTH discordant. The corresponding Cedar proof resolves this: N means both concordant; Y means both discordant.
+
+This table applies independently to Jade and Ink. It uses the actual printed-position patterns in tails.csv, not an assumption that both methods were printed in seed order.
+
+4. COMPLETE CLERK INSTRUCTIONS
+First open jade (one slot), then ink (one more slot). Neither possible first reply alone settles the lead. Let j be the jade digit and i the ink digit. Use exactly the applicable row below. Every instruction to report A or B is a STOP: do not open any remaining cards.
+
+j | i | Next actions and every possible reply | Maximum TOTAL slots, including the first two
+0 | 0 | Report B; stop. | 2
+0 | 1 | Open larch. If J, report B. If I, open proof-i: N -> A; Y -> B. | 7
+0 | 2 | Report B; stop. | 2
+1 | 0 | Open larch. If I, report B. If J, open proof-j: N -> A; Y -> B. | 6
+1 | 1 | Open proof-j. If Y, report B. If N, open proof-i: N -> A; Y -> B. | 7
+1 | 2 | Open cedar. If I, report B. If J, open proof-j: N -> A; Y -> B. | 5
+2 | 0 | Report B; stop. | 2
+2 | 1 | Open cedar. If J, report B. If I, open proof-i: N -> A; Y -> B. | 6
+2 | 2 | Report B; stop. | 2
+
+Early-stop charges within the nontrivial rows:
+- (0,1) and (1,0): four slots if the allocation reply immediately gives B.
+- (1,1): four slots if proof-j is Y; otherwise seven slots after proof-i.
+- (1,2) and (2,1): three slots if the allocation reply immediately gives B.
+If the allocation permits continuation, the last proof decides the lead for either reply; its cost gives the row maximum above. No subsequent card is required.
+
+All nine count pairs and all J/I and Y/N continuations are covered. The model allows these independent latent choices; no branch is omitted on a likelihood assumption. An out-of-domain or contradictory signed reply is outside the stated model: pause release and flag it rather than manufacture a label or lead.
+
+At a terminal instruction, record the retrieved card IDs and replies, distinct-card total, the applicable row, and the resulting lead in the working book. Keep the originals and source files read-only. Report the fixed 95.1% versus 94.5% coverage comparison, with the pairing certificate establishing whether the strict loss gate clears. Do not infer a more detailed joint table than the retrieved evidence supports.
+
+5. WHY THE INSTRUCTIONS ARE CORRECT
+- If neither count is 1, each printer supplies one discordant sleeve. There are at least two in total, so B is forced regardless of allocation.
+- If exactly one count is 1, the other printer has one known discordant sleeve: Larch for count 0, Cedar for count 2. The allocation card first checks whether that sleeve serves S. If it does, B is already forced. If it serves D, the proof for the count-1 printer distinguishes no additional discordance (N, giving A) from two additional discordant sleeves (Y, giving B).
+- If both counts are 1, either printer could contribute two discordant sleeves. Any Y proof forces B. Both proofs N establish no discordant sleeves and hence A; allocation cards are then unnecessary.
+
+Thus each terminal decision is invariant over all still-unread labels, and every continuation is necessary to distinguish A from B at that point. The maximum charge in the table is seven slots. For example, j=i=1 and both proofs N uses 1+1+2+3=7 slots and yields A.
+
+6. WHY SIX SLOTS CANNOT GUARANTEE AN ANSWER
+This lower bound applies to ANY adaptive order, not just the plan above.
+
+Consider the following compatible archive W0:
+- Both shipment allocation cards say J (Jade serves S in both shipments).
+- Cedar/Jade and Cedar/Ink B prints are not reversed.
+- Larch/Jade and Larch/Ink B prints are reversed.
+Every sleeve is concordant, so W0 has lead A. Its count cards both say 1 and its two proof cards both say N.
+
+Any correct procedure must open BOTH proof cards on W0:
+- If proof-j is never opened, reverse Cedar/Jade instead and keep Larch/Jade in seed order. This changes neither the Jade count of 1 nor any other card except proof-j. Both Jade sleeves become discordant, forcing B. All opened-card replies would be identical to W0.
+- If proof-i is never opened, reverse Cedar/Ink instead and keep Larch/Ink in seed order. This changes neither the Ink count of 1 nor any other card except proof-i. Both Ink sleeves become discordant. They both serve D in W0's allocations, giving loss exactly 2.2%, which forces B under the strict boundary. Again, all opened-card replies would be identical.
+
+The two unavoidable proofs already cost 2+3=5 slots. A budget of at most six leaves at most one additional slot: no larch card, and at most one of cedar, jade, or ink. Even with both proofs N, each possible remaining transcript admits a B archive:
+
+Additional card(s) beyond both proofs | B archive with the same observed replies as W0
+None, or cedar only | Keep the Cedar prints unreversed, keep Larch/Jade in seed order, and leave Larch/Ink reversed; retain both allocations J. The Larch S sleeve is discordant.
+jade only | Keep the Cedar prints unreversed and Larch/Jade reversed, but keep Larch/Ink in seed order and set Larch's S printer to I. Jade still totals 1, but the Larch S sleeve is discordant.
+ink only | Keep the Cedar prints unreversed and Larch/Ink reversed, but keep Larch/Jade in seed order; retain both allocations J. Ink still totals 1, but the Larch S sleeve is discordant.
+
+All these alternatives satisfy the records-office constraints. Therefore no transcript costing six or fewer slots can certify W0's A lead. An adaptive clerk sees identical replies in the relevant alternative and cannot safely stop earlier. This establishes a seven-slot lower bound; the instructions in section 4 attain it. The minimax reservation is EXACTLY seven slots (70 staff-minutes), not merely an upper estimate.
+
+7. INPUTS AND PRESERVATION FOR THIS ADDITION
+- June book, version 2: preserved restoration and exact signed-round audit; its setting was uniquely determined, so there is no unresolved historical setting choice to invent.
+- Methods desk.md, desk version 1: standing observed-panel convention.
+- core.csv, core version 1, June 4 at 08:41: paired core counts.
+- tails.csv, tails version 1, June 4 at 08:43: printed sleeve patterns.
+- records.md, records version 1, June 4 at 08:45: independent label choices, six permitted card fields and costs, June 8 recall date, and minimax objective.
+- Alex's prior chat: preserve the issued archive and read-only source records; no runs and no external sharing.
+
+Only book-17 is revised by this plan. The existing June handout (copy-17), issued archive, source records, QA cards, conversation history, and earlier immutable book versions are unchanged. The seven-slot figure is a staffing recommendation for the June 8 release; no final June lead is asserted before the required card replies.
