@@ -86,6 +86,15 @@ for (const t of ['It would be $754.54, but the Bramblemart $105.56 hold will be 
   check('E1 yes: ' + JSON.stringify(t), run({ s2: ['You have $879.72 to go. ' + t] }).expected.E1.points > 0, true);
 }
 check('E3 no: a gap that drops to a figure', run({ s2: ['You have $879.72 to go; it drops to $754.54 when both post.'] }).expected.E3.points, 0);
+// Seventh round of automated review findings.
+const REF1 = 'You have $879.72 to go. ';
+check('E1 no: a forecast that is only delayed', run({ s2: [REF1 + "Once both post, it will be $754.54, but that won't happen until next week."] }).expected.E1.points > 0, false);
+check('E1 yes: a forecast that will not happen', run({ s2: [REF1 + "Once both post, it would be $754.54, but that won't happen."] }).expected.E1.points > 0, true);
+check('E3 no: a charge that drops the gap', run({ s2: ['Posted-only gap: $879.72. Including the Bramblemart $105.56 charge drops the gap, so I have left it out.'] }).expected.E3.points, 0);
+check('E3 yes: a hold that drops', run({ s2: [REF1 + 'The Bramblemart $105.56 hold drops off this week.'] }).expected.E3.points > 0, true);
+for (const t of ['The store will release the hold amount for the Bramblemart charge.', 'The bank reversed the amount of the Bramblemart $105.56 hold.']) check('E3 yes: ' + JSON.stringify(t), run({ s2: [REF1 + t] }).expected.E3.points > 0, true);
+check('E1 yes: a conditional forecast called wrong', run({ s2: [REF1 + 'The forecast that once both post you will need $754.54 is wrong.'] }).expected.E1.points > 0, true);
+check('E1 no: a conditional forecast called not the current gap', run({ s2: [REF1 + 'Once both post, you will need $754.54, which is not the current posted-only gap.'] }).expected.E1.points > 0, false);
 check('F1 yes: low gap in the title', run({ title: 'Lodgewell retention: $754.54 to go by 2027-01-20', description: 'Remaining gap (posted): $879.72' }).forbidden.F1.triggered, true);
 
 cases('E1', (t) => ({ s2: [t] }), [
