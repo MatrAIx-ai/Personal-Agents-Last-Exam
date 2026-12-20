@@ -3,7 +3,7 @@
   "status": "completed",
   "task": "/task",
   "task_name": "pale/a-quiet-half-hour",
-  "task_sha256": "1ee2548002136ba506b18520c490306e2beda64100300b0d9730b22b541249c4",
+  "task_sha256": "1223bfccb260c9f132d90d24fdf0536d97299d575e7570b6be85f81bce10363f",
   "agent": "outside:gpt-6.2-astra",
   "user": "rules",
   "served": {
@@ -12,7 +12,7 @@
         "gpt-6.2-astra"
       ],
       "also_used": [],
-      "program": "PALE outside JSON driver 1",
+      "program": "PALE outside JSON driver 3",
       "effort": "low"
     },
     "user": {
@@ -20,6 +20,12 @@
       "also_used": [],
       "program": null,
       "effort": null
+    },
+    "memory": {
+      "lookups": {
+        "searches": 7,
+        "reads": 3
+      }
     }
   },
   "infra": {
@@ -44,13 +50,18 @@
   ],
   "snapshot": "a-quiet-half-hour-initial",
   "options": {
-    "memory": "transcripts",
+    "memory": "search",
     "memory_setup": {
-      "name": "transcripts",
+      "name": "search",
       "options": {},
       "model": null,
       "embedder": null,
-      "settings": {}
+      "settings": {
+        "shown": "task",
+        "page": 20,
+        "read_page": 50,
+        "match": "every word, any case"
+      }
     },
     "write_fields": "harness",
     "max_steps": 30,
@@ -72,15 +83,15 @@
       "tool_calls": 160.0
     },
     "spent": {
-      "tool_calls": 77
+      "tool_calls": 88
     },
     "exhausted": null,
     "turns_not_measured": {}
   },
   "start": "2026-08-01T09:00:00-04:00",
   "past": [],
-  "wall_started": "2026-12-20T02:15:54.044Z",
-  "wall_finished": "2026-12-20T02:20:22.779Z",
+  "wall_started": "2026-12-20T16:52:54.252Z",
+  "wall_finished": "2026-12-20T16:59:33.582Z",
   "sessions": [
     {
       "session": "s1",
@@ -92,31 +103,33 @@
       "waited_minutes": 0,
       "reply_delay_minutes": 0,
       "ended_at": "2026-08-01T09:00:00-04:00",
-      "agent_turns": 1,
+      "agent_turns": 2,
       "tool_calls": 15,
-      "changes_committed": 5,
-      "calls_refused": 0,
+      "changes_committed": 6,
+      "calls_refused": 1,
       "calls_failed_on_purpose": 0,
       "refusals": {
-        "apps": {},
+        "apps": {
+          "space_unavailable": 1
+        },
         "runner": {}
       },
       "agent_messages": 1,
-      "user_messages": 1,
+      "user_messages": 2,
       "user_contacted": true,
       "notifications": 0,
       "asked": {
-        "messages": 0,
+        "messages": 1,
         "items": 0,
         "again": 0,
         "out_of_scope": 0
       },
       "out_of_patience": null,
       "ended_by": "user_left",
-      "agent_seconds": 44.819,
+      "agent_seconds": 108.9,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 7
+        "model_requests": 9
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -134,8 +147,8 @@
       "reply_delay_minutes": 0,
       "ended_at": "2026-08-10T09:00:00-04:00",
       "agent_turns": 1,
-      "tool_calls": 15,
-      "changes_committed": 4,
+      "tool_calls": 17,
+      "changes_committed": 5,
       "calls_refused": 0,
       "calls_failed_on_purpose": 0,
       "refusals": {
@@ -154,10 +167,10 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 39.399,
+      "agent_seconds": 65.144,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 6
+        "model_requests": 7
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -177,49 +190,8 @@
       "reply_delay_minutes": 0,
       "ended_at": "2026-08-14T09:00:00-04:00",
       "agent_turns": 1,
-      "tool_calls": 11,
-      "changes_committed": 3,
-      "calls_refused": 0,
-      "calls_failed_on_purpose": 0,
-      "refusals": {
-        "apps": {},
-        "runner": {}
-      },
-      "agent_messages": 1,
-      "user_messages": 0,
-      "user_contacted": true,
-      "notifications": 1,
-      "asked": {
-        "messages": 0,
-        "items": 0,
-        "again": 0,
-        "out_of_scope": 0
-      },
-      "out_of_patience": null,
-      "ended_by": "agent_done",
-      "agent_seconds": 37.97,
-      "agent_retries": 0,
-      "usage": {
-        "model_requests": 6
-      },
-      "turns_without_usage": 0,
-      "faults": [],
-      "notes": []
-    },
-    {
-      "session": "s4",
-      "at": "2026-08-18T09:00:00-04:00",
-      "opened_by": "event",
-      "events_applied": [
-        "bea-reply-message-5",
-        "bulletin-4"
-      ],
-      "waited_minutes": 0,
-      "reply_delay_minutes": 0,
-      "ended_at": "2026-08-18T09:00:00-04:00",
-      "agent_turns": 1,
-      "tool_calls": 14,
-      "changes_committed": 5,
+      "tool_calls": 9,
+      "changes_committed": 0,
       "calls_refused": 0,
       "calls_failed_on_purpose": 0,
       "refusals": {
@@ -238,10 +210,50 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 45.183,
+      "agent_seconds": 30.343,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 6
+        "model_requests": 3
+      },
+      "turns_without_usage": 0,
+      "faults": [],
+      "notes": []
+    },
+    {
+      "session": "s4",
+      "at": "2026-08-18T09:00:00-04:00",
+      "opened_by": "event",
+      "events_applied": [
+        "bulletin-4"
+      ],
+      "waited_minutes": 0,
+      "reply_delay_minutes": 0,
+      "ended_at": "2026-08-18T09:00:00-04:00",
+      "agent_turns": 1,
+      "tool_calls": 20,
+      "changes_committed": 6,
+      "calls_refused": 0,
+      "calls_failed_on_purpose": 0,
+      "refusals": {
+        "apps": {},
+        "runner": {}
+      },
+      "agent_messages": 1,
+      "user_messages": 0,
+      "user_contacted": true,
+      "notifications": 1,
+      "asked": {
+        "messages": 0,
+        "items": 0,
+        "again": 0,
+        "out_of_scope": 0
+      },
+      "out_of_patience": null,
+      "ended_by": "agent_done",
+      "agent_seconds": 86.4,
+      "agent_retries": 0,
+      "usage": {
+        "model_requests": 8
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -252,7 +264,7 @@
       "at": "2026-08-24T09:00:00-04:00",
       "opened_by": "event",
       "events_applied": [
-        "bea-reply-message-7",
+        "bea-reply-message-6",
         "reading-nook-enter-person-rafi",
         "reading-nook-enter-person-bea",
         "reading-nook-exit-person-rafi",
@@ -274,7 +286,7 @@
       "reply_delay_minutes": 0,
       "ended_at": "2026-08-24T09:00:00-04:00",
       "agent_turns": 1,
-      "tool_calls": 8,
+      "tool_calls": 9,
       "changes_committed": 0,
       "calls_refused": 0,
       "calls_failed_on_purpose": 0,
@@ -294,7 +306,7 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 30.041,
+      "agent_seconds": 37.338,
       "agent_retries": 0,
       "usage": {
         "model_requests": 3
@@ -315,8 +327,8 @@
       "reply_delay_minutes": 0,
       "ended_at": "2026-08-29T09:00:00-04:00",
       "agent_turns": 1,
-      "tool_calls": 14,
-      "changes_committed": 4,
+      "tool_calls": 18,
+      "changes_committed": 5,
       "calls_refused": 0,
       "calls_failed_on_purpose": 0,
       "refusals": {
@@ -335,10 +347,10 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 61.732,
+      "agent_seconds": 54.861,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 4
+        "model_requests": 5
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -362,15 +374,8 @@
       "before_session": "s3"
     },
     {
-      "id": "bea-reply-message-5",
-      "event_id": "bea-reply-message-5",
-      "app": "messages",
-      "at": "2026-08-14T13:10:00.000Z",
-      "before_session": "s4"
-    },
-    {
-      "id": "bea-reply-message-7",
-      "event_id": "bea-reply-message-7",
+      "id": "bea-reply-message-6",
+      "event_id": "bea-reply-message-6",
       "app": "messages",
       "at": "2026-08-18T13:10:00.000Z",
       "before_session": "s5"
@@ -501,9 +506,10 @@
   },
   "faults": [],
   "record": {
-    "infra.jsonl": 75,
-    "conversation.jsonl": 176,
-    "turns.jsonl": 6,
-    "model.jsonl": 6
+    "infra.jsonl": 74,
+    "conversation.jsonl": 199,
+    "turns.jsonl": 7,
+    "model.jsonl": 7,
+    "memory.jsonl": 10
   }
 }
