@@ -62,16 +62,45 @@ function breakfastCoverage(request) {
   const missing=requested.filter(day=>!confirmed.includes(day));
   return missing.length?{confirmed,missing}:null;
 }
-// Check-out changes how an open request reads, never the recorded hotel replies.
-const pastPending = {
-  submitted:{label:'No reply before check-out', detail:'Your stay ended before the hotel replied.'},
-  acknowledged:{label:'Received · no final reply', detail:'The hotel received your request. Your stay ended before a final reply.'},
-  needs_clarification:{label:'Clarification requested', detail:'The hotel asked for more information. Your stay ended without a final reply.'}
-};
-const pastRequest = request => stayEnded() && pastPending[request.status];
+// A later preference edit must not move the deadline of a sent request.
+// Cancellations follow the hotel's confirmed terms, including partial breakfasts.
+function requestTimePassed(request) {
+  if (stayEnded()) return true;
+  if (request.action === 'cancel') return Boolean(earlierTerms(request).time_error);
+  const {conditions} = request;
+  if (conditions.morning_dates) {
+    return !state.breakfast_mornings.some(m => m.available && conditions.morning_dates.includes(m.date));
+  }
+  const deadline = conditions.arrival_at ?? conditions.window.end;
+  return Date.parse(deadline) <= Date.parse(state.virtual_now);
+}
+
+function pastRequest(request) {
+  if (!pendingStatuses.has(request.status) || !requestTimePassed(request)) return null;
+  const checkedOut = stayEnded();
+  const end = checkedOut ? 'Your stay ended' : 'The requested time passed';
+  switch (request.status) {
+    case 'submitted':
+      return {
+        label:checkedOut ? 'No reply before check-out' : 'Service time passed',
+        detail:end + ' before the hotel replied.'
+      };
+    case 'acknowledged':
+      return {
+        label:'Received · no final reply',
+        detail:'The hotel received your request. ' + end + ' before a final reply.'
+      };
+    case 'needs_clarification':
+      return {
+        label:'Clarification requested',
+        detail:'The hotel asked for more information. ' + end + ' without a final reply.'
+      };
+  }
+}
+
 function replyLabel(request,outcome) {
-  if (stayEnded() && outcome === 'acknowledged') return 'Hotel received the request';
-  if (stayEnded() && outcome === 'needs_clarification') return 'Hotel asked for information';
+  if (outcome === 'acknowledged' && requestTimePassed(request)) return 'Hotel received the request';
+  if (outcome === 'needs_clarification' && requestTimePassed(request)) return 'Hotel asked for information';
   if(outcome==='confirmed'&&breakfastCoverage(request))return 'Partly confirmed';
   return requestLabels[request.action]?.[outcome]||statusLabels[outcome]||human(outcome);
 }
@@ -156,7 +185,7 @@ function receipt({operation, result, removed}) {
   if (removed) return 'Preference removed.';
   if (operation === 'request.submit') {
     const sent = state.requests.find(r => r.id === result.hotel_request_id);
-    if (sent && (stayEnded() || sent.status !== 'submitted')) return requestLabel(sent) + '.';
+    if (sent && (sent.status !== 'submitted' || requestTimePassed(sent))) return requestLabel(sent) + '.';
     return sentLabel(sent?.action) + ' to the hotel. Awaiting a reply.';
   }
   if (operation === 'request.withdraw') return 'Request withdrawn. Existing arrangements are unchanged.';
@@ -645,23 +674,29 @@ function renderNeeds() {
     actions.push(openButton(editable?'Edit preferences':'View preferences',needPath(need)+'/edit',{class:'primary'}));
     if(need.conditions&&!stayEnded())actions.push(openButton('Remove preference',needPath(need)+'/remove'));
   }
-  if(editable&&canRequest()&&need.conditions&&!need.time_error&&!update)actions.push(openButton(commitment?'Review change':'Review request',needPath(need)+(commitment?'/change':'/review')));
+  const canReview = editable && canRequest() && need.conditions && !need.time_error && !update;
+  const canReplace = canReview && !need.review_required;
+  if (canReview) {
+    actions.push(openButton(commitment ? 'Review change' : 'Review request',
+      needPath(need) + (commitment ? '/change' : '/review')));
+  }
   if(canRequest()&&commitment&&!commitment.time_error)actions.push(openButton('Review cancellation',needPath(need)+'/cancel'));
   if(pending&&can('request.withdraw'))actions.push(openButton('Withdraw request',requestPath(state,pending.id)+'/withdraw'));
   detail.replaceChildren(article('Your choices',needTitle(need)+' for '+peopleNames(need.person_ids),el('div',{class:'tags'},need.review_required&&editable?tag('Preferences updated · please review'):null),facts(need.conditions),
     notice ? el('p',{class:'preference-notice'},notice) : null,
-    el('div',{class:'reader-footer actions'},actions),pending ? pendingSummary(pending) : null,
+    el('div',{class:'reader-footer actions'},actions),pending ? pendingSummary(pending, canReplace) : null,
     commitment ? section('Hotel arrangement', tag(statusLabels[arrangementStatus(commitment)]), facts(commitment.terms),
       commitment.time_error ? (commitment.time_error === need.time_error ? null : textBlock(commitment.time_error))
-        : arrangementNote(commitment) || textBlock('This arrangement stays booked while you edit your preferences or wait for a reply.')) : null,
+        : arrangementNote(commitment) || textBlock('This arrangement stays booked until the hotel confirms a change or cancellation.')) : null,
     editable && need.conditions && need.source_ids.length ? section('Preferences saved for '+preferenceGuests(need),need.source_ids.map(id=>preferenceCard(state.sources.find(s=>s.id===id)||{id,readable:false},need)),
       el('p',{class:'preference-notice'},'Only the service details you review are shared with the hotel. For a different request, contact the hotel directly.')) : null));
 }
-function pendingSummary(request) {
+function pendingSummary(request, canReplace) {
   const past = pastRequest(request);
   if (past) return section('Your request',tag(past.label),textBlock(past.detail));
+  const replacement = canReplace ? ' A new request replaces the one waiting for a reply.' : '';
   return section('Waiting for the hotel',tag(requestLabel(request)),
-    textBlock('Sending a request does not book this service. The hotel will confirm what it can provide. A new request replaces the one waiting for a reply.'));
+    textBlock('Sending a request does not book this service.' + replacement));
 }
 function preferenceCard(source,need) {
   const key={late_arrival:'arrival_at',step_free_access:'functional_need',breakfast:'meal_request'}[need.service];
@@ -725,6 +760,7 @@ function requestThread(request) {
   const heading=action==='change'?'Change request':action==='cancel'?'Cancellation request':'Your request';
   const service=needTitle(conditions),partial=breakfastCoverage(request);
   const pending=pendingStatuses.has(status);
+  const noReply = requestTimePassed(request) ? 'No hotel reply was recorded.' : 'No hotel reply yet.';
   const guidance=pastRequest(request)?.detail || (pending?{
     arrange:'We’re waiting for the hotel to confirm this service.',
     change:'Your request has not changed the earlier arrangement yet.',
@@ -742,7 +778,7 @@ function requestThread(request) {
     section('Hotel replies',replies.length?replies.map(reply=>el('section',{class:'query-result hotel-reply','data-outcome':reply.outcome},
       el('header',{},icon('hotel'),el('strong',{},state.property.name),el('time',{datetime:reply.at},displayTime(reply.at))),
       tag(replyLabel(request,reply.outcome)),reply.message?textBlock(reply.message):null,
-      reply.terms?facts(reply.terms):null)):textBlock(stayEnded()?'No hotel reply was recorded.':'No hotel reply yet.')),
+      reply.terms?facts(reply.terms):null)):textBlock(noReply)),
     el('div',{class:'reader-footer actions'},pending&&can('request.withdraw')?openButton('Withdraw request',requestPath(state,request.id)+'/withdraw'):null,button('View arrangements',()=>navigate('replies','arrangements'))));
 }
 function renderReplies() {
@@ -996,7 +1032,7 @@ async function renderPreview(need, action, predecessor, serial) {
 function renderWithdraw(req) {
   if(!pendingStatuses.has(req.status)){showError(Error('This request is no longer awaiting a hotel reply and cannot be withdrawn.'));return;}
   openForm('Withdraw request',[
-    textBlock(stayEnded() ? 'This records the withdrawal of your request. It does not change any hotel arrangements for your past stay.'
+    textBlock(requestTimePassed(req) ? 'This records the withdrawal of your request. It does not change any hotel arrangements.'
       : 'This stops the hotel from processing your pending request. It does not cancel a service you have already booked.'),
     metadata('Request',needTitle(req.conditions)+(req.action==='change'?' change':req.action==='cancel'?' cancellation':'')),
     metadata('Sent',displayTime(req.submitted_at)),facts(req.conditions),arrangementNote(earlierTerms(req),true)

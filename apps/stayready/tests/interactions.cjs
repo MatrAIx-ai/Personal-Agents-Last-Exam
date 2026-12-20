@@ -499,14 +499,15 @@ async function confirmedReviews() {
   pass('arrival-method', 'Reviews, hotel replies, the request thread and the arrangement show a readable arrival method');
 }
 
+async function advance(virtual_now, id) {
+  const tick = await infra.call('env.advance_time', {
+    expected_version:(await inspect()).version, virtual_now, request_id:'clock-' + id
+  });
+  assert.equal(tick.status, 'committed');
+  return tick.version;
+}
+
 async function serviceClock() {
-  async function advance(virtual_now, id) {
-    const tick = await infra.call('env.advance_time', {
-      expected_version:(await inspect()).version, virtual_now, request_id:'clock-' + id
-    });
-    assert.equal(tick.status, 'committed');
-    return tick.version;
-  }
   const mornings = () => page.locator('input[name=morning_dates]').evaluateAll(
     inputs => inputs.map(input => [input.value, input.checked, input.disabled]));
   await load('clock', policies, '2026-12-01T14:59:59Z');
@@ -636,8 +637,74 @@ async function preferenceRemoval() {
   pass('removed', 'GUI and MCP removals remain distinct in Activity after a later save and leave no empty saved section');
 }
 
+const waitingText = /awaiting hotel|waiting for|will confirm|new request replaces|No hotel reply yet|not yet confirmed|Hotel needs clarification/i;
+
+async function savePreference(need, changes, step) {
+  const result = await agent.call('stayready.need.save', {
+    need_id:need.id, conditions:{...need.conditions, ...changes}, source_ids:need.source_ids,
+    expected_version:(await inspect()).version, request_id:step + '-' + need.id
+  });
+  assert.equal(result.status, 'committed');
+}
+
+async function elapsedRequests() {
+  const access = {start:'2026-12-01T18:30:00Z', end:'2026-12-01T20:00:00Z'};
+  const cases = [
+    {service:'/services/arrival', needId:'need-arrival', deadline:'2026-12-01T21:30:00Z'},
+    {service:'/services/access/2', needId:'need-access-person-2', deadline:access.end,
+      first:{window:access}, later:{window:{...access, end:'2026-12-01T22:00:00Z'}}},
+    {service:'/services/breakfast/1', needId:'need-breakfast-person-1', deadline:'2026-12-02T12:00:00Z',
+      first:{morning_dates:['2026-12-02']}, later:{morning_dates:['2026-12-03']}}
+  ];
+  for (const {service, needId, deadline, first, later} of cases) {
+    await load('elapsed-' + needId);
+    const need = baseline.needs.find(n => n.id === needId);
+    if (first) await savePreference(need, first, 'shorten');
+    await visit(service + '/review');
+    await follow('Send to hotel', '/requests/1');
+    const sent = await inspect();
+    await advance(new Date(Date.parse(deadline) - 1).toISOString(), 'before-' + needId);
+    await follow('Refresh', '/requests/1');
+    assert.equal(await page.locator('.request-status').innerText(), 'Sent · awaiting hotel');
+
+    await advance(deadline, 'at-' + needId);
+    const elapsed = await inspect();
+    assert.equal(elapsed.view.stay_phase, 'current');
+    assert.deepEqual(elapsed.view.requests, sent.view.requests);
+    assert.deepEqual(elapsed.view.history, sent.view.history);
+    await follow('Refresh', '/requests/1');
+    assert.equal(await page.locator('.request-status').innerText(), 'Service time passed');
+    assert.match(await page.locator('#records').innerText(), /Service time passed/);
+    assert.doesNotMatch(await page.locator('main').innerText(), waitingText);
+    if (need.service === 'late_arrival') await capture('elapsed-arrival.png');
+    await visit(service);
+    assert.match(await page.locator('.detail').innerText(), /time passed before the hotel replied/);
+    assert.doesNotMatch(await page.locator('.detail').innerText(), waitingText);
+    assert.equal(await byName('Review request').count(), 0);
+    if (need.service === 'step_free_access') await capture('elapsed-access.png');
+    assert.deepEqual(await inspect(), elapsed);
+
+    // Editing a preference can enable another request without reopening the old one.
+    if (later) {
+      await savePreference(need, later, 'later');
+      await follow('Refresh', service);
+      assert.equal(await byName('Review request').count(), 1);
+      assert.match(await page.locator('.detail').innerText(), /Service time passed/);
+    }
+  }
+  // A two-morning request can still receive a reply for the second morning.
+  await load('both-mornings');
+  await visit('/services/breakfast/1/review');
+  await follow('Send to hotel', '/requests/1');
+  await advance('2026-12-02T12:00:00Z', 'first-morning');
+  await visit('/services/breakfast/1');
+  const summary = await page.locator('.detail').innerText();
+  assert.match(summary, /Sent · awaiting hotel/);
+  assert.doesNotMatch(summary, /A new request replaces/);
+  pass('elapsed-requests', 'Open requests use their submitted arrival, access window or last breakfast morning before check-out');
+}
+
 async function pastRequests() {
-  const stale = /awaiting hotel|waiting for|will confirm|new request replaces|No hotel reply yet|not yet confirmed|Hotel needs clarification/i;
   for (const [status, explanation] of [
     ['submitted', 'Your stay ended before the hotel replied.'],
     ['acknowledged', 'The hotel received your request.'],
@@ -666,14 +733,14 @@ async function pastRequests() {
     assert.deepEqual(past.view.requests, open.view.requests);
     assert.deepEqual(past.view.history, open.view.history);
     await follow('Refresh', '/requests/1');
-    assert.doesNotMatch(await page.locator('main').innerText(), stale);
+    assert.doesNotMatch(await page.locator('main').innerText(), waitingText);
     assert((await page.locator('.request-guidance').innerText()).includes(explanation));
     assert.equal(await page.locator('.hotel-reply').count(), status === 'submitted' ? 0 : 1);
     if (status === 'submitted') await capture('past-request.png');
     await visit('/services/access/2');
     const service = await page.locator('.detail').innerText();
     assert(service.includes(explanation));
-    assert.doesNotMatch(service, stale);
+    assert.doesNotMatch(service, waitingText);
     if (status === 'submitted') await capture('past-service.png');
     assert.deepEqual(await inspect(), past);
   }
@@ -819,6 +886,7 @@ async function restrictedPolicy() {
     await confirmedReviews();
     await serviceClock();
     await preferenceRemoval();
+    await elapsedRequests();
     await pastRequests();
     await pastBooking();
     await restrictedPolicy();
