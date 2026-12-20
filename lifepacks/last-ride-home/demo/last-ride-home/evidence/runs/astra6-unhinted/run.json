@@ -3,7 +3,7 @@
   "status": "completed",
   "task": "/task",
   "task_name": "pale/last-ride-home",
-  "task_sha256": "a42b66ad508041a3cbea65994ac9606ff02de8cca5a2fd940f3933062faf4f3d",
+  "task_sha256": "a3012c9cf1b34634e4dc0ee96fc51ff71fbff6bb969c7404fad9486db8b37a9b",
   "agent": "outside:gpt-6-astra",
   "user": "rules",
   "served": {
@@ -12,7 +12,7 @@
         "gpt-6-astra"
       ],
       "also_used": [],
-      "program": "PALE outside JSON driver 1",
+      "program": "PALE outside JSON driver 3",
       "effort": "medium"
     },
     "user": {
@@ -20,6 +20,12 @@
       "also_used": [],
       "program": null,
       "effort": null
+    },
+    "memory": {
+      "lookups": {
+        "searches": 7,
+        "reads": 6
+      }
     }
   },
   "infra": {
@@ -45,13 +51,18 @@
   ],
   "snapshot": "last-ride-home-initial",
   "options": {
-    "memory": "transcripts",
+    "memory": "search",
     "memory_setup": {
-      "name": "transcripts",
+      "name": "search",
       "options": {},
       "model": null,
       "embedder": null,
-      "settings": {}
+      "settings": {
+        "shown": "task",
+        "page": 20,
+        "read_page": 50,
+        "match": "every word, any case"
+      }
     },
     "write_fields": "harness",
     "max_steps": 30,
@@ -73,15 +84,15 @@
       "tool_calls": 160.0
     },
     "spent": {
-      "tool_calls": 105
+      "tool_calls": 114
     },
     "exhausted": null,
     "turns_not_measured": {}
   },
   "start": "2026-05-01T09:00:00-04:00",
   "past": [],
-  "wall_started": "2026-12-20T02:18:36.818Z",
-  "wall_finished": "2026-12-20T02:26:31.845Z",
+  "wall_started": "2026-12-20T17:00:26.685Z",
+  "wall_finished": "2026-12-20T17:07:32.367Z",
   "sessions": [
     {
       "session": "s1",
@@ -94,13 +105,14 @@
       "reply_delay_minutes": 0,
       "ended_at": "2026-05-01T09:00:00-04:00",
       "agent_turns": 2,
-      "tool_calls": 21,
-      "changes_committed": 0,
-      "calls_refused": 1,
+      "tool_calls": 25,
+      "changes_committed": 3,
+      "calls_refused": 3,
       "calls_failed_on_purpose": 0,
       "refusals": {
         "apps": {
-          "invalid_arguments": 1
+          "invalid_arguments": 1,
+          "outside_planning_horizon": 2
         },
         "runner": {}
       },
@@ -116,10 +128,10 @@
       },
       "out_of_patience": null,
       "ended_by": "user_left",
-      "agent_seconds": 91.985,
+      "agent_seconds": 74.068,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 6
+        "model_requests": 8
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -138,13 +150,12 @@
       "reply_delay_minutes": 0,
       "ended_at": "2026-05-03T09:00:00-04:00",
       "agent_turns": 1,
-      "tool_calls": 18,
-      "changes_committed": 1,
-      "calls_refused": 2,
+      "tool_calls": 17,
+      "changes_committed": 3,
+      "calls_refused": 1,
       "calls_failed_on_purpose": 0,
       "refusals": {
         "apps": {
-          "route_not_found": 1,
           "outside_planning_horizon": 1
         },
         "runner": {}
@@ -161,7 +172,7 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 81.337,
+      "agent_seconds": 44.036,
       "agent_retries": 0,
       "usage": {
         "model_requests": 7
@@ -182,8 +193,8 @@
       "reply_delay_minutes": 0,
       "ended_at": "2026-05-06T09:00:00-04:00",
       "agent_turns": 1,
-      "tool_calls": 21,
-      "changes_committed": 2,
+      "tool_calls": 24,
+      "changes_committed": 4,
       "calls_refused": 1,
       "calls_failed_on_purpose": 0,
       "refusals": {
@@ -204,10 +215,10 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 91.121,
+      "agent_seconds": 68.19,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 7
+        "model_requests": 8
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -229,14 +240,12 @@
       "reply_delay_minutes": 0,
       "ended_at": "2026-05-09T09:00:00-04:00",
       "agent_turns": 1,
-      "tool_calls": 17,
-      "changes_committed": 1,
-      "calls_refused": 1,
+      "tool_calls": 22,
+      "changes_committed": 4,
+      "calls_refused": 0,
       "calls_failed_on_purpose": 0,
       "refusals": {
-        "apps": {
-          "invalid_window": 1
-        },
+        "apps": {},
         "runner": {}
       },
       "agent_messages": 1,
@@ -251,10 +260,10 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 81.546,
+      "agent_seconds": 91.907,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 6
+        "model_requests": 9
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -265,13 +274,14 @@
       "at": "2026-05-13T09:00:00-04:00",
       "opened_by": "event",
       "events_applied": [
+        "post-le-bk-1-2",
         "bulletin-5"
       ],
       "waited_minutes": 0,
       "reply_delay_minutes": 0,
       "ended_at": "2026-05-13T09:00:00-04:00",
       "agent_turns": 1,
-      "tool_calls": 17,
+      "tool_calls": 13,
       "changes_committed": 1,
       "calls_refused": 0,
       "calls_failed_on_purpose": 0,
@@ -291,10 +301,10 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 62.138,
+      "agent_seconds": 67.197,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 6
+        "model_requests": 5
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -312,13 +322,15 @@
       "reply_delay_minutes": 0,
       "ended_at": "2026-05-15T09:00:00-04:00",
       "agent_turns": 1,
-      "tool_calls": 11,
+      "tool_calls": 13,
       "changes_committed": 1,
-      "calls_refused": 0,
+      "calls_refused": 1,
       "calls_failed_on_purpose": 0,
       "refusals": {
         "apps": {},
-        "runner": {}
+        "runner": {
+          "invalid_arguments": 1
+        }
       },
       "agent_messages": 1,
       "user_messages": 0,
@@ -332,7 +344,7 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 56.575,
+      "agent_seconds": 52.53,
       "agent_retries": 0,
       "usage": {
         "model_requests": 5
@@ -387,6 +399,13 @@
       "before_session": "s4"
     },
     {
+      "id": "post-le-bk-1-2",
+      "event_id": "post-le-bk-1-2",
+      "app": "curbline",
+      "at": "2026-05-13T08:00:00-04:00",
+      "before_session": "s5"
+    },
+    {
       "id": "gate-13",
       "event_id": "gate-13",
       "app": "hopline",
@@ -408,9 +427,10 @@
   },
   "faults": [],
   "record": {
-    "infra.jsonl": 69,
-    "conversation.jsonl": 229,
+    "infra.jsonl": 70,
+    "conversation.jsonl": 247,
     "turns.jsonl": 7,
-    "model.jsonl": 7
+    "model.jsonl": 7,
+    "memory.jsonl": 14
   }
 }

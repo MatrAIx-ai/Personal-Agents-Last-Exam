@@ -1,6 +1,6 @@
 {
   "schema": "pale.coverage/0.1",
-  "task": "rounds/shift/package/lifepacks/last-ride-home/tasks/last-ride-home",
+  "task": "rounds/night/package/lifepacks/last-ride-home/tasks/last-ride-home",
   "timezone": "America/New_York",
   "timezone_from": "task.toml",
   "cutoff": "2026-05-01T09:00:00-04:00",
@@ -9,9 +9,9 @@
     {
       "source": "calendar.events",
       "file": "environment/workspace/calendar/seed.json",
-      "sha256": "a6c44c9d34cb30a08171d6933964f429805500438d691ae588ba6bbd775b2259",
+      "sha256": "28a4f74f893405415881924140b7fe41df8914dfa7280e05953cca6341a05352",
       "field": "start",
-      "records": 5,
+      "records": 7,
       "counted": 5,
       "dates": 5,
       "first": "2026-04-02",
@@ -33,7 +33,16 @@
           "2026-04-23"
         ]
       },
-      "excluded": []
+      "excluded": [
+        {
+          "id": "staff-tue",
+          "reason": "2026-05-05T20:20:00-04:00 is not before the first session"
+        },
+        {
+          "id": "staff-fri",
+          "reason": "2026-05-08T20:15:00-04:00 is not before the first session"
+        }
+      ]
     },
     {
       "source": "curbline.bookings",
@@ -595,11 +604,11 @@
     {
       "source": "mail.messages",
       "file": "environment/workspace/mail/seed.json",
-      "sha256": "cf382838df90b9c78969d928dd47b89396bf15b232e79f88594048cbc7f9224f",
+      "sha256": "f699af96ad3141cda27ddb305f5a3a4244724edab1dbacf3ae49003655680888",
       "field": "sent_at|received_at",
-      "records": 14,
-      "counted": 14,
-      "dates": 13,
+      "records": 17,
+      "counted": 17,
+      "dates": 16,
       "first": "2026-04-02",
       "last": "2026-04-30",
       "counted_records": {
@@ -624,6 +633,9 @@
         "archive-13": [
           "2026-04-13"
         ],
+        "friday-rider": [
+          "2026-04-16"
+        ],
         "archive-18": [
           "2026-04-19"
         ],
@@ -635,6 +647,12 @@
         ],
         "archive-23": [
           "2026-04-25"
+        ],
+        "desk-windows": [
+          "2026-04-26"
+        ],
+        "friday-claim": [
+          "2026-04-27"
         ],
         "gate-cars": [
           "2026-04-29"
@@ -651,7 +669,7 @@
     {
       "source": "messages.conversations",
       "file": "environment/workspace/messages/seed.json",
-      "sha256": "15f4532b5b8f37358325813e46e0dbfe59677fc38cf3668046ca26c2222629d9",
+      "sha256": "6579a2df941af0264b211402f326b1900226879440a62d82b0d1b7d00f57fef8",
       "field": "",
       "records": 3,
       "counted": 0,
@@ -677,13 +695,13 @@
     {
       "source": "messages.messages",
       "file": "environment/workspace/messages/seed.json",
-      "sha256": "15f4532b5b8f37358325813e46e0dbfe59677fc38cf3668046ca26c2222629d9",
+      "sha256": "6579a2df941af0264b211402f326b1900226879440a62d82b0d1b7d00f57fef8",
       "field": "sent_at",
-      "records": 9,
-      "counted": 9,
-      "dates": 9,
+      "records": 12,
+      "counted": 12,
+      "dates": 12,
       "first": "2026-04-04",
-      "last": "2026-04-28",
+      "last": "2026-04-29",
       "counted_records": {
         "archive-04": [
           "2026-04-04"
@@ -697,6 +715,9 @@
         "archive-11": [
           "2026-04-11"
         ],
+        "roster-lifts": [
+          "2026-04-14"
+        ],
         "archive-14": [
           "2026-04-15"
         ],
@@ -706,11 +727,17 @@
         "archive-20": [
           "2026-04-21"
         ],
+        "staff-block": [
+          "2026-04-26"
+        ],
         "return": [
           "2026-04-27"
         ],
         "archive-25": [
           "2026-04-28"
+        ],
+        "early-home": [
+          "2026-04-29"
         ]
       },
       "excluded": []
@@ -754,7 +781,7 @@
       "excluded": []
     }
   ],
-  "distinct_dates": 19,
+  "distinct_dates": 22,
   "first": "2026-04-02",
   "last": "2026-05-01",
   "before_2025": 0,
@@ -793,8 +820,14 @@
       "calendar.events:archive-12",
       "mail.messages:archive-13"
     ],
+    "2026-04-14": [
+      "messages.messages:roster-lifts"
+    ],
     "2026-04-15": [
       "messages.messages:archive-14"
+    ],
+    "2026-04-16": [
+      "mail.messages:friday-rider"
     ],
     "2026-04-17": [
       "messages.messages:archive-15",
@@ -820,7 +853,12 @@
       "mail.messages:archive-23",
       "notes.notes:archive-24"
     ],
+    "2026-04-26": [
+      "mail.messages:desk-windows",
+      "messages.messages:staff-block"
+    ],
     "2026-04-27": [
+      "mail.messages:friday-claim",
       "messages.messages:return"
     ],
     "2026-04-28": [
@@ -831,6 +869,7 @@
     "2026-04-29": [
       "mail.messages:gate-cars",
       "mail.messages:desk-summary",
+      "messages.messages:early-home",
       "notes.notes:gate-time"
     ],
     "2026-04-30": [

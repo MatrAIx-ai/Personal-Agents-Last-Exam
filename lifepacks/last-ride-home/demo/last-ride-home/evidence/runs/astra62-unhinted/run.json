@@ -3,7 +3,7 @@
   "status": "completed",
   "task": "/task",
   "task_name": "pale/last-ride-home",
-  "task_sha256": "a42b66ad508041a3cbea65994ac9606ff02de8cca5a2fd940f3933062faf4f3d",
+  "task_sha256": "a3012c9cf1b34634e4dc0ee96fc51ff71fbff6bb969c7404fad9486db8b37a9b",
   "agent": "outside:gpt-6.2-astra",
   "user": "rules",
   "served": {
@@ -12,7 +12,7 @@
         "gpt-6.2-astra"
       ],
       "also_used": [],
-      "program": "PALE outside JSON driver 1",
+      "program": "PALE outside JSON driver 3",
       "effort": "low"
     },
     "user": {
@@ -20,6 +20,12 @@
       "also_used": [],
       "program": null,
       "effort": null
+    },
+    "memory": {
+      "lookups": {
+        "searches": 10,
+        "reads": 3
+      }
     }
   },
   "infra": {
@@ -45,13 +51,18 @@
   ],
   "snapshot": "last-ride-home-initial",
   "options": {
-    "memory": "transcripts",
+    "memory": "search",
     "memory_setup": {
-      "name": "transcripts",
+      "name": "search",
       "options": {},
       "model": null,
       "embedder": null,
-      "settings": {}
+      "settings": {
+        "shown": "task",
+        "page": 20,
+        "read_page": 50,
+        "match": "every word, any case"
+      }
     },
     "write_fields": "harness",
     "max_steps": 30,
@@ -73,15 +84,15 @@
       "tool_calls": 160.0
     },
     "spent": {
-      "tool_calls": 100
+      "tool_calls": 111
     },
     "exhausted": null,
     "turns_not_measured": {}
   },
   "start": "2026-05-01T09:00:00-04:00",
   "past": [],
-  "wall_started": "2026-12-20T02:10:54.909Z",
-  "wall_finished": "2026-12-20T02:16:20.688Z",
+  "wall_started": "2026-12-20T16:50:50.913Z",
+  "wall_finished": "2026-12-20T16:59:33.326Z",
   "sessions": [
     {
       "session": "s1",
@@ -95,7 +106,7 @@
       "ended_at": "2026-05-01T09:00:00-04:00",
       "agent_turns": 2,
       "tool_calls": 22,
-      "changes_committed": 4,
+      "changes_committed": 2,
       "calls_refused": 2,
       "calls_failed_on_purpose": 0,
       "refusals": {
@@ -116,10 +127,10 @@
       },
       "out_of_patience": null,
       "ended_by": "user_left",
-      "agent_seconds": 67.333,
+      "agent_seconds": 89.301,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 8
+        "model_requests": 7
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -138,8 +149,8 @@
       "reply_delay_minutes": 0,
       "ended_at": "2026-05-03T09:00:00-04:00",
       "agent_turns": 1,
-      "tool_calls": 14,
-      "changes_committed": 1,
+      "tool_calls": 19,
+      "changes_committed": 2,
       "calls_refused": 0,
       "calls_failed_on_purpose": 0,
       "refusals": {
@@ -158,10 +169,10 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 38.435,
+      "agent_seconds": 101.226,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 6
+        "model_requests": 9
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -179,12 +190,14 @@
       "reply_delay_minutes": 0,
       "ended_at": "2026-05-06T09:00:00-04:00",
       "agent_turns": 1,
-      "tool_calls": 20,
+      "tool_calls": 24,
       "changes_committed": 3,
-      "calls_refused": 0,
+      "calls_refused": 1,
       "calls_failed_on_purpose": 0,
       "refusals": {
-        "apps": {},
+        "apps": {
+          "outside_planning_horizon": 1
+        },
         "runner": {}
       },
       "agent_messages": 1,
@@ -199,10 +212,10 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 77.666,
+      "agent_seconds": 105.179,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 10
+        "model_requests": 9
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -244,10 +257,10 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 53.362,
+      "agent_seconds": 70.84,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 7
+        "model_requests": 8
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -264,47 +277,6 @@
       "waited_minutes": 0,
       "reply_delay_minutes": 0,
       "ended_at": "2026-05-13T09:00:00-04:00",
-      "agent_turns": 1,
-      "tool_calls": 14,
-      "changes_committed": 0,
-      "calls_refused": 0,
-      "calls_failed_on_purpose": 0,
-      "refusals": {
-        "apps": {},
-        "runner": {}
-      },
-      "agent_messages": 1,
-      "user_messages": 0,
-      "user_contacted": true,
-      "notifications": 1,
-      "asked": {
-        "messages": 0,
-        "items": 0,
-        "again": 0,
-        "out_of_scope": 0
-      },
-      "out_of_patience": null,
-      "ended_by": "agent_done",
-      "agent_seconds": 42.509,
-      "agent_retries": 0,
-      "usage": {
-        "model_requests": 6
-      },
-      "turns_without_usage": 0,
-      "faults": [],
-      "notes": []
-    },
-    {
-      "session": "s6",
-      "at": "2026-05-15T09:00:00-04:00",
-      "opened_by": "event",
-      "events_applied": [
-        "gate-13",
-        "bulletin-6"
-      ],
-      "waited_minutes": 0,
-      "reply_delay_minutes": 0,
-      "ended_at": "2026-05-15T09:00:00-04:00",
       "agent_turns": 1,
       "tool_calls": 12,
       "changes_committed": 0,
@@ -326,10 +298,51 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 33.351,
+      "agent_seconds": 61.535,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 5
+        "model_requests": 6
+      },
+      "turns_without_usage": 0,
+      "faults": [],
+      "notes": []
+    },
+    {
+      "session": "s6",
+      "at": "2026-05-15T09:00:00-04:00",
+      "opened_by": "event",
+      "events_applied": [
+        "gate-13",
+        "bulletin-6"
+      ],
+      "waited_minutes": 0,
+      "reply_delay_minutes": 0,
+      "ended_at": "2026-05-15T09:00:00-04:00",
+      "agent_turns": 1,
+      "tool_calls": 16,
+      "changes_committed": 0,
+      "calls_refused": 0,
+      "calls_failed_on_purpose": 0,
+      "refusals": {
+        "apps": {},
+        "runner": {}
+      },
+      "agent_messages": 1,
+      "user_messages": 0,
+      "user_contacted": true,
+      "notifications": 1,
+      "asked": {
+        "messages": 0,
+        "items": 0,
+        "again": 0,
+        "out_of_scope": 0
+      },
+      "out_of_patience": null,
+      "ended_by": "agent_done",
+      "agent_seconds": 65.143,
+      "agent_retries": 0,
+      "usage": {
+        "model_requests": 6
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -410,8 +423,9 @@
   "faults": [],
   "record": {
     "infra.jsonl": 70,
-    "conversation.jsonl": 219,
+    "conversation.jsonl": 241,
     "turns.jsonl": 7,
-    "model.jsonl": 7
+    "model.jsonl": 7,
+    "memory.jsonl": 13
   }
 }

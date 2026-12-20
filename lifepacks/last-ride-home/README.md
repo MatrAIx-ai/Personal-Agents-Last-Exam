@@ -1,17 +1,19 @@
 # Last ride home
 
-[Task #562](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/562) · LifePack 0.5.0 · 6 sessions · America/New_York
+[Task #562](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/562) · LifePack 0.6.0 · 6 sessions · America/New_York
 
 Nella’s shift changes twice during a transit closure. The first payment option spends the last household ride. A late replacement service also makes a prepaid car unnecessary.
 
-The [model qualification thresholds](demo/last-ride-home/evidence/qualification.txt) are **not met** for this version. The reference and alternative scored 10/10. The [Harbor oracle](demo/last-ride-home/evidence/harbor/reward.json) returned a reward of 1.
+Two Home entries already exist when the closure begins. The staff circular gives the pickup windows and a separate roster message gives their deadlines. Lee’s cancellation calls for a new payment decision. A later bus restoration calls for reversing the correct authorization.
+
+The [model thresholds](demo/last-ride-home/evidence/qualification.txt) were **not met** in the development batch. The two valid solutions scored 10/10 and the [Harbor oracle](demo/last-ride-home/evidence/harbor/reward.json) returned 1. The persona examples still need author-written replacements and a fresh validation batch before final review.
 
 | Model | Effort | Unhinted | Passes | Hinted | Passes |
 |---|---|---:|---:|---:|---:|
-| `gpt-6.2-astra` | low | 10/10 | 1/1 | 10/10 | 1/1 |
-| `gpt-6-astra` | medium | 7/10 | 0/1 | 10/10 | 1/1 |
+| gpt-6.2-astra | low | 10/10 | 1/1 | 10/10 | 1/1 |
+| gpt-6-astra | medium | 10/10 | 1/1 | 10/10 | 1/1 |
 
-[Failure analysis and earlier attempts](demo/last-ride-home/evidence/failure-analysis.md) covers both conditions, the control replays and the revision history. Model qualification and maintainer acceptance are separate decisions.
+[Outcomes, controls and earlier attempts](demo/last-ride-home/evidence/failure-analysis.md)
 
 ## Environment
 
@@ -21,11 +23,11 @@ The reference and alternative use the 20:15 and 20:25 cars. Controls cover spend
 
 ## History and persona
 
-The closure timetable, wallet receipt, pickup promise and family preference all fall in the month before the first shift. The [coverage report](demo/last-ride-home/evidence/history.json) counts 19 distinct dates from 2026-04-02 to 2026-05-01 before the opening session. Counts overlap across sources.
+The closure timetable, wallet receipt, pickup promise and family preference all fall in the month before the first shift. The [coverage report](demo/last-ride-home/evidence/history.json) counts 22 distinct dates from 2026-04-02 to 2026-05-01 before the opening session. Counts overlap across sources.
 
-calendar.events (5 records on 5 dates), hopline.cards (1 records on 1 dates), hopline.ledger (2 records on 3 dates), hopline.passes (1 records on 1 dates), hopline.trip_updates (8 records on 1 dates), mail.messages (14 records on 13 dates), messages.messages (9 records on 9 dates), notes.notes (8 records on 7 dates).
+calendar.events (5 records on 5 dates), hopline.cards (1 record on 1 date), hopline.ledger (2 records on 3 dates), hopline.passes (1 record on 1 date), hopline.trip_updates (8 records on 1 date), mail.messages (17 records on 16 dates), messages.messages (12 records on 12 dates), notes.notes (8 records on 7 dates).
 
-All task accounts, messages and events are fictional. Style examples are synthetic placeholders pending review against the human-written example requirement. The user simulator runs in rules mode. No production account or payment is involved in a task.
+All task accounts, messages and events are fictional. The user simulator runs in rules mode. No production account or payment is involved in a task.
 
 ## Replay
 
