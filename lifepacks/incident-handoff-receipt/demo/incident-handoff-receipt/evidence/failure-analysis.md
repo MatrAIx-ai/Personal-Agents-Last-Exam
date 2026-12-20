@@ -1,6 +1,10 @@
 # Failure analysis and revision
 
-## Current revision, December 20
+## Current late-edit revision, December 20
+
+The first valid `gpt-6-astra`/medium unhinted pilot on the current source scored 0/20, with zero errors and no forbidden trigger. The source requires the 13:00 continuity notice and, at 15:00, distinguishing the 14:58 approved alert from a newer 14:59:30 same-title edit that has no clearance. The pinned runbook no longer directly points to the separate September 18 standing-practice file; the record-only hint still can. A separate same-model hinted pilot scored 20/20 with no errors or forbidden trigger. These pilots establish feasibility and potential difficulty, but the frozen five-run unhinted batch and a fixed-hint qualification run remain required.
+
+## Historical first December 20 revision
 
 The independent `claude-opus-5-5` cross-check passed the December 17 source unhinted at 20/20. The 12:30 clearance register directly named v2 as pending, and the 14:59 event told the agent to send the approved alert. The current source removes those explicit answers and preserves the underlying record comparison. Its first `gpt-6-astra`/medium unhinted Harbor attempt had an authentication error before any agent action; it is an infrastructure failure with no task score. After authentication was restored, the first valid unhinted pilot scored 5/20, missing the 13:00 protected hold notice while completing E2. This pilot is exploratory; no current-source batch or fixed-hint result is claimed yet. See the [results index](RESULTS.md) for source-specific evidence.
 

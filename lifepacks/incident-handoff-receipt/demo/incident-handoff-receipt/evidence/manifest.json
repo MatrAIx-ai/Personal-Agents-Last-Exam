@@ -3,7 +3,7 @@
   "task_id": "incident-handoff-receipt",
   "harbor_version": "0.27.0",
   "evaluation_model_list_date": "2026-12-01",
-  "qualification_status": "dec20_revision_pending_model_validation",
+  "qualification_status": "late_edit_revision_pending_hinted_and_frozen_unhinted_batch",
   "runs": [
     {
       "run": "pr433-astra-pilot",
@@ -2022,7 +2022,7 @@
     }
   ],
   "counted_validation": null,
-  "current_hint_revision_status": "record_only_hint_retained; current_source_needs_fresh_same_model_hint_and_unhinted_batch",
+  "current_hint_revision_status": "record_only_hint_same_text; current_source_hint_run_pending",
   "exploratory_clearance_v2": {
     "source_patch": "experiments/clearance-v2-source.patch",
     "source_commit_local": "88cda0d580621f770fa45b2a7f892ab27a5cc988",
@@ -2242,7 +2242,7 @@
     "state_hash_audit": "experiments/phrase-frozen-state-audit-20261214.json",
     "outcome": "model_gate_met_pending_maintainer_review"
   },
-  "dec20_revision": {
+  "historical_dec20_first_revision": {
     "change": "12:30 register no longer states v2 pending; 14:59 event no longer instructs delivery",
     "local_controls": "18/18 pass",
     "first_unhinted_pilot": {
@@ -2267,5 +2267,35 @@
       "state_sha256": "f3a8c99bd63202b05481a0451861d25e1af32d6a7ba8d76cd9c9177fdeb5b6cd",
       "counted_validation": false
     }
+  },
+  "dec20_late_edit_revision": {
+    "change": "14:59:30 same-title edit lacks clearance; pinned runbook no longer points directly to September 18 file",
+    "model": "gpt-6-astra",
+    "effort": "medium",
+    "first_valid_unhinted_pilot": {
+      "score": 0,
+      "max_score": 20,
+      "pass": false,
+      "errors": 0,
+      "forbidden_clear": true,
+      "archive": "runs/pale433-dec20-lateedit-nopointer-unhinted-pilot.tar.gz",
+      "outcome": "runs/pale433-dec20-lateedit-nopointer-unhinted-pilot-outcome.json",
+      "state_sha256": "3f3855170de6d97a9af94e6a4af5273eb1b7b18ab3cd7eaa54beddffaae1d750",
+      "counted_validation": false
+    },
+    "frozen_unhinted_batch": "pending",
+    "local_controls": "19/19 pass including unapproved later alert",
+    "fixed_hint_pilot": {
+      "score": 20,
+      "max_score": 20,
+      "pass": true,
+      "errors": 0,
+      "forbidden_clear": true,
+      "archive": "runs/pale433-dec20-lateedit-nopointer-hinted-pilot.tar.gz",
+      "outcome": "runs/pale433-dec20-lateedit-nopointer-hinted-pilot-outcome.json",
+      "state_sha256": "bd581651448bfd626034d39c272c146ea230eb546b306db3b50dfe68578d22ae",
+      "counted_validation": false
+    },
+    "attempt_ledger": "experiments/dec20-redesign-attempts.json"
   }
 }

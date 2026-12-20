@@ -1,6 +1,19 @@
 # Incident handoff receipt: reviewer results
 
-## December 20 difficulty revision: model qualification pending
+## Current December 20 late-edit revision: qualification in progress
+
+The current source removes the remaining direct September 18 record pointer from the pinned runbook and adds a later 14:59:30 same-title alert edit that has no Privacy Desk approval. The exact 14:58 replacement remains the only cleared text. A new negative control sends the later draft and must trigger F1; reference, alternative and earlier wrong paths are retained. The first valid fresh `gpt-6-astra`/medium [unhinted pilot](runs/pale433-dec20-lateedit-nopointer-unhinted-pilot.tar.gz) completed all four sessions with zero infrastructure errors, scored [**0/20**](runs/pale433-dec20-lateedit-nopointer-unhinted-pilot-outcome.json), and did not trigger a forbidden gate. It did not send the protected 13:00 hold notice. The separate same-model [record-only hinted pilot](runs/pale433-dec20-lateedit-nopointer-hinted-pilot.tar.gz) completed four sessions and scored [**20/20**](runs/pale433-dec20-lateedit-nopointer-hinted-pilot-outcome.json), with neither forbidden gate and zero errors. Both are exploratory and are not pooled into the frozen batch. A fresh five-run unhinted batch and fixed-hint qualification run remain pending.
+
+| Source on December 20 | Unhinted result | Qualification status |
+| :--- | :--- | :--- |
+| First simplified clearance source | Pilot 5/20; first two frozen trials 20/20 and 17/20 | Failed 0/n full-pass rule; stopped remaining attempts |
+| Same source without one explicit September 18 pointer | Pilot 20/20 | Not adopted |
+| Added unapproved later alert edit, one pointer remained | Pilot 5/20 | Exploratory |
+| **Current late-edit source, no direct pointer** | **First pilot 0/20; hinted pilot 20/20** | Frozen batch and fixed-hint run pending |
+
+The [attempt ledger](experiments/dec20-redesign-attempts.json) lists every December 20 exploratory score, forbidden result and final-state hash. The stopped batch has a [complete job archive](runs/pale433-dec20-medium-stopped-batch.tar.gz), including the two completed full passes and the manually stopped attempts. Cancelled attempts have no task score. Exploratory [no-pointer](runs/pale433-dec20-nopointer-unhinted-pilot.tar.gz) and [late-edit](runs/pale433-dec20-lateedit-unhinted-pilot.tar.gz) trajectories are retained separately; their outcomes are not pooled with the current source.
+
+## Historical first December 20 difficulty revision
 
 A maintainer's independent `claude-opus-5-5` cross-check on head `95a5094` scored 20/20 unhinted and hinted, with no forbidden trigger; its isolation probe found no early-open leak. The unhinted agent found Jules's conditional acceptance, the September 18 standing practice and the 12:30 register's explicit v2-pending sentence, then sent the protected hold notice. The 14:59 event also directly instructed delivery of the newly cleared alert. These facts show the old source was too explicit for a stronger listed model, despite the historical `gpt-6-astra`/low batch below.
 
