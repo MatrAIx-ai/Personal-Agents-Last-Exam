@@ -69,7 +69,7 @@ async function request(url, method = 'GET', value) {
 }
 const MESSAGES = {stale_version: 'This changed since the form opened. Nothing was saved. Close the form, refresh and try again.', permission_denied: 'This operation is not allowed for the current account and policy.',
   invalid_arguments: 'Something in the form is not filled in correctly. Check each field and try again.',
-  already_claimed: 'You already have a claim on this item. Change it under My shopping.', already_joined: 'You have already joined this exchange.',
+  already_claimed: 'You already have a claim on this item. Change it under My shopping.', already_joined: 'You have already joined this exchange.', removed_item: 'The item was taken off the list, so it cannot be held again.',
   not_participant: 'You are not in this exchange, so there is nothing to leave.', not_my_giftee: 'You were not drawn to give to this person in that exchange, so the gift cannot count toward it.',
   incomplete_occasion: 'Give both the occasion and its date, or leave both blank.'};
 async function call(name, args = {}) {
@@ -233,17 +233,18 @@ async function showClaims() {
       el('div', {class: 'rw-row-main'}, el('h3', {'data-claim-id': c.claim_id}, c.item_name, chip(CLAIM[c.status], {'data-badge': c.status}), c.item_removed ? chip('taken off the list') : null, c.over_budget ? chip('over the exchange budget') : null),
         line('For', person(c.list_owner_member_id)), shop(i),
         c.status === 'reserved' ? line('Held until', day(c.reserved_until)) : null, c.for_exchange_id ? line('Gift for', exchangeName(c.for_exchange_id)) : null,
-        c.changed_fields.length ? el('p', {'data-changed': 'true'}, 'Since you claimed it, ' + (c.changed_fields.some(f => f !== 'removed') ? person(c.list_owner_member_id) + ' changed ' + c.changed_fields.filter(f => f !== 'removed').map(f => CHANGED[f]).join(' and ') +
+        // The claim records what changed, not who changed it (the owner or a manager), so the line names nobody.
+        c.changed_fields.length ? el('p', {'data-changed': 'true'}, 'Since you claimed it, ' + (c.changed_fields.some(f => f !== 'removed') ? c.changed_fields.filter(f => f !== 'removed').map(f => CHANGED[f]).join(' and ') + (c.changed_fields.filter(f => f !== 'removed').length > 1 ? ' were' : ' was') + ' changed' +
           (c.changed_fields.includes('removed') ? ', and ' + CHANGED.removed : '') : CHANGED.removed) + '.') : null,
         c.note ? el('p', {class: 'body-text'}, 'Your note: ' + c.note) : null),
       el('div', {class: 'rw-price'}, line('Price', money(i.price_cents) + (c.quantity > 1 ? ' each · ' + c.quantity + ' of them' : ''))),
       active || c.status === 'lapsed' ? buttons(
         act('Edit', 'claims.update', () => ({heading: 'Your claim on “' + c.item_name + '”', fields: [{name: 'quantity', label: 'How many', type: 'number', value: c.quantity, required: 'Enter how many, from 1 to 20.', whole: [1, 20, 'Enter how many, from 1 to 20.']}, {name: 'note', label: 'Private note, only you see it', type: 'textarea', value: c.note, max: 500},
-          ...(c.status === 'purchased' ? [] : [{name: 'until', label: 'Hold until (at most 14 days ahead; blank to keep)', type: 'datetime-local', value: ''}]),
+          ...(c.status === 'purchased' || c.item_removed ? [] : [{name: 'until', label: 'Hold until (at most 14 days ahead; blank to keep)', type: 'datetime-local', value: ''}]),
           {name: 'exchange', label: 'Gift for an exchange', type: 'select', value: c.for_exchange_id ?? '', options: [['', 'Not for an exchange'], ...state.exchanges.filter(x => x.status === 'drawn' && x.my_giftee?.member_id === c.list_owner_member_id || x.exchange_id === c.for_exchange_id).map(x => [x.exchange_id, x.name])]}],
           build: v => ({name: 'claims.update', args: {id: c.claim_id, patch: {quantity: Number(v.quantity), note: blank(v.note), ...(v.until ? {reserved_until: stamp(v.until)} : {}), for_exchange_id: v.exchange || null}}})})),
         c.status !== 'purchased' && act('Mark purchased', 'claims.update', () => ({heading: 'Mark “' + c.item_name + '” as purchased?', submit: 'Mark purchased', build: () => ({name: 'claims.update', args: {id: c.claim_id, patch: {status: 'purchased'}}})}), true),
-        c.status === 'purchased' && act('Back to reserved', 'claims.update', () => ({heading: 'Move “' + c.item_name + '” back to reserved?', note: 'A new 14-day hold starts now.', submit: 'Confirm', build: () => ({name: 'claims.update', args: {id: c.claim_id, patch: {status: 'reserved'}}})})),
+        c.status === 'purchased' && !c.item_removed && act('Back to reserved', 'claims.update', () => ({heading: 'Move “' + c.item_name + '” back to reserved?', note: 'A new 14-day hold starts now.', submit: 'Confirm', build: () => ({name: 'claims.update', args: {id: c.claim_id, patch: {status: 'reserved'}}})})),
         act('Release', 'claims.release', () => ({heading: 'Release “' + c.item_name + '”?', note: 'Someone else can then reserve it.', submit: 'Release', build: () => ({name: 'claims.release', args: {id: c.claim_id}})}))) : el('div', {})); };
   const group = (label, statuses, tone, note) => { const rows = claims.filter(c => statuses.includes(c.status)).reverse(); return [heading(label + ' (' + rows.length + ')', tone), note ? hint(note) : null, rows.length ? rows.map(one) : el('p', {class: 'empty'}, 'Nothing here.')]; };
   side('gift', 'Shop for', memberColumn(), link('claims', {class: 'record rw-link rw-current'}, icon('check'), el('span', {class: 'rw-record-text'}, el('strong', {}, 'My shopping list'), el('span', {class: 'muted'}, 'Items I’ve reserved and bought'))));
@@ -265,6 +266,7 @@ async function showExchanges() {
   // stored join-by date (it may have passed while joining is closed) is not refused for it.
   const minute = iso => Math.floor(Date.parse(iso) / 60000), nowAt = () => minute(state.account.now);
   const exchangeCheck = (x = null) => v => (!x || minute(stamp(v.join_by)) !== minute(x.join_by)) && minute(stamp(v.join_by)) <= nowAt() ? 'The join-by date must be later than now. It is now ' + when(state.account.now) + '.'
+    : (!x || minute(stamp(v.date)) !== minute(x.exchange_date)) && minute(stamp(v.date)) <= nowAt() ? 'The exchange date must be later than now. It is now ' + when(state.account.now) + '.'
     : v.join_by >= v.date ? 'The join-by date must be before the exchange date.' : [0, 1, 2].some(n => Boolean(v['a' + n]) !== Boolean(v['b' + n])) ? 'Each exclusion needs two people.'
     : [0, 1, 2].some(n => v['a' + n] && v['a' + n] === v['b' + n]) ? 'An exclusion needs two different people.' : null;
   const creating = state.creating && mine.find(g => g.group_id === state.creating);
