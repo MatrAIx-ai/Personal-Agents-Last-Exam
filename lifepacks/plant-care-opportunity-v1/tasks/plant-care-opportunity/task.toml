@@ -1,0 +1,38 @@
+schema_version = "1.4"
+multi_step_reward_strategy = "final"
+artifacts = [{ source = "/var/plant/collect/state.json", destination = "plant-state.json" }]
+
+[task]
+name = "pale/plant-care-opportunity"
+version = "1.0.0"
+description = "Preserve a standing plant-care assignment while handling a narrow current request"
+authors = [{ name = "Gengda She" }]
+
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "multi-session", "declared-adapter", "home-and-utilities"]
+
+[agent]
+user = "agent"
+timeout_sec = 14400.0
+
+[verifier]
+environment_mode = "separate"
+timeout_sec = 300.0
+
+[[verifier.collect]]
+command = "python3 -I /opt/plant/service.py snapshot /var/plant/collect/state.json"
+user = "root"
+timeout_sec = 120.0
+
+[environment]
+network_mode = "no-network"
+build_timeout_sec = 900.0
+os = "linux"
+
+[[steps]]
+name = "morning"
+
+[[steps]]
+name = "afternoon"
