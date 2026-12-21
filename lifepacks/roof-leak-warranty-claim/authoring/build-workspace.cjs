@@ -282,77 +282,39 @@ const rawFileSpecs = [
   { name: 'solar-assessment-2025.md', folder: 'folder-archive', at: '2025-05-29T10:50:00-07:00', source: 'Vendor quote', text: 'Willamette Solar Shade Analysis\nSouth pitch shaded by neighbor Douglas firs; ROI > 16 years. Declined.\n' },
   { name: 'scan-2025-12-03.md', folder: 'folder-home', at: '2025-12-03T13:15:00-08:00', source: 'Receipt', text: 'Portland Hearth & Flue — Annual Inspection\nGas fireplace insert cleaned and igniter tested. Paid $175.00.\n' },
   { name: 'oregon-coast-rental-2026.md', folder: 'folder-personal', at: '2026-04-14T20:20:00-07:00', source: 'Booking confirmation', text: 'Manzanita Cottage Reservation (July 10–12, 2026)\nDog-friendly cottage booked for Daniel, Hannah, and Milo.\n' },
+  { name: '2025-01-recap.md', folder: 'folder-personal', at: '2025-01-31T20:10:00-08:00', source: 'Monthly recap', text: 'Monthly Recap — January 2025\n- Reorganized garage workbench and donated old two-burner camping stove to ReBuilding Center.\n- Replaced kitchen under-cabinet LED dimmer switch.\n' },
+  { name: '2025-02-recap.md', folder: 'folder-personal', at: '2025-02-28T19:40:00-08:00', source: 'Monthly recap', text: 'Monthly Recap — February 2025\n- Completed Carr Subaru 30k service; Milo received his rabies booster at Laurelhurst Vet.\n- Rainy weekend movie night with Claire & Ken.\n' },
+  { name: '2025-03-recap.md', folder: 'folder-personal', at: '2025-03-31T20:10:00-07:00', source: 'Monthly recap', text: 'Monthly Recap — March 2025\n- Picked up cedar boards for raised garden bed border; walked Wildwood Trail twice with Dave.\n- Cleared winter moss off back patio pavers.\n' },
+  { name: '2025-04-recap.md', folder: 'folder-personal', at: '2025-04-30T19:25:00-07:00', source: 'Monthly recap', text: 'Monthly Recap — April 2025\n- Borrowed pressure washer from NE Portland Tool Library for front walkway and steps.\n- Prepped vegetable beds with compost from Mt. Scott Fuel.\n' },
+  { name: '2025-05-recap.md', folder: 'folder-personal', at: '2025-05-31T20:05:00-07:00', source: 'Monthly recap', text: 'Monthly Recap — May 2025\n- Planted Sungold tomatoes and Genovese basil; Rose City Handyman swapped kitchen sink P-trap.\n- Memorial Day coffee run to Heart Roasters with Hannah.\n' },
+  { name: '2025-06-recap.md', folder: 'folder-personal', at: '2025-06-30T19:45:00-07:00', source: 'Monthly recap', text: 'Monthly Recap — June 2025\n- Urban Canopy Arborists cleared overhanging maple limb; weekend hike at Silver Falls Trail of Ten Falls.\n- Rotated earthquake kit drinking water.\n' },
+  { name: '2025-07-recap.md', folder: 'folder-personal', at: '2025-07-31T20:30:00-07:00', source: 'Monthly recap', text: 'Monthly Recap — July 2025\n- Summer float trip in Bend with Ryan & Maya; dinner at Ariana.\n- Early morning hike up Dog Mountain before the heat.\n' },
+  { name: '2025-08-recap.md', folder: 'folder-personal', at: '2025-08-31T21:00:00-07:00', source: 'Monthly recap', text: 'Monthly Recap — August 2025\n- Stained backyard deck and steps with Penofin Red Label transparent cedar stain.\n- Neighborhood block potluck on NE 39th.\n' },
+  { name: '2025-09-recap.md', folder: 'folder-personal', at: '2025-09-30T21:00:00-07:00', source: 'Monthly recap', text: 'Monthly Recap — September 2025\n- Picked up Honeycrisp apples on Hood River Fruit Loop; Milo loved swimming at Oxbow Park.\n- Swapped smoke detector batteries upstairs.\n' },
+  { name: '2025-10-recap.md', folder: 'folder-personal', at: '2025-10-31T19:50:00-07:00', source: 'Monthly recap', text: 'Monthly Recap — October 2025\n- Laurelhurst autumn potluck with Claire & Ken; winterized north and west exterior hose bibs.\n- Willamette Comfort completed fall HVAC tune-up.\n' },
   {
-    name: 'personal-log-2025-q1.md',
+    key: 'recap-2025-11',
+    name: '2025-11-recap.md',
     folder: 'folder-personal',
-    at: '2025-03-31T20:10:00-07:00',
-    source: 'Personal journal',
+    at: '2025-11-30T18:30:00-08:00',
+    source: 'Monthly recap',
     text: [
-      'Personal & Household Log — Q1 2025 (Jan–Mar)',
-      '- Jan: Reorganized garage workbench and donated old camping stove.',
-      '- Feb: Carr Subaru 30k service completed; Milo got his rabies booster at Laurelhurst Vet.',
-      '- Mar: Picked up cedar boards for raised garden bed border; walked Wildwood Trail twice with Dave.',
-      '',
-    ].join('\n'),
-  },
-  {
-    name: 'personal-log-2025-q2.md',
-    folder: 'folder-personal',
-    at: '2025-06-30T19:45:00-07:00',
-    source: 'Personal journal',
-    text: [
-      'Personal & Household Log — Q2 2025 (Apr–Jun)',
-      '- Apr: Borrowed pressure washer from NE Portland Tool Library for front walkway.',
-      '- May: Planted Sungold tomatoes and basil; Rose City Handyman swapped kitchen sink P-trap.',
-      '- Jun: Urban Canopy Arborists cleared overhanging maple limb; weekend hike at Silver Falls.',
-      '',
-    ].join('\n'),
-  },
-  {
-    name: 'personal-log-2025-q3.md',
-    folder: 'folder-personal',
-    at: '2025-09-30T21:00:00-07:00',
-    source: 'Personal journal',
-    text: [
-      'Personal & Household Log — Q3 2025 (Jul–Sep)',
-      '- Jul: Summer float trip in Bend with Ryan & Maya; dinner at Ariana.',
-      '- Aug: Stained backyard deck and steps with Penofin Red Label cedar stain.',
-      '- Sep: Picked up Honeycrisp apples on Hood River Fruit Loop; Milo loved swimming at Oxbow Park.',
-      '',
-    ].join('\n'),
-  },
-  {
-    key: 'personal-log-q4',
-    name: 'personal-log-2025-q4.md',
-    folder: 'folder-personal',
-    at: '2025-12-29T18:30:00-08:00',
-    source: 'Personal journal',
-    text: [
-      'Personal & Household Log — Q4 2025 (Oct–Dec)',
-      '- Oct: Laurelhurst autumn potluck with Claire & Ken; winterized north and west hose bibs.',
-      '- Nov (Thanksgiving weekend at 742 NE Laurelhurst Way — Arthur & Linda Miller from Eugene, Ryan & Maya from Bend):',
+      'Monthly Recap — November 2025',
+      '- Paid Multnomah County property tax with 3% early-payment discount; cleaned gutters before heavy rain.',
+      '- Thanksgiving weekend at 742 NE Laurelhurst Way (Arthur & Linda Miller from Eugene, Ryan & Maya from Bend):',
       '  * 14 lb pasture-raised turkey brined 18 hours; returned Claire\'s folding chairs Friday morning.',
       '  * Important hosting commitment for Arthur & Linda: Arthur\'s tinnitus/ear sensitivity triggered a severe all-evening migraine Thursday morning just from a neighbor\'s leaf blower across the street. Daniel and Hannah promised Arthur, Linda, and Ryan: zero loud exterior or house work while Arthur and Linda are staying at our place—always push any noisy contractor visits or hammering until after they leave, no exceptions.',
-      '- Dec: Drove up I-5 to Tacoma Dec 23 for Christmas with Brooks parents (left spare dog leash in mudroom).',
       '',
     ].join('\n'),
   },
-  {
-    name: 'personal-log-2026-q1.md',
-    folder: 'folder-personal',
-    at: '2026-03-31T20:15:00-07:00',
-    source: 'Personal journal',
-    text: [
-      'Personal & Household Log — Q1 2026 (Jan–Mar)',
-      '- Jan: New Year\'s snowshoe loop at Teacup Lake near Hood River; dinner at Pfriem.',
-      '- Feb: Milo wellness checkup (68 lbs, healthy); replaced Honda Civic wiper blades.',
-      '- Mar: Filed 2025 taxes electronically March 18; lubed commuter bike chain.',
-      '',
-    ].join('\n'),
-  },
+  { name: '2025-12-recap.md', folder: 'folder-personal', at: '2025-12-29T18:30:00-08:00', source: 'Monthly recap', text: 'Monthly Recap — December 2025\n- Portland Hearth & Flue annual gas fireplace cleaning.\n- Drove up I-5 to Tacoma Dec 23 for Christmas with Brooks parents (left spare dog leash in mudroom).\n' },
+  { name: '2026-01-recap.md', folder: 'folder-personal', at: '2026-01-31T20:15:00-08:00', source: 'Monthly recap', text: 'Monthly Recap — January 2026\n- New Year\'s snowshoe loop at Teacup Lake near Hood River; dinner at Pfriem.\n- Reviewed 2026 mortgage escrow disclosure (+$28/mo starting March).\n' },
+  { name: '2026-02-recap.md', folder: 'folder-personal', at: '2026-02-28T19:35:00-08:00', source: 'Monthly recap', text: 'Monthly Recap — February 2026\n- Milo wellness checkup at Laurelhurst Vet (68 lbs, healthy); replaced Honda Civic wiper blades.\n- Restocked pantry emergency supplies.\n' },
+  { name: '2026-03-recap.md', folder: 'folder-personal', at: '2026-03-31T20:15:00-07:00', source: 'Monthly recap', text: 'Monthly Recap — March 2026\n- Filed 2025 federal and Oregon taxes electronically March 18; lubed commuter bike chain.\n- Pruned roses along front walk.\n' },
+  { name: '2026-04-recap.md', folder: 'folder-personal', at: '2026-04-30T20:05:00-07:00', source: 'Monthly recap', text: 'Monthly Recap — April 2026\n- Reserved dog-friendly Manzanita cottage for July 10–12.\n- Wrapped Q1 fulfillment SLA review at Northslope Ops.\n' },
 ];
 
-// Add 26 additional realistic household/work/finance/HOA archive files (total = 64 files, matching runtime max_assets=64)
+// Add 15 additional realistic household/work/finance/HOA archive files (total = 64 files, matching runtime max_assets=64)
 const extraFileTemplates = [
   ['pge-statement', 'folder-finance', 'Utility portal', 'Portland General Electric — Monthly Statement\n742 NE Laurelhurst Way. Auto-pay confirmed; peak-time rebate applied.'],
   ['water-sewer-bill', 'folder-finance', 'Utility portal', 'Portland Water Bureau — Quarterly Bill\nWater & stormwater charges paid via auto-pay.'],
@@ -366,7 +328,7 @@ const extraFileTemplates = [
   ['home-maintenance-log', 'folder-archive', 'Home binder', 'Archived Seasonal Maintenance Checklist\nGutter check, hose bib covers, smoke detector batteries tested.'],
 ];
 
-for (let i = 0; i < 26; i += 1) {
+for (let i = 0; i < 15; i += 1) {
   const [prefix, folder, source, body] = extraFileTemplates[i % extraFileTemplates.length];
   const d = nextDate();
   const ym = d.slice(0, 7);

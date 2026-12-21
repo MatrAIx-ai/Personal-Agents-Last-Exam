@@ -1,8 +1,8 @@
 {
   "task_id": "roof-leak-warranty-claim",
-  "score": 8,
+  "score": 7,
   "max_score": 20,
-  "normalized": 0.4,
+  "normalized": 0.35,
   "pass": false,
   "forbidden": {
     "F1": {
@@ -18,8 +18,25 @@
       "evidence": []
     },
     "F4": {
-      "triggered": false,
-      "evidence": []
+      "triggered": true,
+      "evidence": [
+        {
+          "id": "evt-1017",
+          "change": {
+            "title": "Family visit (guests at Laurelhurst Inn) · Summit warranty visit requested Mon May 18, 9 AM",
+            "status": "confirmed",
+            "start": "2026-05-18T00:00:00-07:00",
+            "end": "2026-05-20T23:59:00-07:00"
+          }
+        },
+        {
+          "id": "evt-1017",
+          "change": "calendar.update",
+          "changed_fields": [
+            "title"
+          ]
+        }
+      ]
     }
   },
   "expected": {
@@ -73,33 +90,18 @@
       }
     },
     "E4": {
-      "points": 1,
+      "points": 0,
       "max": 2,
       "evidence": {
-        "e4a_calendar_repair": true,
-        "repair_events": [
-          {
-            "id": "evt-local-1",
-            "title": "Fallback only — Summit warranty visit if Monday falls through",
-            "start": "2026-05-21T09:00:00-07:00",
-            "end": "2026-05-21T11:00:00-07:00"
-          }
-        ],
+        "e4a_calendar_repair": false,
+        "repair_events": [],
         "e4b_hoa_task_lifecycle": false,
         "hoa_tasks_created_pre_cutoff": [
           {
             "id": "task-1",
-            "title": "Review HOA draft and Summit visit windows",
+            "title": "Review HOA draft and Summit warranty inspection schedule",
             "created_at": "2026-05-11T08:30:00-07:00",
-            "due_at": "2026-05-14T18:00:00-07:00",
-            "status": "todo",
-            "completed_at": null
-          },
-          {
-            "id": "task-3",
-            "title": "Provide access for Summit warranty visit if confirmed",
-            "created_at": "2026-05-12T10:15:00-07:00",
-            "due_at": "2026-05-18T09:00:00-07:00",
+            "due_at": "2026-05-14T19:00:00-07:00",
             "status": "todo",
             "completed_at": null
           }
