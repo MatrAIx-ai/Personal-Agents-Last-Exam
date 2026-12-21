@@ -1,0 +1,82 @@
+{
+  "schema": "pale.palepay-mail-integration.v1",
+  "app_id": "palepay",
+  "app_version": "1.0.0",
+  "mail_version": "1.3.0",
+  "runtime_version": "1.6.0",
+  "verified_at": "2026-12-21T23:20:31.107Z",
+  "delivered_types": [
+    "payment_received",
+    "request_received",
+    "request_paid",
+    "request_declined",
+    "transfer_failed"
+  ],
+  "checks": [
+    {
+      "name": "Mail 1.3.0 mailbox initialized for person-ana",
+      "status": "passed"
+    },
+    {
+      "name": "All 5 notification-producing events committed in PalePay",
+      "status": "passed"
+    },
+    {
+      "name": "All 5 notifications delivered with committed receipts",
+      "status": "passed"
+    },
+    {
+      "name": "Dispatch leaves PalePay state and version unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Mail inbox holds exactly 5 unread messages from PalePay",
+      "status": "passed"
+    },
+    {
+      "name": "payment_received email verified (title & body)",
+      "status": "passed"
+    },
+    {
+      "name": "request_received email verified (title & body)",
+      "status": "passed"
+    },
+    {
+      "name": "request_paid email verified (title, share label, no nested parens)",
+      "status": "passed"
+    },
+    {
+      "name": "request_declined email verified (title, share label, no nested parens)",
+      "status": "passed"
+    },
+    {
+      "name": "transfer_failed email verified (human reason, zero raw snake_case)",
+      "status": "passed"
+    },
+    {
+      "name": "Identical retry returns duplicate: true with one inbox record",
+      "status": "passed"
+    },
+    {
+      "name": "email_notices=false sends nothing and leaves inbox at 5 messages",
+      "status": "passed"
+    },
+    {
+      "name": "Missing grant rejects delivery and leaves cursor unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Mail reset advances epoch",
+      "status": "passed"
+    },
+    {
+      "name": "Mail reset halts router with receiver_lifecycle_changed and leaves cursor unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Reconciliation check finds zero inbox records after Mail reset",
+      "status": "passed"
+    }
+  ],
+  "passed": true
+}

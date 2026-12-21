@@ -1,0 +1,102 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "palepay",
+  "timezone": "America/Los_Angeles",
+  "product": "Venmo",
+  "seed_files": [
+    "data/seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "profiles",
+      "path": "profiles",
+      "id_field": "profile_id",
+      "date_field": "joined_at",
+      "public": false,
+      "reason": "Private account social graph and synthetic counterparties; real Venmo accounts must not be scraped.",
+      "people_fields": [
+        "display_name",
+        "handle"
+      ],
+      "people": "invented",
+      "picture_fields": [
+        "avatar"
+      ]
+    },
+    {
+      "kind": "payments",
+      "path": "payments",
+      "id_field": "payment_id",
+      "date_field": "completed_at",
+      "public": false,
+      "reason": "Private person-to-person payment history has no lawful public source and must not be collected.",
+      "text_fields": [
+        "note"
+      ],
+      "text_policy": "rewritten"
+    },
+    {
+      "kind": "requests",
+      "path": "requests",
+      "id_field": "payment_request_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "Private payment requests exist only inside a signed-in account.",
+      "text_fields": [
+        "note"
+      ],
+      "text_policy": "rewritten"
+    },
+    {
+      "kind": "splits",
+      "path": "splits",
+      "id_field": "split_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "Private group expense splits exist only inside a signed-in account.",
+      "text_fields": [
+        "title",
+        "note"
+      ],
+      "text_policy": "rewritten"
+    },
+    {
+      "kind": "transfers",
+      "path": "transfers",
+      "id_field": "transfer_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "Private bank transfer history exists only inside a signed-in account."
+    },
+    {
+      "kind": "approvals",
+      "path": "approvals",
+      "id_field": "approval_id",
+      "date_field": "recorded_at",
+      "public": false,
+      "reason": "Private user approval decisions exist only inside a signed-in account."
+    },
+    {
+      "kind": "ledger",
+      "path": "ledger",
+      "id_field": "entry_id",
+      "date_field": "at",
+      "public": false,
+      "reason": "Internal double-checked account balance ledger derived from synthetic account activity."
+    }
+  ],
+  "local_collection": [],
+  "selection": "All PalePay account record kinds (profiles, friendships, blocks, payments, requests, splits, transfers, approvals and ledger entries) are private-kind synthetic records. The evaluation dataset (data/seed.json) spans 2025-01-01 through 2026-12-31 with 30 profiles and 1152 dated money records; fixtures/minimal.json is a smaller 14-profile smoke fixture for fast tests.",
+  "product_counts": [],
+  "clocks": {
+    "data/seed.json": "2026-12-31T23:59:00-08:00"
+  },
+  "product_domains": [
+    "venmo.com"
+  ],
+  "pictures": {
+    "policy": "16 openly licensed non-person photographs (scenery, objects and animals) from Wikimedia Commons under Public domain, CC BY or CC BY-SA (<= 100 KiB each in gui/public/avatars/), paired with distinct colored monogram avatars for the remaining profiles. No real people and no repeated placeholder.",
+    "licence": "CC BY-SA 2.0 / CC BY-SA 3.0 / CC BY-SA 3.0 de / CC BY-SA 4.0 / Public domain"
+  }
+}

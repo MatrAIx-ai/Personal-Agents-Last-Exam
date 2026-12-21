@@ -1,0 +1,66 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "palepay-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "palepay"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    { "route_id": "activity", "path": "/", "asset_bindings": [] },
+    { "route_id": "activity-detail", "path": "/activity/{payment_id}", "asset_bindings": [] },
+    { "route_id": "pay", "path": "/pay", "asset_bindings": [] },
+    { "route_id": "requests", "path": "/requests", "asset_bindings": [] },
+    { "route_id": "splits", "path": "/splits", "asset_bindings": [] },
+    { "route_id": "split-detail", "path": "/splits/{split_id}", "asset_bindings": [] },
+    { "route_id": "balance", "path": "/balance", "asset_bindings": [] },
+    { "route_id": "people", "path": "/people", "asset_bindings": [] },
+    { "route_id": "person-profile", "path": "/people/{profile_id}", "asset_bindings": [] },
+    { "route_id": "settings", "path": "/settings", "asset_bindings": [] }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "error"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/app.js",
+        "style": "gui/style.css",
+        "icon": "gui/public/favicon.svg",
+        "root": "gui",
+        "public": "gui/public",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/app.js"
+}

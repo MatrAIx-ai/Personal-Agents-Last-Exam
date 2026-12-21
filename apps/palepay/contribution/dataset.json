@@ -1,0 +1,291 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "palepay-smoke-fixture",
+  "version": "1.0.0",
+  "description": "Synthetic PalePay smoke fixture: 14 profiles (including two displayed as Owen Park), friendship graph, 49 payments, 15 requests, 2 splits, 4 transfers and 56 ledger entries. All account records are private-kind synthetic records; public fee reference and 16 openly licensed non-person GUI profile pictures are documented with provenance.",
+  "record_source_ids": [
+    "synthetic-fixture"
+  ],
+  "sources": [
+    {
+      "source_id": "synthetic-fixture",
+      "kind": "synthetic",
+      "description": "Private-kind synthetic account records (profiles, friendships, blocks, payments, requests, splits, transfers, approvals and ledger entries) generated deterministically by scripts/build-fixture.cjs. Private person-to-person payment histories have no public source and must not be collected.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded script executing PalePay tool and event handlers",
+        "tool": "scripts/build-fixture.cjs",
+        "tool_version": "1.0.0",
+        "seed": "palepay-smoke-2026-11",
+        "parameters": {
+          "window_end": "2026-11-18T09:00:00-08:00",
+          "profiles": 14
+        }
+      }
+    },
+    {
+      "source_id": "synthetic-eval-2025-2026",
+      "kind": "synthetic",
+      "description": "Private-kind synthetic account history across 2025-01-01 through 2026-12-31 (America/Los_Angeles). Private person-to-person payment histories have no public source and must not be collected.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded chronological storyline simulation executing PalePay tool and event handlers",
+        "tool": "scripts/generate-dataset.cjs",
+        "tool_version": "1.0.0",
+        "seed": "palepay-eval-2025-2026-v1",
+        "parameters": {
+          "window_start": "2025-01-01",
+          "window_end": "2026-12-31",
+          "timezone": "America/Los_Angeles",
+          "opening_at": "2024-12-31T23:59:00-08:00",
+          "seed_sha256": "eb26baffca8df0a6d71391b33c330d987b6e1b14fe9961c58e0073c3236d3358"
+        }
+      }
+    },
+    {
+      "source_id": "venmo-fee-reference",
+      "kind": "collected",
+      "description": "Published public Venmo fee and bank-transfer timing reference read on 2026-12-19 (raw HTML kept locally outside git, SHA-256 a40f6268ebcd6e3d9702b40304f878cf5db9203d85d639069a94964f9df0b3b9). Used solely as factual reference for standard (free, 1-3 business days) vs instant transfer fee/minimum structure; no Venmo text, branding, or user data is stored.",
+      "uri": "https://venmo.com/resources/our-fees",
+      "license": "Factual fee and timing reference only; no Venmo text, branding or assets redistributed.",
+      "usage": "permitted",
+      "collection": {
+        "method": "Public signed-out HTTP GET of venmo.com/about/fees/ (redirected to venmo.com/resources/our-fees); raw HTML archived locally outside the repository.",
+        "collected_at": "2026-12-19T20:17:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "avatar-pr-ana",
+      "kind": "reused",
+      "description": "Openly licensed non-person profile picture for pr-ana (avatars/av-ana.jpg, 19346 bytes, SHA-256 cc3be8874cfb3f3938fee703e65a75ec9144d2ecc4b1b65d8e67f1e6f6e7ea2f): \"File:Rainier Aerial West Close Washington Mar23 R16 07149.jpg\" by Timothy A. Gonsalves. Resized to 320px width and credited in GUI (gui/public/avatars/credits.json).",
+      "uri": "https://commons.wikimedia.org/wiki/File%3ARainier_Aerial_West_Close_Washington_Mar23_R16_07149.jpg",
+      "license": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved 320px JPEG thumbnail from Wikimedia Commons API; verified non-person subject, open license and <= 100 KiB size.",
+        "collected_at": "2026-12-19T20:20:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "avatar-pr-theo",
+      "kind": "reused",
+      "description": "Openly licensed non-person profile picture for pr-theo (avatars/av-theo.jpg, 25954 bytes, SHA-256 c37c5a3bfae41cd663fd7c40dcac4229e2d94c8149318eba70f4f7d4b42f466a): \"File:002 Wild Alpine Ibex Swiss Alps and Creux du Van Photo by Giles Laurent.jpg\" by Giles Laurent. Resized to 320px width and credited in GUI (gui/public/avatars/credits.json).",
+      "uri": "https://commons.wikimedia.org/wiki/File%3A002_Wild_Alpine_Ibex_Swiss_Alps_and_Creux_du_Van_Photo_by_Giles_Laurent.jpg",
+      "license": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved 320px JPEG thumbnail from Wikimedia Commons API; verified non-person subject, open license and <= 100 KiB size.",
+        "collected_at": "2026-12-19T20:20:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "avatar-pr-owen-1",
+      "kind": "reused",
+      "description": "Openly licensed non-person profile picture for pr-owen-1 (avatars/av-owen1.jpg, 24573 bytes, SHA-256 8fa007e871c56c9217b2e260fe726db2bbbc68d5765c963e250395f33cd9d998): \"File:Dülmen, Hausdülmen, Golden Retriever -- 2022 -- 5945.jpg\" by Dietmar Rabich. Resized to 320px width and credited in GUI (gui/public/avatars/credits.json).",
+      "uri": "https://commons.wikimedia.org/wiki/File%3AD%C3%BClmen%2C_Hausd%C3%BClmen%2C_Golden_Retriever_--_2022_--_5945.jpg",
+      "license": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved 320px JPEG thumbnail from Wikimedia Commons API; verified non-person subject, open license and <= 100 KiB size.",
+        "collected_at": "2026-12-19T20:20:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "avatar-pr-owen-2",
+      "kind": "reused",
+      "description": "Openly licensed non-person profile picture for pr-owen-2 (avatars/av-owen2.jpg, 20449 bytes, SHA-256 d9e17585f058e1e12e274f38db488b52b49b8ebc2920975ecd605feb3ededf48): \"File:Cup of coffee with latte art 2016.jpg\" by Abdulrohmatt. Resized to 320px width and credited in GUI (gui/public/avatars/credits.json).",
+      "uri": "https://commons.wikimedia.org/wiki/File%3ACup_of_coffee_with_latte_art_2016.jpg",
+      "license": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved 320px JPEG thumbnail from Wikimedia Commons API; verified non-person subject, open license and <= 100 KiB size.",
+        "collected_at": "2026-12-19T20:20:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "avatar-pr-priya",
+      "kind": "reused",
+      "description": "Openly licensed non-person profile picture for pr-priya (avatars/av-priya.jpg, 55445 bytes, SHA-256 b4fb393bcec2f78774e8e762be79d9526a5319774b86e2524ec2f10d18d029ab): \"File:Fusion of Japanese and Meitei cuisines - Mixed bowl of octopus ramen noodles and traditional Meetei vegetables - Imphal, Kangleipak (Manipur) 02.jpg\" by Haoreima. Resized to 320px width and credited in GUI (gui/public/avatars/credits.json).",
+      "uri": "https://commons.wikimedia.org/wiki/File%3AFusion_of_Japanese_and_Meitei_cuisines_-_Mixed_bowl_of_octopus_ramen_noodles_and_traditional_Meetei_vegetables_-_Imphal%2C_Kangleipak_%28Manipur%29_02.jpg",
+      "license": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved 320px JPEG thumbnail from Wikimedia Commons API; verified non-person subject, open license and <= 100 KiB size.",
+        "collected_at": "2026-12-19T20:20:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "avatar-pr-mateo",
+      "kind": "reused",
+      "description": "Openly licensed non-person profile picture for pr-mateo (avatars/av-mateo.jpg, 30805 bytes, SHA-256 977baa511aa38b8d42e6e3285e6450a61dab3c49d2246e24c736d0c235d0df30): \"File:Part of a bookshelf containing books by ancient philosophers (1.1).jpg\" by Roman Eisele. Resized to 320px width and credited in GUI (gui/public/avatars/credits.json).",
+      "uri": "https://commons.wikimedia.org/wiki/File%3APart_of_a_bookshelf_containing_books_by_ancient_philosophers_%281.1%29.jpg",
+      "license": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved 320px JPEG thumbnail from Wikimedia Commons API; verified non-person subject, open license and <= 100 KiB size.",
+        "collected_at": "2026-12-19T20:20:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "avatar-pr-hannah",
+      "kind": "reused",
+      "description": "Openly licensed non-person profile picture for pr-hannah (avatars/av-hannah.jpg, 30272 bytes, SHA-256 96912e283ea4980998641960aaf996ac62b5b72d0b8361f8e7c2d44588a99ef9): \"File:Yosemite (135802535).jpeg\" by Mario Pena. Resized to 320px width and credited in GUI (gui/public/avatars/credits.json).",
+      "uri": "https://commons.wikimedia.org/wiki/File%3AYosemite_%28135802535%29.jpeg",
+      "license": "CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved 320px JPEG thumbnail from Wikimedia Commons API; verified non-person subject, open license and <= 100 KiB size.",
+        "collected_at": "2026-12-19T20:20:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "avatar-pr-jun",
+      "kind": "reused",
+      "description": "Openly licensed non-person profile picture for pr-jun (avatars/av-jun.jpg, 17069 bytes, SHA-256 d140edcca9ed3823476dde62e300145f0f748edc6c66039866fa381bf496888c): \"File:Vintage Imperial Reflex 620 Duo Lens Film Camera, A Simple Plastic Box Camera (16403678691).jpg\" by Joe Haupt from USA. Resized to 320px width and credited in GUI (gui/public/avatars/credits.json).",
+      "uri": "https://commons.wikimedia.org/wiki/File%3AVintage_Imperial_Reflex_620_Duo_Lens_Film_Camera%2C_A_Simple_Plastic_Box_Camera_%2816403678691%29.jpg",
+      "license": "CC BY-SA 2.0 (https://creativecommons.org/licenses/by-sa/2.0)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved 320px JPEG thumbnail from Wikimedia Commons API; verified non-person subject, open license and <= 100 KiB size.",
+        "collected_at": "2026-12-19T20:20:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "avatar-pr-sam",
+      "kind": "reused",
+      "description": "Openly licensed non-person profile picture for pr-sam (avatars/av-sam.jpg, 19122 bytes, SHA-256 42d444736ab4221ca4be6050b153f65fa2e4b2dcc2f95b932bfe97bfba01331f): \"File:2016-11-13 01 Kjeungskjær Lighthouse, Sør-Trøndelag, Norway.jpg\" by Gordon Leggett. Resized to 320px width and credited in GUI (gui/public/avatars/credits.json).",
+      "uri": "https://commons.wikimedia.org/wiki/File%3A2016-11-13_01_Kjeungskj%C3%A6r_Lighthouse%2C_S%C3%B8r-Tr%C3%B8ndelag%2C_Norway.jpg",
+      "license": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved 320px JPEG thumbnail from Wikimedia Commons API; verified non-person subject, open license and <= 100 KiB size.",
+        "collected_at": "2026-12-21T20:10:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "avatar-pr-kieran",
+      "kind": "reused",
+      "description": "Openly licensed non-person profile picture for pr-kieran (avatars/av-kieran.jpg, 32035 bytes, SHA-256 349a2c98cbc1c3690278f5ff0cde0fc438cde489189356046703fec1a0b87af0): \"File:Red aspen leaves by Myrstigen 1.jpg\" by W.carter. Resized to 320px width and credited in GUI (gui/public/avatars/credits.json).",
+      "uri": "https://commons.wikimedia.org/wiki/File%3ARed_aspen_leaves_by_Myrstigen_1.jpg",
+      "license": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved 320px JPEG thumbnail from Wikimedia Commons API; verified non-person subject, open license and <= 100 KiB size.",
+        "collected_at": "2026-12-19T20:20:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "avatar-pr-elena",
+      "kind": "reused",
+      "description": "Openly licensed non-person profile picture for pr-elena (avatars/av-elena.jpg, 36205 bytes, SHA-256 5220081f406d699ae578912b3f5e502e04e3e56b45bd43ff9f3dbaa89f6323bd): \"File:Roasted coffee beans.jpg\" by MarkSweep. Resized to 320px width and credited in GUI (gui/public/avatars/credits.json).",
+      "uri": "https://commons.wikimedia.org/wiki/File%3ARoasted_coffee_beans.jpg",
+      "license": "Public domain",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved 320px JPEG thumbnail from Wikimedia Commons API; verified non-person subject, open license and <= 100 KiB size.",
+        "collected_at": "2026-12-19T20:20:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "avatar-pr-mira",
+      "kind": "reused",
+      "description": "Openly licensed non-person profile picture for pr-mira (avatars/av-mira.jpg, 43788 bytes, SHA-256 139baf06c679adad182b7ce0bd7c8ef4e4d0bd57d8a2f814f1383fedda135b8c): \"File:2014.03.09.-23-Kaefertaler Wald-Mannheim-Fruehlings-Scharbockskraut.jpg\" by Andreas Eichler. Resized to 320px width and credited in GUI (gui/public/avatars/credits.json).",
+      "uri": "https://commons.wikimedia.org/wiki/File%3A2014.03.09.-23-Kaefertaler_Wald-Mannheim-Fruehlings-Scharbockskraut.jpg",
+      "license": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved 320px JPEG thumbnail from Wikimedia Commons API; verified non-person subject, open license and <= 100 KiB size.",
+        "collected_at": "2026-12-19T20:20:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "avatar-pr-devon",
+      "kind": "reused",
+      "description": "Openly licensed non-person profile picture for pr-devon (avatars/av-devon.jpg, 15763 bytes, SHA-256 e9b37ee8bfed821cc845934046f8f3b180ec9002ba137db6feb9faab5e28f985): \"File:BEN Bengalian kitten (4492540155).jpg\" by Nickolas Titkov from Moscow, Russian Federation. Resized to 320px width and credited in GUI (gui/public/avatars/credits.json).",
+      "uri": "https://commons.wikimedia.org/wiki/File%3ABEN_Bengalian_kitten_%284492540155%29.jpg",
+      "license": "CC BY-SA 2.0 (https://creativecommons.org/licenses/by-sa/2.0)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved 320px JPEG thumbnail from Wikimedia Commons API; verified non-person subject, open license and <= 100 KiB size.",
+        "collected_at": "2026-12-19T20:20:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "avatar-pr-claire",
+      "kind": "reused",
+      "description": "Openly licensed non-person profile picture for pr-claire (avatars/av-claire.jpg, 29659 bytes, SHA-256 a568dfe7d7d77e51ca58194e4f48c17195c4d29eb69b06c0595a6d2d9f591977): \"File:140531 Forellen auf dem Grill.jpg\" by Ansgar Koreng. Resized to 320px width and credited in GUI (gui/public/avatars/credits.json).",
+      "uri": "https://commons.wikimedia.org/wiki/File%3A140531_Forellen_auf_dem_Grill.jpg",
+      "license": "CC BY-SA 3.0 de (https://creativecommons.org/licenses/by-sa/3.0/de/deed.en)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved 320px JPEG thumbnail from Wikimedia Commons API; verified non-person subject, open license and <= 100 KiB size.",
+        "collected_at": "2026-12-19T20:20:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "avatar-pr-nadia",
+      "kind": "reused",
+      "description": "Openly licensed non-person profile picture for pr-nadia (avatars/av-nadia.jpg, 52956 bytes, SHA-256 1f9bb265b37ed5678aed6d028b5956deffaa96ec650d33ed67f0afca69d28174): \"File:2018-04-29 - Écorce de bouleau.jpg\" by Paul.schrepfer. Resized to 320px width and credited in GUI (gui/public/avatars/credits.json).",
+      "uri": "https://commons.wikimedia.org/wiki/File%3A2018-04-29_-_%C3%89corce_de_bouleau.jpg",
+      "license": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved 320px JPEG thumbnail from Wikimedia Commons API; verified non-person subject, open license and <= 100 KiB size.",
+        "collected_at": "2026-12-19T20:20:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "avatar-pr-diego",
+      "kind": "reused",
+      "description": "Openly licensed non-person profile picture for pr-diego (avatars/av-diego.jpg, 25315 bytes, SHA-256 24e22b8e1665d8bc7d9f24b8f5463c638c2a2302208c24a9f1f41568b0cab38c): \"File:1 lake louise pano 2019.jpg\" by Chensiyuan. Resized to 320px width and credited in GUI (gui/public/avatars/credits.json).",
+      "uri": "https://commons.wikimedia.org/wiki/File%3A1_lake_louise_pano_2019.jpg",
+      "license": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Retrieved 320px JPEG thumbnail from Wikimedia Commons API; verified non-person subject, open license and <= 100 KiB size.",
+        "collected_at": "2026-12-19T20:20:00Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Opening balance entries are verified by validateLedger so load-time balances derive strictly from the ledger.",
+    "Transient previews, notifications and applied_events are cleared before writing the seed."
+  ],
+  "expected_counts": {
+    "records": 84,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "All account records are private-kind synthetic records. Public fee reference and 16 openly licensed Wikimedia Commons profile pictures carry source URL, author, license, collection date and SHA-256."
+  }
+}
