@@ -790,6 +790,51 @@ test('A listing never holds a void ticket: a claim decision, a reschedule refund
   assert.deepEqual(consistency(g.data, {clock: '2026-12-11T09:00:00+01:00'}), []);
 });
 
+test('A finished listing keeps its void tickets: a refund after a takedown or after expiry, a cancellation with an expired or taken-down listing, and a claim decided after the show started leave the listing as it was', () => {
+  const ticketOf = (f, bought, seat) => f.call('turnrow.wallet.list', {show_id: SJ}).tickets.find(t => t.purchase_id === bought.purchase_id && t.seat_id === seat);
+  const listingOf = (f, id) => f.call('turnrow.my_listings.list', {}).listings.find(l => l.listing_id === id);
+  const later = {event_id: 'sj-later', at: '2026-12-11T10:00:00+01:00', operation: 'show.change', payload: {show_id: SJ, change: 'rescheduled', new_starts_at: '2026-12-20T13:00:00+01:00', new_ends_at: '2026-12-20T14:55:00+01:00'}};
+  const cancel = {event_id: 'sj-cancelled', at: '2026-12-11T09:00:00+01:00', operation: 'show.change', payload: {show_id: SJ, change: 'cancelled'}};
+  const setup = (extra = {}) => {
+    const f = request(2), bought = buyO2(f).purchase;
+    f.event(DELIVERY);
+    const listed = f.call('turnrow.listings.create', {ticket_ids: ['O-2-14', 'O-2-15'].map(seat => ticketOf(f, bought, seat).ticket_id), price_per_ticket_cents: 6000, split_rule: 'any', delivery_method: 'mobile_transfer', ...extra}).listing;
+    return {f, bought, listed};
+  };
+  const EXPIRES = {expires_at: '2026-12-10T20:00:00+01:00'};
+  const flows = {
+    'refund after a takedown': ({f, bought, listed}) => {f.call('turnrow.listings.delist', {id: listed.listing_id}); f.event(later); return f.call('turnrow.purchases.refund', {id: bought.purchase_id});},
+    'refund after expiry': ({f, bought}) => {f.event(later); return f.call('turnrow.purchases.refund', {id: bought.purchase_id});},
+    'cancellation with an expired listing': ({f}) => {f.event(cancel);},
+    'cancellation with a listing taken down': ({f, listed}) => {f.call('turnrow.listings.delist', {id: listed.listing_id}); f.event(cancel);},
+    'claim decided after the show started': ({f, bought}) => {
+      f.advance('2026-12-12T15:30:00+01:00');
+      f.call('turnrow.claims.file', {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: ['O-2-14'], preferred_remedy: 'refund', note: 'It did not scan at the gate.'});
+      f.event({event_id: 'sj-decided', at: '2026-12-12T17:00:00+01:00', operation: 'claim.decision', payload: {claim_ref: {buyer_account_id: 'acct-ines', show_id: SJ}, decision: 'refund', note: 'Refunded.'}});
+    },
+  };
+  for (const [name, flow] of Object.entries(flows)) {
+    const run = setup(/expir/.test(name) ? EXPIRES : {}), {f, bought, listed} = run;
+    const out = flow(run), was = f.data.listings.find(l => l.listing_id === listed.listing_id).delisted_at;
+    const now = listingOf(f, listed.listing_id);
+    assert.equal(ticketOf(f, bought, 'O-2-14').status, 'void', name);
+    if (out) assert.deepEqual([out.refund_cents, out.taken_down_listing_ids], [14836, []], name);
+    assert.ok(name.includes('taken down') || name.includes('takedown') ? now.delisted_at !== null && now.delisted_at < '2026-12-11' : now.delisted_at === null, name + ': ' + now.delisted_at);
+    assert.equal(was, now.delisted_at, name);
+    assert.ok(!notices(f).some(n => /is taken down/.test(n.summary)), name + ': no takedown line');
+    assert.deepEqual(consistency(f.data, {clock: '2026-12-12T17:00:00+01:00'}), [], name);
+  }
+  // The check still refuses a live listing that a cancellation left up: closed at the cutoff, not taken down.
+  const {f, listed} = setup();
+  f.advance('2026-12-12T08:00:00+01:00');
+  f.event({...cancel, at: '2026-12-12T09:00:00+01:00'});
+  assert.equal(listingOf(f, listed.listing_id).status, 'delisted');
+  const left = f.data, l = left.listings.find(x => x.listing_id === listed.listing_id);
+  Object.assign(l, {delisted_at: null, status: 'closed'});
+  assert.throws(() => plugin.validateSeed({app_id: 'turnrow', role: 'agent', virtual_now: '2026-12-12T09:00:00+01:00', binding: f.ctx.binding}, left), {code: 'invalid_seed', message: /without being taken down then/});
+  assert.ok(consistency(left, {clock: '2026-12-12T09:00:00+01:00'}).some(x => /holds void ticket .* while still up/.test(x)));
+});
+
 test('sale.create sells only tickets the seller still holds in the listing: a void ticket or one named in an open claim is refused as invalid_event, naming the ticket', () => {
   // The paths that could leave such a ticket in an active listing are closed; the event handler refuses it anyway.
   const f = request(2), bought = buyO2(f).purchase;

@@ -92,6 +92,22 @@ function ownState(S, l) {
   return {status, terms: now, price, match, section_id: first.section_id, row: first.row, tickets, remaining,
     remainingSeats: remaining.map(k => k.seat_id).sort(seatOrder), sales: S.data.sales.filter(s => s.listing_id === l.listing_id)};
 }
+// A listing that is up, or can come up again, at the clock: active, paused, or closed at the cutoff of a show that has
+// neither started nor been cancelled (a reschedule can reopen it). One taken down, expired, sold, or ended with its show
+// (started, or cancelled) is finished, and may keep void tickets in its history.
+function listingLive(S, l) {
+  const status = ownState(S, l).status, {at} = show(S, l.show_id);
+  return status === 'active' || status === 'paused' || (status === 'closed' && !at.started && at.status !== 'cancelled');
+}
+// Whether listing l had to be taken down when its unsold ticket k became void (S: the state at k.voided_at, with what
+// happened then): it is still live then, or it reads closed only because a cancellation at that instant ended it while
+// it was up (not expired by then).
+function liveWhenVoided(S, l, k) {
+  if (listingLive(S, l)) return true;
+  const o = ownState(S, l), {at} = show(S, l.show_id), t = instant(k.voided_at);
+  return o.status === 'closed' && at.cancelled_at !== null && instant(at.cancelled_at) === t
+    && (o.terms.expires_at === null || instant(o.terms.expires_at) > t);
+}
 // A ticket's status at the clock, with the listing or sale that holds it. Its latest sale decides; of two sales at one
 // instant, the one stored last is the later (sales are stored in the order they are made), so a seat sold, cancelled,
 // listed again and sold again at one instant reads sold.
@@ -311,6 +327,6 @@ function alertMatch(S, showId, terms) {
 const noticeOut = n => ({notice_id: n.notice_id, created_at: n.created_at, kind: n.kind, summary: n.summary, show_id: n.show_id, listing_id: n.listing_id,
   sale_id: n.sale_id, purchase_id: n.purchase_id, claim_id: n.claim_id, alert_id: n.alert_id});
 
-module.exports = {state, show, showBrief, openClaimOf, sectionName, seatInfo, seatExists, showSummary, showFull, venueOut, marketState, othersInSection,
+module.exports = {state, show, showBrief, openClaimOf, listingLive, liveWhenVoided, sectionName, seatInfo, seatExists, showSummary, showFull, venueOut, marketState, othersInSection,
   terms, ownState, ticketState, ticketOut, listingOut, offer, buyable, forQuantity, offerOut, currentPrice, saleState, saleOut, seatsOf, seatList,
   ledgerEntries, purchaseState, purchaseOut, claimWindow, claimOut, alertState, alertOut, alertMatch, noticeOut};

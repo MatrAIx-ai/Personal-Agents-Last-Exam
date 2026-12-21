@@ -203,13 +203,13 @@ function validateSeed(ctx, data) {
     }
     need(l.delisted_at === null || instant(l.delisted_at) >= instant(l.price_history[l.price_history.length - 1].at), label + ' is delisted before its last edit.');
     need(l.status === c.listingStatus(l, data.sales.filter(s => s.listing_id === l.listing_id), show), label + ' status ' + l.status + ' does not match its history.');
-    // A listing never holds a void ticket: one still up (active, paused or closed) when an unsold ticket of it became void
-    // was not taken down then.
+    // A live listing never holds a void ticket: one still live (views.listingLive) when an unsold ticket of it became void
+    // was not taken down then. A finished one (taken down, expired, sold, or ended with its show) may keep it.
     const soldFrom = new Set(data.sales.filter(s => s.listing_id === l.listing_id).flatMap(s => s.ticket_ids));
     for (const k of tickets.filter(k => k.voided_at !== null && !soldFrom.has(k.ticket_id))) {
       const then = V.state(data, k.voided_at), stored = then.data.listings.find(x => x.listing_id === l.listing_id);
-      need(!stored || !['active', 'paused', 'closed'].includes(V.ownState(then, stored).status),
-        label + ' holds ticket ' + k.ticket_id + ', void since ' + k.voided_at + ', without being taken down then (a listing never holds a void ticket).');
+      need(!stored || !V.liveWhenVoided(then, stored, k),
+        label + ' holds ticket ' + k.ticket_id + ', void since ' + k.voided_at + ', without being taken down then (a live listing never holds a void ticket).');
     }
   }
 

@@ -28,12 +28,12 @@ function consistency(seed, {clock, smoke = null} = {}) {
   }
   for (const p of seed.purchases) if (!idx.market.has(p.listing_id)) say('Purchase ' + p.purchase_id + ' names unknown market listing ' + p.listing_id);
   for (const cl of seed.claims) if (!idx.purchases.has(cl.purchase_id)) say('Claim ' + cl.claim_id + ' names unknown purchase ' + cl.purchase_id);
-  // ---- A listing never holds a void ticket: one still up (active, paused or closed) when an unsold ticket of it became void ----
+  // ---- A live listing never holds a void ticket: one still live when an unsold ticket of it became void (views.liveWhenVoided) ----
   for (const l of seed.listings) {
     const sold = new Set(seed.sales.filter(s => s.listing_id === l.listing_id).flatMap(s => s.ticket_ids));
     for (const k of l.ticket_ids.map(id => idx.tickets.get(id)).filter(k => k && k.voided_at !== null && !sold.has(k.ticket_id))) {
       const then = V.state(seed, k.voided_at), stored = then.data.listings.find(x => x.listing_id === l.listing_id);
-      if (stored && ['active', 'paused', 'closed'].includes(V.ownState(then, stored).status)) say('Listing ' + l.listing_id + ' holds void ticket ' + k.ticket_id + ' (void since ' + k.voided_at + ') while still up');
+      if (stored && V.liveWhenVoided(then, stored, k)) say('Listing ' + l.listing_id + ' holds void ticket ' + k.ticket_id + ' (void since ' + k.voided_at + ') while still up');
     }
   }
   for (const a of seed.alerts) {
