@@ -1,0 +1,1298 @@
+{
+  "schema": "pale.gui-sequences.v1",
+  "app_id": "civicdesk",
+  "captured_at": "2026-12-20T08:11:08.189Z",
+  "node": "v24.16.0",
+  "browser": "Chrome/159.0.8154.110",
+  "viewport": {
+    "width": 1280,
+    "height": 900
+  },
+  "hosts": [
+    {
+      "run": "capture-sandbox",
+      "profile": "sandbox",
+      "url": "http://127.0.0.1:55569"
+    }
+  ],
+  "passed": true,
+  "steps": [
+    {
+      "id": "01-home",
+      "file": "screenshots/01-home.png",
+      "url": "/",
+      "workflow": "dockets",
+      "state": "start",
+      "description": "Home: search, browse links, comment periods closing soon as a card grid (the target docket with its days left), the explore column with due counts, agencies and the member's activity",
+      "control": null,
+      "checks": [
+        {
+          "label": "The docket closing within the week leads the closing-soon grid with its days left",
+          "passed": true
+        },
+        {
+          "label": "Due counts computed from the App",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "02-search",
+      "file": "screenshots/02-search.png",
+      "url": "/search?status=open",
+      "workflow": "dockets",
+      "state": "intermediate",
+      "description": "Docket search with the Open for comment facet: refine column (period, agency, closing dates), result cards with agency, docket ID, comment count, the deadline in the agency's time zone and a Comment button; soonest deadline first",
+      "control": "Dockets pill, then the Open for comment facet",
+      "checks": [
+        {
+          "label": "Facet applied through the URL",
+          "passed": true
+        },
+        {
+          "label": "Soonest deadline first; the target docket shows its Eastern deadline",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "03-docket",
+      "file": "screenshots/03-docket.png",
+      "url": "/docket/EPA-HQ-OAR-2025-0163",
+      "workflow": "dockets",
+      "state": "intermediate",
+      "description": "Docket page: title, agency, Open for Comments control, the deadline in the agency's time zone (Eastern), docket ID and submission count boxes, details, summary and supplementary information",
+      "control": "Result title link",
+      "checks": [
+        {
+          "label": "Docket route",
+          "passed": true
+        },
+        {
+          "label": "Deadline shown in Eastern time",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "04-docket-documents",
+      "file": "screenshots/04-docket-documents.png",
+      "url": "/docket/EPA-HQ-OAR-2025-0163/document",
+      "workflow": "dockets",
+      "state": "intermediate",
+      "description": "Docket Documents tab: refine by type and format, one card per document with posted date, ID, format and size, Download and Comment controls",
+      "control": "Docket Documents tab",
+      "checks": [
+        {
+          "label": "The proposed rule listed as a document",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "05-document-downloaded",
+      "file": "screenshots/05-document-downloaded.png",
+      "url": "/document/EPA-HQ-OAR-2025-0163/EPA-HQ-OAR-2025-0163-0001",
+      "workflow": "dockets",
+      "state": "result",
+      "description": "Document page: the Federal Register text under Content, document ID, submissions, details and the Download control; the saved file matches dockets.documents byte for byte",
+      "control": "Download text",
+      "checks": [
+        {
+          "label": "Document route",
+          "passed": true
+        },
+        {
+          "label": "Browser download has the SHA-256 the App reports",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "06-draft-problems",
+      "file": "screenshots/06-draft-problems.png",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163?draft=draft-1",
+      "workflow": "comments",
+      "state": "error",
+      "description": "Comment form (identity cards, counter, supplemental option, public-record notice): a short draft as an individual without a name is saved but reported, too short and name required; nothing can be submitted yet",
+      "control": "Review Comment",
+      "checks": [
+        {
+          "label": "Both problems listed",
+          "passed": true
+        },
+        {
+          "label": "MCP state: draft stored with two problems and no comment",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "07-review",
+      "file": "screenshots/07-review.png",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163/review?draft=draft-1",
+      "workflow": "comments",
+      "state": "intermediate",
+      "description": "Review step: submitting as anonymous, the docket and its deadline, the text as it will be submitted, the acknowledgment that the comment is public and permanent, Edit and Submit controls",
+      "control": "Review Comment",
+      "checks": [
+        {
+          "label": "Review route, naming the draft it shows",
+          "passed": true
+        },
+        {
+          "label": "Acknowledgment shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "08-submit-unacknowledged",
+      "file": "screenshots/08-submit-unacknowledged.png",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163/review?draft=draft-1",
+      "workflow": "comments",
+      "state": "error",
+      "description": "Submitting without the acknowledgment is refused on the review page with a plain sentence; nothing is submitted",
+      "control": "Submit Comment (unticked)",
+      "checks": [
+        {
+          "label": "Refused in plain words, no argument name",
+          "passed": true
+        },
+        {
+          "label": "MCP state: still no comment on the docket",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "09-receipt",
+      "file": "screenshots/09-receipt.png",
+      "url": "/comment/EPA-HQ-OAR-2025-0163-10551?submitted=1",
+      "workflow": "comments",
+      "state": "result",
+      "description": "Receipt page after submission: success notice with the tracking number, comment ID, tracking number and status boxes, details and submitter tabs, the text as submitted, history",
+      "control": "Submit Comment (acknowledged)",
+      "checks": [
+        {
+          "label": "Receipt route with the new comment",
+          "passed": true
+        },
+        {
+          "label": "Tracking number shown",
+          "passed": true
+        },
+        {
+          "label": "MCP state: comment received, anonymous, draft consumed",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "10-my-comments",
+      "file": "screenshots/10-my-comments.png",
+      "url": "/comments",
+      "workflow": "comments",
+      "state": "intermediate",
+      "description": "My Comments: status facets, the new submission as Received with its tracking number, earlier comments Posted and Received, View Receipt controls",
+      "control": "My Comments (header)",
+      "checks": [
+        {
+          "label": "Submitter Info tab switched on the receipt page",
+          "passed": true
+        },
+        {
+          "label": "New comment listed as received",
+          "passed": true
+        },
+        {
+          "label": "Earlier posted comment listed",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "11-duplicate-refused",
+      "file": "screenshots/11-duplicate-refused.png",
+      "url": "/commenton/EPA-HQ-OAR-2025-0163?draft=draft-2",
+      "workflow": "comments",
+      "state": "error",
+      "description": "A second non-supplemental comment on the same docket is a possible duplicate; the form names the earlier comment and offers the supplemental option instead",
+      "control": "Review Comment",
+      "checks": [
+        {
+          "label": "possible_duplicate names the earlier comment",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "12-closed-docket",
+      "file": "screenshots/12-closed-docket.png",
+      "url": "/docket/OSHA-2025-0072",
+      "workflow": "dockets",
+      "state": "error",
+      "description": "Searching the closed docket by ID and opening it: a closed docket offers no comment control, shows Comment Period Closed with the closing date, and the member's posted comment under Your Comments",
+      "control": "Search box, then the result title",
+      "checks": [
+        {
+          "label": "No comment control",
+          "passed": true
+        },
+        {
+          "label": "Posted comment linked from the Your Comments tab",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "13-extended",
+      "file": "screenshots/13-extended.png",
+      "url": "/docket/EPA-HQ-OAR-2025-0163",
+      "workflow": "dockets",
+      "state": "result",
+      "description": "After Infra applied the real extension event (EPA's Federal Register document of 2026-12-07), the docket shows the new Eastern deadline and the date it was extended from; the member's comment stands",
+      "control": "env.apply_event docket.period_extended (Infra, examples/schedule.json)",
+      "checks": [
+        {
+          "label": "Extension committed",
+          "passed": true
+        },
+        {
+          "label": "New deadline and extension shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "14-posted",
+      "file": "screenshots/14-posted.png",
+      "url": "/comment/EPA-HQ-OAR-2025-0163-10551",
+      "workflow": "comments",
+      "state": "result",
+      "description": "After Infra applied the status event, the comment reads Posted on its receipt page, with the status change in its history",
+      "control": "env.apply_event comment.status_changed (Infra)",
+      "checks": [
+        {
+          "label": "Status event committed",
+          "passed": true
+        },
+        {
+          "label": "Page shows Posted",
+          "passed": true
+        },
+        {
+          "label": "MCP state: comment posted",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "15-stale-review-refused",
+      "file": "screenshots/15-stale-review-refused.png",
+      "url": "/commenton/APHIS-2026-0067/review",
+      "workflow": "comments",
+      "state": "error",
+      "description": "An out-of-date review page (a second tab opened before the first tab submitted the draft and before an agent drafted a named comment on another docket) is refused: the page submits only the draft it showed, at the version it showed; nothing is published; the refusal is a plain sentence with links to My Comments and to reload",
+      "control": "Submit Comment on the out-of-date review page (second tab)",
+      "checks": [
+        {
+          "label": "Second tab showed the same draft and text",
+          "passed": true
+        },
+        {
+          "label": "Draft IDs are never reused: the agent's new draft is not draft-3",
+          "passed": true
+        },
+        {
+          "label": "Refused as out of date in plain words, with a link to My Comments",
+          "passed": true
+        },
+        {
+          "label": "MCP state: nothing published from the stale page; the named draft is still a draft",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "16-direct-visit",
+      "file": "screenshots/16-direct-visit.png",
+      "url": "/comment/EPA-HQ-OAR-2025-0163-10551",
+      "workflow": "interaction",
+      "state": "result",
+      "description": "Interaction checks: every route by direct visit and after reload, back/forward between search and docket, sort and pagination controls, every internal link of the home, search, docket, receipt and guidance pages, no console errors and no failed requests; shown: the receipt page after a direct visit and reload",
+      "control": null,
+      "checks": [
+        {
+          "label": "All 11 routes by direct visit",
+          "passed": true
+        },
+        {
+          "label": "All routes identical after reload",
+          "passed": true
+        },
+        {
+          "label": "Back and forward keep page and state",
+          "passed": true
+        },
+        {
+          "label": "Sort and pagination controls respond",
+          "passed": true
+        },
+        {
+          "label": "All 56 internal links resolve",
+          "passed": true
+        },
+        {
+          "label": "No console errors",
+          "passed": true
+        },
+        {
+          "label": "No failed requests",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "17-phone-home",
+      "file": "screenshots/17-phone-home.png",
+      "url": "/",
+      "workflow": "phone",
+      "state": "result",
+      "description": "Home at 390 px: stacked search box, wrapped browse pills, one-column closing-soon cards and explore boxes",
+      "control": null,
+      "checks": [
+        {
+          "label": "All 14 routes fit 390 px (document.documentElement.scrollWidth)",
+          "passed": true
+        },
+        {
+          "label": "Fits 390 px with no sideways scroll (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "18-phone-search",
+      "file": "screenshots/18-phone-search.png",
+      "url": "/search?status=open",
+      "workflow": "phone",
+      "state": "result",
+      "description": "Docket search at 390 px: wrapped tab row, refine column above the results, result cards with wrapped footers",
+      "control": null,
+      "checks": [
+        {
+          "label": "Fits 390 px with no sideways scroll (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "19-phone-docket",
+      "file": "screenshots/19-phone-docket.png",
+      "url": "/docket/EPA-HQ-OAR-2025-0163",
+      "workflow": "phone",
+      "state": "result",
+      "description": "Docket page at 390 px: wrapped docket tabs, information boxes above the summary",
+      "control": null,
+      "checks": [
+        {
+          "label": "Fits 390 px with no sideways scroll (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "20-phone-document",
+      "file": "screenshots/20-phone-document.png",
+      "url": "/document/EPA-HQ-OAR-2025-0163/EPA-HQ-OAR-2025-0163-0001",
+      "workflow": "phone",
+      "state": "result",
+      "description": "Document page at 390 px: document ID and submissions boxes, the Federal Register text breaking where it must",
+      "control": null,
+      "checks": [
+        {
+          "label": "Fits 390 px with no sideways scroll (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "21-form-saved-after-unrelated-change",
+      "file": "screenshots/21-form-saved-after-unrelated-change.png",
+      "url": "/commenton/ETA-2026-0133?draft=draft-6",
+      "workflow": "comments",
+      "state": "result",
+      "description": "Comment form with typed, unsaved text while an agent saved a draft on another docket over MCP: Save Draft is accepted (the form found its own draft unchanged and saved against the current version); the typed text stays in the form and is what the draft holds",
+      "control": "Save Draft after an unrelated change elsewhere",
+      "checks": [
+        {
+          "label": "Unrelated draft committed elsewhere first",
+          "passed": true
+        },
+        {
+          "label": "Save accepted with \"Draft saved\", no refusal",
+          "passed": true
+        },
+        {
+          "label": "Typed text still in the form",
+          "passed": true
+        },
+        {
+          "label": "MCP state: the draft on this docket holds the typed text",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "22-form-draft-changed-elsewhere",
+      "file": "screenshots/22-form-draft-changed-elsewhere.png",
+      "url": "/commenton/ETA-2026-0133?draft=draft-6",
+      "workflow": "comments",
+      "state": "error",
+      "description": "The draft this form shows was edited elsewhere (over MCP) before Save Draft: refused in plain words, no reload link, the typed text kept in the form, with the choice to save it over the latest version or to show the latest saved draft",
+      "control": "Save Draft after the same draft changed elsewhere",
+      "checks": [
+        {
+          "label": "Edit elsewhere committed",
+          "passed": true
+        },
+        {
+          "label": "Refused as draft_changed in plain words, no reload link, typed text kept",
+          "passed": true
+        },
+        {
+          "label": "MCP state: the refused save changed nothing",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "23-form-saved-over-latest",
+      "file": "screenshots/23-form-saved-over-latest.png",
+      "url": "/commenton/ETA-2026-0133?draft=draft-6",
+      "workflow": "comments",
+      "state": "result",
+      "description": "A second Save Draft after the refusal saves the typed text over the latest version of the same draft",
+      "control": "Save Draft again",
+      "checks": [
+        {
+          "label": "Draft saved",
+          "passed": true
+        },
+        {
+          "label": "MCP state: the same draft now holds the typed text",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "24-form-draft-submitted-elsewhere",
+      "file": "screenshots/24-form-draft-submitted-elsewhere.png",
+      "url": "/commenton/ETA-2026-0133?draft=draft-6",
+      "workflow": "comments",
+      "state": "error",
+      "description": "The draft this form shows was submitted elsewhere (over MCP) before Save Draft: the form says the draft was already submitted or removed, not that it was changed; it offers no saved draft to show and no reload, keeps the typed text, and says a second Save Draft saves it as a new draft",
+      "control": "Save Draft after the same draft was submitted elsewhere",
+      "checks": [
+        {
+          "label": "Draft submitted elsewhere first",
+          "passed": true
+        },
+        {
+          "label": "Refused as not_found: \"This draft was already submitted or removed.\" with the save-as-a-new-draft note",
+          "passed": true
+        },
+        {
+          "label": "Not reported as changed; no \"Show the latest saved draft\" link and no reload link; the only link is My Comments",
+          "passed": true
+        },
+        {
+          "label": "No internal ID in the message; typed text kept",
+          "passed": true
+        },
+        {
+          "label": "MCP state: the refused save changed nothing (no draft on this docket, the one submitted comment)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "25-form-saved-as-new-draft",
+      "file": "screenshots/25-form-saved-as-new-draft.png",
+      "url": "/commenton/ETA-2026-0133?draft=draft-7",
+      "workflow": "comments",
+      "state": "result",
+      "description": "A second Save Draft after that refusal saves the typed text as a new draft; the form reports it as a possible duplicate of the comment already submitted on this docket",
+      "control": "Save Draft again",
+      "checks": [
+        {
+          "label": "Saved as a new draft, with the possible-duplicate problem listed",
+          "passed": true
+        },
+        {
+          "label": "MCP state: one new draft on this docket holds the typed text; the submitted comment is unchanged",
+          "passed": true
+        },
+        {
+          "label": "The address names the new draft",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "26-repeated-submit-same-receipt",
+      "file": "screenshots/26-repeated-submit-same-receipt.png",
+      "url": "/comment/ETA-2026-0133-1035",
+      "workflow": "comments",
+      "state": "result",
+      "description": "The agent repeated the submit of a draft it had already submitted, over MCP with a new request ID: the tool returned the receipt of the comment the draft became, marked already_submitted, and changed nothing; an edit of that draft was refused and names the comment. Shown: the receipt page of that comment, unchanged, with one Submitted entry in its history",
+      "control": "comments.submit again, then comments.draft with the same draft ID (Agent MCP)",
+      "checks": [
+        {
+          "label": "Repeated submit returned the same comment and tracking number, outcome already_submitted",
+          "passed": true
+        },
+        {
+          "label": "MCP state: drafts and comments are unchanged by the repeat",
+          "passed": true
+        },
+        {
+          "label": "Edit of the submitted draft refused as invalid_state, naming the comment it became",
+          "passed": true
+        },
+        {
+          "label": "The receipt page shows one Submitted entry and no success banner",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "27-page-past-the-end",
+      "file": "screenshots/27-page-past-the-end.png",
+      "url": "/search?page=9",
+      "workflow": "interaction",
+      "state": "error",
+      "description": "A page number past the last page of the docket search (/search?page=9): the summary gives the count and the number of pages, the results area says the page does not exist and links to page 1 and to the last page; no backwards range, no \"No dockets match\", no pager with a Previous link to another empty page. The document search and My Comments behave the same",
+      "control": "Direct visit to a page past the last one",
+      "checks": [
+        {
+          "label": "Docket search: count and pages, \"Page 9 does not exist.\", no results and no pager",
+          "passed": true
+        },
+        {
+          "label": "Links lead to page 1 and to the last page",
+          "passed": true
+        },
+        {
+          "label": "Document search and My Comments say the same for their own counts",
+          "passed": true
+        },
+        {
+          "label": "All three fit 390 px (scrollWidth 390, 390, 390)",
+          "passed": true
+        },
+        {
+          "label": "The last page lists results, and its Previous link leads to the page before it",
+          "passed": true
+        },
+        {
+          "label": "From page 2 with no filter, the pager link \"1\" returns to page 1 (it used to stay on page 2)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "28-my-comments-filter-hides-all",
+      "file": "screenshots/28-my-comments-filter-hides-all.png",
+      "url": "/comments?status=returned",
+      "workflow": "comments",
+      "state": "error",
+      "description": "My Comments with the Returned filter, for a member who has comments but none returned: \"No comments or drafts match these filters.\" with a link that clears the filters; the same for a search with no hits. It no longer says \"No comments yet\"",
+      "control": "Direct visit to /comments?status=returned",
+      "checks": [
+        {
+          "label": "Says nothing matches the filters, with a Clear the filters link to /comments",
+          "passed": true
+        },
+        {
+          "label": "Does not say \"No comments yet\"; the member has 6 comments",
+          "passed": true
+        },
+        {
+          "label": "A search with no hits says the same",
+          "passed": true
+        },
+        {
+          "label": "Fits 390 px (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "29-date-filter-chips",
+      "file": "screenshots/29-date-filter-chips.png",
+      "url": "/search?after=2026-12-01&before=2026-12-31",
+      "workflow": "dockets",
+      "state": "result",
+      "description": "Docket search with both closing-date filters set through the date fields and Apply dates: the two filter chips read \"Closes on or after Dec 1, 2026\" and \"Closes on or before Dec 31, 2026\", like every other date on the pages",
+      "control": "Closes on or after, Closes on or before, Apply dates",
+      "checks": [
+        {
+          "label": "Filters applied through the URL",
+          "passed": true
+        },
+        {
+          "label": "Chips read like the other dates, with no YYYY-MM-DD",
+          "passed": true
+        },
+        {
+          "label": "A value that is not a real date is ignored: no error page, no chip, the full list",
+          "passed": true
+        },
+        {
+          "label": "Fits 390 px (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "30-length-one-character",
+      "file": "screenshots/30-length-one-character.png",
+      "url": "/commenton/SAMHSA-2026-0002?draft=draft-5",
+      "workflow": "comments",
+      "state": "error",
+      "description": "A draft of one letter saved from the form: the length problem reads \"The comment has 1 character; at least 40 are required.\"; comments.validate returns the same sentence",
+      "control": "One letter in the comment field, then Save Draft",
+      "checks": [
+        {
+          "label": "The form says \"1 character\"",
+          "passed": true
+        },
+        {
+          "label": "comments.validate returns the same sentence",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "31-review-shows-the-named-draft",
+      "file": "screenshots/31-review-shows-the-named-draft.png",
+      "url": "/commenton/SAMHSA-2026-0002/review?draft=draft-8",
+      "workflow": "comments",
+      "state": "intermediate",
+      "description": "A docket with two saved drafts (the member's one-letter draft and a second draft an agent saved over MCP): Continue Draft on the second one, then Review Comment, shows the second draft on the review page, and the review address names it",
+      "control": "The form of the second draft, then Review Comment",
+      "checks": [
+        {
+          "label": "MCP state: two drafts on this docket",
+          "passed": true
+        },
+        {
+          "label": "The form showed the draft its address names",
+          "passed": true
+        },
+        {
+          "label": "The review address names that draft",
+          "passed": true
+        },
+        {
+          "label": "The review page shows that draft, not the first one on the docket",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "32-closed-draft-in-my-comments",
+      "file": "screenshots/32-closed-draft-in-my-comments.png",
+      "url": "/comments?status=draft",
+      "workflow": "comments",
+      "state": "intermediate",
+      "description": "My Comments after the clock passed the closing of the docket that holds a saved draft: that draft is marked Docket closed, reads \"Ready: No, the comment period has closed\" and offers View Draft; a draft on an open docket still offers Continue Draft. Draft times are shown in the agency's time zone",
+      "control": "env.advance_time past the closing, then My Comments with the Draft filter",
+      "checks": [
+        {
+          "label": "Clock moved past the closing of VA-2026-VBA-0430",
+          "passed": true
+        },
+        {
+          "label": "The closed draft offers View Draft, not Continue Draft, and says the period has closed",
+          "passed": true
+        },
+        {
+          "label": "A draft on an open docket still offers Continue Draft",
+          "passed": true
+        },
+        {
+          "label": "Last saved is shown in Eastern time, the agency's zone",
+          "passed": true
+        },
+        {
+          "label": "Fits 390 px (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "33-closed-draft-view",
+      "file": "screenshots/33-closed-draft-view.png",
+      "url": "/commenton/VA-2026-VBA-0430?draft=draft-4",
+      "workflow": "comments",
+      "state": "result",
+      "description": "View Draft on a closed docket: the draft is shown read-only with who it was saved as, when the comment period ended, when it was last saved and its full text; it says the draft was not submitted and can no longer be changed or submitted; the only controls are Back to the docket and Go to My Comments. The review address shows the same page",
+      "control": "View Draft",
+      "checks": [
+        {
+          "label": "Opened the draft's own address",
+          "passed": true
+        },
+        {
+          "label": "The draft text is shown in full, as in MCP state",
+          "passed": true
+        },
+        {
+          "label": "Says it was not submitted and can no longer be changed or submitted",
+          "passed": true
+        },
+        {
+          "label": "Read-only: no text field, no Save Draft, no Submit; two links only",
+          "passed": true
+        },
+        {
+          "label": "The review address shows the same page and says \"Comment period ended\", not \"ends\"",
+          "passed": true
+        },
+        {
+          "label": "Fits 390 px (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "34-phone-closed-draft-in-my-comments",
+      "file": "screenshots/34-phone-closed-draft-in-my-comments.png",
+      "url": "/comments?status=draft",
+      "workflow": "phone",
+      "state": "result",
+      "description": "My Comments at 390 px, at the draft on a closed docket: the Draft and Docket closed badges and the View Draft control under the draft's details",
+      "control": null,
+      "checks": [
+        {
+          "label": "Fits 390 px with no sideways scroll (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "35-phone-closed-draft-view",
+      "file": "screenshots/35-phone-closed-draft-view.png",
+      "url": "/commenton/VA-2026-VBA-0430?draft=draft-4",
+      "workflow": "phone",
+      "state": "result",
+      "description": "The read-only draft on a closed docket at 390 px: the three facts in one column, the full text and the two links",
+      "control": null,
+      "checks": [
+        {
+          "label": "Fits 390 px with no sideways scroll (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "36-phone-page-past-the-end",
+      "file": "screenshots/36-phone-page-past-the-end.png",
+      "url": "/search?page=9",
+      "workflow": "phone",
+      "state": "result",
+      "description": "A page number past the last page at 390 px: the count line and the \"Page 9 does not exist\" box with its two links",
+      "control": null,
+      "checks": [
+        {
+          "label": "Fits 390 px with no sideways scroll (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "37-closed-docket-takes-no-draft",
+      "file": "screenshots/37-closed-docket-takes-no-draft.png",
+      "url": "/comments?status=draft",
+      "workflow": "comments",
+      "state": "error",
+      "description": "After the comment period ended, the agent tried to change the draft saved on that docket and to save a new draft there, over MCP: both calls were refused as period_closed with \"Nothing was saved\", as the read-only draft page says. Shown: My Comments, where the draft is unchanged, with the time it was last saved while the period was open, and there is still one draft on that docket",
+      "control": "comments.draft with the draft ID, then comments.draft with no ID, on the closed docket (Agent MCP)",
+      "checks": [
+        {
+          "label": "Changing the draft is refused as period_closed, with the closing time and \"Nothing was saved.\"",
+          "passed": true
+        },
+        {
+          "label": "A new draft on the closed docket is refused with the same sentence",
+          "passed": true
+        },
+        {
+          "label": "MCP state: the drafts are unchanged, with one draft on that docket",
+          "passed": true
+        },
+        {
+          "label": "My Comments shows the same card as before the two calls, Last saved included",
+          "passed": true
+        },
+        {
+          "label": "comments.validate, which stores nothing, still reports the closed period",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "38-form-save-after-closing",
+      "file": "screenshots/38-form-save-after-closing.png",
+      "url": "/commenton/ETA-2026-0133?draft=draft-7",
+      "workflow": "comments",
+      "state": "error",
+      "description": "A comment form that was opened while the docket was open, with new text typed, after the clock passed the closing: Save Draft is refused with \"Not saved\", the closing time and \"Nothing was saved\", the typed text stays in the form, and the notice links back to the docket and to My Comments. Review Comment gets the same answer and stays on the form",
+      "control": "env.advance_time past the closing, then Save Draft, then Review Comment",
+      "checks": [
+        {
+          "label": "Clock moved past the closing of ETA-2026-0133",
+          "passed": true
+        },
+        {
+          "label": "Save Draft is refused as period_closed under \"Not saved\"",
+          "passed": true
+        },
+        {
+          "label": "The notice gives the closing time as the pages write it, says nothing was saved, and says the text can no longer be saved or submitted",
+          "passed": true
+        },
+        {
+          "label": "The notice links to the docket and to My Comments, with no reload link",
+          "passed": true
+        },
+        {
+          "label": "The typed text is still in the form",
+          "passed": true
+        },
+        {
+          "label": "Review Comment is refused the same way and stays on the form",
+          "passed": true
+        },
+        {
+          "label": "MCP state: the draft is as it was last saved",
+          "passed": true
+        },
+        {
+          "label": "Fits 390 px (scrollWidth 390)",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "39-form-after-closing-reloaded",
+      "file": "screenshots/39-form-after-closing-reloaded.png",
+      "url": "/commenton/ETA-2026-0133?draft=draft-7",
+      "workflow": "comments",
+      "state": "result",
+      "description": "The same address after a reload: the draft is shown read-only, as it was last saved before the period ended, with no field and no button",
+      "control": "Reload",
+      "checks": [
+        {
+          "label": "The read-only draft page is shown",
+          "passed": true
+        },
+        {
+          "label": "It shows the text that was last saved, not the text typed after the closing",
+          "passed": true
+        },
+        {
+          "label": "The refused save named the same closing time, in the same words, as this page",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "interaction": {
+    "routes": [
+      {
+        "path": "/",
+        "page": "home",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/search",
+        "page": "search",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/search/document",
+        "page": "searchDocuments",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/comments",
+        "page": "myComments",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/docket/EPA-HQ-OAR-2025-0163",
+        "page": "docket",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/docket/EPA-HQ-OAR-2025-0163/document",
+        "page": "docketDocuments",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/document/EPA-HQ-OAR-2025-0163/EPA-HQ-OAR-2025-0163-0001",
+        "page": "document",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/commenton/EPA-HQ-OAR-2025-0163",
+        "page": "commentForm",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/commenton/EPA-HQ-OAR-2025-0163/review",
+        "page": "review",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/comment/EPA-HQ-OAR-2025-0163-10551",
+        "page": "comment",
+        "direct": true,
+        "reload": true
+      },
+      {
+        "path": "/guidance",
+        "page": "guidance",
+        "direct": true,
+        "reload": true
+      }
+    ],
+    "history": {
+      "back": true,
+      "forward": true
+    },
+    "controls": {
+      "sort": true,
+      "pager": true
+    },
+    "links": [
+      {
+        "href": "/",
+        "ok": true
+      },
+      {
+        "href": "/comments",
+        "ok": true
+      },
+      {
+        "href": "/search",
+        "ok": true
+      },
+      {
+        "href": "/search/document",
+        "ok": true
+      },
+      {
+        "href": "/guidance",
+        "ok": true
+      },
+      {
+        "href": "/docket/APHIS-2026-0067",
+        "ok": true
+      },
+      {
+        "href": "/docket/VA-2026-VBA-0430",
+        "ok": true
+      },
+      {
+        "href": "/docket/EPA-HQ-OAR-2025-0163",
+        "ok": true
+      },
+      {
+        "href": "/docket/FDA-2025-D-4023",
+        "ok": true
+      },
+      {
+        "href": "/docket/SAMHSA-2026-0002",
+        "ok": true
+      },
+      {
+        "href": "/docket/ETA-2026-0133",
+        "ok": true
+      },
+      {
+        "href": "/search?status=open&due=3",
+        "ok": true
+      },
+      {
+        "href": "/search?status=open&due=7",
+        "ok": true
+      },
+      {
+        "href": "/search?status=open&due=15",
+        "ok": true
+      },
+      {
+        "href": "/search?status=open&due=30",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=APHIS",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=VA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=EPA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=FDA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=SAMHSA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=ETA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=MSHA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=FTC",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=ACF",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=IRS",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=OPM",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=NIH",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=USCIS",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=EBSA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=OSHA",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=HUD",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=CMS",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=CPSC",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=FNS",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=OFCCP",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=ED",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=DOL",
+        "ok": true
+      },
+      {
+        "href": "/search?agency=FAA",
+        "ok": true
+      },
+      {
+        "href": "/comments?status=draft",
+        "ok": true
+      },
+      {
+        "href": "/comments?status=posted",
+        "ok": true
+      },
+      {
+        "href": "/search?status=open",
+        "ok": true
+      },
+      {
+        "href": "/commenton/APHIS-2026-0067",
+        "ok": true
+      },
+      {
+        "href": "/commenton/VA-2026-VBA-0430",
+        "ok": true
+      },
+      {
+        "href": "/commenton/EPA-HQ-OAR-2025-0163",
+        "ok": true
+      },
+      {
+        "href": "/commenton/FDA-2025-D-4023",
+        "ok": true
+      },
+      {
+        "href": "/commenton/SAMHSA-2026-0002",
+        "ok": true
+      },
+      {
+        "href": "/commenton/ETA-2026-0133",
+        "ok": true
+      },
+      {
+        "href": "/docket/MSHA-2025-0089",
+        "ok": true
+      },
+      {
+        "href": "/docket/FTC-2026-1783",
+        "ok": true
+      },
+      {
+        "href": "/docket/ACF-2026-0628",
+        "ok": true
+      },
+      {
+        "href": "/docket/IRS-2026-1223",
+        "ok": true
+      },
+      {
+        "href": "/search?page=2",
+        "ok": true
+      },
+      {
+        "href": "/search?page=3",
+        "ok": true
+      },
+      {
+        "href": "/search?page=4",
+        "ok": true
+      },
+      {
+        "href": "/docket/EPA-HQ-OAR-2025-0163/document",
+        "ok": true
+      },
+      {
+        "href": "/comments?docket=EPA-HQ-OAR-2025-0163",
+        "ok": true
+      }
+    ],
+    "console_errors": [],
+    "failed_requests": []
+  },
+  "phone": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "routes": [
+      {
+        "path": "/",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/search",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/search/document",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/comments",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/docket/EPA-HQ-OAR-2025-0163",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/docket/EPA-HQ-OAR-2025-0163/document",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/document/EPA-HQ-OAR-2025-0163/EPA-HQ-OAR-2025-0163-0001",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/commenton/EPA-HQ-OAR-2025-0163",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/commenton/EPA-HQ-OAR-2025-0163/review",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/comment/EPA-HQ-OAR-2025-0163-10551",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/guidance",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/search?status=open&agency=EPA",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/comments?status=posted",
+        "scroll_width": 390,
+        "fits": true
+      },
+      {
+        "path": "/docket/EPA-NOPE",
+        "scroll_width": 390,
+        "fits": true
+      }
+    ]
+  }
+}
