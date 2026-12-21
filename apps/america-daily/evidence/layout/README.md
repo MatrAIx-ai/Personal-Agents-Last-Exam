@@ -1,3 +1,4 @@
-# Layout evidence
+# Layout comparison
 
-Not captured yet. Reference captures at 1440x900 plus one mobile width are required; account pages must redact personal data; paid-only pages are N/A with reason if no authorized paid account exists.
+Not done in the dated-slice v1. No reference captures were taken and no `gui-layout-compare` report exists.
+The pages were checked by the browser test and by inspecting its screenshots only.

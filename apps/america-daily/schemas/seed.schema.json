@@ -1,6 +1,604 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "america-daily seed (skeleton)",
+  "title": "America Daily seed: one reader account pinned to the corpus",
   "type": "object",
-  "description": "Skeleton schema; author against upstream Core contract before push."
+  "properties": {
+    "schema": {
+      "const": "america-daily.seed.v1"
+    },
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "owner_person_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "corpus": {
+      "type": "object",
+      "properties": {
+        "dataset_id": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "dataset_id",
+        "sha256"
+      ],
+      "additionalProperties": false
+    },
+    "reader": {
+      "type": "object",
+      "properties": {
+        "display_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "preferences": {
+          "type": "object",
+          "properties": {
+            "email_reminders": {
+              "type": "boolean"
+            },
+            "default_section": {
+              "enum": [
+                "home",
+                "us",
+                "politics",
+                "sports",
+                "entertainment",
+                "life",
+                "money",
+                "travel",
+                "opinion",
+                "weather",
+                "more"
+              ]
+            },
+            "text_size": {
+              "enum": [
+                "standard",
+                "large"
+              ]
+            }
+          },
+          "required": [
+            "email_reminders",
+            "default_section",
+            "text_size"
+          ],
+          "additionalProperties": false
+        },
+        "generated": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "generated"
+            },
+            "method": {
+              "type": "string",
+              "minLength": 1
+            },
+            "seed": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "kind",
+            "method",
+            "seed"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "display_name",
+        "email",
+        "preferences",
+        "generated"
+      ],
+      "additionalProperties": false
+    },
+    "payment_method": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "simulated_card"
+        },
+        "label": {
+          "type": "string"
+        },
+        "behavior": {
+          "enum": [
+            "approve",
+            "decline"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "label",
+        "behavior"
+      ],
+      "additionalProperties": false
+    },
+    "intro_offer_used": {
+      "type": "boolean"
+    },
+    "history": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "article_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "read_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "entry_id",
+          "article_id",
+          "read_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "saved": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "article_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "saved_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "article_id",
+          "saved_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "topics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "topic_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "followed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "topic_id",
+          "followed_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "subscription": {
+      "type": "object",
+      "properties": {
+        "subscription_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "plan_id": {
+          "anyOf": [
+            {
+              "enum": [
+                "plan-digital-annual",
+                "plan-digital-monthly",
+                "plan-digital-print-weekday"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "none",
+            "trial",
+            "active",
+            "cancel_pending",
+            "ended"
+          ]
+        },
+        "auto_renew": {
+          "type": "boolean"
+        },
+        "started_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "period_start": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "period_end": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "cycle": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "intro": {
+          "type": "boolean"
+        },
+        "cancel_requested_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ended_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "resume_status": {
+          "anyOf": [
+            {
+              "enum": [
+                "trial",
+                "active"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "subscription_id",
+        "plan_id",
+        "status",
+        "auto_renew",
+        "started_at",
+        "period_start",
+        "period_end",
+        "cycle",
+        "intro",
+        "cancel_requested_at",
+        "ended_at",
+        "resume_status"
+      ],
+      "additionalProperties": false
+    },
+    "billing": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "bill_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "subscription_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "plan_id": {
+            "enum": [
+              "plan-digital-annual",
+              "plan-digital-monthly",
+              "plan-digital-print-weekday"
+            ]
+          },
+          "cycle": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "amount_minor": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "currency": {
+            "const": "USD"
+          },
+          "kind": {
+            "enum": [
+              "intro",
+              "initial",
+              "renewal"
+            ]
+          },
+          "status": {
+            "enum": [
+              "paid",
+              "declined"
+            ]
+          },
+          "payment": {
+            "const": "simulated"
+          }
+        },
+        "required": [
+          "bill_id",
+          "subscription_id",
+          "plan_id",
+          "cycle",
+          "at",
+          "amount_minor",
+          "currency",
+          "kind",
+          "status",
+          "payment"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "alerts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "alert_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "const": "renewal_reminder"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subscription_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "next_charge": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "amount_minor": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "currency": {
+                "const": "USD"
+              }
+            },
+            "required": [
+              "at",
+              "amount_minor",
+              "currency"
+            ],
+            "additionalProperties": false
+          },
+          "notification_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "alert_id",
+          "kind",
+          "at",
+          "subscription_id",
+          "next_charge",
+          "notification_id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "outbox": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "notification_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "const": "renewal_reminder"
+          },
+          "alert_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recipient_person_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "status": {
+            "enum": [
+              "pending_delivery",
+              "delivered",
+              "delivery_failed",
+              "delivery_unknown"
+            ]
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "committed",
+                      "rejected",
+                      "unknown",
+                      "halted"
+                    ]
+                  },
+                  "code": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "router_event_id": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "recorded_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "status",
+                  "code",
+                  "router_event_id",
+                  "recorded_at"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "notification_id",
+          "kind",
+          "alert_id",
+          "time",
+          "recipient_person_id",
+          "title",
+          "body",
+          "status",
+          "outcome"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "counters": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "account_id",
+    "owner_person_id",
+    "corpus",
+    "reader",
+    "payment_method",
+    "intro_offer_used",
+    "history",
+    "saved",
+    "topics",
+    "subscription",
+    "billing",
+    "alerts",
+    "outbox",
+    "counters"
+  ],
+  "additionalProperties": false
 }

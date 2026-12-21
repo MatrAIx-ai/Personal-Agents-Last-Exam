@@ -1,8 +1,11 @@
 {
   "schema_version": 1,
   "app_id": "america-daily",
-  "version": "0.1.0-skeleton",
-  "core_api_version": "TBD-verify-against-upstream",
+  "version": "0.2.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:america-daily (PR #420)"
+  },
   "license": "MIT",
   "entrypoint": "plugin.cjs",
   "service": "service.cjs",
@@ -14,30 +17,29 @@
   },
   "fixtures": {
     "seed": "fixtures/minimal.json",
-    "binding": "fixtures/binding.json"
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
   },
   "dependencies": [],
   "event_types": [
-    "ad.breaking.publish",
-    "ad.article.revise",
-    "ad.live.entry_post",
-    "ad.travel.story_publish",
-    "ad.subscription.price_change",
     "ad.subscription.renewal_reminder",
     "ad.subscription.cycle_close",
-    "ad.newsletter.issue_send"
+    "ad.notification.delivery_recorded"
   ],
   "capabilities": {
     "modes": [
-      "real-snapshot-plus-synthetic-readers"
+      "synthetic"
     ],
     "resources": false,
-    "ui": "web app (shared Web Host) - skeleton only",
+    "ui": "web app (shared Web Host)",
     "real_delivery": false
   },
   "limitations": [
-    "Skeleton package: MCP business logic, GUI wiring, Mail publisher, dataset load, and tests are not implemented yet.",
-    "Local snapshot is Dec 6, 2026 only; full 2025-01-01..2026-12-31 archive is not present."
+    "Mode 'synthetic' is the only value the runtime accepts and means a simulated environment with no real delivery or payment. The content corpus itself is a real dated snapshot; only the reader account is generated.",
+    "Dated-slice v1: real content from Dec 6, 2026 fronts and Dec 7 to 14, 2026 sitemap pages only; the 2025-01-01 to 2026-12-31 archive is not covered.",
+    "Only 8 records carry article text; all other records are headline and URL with the body marked unavailable.",
+    "Live updates, puzzles, shares, newsletters, plan changes and retention offers are declared but not implemented; their tools return not_implemented.",
+    "Payments are simulated. Mail copies are queued by America Daily and published by src/publisher.cjs; automatic invocation after each commit belongs to the planned runner."
   ],
   "dataset": "contribution/dataset.json",
   "contribution": "contribution/contribution.json"

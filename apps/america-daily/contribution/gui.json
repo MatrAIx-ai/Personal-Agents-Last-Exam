@@ -3,8 +3,7 @@
   "status": "declared",
   "surface_id": "america-daily-web",
   "audience": [
-    "agent",
-    "user"
+    "reviewer"
   ],
   "state_connection": {
     "app_ids": [
@@ -15,83 +14,8 @@
   },
   "routes": [
     {
-      "route_id": "home",
+      "route_id": "main",
       "path": "/",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "section",
-      "path": "/section/:section",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "search",
-      "path": "/search",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "article",
-      "path": "/article/:id",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "live",
-      "path": "/live/:id",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "videos",
-      "path": "/videos",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "video",
-      "path": "/video/:id",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "puzzles",
-      "path": "/puzzles",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "account",
-      "path": "/account",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "saved",
-      "path": "/saved",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "history",
-      "path": "/history",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "topics",
-      "path": "/topics",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "newsletters",
-      "path": "/newsletters",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "subscription",
-      "path": "/subscription",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "billing",
-      "path": "/billing",
-      "asset_bindings": []
-    },
-    {
-      "route_id": "preferences",
-      "path": "/preferences",
       "asset_bindings": []
     }
   ],
@@ -102,6 +26,10 @@
     "remote_allowlist": [],
     "missing_asset_behavior": "placeholder"
   },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
   "extensions": [
     {
       "namespace": "pale.web",
@@ -110,14 +38,16 @@
       "data": {
         "page": "gui/index.html",
         "controller": "gui/src/app.js",
+        "style": "gui/src/style.css",
         "audience": [
           "agent",
           "user"
         ],
         "host": "runtime/web/server.cjs",
         "transport": "agent-mcp-bridge",
-        "status": "skeleton"
+        "status": "implemented"
       }
     }
-  ]
+  ],
+  "renderer_ref": "gui/src/view.js"
 }

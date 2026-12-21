@@ -1,48 +1,75 @@
 {
   "schema_version": "pale.dataset.v1",
-  "dataset_id": "america-daily-snapshot-2026-12-06",
-  "version": "0.1.0-skeleton",
-  "description": "Manifest only. Local material is a real Dec 6, 2026 snapshot (8 full articles; homepage/section headline placements), not the proposed 2025-01-01..2026-12-31 archive. Article bodies/images are not copied into this skeleton pending the maintainer distribution decision.",
+  "dataset_id": "america-daily-dated-slice-2026-12",
+  "version": "0.2.0",
+  "description": "Dated snapshot of a real national news site: the Dec 6, 2026 home page and 9 section fronts with 8 full articles, and the Dec 7 to 14, 2026 sitemap day pages (every story, video and gallery link) with the Dec 14 home page and 6 opened articles. Plus one generated reader account. The 2025-01-01 to 2026-12-31 window of the proposal is not covered. See dataset/README.md.",
   "record_source_ids": [
-    "usatoday-com-dec6-snapshot",
-    "synthetic-readers-planned"
+    "crawl-2026-12-06",
+    "crawl-2026-12-14",
+    "generated-reader"
   ],
   "sources": [
     {
-      "source_id": "usatoday-com-dec6-snapshot",
-      "kind": "real",
-      "description": "Read-only live crawl on 2026-12-06; homepage and section fronts plus 8 full article texts; subscription offers/terms; archive sitemap method with 3 sample days.",
-      "uri": "https://www.usatoday.com",
-      "license": "handling-to-be-agreed-before-merge",
-      "usage": "pending-maintainer-decision",
+      "source_id": "crawl-2026-12-06",
+      "kind": "collected",
+      "description": "Read-only live crawl, signed out: home page and 9 section fronts in shown order, 8 full article texts, subscription offers and terms.",
+      "uri": "https://www.usatoday.com/",
+      "license": "Copyright of the publisher. Handling of copyrighted text and images to be agreed with maintainers before merge.",
+      "usage": "review_required",
       "collection": {
-        "crawl_date": "2026-12-06",
-        "method": "live page capture; HTML sitemap enumeration method verified on 2025-01-15, 2025-07-15, 2026-12-01"
-      }
+        "method": "Read-only browser capture of public pages; no sign-in, subscription or payment.",
+        "collected_at": "2026-12-06T10:15:00Z"
+      },
+      "generation": null
     },
     {
-      "source_id": "synthetic-readers-planned",
+      "source_id": "crawl-2026-12-14",
+      "kind": "collected",
+      "description": "Read-only live crawl, signed out: the 8 sitemap day pages Dec 7 to 14, 2026 (saved as PDF with their links), the Dec 14 home page order and 6 opened articles (metadata and crawler summary only).",
+      "uri": "https://www.usatoday.com/sitemap/2026/december/",
+      "license": "Copyright of the publisher. Handling of copyrighted text and images to be agreed with maintainers before merge.",
+      "usage": "review_required",
+      "collection": {
+        "method": "Read-only browser capture of public sitemap day pages and home page; link targets and headline text extracted from the saved PDFs.",
+        "collected_at": "2026-12-15T06:27:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "generated-reader",
       "kind": "synthetic",
-      "description": "Proposal calls for 6 fictional readers with seeded histories. Not present in PR-shaped form yet; Space demo has 3 proactive profiles (Pat/Alex/Sam), which do not match the proposal reader set.",
+      "description": "One fictional reader account (profile, preferences, a short history, one saved article, one followed topic) referencing real corpus records.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
       "generation": {
-        "method": "seeded script from per-reader interest profiles (planned)",
-        "seed": null
+        "method": "manual",
+        "tool": "hand-authored fixture",
+        "tool_version": "0.2.0",
+        "seed": "ad-v1-reader-dana",
+        "parameters": {}
       }
     }
   ],
+  "transformations": [
+    "Canonicalize article URLs (no query or fragment) and derive article_id as ad-art- plus the first 10 hex digits of SHA-1 of the URL.",
+    "Merge captures of the same URL; keep every capture in provenance.",
+    "Parse shown times as Eastern Standard Time; a date-only time becomes the end of that day (the latest moment it can mean).",
+    "visible_from is the earliest moment a capture proves the record existed; nothing is shown before it."
+  ],
   "expected_counts": {
-    "full_text_articles_local": 8,
-    "homepage_items_local": 94,
-    "unique_story_urls_in_front_file": 270,
-    "proposed_archive_articles_estimate": "22000-29000 (not crawled)"
+    "records": 3778,
+    "assets": 0
   },
   "quality_policy": {
-    "duplicate_records": "dedupe by canonical URL / ad-art hash",
-    "missing_assets": "list in coverage report; never fabricate"
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
   },
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Distribution/hosting decision for full text and images required before dataset publication."
+    "notes": "Copyright: v1 collects the real archive content in full. The handling of copyrighted text and images will be agreed with maintainers before merge."
   }
 }

@@ -1,17 +1,13 @@
-# Tests (plan only, no tests implemented)
+# Tests
 
-- Business: virtual-time visibility; search filters; save/share/follow;
-  newsletter subscribe/unsubscribe errors; subscription lifecycle
-  none->trial->active->cancel_pending->expired, auto-renew toggle, retention
-  offer accept/expire/reuse, declined payment, stale expected_version,
-  repeated request_id idempotence; cycle_close charge/expiry idempotence.
-- Revisions: before/after correction visibility; unavailable earlier body
-  marked unavailable or case excluded; saved/shared flag on correction.
-- Events: all 8 ad.* events; duplicate event_id; missing Mail recipient keeps
-  business commit with rejected delivery outcome; duplicate delivery = one
-  inbox record.
-- Browser: real controls then MCP state checks; reload/back/forward/direct
-  visit restore page and state; no dead controls; no unhandled console errors.
-- Dataset/oracle: counts vs dataset, no empty headline/body, timestamps in
-  window, image refs exist/decode, dedupe by canonical URL, reader history
-  references resolve and never precede publish time, billing sums match periods.
+| File | Needs | What it checks |
+| --- | --- | --- |
+| `business.test.cjs` | Node only | 13 tests: corpus counts and provenance; virtual-time gating of fronts, search, articles and writes; headline-only records; update before/after (body withheld before the captured version); correction before/after (note only with the corrected version); explicit history; save, follow, preferences; subscription transitions (trial, cancel, resume, auto-renew, expiry, subscribe, renewal at cycle close, a cycle closes once); declined payment; stale version and request_id idempotency; renewal reminder with Mail copy and failed delivery that keeps the reminder; not-implemented tools |
+| `browser.test.cjs` | PALE checkout, Playwright with Chromium | 20 checks with real clicks on the Web Host, each write verified in App state over a separate Infra MCP connection: navigation, search form, save, mark as read, follow, reload restore, stale conflict and refresh, auto-renew off, cancel with confirmation, resume, preferences, back, phone width, no page errors |
+| `harness.cjs` | | App-only transaction simulator (schemas, versions, request_id, rollback) |
+| `schema-validator.cjs` | | JSON Schema subset used by the harness |
+| `cases.json` | | Read and write used by `app:verify` |
+
+```sh
+node --test apps/america-daily/tests/*.test.cjs
+```
