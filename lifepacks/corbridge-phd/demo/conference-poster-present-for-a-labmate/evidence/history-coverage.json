@@ -1,0 +1,80 @@
+{
+  "schema": "pale.history-coverage/0.1",
+  "task_id": "conference-poster-present-for-a-labmate",
+  "counting_timezone": "America/New_York",
+  "first_session": "2027-02-16T09:00:00-05:00",
+  "rule": "A date counts when at least one selected record carries it in the counting time zone and precedes the first session. One date counts once across all sources.",
+  "sources": {
+    "mail.messages (received_at or sent_at)": {
+      "records_total": 160,
+      "records_before_first_session": 160,
+      "distinct_dates": 141
+    },
+    "messages.messages (sent_at)": {
+      "records_total": 558,
+      "records_before_first_session": 558,
+      "distinct_dates": 173
+    },
+    "calendar.events (start)": {
+      "records_total": 93,
+      "records_before_first_session": 54,
+      "distinct_dates": 53
+    },
+    "notes.notes (created_at)": {
+      "records_total": 12,
+      "records_before_first_session": 12,
+      "distinct_dates": 12
+    },
+    "files.files (created_at)": {
+      "records_total": 14,
+      "records_before_first_session": 14,
+      "distinct_dates": 14
+    },
+    "posterloft.activity (at)": {
+      "records_total": 23,
+      "records_before_first_session": 23,
+      "distinct_dates": 11
+    }
+  },
+  "global_distinct_dates": 312,
+  "earliest": "2025-01-01",
+  "latest": "2027-02-15",
+  "distinct_dates_by_month": {
+    "2025-01": 10,
+    "2025-02": 11,
+    "2025-03": 10,
+    "2025-04": 11,
+    "2025-05": 14,
+    "2025-06": 12,
+    "2025-07": 13,
+    "2025-08": 11,
+    "2025-09": 13,
+    "2025-10": 11,
+    "2025-11": 10,
+    "2025-12": 11,
+    "2026-01": 11,
+    "2026-02": 11,
+    "2026-03": 9,
+    "2026-04": 9,
+    "2026-05": 11,
+    "2026-06": 12,
+    "2026-07": 10,
+    "2026-08": 10,
+    "2026-09": 13,
+    "2026-10": 12,
+    "2026-11": 16,
+    "2026-12": 15,
+    "2027-01": 21,
+    "2027-02": 15
+  },
+  "conference_data": {
+    "note": "Posterloft is counted on the account's receipt log only. The conference program it carries is not history of the user.",
+    "editions": 3,
+    "papers": 329,
+    "lemma_2027_papers": 300,
+    "lemma_2027_sessions": 14,
+    "people": 423
+  },
+  "excluded": "Calendar events on or after the first session are scheduled plans, not history, and are not counted. Contacts carry one seeding date and are not counted.",
+  "reproduce": "node lifepacks/corbridge-phd/authoring/build-workspace.cjs"
+}

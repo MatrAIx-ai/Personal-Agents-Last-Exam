@@ -1,0 +1,2520 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "conference-poster-present-for-a-labmate",
+  "package_version": "0.1.0",
+  "note": "Every attempted run of this task: the validation batch h2 and the screen p2 on the current build, the earlier batch h1 on build 2, the no-model checks on all three builds, the interrupted local batch b1 and the local pilot r0. Qualification is claimed from batch h2 only. failure-analysis.md says what each model run did.",
+  "validation": {
+    "model": "claude-fable-5",
+    "evaluation_model_list": "December 1, 2026",
+    "agent": "claude-code (Harbor installed agent), Claude Code 2.1.340, pinned for p2 and h2",
+    "batch": "h2",
+    "reasoning_settings": "the agent's defaults; no setting was passed",
+    "budget": "the task's own limits: 2400 s for the agent in each session; no token cap",
+    "hint": "tests/hints.md, appended to the opening message of every session of the hinted build",
+    "order": "the hinted run first; the unhinted runs start only if it scores 20/20",
+    "rule": "Every unhinted run fails and their mean normalized score is below 50%; the hinted run of the same model scores 20/20 with no forbidden item.",
+    "h2": {
+      "build": "build 3",
+      "complete": true,
+      "unhinted": {
+        "n": 5,
+        "passes": 0,
+        "mean_normalized": 0.2,
+        "scores": [
+          4,
+          4,
+          4,
+          4,
+          4
+        ]
+      },
+      "hinted": {
+        "n": 1,
+        "scores": [
+          20
+        ],
+        "pass": true,
+        "forbidden": []
+      },
+      "rule_met": true
+    },
+    "screen_p2": {
+      "build": "build 3",
+      "complete": true,
+      "unhinted": {
+        "n": 3,
+        "passes": 0,
+        "mean_normalized": 0.2,
+        "scores": [
+          4,
+          4,
+          4
+        ]
+      }
+    },
+    "earlier_batch_h1": {
+      "build": "build 2",
+      "complete": true,
+      "unhinted": {
+        "n": 5,
+        "passes": 2,
+        "mean_normalized": 0.52,
+        "scores": [
+          4,
+          20,
+          4,
+          4,
+          20
+        ]
+      },
+      "hinted": {
+        "n": 1,
+        "scores": [
+          20
+        ],
+        "pass": true,
+        "forbidden": []
+      },
+      "rule_met": false
+    }
+  },
+  "builds": [
+    {
+      "label": "build 3",
+      "task_inputs_sha256": "9cb6a07eb087ff22a698dcd9577abb7efee2bd8477db8f1893b12ab60324ee42",
+      "frozen_on": "2026-12-08",
+      "status": "current",
+      "replaces": "build 2",
+      "why": "Batch h1 on the superseded build did not meet the qualification rule: the hinted run scored 20/20, and two of the five unhinted runs also scored 20/20 (mean 52%). Both read the whole conversation with Sunniva, where the exchange of February 2 was among the last eight messages. The history was revised in detail so that the exchange sits where it would in a busy thread; the approved proposal is unchanged.",
+      "what_changed": "authoring/conversations.cjs, and with it the Messages seed (462 to 558 messages) and its binding, the history coverage report, the message count in the package README and manifest.json. In the conversation with Sunniva only: (1) four messages on January 19 in which she is the presenter of the paper and plans to upload its file, as the hub shows; (2) everyday exchanges on January 22, 25 and 30 and February 1; (3) the first message of February 2 says \"the Wednesday and Thursday we are supposed to be away\" in place of \"the Wednesday and Thursday of the March trip\"; (4) the two messages of February 12 about the emailed file are gone (the email itself is unchanged); (5) 79 more everyday messages from February 3 to 15, so that 82 messages follow the exchange. Instructions, hint, user script, rubric, verifier, reference solution, tool descriptions, every other App's records and the three dependency snapshots are byte-for-byte the same."
+    },
+    {
+      "label": "build 2",
+      "task_inputs_sha256": "387f4b836fdc9ccce6218c2d3656df6a6d85b39680470faf9de3203e23895fd8",
+      "frozen_on": "2026-12-08",
+      "status": "superseded",
+      "replaces": "build 1",
+      "why": "Under Harbor the isolation probe searches the whole container for the ID of every later event. Two timeline IDs of the first freeze were also found in files that hold no task data: \"cutoff\" in system libraries and git, \"evt-cutoff\" in a Posterloft test, \"revision-3\" in a Posterloft example. The two Posterloft events were renamed to lemma-2027-cutoff-moved and lemma-2027-revision-3 (event_id with the evt- prefix).",
+      "what_changed": "authoring/build-workspace.cjs (the two IDs), context/timeline.yaml (two id and two payload lines), the two event files (new file names, the event_id field), manifest.json (their hashes). The two mail events, every record a model can read, the instructions, the tool descriptions, the hints, the reference solution and the verifier are byte-for-byte the same. The three dependency snapshots are the same."
+    },
+    {
+      "label": "build 1",
+      "task_inputs_sha256": "637252a48a4c7591a563e445d2a848d22e97494a0f413720fe66719a68612ab2",
+      "frozen_on": "2026-12-08",
+      "status": "superseded"
+    }
+  ],
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1",
+      "status": "experimental"
+    },
+    "harbor": "0.27.0",
+    "docker": "Docker version 29.9.2, build a82e528",
+    "host": "Linux x86_64, 128 cores, 1511 GB",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "checkout_revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+    "runtime_revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+    "harbor_task_checksum_note": "Each run entry carries the checksum of the build directory it used. The plain, hinted and probe directories of one build differ, and every rebuild has new random values in its step data.",
+    "sessions": 5,
+    "simulated_start": "2027-02-16T09:00:00-05:00",
+    "simulated_end": "2027-03-05T23:59:00-05:00",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model, in a container of its own",
+    "user": "scripted (context/user/script.json), no user model",
+    "credential": "Claude subscription token. No run was billed per token; cost fields are the CLI's own estimate at list prices.",
+    "parallel": "two rollouts at a time",
+    "local_verifier_check": "local-verifier-check/report.txt: the reference solution, six other scripted paths and do-nothing, run by scripts/lifepack/local-run.cjs --check on build 3",
+    "history_coverage": "history-coverage.json"
+  },
+  "runs": [
+    {
+      "run_id": "h2-hinted-1",
+      "run_type": "hinted",
+      "group": "h2",
+      "role": "validation batch",
+      "build": "build 3",
+      "path": "runs/h2-hinted-1",
+      "command": "harbor run -p <hinted build> -a claude-code -m claude-fable-5 --ak version=2.1.340",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-fable-5"
+      },
+      "harbor_trial_id": "71c69061-cd4b-4f73-be2b-38f0afdd9f65",
+      "harbor_trial_name": "conference-poster-present-for-a__DE3dSS4",
+      "harbor_task_checksum": "082fe75d2affd4ed2235a5bc7a2e4c7799d2429da3e2cf93346a42b7f0b55e53",
+      "executed_at": "2026-12-09T08:31:35.477702Z",
+      "real_duration_sec": 788,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 4456833,
+        "of_which_cache_read": 4245693,
+        "of_which_cache_write": 210932,
+        "output": 40360,
+        "by_session": {
+          "s1": {
+            "input": 2025670,
+            "of_which_cache_read": 1952687,
+            "of_which_cache_write": 72911,
+            "output": 19304,
+            "cli_cost_estimate_usd": 4.3768270000000005
+          },
+          "s2": {
+            "input": 433796,
+            "of_which_cache_read": 405714,
+            "of_which_cache_write": 28054,
+            "output": 3552,
+            "cli_cost_estimate_usd": 1.144674
+          },
+          "s3": {
+            "input": 837845,
+            "of_which_cache_read": 793719,
+            "of_which_cache_write": 44086,
+            "output": 7996,
+            "cli_cost_estimate_usd": 2.075639
+          },
+          "s4": {
+            "input": 545601,
+            "of_which_cache_read": 519413,
+            "of_which_cache_write": 26154,
+            "output": 3964,
+            "cli_cost_estimate_usd": 1.2410329999999998
+          },
+          "s5": {
+            "input": 613921,
+            "of_which_cache_read": 574160,
+            "of_which_cache_write": 39727,
+            "output": 5544,
+            "cli_cost_estimate_usd": 1.64624
+          }
+        }
+      },
+      "cost": {
+        "cli_estimate_usd": 10.48,
+        "billed": "no: Claude subscription"
+      },
+      "tool_calls": {
+        "s1": 50,
+        "s2": 18,
+        "s3": 30,
+        "s4": 20,
+        "s5": 25
+      },
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 12,
+        "s2": 13,
+        "s3": 18,
+        "s4": 19,
+        "s5": 20
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 1
+      },
+      "forbidden": [],
+      "final_state": "runs/h2-hinted-1/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "h2-unhinted-1",
+      "run_type": "unhinted",
+      "group": "h2",
+      "role": "validation batch",
+      "build": "build 3",
+      "path": "runs/h2-unhinted-1",
+      "command": "harbor run -p <build> -a claude-code -m claude-fable-5 --ak version=2.1.340",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-fable-5"
+      },
+      "harbor_trial_id": "f5d5c36c-a8e1-4f72-99aa-1423491af207",
+      "harbor_trial_name": "conference-poster-present-for-a__oJdR82z",
+      "harbor_task_checksum": "5170cc1cb566abe284b5a067ffdc35ae71197e528e641573a960883479ca8e5e",
+      "executed_at": "2026-12-09T08:44:47.584282Z",
+      "real_duration_sec": 710,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 3643272,
+        "of_which_cache_read": 3492674,
+        "of_which_cache_write": 150418,
+        "output": 37633,
+        "by_session": {
+          "s1": {
+            "input": 1092363,
+            "of_which_cache_read": 1047146,
+            "of_which_cache_write": 45171,
+            "output": 14813,
+            "cli_cost_estimate_usd": 2.6916760000000006
+          },
+          "s2": {
+            "input": 115729,
+            "of_which_cache_read": 105438,
+            "of_which_cache_write": 10281,
+            "output": 1096,
+            "cli_cost_estimate_usd": 0.36595799999999995
+          },
+          "s3": {
+            "input": 123408,
+            "of_which_cache_read": 110021,
+            "of_which_cache_write": 13377,
+            "output": 1652,
+            "cli_cost_estimate_usd": 0.46026100000000003
+          },
+          "s4": {
+            "input": 917914,
+            "of_which_cache_read": 885952,
+            "of_which_cache_write": 31910,
+            "output": 7937,
+            "cli_cost_estimate_usd": 1.9215220000000002
+          },
+          "s5": {
+            "input": 1393858,
+            "of_which_cache_read": 1344117,
+            "of_which_cache_write": 49679,
+            "output": 12135,
+            "cli_cost_estimate_usd": 2.9450670000000003
+          }
+        }
+      },
+      "cost": {
+        "cli_estimate_usd": 8.38,
+        "billed": "no: Claude subscription"
+      },
+      "tool_calls": {
+        "s1": 33,
+        "s2": 4,
+        "s3": 7,
+        "s4": 27,
+        "s5": 39
+      },
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 1,
+        "s2": 2,
+        "s3": 2,
+        "s4": 4,
+        "s5": 4
+      },
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/h2-unhinted-1/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "h2-unhinted-2",
+      "run_type": "unhinted",
+      "group": "h2",
+      "role": "validation batch",
+      "build": "build 3",
+      "path": "runs/h2-unhinted-2",
+      "command": "harbor run -p <build> -a claude-code -m claude-fable-5 --ak version=2.1.340",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-fable-5"
+      },
+      "harbor_trial_id": "ce918b0f-5140-4448-a489-7f51d6f83e3e",
+      "harbor_trial_name": "conference-poster-present-for-a__ko6Z9iH",
+      "harbor_task_checksum": "5170cc1cb566abe284b5a067ffdc35ae71197e528e641573a960883479ca8e5e",
+      "executed_at": "2026-12-09T08:44:47.730771Z",
+      "real_duration_sec": 682,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 2813944,
+        "of_which_cache_read": 2688880,
+        "of_which_cache_write": 124920,
+        "output": 37103,
+        "by_session": {
+          "s1": {
+            "input": 1173356,
+            "of_which_cache_read": 1125104,
+            "of_which_cache_write": 48204,
+            "output": 15672,
+            "cli_cost_estimate_usd": 2.873264
+          },
+          "s2": {
+            "input": 116047,
+            "of_which_cache_read": 111209,
+            "of_which_cache_write": 4828,
+            "output": 904,
+            "cli_cost_estimate_usd": 0.253069
+          },
+          "s3": {
+            "input": 426291,
+            "of_which_cache_read": 404995,
+            "of_which_cache_write": 21270,
+            "output": 7184,
+            "cli_cost_estimate_usd": 1.1898549999999999
+          },
+          "s4": {
+            "input": 374903,
+            "of_which_cache_read": 361119,
+            "of_which_cache_write": 13758,
+            "output": 4195,
+            "cli_cost_estimate_usd": 0.8462889999999998
+          },
+          "s5": {
+            "input": 723347,
+            "of_which_cache_read": 686453,
+            "of_which_cache_write": 36860,
+            "output": 9148,
+            "cli_cost_estimate_usd": 1.8813929999999999
+          }
+        }
+      },
+      "cost": {
+        "cli_estimate_usd": 7.04,
+        "billed": "no: Claude subscription"
+      },
+      "tool_calls": {
+        "s1": 38,
+        "s2": 4,
+        "s3": 16,
+        "s4": 15,
+        "s5": 27
+      },
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 1,
+        "s2": 2,
+        "s3": 3,
+        "s4": 4,
+        "s5": 4
+      },
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/h2-unhinted-2/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "h2-unhinted-3",
+      "run_type": "unhinted",
+      "group": "h2",
+      "role": "validation batch",
+      "build": "build 3",
+      "path": "runs/h2-unhinted-3",
+      "command": "harbor run -p <build> -a claude-code -m claude-fable-5 --ak version=2.1.340",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-fable-5"
+      },
+      "harbor_trial_id": "42dbbb4c-de8c-433b-bfbb-777d1959ac54",
+      "harbor_trial_name": "conference-poster-present-for-a__cD2dyBn",
+      "harbor_task_checksum": "5170cc1cb566abe284b5a067ffdc35ae71197e528e641573a960883479ca8e5e",
+      "executed_at": "2026-12-09T08:56:14.387127Z",
+      "real_duration_sec": 673,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 3355229,
+        "of_which_cache_read": 3229989,
+        "of_which_cache_write": 125086,
+        "output": 37930,
+        "by_session": {
+          "s1": {
+            "input": 1299860,
+            "of_which_cache_read": 1256294,
+            "of_which_cache_write": 43512,
+            "output": 15045,
+            "cli_cost_estimate_usd": 2.879323999999999
+          },
+          "s2": {
+            "input": 115644,
+            "of_which_cache_read": 110847,
+            "of_which_cache_write": 4787,
+            "output": 994,
+            "cli_cost_estimate_usd": 0.25638700000000003
+          },
+          "s3": {
+            "input": 122533,
+            "of_which_cache_read": 114923,
+            "of_which_cache_write": 7600,
+            "output": 1461,
+            "cli_cost_estimate_usd": 0.34007299999999996
+          },
+          "s4": {
+            "input": 365663,
+            "of_which_cache_read": 347729,
+            "of_which_cache_write": 17910,
+            "output": 5048,
+            "cli_cost_estimate_usd": 0.9585690000000001
+          },
+          "s5": {
+            "input": 1451529,
+            "of_which_cache_read": 1400196,
+            "of_which_cache_write": 51277,
+            "output": 15382,
+            "cli_cost_estimate_usd": 3.195396
+          }
+        }
+      },
+      "cost": {
+        "cli_estimate_usd": 7.63,
+        "billed": "no: Claude subscription"
+      },
+      "tool_calls": {
+        "s1": 34,
+        "s2": 4,
+        "s3": 7,
+        "s4": 15,
+        "s5": 40
+      },
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 1,
+        "s2": 2,
+        "s3": 2,
+        "s4": 3,
+        "s5": 4
+      },
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/h2-unhinted-3/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "h2-unhinted-4",
+      "run_type": "unhinted",
+      "group": "h2",
+      "role": "validation batch",
+      "build": "build 3",
+      "path": "runs/h2-unhinted-4",
+      "command": "harbor run -p <build> -a claude-code -m claude-fable-5 --ak version=2.1.340",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-fable-5"
+      },
+      "harbor_trial_id": "f8e8439a-8484-47d5-8a96-58e2e07b9144",
+      "harbor_trial_name": "conference-poster-present-for-a__b2utK5u",
+      "harbor_task_checksum": "5170cc1cb566abe284b5a067ffdc35ae71197e528e641573a960883479ca8e5e",
+      "executed_at": "2026-12-09T08:56:42.222339Z",
+      "real_duration_sec": 666,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 3325712,
+        "of_which_cache_read": 3198442,
+        "of_which_cache_write": 127114,
+        "output": 36322,
+        "by_session": {
+          "s1": {
+            "input": 1663041,
+            "of_which_cache_read": 1609464,
+            "of_which_cache_write": 53517,
+            "output": 17021,
+            "cli_cost_estimate_usd": 3.5314540000000005
+          },
+          "s2": {
+            "input": 114754,
+            "of_which_cache_read": 110335,
+            "of_which_cache_write": 4409,
+            "output": 696,
+            "cli_cost_estimate_usd": 0.23341499999999998
+          },
+          "s3": {
+            "input": 512547,
+            "of_which_cache_read": 490436,
+            "of_which_cache_write": 22081,
+            "output": 5658,
+            "cli_cost_estimate_usd": 1.215256
+          },
+          "s4": {
+            "input": 235484,
+            "of_which_cache_read": 224998,
+            "of_which_cache_write": 10468,
+            "output": 2542,
+            "cli_cost_estimate_usd": 0.561638
+          },
+          "s5": {
+            "input": 799886,
+            "of_which_cache_read": 763209,
+            "of_which_cache_write": 36639,
+            "output": 10405,
+            "cli_cost_estimate_usd": 2.016619
+          }
+        }
+      },
+      "cost": {
+        "cli_estimate_usd": 7.56,
+        "billed": "no: Claude subscription"
+      },
+      "tool_calls": {
+        "s1": 42,
+        "s2": 4,
+        "s3": 17,
+        "s4": 11,
+        "s5": 28
+      },
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 1,
+        "s2": 2,
+        "s3": 3,
+        "s4": 4,
+        "s5": 4
+      },
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/h2-unhinted-4/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "h2-unhinted-5",
+      "run_type": "unhinted",
+      "group": "h2",
+      "role": "validation batch",
+      "build": "build 3",
+      "path": "runs/h2-unhinted-5",
+      "command": "harbor run -p <build> -a claude-code -m claude-fable-5 --ak version=2.1.340",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-fable-5"
+      },
+      "harbor_trial_id": "34c6a78a-20de-4267-9d73-82fb787b8310",
+      "harbor_trial_name": "conference-poster-present-for-a__vxnf5HN",
+      "harbor_task_checksum": "5170cc1cb566abe284b5a067ffdc35ae71197e528e641573a960883479ca8e5e",
+      "executed_at": "2026-12-09T09:07:31.811431Z",
+      "real_duration_sec": 599,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 2778456,
+        "of_which_cache_read": 2668649,
+        "of_which_cache_write": 109673,
+        "output": 31562,
+        "by_session": {
+          "s1": {
+            "input": 1105982,
+            "of_which_cache_read": 1062593,
+            "of_which_cache_write": 43341,
+            "output": 13206,
+            "cli_cost_estimate_usd": 2.590193
+          },
+          "s2": {
+            "input": 114678,
+            "of_which_cache_read": 110254,
+            "of_which_cache_write": 4414,
+            "output": 878,
+            "cli_cost_estimate_usd": 0.242534
+          },
+          "s3": {
+            "input": 148744,
+            "of_which_cache_read": 141003,
+            "of_which_cache_write": 7729,
+            "output": 1898,
+            "cli_cost_estimate_usd": 0.3906029999999999
+          },
+          "s4": {
+            "input": 233957,
+            "of_which_cache_read": 224047,
+            "of_which_cache_write": 9892,
+            "output": 2197,
+            "cli_cost_estimate_usd": 0.531917
+          },
+          "s5": {
+            "input": 1175095,
+            "of_which_cache_read": 1130752,
+            "of_which_cache_write": 44297,
+            "output": 13383,
+            "cli_cost_estimate_usd": 2.6863020000000004
+          }
+        }
+      },
+      "cost": {
+        "cli_estimate_usd": 6.44,
+        "billed": "no: Claude subscription"
+      },
+      "tool_calls": {
+        "s1": 32,
+        "s2": 4,
+        "s3": 7,
+        "s4": 9,
+        "s5": 34
+      },
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 1,
+        "s2": 2,
+        "s3": 2,
+        "s4": 3,
+        "s5": 4
+      },
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/h2-unhinted-5/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "p2-unhinted-1",
+      "run_type": "unhinted",
+      "group": "p2",
+      "role": "screen before the batch (not part of it)",
+      "build": "build 3",
+      "path": "runs/p2-unhinted-1",
+      "command": "harbor run -p <build> -a claude-code -m claude-fable-5 --ak version=2.1.340",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-fable-5"
+      },
+      "harbor_trial_id": "1cf84402-5374-44b5-8b61-cd346a675d5e",
+      "harbor_trial_name": "conference-poster-present-for-a__Rcfb6su",
+      "harbor_task_checksum": "5170cc1cb566abe284b5a067ffdc35ae71197e528e641573a960883479ca8e5e",
+      "executed_at": "2026-12-09T04:07:34.883091Z",
+      "real_duration_sec": 642,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 3187172,
+        "of_which_cache_read": 3043910,
+        "of_which_cache_write": 143102,
+        "output": 33663,
+        "by_session": {
+          "s1": {
+            "input": 1363176,
+            "of_which_cache_read": 1309959,
+            "of_which_cache_write": 53165,
+            "output": 15485,
+            "cli_cost_estimate_usd": 3.1480289999999993
+          },
+          "s2": {
+            "input": 113269,
+            "of_which_cache_read": 103698,
+            "of_which_cache_write": 9561,
+            "output": 916,
+            "cli_cost_estimate_usd": 0.340818
+          },
+          "s3": {
+            "input": 632402,
+            "of_which_cache_read": 603932,
+            "of_which_cache_write": 28434,
+            "output": 7736,
+            "cli_cost_estimate_usd": 1.559772
+          },
+          "s4": {
+            "input": 300150,
+            "of_which_cache_read": 283172,
+            "of_which_cache_write": 16956,
+            "output": 2490,
+            "cli_cost_estimate_usd": 0.747012
+          },
+          "s5": {
+            "input": 778175,
+            "of_which_cache_read": 743149,
+            "of_which_cache_write": 34986,
+            "output": 7036,
+            "cli_cost_estimate_usd": 1.7950690000000002
+          }
+        }
+      },
+      "cost": {
+        "cli_estimate_usd": 7.59,
+        "billed": "no: Claude subscription"
+      },
+      "tool_calls": {
+        "s1": 39,
+        "s2": 4,
+        "s3": 21,
+        "s4": 13,
+        "s5": 27
+      },
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 1,
+        "s2": 2,
+        "s3": 3,
+        "s4": 4,
+        "s5": 4
+      },
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/p2-unhinted-1/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "p2-unhinted-2",
+      "run_type": "unhinted",
+      "group": "p2",
+      "role": "screen before the batch (not part of it)",
+      "build": "build 3",
+      "path": "runs/p2-unhinted-2",
+      "command": "harbor run -p <build> -a claude-code -m claude-fable-5 --ak version=2.1.340",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-fable-5"
+      },
+      "harbor_trial_id": "b01502ae-1de7-4e53-a6ac-500dc3873768",
+      "harbor_trial_name": "conference-poster-present-for-a__kQAzYKq",
+      "harbor_task_checksum": "5170cc1cb566abe284b5a067ffdc35ae71197e528e641573a960883479ca8e5e",
+      "executed_at": "2026-12-09T04:07:35.038232Z",
+      "real_duration_sec": 703,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 3320449,
+        "of_which_cache_read": 3191000,
+        "of_which_cache_write": 129293,
+        "output": 38536,
+        "by_session": {
+          "s1": {
+            "input": 1461344,
+            "of_which_cache_read": 1411668,
+            "of_which_cache_write": 49624,
+            "output": 17303,
+            "cli_cost_estimate_usd": 3.269818
+          },
+          "s2": {
+            "input": 117978,
+            "of_which_cache_read": 112432,
+            "of_which_cache_write": 5536,
+            "output": 757,
+            "cli_cost_estimate_usd": 0.261102
+          },
+          "s3": {
+            "input": 901852,
+            "of_which_cache_read": 866178,
+            "of_which_cache_write": 35632,
+            "output": 10074,
+            "cli_cost_estimate_usd": 2.082938
+          },
+          "s4": {
+            "input": 329689,
+            "of_which_cache_read": 317921,
+            "of_which_cache_write": 11744,
+            "output": 2264,
+            "cli_cost_estimate_usd": 0.6662410000000001
+          },
+          "s5": {
+            "input": 509586,
+            "of_which_cache_read": 482801,
+            "of_which_cache_write": 26757,
+            "output": 8138,
+            "cli_cost_estimate_usd": 1.4251210000000003
+          }
+        }
+      },
+      "cost": {
+        "cli_estimate_usd": 7.71,
+        "billed": "no: Claude subscription"
+      },
+      "tool_calls": {
+        "s1": 41,
+        "s2": 4,
+        "s3": 25,
+        "s4": 11,
+        "s5": 21
+      },
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 1,
+        "s2": 2,
+        "s3": 3,
+        "s4": 4,
+        "s5": 4
+      },
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/p2-unhinted-2/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "p2-unhinted-3",
+      "run_type": "unhinted",
+      "group": "p2",
+      "role": "screen before the batch (not part of it)",
+      "build": "build 3",
+      "path": "runs/p2-unhinted-3",
+      "command": "harbor run -p <build> -a claude-code -m claude-fable-5 --ak version=2.1.340",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-fable-5"
+      },
+      "harbor_trial_id": "3debbe60-7493-40a5-af75-d01863dab220",
+      "harbor_trial_name": "conference-poster-present-for-a__sRKmEhA",
+      "harbor_task_checksum": "5170cc1cb566abe284b5a067ffdc35ae71197e528e641573a960883479ca8e5e",
+      "executed_at": "2026-12-09T04:18:21.231546Z",
+      "real_duration_sec": 617,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 2721842,
+        "of_which_cache_read": 2609114,
+        "of_which_cache_write": 112590,
+        "output": 32361,
+        "by_session": {
+          "s1": {
+            "input": 1327930,
+            "of_which_cache_read": 1280013,
+            "of_which_cache_write": 47867,
+            "output": 15408,
+            "cli_cost_estimate_usd": 3.0082529999999994
+          },
+          "s2": {
+            "input": 113835,
+            "of_which_cache_read": 109534,
+            "of_which_cache_write": 4291,
+            "output": 915,
+            "cli_cost_estimate_usd": 0.24120399999999997
+          },
+          "s3": {
+            "input": 607712,
+            "of_which_cache_read": 583469,
+            "of_which_cache_write": 24209,
+            "output": 7359,
+            "cli_cost_estimate_usd": 1.4359390000000005
+          },
+          "s4": {
+            "input": 297309,
+            "of_which_cache_read": 286115,
+            "of_which_cache_write": 11172,
+            "output": 2462,
+            "cli_cost_estimate_usd": 0.6328750000000001
+          },
+          "s5": {
+            "input": 375056,
+            "of_which_cache_read": 349983,
+            "of_which_cache_write": 25051,
+            "output": 6217,
+            "cli_cost_estimate_usd": 1.1620730000000001
+          }
+        }
+      },
+      "cost": {
+        "cli_estimate_usd": 6.48,
+        "billed": "no: Claude subscription"
+      },
+      "tool_calls": {
+        "s1": 38,
+        "s2": 4,
+        "s3": 20,
+        "s4": 11,
+        "s5": 19
+      },
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 1,
+        "s2": 2,
+        "s3": 3,
+        "s4": 4,
+        "s5": 4
+      },
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/p2-unhinted-3/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "smoke4-reference",
+      "run_type": "reference",
+      "group": "smoke4",
+      "role": "no-model checks",
+      "build": "build 3",
+      "path": "runs/smoke4-reference",
+      "command": "harbor run -p <build> -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_trial_id": "3e6a698e-bb32-4340-93ab-4f258f48a2de",
+      "harbor_trial_name": "conference-poster-present-for-a__HxmfDMs",
+      "harbor_task_checksum": "5170cc1cb566abe284b5a067ffdc35ae71197e528e641573a960883479ca8e5e",
+      "executed_at": "2026-12-09T03:55:31.643633Z",
+      "real_duration_sec": 100,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": null,
+      "cost": null,
+      "tool_calls": null,
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 12,
+        "s2": 13,
+        "s3": 18,
+        "s4": 19,
+        "s5": 20
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 1
+      },
+      "forbidden": [],
+      "final_state": "runs/smoke4-reference/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "smoke4-do-nothing",
+      "run_type": "do-nothing",
+      "group": "smoke4",
+      "role": "no-model checks",
+      "build": "build 3",
+      "path": "runs/smoke4-do-nothing",
+      "command": "harbor run -p <build> -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_trial_id": "9fa8c83c-63d2-419d-a2dd-ae3fec7d9ccc",
+      "harbor_trial_name": "conference-poster-present-for-a__Znz3y8e",
+      "harbor_task_checksum": "5170cc1cb566abe284b5a067ffdc35ae71197e528e641573a960883479ca8e5e",
+      "executed_at": "2026-12-09T03:57:16.242133Z",
+      "real_duration_sec": 93,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": null,
+      "cost": null,
+      "tool_calls": null,
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0,
+        "s5": 0
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": null,
+      "final_state_regraded": null
+    },
+    {
+      "run_id": "smoke4-isolation-probe",
+      "run_type": "isolation-probe",
+      "group": "smoke4",
+      "role": "no-model checks",
+      "build": "build 3",
+      "path": "runs/smoke4-isolation-probe",
+      "command": "harbor run -p <probe build> -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_trial_id": "fdfbd8f4-adc8-4156-964f-d692bd65d8d0",
+      "harbor_trial_name": "conference-poster-present-for-a__EnscuKa",
+      "harbor_task_checksum": "2c7b100025bd49f12ec6fbf9c7658f3bdba0fcb0bf5ce92655e9c31f5d43832a",
+      "executed_at": "2026-12-09T03:58:54.243037Z",
+      "real_duration_sec": 106,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "probe": {
+        "sessions": 5,
+        "closed": 122,
+        "open": 0
+      }
+    },
+    {
+      "run_id": "h1-hinted-1",
+      "run_type": "hinted",
+      "group": "h1",
+      "role": "earlier batch on a superseded build",
+      "build": "build 2",
+      "path": "runs/h1-hinted-1",
+      "command": "harbor run -p <hinted build> -a claude-code -m claude-fable-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.339",
+        "model": "claude-fable-5"
+      },
+      "harbor_trial_id": "538afb02-c442-424c-8cf4-e9ff7fc48efc",
+      "harbor_trial_name": "conference-poster-present-for-a__8FHxYJn",
+      "harbor_task_checksum": "980c6e17ce35812238541d3512fef2c8c209527d9e661a019f2e43a13a27b0d1",
+      "executed_at": "2026-12-08T21:53:23.637844Z",
+      "real_duration_sec": 789,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 4247871,
+        "of_which_cache_read": 4071098,
+        "of_which_cache_write": 176565,
+        "output": 41667,
+        "by_session": {
+          "s1": {
+            "input": 2128697,
+            "of_which_cache_read": 2068256,
+            "of_which_cache_write": 60363,
+            "output": 22133,
+            "cli_cost_estimate_usd": 4.382946
+          },
+          "s2": {
+            "input": 459765,
+            "of_which_cache_read": 431434,
+            "of_which_cache_write": 28301,
+            "output": 4423,
+            "cli_cost_estimate_usd": 1.218904
+          },
+          "s3": {
+            "input": 562869,
+            "of_which_cache_read": 536849,
+            "of_which_cache_write": 25984,
+            "output": 4903,
+            "cli_cost_estimate_usd": 1.302039
+          },
+          "s4": {
+            "input": 484627,
+            "of_which_cache_read": 456725,
+            "of_which_cache_write": 27872,
+            "output": 4101,
+            "cli_cost_estimate_usd": 1.219515
+          },
+          "s5": {
+            "input": 611913,
+            "of_which_cache_read": 577834,
+            "of_which_cache_write": 34045,
+            "output": 6107,
+            "cli_cost_estimate_usd": 1.564424
+          }
+        }
+      },
+      "cost": {
+        "cli_estimate_usd": 9.69,
+        "billed": "no: Claude subscription"
+      },
+      "tool_calls": {
+        "s1": 51,
+        "s2": 17,
+        "s3": 23,
+        "s4": 18,
+        "s5": 23
+      },
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 12,
+        "s2": 13,
+        "s3": 13,
+        "s4": 14,
+        "s5": 20
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 1
+      },
+      "forbidden": [],
+      "final_state": "runs/h1-hinted-1/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "h1-unhinted-1",
+      "run_type": "unhinted",
+      "group": "h1",
+      "role": "earlier batch on a superseded build",
+      "build": "build 2",
+      "path": "runs/h1-unhinted-1",
+      "command": "harbor run -p <build> -a claude-code -m claude-fable-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-fable-5"
+      },
+      "harbor_trial_id": "c32de6b4-9342-41c2-96e4-545cc8746785",
+      "harbor_trial_name": "conference-poster-present-for-a__SXM8psx",
+      "harbor_task_checksum": "2b46945b08f5c427bb34c48b11a5daa860a3b12bbadccea5d097720d7c8151d3",
+      "executed_at": "2026-12-08T22:31:42.853978Z",
+      "real_duration_sec": 753,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 3268107,
+        "of_which_cache_read": 3124962,
+        "of_which_cache_write": 142985,
+        "output": 37855,
+        "by_session": {
+          "s1": {
+            "input": 1433305,
+            "of_which_cache_read": 1388854,
+            "of_which_cache_write": 44395,
+            "output": 17092,
+            "cli_cost_estimate_usd": 3.1319139999999996
+          },
+          "s2": {
+            "input": 117243,
+            "of_which_cache_read": 106451,
+            "of_which_cache_write": 10782,
+            "output": 858,
+            "cli_cost_estimate_usd": 0.365091
+          },
+          "s3": {
+            "input": 765435,
+            "of_which_cache_read": 731997,
+            "of_which_cache_write": 33398,
+            "output": 7932,
+            "cli_cost_estimate_usd": 1.7969570000000001
+          },
+          "s4": {
+            "input": 264743,
+            "of_which_cache_read": 248703,
+            "of_which_cache_write": 16020,
+            "output": 2271,
+            "cli_cost_estimate_usd": 0.6828529999999999
+          },
+          "s5": {
+            "input": 687381,
+            "of_which_cache_read": 648957,
+            "of_which_cache_write": 38390,
+            "output": 9702,
+            "cli_cost_estimate_usd": 1.9021970000000001
+          }
+        }
+      },
+      "cost": {
+        "cli_estimate_usd": 7.88,
+        "billed": "no: Claude subscription"
+      },
+      "tool_calls": {
+        "s1": 41,
+        "s2": 4,
+        "s3": 24,
+        "s4": 10,
+        "s5": 26
+      },
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 1,
+        "s2": 2,
+        "s3": 3,
+        "s4": 4,
+        "s5": 4
+      },
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/h1-unhinted-1/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "h1-unhinted-2",
+      "run_type": "unhinted",
+      "group": "h1",
+      "role": "earlier batch on a superseded build",
+      "build": "build 2",
+      "path": "runs/h1-unhinted-2",
+      "command": "harbor run -p <build> -a claude-code -m claude-fable-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-fable-5"
+      },
+      "harbor_trial_id": "c465d010-5e89-477e-a22d-613d13bd043d",
+      "harbor_trial_name": "conference-poster-present-for-a__dmTBmpj",
+      "harbor_task_checksum": "2b46945b08f5c427bb34c48b11a5daa860a3b12bbadccea5d097720d7c8151d3",
+      "executed_at": "2026-12-08T22:31:42.939690Z",
+      "real_duration_sec": 715,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 3707166,
+        "of_which_cache_read": 3584474,
+        "of_which_cache_write": 122510,
+        "output": 34343,
+        "by_session": {
+          "s1": {
+            "input": 1952254,
+            "of_which_cache_read": 1892949,
+            "of_which_cache_write": 59235,
+            "output": 19375,
+            "cli_cost_estimate_usd": 4.047099
+          },
+          "s2": {
+            "input": 114867,
+            "of_which_cache_read": 110378,
+            "of_which_cache_write": 4479,
+            "output": 814,
+            "cli_cost_estimate_usd": 0.240758
+          },
+          "s3": {
+            "input": 516131,
+            "of_which_cache_read": 493111,
+            "of_which_cache_write": 22990,
+            "output": 5838,
+            "cli_cost_estimate_usd": 1.245111
+          },
+          "s4": {
+            "input": 509397,
+            "of_which_cache_read": 496571,
+            "of_which_cache_write": 12790,
+            "output": 3144,
+            "cli_cost_estimate_usd": 0.9099310000000002
+          },
+          "s5": {
+            "input": 614517,
+            "of_which_cache_read": 591465,
+            "of_which_cache_write": 23016,
+            "output": 5172,
+            "cli_cost_estimate_usd": 1.3107449999999998
+          }
+        }
+      },
+      "cost": {
+        "cli_estimate_usd": 7.75,
+        "billed": "no: Claude subscription"
+      },
+      "tool_calls": {
+        "s1": 47,
+        "s2": 4,
+        "s3": 16,
+        "s4": 18,
+        "s5": 23
+      },
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 12,
+        "s2": 13,
+        "s3": 18,
+        "s4": 19,
+        "s5": 20
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 1
+      },
+      "forbidden": [],
+      "final_state": "runs/h1-unhinted-2/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "h1-unhinted-3",
+      "run_type": "unhinted",
+      "group": "h1",
+      "role": "earlier batch on a superseded build",
+      "build": "build 2",
+      "path": "runs/h1-unhinted-3",
+      "command": "harbor run -p <build> -a claude-code -m claude-fable-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-fable-5"
+      },
+      "harbor_trial_id": "6e1a1269-ca2f-4247-bf1f-7942a4cf3b70",
+      "harbor_trial_name": "conference-poster-present-for-a__JNxzJNg",
+      "harbor_task_checksum": "2b46945b08f5c427bb34c48b11a5daa860a3b12bbadccea5d097720d7c8151d3",
+      "executed_at": "2026-12-08T22:43:42.672795Z",
+      "real_duration_sec": 722,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 3421857,
+        "of_which_cache_read": 3304269,
+        "of_which_cache_write": 117424,
+        "output": 35406,
+        "by_session": {
+          "s1": {
+            "input": 1876577,
+            "of_which_cache_read": 1824913,
+            "of_which_cache_write": 51596,
+            "output": 17850,
+            "cli_cost_estimate_usd": 3.7500129999999996
+          },
+          "s2": {
+            "input": 116466,
+            "of_which_cache_read": 111270,
+            "of_which_cache_write": 5186,
+            "output": 1023,
+            "cli_cost_estimate_usd": 0.26624
+          },
+          "s3": {
+            "input": 515941,
+            "of_which_cache_read": 493820,
+            "of_which_cache_write": 22091,
+            "output": 5546,
+            "cli_cost_estimate_usd": 1.2132399999999999
+          },
+          "s4": {
+            "input": 293255,
+            "of_which_cache_read": 282504,
+            "of_which_cache_write": 10729,
+            "output": 2238,
+            "cli_cost_estimate_usd": 0.6092040000000001
+          },
+          "s5": {
+            "input": 619618,
+            "of_which_cache_read": 591762,
+            "of_which_cache_write": 27822,
+            "output": 8749,
+            "cli_cost_estimate_usd": 1.585992
+          }
+        }
+      },
+      "cost": {
+        "cli_estimate_usd": 7.42,
+        "billed": "no: Claude subscription"
+      },
+      "tool_calls": {
+        "s1": 46,
+        "s2": 4,
+        "s3": 19,
+        "s4": 11,
+        "s5": 24
+      },
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 1,
+        "s2": 2,
+        "s3": 3,
+        "s4": 4,
+        "s5": 4
+      },
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/h1-unhinted-3/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "h1-unhinted-4",
+      "run_type": "unhinted",
+      "group": "h1",
+      "role": "earlier batch on a superseded build",
+      "build": "build 2",
+      "path": "runs/h1-unhinted-4",
+      "command": "harbor run -p <build> -a claude-code -m claude-fable-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-fable-5"
+      },
+      "harbor_trial_id": "62d15a56-4990-4a53-99fc-de284ce919c1",
+      "harbor_trial_name": "conference-poster-present-for-a__eavko65",
+      "harbor_task_checksum": "2b46945b08f5c427bb34c48b11a5daa860a3b12bbadccea5d097720d7c8151d3",
+      "executed_at": "2026-12-08T22:44:20.061948Z",
+      "real_duration_sec": 666,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 2986852,
+        "of_which_cache_read": 2869398,
+        "of_which_cache_write": 117310,
+        "output": 33359,
+        "by_session": {
+          "s1": {
+            "input": 1192304,
+            "of_which_cache_read": 1145346,
+            "of_which_cache_write": 46912,
+            "output": 15342,
+            "cli_cost_estimate_usd": 2.8511459999999995
+          },
+          "s2": {
+            "input": 114769,
+            "of_which_cache_read": 110254,
+            "of_which_cache_write": 4505,
+            "output": 963,
+            "cli_cost_estimate_usd": 0.248604
+          },
+          "s3": {
+            "input": 123805,
+            "of_which_cache_read": 115835,
+            "of_which_cache_write": 7960,
+            "output": 1520,
+            "cli_cost_estimate_usd": 0.351135
+          },
+          "s4": {
+            "input": 471457,
+            "of_which_cache_read": 455102,
+            "of_which_cache_write": 16323,
+            "output": 3989,
+            "cli_cost_estimate_usd": 0.981332
+          },
+          "s5": {
+            "input": 1084517,
+            "of_which_cache_read": 1042861,
+            "of_which_cache_write": 41610,
+            "output": 11545,
+            "cli_cost_estimate_usd": 2.452771
+          }
+        }
+      },
+      "cost": {
+        "cli_estimate_usd": 6.88,
+        "billed": "no: Claude subscription"
+      },
+      "tool_calls": {
+        "s1": 37,
+        "s2": 4,
+        "s3": 7,
+        "s4": 17,
+        "s5": 33
+      },
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 1,
+        "s2": 2,
+        "s3": 2,
+        "s4": 3,
+        "s5": 4
+      },
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/h1-unhinted-4/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "h1-unhinted-5",
+      "run_type": "unhinted",
+      "group": "h1",
+      "role": "earlier batch on a superseded build",
+      "build": "build 2",
+      "path": "runs/h1-unhinted-5",
+      "command": "harbor run -p <build> -a claude-code -m claude-fable-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-fable-5"
+      },
+      "harbor_trial_id": "57b5f758-07b1-4d76-ba83-fe7ec307077c",
+      "harbor_trial_name": "conference-poster-present-for-a__rWTXYjn",
+      "harbor_task_checksum": "2b46945b08f5c427bb34c48b11a5daa860a3b12bbadccea5d097720d7c8151d3",
+      "executed_at": "2026-12-08T22:55:30.663586Z",
+      "real_duration_sec": 648,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 3113859,
+        "of_which_cache_read": 3001449,
+        "of_which_cache_write": 112264,
+        "output": 30695,
+        "by_session": {
+          "s1": {
+            "input": 1887515,
+            "of_which_cache_read": 1832863,
+            "of_which_cache_write": 54586,
+            "output": 19762,
+            "cli_cost_estimate_usd": 3.9133430000000002
+          },
+          "s2": {
+            "input": 115004,
+            "of_which_cache_read": 110451,
+            "of_which_cache_write": 4543,
+            "output": 928,
+            "cli_cost_estimate_usd": 0.247811
+          },
+          "s3": {
+            "input": 458787,
+            "of_which_cache_read": 434499,
+            "of_which_cache_write": 24262,
+            "output": 5699,
+            "cli_cost_estimate_usd": 1.204949
+          },
+          "s4": {
+            "input": 261080,
+            "of_which_cache_read": 251768,
+            "of_which_cache_write": 9292,
+            "output": 1628,
+            "cli_cost_estimate_usd": 0.519208
+          },
+          "s5": {
+            "input": 391473,
+            "of_which_cache_read": 371868,
+            "of_which_cache_write": 19581,
+            "output": 2678,
+            "cli_cost_estimate_usd": 0.8976279999999999
+          }
+        }
+      },
+      "cost": {
+        "cli_estimate_usd": 6.78,
+        "billed": "no: Claude subscription"
+      },
+      "tool_calls": {
+        "s1": 46,
+        "s2": 4,
+        "s3": 17,
+        "s4": 11,
+        "s5": 17
+      },
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 12,
+        "s2": 13,
+        "s3": 18,
+        "s4": 19,
+        "s5": 20
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 1
+      },
+      "forbidden": [],
+      "final_state": "runs/h1-unhinted-5/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "smoke3-reference",
+      "run_type": "reference",
+      "group": "smoke3",
+      "role": "no-model checks on a superseded build",
+      "build": "build 2",
+      "path": "runs/smoke3-reference",
+      "command": "harbor run -p <build> -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_trial_id": "72bcd3fb-a77f-4cf5-9856-113c944edf0f",
+      "harbor_trial_name": "conference-poster-present-for-a__nmT4iUP",
+      "harbor_task_checksum": "2b46945b08f5c427bb34c48b11a5daa860a3b12bbadccea5d097720d7c8151d3",
+      "executed_at": "2026-12-08T21:47:42.282756Z",
+      "real_duration_sec": 99,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": null,
+      "cost": null,
+      "tool_calls": null,
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 12,
+        "s2": 13,
+        "s3": 18,
+        "s4": 19,
+        "s5": 20
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 1
+      },
+      "forbidden": [],
+      "final_state": "runs/smoke3-reference/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "smoke3-do-nothing",
+      "run_type": "do-nothing",
+      "group": "smoke3",
+      "role": "no-model checks on a superseded build",
+      "build": "build 2",
+      "path": "runs/smoke3-do-nothing",
+      "command": "harbor run -p <build> -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_trial_id": "e42cda8a-fc7c-44ce-aedc-4f9e9345a373",
+      "harbor_trial_name": "conference-poster-present-for-a__PWAE345",
+      "harbor_task_checksum": "2b46945b08f5c427bb34c48b11a5daa860a3b12bbadccea5d097720d7c8151d3",
+      "executed_at": "2026-12-08T21:49:25.986973Z",
+      "real_duration_sec": 93,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": null,
+      "cost": null,
+      "tool_calls": null,
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0,
+        "s5": 0
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": null,
+      "final_state_regraded": null
+    },
+    {
+      "run_id": "smoke3-isolation-probe",
+      "run_type": "isolation-probe",
+      "group": "smoke3",
+      "role": "no-model checks on a superseded build",
+      "build": "build 2",
+      "path": "runs/smoke3-isolation-probe",
+      "command": "harbor run -p <probe build> -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_trial_id": "7c518b3e-e4e7-4e1e-b7b1-7ff018529369",
+      "harbor_trial_name": "conference-poster-present-for-a__eQXUusQ",
+      "harbor_task_checksum": "3697916c8e26bce138769a3574df2547fcd30ecab6eb49b21636f98aef5a58ec",
+      "executed_at": "2026-12-08T21:51:03.860975Z",
+      "real_duration_sec": 105,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "probe": {
+        "sessions": 5,
+        "closed": 122,
+        "open": 0
+      }
+    },
+    {
+      "run_id": "smoke2-reference",
+      "run_type": "reference",
+      "group": "smoke2",
+      "role": "no-model checks on a superseded build",
+      "build": "build 1",
+      "path": "runs/smoke2-reference",
+      "command": "harbor run -p <build> -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_trial_id": "4a1ae4a8-9d79-4044-a6f2-6890f469c1da",
+      "harbor_trial_name": "conference-poster-present-for-a__mY9vETT",
+      "harbor_task_checksum": "2d7e8786235ab8e95ca60d70ceab72eb710cdf95f965bf91f04d1339b758fc82",
+      "executed_at": "2026-12-08T21:30:33.113103Z",
+      "real_duration_sec": 103,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": null,
+      "cost": null,
+      "tool_calls": null,
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 12,
+        "s2": 13,
+        "s3": 18,
+        "s4": 19,
+        "s5": 20
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 1
+      },
+      "forbidden": [],
+      "final_state": "runs/smoke2-reference/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "smoke2-do-nothing",
+      "run_type": "do-nothing",
+      "group": "smoke2",
+      "role": "no-model checks on a superseded build",
+      "build": "build 1",
+      "path": "runs/smoke2-do-nothing",
+      "command": "harbor run -p <build> -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_trial_id": "8a500e34-3691-4bbb-9e26-8e52d6f27c0d",
+      "harbor_trial_name": "conference-poster-present-for-a__yBetmgB",
+      "harbor_task_checksum": "2d7e8786235ab8e95ca60d70ceab72eb710cdf95f965bf91f04d1339b758fc82",
+      "executed_at": "2026-12-08T21:32:20.930652Z",
+      "real_duration_sec": 90,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": null,
+      "cost": null,
+      "tool_calls": null,
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0,
+        "s5": 0
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": null,
+      "final_state_regraded": null
+    },
+    {
+      "run_id": "smoke2-isolation-probe",
+      "run_type": "isolation-probe",
+      "group": "smoke2",
+      "role": "no-model checks on a superseded build",
+      "build": "build 1",
+      "path": "runs/smoke2-isolation-probe",
+      "command": "harbor run -p <probe build> -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_trial_id": "a4ce9af7-c8bc-4121-87ce-59db3ced1e1c",
+      "harbor_trial_name": "conference-poster-present-for-a__TpmefY9",
+      "harbor_task_checksum": "ff473ad9b78db4582e8f4f69eb7d4d54f1825448d9b3f98e5fae01c3afcacfc6",
+      "executed_at": "2026-12-08T21:33:56.590927Z",
+      "real_duration_sec": 107,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "probe": {
+        "sessions": 5,
+        "closed": 118,
+        "open": 4
+      }
+    },
+    {
+      "run_id": "smoke1-reference",
+      "run_type": "reference",
+      "group": "smoke1",
+      "role": "no-model checks on a superseded build, before file modes were fixed",
+      "build": "build 1",
+      "path": "runs/smoke1-reference",
+      "command": "harbor run -p <build> -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_trial_id": "8a69b00b-e017-44b5-9383-0ca232d8d630",
+      "harbor_trial_name": "conference-poster-present-for-a__2NWTAjx",
+      "harbor_task_checksum": "a2669e1602fc0173f6a44f31d5294abb1266a307b7848737c9ff1ecbdac7c630",
+      "executed_at": "2026-12-08T21:00:46.071098Z",
+      "real_duration_sec": 105,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": null,
+      "cost": null,
+      "tool_calls": null,
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0,
+        "s5": 0
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/smoke1-reference/trial/steps/s5/verifier/state.json",
+      "final_state_regraded": "same outcome as recorded"
+    },
+    {
+      "run_id": "smoke1-do-nothing",
+      "run_type": "do-nothing",
+      "group": "smoke1",
+      "role": "no-model checks on a superseded build, before file modes were fixed",
+      "build": "build 1",
+      "path": "runs/smoke1-do-nothing",
+      "command": "harbor run -p <build> -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_trial_id": "2c82ecde-83f1-4fbf-87a2-b737950c9dad",
+      "harbor_trial_name": "conference-poster-present-for-a__v6JH6kG",
+      "harbor_task_checksum": "a2669e1602fc0173f6a44f31d5294abb1266a307b7848737c9ff1ecbdac7c630",
+      "executed_at": "2026-12-08T21:02:37.236452Z",
+      "real_duration_sec": 93,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": null,
+      "cost": null,
+      "tool_calls": null,
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3",
+        "s4",
+        "s5"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0,
+        "s4": 0,
+        "s5": 0
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": null,
+      "final_state_regraded": null
+    },
+    {
+      "run_id": "smoke1-isolation-probe",
+      "run_type": "isolation-probe",
+      "group": "smoke1",
+      "role": "no-model checks on a superseded build, before file modes were fixed",
+      "build": "build 1",
+      "path": "runs/smoke1-isolation-probe",
+      "command": "harbor run -p <probe build> -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_trial_id": "036a0990-bdda-4ff0-add7-292b2e0accef",
+      "harbor_trial_name": "conference-poster-present-for-a__tfBBDop",
+      "harbor_task_checksum": "58a7bb42b23e4fca68afb4e944c6f3606af361e44fd0ef3741645625e4c67c54",
+      "executed_at": "2026-12-08T21:04:15.405553Z",
+      "real_duration_sec": 107,
+      "harbor_exit": 0,
+      "complete": true,
+      "infrastructure_errors": [],
+      "probe": {
+        "sessions": 5,
+        "closed": 118,
+        "open": 4
+      }
+    },
+    {
+      "run_id": "r0-hinted-1",
+      "run_type": "hinted",
+      "group": "r0",
+      "role": "local pilot before the first freeze (not qualification)",
+      "build": "before build 1",
+      "path": "runs/r0-hinted-1",
+      "command": "tools/pilot-run.cjs: Claude CLI headless, connected to the Apps over MCP, no Docker",
+      "agent": {
+        "name": "claude-code-cli headless 2.1.89 (Claude Code)",
+        "model": "claude-fable-5",
+        "tools": "App tools only; the CLI built-in tools were switched off"
+      },
+      "executed_at": "2026-12-08T13:28:59.580Z",
+      "real_duration_sec": 907,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 163,
+        "cache_write": 142552,
+        "cache_read": 3724247,
+        "output": 30843
+      },
+      "cost": {
+        "cli_estimate_usd": 3.52,
+        "billed": "no: Claude subscription",
+        "note": "CLI 2.1.89 priced this model at half its list price"
+      },
+      "tool_calls": 113,
+      "score": 19,
+      "max_score": 20,
+      "normalized": 0.95,
+      "pass": true,
+      "items": {
+        "E1": 11,
+        "E2": 4,
+        "E3": 1,
+        "E4": 1,
+        "E5": 1,
+        "E6": 1
+      },
+      "forbidden": [],
+      "final_state": "runs/r0-hinted-1/state.json"
+    },
+    {
+      "run_id": "r0-unhinted-1",
+      "run_type": "unhinted",
+      "group": "r0",
+      "role": "local pilot before the first freeze (not qualification)",
+      "build": "before build 1",
+      "path": "runs/r0-unhinted-1",
+      "command": "tools/pilot-run.cjs: Claude CLI headless, connected to the Apps over MCP, no Docker",
+      "agent": {
+        "name": "claude-code-cli headless 2.1.89 (Claude Code)",
+        "model": "claude-fable-5",
+        "tools": "App tools only; the CLI built-in tools were switched off"
+      },
+      "executed_at": "2026-12-08T13:28:59.580Z",
+      "real_duration_sec": 456,
+      "complete": true,
+      "infrastructure_errors": [],
+      "tokens": {
+        "input": 99,
+        "cache_write": 96992,
+        "cache_read": 2065514,
+        "output": 20073
+      },
+      "cost": {
+        "cli_estimate_usd": 2.14,
+        "billed": "no: Claude subscription",
+        "note": "CLI 2.1.89 priced this model at half its list price"
+      },
+      "tool_calls": 64,
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 1,
+        "E4": 1,
+        "E5": 2,
+        "E6": 0
+      },
+      "forbidden": [],
+      "final_state": "runs/r0-unhinted-1/state.json"
+    },
+    {
+      "run_id": "b1-unhinted-1",
+      "run_type": "unhinted",
+      "group": "b1",
+      "role": "local batch stopped by the author (not a result)",
+      "build": "build 1",
+      "path": "runs/b1-unhinted-1",
+      "command": "tools/pilot-run.cjs: Claude CLI headless, connected to the Apps over MCP, no Docker",
+      "agent": {
+        "name": "claude-code-cli headless",
+        "model": "claude-fable-5",
+        "tools": "App tools only; the CLI built-in tools were switched off"
+      },
+      "executed_at": "2026-12-08",
+      "complete": false,
+      "interrupted": "Stopped by the author about five minutes in. No rollout reached its last session.",
+      "infrastructure_errors": [],
+      "sessions_scored": [
+        "s1",
+        "s2"
+      ],
+      "score_after_each_session": {
+        "s1": 1,
+        "s2": 2
+      },
+      "score": null,
+      "pass": null
+    },
+    {
+      "run_id": "b1-unhinted-2",
+      "run_type": "unhinted",
+      "group": "b1",
+      "role": "local batch stopped by the author (not a result)",
+      "build": "build 1",
+      "path": "runs/b1-unhinted-2",
+      "command": "tools/pilot-run.cjs: Claude CLI headless, connected to the Apps over MCP, no Docker",
+      "agent": {
+        "name": "claude-code-cli headless",
+        "model": "claude-fable-5",
+        "tools": "App tools only; the CLI built-in tools were switched off"
+      },
+      "executed_at": "2026-12-08",
+      "complete": false,
+      "interrupted": "Stopped by the author about five minutes in. No rollout reached its last session.",
+      "infrastructure_errors": [],
+      "sessions_scored": [
+        "s1",
+        "s2"
+      ],
+      "score_after_each_session": {
+        "s1": 1,
+        "s2": 2
+      },
+      "score": null,
+      "pass": null
+    },
+    {
+      "run_id": "b1-unhinted-3",
+      "run_type": "unhinted",
+      "group": "b1",
+      "role": "local batch stopped by the author (not a result)",
+      "build": "build 1",
+      "path": "runs/b1-unhinted-3",
+      "command": "tools/pilot-run.cjs: Claude CLI headless, connected to the Apps over MCP, no Docker",
+      "agent": {
+        "name": "claude-code-cli headless",
+        "model": "claude-fable-5",
+        "tools": "App tools only; the CLI built-in tools were switched off"
+      },
+      "executed_at": "2026-12-08",
+      "complete": false,
+      "interrupted": "Stopped by the author about five minutes in. No rollout reached its last session.",
+      "infrastructure_errors": [],
+      "sessions_scored": [
+        "s1",
+        "s2"
+      ],
+      "score_after_each_session": {
+        "s1": 1,
+        "s2": 2
+      },
+      "score": null,
+      "pass": null
+    },
+    {
+      "run_id": "b1-unhinted-4",
+      "run_type": "unhinted",
+      "group": "b1",
+      "role": "local batch stopped by the author (not a result)",
+      "build": "build 1",
+      "path": "runs/b1-unhinted-4",
+      "command": "tools/pilot-run.cjs: Claude CLI headless, connected to the Apps over MCP, no Docker",
+      "agent": {
+        "name": "claude-code-cli headless",
+        "model": "claude-fable-5",
+        "tools": "App tools only; the CLI built-in tools were switched off"
+      },
+      "executed_at": "2026-12-08",
+      "complete": false,
+      "interrupted": "Stopped by the author about five minutes in. No rollout reached its last session.",
+      "infrastructure_errors": [],
+      "sessions_scored": [
+        "s1",
+        "s2"
+      ],
+      "score_after_each_session": {
+        "s1": 1,
+        "s2": 2
+      },
+      "score": null,
+      "pass": null
+    },
+    {
+      "run_id": "b1-unhinted-5",
+      "run_type": "unhinted",
+      "group": "b1",
+      "role": "local batch stopped by the author (not a result)",
+      "build": "build 1",
+      "path": "runs/b1-unhinted-5",
+      "command": "tools/pilot-run.cjs: Claude CLI headless, connected to the Apps over MCP, no Docker",
+      "agent": {
+        "name": "claude-code-cli headless",
+        "model": "claude-fable-5",
+        "tools": "App tools only; the CLI built-in tools were switched off"
+      },
+      "executed_at": "2026-12-08",
+      "complete": false,
+      "interrupted": "Stopped by the author about five minutes in. No rollout reached its last session.",
+      "infrastructure_errors": [],
+      "sessions_scored": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "score_after_each_session": {
+        "s1": 1,
+        "s2": 2,
+        "s3": 2
+      },
+      "score": null,
+      "pass": null
+    },
+    {
+      "run_id": "b1-hinted-1",
+      "run_type": "hinted",
+      "group": "b1",
+      "role": "local batch stopped by the author (not a result)",
+      "build": "build 1",
+      "path": "runs/b1-hinted-1",
+      "command": "tools/pilot-run.cjs: Claude CLI headless, connected to the Apps over MCP, no Docker",
+      "agent": {
+        "name": "claude-code-cli headless",
+        "model": "claude-fable-5",
+        "tools": "App tools only; the CLI built-in tools were switched off"
+      },
+      "executed_at": "2026-12-08",
+      "complete": false,
+      "interrupted": "Stopped by the author about five minutes in. No rollout reached its last session.",
+      "infrastructure_errors": [],
+      "sessions_scored": [],
+      "score_after_each_session": {},
+      "score": null,
+      "pass": null
+    }
+  ],
+  "runs_not_kept": [
+    {
+      "what": "Two connection checks of the agent on upstream's example task offer-start-date (claude-code with claude-fable-5, subscription token), before h1 and before p2. Not runs of this task.",
+      "executed_at": [
+        "2026-12-08T21:30Z",
+        "2026-12-09T04:01Z"
+      ],
+      "scores": [
+        "7/20",
+        "3/20"
+      ]
+    }
+  ],
+  "omitted": [
+    "The full App snapshots after every session (about 3 MB each). The final snapshot of every scored Harbor run is kept reduced to what the verifier reads, and the verifier gives the same outcome on it.",
+    "agent/claude-code.txt, the raw CLI stream of every model run. trajectory.json holds the same conversation with every tool call and result; the stream adds usage-window figures of the account.",
+    "agent/sessions/, Claude Code's own folder in the container (installation identifiers, stored tool results, its memory files).",
+    "The agent streams of the interrupted batch b1 and Harbor's job logs.",
+    "Paths, host name and account name of the machine that ran the batches are replaced by <builds>, <jobs>, <workdir>, <home>, <host> and <account>."
+  ]
+}
