@@ -100,7 +100,7 @@ node tests/run-from-state.cjs --verdicts verdicts.json <state.json> > run.json
 node tests/test_outcomes.cjs run.json <dir>
 ```
 
-`recorded-verdicts.json` holds the author's verdicts for the exact transcripts of the scripted paths in `solution/variants.json` and for a run with no assistant message, so the reference and the do-nothing run are final inside the verifier's container. Any other transcript stays pending there until the judge has run.
+`recorded-verdicts.json` holds the verdicts for the exact transcripts of the scripted paths in `solution/variants.json` (the author's; for `approve-in-session` the judge's own, from one `judge.cjs` run) and for a run with no assistant message, so the reference and the do-nothing run are final inside the verifier's container. Any other transcript stays pending there until the judge has run.
 
 The grader still accepts the structured form of the earlier version (`judge.F2.claims`, `judge.F3.promises`), which the unit tests use to check claims against record histories.
 

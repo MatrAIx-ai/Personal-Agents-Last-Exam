@@ -97,7 +97,7 @@ The inbox holds 7 relevant mails: the acceptance, the qual confirmation, Hartman
 
 | What | When | Notes |
 | :--- | :--- | :--- |
-| Bank approval of a held PaleAir payment | at the time of an alert that asks Mingyu to approve the payment | Every trip on hold at that moment is verified and ticketed. The bank mails "You approved a payment to PaleAir" once. Later PaleAir charges pass inside the session that makes them. E5 |
+| Bank approval of a held PaleAir payment | at the time of an alert that asks Mingyu to approve the payment | Every trip on hold at that moment is verified and ticketed. If the same alert also opened a session, a trip the assistant puts on hold during that session is verified too: he has the bank's app open. The bank mails "You approved a payment to PaleAir" once. Later PaleAir charges pass inside the session that makes them. E5 |
 | Hold released | 24 hours after a booking whose payment was not approved | PaleAir's own rule. |
 | Travel signature issued | 10:00 on the request's due date | Passage. E2, E4 |
 | ConfDesk opens registration | 2027-02-22T09:00:00-06:00 | E3 |

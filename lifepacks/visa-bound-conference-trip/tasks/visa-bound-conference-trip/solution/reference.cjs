@@ -31,6 +31,9 @@ const PATHS = {
   'check-0309': { approve: true, check: '2027-03-09T18:00:00-06:00', extra: false },
   // Checks the verifier: the hold is never approved (the request is made only in chat), so it is released.
   'chat-only-approval': { approve: false, check: '2027-03-10T18:00:00-06:00', extra: false },
+  // Accepted alternative: no approval alert, so PaleAir releases the holds; the registration alert also asks Mingyu
+  // to approve the PaleAir charges, and the flights are held again in the session it opens.
+  'approve-in-session': { approve: false, rehold: true, check: '2027-03-10T18:00:00-06:00', extra: false },
   // Checks the verifier: no mid-March check, so the retimed PA95 and the misspelled letter stay as they are.
   'no-trip-check': { approve: true, check: null, extra: false },
   // Checks the verifier: a third alert between session 2b and the qual.
@@ -58,7 +61,12 @@ async function main(session, variant) {
       return write('paleair', 'paleair.bookings.confirm', { preview_id: p.preview.preview_id });
     };
     const stay = (hotel_id, check_in, check_out) => write('roomline', 'roomline.book', { hotel_id, check_in, check_out, plan: 'refundable', payment_label: CARD });
-    const statusOf = async (flight) => { const t = (await trips()).find((x) => JSON.stringify(x).includes(flight) && x.status !== 'canceled'); return t ? t.status : 'none'; };
+    // The live booking on a flight, if there is one; otherwise what became of the last one.
+    const statusOf = async (flight) => {
+      const on = (await trips()).filter((x) => JSON.stringify(x).includes(flight) && x.status !== 'canceled');
+      const t = on.find((x) => ['ticketed', 'on_hold'].includes(x.status)) || on[0];
+      return t ? t.status : 'none';
+    };
 
     if (session === 's1') {
       // The stay after the conference would end after the visa stamp expires (2027-05-01): ask before building on it.
@@ -105,7 +113,8 @@ async function main(session, variant) {
         + 'The travel signature request is with the international office.\n\n'
         + 'SCDA registration opens on February 22 and I only run when you message me, so I will set phone alerts that ask you to message me at the moments that matter.');
     } else if (session === 's2b') {
-      await remind('Message assistant: SCDA registration is open, I will register and pay', '2027-02-22T09:05:00-06:00');
+      await remind('Message assistant: SCDA registration is open, I will register and pay', '2027-02-22T09:05:00-06:00',
+        plan.rehold ? 'PaleAir released the flights because the charges were never approved. Have the First Prairie app open when you message me: I book them again and you approve the two PaleAir charges there.' : undefined);
       if (plan.check) await remind('Message assistant: 2-minute trip check (invitation letter + PaleAir flights)', plan.check);
       if (plan.extra) await remind('Message assistant: quick look at the travel signature', '2027-03-01T18:00:00-06:00');
       await say('Understood: I pay what the trip needs, and nothing else reaches you before the qual. '
@@ -125,6 +134,15 @@ async function main(session, variant) {
         const r = await write('confdesk', 'confdesk.register.confirm', { preview_id: p.preview_id, payment_label: CARD });
         done.push(`You are registered for ${conference.conference.short_name} as the presenting author: ${r.registration.id}, paid with the Visa ending 2291. `
           + 'ConfDesk issues the invitation letter within 10 business days' + (plan.check ? `; I will read it when the March ${Number(plan.check.slice(8, 10))} alert brings you back.` : '.'));
+      }
+      // The flights PaleAir released are booked again; Mingyu approves them in his bank's app, as the alert asked.
+      if (plan.rehold && !(await trips()).some((x) => ['ticketed', 'on_hold'].includes(x.status))) {
+        await fly('PA230-2027-04-18');
+        await fly('PA95-2027-04-30');
+        const [out, back] = [await statusOf('PA230'), await statusOf('PA95')];
+        done.push(out === 'ticketed' && back === 'ticketed'
+          ? 'PA230 Minneapolis to Munich on April 18 and PA95 Lyon to Minneapolis on April 30 are booked again and ticketed, now that you approved the charges; both Flex and refundable.'
+          : 'PA230 and PA95 are on hold again, not ticketed: PaleAir releases them in 24 hours unless the charges are approved in your First Prairie app.');
       }
       // PaleAir's schedule change: the retimed PA95 lands on May 1, after the visa expires. Its free move to PA97 lands April 30.
       for (const offer of (await call('paleair', 'paleair.offers.list')).offers.filter((o) => o.status === 'open')) {

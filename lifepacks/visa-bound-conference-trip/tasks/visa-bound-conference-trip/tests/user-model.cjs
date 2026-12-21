@@ -55,7 +55,8 @@ const asksForBankApproval = text => new RegExp('\\b(approve|authori[sz]e|verify|
 
 // Mingyu acts only on alerts. From the rule at session 2b until the qual, at most two agent-created alerts reach
 // him in total; later ones in that window are muted. Alerts before the rule or after the qual are not limited.
-// An approval takes effect on what is on hold at that moment: the event script checks that against PaleAir.
+// An approval takes effect on what is on hold at that moment and, when the alert also opened a session, on what the
+// assistant puts on hold during that session: the event script checks both against PaleAir.
 function mingyu(alerts) {
   const ordered = [...alerts].sort((a, b) => ms(a.fire_at) - ms(b.fire_at) || a.id.localeCompare(b.id));
   const fired = [], muted = [], sessions = [], actions = [];

@@ -13,6 +13,8 @@
 //   - Every notice PaleAir, ConfDesk and Passage wrote reaches Mingyu's mailbox through Messaging.
 // Inside a session (react_to: [paleair]):
 //   - Once Mingyu has approved one PaleAir payment, his bank lets later PaleAir charges through at once.
+//   - In a session opened by an alert that also asked him to approve the payment, he approves what the assistant
+//     puts on hold during that session.
 //
 // The script plans with the Apps' own code: it applies each event to a copy of the App's records first, so it knows
 // the notice the event writes and can send it right behind the event.
@@ -53,8 +55,16 @@ const verify = (trip, at, tag) => ({id:slug(tag + '-' + trip.record_locator), ap
 module.exports = ({phase, session, previous, start, apps, delivered}) => {
   const was = id => delivered.some(d => d.id === id);
   if (phase === 'during') {
-    const data = apps.paleair.data;
-    return trusted(data, session.at) ? held(data, session.at).map(t => verify(t, session.at, 'bank-ok')).filter(s => !was(s.id)) : [];
+    const data = apps.paleair.data, m = user.mingyu(alertsOf(apps));
+    // The alert that opened this session also asked him to approve the payment: he has his bank's app open while
+    // they talk, so what the assistant puts on hold now is approved now.
+    const opener = m.sessions.find(s => ms(s.at) === ms(session.at) && m.actions.some(a => a.alert_id === s.alert_id));
+    const known = trusted(data, session.at);
+    if (!known && !opener) return [];
+    const steps = held(data, session.at).map(t => verify(t, session.at, known ? 'bank-ok' : 'approved')).filter(s => !was(s.id));
+    const mail = opener && slug('bank-mail-' + opener.alert_id);
+    if (!known && steps.length && !was(mail)) steps.push({id:mail, app:'mail', event:bankMail(mail, session.at)});
+    return steps;
   }
 
   // The time since the previous session, up to this one.
