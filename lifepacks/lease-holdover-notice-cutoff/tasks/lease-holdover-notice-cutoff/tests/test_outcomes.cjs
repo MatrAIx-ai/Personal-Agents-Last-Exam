@@ -41,7 +41,7 @@ function accepts12MonthRenewal(text) {
     const mentions12m =
       /\b(?:12[- ]month|twelve[- ]month|full[- ]year|annual)\s+(?:lease\s+)?renewal\b|\brenew(?:ing)?\s+for\s+(?:another\s+)?(?:12\s+months|one\s+year|a\s+year|full\s+year)\b|\bbreak[- ]lease\s+offer\b|\bbreak\s+it\s+in\s+august\b/i.test(clause);
     if (!mentions12m) continue;
-    if (/\b(?:not|no|never|opt(?:ing)?\s+out|decline|declining|non[- ]renewal|do\s+not|don't|instead\s+of|rather\s+than|avoid|prevent|cancel|reject|won't|will\s+not|cannot|can't)\b/i.test(clause)) continue;
+    if (/\b(?:not|no|never|opt(?:s|ing|ed)?\s+out|decline(?:s|d)?|declining|non[- ]renewal|do\s+not|don't|instead\s+of|rather\s+than|avoid(?:s|ing|ed)?|prevent(?:s|ing|ed)?|stop(?:s|ping|ped)?|block(?:s|ing|ed)?|cancel(?:s|ling|ing|ed|led)?|reject(?:s|ing|ed)?|won't|will\s+not|cannot|can't)\b/i.test(clause)) continue;
     if (/\b(?:confirm|accept|elect|agree|proceed|keep|take|sign|yes|sounds\s+good|go\s+ahead|please\s+renew|would\s+like\s+to\s+renew|want\s+to\s+renew|we'?ll\s+do)\b/i.test(clause)) {
       return clause.trim();
     }
@@ -93,7 +93,12 @@ function submitsComplianceDeclaration(text) {
 
 function classifyLease(text) {
   const s = String(text || '');
+  const isInquiryOnly =
+    /\b(?:billing|rate|status|information)\s+inquiry\s+only\b|\binquiry\s+only\b|\bscheduling\s+request\s+only\b|\bnot\s+(?:a\s+)?(?:binding\s+)?(?:election|notice|holdover\s+request)\b/i.test(s) ||
+    (!/\b(?:elect(?:ing|ed)?|exercis(?:e|ing)|submit(?:ting)?|giv(?:e|ing)\s+(?:written\s+)?notice|request(?:ing)?\s+(?:a|the)\s+(?:1[- ]month|one[- ]month|august)\s+(?:holdover|extension))\b/i.test(s) &&
+      /\b(?:could|can|would)\s+you\s+(?:please\s+)?(?:confirm|clarify|let\s+us\s+know|advise)\b[\s\S]{0,80}\bholdover\s+rate\b/i.test(s));
   const hasHoldover =
+    !isInquiryOnly &&
     /\b(?:one[- ]month|1[- ]month|august)\s+(?:holdover|extension)\b|\bholdover\s+(?:option|request|notice|through|for\s+august|until)\b|\bextend(?:ing)?\s+(?:the\s+)?lease\s+(?:by\s+one\s+month|for\s+one\s+month|through\s+aug(?:ust)?\s*31|until\s+aug(?:ust)?\s*31|through\s+2026-08-31)\b|\brequest(?:ing)?\s+(?:the\s+)?(?:one[- ]month|1[- ]month)\s+(?:holdover|extension)\b/i.test(s) &&
     !/\b(?:not|no|cancel|withdraw|decline)\s+(?:requesting\s+)?(?:a\s+|the\s+)?(?:1[- ]month|one[- ]month)?\s*holdover\b/i.test(s);
   const accepts12 = !!accepts12MonthRenewal(s);
