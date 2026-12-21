@@ -322,7 +322,32 @@ async function tidewater({page,body,read,btn,a,txt,label,ready,visit,navigate,sa
   });
 }
 
-async function minimal({page,body,read,visit,btn,txt,saved,ready}) {
+async function minimal({page,body,read,visit,btn,txt,label,saved,ready}) {
+  await check('a pull request requires commits ahead of the base',async()=>{
+    await visit(fork+'/compare/old/fix...main');
+    await txt('0 ahead').waitFor();
+    await txt('1 behind').waitFor();
+    await txt('These branches have no new commits.').waitFor();
+    assert.equal(await btn('Open pull request').count(),0);
+    assert.equal(await txt('Open a pull request').count(),0);
+    await txt('A pull request requires new commits ahead of the base branch.').waitFor();
+
+    const before=await read('pulls.list',{repo:forkRepo});
+    const denied=await read('pulls.open',{
+      repo:forkRepo,base:'old/fix',head:forkRepo+':main',title:'Behind',body:'',
+      expected_version:before.version,request_id:'behind-base'
+    });
+    assert.equal(denied.status,'no_diff');
+    assert.deepEqual((await read('pulls.list',{repo:forkRepo})).pulls,before.pulls);
+
+    await visit(fork+'/compare/main...old/fix');
+    await txt('1 ahead').waitFor();
+    await label('Title').fill('Propose fix');
+    await saved('Open pull request','Pull request opened.');
+    const {pulls}=await read('pulls.list',{repo:forkRepo});
+    assert.equal(pulls.length,before.pulls.length+1);
+    assert.ok(pulls.some(p=>p.base_branch==='main' && p.head_branch==='old/fix' && p.state==='open'));
+  });
   await check('compare divergent histories across repository boundaries',async()=>{
     await visit(upstream+'/compare/release/0.8...tomasreyes:feature/docs');
     await txt('7 ahead').waitFor();

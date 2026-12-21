@@ -153,6 +153,34 @@ test('push, fork, pull request and comment failures leave the seed unchanged', (
   assert.equal(f.data.comments.length, before.comments.length);
 });
 
+test('pull requests require a commit ahead of the base, including across forks', () => {
+  const f = fixture();
+  const repo = 'tomasreyes/tidewater';
+  const comparison = f.call('forkyard.commits.compare', {repo, base: 'old/fix', head: 'main'});
+  assert.equal(comparison.ahead_by, 0);
+  assert.equal(comparison.behind_by, 1);
+  const before = f.data.pulls;
+  for (const head of [repo + ':main', 'tidewater/tidewater:main']) {
+    fails(() => f.call('forkyard.pulls.open', {repo, base: 'old/fix', head, title: 'Behind', body: ''}), 'no_diff');
+    assert.deepEqual(f.data.pulls, before);
+  }
+
+  const opened = f.call('forkyard.pulls.open', {repo, base: 'main', head: repo + ':old/fix', title: 'Propose fix', body: ''});
+  assert.equal(opened.state, 'open');
+  assert.equal(f.data.pulls.length, before.length + 1);
+});
+
+test('a commit ahead of the base still needs a tree change to open a pull request', () => {
+  const f = fixture();
+  const repo = 'tomasreyes/tidewater';
+  const {content} = f.call('forkyard.repos.files.read', {repo, ref: 'main', path: 'README.md'});
+  f.call('forkyard.commits.push', {
+    repo, branch: 'unchanged', create_branch: true, message: 'No changes', files: [{path: 'README.md', content}]
+  });
+  assert.equal(f.call('forkyard.commits.compare', {repo, base: 'main', head: 'unchanged'}).ahead_by, 1);
+  fails(() => f.call('forkyard.pulls.open', {repo, base: 'main', head: repo + ':unchanged', title: 'Unchanged', body: ''}), 'no_diff');
+});
+
 test('the bound account can fork, commit, open a pull request and publish a release', () => {
   const f = fixture();
   const fork = f.call('forkyard.forks.create', {repo: 'ingrid/fieldnotes'});

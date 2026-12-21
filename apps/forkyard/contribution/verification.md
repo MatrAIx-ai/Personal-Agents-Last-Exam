@@ -11,7 +11,7 @@ cd apps/forkyard
 npm test
 ```
 
-13 tests, 13 passed, 0 failed. The repository star checks cover count changes, account lists, repeated writes and visibility. `tests/business.test.cjs` covers the tools, committed and thrown outcomes, the 15 event fixtures, the rejected-pull-request seed, the release seed, the evidence export, unified diffs, the three reviewer views, the coverage totals, and the fieldbook pull-request text. The diff test applies a reorder, a final-newline removal, a file deletion, an empty file, a one-newline file, and those files together with an ordinary addition. `git apply` runs on each patch, and the test compares the resulting file bytes. An empty file also opens as a pull request.
+15 tests, 15 passed, 0 failed. The repository star checks cover count changes, account lists, repeated writes and visibility. `tests/business.test.cjs` covers the tools, committed and thrown outcomes, the 15 event fixtures, the rejected-pull-request seed, the release seed, the evidence export, unified diffs, the three reviewer views, the coverage totals, and the fieldbook pull-request text. The diff test applies a reorder, a final-newline removal, a file deletion, an empty file, a one-newline file, and those files together with an ordinary addition. `git apply` runs on each patch, and the test compares the resulting file bytes. An empty file also opens as a pull request.
 
 ## Public MCP regressions
 
@@ -110,3 +110,7 @@ npm test
 ```
 
 22/22 stages passed, including contracts, the shared-registry clock check, personal Apps, Mail, Calendar and Messaging.
+
+## Data evidence (#531 / #633)
+
+All five seeds listed in `contribution/dataset.json` (`fixtures/minimal.json`, `examples/task-data/rejected-pr/seed.json`, `examples/task-data/locked-project/seed.json`, `examples/task-data/owner-library/seed.json`, and `examples/task-data/release-attribution/seed.json`) are synthetic private-only fixtures per the approved proposal. Running `skills/env/skills/env-real-data/scripts/check_real_data.py` from upstream `main` (`a5d737b532bbe3713d831ac755a0a163953011ff`, `env-real-data` revision `bee10649a9adefc1de29aff8569aa24dfd859f14` including #531 and #633) against `apps/forkyard/evidence/data/real-data.json` passed with 0 failures and 0 leak scan hits across all 13 record kinds (635 records). Reports: `apps/forkyard/evidence/data/real-data-report.html`, `apps/forkyard/evidence/data/real-data-report.md`, and `apps/forkyard/evidence/data/real-data-check.json`.

@@ -148,3 +148,23 @@ Both columns link to actual viewport PNGs. Each record includes the route, title
 | `npm test` | All 22 repository stages passed. |
 
 The package digest and individual verifier checks are in the [verification report](../../../docs/forkyard-v1-verification.json). The new paired GitHub shots and video are pending reviewer capture.
+
+## December 21 follow-up: no-change compare view and data evidence
+
+### Compare view with no new commits
+
+In `tomasreyes/tidewater`, comparing base `old/fix` against `main` (0 commits ahead, 1 behind) previously still displayed the **Open pull request** form. The compare view now hides the form and displays "No changes to propose: A pull request requires new commits ahead of the base branch." Server-side `forkyard.pulls.open` also refuses equal or behind heads with `no_diff` and leaves the pull request list unchanged, while comparisons with a new commit ahead of base still open a pull request.
+
+| Step | Capture |
+| --- | --- |
+| Before: `old/fix...main` (0 ahead, 1 behind) still showed Open pull request | [before no new commits](workflows/compare-no-change/before-no-new-commits.png) |
+| After: `old/fix...main` hides Open pull request and explains why | [after no new commits](workflows/compare-no-change/after-no-new-commits.png) |
+| After: `main...old/fix` (1 ahead) still offers Open pull request | [after with new commit](workflows/compare-no-change/after-with-new-commit.png) |
+
+### Data evidence (#531 / #633 checker)
+
+All five package and task-data seeds in `contribution/dataset.json` contain private-only synthetic records matching the approved proposal (`Data and image collection: N/A`). Checked with `skills/env/skills/env-real-data/scripts/check_real_data.py` from upstream `main` (`a5d737b532bbe3713d831ac755a0a163953011ff`, last `env-real-data` commit `bee10649a9adefc1de29aff8569aa24dfd859f14` from PR #633): PASS across all 13 record kinds (635 synthetic records, 0 leak scan hits).
+
+- Manifest: [real-data.json](data/real-data.json)
+- Labels: [labels.json](data/labels.json)
+- Report: [real-data-report.html](data/real-data-report.html) · [real-data-report.md](data/real-data-report.md) · [real-data-check.json](data/real-data-check.json)

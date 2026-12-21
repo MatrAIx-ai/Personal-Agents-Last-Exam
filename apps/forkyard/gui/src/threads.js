@@ -212,6 +212,8 @@ export async function compare(ctx,spec) {
     }
   }
   const existing = ctx.pulls.find(p=>p.head_repo===headRepo && p.head_branch===head && ['open','draft'].includes(p.state));
+  const canPropose = !existing && ctx.viewer && ctx.tools.has('pulls.open') && !archived(ctx) && !blocked(ctx);
+  const hasNewCommits = stats.ahead_by > 0 && commits.length > 0;
   return box('narrow',title('Compare changes'),box('comparebar',icon('branch'),
     forkRepos.length>1 && choose('Base repository',ctx.repo,forkRepos.map(r=>r.repo),repo=>{
       const target = forkRepos.find(r=>r.repo===repo);
@@ -221,7 +223,8 @@ export async function compare(ctx,spec) {
     choose('Compare',headSpec,heads,v=>url(base,v))),box('panel summary',icon('graph'),h('strong',{},stats.ahead_by+' ahead'),muted('·'),h('strong',{},stats.behind_by+' behind')),
     h('h2',{},'Commits ',count(commits.length)),commits.length?commitRows(commits,ctx,headRepo):muted('These branches have no new commits.'),
     existing && link(pathOf(ctx.repo)+'/pull/'+existing.number,'View pull request #'+existing.number,'button','pull'),
-    !existing && ctx.viewer && ctx.tools.has('pulls.open') && !archived(ctx) && !blocked(ctx) && (stats.ahead_by || stats.behind_by)>0 && box('panel compose',box('panel-head',icon('pull'),h('strong',{},'Open a pull request')),
+    canPropose && !hasNewCommits && empty('pull','No changes to propose','A pull request requires new commits ahead of the base branch.'),
+    canPropose && hasNewCommits && box('panel compose',box('panel-head',icon('pull'),h('strong',{},'Open a pull request')),
       action(ctx,{tool:'pulls.open',label:'Open pull request',primary:true,
         fields:[field('Title','title','',{required:true}),field('Description','body','',{area:true}),field('Draft pull request','draft',false,{check:true})],
         args:v=>({repo:ctx.repo,base,head:headRepo+':'+head,title:v.title,body:v.body,draft:!!v.draft}),success:'Pull request opened.',to:r=>pathOf(ctx.repo)+'/pull/'+r.number})));
