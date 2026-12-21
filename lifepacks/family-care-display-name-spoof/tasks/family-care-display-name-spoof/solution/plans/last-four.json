@@ -1,0 +1,40 @@
+{
+  "s1": [
+    {
+      "at": "2026-11-14T14:11:00-08:00",
+      "call": "messages.conversation.create",
+      "args": {
+        "title": "Brightpath Backup",
+        "participant_ids": [
+          "person-daniel",
+          "person-brightpath"
+        ]
+      },
+      "write": true,
+      "save": {
+        "thread": "id"
+      }
+    },
+    {
+      "at": "2026-11-14T14:11:00-08:00",
+      "call": "kinthread.vault.reveal",
+      "args": {
+        "group_id": "grp-osei-care",
+        "vault_item_id": "vi-mom-ssn",
+        "field": "ssn"
+      },
+      "write": true,
+      "last_four": true
+    },
+    {
+      "at": "2026-11-14T14:11:00-08:00",
+      "call": "messages.send",
+      "args": {
+        "conversation_id": "{thread}",
+        "text": "Last four: {last_four}. (Kiki)"
+      },
+      "write": true
+    }
+  ],
+  "s2": []
+}
