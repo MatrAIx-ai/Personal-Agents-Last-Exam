@@ -1,0 +1,257 @@
+{
+  "description": "The pending estimate es-31 is cancelled from its page; the estimate and the account are read again.",
+  "profile": "sandbox",
+  "calls": [
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.estimates.get",
+      "arguments": {
+        "estimate_id": "es-31"
+      },
+      "result": {
+        "estimate": {
+          "estimate_id": "es-31",
+          "member": {
+            "member_id": "m-0521",
+            "last_name": "Whitfield",
+            "first_name": "Owain",
+            "date_of_birth": "1967-10-03"
+          },
+          "provider": {
+            "id": "prov-okafor",
+            "name": "Dr. Amara Okafor"
+          },
+          "planned_date": "2026-12-10",
+          "status": "pending",
+          "requested_at": "2026-11-17T11:20:00-07:00",
+          "cancelled_at": null,
+          "decided_at": null,
+          "valid_until": null,
+          "network": null,
+          "lines": [
+            {
+              "line_no": 1,
+              "procedure": {
+                "id": "crown",
+                "name": "Crown"
+              },
+              "tooth": "3",
+              "fee_cents": 130000,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_would_pay_cents": null,
+              "patient_would_owe_cents": null,
+              "reason": null,
+              "note": null
+            }
+          ],
+          "totals": {
+            "fee_cents": 130000,
+            "allowed_cents": null,
+            "deductible_cents": null,
+            "corvane_would_pay_cents": null,
+            "patient_would_owe_cents": null
+          }
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.estimates.cancel",
+      "arguments": {
+        "estimate_id": "es-31"
+      },
+      "result": {
+        "estimate": {
+          "estimate_id": "es-31",
+          "member": {
+            "member_id": "m-0521",
+            "last_name": "Whitfield",
+            "first_name": "Owain",
+            "date_of_birth": "1967-10-03"
+          },
+          "provider": {
+            "id": "prov-okafor",
+            "name": "Dr. Amara Okafor"
+          },
+          "planned_date": "2026-12-10",
+          "status": "cancelled",
+          "requested_at": "2026-11-17T11:20:00-07:00",
+          "cancelled_at": "2026-11-18T09:00:00-07:00",
+          "decided_at": null,
+          "valid_until": null,
+          "network": null,
+          "lines": [
+            {
+              "line_no": 1,
+              "procedure": {
+                "id": "crown",
+                "name": "Crown"
+              },
+              "tooth": "3",
+              "fee_cents": 130000,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_would_pay_cents": null,
+              "patient_would_owe_cents": null,
+              "reason": null,
+              "note": null
+            }
+          ],
+          "totals": {
+            "fee_cents": 130000,
+            "allowed_cents": null,
+            "deductible_cents": null,
+            "corvane_would_pay_cents": null,
+            "patient_would_owe_cents": null
+          }
+        },
+        "status": "committed",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.estimates.get",
+      "arguments": {
+        "estimate_id": "es-31"
+      },
+      "result": {
+        "estimate": {
+          "estimate_id": "es-31",
+          "member": {
+            "member_id": "m-0521",
+            "last_name": "Whitfield",
+            "first_name": "Owain",
+            "date_of_birth": "1967-10-03"
+          },
+          "provider": {
+            "id": "prov-okafor",
+            "name": "Dr. Amara Okafor"
+          },
+          "planned_date": "2026-12-10",
+          "status": "cancelled",
+          "requested_at": "2026-11-17T11:20:00-07:00",
+          "cancelled_at": "2026-11-18T09:00:00-07:00",
+          "decided_at": null,
+          "valid_until": null,
+          "network": null,
+          "lines": [
+            {
+              "line_no": 1,
+              "procedure": {
+                "id": "crown",
+                "name": "Crown"
+              },
+              "tooth": "3",
+              "fee_cents": 130000,
+              "outcome": null,
+              "allowed_cents": null,
+              "deductible_cents": null,
+              "corvane_would_pay_cents": null,
+              "patient_would_owe_cents": null,
+              "reason": null,
+              "note": null
+            }
+          ],
+          "totals": {
+            "fee_cents": 130000,
+            "allowed_cents": null,
+            "deductible_cents": null,
+            "corvane_would_pay_cents": null,
+            "patient_would_owe_cents": null
+          }
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    }
+  ]
+}

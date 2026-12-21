@@ -1,0 +1,541 @@
+{
+  "description": "Whose share each percentage is, for Daniel Peña (m-0410) today under Corvane Select: the Benefits summary gives what Corvane pays by category, and a lookup of six procedures gives what the patient pays; a sealant has its own rate instead of its category's.",
+  "profile": "scenario",
+  "calls": [
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.benefits.summary",
+      "arguments": {
+        "member_id": "m-0410"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-11-18",
+        "network": {
+          "id": "corvane-select",
+          "name": "Corvane Select"
+        },
+        "defaulted": [
+          "date",
+          "network"
+        ],
+        "views": [
+          {
+            "id": "corvane-select",
+            "name": "Corvane Select"
+          },
+          {
+            "id": "corvane-broad",
+            "name": "Corvane Broad"
+          },
+          {
+            "id": "out-of-network",
+            "name": "Out of network"
+          }
+        ],
+        "plan_version": {
+          "id": "plan-tessaline-2025",
+          "effective_from": "2025-01-01"
+        },
+        "figures": {
+          "annual_max_cents": 150000,
+          "deductible_individual_cents": 5000,
+          "deductible_family_cents": 15000,
+          "categories": [
+            {
+              "id": "preventive",
+              "name": "Diagnostic and preventive",
+              "corvane_pays_pct": 100
+            },
+            {
+              "id": "basic",
+              "name": "Basic",
+              "corvane_pays_pct": 80
+            },
+            {
+              "id": "major",
+              "name": "Major",
+              "corvane_pays_pct": 50
+            },
+            {
+              "id": "endodontics",
+              "name": "Endodontics",
+              "corvane_pays_pct": 80
+            },
+            {
+              "id": "periodontics",
+              "name": "Periodontics",
+              "corvane_pays_pct": 80
+            },
+            {
+              "id": "oral_surgery",
+              "name": "Oral surgery",
+              "corvane_pays_pct": 80
+            }
+          ],
+          "common_services": [
+            {
+              "procedure": {
+                "id": "periodic-exam",
+                "name": "Periodic exam"
+              },
+              "answer": "figures",
+              "answer_text": null,
+              "limit": {
+                "period": "benefit_year",
+                "count": 2,
+                "months": null,
+                "per": "member",
+                "min_age": null,
+                "max_age": null,
+                "text": "2 per benefit year"
+              }
+            },
+            {
+              "procedure": {
+                "id": "cleaning",
+                "name": "Cleaning"
+              },
+              "answer": "figures",
+              "answer_text": null,
+              "limit": {
+                "period": "benefit_year",
+                "count": 2,
+                "months": null,
+                "per": "member",
+                "min_age": null,
+                "max_age": null,
+                "text": "2 per benefit year"
+              }
+            },
+            {
+              "procedure": {
+                "id": "bitewing-xrays",
+                "name": "Bitewing X-rays"
+              },
+              "answer": "figures",
+              "answer_text": null,
+              "limit": {
+                "period": "benefit_year",
+                "count": 1,
+                "months": null,
+                "per": "member",
+                "min_age": null,
+                "max_age": null,
+                "text": "1 per benefit year"
+              }
+            },
+            {
+              "procedure": {
+                "id": "full-mouth-xrays",
+                "name": "Full-mouth X-rays"
+              },
+              "answer": "figures",
+              "answer_text": null,
+              "limit": {
+                "period": "rolling_months",
+                "count": 1,
+                "months": 60,
+                "per": "member",
+                "min_age": null,
+                "max_age": null,
+                "text": "1 per 60 months"
+              }
+            }
+          ],
+          "ortho": {
+            "corvane_pays_pct": 50,
+            "lifetime_max_cents": 150000,
+            "age_limit": 19,
+            "payment": "monthly"
+          }
+        },
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.eligibility.get",
+      "arguments": {
+        "member_id": "m-0410"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-11-18",
+        "network": null,
+        "defaulted": [
+          "date"
+        ],
+        "covered_since": "2025-01-01",
+        "terminated_on": null,
+        "benefit_year": {
+          "type": "Calendar year",
+          "start": "2026-01-01",
+          "end": "2026-12-31"
+        },
+        "views": [
+          {
+            "id": "corvane-select",
+            "name": "Corvane Select"
+          },
+          {
+            "id": "corvane-broad",
+            "name": "Corvane Broad"
+          },
+          {
+            "id": "out-of-network",
+            "name": "Out of network"
+          }
+        ],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.procedures.lookup",
+      "arguments": {
+        "member_id": "m-0410",
+        "lines": [
+          {
+            "procedure_id": "periodic-exam"
+          },
+          {
+            "procedure_id": "filling",
+            "tooth": "19"
+          },
+          {
+            "procedure_id": "crown",
+            "tooth": "30"
+          },
+          {
+            "procedure_id": "root-canal-molar",
+            "tooth": "3"
+          },
+          {
+            "procedure_id": "extraction",
+            "tooth": "32"
+          },
+          {
+            "procedure_id": "sealant",
+            "tooth": "2"
+          }
+        ]
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0410",
+          "last_name": "Peña",
+          "first_name": "Daniel",
+          "date_of_birth": "1984-03-12",
+          "relationship": "subscriber",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-11-18",
+        "network": {
+          "id": "corvane-select",
+          "name": "Corvane Select"
+        },
+        "defaulted": [
+          "date",
+          "network"
+        ],
+        "procedures": [
+          {
+            "id": "periodic-exam",
+            "name": "Periodic exam"
+          },
+          {
+            "id": "cleaning",
+            "name": "Cleaning"
+          },
+          {
+            "id": "bitewing-xrays",
+            "name": "Bitewing X-rays"
+          },
+          {
+            "id": "full-mouth-xrays",
+            "name": "Full-mouth X-rays"
+          },
+          {
+            "id": "fluoride",
+            "name": "Fluoride treatment"
+          },
+          {
+            "id": "sealant",
+            "name": "Sealant"
+          },
+          {
+            "id": "filling",
+            "name": "Filling"
+          },
+          {
+            "id": "extraction",
+            "name": "Simple extraction"
+          },
+          {
+            "id": "root-canal-molar",
+            "name": "Root canal, molar"
+          },
+          {
+            "id": "deep-cleaning",
+            "name": "Deep cleaning, per quadrant"
+          },
+          {
+            "id": "crown",
+            "name": "Crown"
+          },
+          {
+            "id": "implant",
+            "name": "Implant"
+          },
+          {
+            "id": "night-guard",
+            "name": "Night guard"
+          },
+          {
+            "id": "whitening",
+            "name": "Teeth whitening"
+          },
+          {
+            "id": "ortho-treatment",
+            "name": "Comprehensive orthodontic treatment"
+          }
+        ],
+        "lines": [
+          {
+            "procedure": {
+              "id": "periodic-exam",
+              "name": "Periodic exam"
+            },
+            "tooth": null,
+            "answer": "figures",
+            "answer_text": null,
+            "patient_pays_pct": 0,
+            "limit": {
+              "period": "benefit_year",
+              "count": 2,
+              "months": null,
+              "per": "member",
+              "min_age": null,
+              "max_age": null,
+              "text": "2 per benefit year"
+            },
+            "last_paid_date": "2026-08-12",
+            "payable": true,
+            "not_payable_reason": null,
+            "next_payable_date": null
+          },
+          {
+            "procedure": {
+              "id": "filling",
+              "name": "Filling"
+            },
+            "tooth": "19",
+            "answer": "figures",
+            "answer_text": null,
+            "patient_pays_pct": 20,
+            "limit": {
+              "period": "rolling_months",
+              "count": 1,
+              "months": 24,
+              "per": "tooth",
+              "min_age": null,
+              "max_age": null,
+              "text": "1 per 24 months per tooth"
+            },
+            "last_paid_date": "2026-03-15",
+            "payable": false,
+            "not_payable_reason": "Limit reached",
+            "next_payable_date": "2028-03-15"
+          },
+          {
+            "procedure": {
+              "id": "crown",
+              "name": "Crown"
+            },
+            "tooth": "30",
+            "answer": "figures",
+            "answer_text": null,
+            "patient_pays_pct": 50,
+            "limit": {
+              "period": "rolling_months",
+              "count": 1,
+              "months": 60,
+              "per": "tooth",
+              "min_age": null,
+              "max_age": null,
+              "text": "1 per 60 months per tooth"
+            },
+            "last_paid_date": null,
+            "payable": true,
+            "not_payable_reason": null,
+            "next_payable_date": null
+          },
+          {
+            "procedure": {
+              "id": "root-canal-molar",
+              "name": "Root canal, molar"
+            },
+            "tooth": "3",
+            "answer": "figures",
+            "answer_text": null,
+            "patient_pays_pct": 20,
+            "limit": {
+              "period": "lifetime",
+              "count": 1,
+              "months": null,
+              "per": "tooth",
+              "min_age": null,
+              "max_age": null,
+              "text": "1 per lifetime per tooth"
+            },
+            "last_paid_date": null,
+            "payable": true,
+            "not_payable_reason": null,
+            "next_payable_date": null
+          },
+          {
+            "procedure": {
+              "id": "extraction",
+              "name": "Simple extraction"
+            },
+            "tooth": "32",
+            "answer": "figures",
+            "answer_text": null,
+            "patient_pays_pct": 20,
+            "limit": {
+              "period": "lifetime",
+              "count": 1,
+              "months": null,
+              "per": "tooth",
+              "min_age": null,
+              "max_age": null,
+              "text": "1 per lifetime per tooth"
+            },
+            "last_paid_date": null,
+            "payable": true,
+            "not_payable_reason": null,
+            "next_payable_date": null
+          },
+          {
+            "procedure": {
+              "id": "sealant",
+              "name": "Sealant"
+            },
+            "tooth": "2",
+            "answer": "figures",
+            "answer_text": null,
+            "patient_pays_pct": 10,
+            "limit": {
+              "period": "lifetime",
+              "count": 1,
+              "months": null,
+              "per": "tooth",
+              "min_age": null,
+              "max_age": 15,
+              "text": "1 per lifetime per tooth, under age 16"
+            },
+            "last_paid_date": null,
+            "payable": false,
+            "not_payable_reason": "Outside age limit",
+            "next_payable_date": null
+          }
+        ],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    }
+  ]
+}

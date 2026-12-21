@@ -1,0 +1,148 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "corvane-provider-portal",
+  "audience": [
+    "reviewer"
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "state_connection": {
+    "app_ids": [
+      "corvane-provider"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "patients",
+      "path": "/patients",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "eligibility",
+      "path": "/patients/:id/eligibility",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "benefits",
+      "path": "/patients/:id/benefits",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "limitations",
+      "path": "/patients/:id/limitations",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "lookup",
+      "path": "/patients/:id/lookup",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "totals",
+      "path": "/patients/:id/totals",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "history",
+      "path": "/patients/:id/history",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "estimates",
+      "path": "/estimates",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "estimate-new",
+      "path": "/estimates/new",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "estimate",
+      "path": "/estimates/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "claims",
+      "path": "/claims",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "claim-new",
+      "path": "/claims/new",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "claim",
+      "path": "/claims/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "messages",
+      "path": "/messages",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "message-new",
+      "path": "/messages/new",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "message",
+      "path": "/messages/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "documents",
+      "path": "/documents",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "document",
+      "path": "/documents/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "practice",
+      "path": "/practice",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/main.js",
+        "root": "gui",
+        "spa": true,
+        "icon": "gui/favicon.svg",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ]
+}

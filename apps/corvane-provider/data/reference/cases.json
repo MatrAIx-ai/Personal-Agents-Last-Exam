@@ -1,0 +1,355 @@
+{
+  "description": "The 12 hand-written cases of the delivered dataset. `test` names the proposal's test point the case serves (T01-T19). Each case is a family with fixed members and visits; the generator injects them, prices their claims and services with the engine like every other record, and gives them no random care. A visit is [member, date, office, lines, options]: office is practice:<provider> (a claim, submitted that afternoon and processed a week later) or other:<office of portal.json> (paid service lines); lines are procedure IDs with @tooth; options.repeat_months and options.until repeat the visit monthly, moving a weekend or holiday to the next business day. check is the case's one assertion, run on the delivered dataset at its clock: the result of the operation must contain expect (objects by key, lists element by element and of the same length). {\"$claim\": {member_id, date_of_service}} in arguments stands for the ID of that claim.",
+  "cases": [
+    {
+      "id": "dependent-under-subscriber-id",
+      "test": "T02",
+      "title": "A child is filed in the practice's records under the subscriber's member ID",
+      "note": "The practice's chart for Ava Delgado carries the subscriber's ID, m-1040. A search with that ID and Ava's date of birth lists the family on it, subscriber first; Ava has an ID of her own.",
+      "plan_id": "plan-tessaline",
+      "effective_on": "2025-01-01",
+      "members": [
+        {"id": "m-1040", "relationship": "subscriber", "last_name": "Delgado", "first_name": "Marcus", "date_of_birth": "1983-07-19"},
+        {"id": "m-1041", "relationship": "spouse", "last_name": "Delgado", "first_name": "Lena", "date_of_birth": "1985-02-03"},
+        {"id": "m-1042", "relationship": "child", "last_name": "Delgado", "first_name": "Ava", "date_of_birth": "2015-03-22"},
+        {"id": "m-1043", "relationship": "child", "last_name": "Delgado", "first_name": "Theo", "date_of_birth": "2018-11-09"}
+      ],
+      "visits": [
+        ["m-1040", "2025-03-11", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1041", "2025-03-11", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1042", "2025-03-11", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays, fluoride, sealant@3, sealant@14"],
+        ["m-1043", "2025-03-11", "practice:prov-okafor", "periodic-exam, cleaning, fluoride"],
+        ["m-1040", "2025-09-16", "practice:prov-okafor", "periodic-exam, cleaning"],
+        ["m-1041", "2025-09-16", "practice:prov-okafor", "periodic-exam, cleaning"],
+        ["m-1042", "2025-09-16", "practice:prov-okafor", "periodic-exam, cleaning, fluoride"],
+        ["m-1043", "2025-09-16", "practice:prov-okafor", "periodic-exam, cleaning, fluoride, filling@K"],
+        ["m-1040", "2026-03-10", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1041", "2026-03-10", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1042", "2026-03-10", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays, fluoride, sealant@19, sealant@30"],
+        ["m-1043", "2026-03-10", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays, fluoride"],
+        ["m-1040", "2026-09-15", "practice:prov-okafor", "periodic-exam, cleaning, filling@14"],
+        ["m-1041", "2026-09-15", "practice:prov-okafor", "periodic-exam, cleaning"],
+        ["m-1042", "2026-09-15", "practice:prov-okafor", "periodic-exam, cleaning, fluoride"],
+        ["m-1043", "2026-09-15", "practice:prov-okafor", "periodic-exam, cleaning, fluoride, sealant@3, sealant@14"]
+      ],
+      "check": {
+        "operation": "members.search",
+        "arguments": {"member_id": "m-1040", "date_of_birth": "2015-03-22"},
+        "expect": {"match": "family", "members": [
+          {"member_id": "m-1040", "relationship": "subscriber"},
+          {"member_id": "m-1041", "relationship": "spouse"},
+          {"member_id": "m-1042", "relationship": "child", "first_name": "Ava"},
+          {"member_id": "m-1043", "relationship": "child"}
+        ]}
+      }
+    },
+    {
+      "id": "plan-spells-the-name-differently",
+      "test": "T01",
+      "title": "The plan registers a name spelled differently from the practice's records",
+      "note": "The practice knows the patient as Katelyn Morrow; the plan registers Caitlin. A search by name with the practice's spelling finds no one; a search by member ID and date of birth, or with the plan's spelling, finds her.",
+      "plan_id": "plan-varrow",
+      "effective_on": "2025-04-01",
+      "members": [
+        {"id": "m-1086", "relationship": "subscriber", "last_name": "Morrow", "first_name": "Caitlin", "date_of_birth": "1991-10-27"}
+      ],
+      "visits": [
+        ["m-1086", "2025-05-06", "practice:prov-lindqvist", "new-patient-exam, cleaning, full-mouth-xrays"],
+        ["m-1086", "2025-11-04", "practice:prov-lindqvist", "periodic-exam, cleaning"],
+        ["m-1086", "2026-05-05", "practice:prov-lindqvist", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1086", "2026-11-03", "practice:prov-lindqvist", "periodic-exam, cleaning, filling@20"]
+      ],
+      "threads": [
+        {"subject": "Name on file for m-1086", "about": {"kind": "member", "id": "m-1086"}, "messages": [
+          ["2025-05-07T09:15:00-07:00", "practice", "Our patient writes the first name as Katelyn. Your records show Caitlin. Which spelling should we use on claims?"],
+          ["2025-05-08T13:40:00-07:00", "corvane", "Please use the name as the plan registers it: Caitlin Morrow. A search by name needs the plan's spelling; a search by member ID and date of birth finds the member either way."]
+        ]}
+      ],
+      "check": {
+        "operation": "members.search",
+        "arguments": {"last_name": "Morrow", "first_name": "Kat", "date_of_birth": "1991-10-27"},
+        "expect": {"match": "none", "members": []}
+      }
+    },
+    {
+      "id": "coverage-ended",
+      "test": "T03",
+      "title": "Coverage ended inside the window",
+      "note": "The subscriber left the employer; coverage ended on 2026-06-30 for both members. A claim for a visit on 2026-07-14 is denied: Coverage not in effect.",
+      "plan_id": "plan-selvrain",
+      "effective_on": "2025-01-01",
+      "terminated_on": "2026-06-30",
+      "members": [
+        {"id": "m-1121", "relationship": "subscriber", "last_name": "Ostrowski", "first_name": "Daniel", "date_of_birth": "1978-04-30"},
+        {"id": "m-1122", "relationship": "spouse", "last_name": "Ostrowski", "first_name": "Priya", "date_of_birth": "1980-12-12"}
+      ],
+      "visits": [
+        ["m-1121", "2025-02-04", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1122", "2025-02-04", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1121", "2025-08-05", "practice:prov-okafor", "periodic-exam, cleaning"],
+        ["m-1122", "2025-08-05", "practice:prov-okafor", "periodic-exam, cleaning, filling@30"],
+        ["m-1121", "2026-02-03", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1122", "2026-02-03", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1121", "2026-07-14", "practice:prov-okafor", "periodic-exam, cleaning"]
+      ],
+      "check": {
+        "operation": "eligibility.get",
+        "arguments": {"member_id": "m-1121"},
+        "expect": {"member": {"coverage_status": "Terminated"}, "covered_since": "2025-01-01", "terminated_on": "2026-06-30"}
+      }
+    },
+    {
+      "id": "passes-an-age-band",
+      "test": "T08",
+      "title": "A member passes an age band inside the window",
+      "note": "Jonah Kessler turns 16 on 2026-08-14. Sealants (under age 16) were paid in 2025; from the birthday a sealant is outside the age limit with no next date, and a night guard (age 16 and over) becomes payable. A sealant billed on 2026-08-25 is denied: Outside age limit.",
+      "plan_id": "plan-tessaline",
+      "effective_on": "2025-01-01",
+      "members": [
+        {"id": "m-1158", "relationship": "subscriber", "last_name": "Kessler", "first_name": "Ruth", "date_of_birth": "1979-06-02"},
+        {"id": "m-1159", "relationship": "child", "last_name": "Kessler", "first_name": "Jonah", "date_of_birth": "2010-08-14"}
+      ],
+      "visits": [
+        ["m-1158", "2025-02-18", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1159", "2025-02-18", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays, fluoride, sealant@2, sealant@15"],
+        ["m-1158", "2025-08-19", "practice:prov-okafor", "periodic-exam, cleaning"],
+        ["m-1159", "2025-08-19", "practice:prov-okafor", "periodic-exam, cleaning, fluoride"],
+        ["m-1158", "2026-02-17", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1159", "2026-02-17", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays, fluoride"],
+        ["m-1158", "2026-08-25", "practice:prov-okafor", "periodic-exam, cleaning"],
+        ["m-1159", "2026-08-25", "practice:prov-okafor", "periodic-exam, cleaning, fluoride, sealant@18"]
+      ],
+      "check": {
+        "operation": "procedures.lookup",
+        "arguments": {"member_id": "m-1159", "date": "2026-08-14", "lines": [{"procedure_id": "sealant", "tooth": "18"}, {"procedure_id": "night-guard"}]},
+        "expect": {"date": "2026-08-14", "lines": [
+          {"answer": "figures", "payable": false, "not_payable_reason": "Outside age limit", "next_payable_date": null},
+          {"answer": "figures", "payable": true}
+        ]}
+      }
+    },
+    {
+      "id": "per-tooth-limit",
+      "test": "T07",
+      "title": "A limit counted per tooth",
+      "note": "A filling on tooth 19 was paid on 2026-03-10 (one per tooth in 24 months). Tooth 19 is not payable until 2028-03-10; tooth 30 is payable and has no last date.",
+      "plan_id": "plan-selvrain",
+      "effective_on": "2025-01-01",
+      "members": [
+        {"id": "m-1190", "relationship": "subscriber", "last_name": "Ferreira", "first_name": "Tomás", "date_of_birth": "1972-09-08"}
+      ],
+      "visits": [
+        ["m-1190", "2025-01-21", "practice:prov-lindqvist", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1190", "2025-07-22", "practice:prov-lindqvist", "periodic-exam, cleaning"],
+        ["m-1190", "2026-01-20", "practice:prov-lindqvist", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1190", "2026-03-10", "practice:prov-lindqvist", "filling@19"],
+        ["m-1190", "2026-07-21", "practice:prov-lindqvist", "periodic-exam, cleaning"]
+      ],
+      "check": {
+        "operation": "procedures.lookup",
+        "arguments": {"member_id": "m-1190", "lines": [{"procedure_id": "filling", "tooth": "19"}, {"procedure_id": "filling", "tooth": "30"}]},
+        "expect": {"lines": [
+          {"answer": "figures", "payable": false, "not_payable_reason": "Limit reached", "last_paid_date": "2026-03-10", "next_payable_date": "2028-03-10"},
+          {"answer": "figures", "payable": true, "last_paid_date": null}
+        ]}
+      }
+    },
+    {
+      "id": "benefit-year-limit-used",
+      "test": "T07",
+      "title": "A limit per benefit year is used up",
+      "note": "Two cleanings were paid in 2026. A third, on 2026-11-30, was denied: Limit reached. The next cleaning is payable from 2027-01-01.",
+      "plan_id": "plan-varrow",
+      "effective_on": "2025-01-01",
+      "members": [
+        {"id": "m-1215", "relationship": "subscriber", "last_name": "Lindahl", "first_name": "Greta", "date_of_birth": "1988-01-15"}
+      ],
+      "visits": [
+        ["m-1215", "2025-02-12", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1215", "2025-08-13", "practice:prov-okafor", "periodic-exam, cleaning"],
+        ["m-1215", "2026-02-11", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1215", "2026-08-19", "practice:prov-okafor", "periodic-exam, cleaning"],
+        ["m-1215", "2026-11-30", "practice:prov-okafor", "cleaning"]
+      ],
+      "check": {
+        "operation": "procedures.lookup",
+        "arguments": {"member_id": "m-1215", "lines": [{"procedure_id": "cleaning"}]},
+        "expect": {"lines": [
+          {"answer": "figures", "payable": false, "not_payable_reason": "Limit reached", "last_paid_date": "2026-08-19", "next_payable_date": "2027-01-01"}
+        ]}
+      }
+    },
+    {
+      "id": "procedure-rate-differs-from-category",
+      "test": "T06",
+      "title": "A procedure paid at another rate than its category",
+      "note": "Sealants are preventive, which the plan pays at 100%, but the plan pays sealants at 90% in Corvane Select and 80% in Corvane Broad. In Corvane Broad the patient pays 20% of a sealant and nothing of a cleaning.",
+      "plan_id": "plan-tessaline",
+      "effective_on": "2025-01-01",
+      "members": [
+        {"id": "m-1245", "relationship": "subscriber", "last_name": "Moreau", "first_name": "Celeste", "date_of_birth": "1987-05-20"},
+        {"id": "m-1246", "relationship": "child", "last_name": "Moreau", "first_name": "Juliette", "date_of_birth": "2017-02-08"}
+      ],
+      "visits": [
+        ["m-1245", "2025-06-10", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1246", "2025-06-10", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays, fluoride, sealant@3, sealant@14"],
+        ["m-1245", "2025-12-09", "practice:prov-okafor", "periodic-exam, cleaning"],
+        ["m-1246", "2025-12-09", "practice:prov-okafor", "periodic-exam, cleaning, fluoride"],
+        ["m-1245", "2026-06-09", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1246", "2026-06-09", "practice:prov-okafor", "periodic-exam, cleaning, bitewing-xrays, fluoride"],
+        ["m-1245", "2026-12-08", "practice:prov-okafor", "periodic-exam, cleaning"],
+        ["m-1246", "2026-12-08", "practice:prov-okafor", "periodic-exam, cleaning, fluoride"]
+      ],
+      "check": {
+        "operation": "procedures.lookup",
+        "arguments": {"member_id": "m-1246", "network": "corvane-broad", "lines": [{"procedure_id": "sealant", "tooth": "19"}, {"procedure_id": "cleaning"}]},
+        "expect": {"network": {"id": "corvane-broad", "name": "Corvane Broad"}, "lines": [
+          {"answer": "figures", "patient_pays_pct": 20},
+          {"answer": "figures", "patient_pays_pct": 0}
+        ]}
+      }
+    },
+    {
+      "id": "tooth-required",
+      "test": "T09",
+      "title": "A procedure that needs a tooth",
+      "note": "Without a tooth, a crown is answered 'A tooth is required for this procedure'; with one it gets figures.",
+      "plan_id": "plan-selvrain",
+      "effective_on": "2025-01-01",
+      "members": [
+        {"id": "m-1270", "relationship": "subscriber", "last_name": "Sandoval", "first_name": "Hector", "date_of_birth": "1969-03-03"}
+      ],
+      "visits": [
+        ["m-1270", "2025-01-28", "practice:prov-lindqvist", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1270", "2025-07-29", "practice:prov-lindqvist", "periodic-exam, cleaning"],
+        ["m-1270", "2026-01-27", "practice:prov-lindqvist", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1270", "2026-02-24", "practice:prov-lindqvist", "crown@30"],
+        ["m-1270", "2026-07-28", "practice:prov-lindqvist", "periodic-exam, cleaning"]
+      ],
+      "check": {
+        "operation": "procedures.lookup",
+        "arguments": {"member_id": "m-1270", "lines": [{"procedure_id": "crown"}, {"procedure_id": "crown", "tooth": "3"}]},
+        "expect": {"lines": [
+          {"answer": "tooth_required", "answer_text": "A tooth is required for this procedure", "patient_pays_pct": null, "payable": null},
+          {"answer": "figures", "patient_pays_pct": 40, "payable": true}
+        ]}
+      }
+    },
+    {
+      "id": "not-shown-online",
+      "test": "T09",
+      "title": "A procedure whose benefits are not shown online",
+      "note": "Deep cleaning is covered (four quadrants were paid in April 2026) but the plan does not show its benefits online; the lookup says to call Provider Services instead of giving figures.",
+      "plan_id": "plan-tessaline",
+      "effective_on": "2025-01-01",
+      "members": [
+        {"id": "m-1301", "relationship": "subscriber", "last_name": "Brandt", "first_name": "Wesley", "date_of_birth": "1964-11-11"}
+      ],
+      "visits": [
+        ["m-1301", "2025-03-04", "practice:prov-okafor", "periodic-exam, cleaning, full-mouth-xrays"],
+        ["m-1301", "2025-09-09", "practice:prov-okafor", "periodic-exam, cleaning"],
+        ["m-1301", "2026-03-03", "practice:prov-okafor", "periodic-exam, bitewing-xrays"],
+        ["m-1301", "2026-04-07", "practice:prov-okafor", "deep-cleaning, deep-cleaning"],
+        ["m-1301", "2026-04-14", "practice:prov-okafor", "deep-cleaning, deep-cleaning"],
+        ["m-1301", "2026-07-07", "practice:prov-okafor", "gum-maintenance"],
+        ["m-1301", "2026-10-06", "practice:prov-okafor", "periodic-exam, gum-maintenance"]
+      ],
+      "check": {
+        "operation": "procedures.lookup",
+        "arguments": {"member_id": "m-1301", "lines": [{"procedure_id": "deep-cleaning"}]},
+        "expect": {"lines": [
+          {"answer": "not_shown_online", "answer_text": "Benefits for this procedure are not shown online. Call Provider Services.", "payable": null}
+        ]}
+      }
+    },
+    {
+      "id": "annual-maximum-reached",
+      "test": "T11",
+      "title": "The annual maximum is used up",
+      "note": "A root canal and two crowns in 2026, priced under Corvane Broad, use up that network's annual maximum of $1,200.00; later lines are paid $0.00 with the note Annual maximum reached. Corvane Select's higher maximum still has $200.00 left.",
+      "plan_id": "plan-varrow",
+      "effective_on": "2025-01-01",
+      "members": [
+        {"id": "m-1334", "relationship": "subscriber", "last_name": "Vance", "first_name": "Miriam", "date_of_birth": "1958-08-21"}
+      ],
+      "visits": [
+        ["m-1334", "2025-01-14", "practice:prov-lindqvist", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1334", "2025-07-15", "practice:prov-lindqvist", "periodic-exam, cleaning"],
+        ["m-1334", "2026-01-13", "practice:prov-lindqvist", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1334", "2026-05-12", "practice:prov-lindqvist", "root-canal-molar@3"],
+        ["m-1334", "2026-05-26", "practice:prov-lindqvist", "crown@3"],
+        ["m-1334", "2026-06-23", "practice:prov-lindqvist", "crown@14"],
+        ["m-1334", "2026-07-14", "practice:prov-lindqvist", "periodic-exam, cleaning"]
+      ],
+      "check": {
+        "operation": "totals.get",
+        "arguments": {"member_id": "m-1334"},
+        "expect": {"figures": {"annual_max_used_cents": 120000, "views": [
+          {"network": {"id": "corvane-broad"}, "annual_max_remaining_cents": 0},
+          {"network": {"id": "corvane-select"}, "annual_max_remaining_cents": 20000},
+          {"network": {"id": "out-of-network"}, "annual_max_remaining_cents": 0}
+        ]}}
+      }
+    },
+    {
+      "id": "orthodontics-paid-elsewhere",
+      "test": "T11",
+      "title": "Orthodontic services paid to another office",
+      "note": "Hana Iwasaki's braces started on 2025-03-04 at an orthodontist that is not the practice; monthly visits follow. Payments stop at the orthodontic lifetime maximum of the network they were priced under ($1,000.00) and never count toward the annual maximum.",
+      "plan_id": "plan-tessaline",
+      "effective_on": "2025-01-01",
+      "members": [
+        {"id": "m-1366", "relationship": "subscriber", "last_name": "Iwasaki", "first_name": "Kenji", "date_of_birth": "1980-01-25"},
+        {"id": "m-1367", "relationship": "child", "last_name": "Iwasaki", "first_name": "Hana", "date_of_birth": "2012-06-30"}
+      ],
+      "visits": [
+        ["m-1366", "2025-01-28", "other:office-a", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1367", "2025-01-28", "other:office-a", "periodic-exam, cleaning, bitewing-xrays, fluoride"],
+        ["m-1367", "2025-03-04", "other:office-ortho", "ortho-treatment"],
+        ["m-1367", "2025-04-01", "other:office-ortho", "ortho-monthly", {"repeat_months": 1, "until": "2026-12-01"}],
+        ["m-1366", "2025-07-29", "other:office-a", "periodic-exam, cleaning"],
+        ["m-1367", "2025-07-29", "other:office-a", "periodic-exam, cleaning, fluoride"],
+        ["m-1366", "2026-01-27", "other:office-a", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1367", "2026-01-27", "other:office-a", "periodic-exam, cleaning, bitewing-xrays, fluoride"],
+        ["m-1366", "2026-07-28", "other:office-a", "periodic-exam, cleaning"],
+        ["m-1367", "2026-07-28", "other:office-a", "periodic-exam, cleaning, fluoride"]
+      ],
+      "check": {
+        "operation": "totals.get",
+        "arguments": {"member_id": "m-1367"},
+        "expect": {"figures": {"ortho_lifetime_paid_cents": 100000, "views": [
+          {"network": {"id": "corvane-select"}, "ortho_remaining_cents": 50000},
+          {"network": {"id": "corvane-broad"}, "ortho_remaining_cents": 0},
+          {"network": {"id": "out-of-network"}, "ortho_remaining_cents": 0}
+        ]}}
+      }
+    },
+    {
+      "id": "provider-changes-network",
+      "test": "T14",
+      "title": "A provider whose claims are priced under another network from a date inside the window",
+      "note": "Dr. Tomas Lindqvist's claims are priced under Corvane Select for services before 2026-04-01 and under Corvane Broad from that date (data/reference/portal.json, provider_networks). The portal never says which network a provider is in; only processed claims and answered estimates name the network they were priced under.",
+      "plan_id": "plan-selvrain",
+      "effective_on": "2025-01-01",
+      "members": [
+        {"id": "m-1398", "relationship": "subscriber", "last_name": "Nwosu", "first_name": "Adaeze", "date_of_birth": "1990-05-14"},
+        {"id": "m-1399", "relationship": "spouse", "last_name": "Nwosu", "first_name": "Chidi", "date_of_birth": "1989-09-02"}
+      ],
+      "visits": [
+        ["m-1398", "2025-03-18", "practice:prov-lindqvist", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1399", "2025-03-18", "practice:prov-lindqvist", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1398", "2025-09-16", "practice:prov-lindqvist", "periodic-exam, cleaning"],
+        ["m-1399", "2025-09-16", "practice:prov-lindqvist", "periodic-exam, cleaning"],
+        ["m-1398", "2026-03-17", "practice:prov-lindqvist", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1399", "2026-03-17", "practice:prov-lindqvist", "periodic-exam, cleaning, bitewing-xrays"],
+        ["m-1398", "2026-09-15", "practice:prov-lindqvist", "periodic-exam, cleaning"],
+        ["m-1399", "2026-09-15", "practice:prov-lindqvist", "periodic-exam, cleaning"]
+      ],
+      "check": {
+        "operation": "claims.get",
+        "arguments": {"claim_id": {"$claim": {"member_id": "m-1398", "date_of_service": "2026-09-15"}}},
+        "expect": {"claim": {"provider": {"id": "prov-lindqvist"}, "status": "processed", "network": {"id": "corvane-broad", "name": "Corvane Broad"}}}
+      }
+    }
+  ]
+}

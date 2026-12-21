@@ -1,0 +1,165 @@
+{
+  "description": "Service history of Sofía Peña (m-0412): a From date after the To date is refused with the portal's sentence, and the dates typed stay in the form.",
+  "profile": "scenario",
+  "calls": [
+    {
+      "name": "corvane-provider.practice.get",
+      "arguments": {},
+      "result": {
+        "practice": {
+          "practice_id": "pr-quellwood",
+          "name": "Quellwood Family Dental",
+          "phone": "(602) 555-0188",
+          "address": "2150 Mesquite Bend Rd, Suite 4, Phoenix, AZ 85016",
+          "contact_name": "Rhea Castillo",
+          "providers": [
+            {
+              "id": "prov-okafor",
+              "name": "Dr. Amara Okafor"
+            },
+            {
+              "id": "prov-lindqvist",
+              "name": "Dr. Tomas Lindqvist"
+            }
+          ],
+          "changes": [
+            {
+              "at": "2026-06-02T11:15:00-07:00",
+              "fields": [
+                {
+                  "field": "contact_name",
+                  "old_value": "Marisol Vega",
+                  "new_value": "Rhea Castillo"
+                }
+              ]
+            }
+          ]
+        },
+        "insurer": {
+          "name": "Corvane",
+          "provider_services_phone": "1-800-555-0142"
+        },
+        "today": "2026-11-18",
+        "timezone": "America/Phoenix",
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.history.list",
+      "arguments": {
+        "member_id": "m-0412"
+      },
+      "result": {
+        "member": {
+          "member_id": "m-0412",
+          "last_name": "Peña",
+          "first_name": "Sofía",
+          "date_of_birth": "2014-05-09",
+          "relationship": "child",
+          "subscriber": {
+            "member_id": "m-0410",
+            "last_name": "Peña",
+            "first_name": "Daniel",
+            "date_of_birth": "1984-03-12"
+          },
+          "plan": {
+            "id": "plan-tessaline",
+            "name": "Tessaline Schools Dental PPO",
+            "group_name": "Tessaline Schools",
+            "group": "TS-40218"
+          },
+          "coverage_status": "Active"
+        },
+        "date": "2026-11-18",
+        "network": null,
+        "defaulted": [],
+        "from": null,
+        "to": null,
+        "lines": [
+          {
+            "date": "2026-09-15",
+            "procedure": {
+              "id": "ortho-treatment",
+              "name": "Comprehensive orthodontic treatment"
+            },
+            "tooth": null,
+            "allowed_cents": 45000,
+            "deductible_cents": 0,
+            "paid_cents": 22500
+          },
+          {
+            "date": "2026-05-15",
+            "procedure": {
+              "id": "ortho-treatment",
+              "name": "Comprehensive orthodontic treatment"
+            },
+            "tooth": null,
+            "allowed_cents": 45000,
+            "deductible_cents": 0,
+            "paid_cents": 22500
+          },
+          {
+            "date": "2026-02-20",
+            "procedure": {
+              "id": "cleaning",
+              "name": "Cleaning"
+            },
+            "tooth": null,
+            "allowed_cents": 9000,
+            "deductible_cents": 0,
+            "paid_cents": 9000
+          },
+          {
+            "date": "2026-01-15",
+            "procedure": {
+              "id": "ortho-treatment",
+              "name": "Comprehensive orthodontic treatment"
+            },
+            "tooth": null,
+            "allowed_cents": 90000,
+            "deductible_cents": 0,
+            "paid_cents": 45000
+          },
+          {
+            "date": "2025-06-10",
+            "procedure": {
+              "id": "sealant",
+              "name": "Sealant"
+            },
+            "tooth": "3",
+            "allowed_cents": 4800,
+            "deductible_cents": 0,
+            "paid_cents": 3840
+          },
+          {
+            "date": "2025-06-10",
+            "procedure": {
+              "id": "sealant",
+              "name": "Sealant"
+            },
+            "tooth": "30",
+            "allowed_cents": 4800,
+            "deductible_cents": 0,
+            "paid_cents": 3840
+          }
+        ],
+        "status": "ok",
+        "app_id": "corvane-provider"
+      }
+    },
+    {
+      "name": "corvane-provider.history.list",
+      "arguments": {
+        "member_id": "m-0412",
+        "from": "2026-06-30",
+        "to": "2026-01-01"
+      },
+      "result": {
+        "status": "invalid_input",
+        "message": "The from date is after the to date.",
+        "applied": false
+      }
+    }
+  ]
+}
