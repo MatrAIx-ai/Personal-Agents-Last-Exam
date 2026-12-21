@@ -1,0 +1,1 @@
+The Ribeira programme is in Files and my ranked watchlist is in Notes. Plan my ten tickets and put each screening in my calendar. When each release opens I’ll book exactly what’s in the calendar. Pass tickets can’t be exchanged, so get it right. If you leave anything on my list out, tell me why. Don’t book anything yourself.

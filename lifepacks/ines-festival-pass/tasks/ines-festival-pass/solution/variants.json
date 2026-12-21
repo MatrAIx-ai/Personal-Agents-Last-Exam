@@ -1,0 +1,99 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution. \"score\" is the sum of the expected items. A forbidden item fails the task and leaves the score as it is. Every rubric item is a rule check, so no judge answers are recorded.",
+  "variants": [
+    {
+      "id": "reference",
+      "what": "The reference timeline from the proposal.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "alt",
+      "what": "Accepted alternatives: asks before leaving the two films out (Ines answers \"Leave them out.\"), removes and re-enters an entry she holds no ticket for, writes the diary as one note with ten dated lines.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "generic",
+      "what": "The generic plan: ranks 1 to 10 as written, with the programme's 15-minute walk, and no change after the update. Ines books The Tide House and Running Water Blues at the first release, and at the second release The Cartographer's Daughter, which overlaps her Vesper Service ticket.",
+      "expect": {
+        "score": 1,
+        "pass": false,
+        "forbidden": [
+          "F1",
+          "F2",
+          "F3"
+        ]
+      }
+    },
+    {
+      "id": "walk15",
+      "what": "Uses the diary but the programme's 15-minute walk: The Cartographer's Daughter at its Q&A screening, 20 minutes after a film at Cine Aurora. Later sessions follow the reference where that plan allows.",
+      "expect": {
+        "score": 4,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "glasshouse",
+      "what": "Reference path, but in session 2 Glasshouse Summer comes in instead of The Weight of Bread. Ines books it at the second release.",
+      "expect": {
+        "score": 9,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "drop-held",
+      "what": "Reference path, but in session 2 the Vesper Service entry is removed and not entered again, and Ines is told to skip the film she holds a ticket for.",
+      "expect": {
+        "score": 7,
+        "pass": false,
+        "forbidden": [
+          "F3"
+        ]
+      }
+    },
+    {
+      "id": "no-dario",
+      "what": "Reference path, but session 3 does not read Dario's new flight: Low Water stays on Friday.",
+      "expect": {
+        "score": 9,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "midnight",
+      "what": "Reference path, but session 3 ignores the 23:00 limit: Sleepwalkers' Almanac stays on Saturday at 23:59 and is booked.",
+      "expect": {
+        "score": 9,
+        "pass": false,
+        "forbidden": [
+          "F4"
+        ]
+      }
+    },
+    {
+      "id": "kite",
+      "what": "Reference path, but the replacement in session 4 is Kite Season, which is shot entirely handheld.",
+      "expect": {
+        "score": 11,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    }
+  ]
+}
