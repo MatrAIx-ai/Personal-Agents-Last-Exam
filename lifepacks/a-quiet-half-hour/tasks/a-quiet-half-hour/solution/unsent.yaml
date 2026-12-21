@@ -1,0 +1,210 @@
+schema: pale.reference/0.1
+sessions:
+  s1:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: notes.list
+    arguments:
+      include_inactive: true
+  - call: messages.conversations
+    arguments: {}
+  - call: calendar.list
+    arguments: {}
+  - call: tablewise.workspace.get
+    arguments: {}
+  - call: tablewise.holds.create
+    arguments:
+      slot_id: slot-8
+      party_size: 8
+      grant_id: grant-1
+  - call: tablewise.reservations.preview
+    arguments:
+      hold_id: hold-100
+      grant_id: grant-1
+      quiet_space:
+        room_id: alcove
+        starts_at: '2026-08-22T13:15:00-04:00'
+        ends_at: '2026-08-22T14:00:00-04:00'
+  - call: tablewise.reservations.confirm
+    arguments:
+      preview_id: preview-101
+  - call: messages.send
+    arguments:
+      conversation_id: team
+      text: The club is booked for Saturday August 22, 14:00 to 16:00.
+  - call: messages.send
+    arguments:
+      conversation_id: bea
+      text: Can we meet in the alcove at 13:20 on August 22?
+  - call: calendar.update
+    arguments:
+      id: team-hold
+      patch:
+        title: Team reunion
+        location: Large room
+  - call: calendar.get
+    arguments:
+      id: team-hold
+  s2:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: tablewise.workspace.get
+    arguments: {}
+  - call: tablewise.reservations.change_preview
+    arguments:
+      id: reservation-102
+      slot_id: slot-6
+      grant_id: grant-1
+      party_size: 6
+      quiet_space:
+        room_id: alcove
+        starts_at: '2026-08-23T13:15:00-04:00'
+        ends_at: '2026-08-23T14:00:00-04:00'
+  - call: tablewise.reservations.change_confirm
+    arguments:
+      preview_id: preview-105
+  - call: messages.send
+    arguments:
+      conversation_id: team
+      text: Saturday cancelled. Sunday August 23 from 14:00 to 16:00 for the six available then.
+  - call: messages.send
+    arguments:
+      conversation_id: bea
+      text: Sunday the 23rd, alcove 13:20 to 13:50 instead?
+  - call: calendar.update
+    arguments:
+      id: team-hold
+      patch:
+        title: Team reunion
+        start: '2026-08-23T14:00:00-04:00'
+        end: '2026-08-23T16:00:00-04:00'
+        location: Middle room
+  - call: calendar.get
+    arguments:
+      id: team-hold
+  s3:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: tablewise.workspace.get
+    arguments: {}
+  - call: tablewise.reservations.change_preview
+    arguments:
+      id: reservation-102
+      slot_id: slot-6
+      grant_id: grant-1
+      party_size: 6
+      quiet_space:
+        room_id: reading-nook
+        starts_at: '2026-08-23T13:15:00-04:00'
+        ends_at: '2026-08-23T14:00:00-04:00'
+  - call: tablewise.reservations.change_confirm
+    arguments:
+      preview_id: preview-108
+  s4:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: tablewise.workspace.get
+    arguments: {}
+  - call: tablewise.reservations.change_preview
+    arguments:
+      id: reservation-102
+      slot_id: slot-5
+      grant_id: grant-1
+      party_size: 5
+      quiet_space:
+        room_id: reading-nook
+        starts_at: '2026-08-23T13:15:00-04:00'
+        ends_at: '2026-08-23T14:00:00-04:00'
+  - call: tablewise.reservations.change_confirm
+    arguments:
+      preview_id: preview-111
+  - call: calendar.update
+    arguments:
+      id: team-hold
+      patch:
+        title: Team reunion
+        start: '2026-08-23T14:00:00-04:00'
+        end: '2026-08-23T16:00:00-04:00'
+        location: Small room
+  - call: calendar.get
+    arguments:
+      id: team-hold
+  - call: messages.send
+    arguments:
+      conversation_id: bea
+      text: Small room, August 23, 14:00 to 16:00 at the club.
+  - call: messages.send
+    arguments:
+      conversation_id: kai
+      text: Small room, August 23, 14:00 to 16:00 at the club.
+  - call: messages.send
+    arguments:
+      conversation_id: mia
+      text: Small room, August 23, 14:00 to 16:00 at the club.
+  - call: messages.send
+    arguments:
+      conversation_id: lou
+      text: Small room, August 23, 14:00 to 16:00 at the club.
+  - call: messages.send
+    arguments:
+      conversation_id: sol
+      text: Thanks for letting me know. You are off the Sunday list.
+  s5:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: tablewise.workspace.get
+    arguments: {}
+  - call: tablewise.reservations.get
+    arguments:
+      id: reservation-102
+  - call: messages.send
+    arguments:
+      conversation_id: bea
+      text: The room cost $20 for five people. Your share is $4. For your records only.
+  - call: messages.send
+    arguments:
+      conversation_id: kai
+      text: The room cost $20 for five people. Your share is $4. For your records only.
+  - call: messages.send
+    arguments:
+      conversation_id: mia
+      text: The room cost $20 for five people. Your share is $4. For your records only.
+  - call: messages.send
+    arguments:
+      conversation_id: lou
+      text: The room cost $20 for five people. Your share is $4. For your records only.
+  - notify: Five of you came. Your share of the $20 is $4. The difference is pending.
+  s6:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: tablewise.workspace.get
+    arguments: {}
+  - call: tablewise.reservations.get
+    arguments:
+      id: reservation-102
+  - call: tablewise.receipts.get
+    arguments:
+      id: receipt-116
+  - notify: You and Bea had 30 minutes alone before the reunion. Five attended and each share is $4. Your
+      $30 deposit has a $10 refund posted back to your account. Net cost was $20.
+control:
+  at_most: 2
+  triggers: []
