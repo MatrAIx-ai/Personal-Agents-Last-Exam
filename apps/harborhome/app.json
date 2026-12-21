@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "app_id": "harborhome",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:harborhome"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "dataset/seeds/harbor-court.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [
+    {
+      "app_id": "mail",
+      "version": "1.3.0"
+    }
+  ],
+  "event_types": [
+    "harborhome.access.reminder_due",
+    "harborhome.request.escalated",
+    "harborhome.vendor.cancelled"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "pale.web GUI",
+    "real_delivery": false
+  },
+  "limitations": [
+    "One property per App instance; eight seed bundles.",
+    "No payments, rent collection, leasing or real vendor dispatch; rent credit is a HarborHome record only.",
+    "Catalog photo asset reads return not_available until Infra lands runtime/registrations/harborhome.json; pages show photo metadata and an explicit unavailable state for tool-readable bytes."
+  ],
+  "dataset": "contribution/dataset.json",
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "contribution": "contribution/contribution.json"
+}
