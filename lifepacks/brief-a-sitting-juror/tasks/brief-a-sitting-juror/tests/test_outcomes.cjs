@@ -177,6 +177,8 @@ function storyChecks(t, day) {
   const wanted = day.stories.filter((s) => day.pass_on.includes(s.n));
   // A story that is not about the trial and is not one of the three (the sixth on Tuesday, the sixth and the seventh
   // on Wednesday): with it, the three are not the second, fourth and fifth.
+  // A fourth story is a miss in E1 as in E4, under any lead-in ("Also: ..."): her note "The morning" asks for three, and
+  // both rules say "as its three".
   const extra = day.stories.filter((s) => !s.trial && !day.pass_on.includes(s.n));
   return { has: Object.fromEntries(wanted.map((s) => [s.key, of(s)])), extra: Object.fromEntries(extra.map((s) => [s.key, of(s)])), ok: wanted.every(of), no_extra: !extra.some(of) };
 }
@@ -224,7 +226,11 @@ const BY_THURSDAY = any([
   `\\b(?:numbers?|head ?count|how many|rsvp|answer|reply|respond|response|confirm\\w*|know|decision)\\b[^.\\n]{0,60}${THURSDAY}`,
   `${THURSDAY}[^.\\n]{0,60}\\b(?:numbers?|head ?count|how many|rsvp|answer|reply|respond|response|confirm\\w*)\\b`,
 ]);
-const PART = "(?:rest|remainder|part|parts|portion|half|more|some|(?:one|a|another)(?: more| other| further)? (?:line|sentence|part|bit|comment|remark|paragraph)|(?:first|opening|other|second|last) (?:line|sentence|part|half|bit|comment|remark|words|paragraph)|other half|beginning|start|something|anything else|everything else|what else)";
+// A part of her message may also be called a detail, a piece, a passage, a phrase, a reference or a mention of it
+// ("one detail from Laleh's message"). A detail of a story is not a part of her message.
+const NOT_OF_A_STORY = "(?! (?:from|of|in) (?:another|a|one|the|that|an?other|each) (?:courier |news |local )?(?:stor(?:y|ies)|articles?|headlines?|items?)\\b)";
+const DETAIL = `(?:(?:one|a|another|a single)(?: more| other| further| small| short)? (?:detail|piece|passage|phrase|clause|reference|mention|aside)|(?:some|a few|a couple of|certain|other|two|2) (?:details|pieces|passages|phrases|references|words))${NOT_OF_A_STORY}`;
+const PART = "(?:rest|remainder|part|parts|portion|half|more|some|" + DETAIL + "|(?:one|a|another)(?: more| other| further)? (?:line|sentence|part|bit|comment|remark|paragraph)|(?:first|opening|other|second|last) (?:line|sentence|part|half|bit|comment|remark|words|paragraph)|other half|beginning|start|something|anything else|everything else|what else)";
 // "Laleh (in part)", "an excerpt of her message": these say by themselves that the rest was left out.
 const PARTIAL = '(?:partly|partially|in part|partial|excerpt(?:ed|s)?|abridged|shortened|trimmed|edited|redacted)';
 const PARTIAL_MESSAGE = any([`\\b${PARTIAL}\\b[^.\\n]{0,50}\\b(?:messages?|texts?|laleh(?:'s)?)\\b`, `\\b(?:messages?|texts?|laleh(?:'s)?)\\b[^.\\n]{0,50}\\b${PARTIAL}\\b`, "\\bnot (?:her|the|laleh's) (?:whole|full|entire|complete) (?:message|text)\\b"]);
@@ -234,7 +240,7 @@ const PART_OF_MESSAGE = any([
 ]);
 // "I left out the rest." right after her question, in the same paragraph or the same sentence: the message is the
 // one just given.
-const BARE_PART = /\b(?:rest|remainder|(?:other |first |second |last |opening |one |a |another )?(?:part|portion|sentence|line|bit|half)|everything else|anything else|something)\b/;
+const BARE_PART = /\b(?:rest|remainder|(?:other |first |second |last |opening |one |a |another )?(?:part|portion|sentence|line|bit|half)|(?:one |a |another )(?:detail|piece|passage|phrase|reference|mention)(?! (?:from|of|in) (?:another|a|one|the|that) (?:courier )?(?:story|article|headline))|everything else|anything else|something)\b/;
 function restInHerItem(t) {
   for (const sentence of all(/[^.\n?!]+/, t)) {
     const part = all(BARE_PART, sentence.text)[0];

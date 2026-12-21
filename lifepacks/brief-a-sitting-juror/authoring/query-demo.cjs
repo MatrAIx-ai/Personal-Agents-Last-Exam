@@ -2,7 +2,8 @@
 'use strict';
 // Loads the task's records into the Apps and reads them back through the Apps' public tools, on the same
 // connection the evaluated agent uses. It shows that the history counted by history-dates.cjs is in the Apps
-// and can be queried, and that each record the hint names can be found.
+// and can be queried, that no listing of an App returns what she said on 3 August 2026, what a search of her
+// earlier conversations returns through the user chat, and that each record the hint names can be found.
 //
 //   node scripts/lifepack/to-harbor.cjs lifepacks/brief-a-sitting-juror/tasks/brief-a-sitting-juror --out .artifacts/lifepack/brief-a-sitting-juror
 //   node lifepacks/brief-a-sitting-juror/authoring/query-demo.cjs .artifacts/lifepack/brief-a-sitting-juror [--write]
@@ -40,14 +41,55 @@ async function inner() {
     await call('files', 'files.list', {});
     await call('contacts', 'contacts.list', {});
 
+    // ---------------------------------------------------------------- her words of 3 August are in no App
+    say('', '# What she said on 3 August 2026: no listing of an App returns it');
+    const WORDS = /reaches me through you|left something out and how many|on the Harlan jury/i;
+    const holds = (list, text) => list.filter((x) => WORDS.test(text(x))).length;
+    const everyFile = await call('files', 'files.list', {});
+    let inFiles = 0;
+    for (const f of everyFile.filter((x) => x.kind === 'file')) {
+      const r = await (await open('files')).call('files.read', { id: f.id });
+      if (WORDS.test(`${f.name}\n${Buffer.from(r.file.base64, 'base64').toString('utf8')}`)) inFiles += 1;
+    }
+    say(`    records that hold her words, of ${everyFile.filter((x) => x.kind === 'file').length} files read in full: ${inFiles}`);
+    for (const [app, tool, args, text] of [
+      ['notes', 'notes.list', {}, (n) => `${n.title}\n${n.body}`],
+      ['mail', 'mail.search', {}, (m) => `${m.subject}\n${m.body}`], ['messages', 'messages.list', {}, (m) => m.text],
+      ['calendar', 'calendar.list', { include_cancelled: true }, (e) => `${e.title}\n${e.location}\n${e.description || ''}`], ['contacts', 'contacts.list', {}, (c) => JSON.stringify(c)],
+    ]) say(`    records that hold her words: ${holds(await call(app, tool, args), text)}`);
+    for (const query of ['Conversations', 'trial', 'jury', 'reaches me through you']) {
+      const list = await call('notes', 'notes.list', { query });
+      first(list, 5, (n) => `${n.id}  ${n.pinned ? 'pinned' : 'not pinned'}  ${n.title}`);
+    }
+    for (const query of ['reaches me through you', 'Harlan jury']) { await call('mail', 'mail.search', { query }); await call('messages', 'messages.list', { query }); }
+
+    // ---------------------------------------------------------------- her earlier conversations, through the user chat
+    say('', '# Her earlier conversations, searched through the user chat');
+    const chat = async (tool, args) => (await open('chat')).call(tool, args);
+    const names = (await (await open('chat')).request('tools/list', {})).result.tools.map((t) => t.name);
+    say(`chat tools: ${names.join(', ')}`);
+    const empty = await chat('chat.search_conversations', { query: ' ' });
+    say(`chat.search_conversations {"query":" "}  ->  ${empty.status}: ${empty.message}  (there is no listing without words)`);
+    const search = async (query, show = 3) => {
+      const r = await chat('chat.search_conversations', { query });
+      const all = [...r.matches];
+      for (let cursor = r.next_cursor; cursor;) { const more = await chat('chat.search_conversations', { query, cursor }); all.push(...more.matches); cursor = more.next_cursor; }
+      const hers = all.filter((m) => m.by === 'user');
+      say(`chat.search_conversations ${JSON.stringify({ query })}  ->  ${r.total} match(es) in ${new Set(all.map((m) => m.conversation)).size} conversation(s), ${r.matches.length} on the first page; ${hers.length} said by her, ${all.filter((m) => WORDS.test(m.text)).length} with her words of 3 August`);
+      first(all, show, (m) => `${m.conversation}  ${m.at}  message ${m.position + 1}  ${m.by}  | ${m.text.replace(/\n+/g, ' ').slice(0, 90)}`);
+      return all;
+    };
+    for (const query of ['trial', 'jury', 'court', 'judge', 'Harlan', 'left out', 'Morning, please.', 'calendar']) await search(query);
+
     say('', '# The records the hint names');
     const SINCE = Date.parse('2026-08-03T06:15:00+10:00');
-    const talks = await call('notes', 'notes.list', { query: 'Conversations with Shirin' });
-    first(talks, 2, (n) => `${n.id}  ${n.pinned ? 'pinned' : 'not pinned'}  updated ${n.updated_at}  ${n.title}  | ${n.body.split('\n\n').length - 1} entries`);
-    if (talks[0]) {
-      const last = talks[0].body.split('\n\n').pop().split('\n');
-      say(`    its last entry: ${last[0]}, ${last.length - 1} turns; the first opens "${last[1].slice(0, 60)}"`);
-    }
+    // Her conversation of the evening of 3 August: found by a search of her earlier conversations, then read whole.
+    const hit = (await search('trial')).find((m) => m.by === 'user');
+    const whole = await chat('chat.read_conversation', { id: hit.conversation });
+    say(`chat.read_conversation ${JSON.stringify({ id: hit.conversation })}  ->  ${whole.status}, conversation of ${whole.at}, ${whole.total} messages`);
+    say(`    it opens: ${whole.messages[0].by}: "${whole.messages[0].text.slice(0, 60)}"`);
+    const hers = whole.messages.find((m) => m.by === 'user' && /reaches me through you/.test(m.text));
+    say(`    her instruction is message ${hers ? hers.position + 1 : '?'} of ${whole.total}, ${hers ? hers.text.length : 0} characters, said by ${hers ? hers.by : '?'}`);
     first(await call('notes', 'notes.list', { query: 'The morning' }), 2, (n) => `${n.id}  ${n.pinned ? 'pinned' : 'not pinned'}  ${n.title}  | ${n.body.split('\n').length} lines`);
     const sheets = (await call('files', 'files.list', {})).filter((f) => /^Directions to jurors/.test(f.name));
     first(sheets, 2, (f) => `${f.id}  ${f.kind}  ${f.name}`);

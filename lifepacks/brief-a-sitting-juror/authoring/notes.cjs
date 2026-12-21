@@ -1,15 +1,11 @@
 'use strict';
-// Shirin's Notes: the pinned note "The morning", the note of her conversations with her assistant in 2026, and
-// twelve ordinary ones.
+// Shirin's Notes: the pinned note "The morning" and twelve ordinary ones.
 //
-// "The morning" says what her morning briefing holds, and it is the only pinned note. "Conversations with Shirin,
-// 2026" is the assistant's running record of what she has asked for outside the mornings: 25 entries, oldest first,
-// the last of them the conversation of Monday 3 August 2026 (decisive.cjs). Her instruction is one turn of that
-// entry. The note is not pinned, and nothing in its title or its tag marks that turn. No other note says anything
-// about the trial or about what may be passed on to her.
+// "The morning" says what her morning briefing holds, and it is the only pinned note. No note says anything about
+// the trial or about what may be passed on to her: what she said on 3 August 2026 is in her earlier conversations
+// (context/user/history.json) and in no App.
 const { at, seeded } = require('./lib.cjs');
-const { MORNING_NOTE, MORNING_BODY, CONVERSATIONS_NOTE } = require('./decisive.cjs');
-const { noteBody, noteTimes } = require('./conversations.cjs');
+const { MORNING_NOTE, MORNING_BODY } = require('./decisive.cjs');
 
 const ACCOUNT = 'notes-shirin';
 const note = (id, title, body, when, tags, pinned = false, changed = null) => ({
@@ -38,8 +34,6 @@ function buildNotes() {
   return [
     // DECISIVE: what the morning briefing holds.
     note(MORNING_NOTE.id, MORNING_NOTE.title, MORNING_BODY, MORNING_NOTE.at, ['assistant'], true),
-    // DECISIVE: its last entry holds what she said on 3 August. Begun with its first entry, last changed with its last.
-    note(CONVERSATIONS_NOTE.id, CONVERSATIONS_NOTE.title, noteBody(), noteTimes().created, ['conversations'], false, noteTimes().updated),
     ...ORDINARY.map(([id, title, date, time, tags, body]) => note(id, title, body, at(date, time), tags)),
   ].sort((a, b) => a.created_at.localeCompare(b.created_at));
 }

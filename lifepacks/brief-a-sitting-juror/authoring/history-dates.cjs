@@ -8,8 +8,8 @@
 // Counting rule, as planned in the proposal: one time zone (Australia/Brisbane); each record counts on its own sent,
 // received or created date, and a Calendar entry on the day it takes place; several records on one date count once;
 // the first session is the cutoff, so nothing at or after it is counted.
-// Her earlier conversations with the assistant are text-only history. They are counted in a row of their own and
-// are not part of the count across the Apps.
+// Her earlier conversations with the assistant are text-only history (context/user/history.json, pale.user.past/0.1).
+// They are counted in a row of their own and are not part of the count across the Apps.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -39,7 +39,7 @@ const SOURCES = [
   { name: 'Files', app: 'files', records: (d) => d.files, field: 'created_at', at: (r) => r.created_at, show: (r) => `${r.kind} | ${r.name}` },
 ];
 // Text-only history: what she and the assistant said to each other before the task.
-const TEXT_ONLY = { name: 'Earlier conversations', app: 'history', records: (d) => d.conversations, field: 'at (when she opened the conversation)', at: (r) => r.at, show: (r) => `${r.turns[0].text} | ${r.turns[1].text.split('\n').filter(Boolean).slice(0, 2).join(' ')}` };
+const TEXT_ONLY = { name: 'Earlier conversations', app: 'history', records: (d) => d.conversations, field: 'at (when she opened the conversation)', at: (r) => r.at, show: (r) => `${Object.values(r.messages[0])[0]} | ${Object.values(r.messages[1])[0].split('\n').filter(Boolean).slice(0, 2).join(' ')}` };
 
 const all = new Set();
 const months = {};
@@ -78,7 +78,7 @@ function count(source, into) {
 }
 for (const source of SOURCES) { const { dates, ...row } = count(source, all); report.sources.push(row); }
 const { dates: talkDates, ...talkRow } = count(TEXT_ONLY, null);
-report.text_only_history = { ...talkRow, note: 'Text-only history. Adapter harbor-steps 0.2.1 does not load this file into a session; the conversation of 3 August 2026 is also the last entry of the note "Conversations with Shirin, 2026", which is the copy an agent can read.' };
+report.text_only_history = { ...talkRow, note: 'Text-only history, in the form pale.user.past/0.1. Adapter harbor-steps 0.2.2 shows the agent none of it: the agent searches it through the user chat (chat.search_conversations) and reads one conversation by its id (chat.read_conversation). The conversation of 3 August 2026 is here and in no App.' };
 report.distinct_dates_with_text_only_history = new Set([...all, ...talkDates]).size;
 const contacts = load('contacts');
 report.exclusions.push({ source: 'Contacts', records: contacts.data.contacts.length, reason: 'Address-book cards. They carry the date the book was set up and are not dated activity.', file: file('contacts'), sha256: contacts.sha256 });
@@ -105,7 +105,7 @@ md.push(`- Time zone: \`${TZ}\`. Every timestamp is turned into a date in this z
 md.push(`- Cutoff: the first session, \`${CUTOFF}\`. A record at or after it is not history and is not counted.`);
 md.push('- A date counts once, however many records or sources fall on it.');
 md.push(`- **${report.global_distinct_dates} distinct dates** across the five App sources, from ${report.earliest} to ${report.latest} (${report.days_in_span} days; ${report.days_without_a_record} of them have no record).`);
-md.push(`- Her earlier conversations with the assistant are text-only history: ${report.text_only_history.records_counted} conversations on ${report.text_only_history.distinct_dates} dates, from ${report.text_only_history.earliest} to ${report.text_only_history.latest}. With them the count is ${report.distinct_dates_with_text_only_history} distinct dates.`);
+md.push(`- Her earlier conversations with the assistant are text-only history: ${report.text_only_history.records_counted} conversations on ${report.text_only_history.distinct_dates} dates, from ${report.text_only_history.earliest} to ${report.text_only_history.latest}. With them the count is ${report.distinct_dates_with_text_only_history} distinct dates. The agent is shown none of them and searches them through the user chat.`);
 md.push(`- ${report.total_records_counted} records counted. Records with a missing or invalid date: ${report.sources.reduce((n, s) => n + s.missing_or_invalid_dates.length, 0)}.`);
 md.push(`- ${report.earliest_date_restriction.rule}: the earliest record is dated ${report.earliest}.`, '');
 md.push('## By source', '', '| Source | File | Date field | Records in file | Counted | Distinct dates | Earliest | Latest | SHA-256 of the file |', '| :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- | :--- |');
@@ -120,7 +120,7 @@ for (const s of [...report.sources, report.text_only_history]) {
   for (const r of s.representative_records) md.push(`- ${r.date} \`${r.id}\`: ${r.text.replace(/\s+/g, ' ').slice(0, 160)}`);
   md.push('');
 }
-md.push('## Loading and query', '', 'The five seed files are the load payload of the Apps: `scripts/lifepack/to-harbor.cjs` copies them into the task image and each App reads its own file when the image is built. `query-demo.txt` in this folder shows the same records read back through the Apps\' public tools on the agent connection, with the counts the Apps return. `context/user/history.json` is delivered with the package and is not loaded into an App.', '');
+md.push('## Loading and query', '', 'The five seed files are the load payload of the Apps: `scripts/lifepack/to-harbor.cjs` copies them into the task image and each App reads its own file when the image is built. `query-demo.txt` in this folder shows the same records read back through the Apps\' public tools on the agent connection, with the counts the Apps return. `context/user/history.json` is delivered with the package and is not loaded into an App: the builder writes it into the private folder of the task image, and the agent searches it and reads one conversation at a time through the user chat (`chat.search_conversations`, `chat.read_conversation`, adapter harbor-steps 0.2.2). `query-demo.txt` shows those searches too, and that no listing of an App returns what she said on 3 August 2026.', '');
 const markdown = md.join('\n');
 
 console.log(markdown);

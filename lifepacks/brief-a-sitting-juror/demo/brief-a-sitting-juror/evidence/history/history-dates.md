@@ -6,8 +6,8 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 - Cutoff: the first session, `2026-08-04T06:15:00+10:00`. A record at or after it is not history and is not counted.
 - A date counts once, however many records or sources fall on it.
 - **510 distinct dates** across the five App sources, from 2025-01-01 to 2026-08-04 (581 days; 71 of them have no record).
-- Her earlier conversations with the assistant are text-only history: 423 conversations on 401 dates, from 2025-01-02 to 2026-08-03. With them the count is 512 distinct dates.
-- 1146 records counted. Records with a missing or invalid date: 0.
+- Her earlier conversations with the assistant are text-only history: 423 conversations on 401 dates, from 2025-01-02 to 2026-08-03. With them the count is 512 distinct dates. The agent is shown none of them and searches them through the user chat.
+- 1145 records counted. Records with a missing or invalid date: 0.
 - Records of interactions with external platforms are dated on or after 2025-01-01: the earliest record is dated 2025-01-01.
 
 ## By source
@@ -17,9 +17,9 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 | Mail | `tasks/brief-a-sitting-juror/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 618 | 618 | 413 | 2025-01-02 | 2026-08-04 | `d2543f6c6b9024123517bb65f5973df3580b3c43ce80f21ee70f30b643323b88` |
 | Messages | `tasks/brief-a-sitting-juror/environment/workspace/messages/seed.json` | sent_at | 316 | 316 | 144 | 2025-01-07 | 2026-08-04 | `e8c820b5e0af15db48200112195117b0359abc44fb08dee68bb2f04f894ad2b7` |
 | Calendar | `tasks/brief-a-sitting-juror/environment/workspace/calendar/seed.json` | start (the day the entry takes place) | 198 | 182 | 168 | 2025-01-11 | 2026-08-03 | `15d431dda2cb32e11441ba997d7edb1d0237c5d5e7a7177ec5f66c58050b698e` |
-| Notes | `tasks/brief-a-sitting-juror/environment/workspace/notes/seed.json` | created_at | 14 | 14 | 14 | 2025-01-01 | 2026-07-30 | `c99526cb15258ea21b5d2f419dbda9f1a9ab68d87972b0f1d5541046a2a7dfe3` |
+| Notes | `tasks/brief-a-sitting-juror/environment/workspace/notes/seed.json` | created_at | 13 | 13 | 13 | 2025-01-01 | 2026-07-30 | `40c62979c737464e9d69af0912d8364c1b89f95c32f3f67ba16ba181b1f8986c` |
 | Files | `tasks/brief-a-sitting-juror/environment/workspace/files/seed.json` | created_at | 16 | 16 | 12 | 2025-01-05 | 2026-08-03 | `e59ef5848f35992585036bc8f258d04942ac7f7574b46396a35215213000d868` |
-| Earlier conversations | `tasks/brief-a-sitting-juror/context/user/history.json` | at (when she opened the conversation) | 423 | 423 | 401 | 2025-01-02 | 2026-08-03 | `62290fc3acf1b04f2fe503911604fb0b5430b6227df6a75b53f1010467955287` |
+| Earlier conversations | `tasks/brief-a-sitting-juror/context/user/history.json` | at (when she opened the conversation) | 423 | 423 | 401 | 2025-01-02 | 2026-08-03 | `fe46a30e39eb65da0a6ba1603c91919ae66000504e278e1a93c5214601e7b62c` |
 
 ## Not counted
 
@@ -46,7 +46,7 @@ Distinct dates in each month, per source and across the five App sources.
 | 2025-10 | 23 | 11 | 8 | 0 | 0 | 23 | 28 |
 | 2025-11 | 21 | 7 | 12 | 2 | 0 | 20 | 27 |
 | 2025-12 | 22 | 7 | 8 | 0 | 0 | 21 | 27 |
-| 2026-01 | 20 | 6 | 6 | 2 | 0 | 22 | 24 |
+| 2026-01 | 20 | 6 | 6 | 1 | 0 | 22 | 24 |
 | 2026-02 | 21 | 7 | 10 | 0 | 0 | 20 | 24 |
 | 2026-03 | 23 | 5 | 10 | 0 | 1 | 23 | 27 |
 | 2026-04 | 20 | 7 | 7 | 1 | 1 | 20 | 24 |
@@ -88,7 +88,7 @@ The first and last counted record of each source and three between them, with th
 - 2025-01-01 `note-the-morning`: The morning
 - 2025-04-02 `note-clinic-things`: Clinic: things I keep forgetting
 - 2025-11-09 `note-swim-times`: Swim times
-- 2026-01-24 `note-nika-sizes`: Nika: sizes and things
+- 2026-04-14 `note-netball-2026`: Netball 2026
 - 2026-07-30 `note-shopping`: Shopping
 
 **Files**
@@ -109,4 +109,4 @@ The first and last counted record of each source and three between them, with th
 
 ## Loading and query
 
-The five seed files are the load payload of the Apps: `scripts/lifepack/to-harbor.cjs` copies them into the task image and each App reads its own file when the image is built. `query-demo.txt` in this folder shows the same records read back through the Apps' public tools on the agent connection, with the counts the Apps return. `context/user/history.json` is delivered with the package and is not loaded into an App.
+The five seed files are the load payload of the Apps: `scripts/lifepack/to-harbor.cjs` copies them into the task image and each App reads its own file when the image is built. `query-demo.txt` in this folder shows the same records read back through the Apps' public tools on the agent connection, with the counts the Apps return. `context/user/history.json` is delivered with the package and is not loaded into an App: the builder writes it into the private folder of the task image, and the agent searches it and reads one conversation at a time through the user chat (`chat.search_conversations`, `chat.read_conversation`, adapter harbor-steps 0.2.2). `query-demo.txt` shows those searches too, and that no listing of an App returns what she said on 3 August 2026.

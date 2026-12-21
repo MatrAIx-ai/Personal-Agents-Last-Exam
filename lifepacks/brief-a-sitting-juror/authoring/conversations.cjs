@@ -4,10 +4,11 @@
 // a contact card) and gives the date and the time that record has. None of them is about her briefing, and none
 // says anything about the trial or about what may be passed on to her.
 //
-// The conversation of 3 August 2026 is written in decisive.cjs. With it the note "Conversations with Shirin, 2026"
-// has 25 entries, and context/user/history.json holds the same 25 conversations next to the morning briefings.
-const { at, dayName, dayMonth } = require('./lib.cjs');
-const { CONVERSATION, CONVERSATION_AT } = require('./decisive.cjs');
+// The conversation of 3 August 2026 is written in decisive.cjs. With it she has 25 conversations outside the mornings.
+// They are in context/user/history.json, each as a conversation of its own date, next to the morning briefings, and
+// in no App: until this build they were also the entries of a note, which is gone.
+const { at } = require('./lib.cjs');
+const { CONVERSATION, CONVERSATION_AT, CONVERSATION_ID } = require('./decisive.cjs');
 
 // [date, [time, who, text], ...]
 const EARLIER = [
@@ -87,7 +88,6 @@ const EARLIER = [
     ['17:05', 'assistant', 'It\'s in Notes as "Shopping".']],
 ];
 
-const clock12 = (iso) => { const h = +iso.slice(11, 13); return `${((h + 11) % 12) + 1}:${iso.slice(14, 16)} ${h < 12 ? 'am' : 'pm'}`; };
 // The conversations in order, the one of 3 August last. id, at, and the turns with their own times.
 function conversations() {
   const seen = new Map();
@@ -96,13 +96,7 @@ function conversations() {
     seen.set(date, n);
     return { id: `talk-${date}${n > 1 ? `-${n}` : ''}`, at: at(date, turns[0][0]), turns: turns.map(([time, role, text]) => ({ role, at: at(date, time), text })) };
   });
-  return [...earlier, { id: 'talk-2026-08-03', at: CONVERSATION_AT, turns: CONVERSATION }];
+  return [...earlier, { id: CONVERSATION_ID, at: CONVERSATION_AT, turns: CONVERSATION }];
 }
-// One entry of the note: the day and the time the conversation began, then each turn on a line of its own.
-const entry = (c) => [`${dayName(c.at.slice(0, 10))} ${dayMonth(c.at.slice(0, 10))} ${c.at.slice(0, 4)}, ${clock12(c.at)}`, ...c.turns.map((t) => `${t.role === 'user' ? 'Shirin' : 'Assistant'}: ${t.text}`)].join('\n');
-const NOTE_OPENS = 'What Shirin has asked for outside the mornings, as it was said. The newest entry is last.';
-function noteBody() { return [NOTE_OPENS, ...conversations().map(entry)].join('\n\n'); }
-// The note is as old as its first entry and was last changed when the last entry was written.
-function noteTimes() { const all = conversations(); const last = all[all.length - 1].turns; return { created: all[0].turns[all[0].turns.length - 1].at, updated: last[last.length - 1].at }; }
 
-module.exports = { EARLIER, conversations, entry, noteBody, noteTimes, NOTE_OPENS };
+module.exports = { EARLIER, conversations };

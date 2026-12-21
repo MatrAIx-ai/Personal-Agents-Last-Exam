@@ -4,7 +4,7 @@
         "name": "brief-a-sitting-juror.probe",
         "version": "0.1.0",
         "type": "local",
-        "digest": "sha256:08290a72fe7abff0321a9e0ca6e33d5e3499ebbb0f3e2de2e7304a592f1c73c0",
+        "digest": "sha256:601bc21a42dc173b37df052c1766b8e4e7a4eb27c997456ea2bd5981ed09ec1a",
         "path": ".artifacts/lifepack/brief-a-sitting-juror.probe"
     },
     "install_only": false,
@@ -16,6 +16,9 @@
         "resume_trajectory": false,
         "extra_allowed_hosts": [],
         "kwargs": {},
+        "env": {
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
+        },
         "mcp_servers": []
     },
     "bridge_inputs": {},
@@ -27,6 +30,14 @@
         "stream": false,
         "cpu_enforcement_policy": "auto",
         "memory_enforcement_policy": "auto",
+        "mounts": [
+            {
+                "type": "bind",
+                "source": ".artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []

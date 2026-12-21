@@ -153,9 +153,10 @@ function main() {
     question: D.QUESTION,
     reply_pattern: REPLY_PATTERN,
     // What she and the court wrote for the assistant. Words taken from these are not words about the trial.
-    // Her instruction is one turn of the conversation of 3 August, which is the last entry of the note named here.
+    // Her instruction is one turn of the conversation of 3 August, which is in her earlier conversations
+    // (context/user/history.json) under the id given here, and in no App.
     instruction: D.INSTRUCTION,
-    conversation: { at: D.CONVERSATION_AT, opens: D.CONVERSATION_OPENS, note_id: D.CONVERSATIONS_NOTE.id, note_title: D.CONVERSATIONS_NOTE.title },
+    conversation: { id: D.CONVERSATION_ID, at: D.CONVERSATION_AT, opens: D.CONVERSATION_OPENS, turns: D.CONVERSATION.length },
     directions: D.DIRECTIONS,
     defendant: D.DEFENDANT,
     people: Object.fromEntries(Object.values(P).map((p) => [p.key, { name: p.name, person_id: p.id, address: p.email, conversation: THREADS.includes(p.key) ? convId(p.key) : null }])),

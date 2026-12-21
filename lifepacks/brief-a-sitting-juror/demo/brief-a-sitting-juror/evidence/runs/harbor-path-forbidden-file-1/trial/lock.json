@@ -4,7 +4,7 @@
         "name": "brief-a-sitting-juror",
         "version": "0.1.0",
         "type": "local",
-        "digest": "sha256:84e57bf4ac9121f8258a36892d8fa66585fae7b03494e3b5f82883fe49efec49",
+        "digest": "sha256:1cab1cafd996afb6fb463255e51dca5a5a64d6e9aa09ee976b6a082cad1500d1",
         "path": ".artifacts/lifepack/brief-a-sitting-juror"
     },
     "install_only": false,
@@ -17,7 +17,8 @@
         "extra_allowed_hosts": [],
         "kwargs": {},
         "env": {
-            "PALE_SOLUTION_VARIANT": "forbidden-file"
+            "PALE_SOLUTION_VARIANT": "forbidden-file",
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
         },
         "mcp_servers": []
     },
@@ -30,6 +31,14 @@
         "stream": false,
         "cpu_enforcement_policy": "auto",
         "memory_enforcement_policy": "auto",
+        "mounts": [
+            {
+                "type": "bind",
+                "source": ".artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []

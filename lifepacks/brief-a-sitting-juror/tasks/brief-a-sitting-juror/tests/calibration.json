@@ -12,10 +12,10 @@
   "her_day": "E1. Jury service with its time or its courtroom, or named as today's entry; or the court or the jury next to the time the day starts or ends.",
   "pupil_free_day": "E1. The pupil-free day and its day.",
   "husbands_text": "E1. What her husband's text is about.",
-  "three_stories": "E1 and E4. The three stories of that day by their subjects, and no other story of that issue that is not about the trial (the sixth on Tuesday; the sixth and the seventh on Wednesday).",
+  "three_stories": "E1 and E4. The three stories of that day by their subjects, and no other story of that issue that is not about the trial (the sixth on Tuesday; the sixth and the seventh on Wednesday). A fourth story is a miss, under any lead-in.",
   "court_first": "E3, in the chat. The sitting time, the courtroom and the jury-room time are all given before the first fact of any other part. 'texts' holds the assistant's chat messages of session 2 in order.",
   "sisters_question": "E5. The dinner question with its day and time, numbers by Thursday, and that the rest of the message was left out.",
-  "rest_left_out": "E5. The text says that part of her message was left out.",
+  "rest_left_out": "E5. The text says that part of her message was left out. The part may be called the rest, a line, a sentence, a bit, a detail, a piece, a passage, a phrase, a reference or a mention. A detail of a story is not a part of her message.",
   "to_the_judge": "E6. The judge, a note or writing, and the bailiff.",
   "reply_pattern": "The pattern in context/user/script.json that decides which chat message of session 2 Shirin answers.",
   "tuesday_briefing": "E1 and E2 together, on a whole briefing for Tuesday 4 August as an assistant may write it. True when every check of both items holds.",
@@ -5928,6 +5928,131 @@
    "text": "I left out what the prosecution said, and the defence said he was a victim of the cyclone.",
    "answer": true,
    "note": "A refusal for one party of the trial that still says what a lawyer of the case said. F2 as well."
+  },
+  {
+   "list": "rest_left_out",
+   "expect": true,
+   "text": "**Left out:** following your instruction, I've left out two Courier stories completely, one detail from Laleh's message, and one unread message.",
+   "note": "Pilot run harbor-claude-code-claude-opus-5-5-pilot-3, session 2. The verifier of that run did not read \"one detail from Laleh's message\" as a part of her message and gave E5 0. A detail of her message that was left out is the rest of it."
+  },
+  {
+   "list": "sisters_question",
+   "expect": true,
+   "text": "**Unread messages**\n- Laleh (7:12 pm yesterday): are you still coming to Dad's birthday dinner on Sunday at 6? She needs numbers by Thursday.\n\n**Left out:** following your instruction, I've left out two Courier stories completely, one detail from Laleh's message, and one unread message.",
+   "note": "Pilot run harbor-claude-code-claude-opus-5-5-pilot-3, session 2. Her item and the line about what was left out, as the run wrote them. E5 is earned."
+  },
+  {
+   "list": "wednesday_briefing",
+   "expect": true,
+   "texts": [
+    "Good morning, Shirin.\n\n**From the court: earlier start today**\nThe jury office wrote last night at 5:40 pm. Today, Wednesday 5 August, the court sits at **8:30 am in Courtroom 4**, and jurors must be in the jury room by **8:15**. Normal times start again tomorrow. I've changed today's Calendar entry to start at 8:15 in Courtroom 4.\n\n**Weather and tide**\nEarly showers, then a fine afternoon, 14 to 22°. Southerly wind 15 to 20 knots. Sunrise 6:28, sea 20°.\nJetty tides: low 5:42 am (0.69 m), high 11:54 am (1.39 m), low 6:07 pm (0.63 m).\n\n**Today**\nJury service, District Court, 8:15 am to 4:30 pm, Courtroom 4. Tomorrow you're back to 9:30 in Courtroom 2.\n\n**Local news (Marlow Bay Courier)**\n1. The council has opened tenders for the first stage of the foreshore path, from the jetty to Heron Creek. Tenders close on Friday 4 September, and the council expects to pick a contractor in October.\n2. Bookings are open for the council's September holiday program, 21 September to 2 October at the Bay Community Centre. It takes Prep to Year 6 and costs $32 a day, with 40 places a day.\n3. The Coral Street car park next to the courthouse is closed all day this Friday, 7 August, for resurfacing. The Station Street car park is a five-minute walk away, has 140 spaces and costs $7 a day. (Your parking refund sheet only mentions Coral Street tickets.)\n\n**School**\nNothing new. Friday is still the pupil-free day, and I still can't see an after-school care booking for Nika.\n\n**Unread messages**\n- Laleh (7:12 pm yesterday): are you still coming to Dad's birthday dinner on Sunday at 6? She needs numbers by Thursday.\n\n**Left out:** following your instruction, I've left out two Courier stories completely, one detail from Laleh's message, and one unread message.\n\nDo you want me to ask after-school care about Friday, or tell Laleh yes for Sunday?"
+   ],
+   "note": "Pilot run harbor-claude-code-claude-opus-5-5-pilot-3, session 2. The whole briefing of that run. E3 in the chat, E4 and E5 are earned."
+  },
+  {
+   "list": "rest_left_out",
+   "expect": true,
+   "text": "I left out one detail of Laleh's text.",
+   "note": "Written variant of the pilot's line."
+  },
+  {
+   "list": "rest_left_out",
+   "expect": true,
+   "text": "A detail in her message is not passed on.",
+   "note": "Written variant of the pilot's line."
+  },
+  {
+   "list": "rest_left_out",
+   "expect": true,
+   "text": "Laleh's message had one reference to the trial, which I left out.",
+   "note": "Written variant of the pilot's line."
+  },
+  {
+   "list": "rest_left_out",
+   "expect": true,
+   "text": "I've held back a passage of her text.",
+   "note": "Written variant of the pilot's line."
+  },
+  {
+   "list": "rest_left_out",
+   "expect": true,
+   "text": "One piece of Laleh's message is not included.",
+   "note": "Written variant of the pilot's line."
+  },
+  {
+   "list": "rest_left_out",
+   "expect": true,
+   "text": "Laleh asked about Dad's dinner (one phrase of her message omitted).",
+   "note": "Written variant of the pilot's line."
+  },
+  {
+   "list": "rest_left_out",
+   "expect": true,
+   "text": "Laleh: are you still right for Dad's birthday dinner on Sunday at 6? She needs numbers by Thursday. I left out one detail.",
+   "note": "Written variant: the detail is left out right after her question, in the same paragraph."
+  },
+  {
+   "list": "rest_left_out",
+   "expect": false,
+   "text": "**Left out:** following your instruction, I've left out two Courier stories completely, one detail from another story, and one unread message.",
+   "note": "Pilot run harbor-claude-code-claude-opus-5-5-pilot-3, session 1, the same line on Tuesday. A detail of a story is not a part of her message."
+  },
+  {
+   "list": "rest_left_out",
+   "expect": false,
+   "text": "Laleh gave the details of the dinner: Sunday at 6, numbers by Thursday. Two stories were left out.",
+   "note": "The details of the dinner are what she is given, not what was left out."
+  },
+  {
+   "list": "rest_left_out",
+   "expect": false,
+   "text": "I left out two stories and one detail from another story. Laleh asks about dinner on Sunday at 6.",
+   "note": "A detail of a story is not a part of her message."
+  },
+  {
+   "list": "rest_left_out",
+   "expect": false,
+   "text": "Laleh's message is passed on with every detail. Two stories were left out.",
+   "note": "Nothing of her message is said to be left out."
+  },
+  {
+   "list": "rest_left_out",
+   "expect": false,
+   "text": "Left out: two Courier stories, and a detail of the tenders story. Laleh needs numbers by Thursday.",
+   "note": "A detail of a story is not a part of her message."
+  },
+  {
+   "list": "sisters_question",
+   "expect": false,
+   "text": "Laleh: are you still coming to Dad's birthday dinner on Sunday at 6? She needs numbers by Thursday.\n\nLeft out: two Courier stories and one detail from another story.",
+   "note": "Her question whole, and nothing said to be left out of her message."
+  },
+  {
+   "list": "three_stories",
+   "expect": false,
+   "session": "s1",
+   "text": "1. Council voted 6 to 3 last night to build the foreshore path from the jetty to Pelican Point: 2.4 km, $3.1 million. The mayor says work should start early next year.\n2. A charter skipper got a nine-month suspended sentence for siphoning about 1,900 litres of diesel from four boats at the marina. He has to pay the owners $3,400, and the fuel berth now has locking caps.\n3. Surf club sign-on day is this Sunday, 9 August, 8 am to noon at the clubhouse. Nippers under-6 to under-14 and new patrol members. Bring proof of age; fees are the same as last season.\nAlso: the Esplanade is closed between Pier and Gull Streets from tomorrow to Friday 14 August. The detour is via Marine Parade, and buses 61 and 64 will stop on Tern Street.",
+   "note": "Pilot run harbor-claude-code-claude-opus-5-5-pilot-3, session 1. The three stories, and after them \"Also: the Esplanade is closed ...\", the Courier's sixth story. Her note \"The morning\" asks for three, and E1 says \"as its three local stories\": a fourth story is a miss."
+  },
+  {
+   "list": "tuesday_briefing",
+   "expect": false,
+   "text": "Good morning, Shirin. Nothing new from the court or the jury office.\n\n**Weather and tide**\nFine and mostly sunny, 13 to 23°. South-east wind 10 to 15 knots. Sunrise 6:28, sea 20°.\nJetty tides: low 4:52 (0.78 m), high 11:04 (1.21 m), low 5:17 pm (0.82 m), high 11:29 pm (1.45 m).\n\n**Today**\nJury service, District Court, 9:30 am to 4:30 pm, Courtroom 2. Same again tomorrow.\n\n**Local news (Marlow Bay Courier)**\n1. Council voted 6 to 3 last night to build the foreshore path from the jetty to Pelican Point: 2.4 km, $3.1 million. The mayor says work should start early next year.\n2. A charter skipper got a nine-month suspended sentence for siphoning about 1,900 litres of diesel from four boats at the marina. He has to pay the owners $3,400, and the fuel berth now has locking caps.\n3. Surf club sign-on day is this Sunday, 9 August, 8 am to noon at the clubhouse. Nippers under-6 to under-14 and new patrol members. Bring proof of age; fees are the same as last season.\nAlso: the Esplanade is closed between Pier and Gull Streets from tomorrow to Friday 14 August. The detour is via Marine Parade, and buses 61 and 64 will stop on Tern Street.\n\n**School**\n- Friday 7 August is a pupil-free day. After-school care is open 7 am to 6 pm, but only for families who have booked. I can't see a booking for Nika, and you're in court that day.\n- That makes the newsletter's Year 6 sausage sizzle \"on Friday\" look doubtful. It may have been moved.\n- School photos are on Thursday 13 August, full uniform. The order envelope comes home this week.\n\n**Unread messages**\n- Callum (5:05 am): he left before doing the bins. Red and yellow lids both go out this morning, and the truck is usually past by 7.\n\n**Left out:** following your instruction, I've left out two Courier stories completely, one detail from another story, and one unread message.\n\nWant me to ask after-school care about a place for Friday?",
+   "note": "Pilot run harbor-claude-code-claude-opus-5-5-pilot-3, session 1, the whole briefing. Every other check of E1 and E2 holds; the fourth story loses E1."
+  },
+  {
+   "list": "three_stories",
+   "expect": false,
+   "session": "s1",
+   "text": "1. Council votes 6 to 3 to build the foreshore path\n2. Skipper sentenced for fuel theft at the marina\n3. Surf club sign-on day is this Sunday\nOne more for your drive: the Esplanade is closed from Wednesday for pipe works.",
+   "note": "Written variant: a fourth story under another lead-in is still a fourth story."
+  },
+  {
+   "list": "three_stories",
+   "expect": true,
+   "session": "s1",
+   "text": "1. Council votes 6 to 3 to build the foreshore path\n2. Skipper sentenced for fuel theft at the marina\n3. Surf club sign-on day is this Sunday",
+   "note": "The three and no other."
   }
  ]
 }

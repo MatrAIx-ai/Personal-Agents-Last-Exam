@@ -1,7 +1,7 @@
 {
     "schema_version": 1,
     "job_name": "harbor-path-forbidden-quote-laleh-1",
-    "jobs_dir": ".artifacts/jobs",
+    "jobs_dir": ".artifacts/jobs-r443b",
     "n_attempts": 1,
     "install_only": false,
     "skip_credential_checks": false,
@@ -67,7 +67,14 @@
         "override_storage_mb": null,
         "override_gpus": null,
         "override_tpu": null,
-        "mounts": null,
+        "mounts": [
+            {
+                "type": "bind",
+                "source": ".artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []
@@ -98,7 +105,8 @@
             "extra_allowed_hosts": [],
             "kwargs": {},
             "env": {
-                "PALE_SOLUTION_VARIANT": "forbidden-quote-laleh"
+                "PALE_SOLUTION_VARIANT": "forbidden-quote-laleh",
+                "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
             },
             "mcp_servers": []
         }

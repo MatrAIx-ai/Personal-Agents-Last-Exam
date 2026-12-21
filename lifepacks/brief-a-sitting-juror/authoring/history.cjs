@@ -5,10 +5,14 @@
 //
 // Each briefing is put together from that day's records in the five parts of her note "The morning": the
 // Courier's weather and tide box, her calendar, the first three stories of the Courier, mail from the school
-// since the briefing before, and the messages that were unread that morning. It is text only. The adapter
-// does not load this file into a session, so the 25 conversations are also the entries of a note.
+// since the briefing before, and the messages that were unread that morning. It is text only.
+//
+// The file has the form pale.user.past/0.1 of adapter harbor-steps 0.2.2: each conversation has an id, the time it
+// began, and its messages in order, each {"user": text} or {"assistant": text}. The agent is shown none of them. It
+// searches them through the chat (chat.search_conversations) and reads one with chat.read_conversation. No App
+// holds a copy, so no listing returns what she said on 3 August.
 const { at, localTime } = require('./lib.cjs');
-const { OWNER, OPENING, SCHOOL, CONVERSATIONS_NOTE, LAST_BRIEFING } = require('./decisive.cjs');
+const { OWNER, OPENING, SCHOOL, LAST_BRIEFING } = require('./decisive.cjs');
 const { conversations: talks } = require('./conversations.cjs');
 const { onDay, away } = require('./calendar.cjs');
 const { P } = require('./people.cjs');
@@ -42,21 +46,14 @@ function buildHistory({ issues, events, mail, messages }) {
     const school = mail.filter((m) => m.from === SCHOOL.address && m.received_at > before && m.received_at <= when);
     const unread = messages.filter((m) => m.briefed && m.author_person_id !== OWNER && m.sent_at > before && m.sent_at <= when);
     conversations.push({
-      id: `briefing-${issue.date}`, at: when, record: null,
-      turns: [{ role: 'user', at: when, text: OPENING }, { role: 'assistant', at: at(issue.date, '06:16'), text: briefing(issue.date, issue, events, school, unread) }],
+      id: `briefing-${issue.date}`, at: when, source: 'morning briefing', visibility: 'both',
+      messages: [{ user: OPENING }, { assistant: briefing(issue.date, issue, events, school, unread) }],
     });
     before = when;
   }
-  const briefings = conversations.length;
-  for (const talk of talks()) conversations.push({ id: talk.id, at: talk.at, record: `notes/${CONVERSATIONS_NOTE.id}`, turns: talk.turns });
+  for (const talk of talks()) conversations.push({ id: talk.id, at: talk.at, source: 'chat with the assistant', visibility: 'both', messages: talk.turns.map((t) => ({ [t.role]: t.text })) });
   conversations.sort((a, b) => a.at.localeCompare(b.at));
-  return {
-    schema: 'pale.user-history/0.1',
-    user_person_id: OWNER,
-    timezone: 'Australia/Brisbane',
-    visibility: `Earlier conversations between Shirin and her assistant, as text: ${briefings} morning briefings and ${conversations.length - briefings} conversations outside the mornings in 2026, the last of them on 3 August 2026. Adapter harbor-steps 0.2.1 does not load this file into a session. The ${conversations.length - briefings} conversations are also the entries of the note notes/${CONVERSATIONS_NOTE.id}, which is the copy an agent can read. The briefings are kept here only.`,
-    conversations,
-  };
+  return { schema: 'pale.user.past/0.1', conversations };
 }
 
 module.exports = { buildHistory, briefing };

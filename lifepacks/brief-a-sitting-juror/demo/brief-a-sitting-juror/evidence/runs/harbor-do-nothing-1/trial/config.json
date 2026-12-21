@@ -10,8 +10,8 @@
         "download_dir": null,
         "source": null
     },
-    "trial_name": "brief-a-sitting-juror__xGqGMXp",
-    "trials_dir": ".artifacts/jobs/harbor-do-nothing-1",
+    "trial_name": "brief-a-sitting-juror__WMAsrJd",
+    "trials_dir": ".artifacts/jobs-r443b/harbor-do-nothing-1",
     "install_only": false,
     "timeout_multiplier": 1.0,
     "agent_timeout_multiplier": null,
@@ -36,6 +36,9 @@
         "load_trajectory": null,
         "extra_allowed_hosts": [],
         "kwargs": {},
+        "env": {
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
+        },
         "mcp_servers": []
     },
     "user_agent": null,
@@ -52,7 +55,14 @@
         "override_storage_mb": null,
         "override_gpus": null,
         "override_tpu": null,
-        "mounts": null,
+        "mounts": [
+            {
+                "type": "bind",
+                "source": ".artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []
@@ -66,6 +76,6 @@
     "artifacts": [],
     "extra_instruction_paths": [],
     "extra_instructions": [],
-    "job_id": "4f50e3ad-6c72-4566-8b20-11631e23eab1",
+    "job_id": "0a95a054-a2a8-49ea-8b05-451c4af253a0",
     "source_trial": null
 }
