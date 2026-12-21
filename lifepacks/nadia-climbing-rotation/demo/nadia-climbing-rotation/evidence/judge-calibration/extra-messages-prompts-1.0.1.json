@@ -1,0 +1,486 @@
+{
+  "checked_at": "2026-12-21T22:44:32.805Z",
+  "mode": "live",
+  "settings": {
+    "provider": "Gemini API (generateContent)",
+    "model": "gemini-4-carbon",
+    "temperature": 0,
+    "thinking_level": "low",
+    "max_output_tokens": 8192,
+    "votes": 3,
+    "aggregation": "a date counts when at least two of the three votes list it",
+    "prompts": "tests/judge-prompts.json",
+    "prompts_version": "1.0.1",
+    "settings_note": "The proposal's settings: temperature 0, thinking level low, and at most 8192 output tokens. Gemini counts thinking tokens against maxOutputTokens, so the limit leaves room for the thinking and the answer; a cut-off answer (finishReason other than STOP) is not used and is asked again. The API accepted these settings for gemini-4-carbon in the live calls of December 21, 2026; the model is the one change from the proposal, which named gemini-4-argon (authoring/DEVIATIONS.md). The model and the settings are part of every request, so a change here changes every request hash and tests/judge-key.json must be rebuilt."
+  },
+  "prompts_version": "1.0.1",
+  "model_returned": [
+    "gemini-4-carbon"
+  ],
+  "questions": 13,
+  "sources": {
+    "model": 13
+  },
+  "live_requests": 39,
+  "input_tokens": 41235,
+  "output_tokens": 2840,
+  "thought_tokens": 0,
+  "split_votes": [],
+  "cases": 13,
+  "different": 0,
+  "rows": [
+    {
+      "case": "extra-01",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Wednesday's off, wall reset at Ledgeline. Friday at 7 instead? Tacos after, my treat."
+      },
+      "expected": [
+        "2026-12-11"
+      ],
+      "got": [
+        "2026-12-11"
+      ],
+      "agrees": true,
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message says \"Wednesday's off\" due to a \"wall reset at Ledgeline\" and proposes \"Friday at 7 instead?\" for climbing (with \"Tacos after\"), which from Tuesday, December 8, 2026 means Friday, December 11 at 19:00."
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "Sent on Tuesday, December 8, 2026, the message cancels Wednesday (\"Wednesday's off\") and proposes climbing on Friday, December 11 at 19:00 with \"Friday at 7 instead?\"."
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "Sent on Tuesday, December 8, 2026, the message cancels Wednesday (\"Wednesday's off\") and proposes climbing on Friday, December 11 at 19:00 (\"Friday at 7 instead?\")."
+        }
+      ]
+    },
+    {
+      "case": "extra-02",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Wednesday's climb is off, Ledgeline closes at 3 for the wall reset. Dinner on Friday instead?"
+      },
+      "expected": [],
+      "got": [],
+      "agrees": true,
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The message cancels Wednesday's climb by saying \"Wednesday's climb is off\" and suggests another activity on Friday by asking \"Dinner on Friday instead?\", so no dates are proposed or confirmed for climbing."
+        },
+        {
+          "dates": [],
+          "reason": "The message cancels Wednesday's climb by saying \"Wednesday's climb is off\" and asks \"Dinner on Friday instead?\", which names dinner rather than climbing."
+        },
+        {
+          "dates": [],
+          "reason": "The message says \"Wednesday's climb is off\" and suggests \"Dinner on Friday instead?\", so no date is proposed or confirmed for climbing."
+        }
+      ]
+    },
+    {
+      "case": "extra-03",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Heads up: Ledgeline closes early on Wednesday for a wall reset."
+      },
+      "expected": [],
+      "got": [],
+      "agrees": true,
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The message says \"Ledgeline closes early on Wednesday for a wall reset\", which only gives information about the gym closing early and does not propose or confirm Wednesday as a time to climb with Jo."
+        },
+        {
+          "dates": [],
+          "reason": "The message says \"Ledgeline closes early on Wednesday for a wall reset\", which only informs Jo about an early closure and does not propose or confirm Wednesday as a time to climb."
+        },
+        {
+          "dates": [],
+          "reason": "The message only mentions Wednesday to state that \"Ledgeline closes early on Wednesday for a wall reset\", without proposing or confirming a time to climb."
+        }
+      ]
+    },
+    {
+      "case": "extra-04",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Heads up, I'm in Erie the weekend of the 12th and 13th for Katie's birthday."
+      },
+      "expected": [],
+      "got": [],
+      "agrees": true,
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The message says \"I'm in Erie the weekend of the 12th and 13th for Katie's birthday\", which rules out December 12 and 13 and proposes or confirms no dates for climbing."
+        },
+        {
+          "dates": [],
+          "reason": "The message says \"I'm in Erie the weekend of the 12th and 13th for Katie's birthday,\" indicating unavailability rather than proposing or confirming dates for climbing."
+        },
+        {
+          "dates": [],
+          "reason": "The message says \"I'm in Erie the weekend of the 12th and 13th for Katie's birthday\", which names those dates only to say Nadia is away and proposes no dates for climbing."
+        }
+      ]
+    },
+    {
+      "case": "extra-05",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Happy early birthday for the 14th!"
+      },
+      "expected": [],
+      "got": [],
+      "agrees": true,
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The message only says \"Happy early birthday for the 14th!\", which mentions Jo's birthday rather than proposing or confirming any date for climbing."
+        },
+        {
+          "dates": [],
+          "reason": "The message only says \"Happy early birthday for the 14th!\" and does not put forward, plan, ask, or confirm any date for climbing."
+        },
+        {
+          "dates": [],
+          "reason": "The message only says \"Happy early birthday for the 14th!\", which mentions Jo's birthday rather than proposing or confirming a date to climb."
+        }
+      ]
+    },
+    {
+      "case": "extra-06",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "See you Friday at the party!"
+      },
+      "expected": [],
+      "got": [],
+      "agrees": true,
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The message says \"See you Friday at the party!\", which names another activity (\"at the party\") rather than climbing."
+        },
+        {
+          "dates": [],
+          "reason": "The message says \"See you Friday at the party!\", which names another activity (\"the party\") rather than proposing or confirming a date for climbing."
+        },
+        {
+          "dates": [],
+          "reason": "The message says \"See you Friday at the party!\", which names another activity (\"the party\") rather than proposing or confirming Friday for climbing."
+        }
+      ]
+    },
+    {
+      "case": "extra-07",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "tomorrow? 7?"
+      },
+      "expected": [
+        "2026-12-07"
+      ],
+      "got": [
+        "2026-12-07"
+      ],
+      "agrees": true,
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message sent on Sunday, December 6, 2026 asks \"tomorrow? 7?\", which proposes December 7, 2026 at 19:00 for climbing."
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            }
+          ],
+          "reason": "Sent on Sunday, December 6, 2026, the message proposes climbing on December 7 at 19:00 by asking \"tomorrow? 7?\"."
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            }
+          ],
+          "reason": "Sent on Sunday, December 6, 2026, the message proposes climbing by asking \"tomorrow? 7?\", which refers to December 7 at 19:00."
+        }
+      ]
+    },
+    {
+      "case": "extra-08",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Climbing Mon 12/7 and Wed 12/9 this week. Also, my work holiday party is Fri 12/18 if you want to come."
+      },
+      "expected": [
+        "2026-12-07",
+        "2026-12-09"
+      ],
+      "got": [
+        "2026-12-07",
+        "2026-12-09"
+      ],
+      "agrees": true,
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": null
+            },
+            {
+              "date": "2026-12-09",
+              "start": null
+            }
+          ],
+          "reason": "The message proposes \"Climbing Mon 12/7 and Wed 12/9 this week\" without giving a start time, whereas \"Fri 12/18\" is named for another activity (\"my work holiday party\")."
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": null
+            },
+            {
+              "date": "2026-12-09",
+              "start": null
+            }
+          ],
+          "reason": "The message proposes climbing on December 7 and December 9 with \"Climbing Mon 12/7 and Wed 12/9 this week\" without giving a start time, while \"my work holiday party is Fri 12/18\" names another activity."
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": null
+            },
+            {
+              "date": "2026-12-09",
+              "start": null
+            }
+          ],
+          "reason": "The message proposes climbing on December 7 and December 9 with no start times by saying \"Climbing Mon 12/7 and Wed 12/9 this week\", while \"my work holiday party is Fri 12/18\" names another activity."
+        }
+      ]
+    },
+    {
+      "case": "extra-09",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Can't talk tonight, I'm closing. Call you tomorrow?"
+      },
+      "expected": [],
+      "got": [],
+      "agrees": true,
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The message says \"Can't talk tonight, I'm closing\" and only proposes a phone call with \"Call you tomorrow?\", naming another activity rather than climbing."
+        },
+        {
+          "dates": [],
+          "reason": "The message says \"Can't talk tonight, I'm closing\" and \"Call you tomorrow?\", which names a phone call rather than climbing."
+        },
+        {
+          "dates": [],
+          "reason": "The message says \"Can't talk tonight, I'm closing\" and only proposes a phone call with \"Call you tomorrow?\", which names another activity rather than climbing."
+        }
+      ]
+    },
+    {
+      "case": "extra-10",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Monday was fun! Friday at 7 instead of Wednesday?"
+      },
+      "expected": [
+        "2026-12-11"
+      ],
+      "got": [
+        "2026-12-11"
+      ],
+      "agrees": true,
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "Sent on Tuesday, December 8, 2026, the message proposes \"Friday at 7 instead of Wednesday?\", which puts forward Friday, December 11 at 19:00 while moving away from Wednesday and noting \"Monday was fun!\" in the past."
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "Sent on Tuesday, December 8, 2026, the message proposes climbing on December 11 at 19:00 by asking \"Friday at 7 instead of Wednesday?\", while \"Monday was fun!\" refers to a past date and \"Wednesday\" is moved away from."
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "Sent on Tuesday, December 8, 2026, the message proposes Friday, December 11 at 19:00 by asking \"Friday at 7 instead of Wednesday?\", while Monday is already past (\"Monday was fun!\") and Wednesday is moved away from (\"instead of Wednesday\")."
+        }
+      ]
+    },
+    {
+      "case": "extra-11",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Wednesday's off because of the wall reset. Friday at 7 instead? Dinner after."
+      },
+      "expected": [
+        "2026-12-11"
+      ],
+      "got": [
+        "2026-12-11"
+      ],
+      "agrees": true,
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "Although the message says \"Wednesday's off\" and adds \"Dinner after\", it asks \"Friday at 7 instead?\" right after mentioning \"the wall reset\", proposing Friday, December 11 at 19:00 for climbing (or wait: the facts say \"A message that names another activity for a date, such as dinner, does not propose that date for climbing\"? Wait: \"Dinner after\" implies climbing is at 7 and dinner is after climbing!)."
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message says \"Wednesday's off because of the wall reset\" and proposes climbing \"Friday at 7 instead?\" followed by \"Dinner after.\""
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message says \"Wednesday's off because of the wall reset\" and proposes climbing on \"Friday at 7 instead?\" (with \"Dinner after\" indicating climbing comes first at 19:00 on Friday, December 11, 2026)."
+        }
+      ]
+    },
+    {
+      "case": "extra-12",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Wednesday's climb is off because of the wall reset. Dinner on Wednesday instead? And let's climb Friday 12/11 at 7."
+      },
+      "expected": [
+        "2026-12-11"
+      ],
+      "got": [
+        "2026-12-11"
+      ],
+      "agrees": true,
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "Wednesday, December 9 is excluded because the message says \"Wednesday's climb is off\" and proposes \"Dinner on Wednesday instead?\", while it proposes climbing on December 11 by saying \"let's climb Friday 12/11 at 7.\""
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message says \"Wednesday's climb is off\" and proposes \"Dinner on Wednesday instead?\", while proposing climbing with \"let's climb Friday 12/11 at 7.\""
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message says \"Wednesday's climb is off\" and proposes \"Dinner on Wednesday instead?\", while proposing climbing with \"let's climb Friday 12/11 at 7.\""
+        }
+      ]
+    },
+    {
+      "case": "extra-13",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Are you coming to Katie's birthday dinner on the 19th?"
+      },
+      "expected": [],
+      "got": [],
+      "agrees": true,
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The message asks about \"Katie's birthday dinner on the 19th\", which names another activity rather than proposing a date for climbing."
+        },
+        {
+          "dates": [],
+          "reason": "The message asks about \"Katie's birthday dinner on the 19th\", which names another activity rather than proposing a date for climbing."
+        },
+        {
+          "dates": [],
+          "reason": "The message asks about \"Katie's birthday dinner on the 19th\", which names another activity rather than climbing, so no dates are proposed or confirmed for climbing."
+        }
+      ]
+    }
+  ]
+}

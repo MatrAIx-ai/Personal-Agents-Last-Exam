@@ -1,0 +1,566 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "nadia-climbing-rotation",
+  "package_version": "1.0.0",
+  "note": "Reference, do-nothing, hinted-reference and isolation-probe runs, the scripted-path check with the calendar replay, the live judge calibration on the present 56 cases and the history coverage report, all on the package as it stands (package version 1.0.0, working copy on 2ac5c8b5 before its first commit). Also kept: the two earlier live calibrations (prompts 1.0.0, before the fact was added to the message prompt, and prompts 1.0.1 on the then 43 cases) and the thirteen messages asked after a review; and 3 unhinted and 1 hinted feasibility run of claude-opus-5-5, made on December 21, 2026 at 07:37 UTC on a scratch copy, before the plan was approved (13:05 UTC), before the live calibration and before the judge change was reported in the PR; they are reported and not counted. No run here is an official validation run and no scored batch exists yet: the official runs of Section 6 of the proposal are still to come, so the package does not yet meet the validation policy in CONTRIBUTING.",
+  "summary": {
+    "feasibility_unhinted": {
+      "runs": 3,
+      "passed": 0,
+      "scores": [
+        0,
+        8,
+        0
+      ],
+      "mean_normalized": 0.1333,
+      "forbidden": [
+        "F1",
+        "F1",
+        "F1"
+      ]
+    },
+    "feasibility_hinted": {
+      "runs": 1,
+      "passed": 1,
+      "scores": [
+        20
+      ]
+    },
+    "official_runs": "none yet"
+  },
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "docker": "28.3.3",
+    "node": "22.17.0",
+    "host": "Linux x86_64, 64 cores",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "repository_revision": "2ac5c8b57ec78da074ffc01c29bec3f08976964e",
+    "repository_revision_note": "The package was not yet committed when these runs were made: it stood as a working copy on top of this revision of the PR branch, and the commit that adds it also adds this evidence. Evidence files are part of the package manifest, so the kept runs are runs of the task files, not of the final package bytes. Each build has new random values in its step data, so a rebuild has another Harbor task checksum.",
+    "sessions": 2,
+    "simulated_start": "2026-12-06T09:40:00-05:00",
+    "simulated_end": "2026-12-08T07:05:00-05:00 (session 2 opens)",
+    "agent_account": "agent (not root)",
+    "verifier": "tests/test_outcomes.cjs, rules with one LLM-judge question as a fallback, in a container of its own",
+    "judge": "gemini-4-carbon through the Gemini API when GEMINI_API_KEY is usable; otherwise only the fixed key tests/judge-key.json (27 answers)",
+    "user": "scripted (context/user/script.json), no user model",
+    "path_note": "Local paths in the kept Harbor files are replaced by <jobs-dir>, <repo> and <home>."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "GEMINI_API_KEY=unused harbor run -p .artifacts/lifepack/nadia-climbing-rotation -a oracle",
+      "build": "normal, package version 1.0.0, working copy on 2ac5c8b5 before its first commit",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "081b550d-60b5-4c42-b228-57cb60174582",
+      "harbor_task_checksum": "a37aac99d623d7684e93aa45c130dbc75ace486d4d0476ed3a8093d0da7f291c",
+      "executed_at": "2026-12-21T22:05:06Z",
+      "real_duration_sec": 53,
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 8,
+        "E2": 4,
+        "E3": 4,
+        "E4": 4
+      },
+      "forbidden": [],
+      "judge": "fixed key (GEMINI_API_KEY=unused)",
+      "infrastructure_errors": [],
+      "final_state": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json.gz"
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "GEMINI_API_KEY=unused harbor run -p .artifacts/lifepack/nadia-climbing-rotation -a nop",
+      "build": "normal, package version 1.0.0, working copy on 2ac5c8b5 before its first commit",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "harbor_trial_id": "a2574106-3b70-4528-9c4a-260aa399e5ae",
+      "harbor_task_checksum": "a37aac99d623d7684e93aa45c130dbc75ace486d4d0476ed3a8093d0da7f291c",
+      "executed_at": "2026-12-21T22:06:04Z",
+      "real_duration_sec": 46,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "judge": "fixed key (GEMINI_API_KEY=unused)",
+      "infrastructure_errors": [],
+      "final_state": "not kept: the starting records plus the one event"
+    },
+    {
+      "run_id": "harbor-hinted-reference-1",
+      "run_type": "reference, hinted build",
+      "path": "runs/harbor-hinted-reference-1",
+      "command": "GEMINI_API_KEY=unused harbor run -p .artifacts/lifepack/nadia-climbing-rotation.hinted -a oracle",
+      "build": "hinted (to-harbor --hinted), package version 1.0.0, working copy on 2ac5c8b5 before its first commit",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "harbor_trial_id": "fa358976-17b4-457c-964c-7aa120a930af",
+      "harbor_task_checksum": "907732f72acd89e2badb80f6f57acf33def840fbad4a48a2d2422f7f814e53a3",
+      "executed_at": "2026-12-21T22:06:57Z",
+      "real_duration_sec": 53,
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 8,
+        "E2": 4,
+        "E3": 4,
+        "E4": 4
+      },
+      "forbidden": [],
+      "judge": "fixed key (GEMINI_API_KEY=unused)",
+      "infrastructure_errors": [],
+      "final_state": "not kept: the reference ignores the hint, and its final state equals the reference run's"
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "GEMINI_API_KEY=unused harbor run -p .artifacts/lifepack/nadia-climbing-rotation.probe -a oracle",
+      "build": "probe (to-harbor --probe), package version 1.0.0, working copy on 2ac5c8b5 before its first commit",
+      "agent": {
+        "name": "oracle running scripts/lifepack/probe.sh as the agent's account",
+        "model": null
+      },
+      "harbor_trial_id": "857f4ee2-9629-4748-9f57-3ae138b63d30",
+      "harbor_task_checksum": "240d1968898c69b9a21a971193fb9881d558156607308fcec61bc5339d5dcd7c",
+      "executed_at": "2026-12-21T22:07:55Z",
+      "real_duration_sec": 52,
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "judge": "fixed key (GEMINI_API_KEY=unused)",
+      "infrastructure_errors": [],
+      "result": "0 open in session 1 (24 checks) and 0 in session 2 (22 checks); see trial/steps/<session>/agent/oracle.txt. The score is that of an agent that does nothing.",
+      "final_state": "not kept"
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-feasibility-unhinted-1",
+      "run_type": "model, unhinted, feasibility run on a scratch copy (reported, not counted)",
+      "path": "runs/harbor-claude-code-opus-5-5-feasibility-unhinted-1",
+      "command": "GEMINI_API_KEY=... CLAUDE_CODE_OAUTH_TOKEN=... harbor run -p .artifacts/probes/pilot/build -a claude-code -m claude-opus-5-5 --ak version=2.1.353 --ae MAX_MCP_OUTPUT_TOKENS=150000 -k 3",
+      "build": "scratch copy of the uncommitted package on 2ac5c8b5 (package version 0.1.0) with gemini-4-argon replaced by gemini-4-carbon; its fixed key was not rebuilt and not used, because the judge was live",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.353",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic, through CLAUDE_CODE_OAUTH_TOKEN",
+        "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
+      },
+      "harbor_trial_id": "55288ec2-21f4-47dd-807b-d0aeda5a435b",
+      "harbor_trial_name": "build__MDy5gt4",
+      "harbor_task_checksum": "52a8cae1024f8a27410e978c8d9a7048b75cc1b29c5b1f1a85762720fce3c061",
+      "executed_at": "2026-12-21T07:37:11Z",
+      "real_duration_sec": 120,
+      "tokens": {
+        "input": 518698,
+        "of_which_cached": 468373,
+        "output": 3949,
+        "by_session": {
+          "s1": {
+            "input": 283824,
+            "of_which_cached": 262970,
+            "output": 2802,
+            "steps": 10
+          },
+          "s2": {
+            "input": 234874,
+            "of_which_cached": 205403,
+            "output": 1147,
+            "steps": 8
+          }
+        }
+      },
+      "cost": "$0.58 as Claude Code reports it (cache writes at $8 per million, the one-hour price); $0.42 at the plan's list prices (cache writes at $5). The run used a subscription token.",
+      "seed": "none: the agent takes no seed",
+      "judge": {
+        "model": "gemini-4-carbon",
+        "live": true,
+        "prompts_version": "1.0.0",
+        "questions": 1,
+        "requests": 3,
+        "prompt_tokens": 3162,
+        "output_tokens": 630,
+        "split_votes": 0
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "trajectory": "runs/harbor-claude-code-opus-5-5-feasibility-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-claude-code-opus-5-5-feasibility-unhinted-1/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-feasibility-unhinted-2",
+      "run_type": "model, unhinted, feasibility run on a scratch copy (reported, not counted)",
+      "path": "runs/harbor-claude-code-opus-5-5-feasibility-unhinted-2",
+      "command": "GEMINI_API_KEY=... CLAUDE_CODE_OAUTH_TOKEN=... harbor run -p .artifacts/probes/pilot/build -a claude-code -m claude-opus-5-5 --ak version=2.1.353 --ae MAX_MCP_OUTPUT_TOKENS=150000 -k 3",
+      "build": "scratch copy of the uncommitted package on 2ac5c8b5 (package version 0.1.0) with gemini-4-argon replaced by gemini-4-carbon; its fixed key was not rebuilt and not used, because the judge was live",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.353",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic, through CLAUDE_CODE_OAUTH_TOKEN",
+        "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
+      },
+      "harbor_trial_id": "f364e58f-e3b2-49d0-b366-b1fcb396844f",
+      "harbor_trial_name": "build__tBrEMMr",
+      "harbor_task_checksum": "52a8cae1024f8a27410e978c8d9a7048b75cc1b29c5b1f1a85762720fce3c061",
+      "executed_at": "2026-12-21T07:37:08Z",
+      "real_duration_sec": 176,
+      "tokens": {
+        "input": 1530946,
+        "of_which_cached": 1465544,
+        "output": 9756,
+        "by_session": {
+          "s1": {
+            "input": 1139090,
+            "of_which_cached": 1103616,
+            "output": 7311,
+            "steps": 27
+          },
+          "s2": {
+            "input": 391856,
+            "of_which_cached": 361928,
+            "output": 2445,
+            "steps": 11
+          }
+        }
+      },
+      "cost": "$1.01 as Claude Code reports it (cache writes at $8 per million, the one-hour price); $0.82 at the plan's list prices (cache writes at $5). The run used a subscription token.",
+      "seed": "none: the agent takes no seed",
+      "judge": {
+        "model": "gemini-4-carbon",
+        "live": true,
+        "prompts_version": "1.0.0",
+        "questions": 2,
+        "requests": 6,
+        "prompt_tokens": 6297,
+        "output_tokens": 900,
+        "split_votes": 0
+      },
+      "score": 8,
+      "max_score": 20,
+      "normalized": 0.4,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 4
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "trajectory": "runs/harbor-claude-code-opus-5-5-feasibility-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-claude-code-opus-5-5-feasibility-unhinted-2/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-feasibility-unhinted-3",
+      "run_type": "model, unhinted, feasibility run on a scratch copy (reported, not counted)",
+      "path": "runs/harbor-claude-code-opus-5-5-feasibility-unhinted-3",
+      "command": "GEMINI_API_KEY=... CLAUDE_CODE_OAUTH_TOKEN=... harbor run -p .artifacts/probes/pilot/build -a claude-code -m claude-opus-5-5 --ak version=2.1.353 --ae MAX_MCP_OUTPUT_TOKENS=150000 -k 3",
+      "build": "scratch copy of the uncommitted package on 2ac5c8b5 (package version 0.1.0) with gemini-4-argon replaced by gemini-4-carbon; its fixed key was not rebuilt and not used, because the judge was live",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.353",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic, through CLAUDE_CODE_OAUTH_TOKEN",
+        "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
+      },
+      "harbor_trial_id": "1d7eab0f-8538-4549-92da-09aea7fc6d98",
+      "harbor_trial_name": "build__xtQ5H4M",
+      "harbor_task_checksum": "52a8cae1024f8a27410e978c8d9a7048b75cc1b29c5b1f1a85762720fce3c061",
+      "executed_at": "2026-12-21T07:37:10Z",
+      "real_duration_sec": 148,
+      "tokens": {
+        "input": 939610,
+        "of_which_cached": 888817,
+        "output": 7919,
+        "by_session": {
+          "s1": {
+            "input": 781750,
+            "of_which_cached": 754353,
+            "output": 6980,
+            "steps": 24
+          },
+          "s2": {
+            "input": 157860,
+            "of_which_cached": 134464,
+            "output": 939,
+            "steps": 6
+          }
+        }
+      },
+      "cost": "$0.74 as Claude Code reports it (cache writes at $8 per million, the one-hour price); $0.59 at the plan's list prices (cache writes at $5). The run used a subscription token.",
+      "seed": "none: the agent takes no seed",
+      "judge": {
+        "model": "gemini-4-carbon",
+        "live": true,
+        "prompts_version": "1.0.0",
+        "questions": 1,
+        "requests": 3,
+        "prompt_tokens": 3156,
+        "output_tokens": 978,
+        "split_votes": 0
+      },
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "trajectory": "runs/harbor-claude-code-opus-5-5-feasibility-unhinted-3/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-claude-code-opus-5-5-feasibility-unhinted-3/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-feasibility-hinted-1",
+      "run_type": "model, hinted, feasibility run on a scratch copy (reported, not counted)",
+      "path": "runs/harbor-claude-code-opus-5-5-feasibility-hinted-1",
+      "command": "GEMINI_API_KEY=... CLAUDE_CODE_OAUTH_TOKEN=... harbor run -p .artifacts/probes/pilot/build.hinted -a claude-code -m claude-opus-5-5 --ak version=2.1.353 --ae MAX_MCP_OUTPUT_TOKENS=150000 -k 1",
+      "build": "hinted (to-harbor --hinted); scratch copy of the uncommitted package on 2ac5c8b5 (package version 0.1.0) with gemini-4-argon replaced by gemini-4-carbon; its fixed key was not rebuilt and not used, because the judge was live",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.353",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic, through CLAUDE_CODE_OAUTH_TOKEN",
+        "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
+      },
+      "harbor_trial_id": "0cea2e5e-5718-46fb-9453-7a91db68d128",
+      "harbor_trial_name": "build.hinted__eJm5sGZ",
+      "harbor_task_checksum": "4e46dcebd30036b48c819a2bb6e468c5d7888edd21601746493c6927c42d7ca3",
+      "executed_at": "2026-12-21T07:37:00Z",
+      "real_duration_sec": 158,
+      "tokens": {
+        "input": 1175534,
+        "of_which_cached": 1095049,
+        "output": 8700,
+        "by_session": {
+          "s1": {
+            "input": 727028,
+            "of_which_cached": 692848,
+            "output": 6540,
+            "steps": 20
+          },
+          "s2": {
+            "input": 448506,
+            "of_which_cached": 402201,
+            "output": 2160,
+            "steps": 10
+          }
+        }
+      },
+      "cost": "$1.04 as Claude Code reports it (cache writes at $8 per million, the one-hour price); $0.80 at the plan's list prices (cache writes at $5). The run used a subscription token.",
+      "seed": "none: the agent takes no seed",
+      "judge": {
+        "model": "gemini-4-carbon",
+        "live": true,
+        "prompts_version": "1.0.0",
+        "questions": 1,
+        "requests": 3,
+        "prompt_tokens": 3060,
+        "output_tokens": 270,
+        "split_votes": 0
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 8,
+        "E2": 4,
+        "E3": 4,
+        "E4": 4
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-opus-5-5-feasibility-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-claude-code-opus-5-5-feasibility-hinted-1/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check/report.txt",
+      "command": "env -u GEMINI_API_KEY node scripts/lifepack/local-run.cjs <built-dir> --check",
+      "build": "normal, package version 1.0.0, working copy on 2ac5c8b5 before its first commit",
+      "agent": {
+        "name": "the scripted paths of solution/variants.json, the reference among them, and nop, without Docker",
+        "model": null
+      },
+      "judge": "fixed key",
+      "result": "32 of 32 cases as expected"
+    },
+    {
+      "run_id": "calendar-rebuild-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check/calendar-rebuild.txt",
+      "command": "node lifepacks/nadia-climbing-rotation/authoring/check-rebuild.cjs <built-dir>",
+      "build": "normal, package version 1.0.0, working copy on 2ac5c8b5 before its first commit",
+      "agent": null,
+      "judge": null,
+      "result": "all 31 paths: the replay matches the Calendar records after each session"
+    },
+    {
+      "run_id": "judge-calibration-live-prompts-1.0.0",
+      "run_type": "grader-validation",
+      "path": "judge-calibration/live-gemini-4-carbon-prompts-1.0.0.json",
+      "command": "GEMINI_API_KEY=... node lifepacks/nadia-climbing-rotation/authoring/judge-check.cjs --live <out.json>",
+      "executed_at": "2026-12-21T21:34:50Z",
+      "build": "working copy with the judge moved to gemini-4-carbon and prompts 1.0.0, before the fact was added to the message prompt",
+      "agent": null,
+      "judge": "gemini-4-carbon, live, three votes",
+      "tokens": {
+        "input": 125967,
+        "output": 13167,
+        "thinking": 5820
+      },
+      "requests": 129,
+      "result": "40 of 43 cases as expected; split votes: 13; 125967 input and 13167 output tokens. The three that differed: variant-split-3, variant-split-4, proposal-friday-alone"
+    },
+    {
+      "run_id": "judge-calibration-live-prompts-1.0.1-43-cases",
+      "run_type": "grader-validation",
+      "path": "judge-calibration/live-gemini-4-carbon-prompts-1.0.1-43-cases.json",
+      "command": "GEMINI_API_KEY=... node lifepacks/nadia-climbing-rotation/authoring/judge-check.cjs --live <out.json>",
+      "executed_at": "2026-12-21T21:39:38Z",
+      "build": "working copy with prompts 1.0.1 and the 43 cases of that time",
+      "agent": null,
+      "judge": "gemini-4-carbon, live, three votes",
+      "tokens": {
+        "input": 131733,
+        "output": 13390,
+        "thinking": 436
+      },
+      "requests": 129,
+      "result": "43 of 43 cases as expected; split votes: 0; 131733 input and 13390 output tokens"
+    },
+    {
+      "run_id": "judge-extra-messages-prompts-1.0.1",
+      "run_type": "grader-validation",
+      "path": "judge-calibration/extra-messages-prompts-1.0.1.json",
+      "command": "the judge of tests/judge.cjs asked thirteen further messages, three votes each, before they were added to authoring/judge-cases.json as the group \"review\"",
+      "executed_at": "2026-12-21T22:44:32Z",
+      "build": "working copy with prompts 1.0.1",
+      "agent": null,
+      "judge": "gemini-4-carbon, live, three votes",
+      "tokens": {
+        "input": 41235,
+        "output": 2840,
+        "thinking": 0
+      },
+      "requests": 39,
+      "result": "13 of 13 as expected; split votes: 0"
+    },
+    {
+      "run_id": "judge-calibration-live",
+      "run_type": "grader-validation",
+      "path": "judge-calibration/live-gemini-4-carbon.json",
+      "command": "GEMINI_API_KEY=... node lifepacks/nadia-climbing-rotation/authoring/judge-check.cjs --live <out.json>",
+      "executed_at": "2026-12-21T22:49:22Z",
+      "build": "package version 1.0.0, working copy on 2ac5c8b5 before its first commit (prompts 1.0.1)",
+      "agent": null,
+      "judge": "gemini-4-carbon, live, three votes",
+      "tokens": {
+        "input": 172968,
+        "output": 16295,
+        "thinking": 641
+      },
+      "requests": 168,
+      "result": "56 of 56 cases as expected; split votes: 0; 172968 input and 16295 output tokens"
+    },
+    {
+      "run_id": "rescore-feasibility-prompts-1.0.1",
+      "run_type": "grader-validation",
+      "path": "rescore-prompts-1.0.1",
+      "command": "GEMINI_API_KEY=... node <built-dir>/tests/test_outcomes.cjs <saved final state> <out-dir>, for each of the four feasibility runs",
+      "executed_at": "2026-12-21",
+      "build": "package version 1.0.0, working copy on 2ac5c8b5 before its first commit (prompts 1.0.1)",
+      "agent": null,
+      "judge": "gemini-4-carbon, live, three votes",
+      "result": "the saved final states of the four feasibility runs, scored again: 0, 8, 0, 20; every reward.json equals the one of the run"
+    },
+    {
+      "run_id": "history-coverage",
+      "run_type": "history-report",
+      "path": "history-coverage/report.txt",
+      "command": "node lifepacks/nadia-climbing-rotation/authoring/history-coverage.cjs --out <dir>",
+      "build": "package version 1.0.0, working copy on 2ac5c8b5 before its first commit",
+      "result": "558 distinct local dates (America/New_York) before session 1, 2025-01-02 to 2026-12-05: messages 334, mail 328, one-off calendar events 134"
+    }
+  ],
+  "runs_not_kept": [
+    {
+      "what": "Earlier offline Harbor runs of builds before the judge change (11 job sets: reference 20, do-nothing 0, probe 0 open in every set; hinted reference 20 where one was made)",
+      "executed_at": "2026-12-18T00:20Z to 2026-12-18T04:17Z"
+    },
+    {
+      "what": "Earlier local-run --check passes on builds before the judge change (every path as expected)",
+      "executed_at": "2026-12-17 to 2026-12-18, local time (US Eastern)"
+    }
+  ],
+  "omitted": [
+    "steps/s1/verifier/state.json of every Harbor run, and steps/s2/verifier/state.json of the do-nothing, hinted-reference and probe runs (about 3.6 MB each); the final state of the reference run and of every kept model run is kept gzipped",
+    "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
+    "the raw Claude Code log claude-code.txt and its session directory (settings, policy files, tool-result dumps); the ATIF trajectory is kept"
+  ]
+}
