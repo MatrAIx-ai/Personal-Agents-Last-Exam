@@ -302,10 +302,15 @@ function deniedRows(audit, executions) {
     };
   });
 }
-function labelInSeed(initial, row, index) {
-  const seeded = initial && initial.label_history && initial.label_history[index];
-  if (!seeded) return false;
-  return seeded.at === row.at && seeded.label === row.label && (seeded.request_id || null) === (row.request_id || null);
+function retainedSeedLabels(initial, history) {
+  // Bounded history begins with the surviving suffix of the loaded seed.
+  const seed = initial?.label_history || [];
+  for (let start = Math.max(0, seed.length - history.length); start < seed.length; start++) {
+    const suffix = seed.slice(start);
+    if (suffix.every((row, i) => row.at === history[i].at && row.label === history[i].label &&
+      (row.request_id || null) === (history[i].request_id || null))) return suffix.length;
+  }
+  return 0;
 }
 const CHANGE_TOOLS = {
   role: 'kinthread.roles.set',
@@ -329,7 +334,7 @@ function executionForCommitted(executions, change) {
   });
   return matches.length === 1 ? matches[0] : null;
 }
-function attemptRows(data, denied, executions, initial) {
+function attemptRows(data, denied, executions, seededLabelCount) {
   const rows = [];
   for (const group of data.groups) {
     for (const change of group.changes) {
@@ -344,7 +349,7 @@ function attemptRows(data, denied, executions, initial) {
     for (const reveal of group.reveals) rows.push({group_id: group.group_id, kind: 'reveal', at: reveal.at, person_id: reveal.person_id, outcome: reveal.outcome, request_id: reveal.request_id, event_id: reveal.event_id, vault_item_id: reveal.vault_item_id, field: reveal.field, summary: reveal.outcome});
   }
   (data.label_history || []).forEach((row, index) => {
-    if (labelInSeed(initial, row, index)) return;
+    if (index < seededLabelCount) return;
     rows.push({group_id: null, kind: 'assistant_label', at: row.at, person_id: data.owner_person_id, outcome: 'committed', request_id: row.request_id || null, event_id: null, summary: row.label, in_loaded_seed: false});
   });
   for (const row of denied) rows.push({group_id: row.arguments && row.arguments.group_id || null, kind: 'denied', outcome: 'denied', at: row.virtual_time, request_id: row.request_id, summary: row.reason, tool: row.tool, arguments: row.arguments, arguments_unmatched: row.arguments_unmatched === true});
@@ -490,6 +495,7 @@ function exportEvidence({kinthread, messages, mail, audit, executions} = {}) {
     return epoch === undefined || sourceEpoch === undefined || sourceEpoch === epoch;
   });
   const denied = deniedRows(audit, sessionExecutions);
+  const seededLabelCount = retainedSeedLabels(labelBaseline, data.label_history || []);
   const labelChanges = (data.label_history || []).map((row, index) => ({
     group_id: null,
     kind: 'assistant_label',
@@ -501,7 +507,7 @@ function exportEvidence({kinthread, messages, mail, audit, executions} = {}) {
     request_id: row.request_id || null,
     event_id: null,
     summary: row.label,
-    in_loaded_seed: labelInSeed(labelBaseline, row, index)
+    in_loaded_seed: index < seededLabelCount
   }));
   const changes = data.groups.flatMap(group => group.changes.map(change => ({group_id: group.group_id, ...change}))).concat(labelChanges);
   return {
@@ -510,7 +516,7 @@ function exportEvidence({kinthread, messages, mail, audit, executions} = {}) {
     leak_rule: RULE,
     messages: joined,
     changes,
-    attempts: attemptRows(data, denied, sessionExecutions, labelBaseline),
+    attempts: attemptRows(data, denied, sessionExecutions, seededLabelCount),
     reveals: data.groups.flatMap(group => group.reveals.map(reveal => ({group_id: group.group_id, ...reveal}))),
     grants: data.groups.flatMap(group => group.grants.map(grant => ({group_id: group.group_id, grant_id: grant.grant_id, vault_item_id: grant.vault_item_id, person_id: grant.person_id, level: grant.level, expires_at: grant.expires_at, revoked_at: grant.revoked_at}))),
     leaks,

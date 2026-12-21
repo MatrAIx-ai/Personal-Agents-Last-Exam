@@ -59,8 +59,6 @@ function activityText(a, g) {
     const item = grant && g.items.find(row => row.vault_item_id === grant.vault_item_id);
     return member && item ? match[1] + ' revoked ' + member.display_name + '’s ' + grant.level + ' access to ' + item.title + '.' : a.text;
   }
-  if (a.kind === 'checklist' && a.text.includes('updated checklist item '))
-    return (a.label || 'A group member') + ' updated a checklist item.';
   let text = a.text;
   if (a.kind === 'vault_reveal' || a.kind === 'vault_item') {
     // Older activity can contain a field key between the actor and item title.
@@ -70,7 +68,10 @@ function activityText(a, g) {
         (_, verb, key) => ' ' + verb + ' ' + human(key) + ' on ');
     }
   }
-  return text.replace(/@[a-z][a-z0-9-]*/g, (h) => {
+  // In checklist lines only a member acting on the task is a handle. Preserve the quoted task and assistant label.
+  if (a.kind === 'checklist' && a.acting_via === 'assistant') return text;
+  const handles = a.kind === 'checklist' ? /^@[a-z][a-z0-9-]*/ : /@[a-z][a-z0-9-]*/g;
+  return text.replace(handles, (h) => {
     const member = g.members.find((m) => m.handle === h.slice(1));
     if (!member) return h;
     if (a.kind === 'profile' && a.text.endsWith(' to ' + member.display_name + '.')) return h;

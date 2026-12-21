@@ -582,8 +582,8 @@ function pack(dir, spec, built, clock, people) {
 
 const photoSource = {
   source_id: 'wikimedia-commons-photos', kind: 'reused', uri: 'CREDITS.md',
-  description: 'Licensed Wikimedia Commons photographs cropped for member profiles and vault cards.',
-  license: 'CC0, CC BY or CC BY-SA. CREDITS.md lists the author, source and license for each photograph.',
+  description: 'Wikimedia Commons images cropped for member profiles and vault cards.',
+  license: 'Public domain, CC0, CC BY or CC BY-SA. CREDITS.md lists the author, source and license for each image.',
   usage: 'permitted', collection: null, generation: null
 };
 function readPhoto(rel) {

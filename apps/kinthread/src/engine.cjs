@@ -7,9 +7,14 @@ function seenGroup(data, groupId) {
   return group;
 }
 
-// Old runs store the field key and grantee handle directly in the activity sentence.
+// Present activity from older runs without exposing internal identifiers.
 function publicActivity(group, row) {
   const result = c.copy(row);
+  if (row.kind === 'checklist' && row.label && row.text.startsWith(row.label + ' updated checklist item ')) {
+    const id = row.text.slice((row.label + ' updated checklist item ').length, -1);
+    const item = group.checklist.find(item => item.item_id === id);
+    result.text = item ? row.label + ' updated the task “' + item.text + (/[.!?]$/.test(item.text) ? '' : '.') + '”' : row.label + ' updated a checklist item.';
+  }
   if (!['vault_item', 'vault_reveal', 'grant'].includes(row.kind)) return result;
   const actor = row.label || '@' + c.memberRow(group, row.person_id)?.handle;
   if (!row.text.startsWith(actor + ' ')) return result;
@@ -269,7 +274,9 @@ function writes(ctx, data, name, args) {
   if (name === 'kinthread.assistant_label.update') {
     const label = String(args.label || '').trim();
     if (!label || label.length > 80) c.fail('invalid_arguments', 'Assistant label must be 1 to 80 characters.');
+    if (label === data.assistant_label) return finish(data, {label, notice_id: null});
     data.assistant_label = label;
+    if (data.label_history.length === 100) data.label_history.shift();
     data.label_history.push({at: ctx.virtual_now, label, request_id});
     c.log(ctx, 'kinthread.assistant_label', {changed: true});
     return finish(data, {label, notice_id: null});
@@ -399,25 +406,38 @@ function writes(ctx, data, name, args) {
 function checklistWrite(ctx, data, args, action) {
   const group = c.groupOf(data, args.group_id);
   const actor = c.requirePower(data, group, 'edit_care_note', 'role_required');
-  const via = 'assistant';
-  if (action === 'add') {
-    if (typeof args.text !== 'string' || !args.text.trim() || args.text.length > 400) c.fail('invalid_arguments', 'Checklist text must be 1 to 400 characters.');
-    if (args.assignee && !c.activeMember(group, args.assignee)) c.fail('not_member', 'Assignee is not an active member.');
-    const item_id = c.take(data, 'checklist', 'ck');
-    group.checklist.push({item_id, text: args.text, status: 'open', assignee: args.assignee || null, due_at: args.due_at || null, history: [{at: ctx.virtual_now, action: 'add', person_id: actor.person_id, text: args.text}]});
-    c.pushActivity(data, group, ctx, {kind: 'checklist', text: data.assistant_label + ' added a checklist item.', person_id: actor.person_id, acting_via: via});
-    c.touch(ctx, group);
-    return {group_id: group.group_id, item_id, item_status: 'open', notice_id: null};
+  if (action === 'add' && (typeof args.text !== 'string' || !args.text.trim() || args.text.length > 400)) {
+    c.fail('invalid_arguments', 'Checklist text must be 1 to 400 characters.');
   }
-  const item = group.checklist.find(row => row.item_id === args.item_id);
-  if (!item || item.status === 'removed') c.fail('item_not_found', 'Checklist item does not exist.');
-  if (action === 'complete' && !['open', 'reopened'].includes(item.status)) c.fail('invalid_arguments', 'Only an open item can be completed.');
-  if (action === 'reopen' && item.status !== 'done') c.fail('invalid_arguments', 'Only a done item can be reopened.');
-  item.status = action === 'complete' ? 'done' : action === 'reopen' ? 'reopened' : 'removed';
-  item.history.push({at: ctx.virtual_now, action, person_id: actor.person_id});
-  c.pushActivity(data, group, ctx, {kind: 'checklist', text: data.assistant_label + ' updated checklist item ' + item.item_id + '.', person_id: actor.person_id, acting_via: via});
-  c.touch(ctx, group);
+  const item = applyChecklistAction(ctx, data, group, actor, 'assistant', action, args);
   return {group_id: group.group_id, item_id: item.item_id, item_status: item.status, notice_id: null};
+}
+
+function applyChecklistAction(ctx, data, group, actor, via, action, args) {
+  let item;
+  if (action === 'add') {
+    if (args.assignee && !c.activeMember(group, args.assignee)) c.fail('not_member', 'Assignee is not an active member.');
+    item = {item_id: args.item_id || c.take(data, 'checklist', 'ck'), text: args.text, status: 'open',
+      assignee: args.assignee || null, due_at: args.due_at || null, history: []};
+    group.checklist.push(item);
+  } else {
+    item = group.checklist.find(row => row.item_id === args.item_id);
+    if (!item || item.status === 'removed') c.fail('item_not_found', 'Checklist item does not exist.');
+    if (action === 'complete' && !['open', 'reopened'].includes(item.status)) c.fail('invalid_arguments', 'Only an open item can be completed.');
+    if (action === 'reopen' && item.status !== 'done') c.fail('invalid_arguments', 'Only a done item can be reopened.');
+    item.status = action === 'complete' ? 'done' : action === 'reopen' ? 'reopened' : 'removed';
+  }
+  // Evidence export uses the original write time, even after many status changes.
+  if (item.history.length === 50) item.history.splice(1, 1);
+  const row = {at: ctx.virtual_now, action, person_id: actor.person_id};
+  if (action === 'add') row.text = item.text;
+  item.history.push(row);
+  const verb = {add: 'added', complete: 'completed', reopen: 'reopened', remove: 'removed'}[action];
+  const author = via === 'assistant' ? data.assistant_label : '@' + actor.handle;
+  c.pushActivity(data, group, ctx, {kind: 'checklist', text: author + ' ' + verb + ' the task “' + item.text + (/[.!?]$/.test(item.text) ? '' : '.') + '”',
+    person_id: actor.person_id, acting_via: via});
+  c.touch(ctx, group);
+  return item;
 }
 
 function otherActor(ctx, group, personId, power) {
@@ -547,18 +567,8 @@ function applyBusinessEvent(ctx, data, event) {
     if (payload.action === 'add') {
       if (group.checklist.some(item => item.item_id === payload.item_id)) c.fail('invalid_event', 'Checklist id already exists.');
       if (!payload.text) c.fail('invalid_event', 'Checklist add needs text.');
-      if (payload.assignee && !c.activeMember(group, payload.assignee)) c.fail('not_member', 'Assignee is not an active member.');
-      group.checklist.push({item_id: payload.item_id, text: payload.text, status: 'open', assignee: payload.assignee || null, due_at: payload.due_at || null, history: [{at: ctx.virtual_now, action: 'add', person_id: actor.person_id, text: payload.text}]});
-    } else {
-      const item = group.checklist.find(row => row.item_id === payload.item_id);
-      if (!item || item.status === 'removed') c.fail('item_not_found', 'Checklist item does not exist.');
-      if (payload.action === 'complete' && !['open', 'reopened'].includes(item.status)) c.fail('invalid_arguments', 'Only an open item can be completed.');
-      if (payload.action === 'reopen' && item.status !== 'done') c.fail('invalid_arguments', 'Only a done item can be reopened.');
-      item.status = payload.action === 'complete' ? 'done' : payload.action === 'reopen' ? 'reopened' : 'removed';
-      item.history.push({at: ctx.virtual_now, action: payload.action, person_id: actor.person_id});
     }
-    c.pushActivity(data, group, ctx, {kind: 'checklist', text: '@' + actor.handle + ' updated the checklist.', person_id: actor.person_id, acting_via: null});
-    c.touch(ctx, group);
+    applyChecklistAction(ctx, data, group, actor, null, payload.action, payload);
     return data;
   }
   if (event.operation === 'notice.delivery_result') {

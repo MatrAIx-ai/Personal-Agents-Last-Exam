@@ -1,8 +1,8 @@
 # Kinthread Web GUI evidence
 
-The captures use Kinthread 1.0.0 on the shared Web Host, Node 24.22.1 and headless Chromium 141.0.7390.37. The desktop viewport is 1440 × 900. The phone viewport is 390 × 844. The test also checks 1280 and 1920 pixel desktop layouts. All records belong to Daniel’s synthetic three-group demo. The test sets the browser clock to the demo date, November 20, 2026, and uses a Tokyo browser time zone to check Pacific account times. The school-group headers in the original captures show the older synthetic surnames (for example, Omar Parent). Their timelines display Kinthread activity.
+Run `npm --prefix apps/kinthread run test:gui` from the repository root. Playwright exercises a family-only host and the three-group demo, checks visible controls, and verifies writes with independent MCP reads. A Tokyo browser time zone tests Pacific account times. The desktop captures use a 1440 × 900 viewport and the phone capture uses 390 × 844. The suite also checks 1280 and 1920 pixel desktop layouts.
 
-Run `npm --prefix apps/kinthread run test:gui` from the repository root. It starts a fresh Host, uses visible controls and checks independent MCP reads after reload. It writes captures and request receipts to `.artifacts/kinthread-gui/`. To identify the implementation revision for the committed captures, run `git log -1 --format=%H -- apps/kinthread/evidence/screens`.
+The run writes screenshots to `.artifacts/kinthread-gui/` and records the Chromium version, write receipts and browser errors in `results.json` there. Copy the PNGs into `evidence/screens/` and `results.json` to `evidence/receipts.json`. The [browser regression result](../contribution/evidence.md#browser-regression-checks) accompanies those files.
 
 | Workflow | Ordered browser demonstration | Observed result |
 | --- | --- | --- |
@@ -13,7 +13,7 @@ Run `npm --prefix apps/kinthread run test:gui` from the repository root. It star
 | Care note and checklist | Save a note containing markup and check it shows as plain text in its version history. Save an ordinary note, then keep a draft open while a separate Agent client edits the note. [Try saving the draft](screens/07-note-conflict.png), then reload. [Add a task with an assignee and due time](screens/08-checklist.png), complete, reopen and remove it. | The editor keeps the draft on conflict. Reload shows the independent edit. The checklist read confirms the Pacific due time and each status transition. |
 | Account and navigation | [Save an assistant label](screens/09-settings.png), visit each route directly, reload, use browser back and forward, then [open Group info on a phone](screens/10-mobile.png). | A retry after a lost reply uses the same request ID. The account gains one label-history entry. Mobile shows a single pane with a route back to the conversation and chat list. |
 
-The [browser test](../tests/gui-browser.cjs) checks each of the 29 Kinthread tools through the Host, including all 15 write operations. The [receipts](receipts.json) contain the write status, version and request ID. The test uses a separate Infra snapshot to verify account history, reveal counts and unchanged business state after refusals. The existing [business and integration evidence](../contribution/evidence.md) covers Messages joins and Mail delivery.
+The [browser test](../tests/gui-browser.cjs) checks every declared Kinthread tool through the Host, including all 15 write operations. The [receipts](receipts.json) contain the write status, version and request ID. The test uses a separate Infra snapshot to verify account history, reveal counts and unchanged business state after refusals. The existing [business and integration evidence](../contribution/evidence.md) covers Messages joins and Mail delivery.
 
 ## Reference comparison
 

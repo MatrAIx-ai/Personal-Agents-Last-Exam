@@ -21,8 +21,8 @@ Current App suite, coverage and package verification use Node v24.22.3.
 
 | Suite | Result |
 | --- | --- |
-| `tests/business.test.cjs` | 45 passed |
-| `tests/runtime.test.cjs` | 22 passed |
+| `tests/business.test.cjs` | 48 passed |
+| `tests/runtime.test.cjs` | 23 passed |
 | `tests/mail.integration.test.cjs` | 3 passed |
 | `examples/run.cjs` | prints Mercy A. Osei |
 | `examples/role-change.cjs` | one run prints pending notice `nt-1000`, the first publish receipt, the replay receipt with `duplicate: true`, and the Mail inbox record for that notice |
@@ -32,24 +32,28 @@ Current App suite, coverage and package verification use Node v24.22.3.
 | `app:verify` | passed on Node 24.22.3. Runtime 1.6.0, Core API 1.2.0. Business stage and event example passed. |
 | `runtime/tests/clock.test.cjs` | 7 passed, including every registered App |
 
-`app:verify` prints `package_sha256`. That value belongs in the PR description, because writing the digest inside the package changes it. Root `npm test` (`runtime/tests/run.cjs`) passed 22/22 upstream stages on Node 24.22.1. The current App suite passed 70/70 and package verification passed 49/49. Both used a temporary Node stdio adapter for inherited child-process pipes in the sandbox.
+`app:verify` prints `package_sha256`. That value belongs in the PR description, because writing the digest inside the package changes it. Root `npm test` (`runtime/tests/run.cjs`) passed 22/22 upstream stages on Node 24.22.1. The current App suite passed 74/74 and package verification passed 49/49. Both used a temporary Node stdio adapter for inherited child-process pipes in the sandbox.
 
 ## Browser regression checks
 
-Run `npm --prefix apps/kinthread run test:gui` from the repository root with Playwright and Chromium installed. The suite starts two disposable runtime web hosts. One loads only `fixtures/a-family-care` with its binding, clock, policies and image bundle. The other runs the three-group demo. The current browser suite passed syntax checking in this sandbox. A direct call to the runtime’s static handler returned HTTP 200, image/png and the expected bytes for all 17 files in each fixture configuration. The sandbox denied the host’s loopback listener, so the live browser run is pending. The checked-in screenshots and receipts come from the earlier GUI suite.
+The browser regression command run at this revision is `npm --prefix apps/kinthread run test:gui`. It runs Playwright against two disposable runtime web hosts, one with the family-care fixture and its image bundle, and one with the three-group demo. By default the suite writes screenshots and `results.json` (Chromium version, write receipts and browser errors) to `.artifacts/kinthread-gui/`. The screenshots and `evidence/receipts.json` in this package are copies from the run recorded below.
+
+**Browser run result**
+
+The browser suite passed at this revision, which includes the fixes for the Dec 18 re-review, on Node v24.22.3 with headless Chromium 141.0.7390.37. It printed `Passed single-fixture and demo GUI checks, including photos, focus, live writes and mobile layout.` [receipts.json](../evidence/receipts.json) holds the 25 write receipts from that run: 21 committed writes and 4 expected refusals (`vault_access_denied`, `stale_version`, `grant_expired` and `assistant_permission_denied`). The recorded browser errors list is empty. The 12 screenshots in [evidence/screens](../evidence/screens) come from the same run. The run also checked the new review items: the Shared vault serves the Medicare, Social Security and ATM card images, a live checklist addition and a member completion quote the task in the chat preview and the timeline, and a rejected label save and checklist Reopen show “This change could not be saved. Reload the page and try again.” in place of the schema text.
 
 | Review items | Browser assertions |
 | --- | --- |
 | 1–2. Account and counts | Fresh Chats shows Daniel Osei with his photo and “1 group”. The group header says “You”, his roster row says “Daniel Osei (You)” and “Group owner”, and the owner can transfer ownership. Settings has no profile picker. With only Daniel active, Group info says “Group · 1 member”. |
 | 3. Assistant label | Fresh Settings shows the current label and one Jan 1, 2025 history row. A tool changes the label to “Osei helper” at 1:40 PM Pacific. After a later checklist write at 3:40 PM the two history rows retain their original times. |
-| 4–5. Activity and checklist | Chat previews and the timeline show “Social Security number”, “Location”, and “gave Daniel Osei view access to Advance folder.” The Thanksgiving ride shows its Nov 25 due date. The folding-seat task shows Daniel’s Apr 27 completion at 8:30 AM. |
+| 4–5. Activity and checklist | Chat previews and the timeline show “Social Security number”, “Location”, and “gave Daniel Osei view access to Advance folder.” The Thanksgiving ride shows its Nov 25 due date. The folding-seat task shows Daniel’s Apr 27 completion at 8:30 AM. A live addition by Osei helper and completion by Mercy Osei quote the task in both the preview and timeline. |
 | 6–8. Seeded records | Harbor sorts above Friday Table. The timeline includes Mercy’s Medicare reveal, note edits, grants, checklist actions and group joins. The Harbor and Friday vaults show the pantry cupboard and supper reservation, and their note histories have distinct revisions. The tax-identifier dialog reveals `919-44-8210` and Done closes it. |
-| 9. Photographs | Both hosts must serve the 17 packaged PNGs with HTTP 200 and the expected bytes. The suite checks decoded images on the account, member, comparison, profile-history and vault pages. It applies the Brightpath rename and compares the copy with Daniel’s photo. Card details must fit at 1280 and 390 px. |
+| 9. Photographs | Both hosts must serve the 17 packaged PNGs with HTTP 200 and the expected bytes. The suite checks decoded images on the account, member, comparison, profile-history and vault pages. It applies the Brightpath rename and compares the copy with Daniel’s photo. The Medicare, Social Security and ATM card images must fit their detail views at 1280 and 390 px. |
 | 10. Keyboard focus | After Add member, Grant access and Reveal → Done, focus returns to the opener. Change role returns to the role selector, Revoke to the next active grant or the Grant access member selector, and checklist completion, reopening and removal to the corresponding surviving control. Escape restores focus for Add member and Revoke. |
 
 The suite also checks the run clock, validation, write retries, version conflicts, browser history, exact viewport width and browser errors. Missing vault item IDs retain the Shared vault title and “All vault items” link. Unknown routes have the “Page not found” drawer and document title. An unavailable group retains its own message.
 
-The portraits use circular crops of licensed photographs of objects, plants, animals and places. The vault cards use photographs of a stethoscope, folder and library shelves. The per-file credits identify each photographer, Wikimedia Commons source, license and crop, including Frank Schulenburg’s Point Reyes Lighthouse photo used for both Daniel and Brightpath. [Image credits](../CREDITS.md) · [Photo catalog](photos.catalog.json)
+The portraits use circular crops of licensed photographs of objects, plants, animals and places. The insurance and clinic records show a Medicare sample card. The tax identifier shows a specimen Social Security card, and the household account shows a MAC ATM card. The per-file credits identify each author, Wikimedia Commons source, license and crop, including Frank Schulenburg’s Point Reyes Lighthouse photo used for both Daniel and Brightpath. [Image credits](../CREDITS.md) · [Photo catalog](photos.catalog.json)
 
 ## What the suites cover
 

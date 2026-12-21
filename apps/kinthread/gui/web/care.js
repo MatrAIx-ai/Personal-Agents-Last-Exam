@@ -28,13 +28,18 @@ import {
 } from './ui.js';
 
 const kindIcon = { id_document: 'card', card_image: 'image', login: 'key', code: 'vault', note: 'note' };
+const cardDescription = {
+  'card-insurance': 'Sample Medicare health insurance card',
+  'card-ssn': 'Specimen Social Security card',
+  'card-bank': 'MAC ATM card'
+};
 const mask = (f) => '•••• ' + f.masked;
 function vaultPicture(item, large = false) {
   if (item.card_asset_id) {
     return el('img', {
       class: large ? 'card-photo' : 'card-thumbnail',
       src: '/cards/' + encodeURIComponent(item.card_asset_id) + '.png',
-      alt: item.title + ' photo'
+      alt: cardDescription[item.card_asset_id] || item.title + ' photo'
     });
   }
   return box('file-icon ' + item.kind + (large ? ' large' : ''), icon(kindIcon[item.kind]));

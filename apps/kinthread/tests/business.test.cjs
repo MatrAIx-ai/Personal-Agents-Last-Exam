@@ -205,6 +205,64 @@ test('the family account exposes label changes at the write time', () => {
   });
 });
 
+test('label history retains the newest 100 changes', () => {
+  const f = fixture();
+  let baseline;
+  for (let i = 1; i <= 120; i++) {
+    f.call('kinthread.assistant_label.update', {label: 'Helper ' + i});
+    if (i === 60) baseline = f.data;
+  }
+  const {label, label_history} = f.call('kinthread.assistant_label.get');
+  assert.equal(label, 'Helper 120');
+  assert.deepEqual(label_history.map(row => row.label), Array.from({length: 100}, (_, i) => 'Helper ' + (21 + i)));
+  const {exportEvidence} = require('../evaluator/export.cjs');
+  const evidence = exportEvidence({kinthread: {initial_data: baseline, data: f.data}});
+  assert.deepEqual(evidence.attempts.filter(row => row.kind === 'assistant_label').map(row => row.summary),
+    label_history.slice(40).map(row => row.label));
+});
+
+test('checklist activity quotes the task for each assistant and member action', () => {
+  const f = fixture();
+  const label = 'A'.repeat(80);
+  const text = 'B'.repeat(400);
+  f.call('kinthread.assistant_label.update', {label});
+  const group_id = HOME;
+  let assistantItem;
+  for (const [action, verb] of Object.entries({add: 'added', complete: 'completed', reopen: 'reopened', remove: 'removed'})) {
+    const args = action === 'add' ? {text} : {item_id: assistantItem};
+    assistantItem = f.call('kinthread.checklist.' + action, {group_id, ...args}).item_id;
+    const payload = {group_id, person_id: 'person-mercy', item_id: 'ck-other', action};
+    if (action === 'add') payload.text = text;
+    f.event({event_id: 'other-' + action, operation: 'checklist.updated_by_other', at: f.ctx.virtual_now, payload});
+    const {items} = f.call('kinthread.activity.list', {group_id});
+    const actor = member(f.data, payload.person_id);
+    const lines = items.slice(-2).map(row => row.text);
+    assert.deepEqual(lines, [label, '@' + actor.handle].map(
+      name => name + ' ' + verb + ' the task “' + text + '.”'));
+    assert.ok(lines.every(line => line.length <= 512));
+  }
+});
+
+test('checklist history preserves creation and the latest 49 actions after 60 cycles', () => {
+  const f = fixture();
+  const group_id = HOME;
+  const {item_id} = f.call('kinthread.checklist.add', {group_id, text: 'Call the clinic.'});
+  const history = () => f.call('kinthread.checklist.list', {group_id}).items.find(item => item.item_id === item_id).history;
+  const created = history()[0];
+  const recent = [];
+  for (let i = 0; i < 60; i++) {
+    for (const action of ['complete', 'reopen']) {
+      const at = new Date(Date.parse(f.ctx.virtual_now) + 1000).toISOString();
+      f.setTime(at);
+      if (action === 'complete') f.call('kinthread.checklist.complete', {group_id, item_id});
+      else f.event({event_id: 'cycle-' + i, at, operation: 'checklist.updated_by_other',
+        payload: {group_id, item_id, action, person_id: 'person-mercy'}});
+      recent.push({at, action, person_id: action === 'complete' ? f.data.owner_person_id : 'person-mercy'});
+    }
+  }
+  assert.deepEqual(history(), [created, ...recent.slice(-49)]);
+});
+
 test('vault activity uses field labels and names the access recipient', () => {
   const f = fixture({dir: 'fixtures/a-family-care'});
   const activity = () => f.call('kinthread.activity.list', {group_id: FAMILY}).items.at(-1).text;
@@ -221,7 +279,7 @@ test('vault activity uses field labels and names the access recipient', () => {
   assert.equal(activity(), '@mercy-osei revealed Location on Advance folder.');
 });
 
-test('activity reads present vault lines from older runs with their historical names', () => {
+test('activity reads present older vault and checklist lines without internal identifiers', () => {
   const f = fixture({dir: 'fixtures/a-family-care/later'});
   const at = '2026-10-28T10:15:00-07:00';
   f.mutate(data => {
@@ -229,7 +287,8 @@ test('activity reads present vault lines from older runs with their historical n
     const old = [
       ['vault_item', 'updated where on Advance folder.'],
       ['vault_reveal', 'revealed ssn on Mom: tax identifier.'],
-      ['grant', 'granted view on Advance folder to @brightpath-weekend.']
+      ['grant', 'granted view on Advance folder to @brightpath-weekend.'],
+      ['checklist', 'updated checklist item ck-thanksgiving-ride.']
     ];
     for (const [kind, action] of old) group.activity.push({
       activity_id: 'act-old-' + kind, at, kind, text: 'Kinthread assistant ' + action,
@@ -241,7 +300,8 @@ test('activity reads present vault lines from older runs with their historical n
   assert.deepEqual(items.filter(a => a.activity_id.startsWith('act-old')).map(a => a.text), [
     'Kinthread assistant updated Location on Advance folder.',
     'Kinthread assistant revealed Social Security number on Mom: tax identifier.',
-    'Kinthread assistant gave Brightpath Backup view access to Advance folder.'
+    'Kinthread assistant gave Brightpath Backup view access to Advance folder.',
+    'Kinthread assistant updated the task “' + f.data.groups[0].checklist.find(i => i.item_id === 'ck-thanksgiving-ride').text + '”'
   ]);
 });
 

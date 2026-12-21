@@ -111,6 +111,7 @@ async function checkFamilyFixture(browser, errors) {
     const result = await host.client.call('kinthread.' + name, {...args, expected_version: (await listed()).version,
       request_id: randomUUID()});
     assert.equal(result.status, 'committed', name + ': ' + result.message);
+    return result;
   };
   try {
     await infra.initialize();
@@ -148,11 +149,43 @@ async function checkFamilyFixture(browser, errors) {
     const advanced = await infra.call('env.advance_time', {expected_version: (await listed()).version,
       request_id: randomUUID(), virtual_now: '2026-11-14T15:40:00-08:00'});
     assert.equal(advanced.status, 'committed');
-    await change('checklist.add', {group_id: group.group_id, text: 'Bring a blanket'});
+    const task = 'Bring a blanket for @mercy-osei';
+    const {item_id} = await change('checklist.add', {group_id: group.group_id, text: task});
+    const checkActivity = async (actor, verb) => {
+      await go(base);
+      const line = actor + ' ' + verb + ' the task “' + task + '.”';
+      assert.equal(await page.locator('.preview').innerText(), line);
+      assert.ok((await page.locator('.system-line').last().innerText()).startsWith(line));
+    };
+    await checkActivity('Osei helper', 'added');
+    const completed = await infra.call('env.apply_event', {expected_version: (await listed()).version,
+      event: {event_id: 'blanket-complete', operation: 'checklist.updated_by_other', at: '2026-11-14T15:40:00-08:00',
+        payload: {group_id: group.group_id, item_id, action: 'complete', person_id: 'person-mercy'}}});
+    assert.equal(completed.status, 'committed');
+    await checkActivity('Mercy Osei', 'completed');
     await go('/settings');
     assert.equal(await current.locator('strong').innerText(), 'Osei helper');
     assert.deepEqual(await history.locator('strong').allTextContents(), ['Osei helper', 'Kinthread assistant']);
     assert.deepEqual(await history.locator('small').allTextContents(), ['Today · 1:40 PM', 'Jan 1, 2025 · 9:00 AM']);
+
+    // Exercise each editor's error display with a rejected write from the host.
+    await page.route('**/api/call', route => {
+      const {name} = route.request().postDataJSON();
+      if (!['kinthread.checklist.reopen', 'kinthread.assistant_label.update'].includes(name)) return route.continue();
+      return route.fulfill({json: {status: 'invalid_event', message: 'Data does not match schemas/seed.schema.json'}});
+    });
+    const saveError = 'This change could not be saved. Reload the page and try again.';
+    await page.locator('summary').filter({hasText: 'Assistant label'}).click();
+    await page.getByLabel('New assistant label').fill('New helper');
+    await page.getByRole('button', {name: 'Save label'}).click();
+    await page.getByText(saveError, {exact: true}).waitFor();
+    await go(base + '/checklist');
+    await page.locator('.check-row').filter({hasText: task}).getByRole('button', {name: 'Reopen'}).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', {name: 'Reopen'}).click();
+    await dialog.getByText(saveError, {exact: true}).waitFor();
+    await dialog.getByRole('button', {name: 'Cancel'}).click();
+    await page.unroute('**/api/call');
 
     const {members} = await host.client.call('kinthread.members.list', {group_id: group.group_id});
     const cards = group.vault_items.filter(item => item.card_asset_id);

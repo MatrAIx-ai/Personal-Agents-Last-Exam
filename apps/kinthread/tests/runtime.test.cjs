@@ -44,6 +44,22 @@ test('reads and grant expiry leave business data and version unchanged', () => {
   assert.deepEqual(version(grants.state), version(advanced.state));
 });
 
+test('saving the current label preserves business data and supports request replay', () => {
+  const state = runtime.create('kinthread', 'same-label', 'sandbox');
+  const name = 'kinthread.assistant_label.update';
+  const args = {label: '  ' + state.data.assistant_label + '  ', expected_version: version(state), request_id: 'same'};
+  const first = runtime.execute(state, 'agent', name, args);
+  assert.equal(first.result.status, 'committed');
+  assert.deepEqual(first.state.data, state.data);
+  const changed = runtime.execute(first.state, 'agent', name, {
+    label: 'Family desk', expected_version: first.result.version, request_id: 'rename'
+  });
+  assert.equal(changed.result.status, 'committed');
+  const replay = runtime.execute(changed.state, 'agent', name, args);
+  assert.deepEqual(replay.result, {...first.result, duplicate: true});
+  assert.deepEqual(replay.state, changed.state);
+});
+
 test('a repeated request id does not create a second notice', () => {
   const state = runtime.create('kinthread', 'replay-run', 'sandbox');
   const args = {

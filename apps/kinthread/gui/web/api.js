@@ -1,6 +1,8 @@
 let csrf;
 let visibleTools;
+const saveError = 'This change could not be saved. Reload the page and try again.';
 const errors = {
+  invalid_event: saveError,
   stale_version: 'This changed since you opened it. Reload to see the latest version before editing again.',
   assistant_permission_denied: 'Your assistant does not have permission to make this change.',
   vault_access_denied: 'You need an active reveal or manage grant for this item.',
@@ -13,7 +15,8 @@ const errors = {
 };
 
 function friendly(message) {
-  return /input\s*schema|output\s*schema/i.test(message || '') ? 'Check the values you entered and try again.' : message;
+  if (/input\s*schema|output\s*schema/i.test(message)) return 'Check the values you entered and try again.';
+  return /schema|invalid_event/i.test(message) ? saveError : message;
 }
 
 async function request(url, payload) {

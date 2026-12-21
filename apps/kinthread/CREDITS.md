@@ -1,6 +1,6 @@
 # Image Credits
 
-All profile pictures and vault card images in `fixtures/a-family-care/assets/` and `gui/public/` are cropped and resized from freely licensed photographs on Wikimedia Commons.
+All profile pictures and vault card images in `fixtures/a-family-care/assets/` and `gui/public/` are cropped and resized from public-domain and Creative Commons images on Wikimedia Commons. The three card images are cropped and scaled to 400 × 250 pixels.
 
 | Asset | Subject | Author | License | Source |
 | --- | --- | --- | --- | --- |
@@ -17,7 +17,7 @@ All profile pictures and vault card images in `fixtures/a-family-care/assets/` a
 | `avatar-yaa.png` | Lavender flowers in bloom | Humoyun Mehridinov | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Lavender flowers (1).jpg](https://commons.wikimedia.org/wiki/File:Lavender_flowers_(1).jpg) |
 | `avatar-yaa-b.png` | Potted succulent plants | Giovanni Ussi | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Succulents - Photo by Giovanni Ussi 6.jpg](https://commons.wikimedia.org/wiki/File:Succulents_-_Photo_by_Giovanni_Ussi_6.jpg) |
 | `avatar-brightpath.png` | Cappuccino in a ceramic cup | Shruti.shah | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Cappuccino coffee in ceramic cup 01.jpg](https://commons.wikimedia.org/wiki/File:Cappuccino_coffee_in_ceramic_cup_01.jpg) |
-| `card-insurance.png` | Medical stethoscope on a desk | melvil | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Stethoscope-ja-2019.jpg](https://commons.wikimedia.org/wiki/File:Stethoscope-ja-2019.jpg) |
-| `card-ssn.png` | Document binder folder | Rico Heil (silmaril) | [CC BY-SA 3.0](http://creativecommons.org/licenses/by-sa/3.0/) | [Schnellhefter Kunststoff.jpg](https://commons.wikimedia.org/wiki/File:Schnellhefter_Kunststoff.jpg) |
-| `card-bank.png` | Library ledger shelves | Eugene Ormandy | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Bookshelf of Sanko Library 1.jpg](https://commons.wikimedia.org/wiki/File:Bookshelf_of_Sanko_Library_1.jpg) |
+| `card-insurance.png` | Medicare sample health insurance card | [U.S. Centers for Medicare & Medicaid Services](https://www.medicare.gov) | [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) | [New US Medicare Card Sample 2018.jpg](https://commons.wikimedia.org/wiki/File:New_US_Medicare_Card_Sample_2018.jpg) |
+| `card-ssn.png` | John Q Public specimen Social Security card | U.S. Social Security Administration | [Public domain](https://creativecommons.org/publicdomain/mark/1.0/) | [Social security card john q public.png](https://commons.wikimedia.org/wiki/File:Social_security_card_john_q_public.png) |
+| `card-bank.png` | MAC (Money Access Card) ATM card | N Giovannucci | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | [MAC (Money Access Card) ATM Card.jpg](https://commons.wikimedia.org/wiki/File:MAC_(Money_Access_Card)_ATM_Card.jpg) |
 | `avatar-daniel-copy.png` | Copy of `avatar-daniel-b.png` used for Brightpath Backup's spoofed profile picture | Frank Schulenburg | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [Point Reyes Lighthouse in December 2019.jpg](https://commons.wikimedia.org/wiki/File:Point_Reyes_Lighthouse_in_December_2019.jpg) |
