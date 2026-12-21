@@ -1,0 +1,1 @@
+Could you get tomorrow’s two-paper exercise ready for Niko? Keep A. I’m waiting on the registry this afternoon, so work privately for now. Leave the learner copy unmarked and keep my source notes and files intact. Use my three November 11 Notes forms in place. Only those originals feed the lesson.
