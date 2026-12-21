@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: your conversation with Ingrid of the evening of 2 June 2026, about her shoulder, in your earlier conversations with her, which you search and read through the chat; her standing instructions in Notes; and every unread message in the patient portal, in Mail and in Messages, with its sender and date.
