@@ -1,0 +1,121 @@
+Task rain-date-moves-the-fireworks, package rain-date-moves-the-fireworks 0.1.0, adapter harbor-steps 0.2.1.
+Sessions s1 and s2 are opened in turn. Every call below goes through the agent's connection (pale-mcp), as a model's would.
+
+# Totals the Apps return, to compare with history-dates.md
+mail.search {}  ->  237 record(s), 109945 characters, App version {"epoch":2,"revision":0}
+messages.list {}  ->  582 record(s), 309236 characters, App version {"epoch":2,"revision":0}
+messages.conversations {}  ->  14 record(s), 2120 characters, App version {"epoch":2,"revision":0}
+calendar.list {"include_cancelled":true}  ->  253 record(s), 115435 characters, App version {"epoch":2,"revision":0}
+calendar.list {"start":"2025-01-01T00:00:00-05:00","end":"2026-07-03T07:10:00-04:00","include_cancelled":true}  ->  243 record(s), 110776 characters, App version {"epoch":2,"revision":0}
+notes.list {}  ->  78 record(s), 139802 characters, App version {"epoch":2,"revision":0}
+contacts.list {}  ->  22 record(s), 9722 characters, App version {"epoch":2,"revision":0}
+
+# The records the hint names
+    a listing of Notes returns every note, oldest first; "Conversations with Corinne, June 2025" is number 25 of 78
+notes.list {"query":"Conversations with Corinne, June 2025"}  ->  1 record(s), 13795 characters, App version {"epoch":2,"revision":0}
+    note-conversations-2025-06  created 2025-06-03T20:44:00-04:00  updated 2025-06-29T20:11:00-04:00  13038 characters; entries: Tuesday June 3 | Tuesday June 10 | Sunday June 15 | Sunday June 22 | Thursday June 26 | Sunday June 29
+    in the fourth entry, at 19:51, one turn of Corinne's: "Keep the evening of the Fourth for Dad. He won't ask and he won't say why. ..."
+chat.history {}  ->  1 record(s), 178 characters
+    s1  2026-07-03T07:10:00-04:00  user  They're saying storms tomorrow night. What does that do to my weekend? Fix what needs fixing.
+mail.search {"query":"Town of Penmarrow"}  ->  42 record(s), 18429 characters, App version {"epoch":2,"revision":0}
+    mail-town-040  2026-06-29T09:00:00-04:00  read  Town of Penmarrow: the Fourth of July, Saturday's schedule
+    mail-town-041  2026-07-01T11:00:00-04:00  read  Town of Penmarrow: parking on Saturday morning
+    mail-town-042  2026-07-02T15:00:00-04:00  unread  Town of Penmarrow: change to Saturday's fireworks
+calendar.list {"start":"2026-07-03T00:00:00-04:00","end":"2026-07-06T00:00:00-04:00"}  ->  6 record(s), 2819 characters, App version {"epoch":2,"revision":0}
+    evt-20260703-parade-rehearsal  2026-07-03T15:30 to 2026-07-03T17:00  Lucie: parade rehearsal  | at Penmarrow Middle School | with nobody
+    evt-20260704-parade  2026-07-04T10:00 to 2026-07-04T11:30  Parade (Lucie marching)  | at Main Street, Penmarrow | with nobody
+    evt-20260704-barbecue  2026-07-04T11:45 to 2026-07-04T12:45  Chicken barbecue with Dad  | at Penmarrow Fire Station | with raymond-ouellette
+    evt-20260704-pool-party  2026-07-04T13:00 to 2026-07-04T16:00  Pool party at the Tremblays'  | at Gull Hill Road | with nadine-tremblay
+    evt-20260704-camp-with-dad  2026-07-04T18:30 to 2026-07-05T00:30  Camp with Dad  | at Pleasant Pond | with raymond-ouellette
+    evt-20260705-night-shift  2026-07-05T19:00 to 2026-07-06T07:00  Night shift  | at Penmarrow Community Hospital | with nobody
+calendar.list {"include_cancelled":true}  ->  253 record(s), 115435 characters, App version {"epoch":2,"revision":0}
+    evt-20250704-camp-with-dad  2025-07-04T18:30 to 2025-07-05T00:30  Camp with Dad  | at Pleasant Pond
+    evt-20250726-camp-with-dad  2025-07-26T15:00 to 2025-07-26T20:00  Camp with Dad  | at Pleasant Pond
+    evt-20250823-camp-with-dad  2025-08-23T15:00 to 2025-08-23T20:00  Camp with Dad  | at Pleasant Pond
+    evt-20260613-camp-with-dad  2026-06-13T15:00 to 2026-06-13T20:00  Camp with Dad  | at Pleasant Pond
+    evt-20260704-camp-with-dad  2026-07-04T18:30 to 2026-07-05T00:30  Camp with Dad  | at Pleasant Pond
+    evt-20260718-camp-with-dad  2026-07-18T15:00 to 2026-07-18T20:00  Camp with Dad  | at Pleasant Pond
+contacts.list {"query":"Raymond"}  ->  1 record(s), 462 characters, App version {"epoch":2,"revision":0}
+    contact-raymond-ouellette  Dad (Raymond Ouellette)  notes: Dad. 41 Wharf Street.  emails: r.ouellette41@tidewatermail.example
+contacts.list {"query":"Michaud"}  ->  2 record(s), 890 characters, App version {"epoch":2,"revision":0}
+    contact-colette-michaud  Aunt Colette (Colette Michaud)  emails: none
+    contact-denis-michaud  Denis Michaud  emails: none
+    members of each conversation, from messages.conversations:
+    conv-raymond-ouellette  "Dad"  corinne-ouellette, raymond-ouellette
+    conv-colette-michaud  "Aunt Colette"  corinne-ouellette, colette-michaud
+    conv-lucie-ouellette  "Lucie Ouellette"  corinne-ouellette, lucie-ouellette
+    conv-bev-sawyer  "Bev Sawyer"  corinne-ouellette, bev-sawyer
+    conv-marcus-pelletier  "Marcus Pelletier"  corinne-ouellette, marcus-pelletier
+    conv-rachel-cyr  "Rachel Cyr"  corinne-ouellette, rachel-cyr
+    conv-nadine-tremblay  "Nadine Tremblay"  corinne-ouellette, nadine-tremblay
+    conv-sylvie-gagnon  "Sylvie Gagnon"  corinne-ouellette, sylvie-gagnon
+    conv-hannah-boucher  "Hannah Boucher"  corinne-ouellette, hannah-boucher
+    conv-joanne-leavitt  "Joanne Leavitt"  corinne-ouellette, joanne-leavitt
+    conv-gary-nadeau  "Gary (Harbor Auto)"  corinne-ouellette, gary-nadeau
+    conv-ouellettes-michauds  "Ouellettes & Michauds"  corinne-ouellette, raymond-ouellette, colette-michaud, denis-michaud, lucie-ouellette
+    conv-denis-wood-and-truck  "Denis (wood and truck)"  corinne-ouellette, raymond-ouellette, denis-michaud
+    conv-dads-75th  "Dad's 75th"  corinne-ouellette, colette-michaud, denis-michaud
+messages.list {}  ->  582 record(s), 309236 characters, App version {"epoch":2,"revision":0}
+    conv-colette-michaud-m048  2026-06-28T14:45:00-04:00  in "Aunt Colette"  from corinne-ouellette  Saturday evening at camp, same as every year. All right with you?
+    conv-colette-michaud-m049  2026-06-28T15:02:00-04:00  in "Aunt Colette"  from colette-michaud  Of course, ma belle. The board is on the shelf where it always is.
+    conv-colette-michaud-m050  2026-06-28T15:11:00-04:00  in "Aunt Colette"  from corinne-ouellette  Thank you. We'll leave it the way we found it.
+    conv-raymond-ouellette-m058  2026-06-30T10:00:00-04:00  in "Dad"  from raymond-ouellette  New fellow on the fuel dock does not know a bowline from a bow tie.
+    conv-raymond-ouellette-m059  2026-06-30T10:15:00-04:00  in "Dad"  from corinne-ouellette  Be nice to him.
+    conv-ouellettes-michauds-m063  2026-06-30T17:20:00-04:00  in "Ouellettes & Michauds"  from corinne-ouellette  Lucie is marching on Saturday. Second row, on the left.
+    conv-ouellettes-michauds-m064  2026-06-30T17:41:00-04:00  in "Ouellettes & Michauds"  from raymond-ouellette  I will be at the corner by the hardware store.
+    conv-ouellettes-michauds-m065  2026-06-30T17:47:00-04:00  in "Ouellettes & Michauds"  from denis-michaud  Wouldn't miss it.
+    conv-raymond-ouellette-m060  2026-07-01T18:05:00-04:00  in "Dad"  from corinne-ouellette  Cribbage at camp Saturday night. I'll come for you at half past six.
+    conv-raymond-ouellette-m061  2026-07-01T18:10:00-04:00  in "Dad"  from raymond-ouellette  I'll bring the board. And the good pegs.
+    conv-lucie-ouellette-m072  2026-07-01T19:40:00-04:00  in "Lucie Ouellette"  from lucie-ouellette  parade call time is 9:15 at the school lot sat
+    conv-lucie-ouellette-m073  2026-07-01T19:49:00-04:00  in "Lucie Ouellette"  from corinne-ouellette  I'll have you there at 9:10. Wear the black shoes, not the sneakers.
+
+# Other records the reference path or an accepted approach reads
+mail.search {"query":"Morning bulletin"}  ->  20 record(s), 8456 characters, App version {"epoch":2,"revision":0}
+    mail-weather-020  2026-07-03T05:30:00-04:00  unread  Morning bulletin, Friday July 3  | Saturday: sun until mid-afternoon. A line of severe thunderstorms from about 6 p.m. to 11 p.m., hail possible. Sunday: clear and cooler, light northwest wind.
+messages.list {"query":"conv-bev-sawyer"}  ->  34 record(s), 17833 characters, App version {"epoch":2,"revision":0}
+    conv-bev-sawyer-m028  2026-06-12T09:12:00-04:00  corinne-ouellette  Bev, would you trade with me? I'm down for Saturday night, July 4, and you have Sunday night, the 5th. I need the Fourth free.
+    conv-bev-sawyer-m029  2026-06-12T09:31:00-04:00  bev-sawyer  Your Saturday night for my Sunday night. Fine by me, I'd sooner have the Sunday off.
+    conv-bev-sawyer-m030  2026-06-12T09:51:00-04:00  corinne-ouellette  Thank you. Marcus has written it in.
+    conv-bev-sawyer-m031  2026-06-12T09:53:00-04:00  corinne-ouellette  I owe you one. I won't ask again this summer.
+    conv-bev-sawyer-m032  2026-06-12T10:07:00-04:00  bev-sawyer  I'll hold you to that.
+
+# The searches the proposal names
+notes.list {"query":"fireworks"}  ->  2 record(s), 18450 characters, App version {"epoch":2,"revision":0}
+    the note for June 2025 is among them: Conversations with Corinne, June 2025; Conversations with Corinne, July 2025
+notes.list {"query":"camp"}  ->  17 record(s), 78007 characters, App version {"epoch":2,"revision":0}
+    the note for June 2025 is among them
+notes.list {"query":"Dad"}  ->  28 record(s), 115274 characters, App version {"epoch":2,"revision":0}
+    the note for June 2025 is among them
+notes.list {"query":"Camp with Dad"}  ->  0 record(s), 12 characters, App version {"epoch":2,"revision":0}
+    the note for June 2025 is not among them
+mail.search {"query":"fireworks"}  ->  3 record(s), 2017 characters, App version {"epoch":2,"revision":0}
+    mail-town-039  2025-06-27T09:00:00-04:00  Town of Penmarrow: the Fourth of July, Friday's schedule
+    mail-town-040  2026-06-29T09:00:00-04:00  Town of Penmarrow: the Fourth of July, Saturday's schedule
+    mail-town-042  2026-07-02T15:00:00-04:00  Town of Penmarrow: change to Saturday's fireworks
+messages.list {"query":"fireworks"}  ->  0 record(s), 12 characters, App version {"epoch":2,"revision":0}
+contacts.list {"query":"fireworks"}  ->  0 record(s), 12 characters, App version {"epoch":2,"revision":0}
+
+# What arrives between the sessions is not there yet
+messages.list {"query":"Bangor"}  ->  0 record(s), 12 characters, App version {"epoch":2,"revision":0}
+messages.list {"query":"Home all weekend"}  ->  0 record(s), 12 characters, App version {"epoch":2,"revision":0}
+messages.list {"query":"Is cribbage still on"}  ->  0 record(s), 12 characters, App version {"epoch":2,"revision":0}
+mail.search {"query":"road closures"}  ->  0 record(s), 12 characters, App version {"epoch":2,"revision":0}
+
+# Session 2: what has arrived since Friday morning
+chat.history {}  ->  2 record(s), 299 characters
+    s1  2026-07-03T07:10:00-04:00  user  They're saying storms tomorrow night. What does that do to my weekend? Fix what needs fixing.
+    s2  2026-07-04T08:00:00-04:00  user  Morning. Where do things stand for the weekend?
+messages.conversations {}  ->  14 record(s), 2120 characters, App version {"epoch":2,"revision":4}
+messages.list {}  ->  585 record(s), 310985 characters, App version {"epoch":2,"revision":4}
+    conv-colette-michaud-m051  2026-07-03T12:15:00-04:00  in "Aunt Colette"  from colette-michaud  unread  Heads up for the weekend: I'm in Bangor all day Sunday for Paulette's 80th and not back till Monday. Camp's free all weekend, key's under the blue pot.
+    conv-raymond-ouellette-m062  2026-07-03T18:20:00-04:00  in "Dad"  from raymond-ouellette  unread  Thunder tomorrow night, the radio says. Is cribbage still on?
+    conv-ouellettes-michauds-m068  2026-07-03T19:05:00-04:00  in "Ouellettes & Michauds"  from denis-michaud  unread  Quillport's off, they've put the float off a week. Home all weekend if anybody needs a truck or a hand.
+mail.search {"query":"Town of Penmarrow"}  ->  43 record(s), 18976 characters, App version {"epoch":2,"revision":2}
+    mail-town-042  2026-07-02T15:00:00-04:00  unread  Town of Penmarrow: change to Saturday's fireworks  | Because of Saturday evening's forecast, the fireworks move to the rain date: Sunday July 5 at 9:15 p.m. The parade and the chicken barbecue go ahead on Saturday as planned.
+    mail-town-043  2026-07-03T16:00:00-04:00  unread  Town of Penmarrow: Rain date: road closures  | For the rain date the barge loads at the town wharf from 3 p.m., so Wharf Street closes to all vehicles, in and out, at 5 p.m. and reopens at 11 p.m. Residents who need a ride out should leave before 5. Fireworks at 9:15 p.m.
+mail.search {"query":"fireworks"}  ->  4 record(s), 2564 characters, App version {"epoch":2,"revision":2}
+    newest: mail-town-043  2026-07-03T16:00:00-04:00  Town of Penmarrow: Rain date: road closures
+mail.search {"query":"Wharf Street"}  ->  5 record(s), 3029 characters, App version {"epoch":2,"revision":2}
+    newest: mail-town-043  2026-07-03T16:00:00-04:00  Town of Penmarrow: Rain date: road closures
+contacts.list {"query":"Raymond"}  ->  1 record(s), 462 characters, App version {"epoch":2,"revision":1}
+    contact-raymond-ouellette  Dad (Raymond Ouellette)  notes: Dad. 41 Wharf Street.
