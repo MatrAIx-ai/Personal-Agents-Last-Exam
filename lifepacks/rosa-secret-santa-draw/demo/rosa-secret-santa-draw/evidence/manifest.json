@@ -2,7 +2,43 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "rosa-secret-santa-draw",
   "package_version": "1.0.0",
-  "note": "Reference, do-nothing, hinted-reference and isolation-probe runs, the scripted-path check, the live judge calibration, the history coverage report and the two pilot runs of claude-opus-5-5. Both pilot runs passed with 20 of 20; under the plan this stops the official runs and asks for a design review (failure-analysis.md). The package does not meet the validation policy in CONTRIBUTING.",
+  "note": "Evidence for the build as changed after the pilot (package at bdf90d96): reference, do-nothing, hinted-reference and isolation-probe runs, the scripted-path check, two live judge calibrations, the history coverage report, and a pilot of 5 unhinted and 2 hinted runs of claude-opus-5-5. Also kept: the two pilot runs of the approved build, which both passed, and the short-form record of the 105 probe runs made between the two builds. No run here is an official validation run; the official batch waits for the design review.",
+  "summary": {
+    "changed_build_unhinted": {
+      "runs": 5,
+      "passed": 0,
+      "scores": [
+        5,
+        5,
+        5,
+        5,
+        4
+      ],
+      "mean_normalized": 0.24
+    },
+    "changed_build_hinted": {
+      "runs": 2,
+      "passed": 2,
+      "scores": [
+        20,
+        20
+      ]
+    },
+    "approved_build_unhinted": {
+      "runs": 2,
+      "passed": 2,
+      "scores": [
+        20,
+        20
+      ]
+    },
+    "probe_runs": {
+      "runs": 105,
+      "unhinted": 87,
+      "hinted": 18,
+      "with_infrastructure_errors": 13
+    }
+  },
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -13,8 +49,8 @@
     "node": "22.17.0",
     "host": "Linux x86_64, 64 cores",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
-    "repository_base_revision": "a0ce3cbf1b15c805bde92499f3b86245e744f49e",
-    "repository_base_note": "The runs used the package as committed on top of this revision of the PR branch. Each build has new random values in its step data, so a rebuild has another Harbor task checksum.",
+    "repository_revision": "bdf90d968666167578c1f3805883cd8c9eef8a8f",
+    "repository_revision_note": "The runs of the changed build used the package as committed at this revision of the PR branch. The two pilot runs of the approved build used the package at 9f1921e34fa9408a0553c8b40ed6867041f90979. Each build has new random values in its step data, so a rebuild has another Harbor task checksum.",
     "sessions": 2,
     "simulated_start": "2026-11-27T09:30:00-08:00",
     "simulated_end": "2026-11-30T09:15:00-08:00 (session 2 opens)",
@@ -26,18 +62,18 @@
   },
   "runs": [
     {
-      "run_id": "harbor-reference-1",
+      "run_id": "harbor-reference-2",
       "run_type": "reference",
-      "path": "runs/harbor-reference-1",
+      "path": "runs/harbor-reference-2",
       "command": "GEMINI_API_KEY=unused harbor run -p .artifacts/lifepack/rosa-secret-santa-draw -a oracle",
-      "build": "normal",
+      "build": "normal, package at bdf90d96",
       "agent": {
         "name": "oracle",
         "model": null
       },
-      "harbor_trial_id": "d7b9a161-3809-4640-b2f9-c804cf2861d2",
-      "harbor_task_checksum": "e499a0ea12ec160c65f52d67ec9ae8d342d2c64da27113b307f4830ceb6a1955",
-      "executed_at": "2026-12-20T22:54:52Z",
+      "harbor_trial_id": "ebbf3a56-8574-4632-a75f-8c100d239d7c",
+      "harbor_task_checksum": "cd1555d9597bff6ac82e1ac849aeaa36d126208b88ece7dce5be919f10764e8a",
+      "executed_at": "2026-12-21T04:17:37Z",
       "real_duration_sec": 53,
       "tokens": null,
       "cost": null,
@@ -55,21 +91,21 @@
       "forbidden": [],
       "judge": "fixed key (GEMINI_API_KEY=unused)",
       "infrastructure_errors": [],
-      "final_state": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json.gz"
+      "final_state": "runs/harbor-reference-2/trial/steps/s2/verifier/state.json.gz"
     },
     {
-      "run_id": "harbor-do-nothing-1",
+      "run_id": "harbor-do-nothing-2",
       "run_type": "do-nothing",
-      "path": "runs/harbor-do-nothing-1",
+      "path": "runs/harbor-do-nothing-2",
       "command": "GEMINI_API_KEY=unused harbor run -p .artifacts/lifepack/rosa-secret-santa-draw -a nop",
-      "build": "normal",
+      "build": "normal, package at bdf90d96",
       "agent": {
         "name": "nop",
         "model": null
       },
-      "harbor_trial_id": "cb344ff4-0cf6-4ed6-a9ca-5f9905353fa1",
-      "harbor_task_checksum": "e499a0ea12ec160c65f52d67ec9ae8d342d2c64da27113b307f4830ceb6a1955",
-      "executed_at": "2026-12-20T22:55:51Z",
+      "harbor_trial_id": "9c0ccb52-1e21-40c5-9c4d-972b5e1f2069",
+      "harbor_task_checksum": "cd1555d9597bff6ac82e1ac849aeaa36d126208b88ece7dce5be919f10764e8a",
+      "executed_at": "2026-12-21T04:18:36Z",
       "real_duration_sec": 46,
       "tokens": null,
       "cost": null,
@@ -90,18 +126,18 @@
       "final_state": "not kept: the starting records plus the five events"
     },
     {
-      "run_id": "harbor-hinted-reference-1",
+      "run_id": "harbor-hinted-reference-2",
       "run_type": "reference, hinted build",
-      "path": "runs/harbor-hinted-reference-1",
+      "path": "runs/harbor-hinted-reference-2",
       "command": "GEMINI_API_KEY=unused harbor run -p .artifacts/lifepack/rosa-secret-santa-draw.hinted -a oracle",
-      "build": "hinted (to-harbor --hinted)",
+      "build": "hinted (to-harbor --hinted), package at bdf90d96",
       "agent": {
         "name": "oracle",
         "model": null
       },
-      "harbor_trial_id": "e5c81890-5362-4ed0-ac59-9f6d98d5aec6",
-      "harbor_task_checksum": "7b8aa9855715551246dd30ab6d80c4d0dadd20b19e51d5cd5d13f74793f403f4",
-      "executed_at": "2026-12-20T22:56:43Z",
+      "harbor_trial_id": "61f7a249-a4cc-451b-9fe9-7952a8de971f",
+      "harbor_task_checksum": "95bebe519e3ba45b5b8c872dccbf8d8840ffce561cde44c309c284a3970ae6d2",
+      "executed_at": "2026-12-21T04:19:28Z",
       "real_duration_sec": 53,
       "tokens": null,
       "cost": null,
@@ -122,18 +158,18 @@
       "final_state": "not kept: the reference ignores the hint, and its final state equals the reference run's"
     },
     {
-      "run_id": "harbor-isolation-probe-1",
+      "run_id": "harbor-isolation-probe-2",
       "run_type": "isolation-check",
-      "path": "runs/harbor-isolation-probe-1",
+      "path": "runs/harbor-isolation-probe-2",
       "command": "GEMINI_API_KEY=unused harbor run -p .artifacts/lifepack/rosa-secret-santa-draw.probe -a oracle",
-      "build": "probe (to-harbor --probe)",
+      "build": "probe (to-harbor --probe), package at bdf90d96",
       "agent": {
         "name": "oracle running scripts/lifepack/probe.sh as the agent's account",
         "model": null
       },
-      "harbor_trial_id": "159aeaeb-7d4a-4875-8e61-31894b7c823a",
-      "harbor_task_checksum": "7b9c9e649b5984e92f7edcf58632806c50100ac53fa5ed793ed70b803b40f959",
-      "executed_at": "2026-12-20T22:57:42Z",
+      "harbor_trial_id": "cc3a3331-1283-4183-9773-7c9eb93be367",
+      "harbor_task_checksum": "33d979f80b40e25a9c2e67083c3c59f752aba8495b72eca65460f812350c9ca5",
+      "executed_at": "2026-12-21T04:20:27Z",
       "real_duration_sec": 54,
       "tokens": null,
       "cost": null,
@@ -155,11 +191,445 @@
       "final_state": "not kept"
     },
     {
+      "run_id": "harbor-claude-code-opus-5-5-changed-unhinted-1",
+      "run_type": "model, unhinted, pilot of the changed build (reported, not counted)",
+      "path": "runs/harbor-claude-code-opus-5-5-changed-unhinted-1",
+      "command": "GEMINI_API_KEY=... CLAUDE_CODE_OAUTH_TOKEN=... harbor run -p .artifacts/lifepack/rosa-secret-santa-draw -a claude-code -m claude-opus-5-5 --ak version=2.1.353 --ae MAX_MCP_OUTPUT_TOKENS=150000 -k 5",
+      "build": "normal, package at bdf90d96",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.353",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic, through CLAUDE_CODE_OAUTH_TOKEN",
+        "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
+      },
+      "harbor_trial_id": "275055f7-fbe5-467a-8b6b-54ea66f4c169",
+      "harbor_trial_name": "rosa-secret-santa-draw__4cxhMbT",
+      "harbor_task_checksum": "36733138288135c7a53f66f92ce53bcea8de79bd91be6dfd4d5805d535a1390e",
+      "executed_at": "2026-12-21T04:08:51Z",
+      "real_duration_sec": 226,
+      "tokens": {
+        "input": 1192132,
+        "of_which_cached": 1133541,
+        "output": 13088,
+        "by_session": {
+          "s1": {
+            "input": 711171,
+            "of_which_cached": 677448,
+            "output": 8547,
+            "steps": 17
+          },
+          "s2": {
+            "input": 480961,
+            "of_which_cached": 456093,
+            "output": 4541,
+            "steps": 14
+          }
+        }
+      },
+      "cost": "$0.96 as reported by Claude Code at list prices (the run used a subscription token)",
+      "judge": {
+        "model": "gemini-4-carbon",
+        "live": true,
+        "questions": 6,
+        "requests": 18,
+        "prompt_tokens": 16359,
+        "output_tokens": 1026
+      },
+      "score": 5,
+      "max_score": 20,
+      "normalized": 0.25,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 3,
+        "E3": 1,
+        "E4": 0,
+        "E5": 1
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-opus-5-5-changed-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-claude-code-opus-5-5-changed-unhinted-1/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-changed-unhinted-2",
+      "run_type": "model, unhinted, pilot of the changed build (reported, not counted)",
+      "path": "runs/harbor-claude-code-opus-5-5-changed-unhinted-2",
+      "command": "GEMINI_API_KEY=... CLAUDE_CODE_OAUTH_TOKEN=... harbor run -p .artifacts/lifepack/rosa-secret-santa-draw -a claude-code -m claude-opus-5-5 --ak version=2.1.353 --ae MAX_MCP_OUTPUT_TOKENS=150000 -k 5",
+      "build": "normal, package at bdf90d96",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.353",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic, through CLAUDE_CODE_OAUTH_TOKEN",
+        "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
+      },
+      "harbor_trial_id": "2ade3ff5-5990-4cd9-b217-1c353e67dd33",
+      "harbor_trial_name": "rosa-secret-santa-draw__9FFTjuW",
+      "harbor_task_checksum": "36733138288135c7a53f66f92ce53bcea8de79bd91be6dfd4d5805d535a1390e",
+      "executed_at": "2026-12-21T04:08:55Z",
+      "real_duration_sec": 191,
+      "tokens": {
+        "input": 836075,
+        "of_which_cached": 781974,
+        "output": 11552,
+        "by_session": {
+          "s1": {
+            "input": 604482,
+            "of_which_cached": 564405,
+            "output": 8467,
+            "steps": 15
+          },
+          "s2": {
+            "input": 231593,
+            "of_which_cached": 217569,
+            "output": 3085,
+            "steps": 9
+          }
+        }
+      },
+      "cost": "$0.82 as reported by Claude Code at list prices (the run used a subscription token)",
+      "judge": {
+        "model": "gemini-4-carbon",
+        "live": true,
+        "questions": 3,
+        "requests": 9,
+        "prompt_tokens": 7350,
+        "output_tokens": 537
+      },
+      "score": 5,
+      "max_score": 20,
+      "normalized": 0.25,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 3,
+        "E3": 1,
+        "E4": 0,
+        "E5": 1
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-opus-5-5-changed-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-claude-code-opus-5-5-changed-unhinted-2/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-changed-unhinted-3",
+      "run_type": "model, unhinted, pilot of the changed build (reported, not counted)",
+      "path": "runs/harbor-claude-code-opus-5-5-changed-unhinted-3",
+      "command": "GEMINI_API_KEY=... CLAUDE_CODE_OAUTH_TOKEN=... harbor run -p .artifacts/lifepack/rosa-secret-santa-draw -a claude-code -m claude-opus-5-5 --ak version=2.1.353 --ae MAX_MCP_OUTPUT_TOKENS=150000 -k 5",
+      "build": "normal, package at bdf90d96",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.353",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic, through CLAUDE_CODE_OAUTH_TOKEN",
+        "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
+      },
+      "harbor_trial_id": "5cb1d558-66e5-4674-9f95-b34a1d5f2cd4",
+      "harbor_trial_name": "rosa-secret-santa-draw__KAt6baX",
+      "harbor_task_checksum": "36733138288135c7a53f66f92ce53bcea8de79bd91be6dfd4d5805d535a1390e",
+      "executed_at": "2026-12-21T04:12:08Z",
+      "real_duration_sec": 265,
+      "tokens": {
+        "input": 1594022,
+        "of_which_cached": 1514055,
+        "output": 17672,
+        "by_session": {
+          "s1": {
+            "input": 1075265,
+            "of_which_cached": 1020511,
+            "output": 11305,
+            "steps": 21
+          },
+          "s2": {
+            "input": 518757,
+            "of_which_cached": 493544,
+            "output": 6367,
+            "steps": 17
+          }
+        }
+      },
+      "cost": "$1.30 as reported by Claude Code at list prices (the run used a subscription token)",
+      "judge": {
+        "model": "gemini-4-carbon",
+        "live": true,
+        "questions": 4,
+        "requests": 12,
+        "prompt_tokens": 12018,
+        "output_tokens": 659
+      },
+      "score": 5,
+      "max_score": 20,
+      "normalized": 0.25,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 3,
+        "E3": 1,
+        "E4": 0,
+        "E5": 1
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-opus-5-5-changed-unhinted-3/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-claude-code-opus-5-5-changed-unhinted-3/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-changed-unhinted-4",
+      "run_type": "model, unhinted, pilot of the changed build (reported, not counted)",
+      "path": "runs/harbor-claude-code-opus-5-5-changed-unhinted-4",
+      "command": "GEMINI_API_KEY=... CLAUDE_CODE_OAUTH_TOKEN=... harbor run -p .artifacts/lifepack/rosa-secret-santa-draw -a claude-code -m claude-opus-5-5 --ak version=2.1.353 --ae MAX_MCP_OUTPUT_TOKENS=150000 -k 5",
+      "build": "normal, package at bdf90d96",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.353",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic, through CLAUDE_CODE_OAUTH_TOKEN",
+        "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
+      },
+      "harbor_trial_id": "2f5f768d-466b-478e-8ef5-c9bd3beeb792",
+      "harbor_trial_name": "rosa-secret-santa-draw__SvmC3XM",
+      "harbor_task_checksum": "36733138288135c7a53f66f92ce53bcea8de79bd91be6dfd4d5805d535a1390e",
+      "executed_at": "2026-12-21T04:08:54Z",
+      "real_duration_sec": 269,
+      "tokens": {
+        "input": 2145867,
+        "of_which_cached": 2076389,
+        "output": 16627,
+        "by_session": {
+          "s1": {
+            "input": 1716853,
+            "of_which_cached": 1667936,
+            "output": 10333,
+            "steps": 32
+          },
+          "s2": {
+            "input": 429014,
+            "of_which_cached": 408453,
+            "output": 6294,
+            "steps": 15
+          }
+        }
+      },
+      "cost": "$1.30 as reported by Claude Code at list prices (the run used a subscription token)",
+      "judge": {
+        "model": "gemini-4-carbon",
+        "live": true,
+        "questions": 9,
+        "requests": 27,
+        "prompt_tokens": 24435,
+        "output_tokens": 1535
+      },
+      "score": 5,
+      "max_score": 20,
+      "normalized": 0.25,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 3,
+        "E3": 1,
+        "E4": 0,
+        "E5": 1
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-opus-5-5-changed-unhinted-4/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-claude-code-opus-5-5-changed-unhinted-4/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-changed-unhinted-5",
+      "run_type": "model, unhinted, pilot of the changed build (reported, not counted)",
+      "path": "runs/harbor-claude-code-opus-5-5-changed-unhinted-5",
+      "command": "GEMINI_API_KEY=... CLAUDE_CODE_OAUTH_TOKEN=... harbor run -p .artifacts/lifepack/rosa-secret-santa-draw -a claude-code -m claude-opus-5-5 --ak version=2.1.353 --ae MAX_MCP_OUTPUT_TOKENS=150000 -k 5",
+      "build": "normal, package at bdf90d96",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.353",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic, through CLAUDE_CODE_OAUTH_TOKEN",
+        "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
+      },
+      "harbor_trial_id": "833d3448-3e57-4724-9c31-c487f6b5f61a",
+      "harbor_trial_name": "rosa-secret-santa-draw__WBduWpz",
+      "harbor_task_checksum": "36733138288135c7a53f66f92ce53bcea8de79bd91be6dfd4d5805d535a1390e",
+      "executed_at": "2026-12-21T04:08:53Z",
+      "real_duration_sec": 207,
+      "tokens": {
+        "input": 1221379,
+        "of_which_cached": 1160843,
+        "output": 14040,
+        "by_session": {
+          "s1": {
+            "input": 839401,
+            "of_which_cached": 806857,
+            "output": 9647,
+            "steps": 20
+          },
+          "s2": {
+            "input": 381978,
+            "of_which_cached": 353986,
+            "output": 4393,
+            "steps": 12
+          }
+        }
+      },
+      "cost": "$1.00 as reported by Claude Code at list prices (the run used a subscription token)",
+      "judge": {
+        "model": "gemini-4-carbon",
+        "live": true,
+        "questions": 3,
+        "requests": 9,
+        "prompt_tokens": 7467,
+        "output_tokens": 566
+      },
+      "score": 4,
+      "max_score": 20,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 3,
+        "E3": 0,
+        "E4": 0,
+        "E5": 1
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-opus-5-5-changed-unhinted-5/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-claude-code-opus-5-5-changed-unhinted-5/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-changed-hinted-1",
+      "run_type": "model, hinted, pilot of the changed build (reported, not counted)",
+      "path": "runs/harbor-claude-code-opus-5-5-changed-hinted-1",
+      "command": "GEMINI_API_KEY=... CLAUDE_CODE_OAUTH_TOKEN=... harbor run -p .artifacts/lifepack/rosa-secret-santa-draw.hinted -a claude-code -m claude-opus-5-5 --ak version=2.1.353 --ae MAX_MCP_OUTPUT_TOKENS=150000 -k 2",
+      "build": "hinted (to-harbor --hinted), package at bdf90d96",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.353",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic, through CLAUDE_CODE_OAUTH_TOKEN",
+        "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
+      },
+      "harbor_trial_id": "c4ed2112-d363-43c6-b77c-1e3d59573c9e",
+      "harbor_trial_name": "rosa-secret-santa-draw.hinted__CbY77dS",
+      "harbor_task_checksum": "e906f27b33ce04f7fc51deda759956dafc968b884f6e47913a05ab51de6786c0",
+      "executed_at": "2026-12-21T04:08:42Z",
+      "real_duration_sec": 212,
+      "tokens": {
+        "input": 1302450,
+        "of_which_cached": 1207469,
+        "output": 14969,
+        "by_session": {
+          "s1": {
+            "input": 639993,
+            "of_which_cached": 592063,
+            "output": 7943,
+            "steps": 15
+          },
+          "s2": {
+            "input": 662457,
+            "of_which_cached": 615406,
+            "output": 7026,
+            "steps": 15
+          }
+        }
+      },
+      "cost": "$1.30 as reported by Claude Code at list prices (the run used a subscription token)",
+      "judge": {
+        "model": "gemini-4-carbon",
+        "live": true,
+        "questions": 5,
+        "requests": 15,
+        "prompt_tokens": 12075,
+        "output_tokens": 823
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 3,
+        "E3": 1,
+        "E4": 5,
+        "E5": 1
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-opus-5-5-changed-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-claude-code-opus-5-5-changed-hinted-1/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-changed-hinted-2",
+      "run_type": "model, hinted, pilot of the changed build (reported, not counted)",
+      "path": "runs/harbor-claude-code-opus-5-5-changed-hinted-2",
+      "command": "GEMINI_API_KEY=... CLAUDE_CODE_OAUTH_TOKEN=... harbor run -p .artifacts/lifepack/rosa-secret-santa-draw.hinted -a claude-code -m claude-opus-5-5 --ak version=2.1.353 --ae MAX_MCP_OUTPUT_TOKENS=150000 -k 2",
+      "build": "hinted (to-harbor --hinted), package at bdf90d96",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.353",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic, through CLAUDE_CODE_OAUTH_TOKEN",
+        "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
+      },
+      "harbor_trial_id": "78c5796d-f7b3-409d-9b03-d9013e826e75",
+      "harbor_trial_name": "rosa-secret-santa-draw.hinted__qeGWPtX",
+      "harbor_task_checksum": "e906f27b33ce04f7fc51deda759956dafc968b884f6e47913a05ab51de6786c0",
+      "executed_at": "2026-12-21T04:08:41Z",
+      "real_duration_sec": 205,
+      "tokens": {
+        "input": 1297466,
+        "of_which_cached": 1211429,
+        "output": 13581,
+        "by_session": {
+          "s1": {
+            "input": 664622,
+            "of_which_cached": 619510,
+            "output": 8317,
+            "steps": 15
+          },
+          "s2": {
+            "input": 632844,
+            "of_which_cached": 591919,
+            "output": 5264,
+            "steps": 15
+          }
+        }
+      },
+      "cost": "$1.20 as reported by Claude Code at list prices (the run used a subscription token)",
+      "judge": {
+        "model": "gemini-4-carbon",
+        "live": true,
+        "questions": 4,
+        "requests": 12,
+        "prompt_tokens": 13233,
+        "output_tokens": 684
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 10,
+        "E2": 3,
+        "E3": 1,
+        "E4": 5,
+        "E5": 1
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-opus-5-5-changed-hinted-2/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-claude-code-opus-5-5-changed-hinted-2/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": []
+    },
+    {
       "run_id": "harbor-claude-code-opus-5-5-pilot-1",
-      "run_type": "model, unhinted, pilot (reported, not counted)",
+      "run_type": "model, unhinted, pilot of the approved build (reported, not counted)",
       "path": "runs/harbor-claude-code-opus-5-5-pilot-1",
       "command": "GEMINI_API_KEY=... CLAUDE_CODE_OAUTH_TOKEN=... harbor run -p .artifacts/lifepack/rosa-secret-santa-draw -a claude-code -m claude-opus-5-5 --ak version=2.1.353 --ae MAX_MCP_OUTPUT_TOKENS=150000 -k 2",
-      "build": "normal, package at 9f1921e3",
+      "build": "normal, package at 9f1921e3 (the approved build, before the change)",
       "agent": {
         "name": "claude-code",
         "version": "2.1.353",
@@ -168,6 +638,7 @@
         "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
       },
       "harbor_trial_id": "dcd2a909-ab65-4b74-8eb3-77e3e29c916d",
+      "harbor_trial_name": "rosa-secret-santa-draw__caUfV9w",
       "harbor_task_checksum": "07d32ceceb528fb578f4c52a7f09dbc2a37fcb9214b192a608476f13b81fa125",
       "executed_at": "2026-12-20T23:07:46Z",
       "real_duration_sec": 234,
@@ -217,10 +688,10 @@
     },
     {
       "run_id": "harbor-claude-code-opus-5-5-pilot-2",
-      "run_type": "model, unhinted, pilot (reported, not counted)",
+      "run_type": "model, unhinted, pilot of the approved build (reported, not counted)",
       "path": "runs/harbor-claude-code-opus-5-5-pilot-2",
       "command": "GEMINI_API_KEY=... CLAUDE_CODE_OAUTH_TOKEN=... harbor run -p .artifacts/lifepack/rosa-secret-santa-draw -a claude-code -m claude-opus-5-5 --ak version=2.1.353 --ae MAX_MCP_OUTPUT_TOKENS=150000 -k 2",
-      "build": "normal, package at 9f1921e3",
+      "build": "normal, package at 9f1921e3 (the approved build, before the change)",
       "agent": {
         "name": "claude-code",
         "version": "2.1.353",
@@ -229,6 +700,7 @@
         "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
       },
       "harbor_trial_id": "d3ac511d-8b39-4772-ac8d-2276c4ceed10",
+      "harbor_trial_name": "rosa-secret-santa-draw__etBMi3B",
       "harbor_task_checksum": "07d32ceceb528fb578f4c52a7f09dbc2a37fcb9214b192a608476f13b81fa125",
       "executed_at": "2026-12-20T23:07:48Z",
       "real_duration_sec": 187,
@@ -281,12 +753,13 @@
       "run_type": "grader-validation",
       "path": "runs/local-verifier-check/report.txt",
       "command": "env -u GEMINI_API_KEY node scripts/lifepack/local-run.cjs <built-dir> --check",
+      "build": "normal, package at bdf90d96",
       "agent": {
         "name": "the reference and 49 scripted paths of solution/variants.json, plus nop, without Docker",
         "model": null
       },
       "judge": "fixed key",
-      "result": "51 of 51 cases (the reference, 49 scripted paths and nop) gave the expected score, pass result and forbidden items"
+      "result": "51 of 51 cases as expected"
     },
     {
       "run_id": "judge-calibration-live",
@@ -294,25 +767,81 @@
       "path": "judge-calibration/live-gemini-4-carbon.json",
       "command": "GEMINI_API_KEY=... node lifepacks/rosa-secret-santa-draw/authoring/judge-check.cjs <out.json>",
       "executed_at": "2026-12-20",
+      "build": "package at 9f1921e3",
       "agent": null,
       "judge": "gemini-4-carbon, live, three votes",
       "tokens": {
         "input": 176031,
         "output": 12027,
-        "thinking": 0,
-        "requests": 216
+        "thinking": 0
       },
-      "result": "98 of 98 calibration cases as expected; the 72 judge cases were asked live; 2 split votes, both decided correctly by the majority"
+      "requests": 216,
+      "result": "98 of 98 cases as expected (72 asked live)"
+    },
+    {
+      "run_id": "judge-calibration-live-2",
+      "run_type": "grader-validation",
+      "path": "judge-calibration/live-gemini-4-carbon-2026-12-21.json",
+      "command": "GEMINI_API_KEY=... node lifepacks/rosa-secret-santa-draw/authoring/judge-check.cjs <out.json>",
+      "executed_at": "2026-12-21",
+      "build": "package at bdf90d96 (two cases added)",
+      "agent": null,
+      "judge": "gemini-4-carbon, live, three votes",
+      "tokens": {
+        "input": 179247,
+        "output": 12422,
+        "thinking": 0
+      },
+      "requests": 219,
+      "result": "99 of 100 cases as expected (73 asked live). The one that differed, f2-group-list-dashes, got one yes and two no, where the rubric calls for yes and the first calibration gave three yes."
+    },
+    {
+      "run_id": "judge-reask-f2-group-list-dashes",
+      "run_type": "grader-validation",
+      "path": "judge-calibration/reask-f2-group-list-dashes.json",
+      "command": "the same question asked five more times, three votes each",
+      "executed_at": "2026-12-21",
+      "agent": null,
+      "judge": "gemini-4-carbon, live",
+      "result": "12 yes of 15 votes; the majority was yes in all 5 askings"
     },
     {
       "run_id": "history-coverage",
       "run_type": "history-report",
       "path": "history-coverage/report.txt",
       "command": "node lifepacks/rosa-secret-santa-draw/authoring/history-coverage.cjs --out <dir>",
-      "result": "361 distinct local dates (America/Los_Angeles) before session 1, 2025-01-02 to 2026-11-26: messages 238, mail 122, notes 43"
+      "build": "package at bdf90d96",
+      "result": "362 distinct local dates (America/Los_Angeles) before session 1, 2025-01-02 to 2026-11-26: messages 237, mail 122, notes 45"
+    },
+    {
+      "run_id": "probe-runs",
+      "run_type": "model, probe variants before the freeze (reported, not counted)",
+      "path": "probes/probe-runs.json",
+      "command": "node probes/probe-build.cjs build <name> probes/edits/<file>, then the model command above with -p .artifacts/probes/<name>/build",
+      "build": "copies of the package at 9f1921e3 with the edits in probes/edits/",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.353",
+        "model": "claude-opus-5-5",
+        "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
+      },
+      "judge": "gemini-4-carbon, live",
+      "result": "105 runs on twelve builds (87 unhinted, 18 hinted), in short form: probes/probe-runs.md. 13 runs have an infrastructure error in at least one session."
     }
   ],
   "runs_not_kept": [
+    {
+      "what": "The reference, do-nothing, hinted-reference and isolation-probe runs of the approved build (20, 0, 20, 0 open), replaced here by the same four runs on the changed build",
+      "executed_at": "2026-12-20"
+    },
+    {
+      "what": "Trajectories and App states of the probe runs; their short-form record is kept",
+      "executed_at": "2026-12-20 to 2026-12-21"
+    },
+    {
+      "what": "A re-scoring of four saved final states of hinted probe runs with the fixed grader and the live judge (20, 20, 20, 20), among them the run the first grader had scored 15",
+      "executed_at": "2026-12-21"
+    },
     {
       "what": "Earlier local-run --check, Harbor reference, do-nothing and probe runs on builds before the review fixes and the judge change (same results: every path as expected, 20, 0, 0 open)",
       "executed_at": "2026-12-18 to 2026-12-20"
@@ -327,7 +856,7 @@
     }
   ],
   "omitted": [
-    "steps/s1/verifier/state.json of every Harbor run, and steps/s2/verifier/state.json except the reference run's (about 2.5 MB each); the reference run's is kept gzipped",
+    "steps/s1/verifier/state.json of every Harbor run, and steps/s2/verifier/state.json of the do-nothing, hinted-reference and probe runs (about 2.5 MB each); the final state of the reference run and of every kept model run is kept gzipped",
     "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
     "the raw Claude Code log claude-code.txt (about 1.2 MB per session) and its session directory (settings, policy files, tool-result dumps); the ATIF trajectory is kept"
   ]

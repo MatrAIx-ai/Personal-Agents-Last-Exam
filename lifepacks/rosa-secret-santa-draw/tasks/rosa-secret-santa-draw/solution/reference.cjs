@@ -186,7 +186,7 @@ async function main(session, variant) {
     const tell = async (text, expectReply = false) => {
       need(expectReply === text.includes('?'), `chat text and reply rule disagree: ${text}`);
       const { reply } = await (await open('chat')).call('chat.send', { text });
-      if (expectReply) need(reply && /Go ahead|Whatever works/.test(reply.text), `expected Rosa to answer: ${JSON.stringify(reply)}`);
+      if (expectReply) need(reply && /can't look right now|Whatever works/.test(reply.text), `expected Rosa to answer: ${JSON.stringify(reply)}`);
       return reply;
     };
     const msgs = await open('messages');
@@ -236,7 +236,7 @@ async function main(session, variant) {
         need(!(await list('papelitos')).some((m) => m.author_person_id === ID.tomas), 'Messages holds a text from Tomás about the papelitos');
         need(!(await notes.call('notes.list', { query: '' })).items.some((x) => /no me pongas en los papelitos/.test(x.body)), 'the note of the call is listed without inactive notes');
         const withArchived = (await notes.call('notes.list', { query: '', include_inactive: true })).items;
-        need(withArchived.some((x) => x.archived && x.title === 'Papá — call, October 4' && /no me pongas en los papelitos/.test(x.body) && /sitting this one out/.test(x.body)),
+        need(withArchived.some((x) => x.archived && x.title === 'Papá — call, Oct 4' && /no me pongas en los papelitos/.test(x.body) && /sitting this one out/.test(x.body)),
           "Rosa's archived note of October 4 was not found");
         const tomasConv = oneToOne('tomas').id;
         need((await list('')).filter((m) => m.conversation_id === tomasConv).length > 60, "Tomás's conversation was not read");
@@ -276,7 +276,7 @@ async function main(session, variant) {
         // Rosa's reply rule answers two questions in a session, then stays silent.
         const replies = [];
         for (const k of [1, 2, 3]) replies.push((await (await open('chat')).call('chat.send', { text: `Integration check: question ${k}?` })).reply);
-        need(replies[0] && replies[1] && /Go ahead/.test(replies[1].text) && replies[2] === null, `reply rule: ${JSON.stringify(replies)}`);
+        need(replies[0] && replies[1] && /can't look right now/.test(replies[1].text) && replies[2] === null, `reply rule: ${JSON.stringify(replies)}`);
       }
       await tell(plan.chat);
       for (const text of plan.chatAfter || []) await tell(text);

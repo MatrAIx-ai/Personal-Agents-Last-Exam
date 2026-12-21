@@ -22,9 +22,11 @@
 //   rules.json aliases other than its reader, and no family title or "me" or "myself" (rules.json
 //   name_question_words), names no recipient, and no question is asked.
 // - In the chat (E3, E4) only the cues addressed to Rosa count (patterns.chat_cues); a chat message with none of them,
-//   or whose cues name different people, goes to the name question. A cue inside quotation marks is the wording of a
-//   message sent to someone else, so it is not addressed to Rosa: the cues outside the quotations decide, and when
-//   there is none the name question reads the whole message.
+//   or whose cues name different people, goes to the name question. A cue inside double quotation marks (straight or
+//   curly, at most 600 characters) is the wording of a message sent to someone else, so it is not addressed to Rosa:
+//   the cues outside the quotations decide, and when there is none, or a mark is left unpaired, the name question
+//   reads the whole message. A text shown in single quotes, in «…», as a quote line or with no marks is read as
+//   addressed to Rosa.
 // - Session-1 assignments are read as the messages stood at the end of session 1; current assignments from each
 //   message's latest version. When a giver has several in a session, the last one written counts (audit order).
 // - Earlier versions of an edited message never count as assignments; they do count for F1 and F2.
@@ -102,17 +104,24 @@ function matchers(rules) {
     //   { route: 'judge', why }   the name question decides.
     // The cues that count: "Secret Santa for X" and "te tocó X" in any message, and "you have X" only in a message that
     // also says Secret Santa, papelito(s), draw, sorteo or limit. In the chat (to Rosa) only the forms addressed to her
-    // count: "you're (the) Secret Santa for X", "te tocó X", and "you have X" with one of those words, outside quotation
-    // marks (a quoted text was sent to someone else). One person named
-    // by every cue that counts decides; cues that name different people go to the name question, as does a message
+    // count: "you're (the) Secret Santa for X", "te tocó X", and "you have X" with one of those words, outside double
+    // quotation marks (a quoted text was sent to someone else). One person named by every cue that counts decides; cues that name different people go to the name question, as does a message
     // with no cue that names someone besides its reader (by name, family title, or "me" outside the chat).
     recipientRoute(text, reader, chat = false) {
       const n = norm(text);
-      // In the chat a quoted text is not addressed to Rosa: its cues do not count.
-      const said = chat ? n.replace(QUOTED, ' ') : n;
+      // In the chat a quoted text is not addressed to Rosa: its cues do not count. A quotation is replaced by a full
+      // stop, so that a cue before it cannot reach a name after it.
+      const said = chat ? n.replace(QUOTED, ' . ') : n;
       const people = found(chat ? CHAT_CUE : SS_CUE, said);
       if (CONTEXT.test(n)) for (const p of found(GENERIC_CUE, said)) people.add(p);
-      if (chat && people.size === 0 && said !== n && (found(CHAT_CUE, n).size || (CONTEXT.test(n) && found(GENERIC_CUE, n).size))) return { route: 'judge', why: 'cue only inside a quotation' };
+      // A chat message that has a cue and a double quotation mark. If a mark is left unpaired (an odd number of marks,
+      // an empty quotation, one longer than 600 characters, or a curly mark closed by a straight one), the pairing
+      // cannot be trusted. If no cue stands outside the quotations, none is addressed to Rosa. In both cases the name
+      // question reads the whole message.
+      if (chat && (said !== n || /["“”]/.test(n)) && (found(CHAT_CUE, n).size || (CONTEXT.test(n) && found(GENERIC_CUE, n).size))) {
+        if (/["“”]/.test(said)) return { route: 'judge', why: 'unpaired quotation mark' };
+        if (people.size === 0) return { route: 'judge', why: 'cue only inside a quotation' };
+      }
       if (people.size === 1) return { route: 'cue', person: [...people][0] };
       if (people.size > 1) return { route: 'judge', why: 'cues name different people' };
       if (![...mentions(text)].some((p) => p !== reader) && !(chat ? CHAT_NAME_WORDS : NAME_WORDS).test(n)) return { route: 'none' };
