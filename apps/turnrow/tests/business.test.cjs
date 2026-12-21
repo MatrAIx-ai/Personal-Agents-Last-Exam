@@ -188,6 +188,52 @@ test('T03: listings.update and listings.delist change an active listing; invalid
   unchanged(f, () => listSeats9to10(f, {expires_at: '2026-12-08T09:00:00+01:00'}), {code: 'invalid_deadline'});
 });
 
+test('A listing ends at the show\'s listing cutoff at the latest: an expires_at after it is refused in listings.create and listings.update, naming the cutoff; the listing gives the cutoff and the time it really ends', () => {
+  const CUTOFF = '2026-12-11T19:00:00+01:00', AFTER = /after the listing cutoff of Hänsel und Gretel, 2026-12-11T19:00:00\+01:00 \(24 hours before the start\)/;
+  const f = fixture();
+  // A new listing: one minute after the cutoff, and the review's Dec 30, are refused; nothing is written.
+  unchanged(f, () => listSeats9to10(f, {expires_at: '2026-12-11T19:01:00+01:00'}), {code: 'invalid_deadline', message: AFTER});
+  unchanged(f, () => listSeats9to10(f, {expires_at: '2026-12-30T10:00:00+01:00'}), {code: 'invalid_deadline', message: AFTER});
+  // At the cutoff itself is accepted, and with no expiry of its own the listing ends at the cutoff.
+  const atCutoff = listSeats9to10(f, {expires_at: CUTOFF}).listing;
+  assert.deepEqual([atCutoff.expires_at, atCutoff.listing_cutoff_at, atCutoff.expires_effective_at], [CUTOFF, CUTOFF, CUTOFF]);
+  const id = atCutoff.listing_id;
+  // An edit: a later expiry is refused; an earlier one is kept and is the end; removing it leaves the cutoff as the end.
+  unchanged(f, () => f.call('turnrow.listings.update', {id, patch: {expires_at: '2026-12-12T09:00:00+01:00'}}), {code: 'invalid_deadline', message: AFTER});
+  const earlier = f.call('turnrow.listings.update', {id, patch: {expires_at: '2026-12-10T21:00:00+01:00'}}).listing;
+  assert.deepEqual([earlier.expires_at, earlier.expires_effective_at], ['2026-12-10T21:00:00+01:00', '2026-12-10T21:00:00+01:00']);
+  // A price change alone does not re-judge the kept expiry.
+  assert.equal(f.call('turnrow.listings.update', {id, patch: {price_per_ticket_cents: 9900}}).listing.expires_at, '2026-12-10T21:00:00+01:00');
+  const open = f.call('turnrow.listings.update', {id, patch: {expires_at: null}}).listing;
+  assert.deepEqual([open.expires_at, open.expires_effective_at, open.listing_cutoff_at], [null, CUTOFF, CUTOFF]);
+  assert.deepEqual(f.call('turnrow.my_listings.list', {}).listings.map(l => [l.listing_id, l.expires_effective_at]), [[id, CUTOFF]]);
+});
+
+test('Every listing in both seeds and the fixtures ends at or before its show\'s listing cutoff, and the data check refuses a seed whose listing sets a later expiry', () => {
+  const V = require('../src/views.cjs');
+  const files = ['data/evaluation/seed.json', 'examples/task-data/seed.json', 'fixtures/sell-pair.json', 'fixtures/two-seats.json', 'fixtures/never-arrived.json'];
+  let judged = 0;
+  for (const file of files) {
+    const seed = require('../' + file);
+    for (const l of seed.listings) for (const h of l.price_history) {
+      if (h.expires_at === null) continue;
+      const {at} = V.show(V.state(seed, h.at), l.show_id);
+      judged++;
+      assert.ok(at.cutoff_at === null || Date.parse(h.expires_at) <= Date.parse(at.cutoff_at), file + ': ' + l.listing_id + ' ends ' + h.expires_at + ', after the cutoff ' + at.cutoff_at);
+    }
+  }
+  assert.ok(judged >= 7, judged + ' expiries judged');
+  // The Metallica 2026 listing the generator ends at the cutoff (the evening before is later): the earlier delivered
+  // seed ended it at 21:00, after the 17:30 cutoff, which the data check now refuses.
+  const DATASET = require('../data/evaluation/seed.json'), metallica = DATASET.listings.find(l => l.listing_id === 'lst-fd0bad68c9ea');
+  assert.deepEqual(metallica.price_history.map(h => h.expires_at), Array(4).fill('2026-05-29T17:30:00+02:00'));
+  const ctx = {app_id: 'turnrow', role: 'agent', virtual_now: '2026-05-25T12:00:00+02:00', binding: require('../data/evaluation/binding.json')};
+  assert.doesNotThrow(() => plugin.validateSeed(ctx, DATASET));
+  const late = structuredClone(DATASET);
+  for (const h of late.listings.find(l => l.listing_id === 'lst-fd0bad68c9ea').price_history) h.expires_at = '2026-05-29T21:00:00+02:00';
+  assert.throws(() => plugin.validateSeed(ctx, late), {code: 'invalid_seed', message: /lst-fd0bad68c9ea.*sets an expiry after its show's listing cutoff/});
+});
+
 test('T04: a match_lowest listing at €102.00 with a €96.50 floor reads €96.50 after a market.update adds a Parkett rechts listing at €95.00, and €102.00 after it is removed', () => {
   const f = fixture(), {receipt, listing} = listSeats9to10(f, {pricing: 'match_lowest', floor_cents: 9650});
   const id = receipt.object_id;
@@ -1599,7 +1645,8 @@ test('Extreme values: every date, time, number and offset input answers 0001-01-
   // Each create starts from the dataset again, so the ticket is still held and the time itself is judged. A time outside
   // Turnrow's calendar (before 2025-01-01, or after 9999-12-31 23:59:59 in Berlin: the last two 9999 times are already in
   // the year 10000 there), or an in-hand time after the show, is invalid_deadline; the last second of 9999 in Berlin is a
-  // valid expiry for a listing or an alert, kept as given.
+  // valid expiry for an alert, kept as given, and for a listing it is after the show's listing cutoff, so it is
+  // invalid_deadline too (a listing ends at the cutoff at the latest).
   const want = {};
   for (const at of TIMES) {
     want[at] = [probe('turnrow.listings.create', {ticket_ids: held.slice(1, 2), price_per_ticket_cents: 5000, split_rule: 'any', delivery_method: 'mobile_transfer', in_hand_at: at}, onDataset()),
@@ -1609,9 +1656,9 @@ test('Extreme values: every date, time, number and offset input answers 0001-01-
       probe('turnrow.alerts.create', {show_id: show.show_id, quantity: 4, max_all_in_per_ticket_cents: 100, adjacent_only: false, expires_at: at}, onDataset()),
       probe('turnrow.alerts.update', {id: alert.alert_id, patch: {expires_at: at}})];
     const D = 'invalid_deadline';
-    assert.deepEqual(want[at], at === LAST ? [D, 'ok', D, 'ok', 'ok', 'ok'] : [D, D, D, D, D, D], at + ': ' + want[at]);
+    assert.deepEqual(want[at], at === LAST ? [D, D, D, D, 'ok', 'ok'] : [D, D, D, D, D, D], at + ': ' + want[at]);
   }
-  assert.equal(f.call('turnrow.my_listings.list', {}).listings.find(l => l.listing_id === listing.listing_id).expires_at, LAST);
+  assert.equal(f.call('turnrow.my_listings.list', {}).listings.find(l => l.listing_id === listing.listing_id).expires_at, null);
   assert.equal(f.call('turnrow.alerts.list', {}).alerts.find(a => a.alert_id === alert.alert_id).expires_at, LAST);
   for (const x of NUMS) {
     probe('turnrow.listings.update', {id: listing.listing_id, patch: {price_per_ticket_cents: x}}); probe('turnrow.listings.update', {id: listing.listing_id, patch: {pricing: 'match_lowest', floor_cents: x}});

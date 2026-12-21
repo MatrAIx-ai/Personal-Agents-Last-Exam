@@ -116,14 +116,18 @@ function ticketOut(S, k) {
     face_value_cents: k.face_value_cents, paid_cents: k.paid_cents, barcode_held: k.barcode_held, imported_at: k.imported_at, status: st.status,
     listing_id: st.listing_id, sale_id: st.sale_id, purchase_id: k.purchase_id, claim_id: k.claim_id, voided_at: k.voided_at, void_reason: k.void_reason};
 }
+// A listing ends at the earlier of its expires_at and the show's listing cutoff (ownState reads it expired or closed
+// then): expires_effective_at, as price alerts give it.
+const effectiveEnd = (expiresAt, cutoffAt) => [expiresAt, cutoffAt].filter(x => x !== null).sort((x, y) => instant(x) - instant(y))[0] ?? null;
 function listingOut(S, l) {
-  const o = ownState(S, l), {show: s, venue} = show(S, l.show_id), seatsAll = o.tickets.map(k => k.seat_id).sort(seatOrder);
+  const o = ownState(S, l), {show: s, venue, at} = show(S, l.show_id), seatsAll = o.tickets.map(k => k.seat_id).sort(seatOrder);
   const fee = P.sellerFee(S.fees, o.price);
   return {listing_id: l.listing_id, ...showBrief(S, l.show_id), section_id: o.section_id, section_name: sectionName(venue, o.section_id), row: o.row,
     seat_ids: seatsAll, ticket_ids: copy(l.ticket_ids), quantity_listed: l.ticket_ids.length, quantity_remaining: o.remaining.length,
     remaining_seat_ids: o.remainingSeats, status: o.status, pricing: o.terms.pricing, price_per_ticket_cents: o.terms.price_per_ticket_cents,
     floor_cents: o.terms.floor_cents, price_in_effect_cents: o.price, match_lowest: o.match, split_rule: o.terms.split_rule,
-    delivery_method: l.delivery_method, in_hand_at: o.terms.in_hand_at, expires_at: o.terms.expires_at, created_at: l.created_at,
+    delivery_method: l.delivery_method, in_hand_at: o.terms.in_hand_at, expires_at: o.terms.expires_at, listing_cutoff_at: at.cutoff_at,
+    expires_effective_at: effectiveEnd(o.terms.expires_at, at.cutoff_at), created_at: l.created_at,
     delisted_at: l.delisted_at, price_cap_per_ticket_cents: P.capCents(s, o.section_id), seller_fee_per_ticket_cents: fee,
     payout_per_ticket_cents: o.price - fee,
     price_history: l.price_history.map(h => ({at: h.at, price_per_ticket_cents: h.price_per_ticket_cents, pricing: h.pricing,

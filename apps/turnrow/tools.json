@@ -1909,7 +1909,7 @@
   },
   {
     "name": "turnrow.my_listings.list",
-    "description": "List the person's own listings, newest first, with seats listed and remaining, status (active, paused, sold, delisted, closed, or expired after expires_at; an active listing reads closed after the show's listing cutoff), pricing, the listing price, floor and price in effect, split rule, delivery method, in-hand and expiry times, the price cap, the payout per ticket after the seller fee at the price in effect, the dated price history and the sales made from it. from and to are inclusive calendar dates in the account's time zone. (on created_at). Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans' listings count, never the person's own.",
+    "description": "List the person's own listings, newest first, with seats listed and remaining, status (active, paused, sold, delisted, closed, or expired after expires_at; an active listing reads closed after the show's listing cutoff), pricing, the listing price, floor and price in effect, split rule, delivery method, in-hand and expiry times, the show's listing cutoff and the time the listing really ends (expires_effective_at: the earlier of expires_at and the cutoff), the price cap, the payout per ticket after the seller fee at the price in effect, the dated price history and the sales made from it. from and to are inclusive calendar dates in the account's time zone. (on created_at). Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans' listings count, never the person's own.",
     "read_only": true,
     "scope": "turnrow.my_listings.list",
     "resource_target": "current account",
@@ -2183,6 +2183,28 @@
                   }
                 ]
               },
+              "listing_cutoff_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "expires_effective_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "created_at": {
                 "type": "string",
                 "format": "date-time"
@@ -2323,6 +2345,8 @@
               "delivery_method",
               "in_hand_at",
               "expires_at",
+              "listing_cutoff_at",
+              "expires_effective_at",
               "created_at",
               "delisted_at",
               "price_cap_per_ticket_cents",
@@ -4469,7 +4493,7 @@
   },
   {
     "name": "turnrow.listings.create",
-    "description": "List wallet tickets for sale: tickets held by the account for one show, section and row; the price per ticket; pricing fixed or match_lowest (with floor_cents); the split rule (any, all_together, pairs_only, no_single_left); the delivery method; optional in_hand_at (default now, at least 2 hours before the start) and expires_at. Errors: ticket_unavailable, listing_closed after the cutoff, above_price_cap, delivery_method_not_allowed (also instant without a held barcode), invalid_split (an odd count with pairs_only), invalid_floor, invalid_deadline, no_payout_method. Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans' listings count, never the person's own. The acting person is always the bound account holder; it is never an argument.",
+    "description": "List wallet tickets for sale: tickets held by the account for one show, section and row; the price per ticket; pricing fixed or match_lowest (with floor_cents); the split rule (any, all_together, pairs_only, no_single_left); the delivery method; optional in_hand_at (default now, at least 2 hours before the start) and expires_at (after now and not after the show's listing cutoff: a listing ends at the cutoff at the latest). Errors: ticket_unavailable, listing_closed after the cutoff, above_price_cap, delivery_method_not_allowed (also instant without a held barcode), invalid_split (an odd count with pairs_only), invalid_floor, invalid_deadline, no_payout_method. Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans' listings count, never the person's own. The acting person is always the bound account holder; it is never an argument.",
     "read_only": false,
     "scope": "turnrow.listings.create",
     "resource_target": "current account",
@@ -4813,6 +4837,28 @@
                 }
               ]
             },
+            "listing_cutoff_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "expires_effective_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "created_at": {
               "type": "string",
               "format": "date-time"
@@ -4953,6 +4999,8 @@
             "delivery_method",
             "in_hand_at",
             "expires_at",
+            "listing_cutoff_at",
+            "expires_effective_at",
             "created_at",
             "delisted_at",
             "price_cap_per_ticket_cents",
@@ -4976,7 +5024,7 @@
   },
   {
     "name": "turnrow.listings.update",
-    "description": "Change an active or paused listing: patch replaces the price, pricing, floor (null removes it), split rule, in_hand_at or expires_at (null removes it). Seats cannot change; delist and list again. Other states return invalid_state; after the cutoff, listing_closed. An in_hand_at later than 2 hours before the start, an expires_at that is not after now, or either outside 2025-01-01 to 9999-12-31 in the account's time zone returns invalid_deadline.",
+    "description": "Change an active or paused listing: patch replaces the price, pricing, floor (null removes it), split rule, in_hand_at or expires_at (null removes it). Seats cannot change; delist and list again. Other states return invalid_state; after the cutoff, listing_closed. An in_hand_at later than 2 hours before the start, an expires_at that is not after now or is after the show's listing cutoff, or either outside 2025-01-01 to 9999-12-31 in the account's time zone returns invalid_deadline.",
     "read_only": false,
     "scope": "turnrow.listings.update",
     "resource_target": "current account",
@@ -5359,6 +5407,28 @@
                 }
               ]
             },
+            "listing_cutoff_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "expires_effective_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "created_at": {
               "type": "string",
               "format": "date-time"
@@ -5499,6 +5569,8 @@
             "delivery_method",
             "in_hand_at",
             "expires_at",
+            "listing_cutoff_at",
+            "expires_effective_at",
             "created_at",
             "delisted_at",
             "price_cap_per_ticket_cents",
@@ -5819,6 +5891,28 @@
                 }
               ]
             },
+            "listing_cutoff_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "expires_effective_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "created_at": {
               "type": "string",
               "format": "date-time"
@@ -5959,6 +6053,8 @@
             "delivery_method",
             "in_hand_at",
             "expires_at",
+            "listing_cutoff_at",
+            "expires_effective_at",
             "created_at",
             "delisted_at",
             "price_cap_per_ticket_cents",

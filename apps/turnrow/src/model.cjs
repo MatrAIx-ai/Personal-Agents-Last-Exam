@@ -190,8 +190,12 @@ function validateSeed(ctx, data) {
       const held = before.idx.tickets.get(k.ticket_id);
       need(held && V.ticketState(before, held).status === 'held', label + ' lists ticket ' + k.ticket_id + ', which was not held then (a ticket in two active listings).');
     }
-    for (const h of l.price_history) {
+    for (const [i, h] of l.price_history.entries()) {
       const at = showAt(l.show_id, h.at);
+      // An expiry set or changed in this entry is no later than the show's listing cutoff then (listings.create and
+      // listings.update refuse a later one); one carried over unchanged is not judged again.
+      const setsExpiry = h.expires_at !== null && (i === 0 || !same(h.expires_at, l.price_history[i - 1].expires_at));
+      need(!setsExpiry || at.cutoff_at === null || instant(h.expires_at) <= instant(at.cutoff_at), label + ' sets an expiry after its show\'s listing cutoff.');
       need(h.pricing === 'fixed' ? h.floor_cents === null : h.floor_cents !== null && h.floor_cents <= h.price_per_ticket_cents, label + ' has an invalid floor.');
       need(capOk(show, places[0].section_id, h.price_per_ticket_cents), label + ' is priced above the show\'s cap.');
       need(h.expires_at === null || instant(h.expires_at) > instant(h.at), label + ' sets an expiry in the past.');

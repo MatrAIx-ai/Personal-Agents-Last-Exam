@@ -377,7 +377,7 @@ const MESSAGES = {
   delivery_method_not_allowed: 'This show does not allow that delivery method (instant download also needs the tickets\' barcodes).',
   invalid_split: 'Pairs only needs an even number of seats.',
   invalid_floor: 'The floor does not fit the pricing: a fixed price has no floor, and "match the lowest" needs a floor no higher than the price.',
-  invalid_deadline: 'Check the dates: the expiry must be in the future, and the in-hand date at least 2 hours before the show starts.',
+  invalid_deadline: 'Check the dates: the expiry must be in the future and no later than when listings close, and the in-hand date at least 2 hours before the show starts.',
   no_payout_method: 'Add a payout method before listing: this account has none on file.',
   invalid_state: 'That cannot be done in this record\'s current state.',
   recipient_mismatch: 'That is not the buyer\'s transfer address. Transfer to the address shown on the sale.',
@@ -470,7 +470,11 @@ const DAY_MIN = '2025-01-01', DAY_MAX = '9999-12-31', WALL_MIN = DAY_MIN + 'T00:
 // typed past 9999, or before 2025) gets the form's own message and is never sent; instantOf() is only called on these.
 const wallOk = v => /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/.test(v) && realDate(v.slice(0, 10)) && v >= WALL_MIN && v <= WALL_MAX;
 const wallProblem = label => 'Check “' + label + '”: choose a time from Jan 1, 2025 to Dec 31, 9999.';
-const wallInput = (name, value = '') => el('input', {type: 'datetime-local', name, min: WALL_MIN, max: WALL_MAX, value});
+// `latest`: an instant the field may not pass (a listing's cutoff), set as the picker's maximum in the account's zone.
+const wallInput = (name, value = '', latest = null) => el('input', {type: 'datetime-local', name, min: WALL_MIN, max: latest ? [wallOf(latest), WALL_MAX].sort()[0] : WALL_MAX, value});
+// A listing ends at its show's listing cutoff at the latest; a later "Take it down on" is refused, naming the cutoff.
+const pastCutoff = (expires, cutoff) => !!expires && !!cutoff && Date.parse(expires) > Date.parse(cutoff);
+const cutoffProblem = cutoff => 'Check “Take it down on”: a listing ends when listings close at the latest, ' + when(cutoff) + '. Choose that time or an earlier one.';
 // The page's own note on a filter it could not use, or a read it could not make, in place of that part of the page.
 const filterNote = notes => notes.length ? el('div', {class: 'tr-banner', role: 'status', 'data-filter-note': ''}, ...notes.map(t => el('p', {}, t))) : '';
 const notFound = () => Object.assign(Error(MESSAGES.not_found), {code: 'not_found'});
@@ -801,7 +805,8 @@ async function write(tool, args, {done, quiet = false, next} = {}) {
   try {
     const result = await call(tool, {...args, expected_version: pageVersion, request_id: pending.get(signature)});
     pending.delete(signature);
-    let words = done, to = null;
+    // The words may name what Turnrow answered (a refund's amount): `done` is then a function of the answer.
+    let words = typeof done === 'function' ? done(result) : done, to = null;
     if (next) [words, ...to] = next(result);
     if (to && location.hash === from) {flash = words; go(...to); return result;}
     // The page is read again under "Saving…". If that read is refused, the page stays as drawn (refresh(), STANDARD 2d)
@@ -1244,7 +1249,7 @@ async function showSell(r) {
       el('label', {class: 'tr-field'}, el('span', {}, 'Floor', el('span', {class: 'tr-req'}, ' (required for “Match the lowest”)')), amountIn('floor', null)),
       preview),
     el('section', {class: 'tr-step'}, el('h3', {}, 'When should the listing end?'),
-      field('Take it down on (optional)', wallInput('expires'), 'Otherwise it stays up until it sells or listings close (' + when(show.listing_cutoff_at) + '). In ' + zoneLabel() + '.')),
+      field('Take it down on (optional)', wallInput('expires', '', show.listing_cutoff_at), 'At the latest when listings close (' + when(show.listing_cutoff_at) + '); otherwise it stays up until it sells or then. In ' + zoneLabel() + '.')),
     formError, el('div', {class: 'tr-actions'}, link(['show', id], {}, 'Back to the event'), el('button', {type: 'submit', class: 'tr-primary', 'data-action': 'list'}, 'List tickets')));
   paint(r, el('h2', {class: 'tr-page-title'}, 'Sell tickets'), el('p', {class: 'tr-sub'}, show.title + ' · ' + dayOf(show.starts_at) + ' · ' + hourOf(show.starts_at) + ' · ' + show.venue.name), form);
 }
@@ -1260,6 +1265,7 @@ function sellProblem(a, show) {
   if (a.split_rule === 'pairs_only' && a.ticket_ids.length % 2) return '“Sell in pairs only” needs an even number of seats: tick one more seat or one fewer.';
   if (a.badWall) return wallProblem(a.badWall === 'in_hand' ? 'Tickets in hand from' : 'Take it down on');
   if (a.in_hand_at && show.starts_at && Date.parse(a.in_hand_at) > Date.parse(show.starts_at) - 2 * 3600000) return 'Check “Tickets in hand from”: it must be at least 2 hours before the event starts.';
+  if (pastCutoff(a.expires_at, show.listing_cutoff_at)) return cutoffProblem(show.listing_cutoff_at);
   return null;
 }
 // A refused form names its field: Turnrow's message says which argument it could not accept.
@@ -1372,7 +1378,7 @@ async function showListings(r) {
         [el('p', {class: 'big', 'data-price': String(l.price_in_effect_cents)}, money(l.price_in_effect_cents), el('small', {}, ' per ticket')),
           line('You receive ' + money(l.payout_per_ticket_cents) + ' each after fees' + (l.price_cap_per_ticket_cents ? ' · resale cap ' + money(l.price_cap_per_ticket_cents) : ''), 'muted'),
           l.pricing === 'match_lowest' ? line('Matching the lowest in your section; your price is ' + money(l.price_per_ticket_cents) + ' and the floor ' + money(l.floor_cents) + '.', 'muted') : ''],
-        [line(DELIVERY[l.delivery_method] + ' · in hand ' + when(l.in_hand_at)), line(l.expires_at ? 'Ends ' + when(l.expires_at) : 'Stays up until it sells or listings close', 'muted'),
+        [line(DELIVERY[l.delivery_method] + ' · in hand ' + when(l.in_hand_at)), line(endLine(l), 'muted'),
           line('Listed ' + when(l.created_at) + (l.price_history.length > 1 ? ' · ' + plural(l.price_history.length - 1, 'price change') : '') + (l.delisted_at ? ' · delisted ' + when(l.delisted_at) : ''), 'muted'),
           l.sale_ids.length ? el('p', {}, link(['sales'], {}, plural(l.sale_ids.length, 'sale'))) : '']],
       editable && can(T.update) ? el('div', {class: 'tr-actions'},
@@ -1384,6 +1390,13 @@ async function showListings(r) {
         }}, 'Delist')) : '');
     }) : [empty('No listings yet', 'Sell tickets from My tickets or an event page.', link(['wallet'], {}, 'My tickets'))]));
 }
+// When the listing ends: the earlier of its own end and the show's listing cutoff (expires_effective_at), so an end
+// set after a cutoff that a reschedule moved earlier never shows; with no end of its own, when listings close.
+function endLine(l) {
+  if (!l.expires_at) return 'Stays up until it sells or listings close' + (l.listing_cutoff_at ? ' (' + when(l.listing_cutoff_at) + ')' : '');
+  const ends = l.expires_effective_at || l.expires_at;
+  return 'Ends ' + when(ends) + (pastCutoff(l.expires_at, l.listing_cutoff_at) ? ', when listings close' : '');
+}
 function editListing(l) {
   formDialog({title: 'Edit listing', intro: seatsText(l.remaining_seat_ids) + ' · ' + l.show_title,
     build: () => el('div', {},
@@ -1391,7 +1404,7 @@ function editListing(l) {
       field('Price per ticket', amountIn('price', l.price_per_ticket_cents), l.price_cap_per_ticket_cents ? 'The cap is ' + money(l.price_cap_per_ticket_cents) + '.' : '', 'Enter a price per ticket.'),
       el('label', {class: 'tr-field'}, el('span', {}, 'Floor', el('span', {class: 'tr-req'}, ' (required for “Match the lowest”)')), amountIn('floor', l.floor_cents)),
       field('Split', el('select', {name: 'split'}, ...Object.entries(SPLITS).map(([v, t]) => el('option', {value: v, selected: v === l.split_rule ? 'selected' : false}, t)))),
-      field('Take it down on (optional)', wallInput('expires', l.expires_at ? wallOf(l.expires_at) : ''), 'In ' + zoneLabel() + '.')),
+      field('Take it down on (optional)', wallInput('expires', l.expires_at ? wallOf(l.expires_at) : '', l.listing_cutoff_at), (l.listing_cutoff_at ? 'At the latest when listings close (' + when(l.listing_cutoff_at) + '). ' : '') + 'In ' + zoneLabel() + '.')),
     submitLabel: 'Save changes',
     submit: (form, ui) => {
       const f = new FormData(form), patch = {};
@@ -1403,6 +1416,8 @@ function editListing(l) {
       const wall = f.get('expires'), shown = l.expires_at ? wallOf(l.expires_at) : '';
       if (wall !== shown && wall && !wallOk(wall)) {ui.error.textContent = wallProblem('Take it down on'); form.elements.expires.focus(); return false;}
       const expires = wall === shown ? l.expires_at : wall ? instantOf(wall) : null;
+      // A new expiry after the cutoff is refused; one set before and kept is not (a reschedule may have moved the cutoff).
+      if (wall !== shown && pastCutoff(expires, l.listing_cutoff_at)) {ui.error.textContent = cutoffProblem(l.listing_cutoff_at); form.elements.expires.focus(); return false;}
       if (price !== l.price_per_ticket_cents) patch.price_per_ticket_cents = price;
       if (pricing !== l.pricing) patch.pricing = pricing;
       const wantFloor = pricing === 'match_lowest' ? floor : null;
@@ -1496,7 +1511,7 @@ async function showPurchases(r) {
         can(T.refund) && p.refundable_until ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'refund', ...opens, 'aria-label': 'Refund the purchase of ' + seatsText(p.seat_ids) + ' for ' + p.show_title, onclick: async () => {
           const due = p.total_cents - p.refunds.reduce((n, x) => n + x.amount_cents, 0);
           if (await confirmDialog({title: 'Refund this purchase?', text: [money(due) + ' returns to ' + account.card_label + ' and the tickets become void.'], confirm: 'Refund ' + money(due), cancel: 'Keep the tickets'})) {
-            try {await write(T.refund, {id: p.purchase_id}, {done: 'Refunded ' + money(due) + ' to ' + account.card_label + '.'});} catch {/* shown */}
+            try {await write(T.refund, {id: p.purchase_id}, {done: out => 'Refunded ' + money(out.refund_cents) + ' to ' + account.card_label + '.'});} catch {/* shown */}
           } else say('The purchase stands.');
         }}, 'Refund') : ''));
     }) : [empty('No purchases yet', 'Tickets you buy from other fans appear here with their delivery deadline.', link(['explore'], {}, 'Explore events'))]));

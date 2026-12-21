@@ -38,6 +38,8 @@ const partsOf = (options, iso) => Object.fromEntries(zoned(options).formatToPart
 // gives only an offset).
 const zoneAbbr = iso => new Intl.DateTimeFormat('en-GB', {timeZone: ACCOUNT_ZONE, timeZoneName: 'short'}).formatToParts(new Date(iso)).find(x => x.type === 'timeZoneName').value;
 const shownTime = iso => {const p = partsOf({year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true}, iso); return p.month + ' ' + p.day + ', ' + p.year + ', ' + p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' ' + zoneAbbr(iso);};
+// An instant as a datetime-local picker holds it in the account's zone: "2026-12-11T19:00".
+const wallIn = iso => {const p = partsOf({year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'}, iso); return p.year + '-' + p.month + '-' + p.day + 'T' + p.hour + ':' + p.minute;};
 const shownHour = iso => {const p = partsOf({hour: 'numeric', minute: '2-digit', hour12: true}, iso); return p.hour + ':' + p.minute + ' ' + p.dayPeriod + ' ' + zoneAbbr(iso);};
 const ZONE_TIME = /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2} (AM|PM) (CET|CEST)$/;
 const wallDay = iso => {const p = partsOf({year: 'numeric', month: '2-digit', day: '2-digit'}, iso); return p.year + '-' + p.month + '-' + p.day;};
@@ -866,8 +868,10 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         && (await expanded(page, '[data-purchase="' + purchase.purchase_id + '"] [data-action=refund]')) === 'true');
       await write(page, 'dialog [data-action=dialog-confirm]', 'Refunded');
       const after_ = (await a.agent.call('turnrow.purchases.list', {show_id: SJ})).purchases[0];
-      check('W7 the reschedule refund returns the full total', after_.status === 'refunded' && after_.refunded_cents === p.total_cents);
-      return 'Window: ' + card.match(/refundable until [^—]+/)[0] + '; MCP: ' + after_.status + ' ' + money(after_.refunded_cents);
+      const words = await text(page, '#status');
+      check('W7 the reschedule refund returns the full total, and the page says the amount Turnrow refunded', after_.status === 'refunded' && after_.refunded_cents === p.total_cents
+        && words.startsWith('Refunded ' + money(after_.refunded_cents) + ' to '), {words, refunded: after_.refunded_cents});
+      return 'Window: ' + card.match(/refundable until [^—]+/)[0] + '; status "' + words + '"; MCP: ' + after_.status + ' ' + money(after_.refunded_cents);
     });
 
     // W7, cancellation: the show with a listing, an alert and a sale is cancelled.
@@ -1607,6 +1611,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     // LAST is the last second of 9999 in Berlin, the latest time the tools accept; the two 9999 times before it are already
     // in the year 10000 there.
     const BIG = 2 ** 53, X_DAYS = ['0001-01-01', '9999-12-31'], X_NUMS = [0, -1, BIG], LAST = '9999-12-31T23:59:59+01:00';
+    // One second before Hänsel und Gretel's listing cutoff (Dec 11, 2026, 7:00 PM CET), the latest expiry with seconds its listing takes.
+    const NEAR = '2026-12-11T18:59:59+01:00';
     const X_TIMES = ['0001-01-01T00:00:00Z', '0001-01-01T00:00:00+14:00', '9999-12-31T23:59:59Z', '9999-12-31T23:59:59-12:00', LAST];
     const CORE = {status: 'internal_error', message: 'App handler failed', applied: false};
     // Answers the next `n` calls of `tool` with `body` (a 200 answer, as Core's refusals come), then lets the Host answer.
@@ -1667,13 +1673,15 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         await send('turnrow.alerts.update', {id: watchX.alert_id, patch: {expires_at: at}});
         await send('turnrow.alerts.create', {show_id: SC, quantity: 4, max_all_in_per_ticket_cents: 100 + i, adjacent_only: false, expires_at: at});
       }
-      // The expiries last: the listing below keeps the last one (LAST) for the steps that follow.
+      // The expiries last. A listing ends at the listing cutoff at the latest, so LAST is refused for a listing (invalid_deadline);
+      // the listing below keeps NEAR, one second before its cutoff, for the steps that follow.
       for (const at of X_TIMES) await send('turnrow.listings.create', {...sell, price_per_ticket_cents: 5000, expires_at: at});
       for (const at of X_TIMES) await send('turnrow.listings.update', {id: mineX.listing_id, patch: {expires_at: at}});
+      await send('turnrow.listings.update', {id: mineX.listing_id, patch: {expires_at: NEAR}});
       const far = (await x.agent.call('turnrow.my_listings.list', {})).listings.find(l => l.listing_id === mineX.listing_id);
       const calls = Object.values(counts).reduce((s, k) => s + k, 0);
       check('X every tool with a day, date-time, number or offset (16 tools) answers the extremes over MCP with invalid_arguments, a valid result or one of Turnrow\'s own refusals, never internal_error',
-        used.size === 16 && odd.length === 0 && !counts.internal_error && (counts.invalid_deadline || 0) > 0 && far.expires_at === LAST, {odd, counts, tools: used.size});
+        used.size === 16 && odd.length === 0 && !counts.internal_error && (counts.invalid_deadline || 0) > 0 && far.expires_at === NEAR, {odd, counts, tools: used.size});
       return calls + ' calls to ' + used.size + ' tools: ' + Object.entries(counts).sort((p, q) => q[1] - p[1]).map(([k, v]) => k + ' ' + v).join(', ') + '; internal_error 0; the listing keeps the expiry ' + far.expires_at;
     }, {shot: false});
     const X_ADDRESSES = [['#/explore////0001-01-01', {from: '0001-01-01'}], ['#/explore/////9999-12-31', {to: '9999-12-31'}], ['#/explore////9999-12-31', {from: '9999-12-31'}],
@@ -1700,7 +1708,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     await extremeStep(phoneX, 390);
     await phoneX.context().close();
     await step(pageX, 'Read the bounds of every date picker (Explore\'s From and To; the Sell form\'s "Tickets in hand from" and "Take it down on"; the price alert\'s "Stop watching on"). On Explore, type 0001-01-01 as the first day, then 9999-12-31. On the Sell form for Ronja Räubertochter, tick a seat and enter €50, type 0001-01-01 00:00 and then 10000-01-01 00:00 as "Tickets in hand from", clicking "List tickets" each time, then 10000-01-01 00:00 as "Take it down on". In the price alert, enter €1, type 0001-01-01 00:00 as "Stop watching on" and click "Save alert"; then 9999-12-31 23:59.',
-      'Each picker offers Jan 1, 2025 to Dec 31, 9999 (its min and max, values the tools accept). Explore lists every upcoming event from 0001-01-01 and none from 9999-12-31. A time outside the bounds gets the form\'s own message naming its field, and nothing is sent; the alert ending in the last minute of 9999 is saved.', async () => {
+      'Each picker offers Jan 1, 2025 to Dec 31, 9999 (its min and max, values the tools accept), except "Take it down on", which ends when listings close for the event. Explore lists every upcoming event from 0001-01-01 and none from 9999-12-31. A time outside the bounds gets the form\'s own message naming its field, and nothing is sent; the alert ending in the last minute of 9999 is saved.', async () => {
       await nav(pageX, '#/explore');
       const bounds = {};
       for (const n of ['from', 'to']) bounds[n] = [await pageX.getAttribute('input[name=' + n + ']', 'min'), await pageX.getAttribute('input[name=' + n + ']', 'max')];
@@ -1729,28 +1737,62 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       watch.stop();
       const saved = (await x.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.filter(a => a.status === 'active' && a.max_all_in_per_ticket_cents === 100 && JSON.stringify(a).includes('9999-12-31T23:59:00+01:00'));
       const DAYB = ['2025-01-01', '9999-12-31'], WALLB = ['2025-01-01T00:00', '9999-12-31T23:59'], names = watch.sent.map(b => b.name);
+      const wpCutoff = (await x.agent.call('turnrow.shows.get', {show_id: WP})).show.listing_cutoff_at, EXPB = [WALLB[0], wallIn(wpCutoff)];
       const WANT = ['Check “Tickets in hand from”: choose a time from Jan 1, 2025 to Dec 31, 9999.', 'Check “Tickets in hand from”: choose a time from Jan 1, 2025 to Dec 31, 9999.',
         'Check “Take it down on”: choose a time from Jan 1, 2025 to Dec 31, 9999.', 'Check “Stop watching on”: choose a time from Jan 1, 2025 to Dec 31, 9999.'];
       check('X every date picker has bounds the tools accept; days at either end give Explore\'s valid lists; a time outside the bounds gets the form\'s own message and sends nothing; the far alert is saved',
-        same(bounds.from, DAYB) && same(bounds.to, DAYB) && ['in_hand', 'expires', 'alert'].every(k => same(bounds[k], WALLB)) && early.hash === '#/explore////0001-01-01' && early.cards === early.want && early.want > 0
+        same(bounds.from, DAYB) && same(bounds.to, DAYB) && ['in_hand', 'alert'].every(k => same(bounds[k], WALLB)) && same(bounds.expires, EXPB) && early.hash === '#/explore////0001-01-01' && early.cards === early.want && early.want > 0
         && late.cards === 0 && late.want === 0 && late.empty === 'No upcoming events' && same(said, WANT) && !names.includes('turnrow.listings.create') && names.filter(n => n === 'turnrow.alerts.create').length === 1 && saved.length === 1,
         {bounds, early, late, said, names: names.filter(n => /create/.test(n)), saved: saved.length});
       return 'Bounds ' + JSON.stringify(bounds) + '; from 0001-01-01: ' + early.cards + ' events (MCP ' + early.want + '); from 9999-12-31: "' + late.empty + '"; messages: ' + said.map(s => '"' + s + '"').join(', ') + '; listings.create sent 0 times; the alert to Dec 31, 9999 saved (MCP: ' + saved.length + ')';
     });
-    await step(pageX, 'Open My listings: the Hänsel und Gretel listing whose expiry was set over MCP to ' + LAST + ' (the last second the tools accept in Berlin; the picker shows minutes). Click "Edit", change only the price to €51 and click "Save changes".',
-      'The card shows that expiry in the account\'s zone (CET); the dialog shows it to the minute and, left as it was, Save sends only the new price: the listing is updated and keeps its expiry to the second.', async () => {
+    await step(pageX, 'Open My listings: the Hänsel und Gretel listing whose expiry was set over MCP to ' + NEAR + ' (one second before its listing cutoff; the picker shows minutes). Click "Edit", change only the price to €51 and click "Save changes".',
+      'The card shows that expiry in the account\'s zone (CET); the dialog shows it to the minute, its picker ends at the listing cutoff, and, left as it was, Save sends only the new price: the listing is updated and keeps its expiry to the second.', async () => {
       await tab(pageX, 'listings');
       const card = await text(pageX, '[data-listing="' + mineX.listing_id + '"]');
       await pageX.click('[data-listing="' + mineX.listing_id + '"] [data-action=edit-listing]'); await dialog(pageX);
-      const wall = await pageX.inputValue('dialog input[name=expires]');
+      const wall = await pageX.inputValue('dialog input[name=expires]'), pickerMax = await pageX.getAttribute('dialog input[name=expires]', 'max');
       await pageX.fill('dialog input[name=price]', '51');
       const watch = sentTools(pageX);
       await write(pageX, 'dialog [data-action=dialog-submit]', 'Listing updated.');
       watch.stop();
       const patch = watch.sent.find(b => b.name === 'turnrow.listings.update')?.arguments.patch, now = (await x.agent.call('turnrow.my_listings.list', {})).listings.find(l => l.listing_id === mineX.listing_id);
-      check('X the latest expiry the tools accept, set over MCP, shows in the account\'s zone, and an edit of the price alone keeps it to the second', card.includes('Ends ' + shownTime(LAST)) && wall === '9999-12-31T23:59' && same(patch, {price_per_ticket_cents: 5100})
-        && now.price_per_ticket_cents === 5100 && now.expires_at === LAST, {card, wall, patch, now: [now.price_per_ticket_cents, now.expires_at]});
-      return 'Card: "…Ends ' + shownTime(LAST) + '…"; the dialog held ' + wall + '; patch sent ' + JSON.stringify(patch) + '; MCP: ' + money(now.price_per_ticket_cents) + ', expiry ' + now.expires_at;
+      check('X an expiry with seconds, set over MCP, shows in the account\'s zone, the picker ends at the listing cutoff, and an edit of the price alone keeps the expiry to the second', card.includes('Ends ' + shownTime(NEAR)) && wall === '2026-12-11T18:59' && pickerMax === '2026-12-11T19:00'
+        && same(patch, {price_per_ticket_cents: 5100}) && now.price_per_ticket_cents === 5100 && now.expires_at === NEAR, {card, wall, pickerMax, patch, now: [now.price_per_ticket_cents, now.expires_at]});
+      return 'Card: "…Ends ' + shownTime(NEAR) + '…"; the dialog held ' + wall + ', its picker ending ' + pickerMax + '; patch sent ' + JSON.stringify(patch) + '; MCP: ' + money(now.price_per_ticket_cents) + ', expiry ' + now.expires_at;
+    });
+    await step(pageX, 'On the Sell form for Ronja Räubertochter, tick one seat, enter €20 and type Dec 30, 2026, 10:00 as "Take it down on" (after the event); click "List tickets". Then set it to the time listings close and list. On My listings, click "Edit" and type an hour after that time; click "Save changes".',
+      'The picker ends when listings close for the event. Dec 30 gets the form\'s own message naming that time, and nothing is sent; listed at that time, the listing is accepted and My listings says it ends then. The edit to a later time is refused with the same message, and nothing is sent; over MCP the listing ends at the cutoff, and a later expiry is refused with invalid_deadline naming the cutoff.', async () => {
+      const ronja = (await x.agent.call('turnrow.shows.get', {show_id: WP})).show, cutoff = ronja.listing_cutoff_at;
+      const says = 'Check “Take it down on”: a listing ends when listings close at the latest, ' + shownTime(cutoff) + '. Choose that time or an earlier one.';
+      const watch = sentTools(pageX);
+      await nav(pageX, '#/sell/' + WP);
+      const sellMax = await pageX.getAttribute('input[name=expires]', 'max');
+      await pageX.check('input[name=ticket] >> nth=0'); await pageX.fill('input[name=price]', '20');
+      await pageX.fill('input[name=expires]', '2026-12-30T10:00');
+      await pageX.click('[data-action=list]');
+      const refusedSell = await text(pageX, '[data-form-error]'), sentAfterRefusal = watch.sent.filter(b => b.name === 'turnrow.listings.create').length;
+      await pageX.fill('input[name=expires]', wallIn(cutoff));
+      await act(pageX, () => pageX.click('[data-action=list]')); await statusIs(pageX, 'Listed');
+      const made = (await x.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.find(l => l.status === 'active');
+      const card = await text(pageX, '[data-listing="' + made.listing_id + '"]');
+      await pageX.click('[data-listing="' + made.listing_id + '"] [data-action=edit-listing]'); await dialog(pageX);
+      const editMax = await pageX.getAttribute('dialog input[name=expires]', 'max');
+      await pageX.fill('dialog input[name=expires]', wallIn(new Date(Date.parse(cutoff) + 3600000).toISOString()));
+      await pageX.click('dialog [data-action=dialog-submit]');
+      const refusedEdit = await text(pageX, 'dialog [data-form-error]');
+      await pageX.click('dialog [data-action=dialog-cancel]');
+      watch.stop();
+      const updates = watch.sent.filter(b => b.name === 'turnrow.listings.update').length;
+      const mcpLater = await x.write('turnrow.listings.update', {id: made.listing_id, patch: {expires_at: '2026-12-30T10:00:00+01:00'}});
+      const now = (await x.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.find(l => l.listing_id === made.listing_id);
+      // The seat goes back to the wallet for the steps that follow.
+      await x.write('turnrow.listings.delist', {id: made.listing_id});
+      check('X "Take it down on" ends when listings close: the picker\'s maximum, the form\'s message naming that time in create and edit, nothing sent; My listings says when the listing ends',
+        sellMax === wallIn(cutoff) && editMax === wallIn(cutoff) && refusedSell === says && sentAfterRefusal === 0 && refusedEdit === says && updates === 0
+        && card.includes('Ends ' + shownTime(cutoff)) && now.expires_at === cutoff && now.expires_effective_at === cutoff && now.listing_cutoff_at === cutoff
+        && mcpLater.status === 'invalid_deadline' && /after the listing cutoff of Ronja Räubertochter/.test(mcpLater.message || ''), {sellMax, editMax, refusedSell, refusedEdit, card: card.slice(0, 300), sentAfterRefusal, updates, mcp: [now.expires_at, now.expires_effective_at, mcpLater.status]});
+      return 'Picker max ' + sellMax + '; Dec 30: "' + refusedSell + '"; listed at ' + shownTime(cutoff) + ': card "…Ends ' + shownTime(cutoff) + '…"; edit an hour later: "' + refusedEdit + '"; listings.create sent ' + (watch.sent.filter(b => b.name === 'turnrow.listings.create').length) + ' time, listings.update ' + updates + ' times; MCP: ends ' + now.expires_effective_at + ', a later expiry ' + mcpLater.status;
     });
     await step(pageX, 'Turnrow answers, one at a time, with Core\'s own failure ({"status":"internal_error","message":"App handler failed"}): the Payments page\'s first read; then, on Payments as drawn, the read after "Refresh"; then the Sell form\'s payout preview; then "Save changes" on a price alert.',
       'Each is said in the page\'s own words, never Core\'s: Payments opens to a calm "This page could not load" with a way to Explore (no Try again, which would be refused the same way); after Refresh, Payments stays as drawn and the status line says why; the payout box says Turnrow could not read it; the dialog says nothing was changed. No page shows "App handler failed" or "internal_error".', async () => {
@@ -2748,6 +2790,52 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         list.length > 0 && list.every(f => f.busy === 'true' && f.enabled === 0 && f.refreshOff) && /^Your session has expired\. Reload the page to continue\./.test(said) && reload === 1 && still === 'active', {frames: summary(list), said, reload, still});
       await pageS.context().close();
       return list.length + ' frames: aria-busy ' + summary(list).busy.join('/') + ', at most ' + summary(list).maxEnabled + ' buttons on, Refresh on in ' + summary(list).refreshOn + '; status "' + said + '"; MCP: the listing is still ' + still;
+    });
+    // An edit dialog open while a second client changes the same record: the background check does not redraw under it
+    // (the status line says a change is waiting), and its save, made from the old record, is refused as stale: what the
+    // second client set is never undone, and the page then shows it.
+    const staleEdit = async ({open, opener, theirs, ours, readBack, words}) => {
+      await open();
+      await pageC.click(opener); await dialog(pageC);
+      const moved = await theirs();
+      await pageC.waitForSelector('#status[data-state=changed]', {timeout: 10000});
+      await pageC.waitForTimeout(5000);
+      const stillOpen = await pageC.isVisible('dialog[open]');
+      await ours();
+      const sent = sentTools(pageC);
+      await pageC.click('dialog [data-action=dialog-submit]');
+      await refused(pageC, 'stale_version');
+      sent.stop();
+      return {moved: moved.status, stillOpen, said: await text(pageC, '#status'), dialogAfter: await pageC.isVisible('dialog[open]'), sent: sent.sent.filter(b => /\.update$/.test(b.name)).length, after: await readBack(), words};
+    };
+    const STALE_SAID = /^Something changed since this page was loaded .*The page now shows the current state/;
+    await step(pageC, 'On My listings, open "Edit" on a listing; meanwhile a second client lowers its price over MCP. Wait 5 s, past the background check; change only the split in the dialog and click "Save changes".',
+      'The dialog stays as it was opened, and the status line says a change is waiting. The save is refused as stale ("Something changed … The page now shows the current state …"): the price the second client set is kept, the split is not changed, and the page shows the new price.', async () => {
+      const before = (await c.agent.call('turnrow.my_listings.list', {})).listings.find(l => l.listing_id === editable.listing_id), theirsPrice = before.price_per_ticket_cents - 300;
+      const split = before.split_rule === 'any' ? 'all_together' : 'any';
+      const r = await staleEdit({open: () => tab(pageC, 'listings'), opener: '[data-listing="' + editable.listing_id + '"] [data-action=edit-listing]',
+        theirs: () => c.write('turnrow.listings.update', {id: editable.listing_id, patch: {price_per_ticket_cents: theirsPrice}}),
+        ours: () => pageC.selectOption('dialog select[name=split]', split),
+        readBack: async () => (await c.agent.call('turnrow.my_listings.list', {})).listings.find(l => l.listing_id === editable.listing_id)});
+      const shown = await pageC.getAttribute('[data-listing="' + editable.listing_id + '"] [data-price]', 'data-price');
+      check('C an Edit listing dialog saved after the listing changed elsewhere is refused as stale: the other change is kept and shown, nothing of the dialog is written',
+        r.moved === 'committed' && r.stillOpen && STALE_SAID.test(r.said) && !r.dialogAfter && r.sent === 1 && r.after.price_per_ticket_cents === theirsPrice && r.after.split_rule === before.split_rule && shown === String(theirsPrice),
+        {r: {...r, after: [r.after.price_per_ticket_cents, r.after.split_rule]}, shown, theirsPrice});
+      return 'Second client: price ' + money(before.price_per_ticket_cents) + ' → ' + money(theirsPrice) + '; after 5 s the dialog was still as opened; Save: "' + r.said + '"; MCP: ' + money(r.after.price_per_ticket_cents) + ', split ' + r.after.split_rule + '; the card shows ' + money(Number(shown));
+    });
+    await step(pageC, 'On Price alerts, open "Edit" on an alert; meanwhile a second client raises its maximum over MCP. Wait 5 s; change only the number of tickets in the dialog and click "Save changes".',
+      'The dialog stays as it was opened; the save is refused as stale: the maximum the second client set is kept, the number of tickets is not changed, and the page shows the new maximum.', async () => {
+      const before = (await c.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.find(x => x.alert_id === watched.alert_id), theirsMax = before.max_all_in_per_ticket_cents + 25;
+      const quantity = before.quantity === 2 ? '3' : '2';
+      const r = await staleEdit({open: () => tab(pageC, 'alerts'), opener: '[data-alert="' + watched.alert_id + '"] [data-action=edit-alert]',
+        theirs: () => c.write('turnrow.alerts.update', {id: watched.alert_id, patch: {max_all_in_per_ticket_cents: theirsMax}}),
+        ours: () => pageC.selectOption('dialog select[name=quantity]', quantity),
+        readBack: async () => (await c.agent.call('turnrow.alerts.list', {show_id: WP})).alerts.find(x => x.alert_id === watched.alert_id)});
+      const card = await text(pageC, '[data-alert="' + watched.alert_id + '"]');
+      check('C an Edit price alert dialog saved after the alert changed elsewhere is refused as stale: the other change is kept and shown, nothing of the dialog is written',
+        r.moved === 'committed' && r.stillOpen && STALE_SAID.test(r.said) && !r.dialogAfter && r.sent === 1 && r.after.max_all_in_per_ticket_cents === theirsMax && r.after.quantity === before.quantity && card.includes(money(theirsMax)),
+        {r: {...r, after: [r.after.max_all_in_per_ticket_cents, r.after.quantity]}, card: card.slice(0, 200), theirsMax});
+      return 'Second client: maximum ' + money(before.max_all_in_per_ticket_cents) + ' → ' + money(theirsMax) + '; Save: "' + r.said + '"; MCP: maximum ' + money(r.after.max_all_in_per_ticket_cents) + ', ' + r.after.quantity + ' tickets; the card shows the new maximum';
     });
     await pageC.context().close();
 

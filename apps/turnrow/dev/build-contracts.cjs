@@ -221,7 +221,8 @@ const QUOTE_FOR = obj({quantity: QUANTITY, seat_ids: seats(100), adjacent: {type
 const LISTING_OUT = obj({listing_id: ID, ...SHOW_BRIEF, section_id: SECTION, section_name: text(100), row: ROW, seat_ids: seats(100),
   ticket_ids: ids(100), quantity_listed: QUANTITY, quantity_remaining: int(0, 100), remaining_seat_ids: seats(100), status: LISTING_STATUS,
   pricing: PRICING, price_per_ticket_cents: PRICE, floor_cents: nullable(PRICE), price_in_effect_cents: PRICE, match_lowest: nullable(MATCH),
-  split_rule: SPLIT, delivery_method: DELIVERY, in_hand_at: TIME, expires_at: nullable(TIME), created_at: TIME, delisted_at: nullable(TIME),
+  split_rule: SPLIT, delivery_method: DELIVERY, in_hand_at: TIME, expires_at: nullable(TIME), listing_cutoff_at: nullable(TIME),
+  expires_effective_at: nullable(TIME), created_at: TIME, delisted_at: nullable(TIME),
   price_cap_per_ticket_cents: nullable(PRICE), seller_fee_per_ticket_cents: CENTS, payout_per_ticket_cents: CENTS,
   price_history: arr(obj({at: TIME, ...LISTING_TERMS}), 200), sale_ids: ids(100)});
 // One shape for other fans' listings and the person's own (own: true), as a buyer sees them.
@@ -301,7 +302,7 @@ const tools = [
     'Read one listing, another fan\'s or the person\'s own, as a buyer sees it: seats left, split rule, delivery, the listing price and the price in effect now with the buyer fee and all-in price, and with quantity the seats, adjacency, total and delivery deadline for that quantity. ' + MATCH_TEXT + ' match_lowest shows the floor and the listing it is matching.',
     true, {listing_id: ID, quantity: QUANTITY}, {listing: MARKET_OUT}, ['listing_id']),
   tool(t + 'my_listings.list',
-    'List the person\'s own listings, newest first, with seats listed and remaining, status (active, paused, sold, delisted, closed, or expired after expires_at; an active listing reads closed after the show\'s listing cutoff), pricing, the listing price, floor and price in effect, split rule, delivery method, in-hand and expiry times, the price cap, the payout per ticket after the seller fee at the price in effect, the dated price history and the sales made from it. ' + FROM_TO_TEXT + ' (on created_at). ' + MATCH_TEXT,
+    'List the person\'s own listings, newest first, with seats listed and remaining, status (active, paused, sold, delisted, closed, or expired after expires_at; an active listing reads closed after the show\'s listing cutoff), pricing, the listing price, floor and price in effect, split rule, delivery method, in-hand and expiry times, the show\'s listing cutoff and the time the listing really ends (expires_effective_at: the earlier of expires_at and the cutoff), the price cap, the payout per ticket after the seller fee at the price in effect, the dated price history and the sales made from it. ' + FROM_TO_TEXT + ' (on created_at). ' + MATCH_TEXT,
     true, {show_id: ID, status: arr(LISTING_STATUS, 6, {minItems: 1, uniqueItems: true}), ...FROM_TO}, {listings: arr(LISTING_OUT, 5000)}, []),
   tool(t + 'fees.preview',
     'Quote either side without writing. side "buy": listing_id and quantity give the seats, price in effect, buyer fee per ticket (12% of the price plus €2.50 under the default schedule), all-in price, total and delivery deadline if bought now. side "sell": ticket_ids with price_per_ticket_cents, or the person\'s own listing_id (optionally with a new price), give the subtotal, the seller fee, the payout, the price cap per ticket and what was paid for each ticket. problems lists the errors the matching write would return now.',
@@ -335,12 +336,12 @@ const tools = [
 
   // Writes
   tool(t + 'listings.create',
-    'List wallet tickets for sale: tickets held by the account for one show, section and row; the price per ticket; pricing fixed or match_lowest (with floor_cents); the split rule (any, all_together, pairs_only, no_single_left); the delivery method; optional in_hand_at (default now, at least 2 hours before the start) and expires_at. Errors: ticket_unavailable, listing_closed after the cutoff, above_price_cap, delivery_method_not_allowed (also instant without a held barcode), invalid_split (an odd count with pairs_only), invalid_floor, invalid_deadline, no_payout_method. ' + MATCH_TEXT + ' ' + CALLER,
+    'List wallet tickets for sale: tickets held by the account for one show, section and row; the price per ticket; pricing fixed or match_lowest (with floor_cents); the split rule (any, all_together, pairs_only, no_single_left); the delivery method; optional in_hand_at (default now, at least 2 hours before the start) and expires_at (after now and not after the show\'s listing cutoff: a listing ends at the cutoff at the latest). Errors: ticket_unavailable, listing_closed after the cutoff, above_price_cap, delivery_method_not_allowed (also instant without a held barcode), invalid_split (an odd count with pairs_only), invalid_floor, invalid_deadline, no_payout_method. ' + MATCH_TEXT + ' ' + CALLER,
     false, {ticket_ids: ids(100, {minItems: 1}), price_per_ticket_cents: PRICE, pricing: PRICING, floor_cents: PRICE, split_rule: SPLIT,
       delivery_method: DELIVERY, in_hand_at: TIME, expires_at: TIME},
     {receipt: receipt(['create'], 'listing'), listing: LISTING_OUT}, ['ticket_ids', 'price_per_ticket_cents', 'split_rule', 'delivery_method']),
   tool(t + 'listings.update',
-    'Change an active or paused listing: patch replaces the price, pricing, floor (null removes it), split rule, in_hand_at or expires_at (null removes it). Seats cannot change; delist and list again. Other states return invalid_state; after the cutoff, listing_closed. An in_hand_at later than 2 hours before the start, an expires_at that is not after now, or either outside 2025-01-01 to 9999-12-31 in the account\'s time zone returns invalid_deadline.',
+    'Change an active or paused listing: patch replaces the price, pricing, floor (null removes it), split rule, in_hand_at or expires_at (null removes it). Seats cannot change; delist and list again. Other states return invalid_state; after the cutoff, listing_closed. An in_hand_at later than 2 hours before the start, an expires_at that is not after now or is after the show\'s listing cutoff, or either outside 2025-01-01 to 9999-12-31 in the account\'s time zone returns invalid_deadline.',
     false, {id: ID, patch: patch({price_per_ticket_cents: PRICE, pricing: PRICING, floor_cents: nullable(PRICE), split_rule: SPLIT, in_hand_at: TIME,
       expires_at: nullable(TIME)})}, {receipt: receipt(['update'], 'listing'), listing: LISTING_OUT}),
   tool(t + 'listings.delist',

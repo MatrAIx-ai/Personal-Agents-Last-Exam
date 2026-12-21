@@ -49,6 +49,13 @@ function checkTerms(S, show, sectionId, count, terms, changed) {
   if (changed.has('expires_at') && terms.expires_at !== null && instant(terms.expires_at) <= S.t) {
     fail('invalid_deadline', 'expires_at ' + terms.expires_at + ' is not after the current time.');
   }
+  // A listing ends at the show's listing cutoff at the latest: an expiry set after it would never apply (the listing
+  // reads closed at the cutoff), so it is refused, naming the cutoff. An expiry set earlier and kept is not re-judged,
+  // also when a reschedule has since moved the cutoff before it (the listing then reads closed at the new cutoff).
+  if (changed.has('expires_at') && terms.expires_at !== null && at.cutoff_at !== null && instant(terms.expires_at) > instant(at.cutoff_at)) {
+    fail('invalid_deadline', 'expires_at ' + terms.expires_at + ' is after the listing cutoff of ' + show.title + ', ' + at.cutoff_at + ' ('
+      + show.rules.listing_cutoff_hours + ' hours before the start): a listing ends at the cutoff at the latest.');
+  }
 }
 
 function listingsCreate(ctx, data, args) {

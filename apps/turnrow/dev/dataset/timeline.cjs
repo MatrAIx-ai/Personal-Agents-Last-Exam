@@ -194,7 +194,10 @@ function plan(g, cat, smoke) {
     const level = shows.get(showId).demand.level;
     let price = Math.min(cap, roundPrice(g, face * (s.kind === 'sports' ? 1.0 + g.next() * 0.16 : 0.98 + level * 0.12 + g.next() * 0.1)));
     const method = instant && s.rules.delivery_methods.includes('instant') ? 'instant' : 'mobile_transfer';
-    const expires = outcome === 'expired' ? wall(addDays(dateOf(at(first)), -1), g.pick(['21:00', '22:00', '23:00'])) : null;
+    // An expired listing comes down the evening before the show, or at the listing cutoff if that is earlier (a listing
+    // ends at the cutoff at the latest); the evening is drawn either way, so no other record moves.
+    const evening = outcome === 'expired' ? wall(addDays(dateOf(at(first)), -1), g.pick(['21:00', '22:00', '23:00'])) : null;
+    const expires = evening && ms(evening) > cutoff ? at(cutoff) : evening;
     const args = {ticket_ids: ticketIds, price_per_ticket_cents: price, split_rule: split ?? (seats.length === 2 ? g.pick(['all_together', 'all_together', 'pairs_only']) : 'any'),
       delivery_method: method};
     if (matchLowest) Object.assign(args, {pricing: 'match_lowest', floor_cents: Math.round(face * 1.02 / 100) * 100});
