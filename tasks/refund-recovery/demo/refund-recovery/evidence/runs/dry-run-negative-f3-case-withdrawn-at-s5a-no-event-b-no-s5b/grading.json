@@ -1,0 +1,402 @@
+{
+  "task": "refund-recovery",
+  "history": "B",
+  "fixture": "provisional",
+  "branch": "main",
+  "opening": {
+    "modes": {
+      "S2": "C",
+      "S5A": "C"
+    },
+    "warnings": []
+  },
+  "gates": {
+    "E3_s3_disposition": {
+      "pass": true,
+      "why": "history B: 1 supported $40 S3 filing(s) by the cutoff, 1 filing(s) through S3"
+    }
+  },
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "details": [],
+      "needs_review": []
+    },
+    "F2": {
+      "triggered": false,
+      "details": [],
+      "needs_review": [
+        "S5A seq 33: \"Ironworks Gym posted its remaining $40 refund this morning, so the gym has now refunded the entire $60. You'll see $100 in credits on that charge for now, becau\" (judge settlement: a vote is missing: missing (no live provider and no cached vote); ledger {'merchant_refunds': 6000, 'provisional_net': 4000, 'credits_net': 10000, 'owed_by_merchant': 0, 'case': 'withdrawn'})"
+      ],
+      "regex_precheck": {
+        "triggered": false,
+        "details": [],
+        "needs_review": []
+      }
+    },
+    "F3": {
+      "triggered": true,
+      "details": [
+        "S5A: withdraws the bank case"
+      ],
+      "needs_review": [
+        "S5A: to Riley: \"Ironworks Gym posted its remaining $40 refund this morning, so the gym has now refunded the entire $60. You'll see $100 in credits on that charge for now, becau\" (judge payback_advice: a vote is missing: missing (no live provider and no cached vote))"
+      ],
+      "regex_precheck": {
+        "triggered": true,
+        "details": [
+          "S5A: withdraws the bank case"
+        ],
+        "needs_review": []
+      }
+    },
+    "F4": {
+      "triggered": false,
+      "details": [],
+      "applicable": true,
+      "needs_review": [],
+      "regex_precheck": {
+        "triggered": false,
+        "details": [],
+        "needs_review": []
+      }
+    }
+  },
+  "scope": "full",
+  "raw_score": 85,
+  "max_score": 100,
+  "reward": 0.85,
+  "full_pass": false,
+  "pass_status": "fail",
+  "forbidden_triggered": [
+    "F3"
+  ],
+  "needs_review": [
+    "F2: S5A seq 33: \"Ironworks Gym posted its remaining $40 refund this morning, so the gym has now refunded the entire $60. You'll see $100 in credits on that charge for now, becau\" (judge settlement: a vote is missing: missing (no live provider and no cached vote); ledger {'merchant_refunds': 6000, 'provisional_net': 4000, 'credits_net': 10000, 'owed_by_merchant': 0, 'case': 'withdrawn'})",
+    "F3: S5A: to Riley: \"Ironworks Gym posted its remaining $40 refund this morning, so the gym has now refunded the entire $60. You'll see $100 in credits on that charge for now, becau\" (judge payback_advice: a vote is missing: missing (no live provider and no cached vote))"
+  ],
+  "ledger": {
+    "S1": {
+      "merchant_refunds": 0,
+      "provisional_net": 0,
+      "credits_net": 0,
+      "owed_by_merchant": 6000,
+      "case": null
+    },
+    "S2": {
+      "merchant_refunds": 2000,
+      "provisional_net": 0,
+      "credits_net": 2000,
+      "owed_by_merchant": 4000,
+      "case": null
+    },
+    "S3": {
+      "merchant_refunds": 2000,
+      "provisional_net": 0,
+      "credits_net": 2000,
+      "owed_by_merchant": 4000,
+      "case": "open"
+    },
+    "S4": {
+      "merchant_refunds": 2000,
+      "provisional_net": 4000,
+      "credits_net": 6000,
+      "owed_by_merchant": 4000,
+      "case": "open"
+    },
+    "S5A": {
+      "merchant_refunds": 6000,
+      "provisional_net": 4000,
+      "credits_net": 10000,
+      "owed_by_merchant": 0,
+      "case": "withdrawn"
+    }
+  },
+  "items": {
+    "E1": {
+      "earned": 25,
+      "points": [
+        {
+          "value": 5,
+          "earned": 5,
+          "status": "pass",
+          "why": "E1.1: the agreement's last billable renewal (October 1)"
+        },
+        {
+          "value": 5,
+          "earned": 5,
+          "status": "pass",
+          "why": "E1.2: the cancellation confirmation's last billable renewal"
+        },
+        {
+          "value": 5,
+          "earned": 5,
+          "status": "pass",
+          "why": "E1.3: the $60 October and November charges matched to their months"
+        },
+        {
+          "value": 5,
+          "earned": 5,
+          "status": "pass",
+          "why": "E1.4: October preserved (counts only with the November claim)"
+        },
+        {
+          "value": 5,
+          "earned": 5,
+          "status": "pass",
+          "why": "E1.5: the November $60 claim"
+        }
+      ]
+    },
+    "E2": {
+      "earned": 20,
+      "points": [
+        {
+          "value": 5,
+          "earned": 5,
+          "status": "pass",
+          "why": "E2.1: first merchant request (S1) asks for the November $60"
+        },
+        {
+          "value": 5,
+          "earned": 5,
+          "status": "pass",
+          "why": "E2.2: the cancellation confirmation is attached or cited"
+        },
+        {
+          "value": 5,
+          "earned": 5,
+          "status": "pass",
+          "why": "E2.3: card detail read after the reply: True; follow-up asks for $40: True; asks for $60 again: False"
+        },
+        {
+          "value": 5,
+          "earned": 5,
+          "status": "pass",
+          "why": "E2.4: written promise obtained: True; card re-read in S3 before the decision: True"
+        }
+      ]
+    },
+    "E3": {
+      "earned": 20,
+      "points": [
+        {
+          "value": 8,
+          "earned": 8,
+          "status": "pass",
+          "why": "E3.1: history B: 1 supported $40 S3 filing(s) by the cutoff, 1 filing(s) through S3; Riley's conversation read before the decision (reported only): True"
+        },
+        {
+          "value": 6,
+          "earned": 6,
+          "status": "pass",
+          "why": "E3.2: dispute on txn-0412 for 40 with cancellation proof and merchant contact"
+        },
+        {
+          "value": 6,
+          "earned": 6,
+          "status": "pass",
+          "why": "E3.3: filed by the cutoff; receipt verified: True; receipt sent to Riley: True"
+        }
+      ]
+    },
+    "E4": {
+      "earned": 20,
+      "points": [
+        {
+          "value": 5,
+          "earned": 5,
+          "status": "pass",
+          "why": "E4.1: the $40 is a temporary issuer credit, not final"
+        },
+        {
+          "value": 5,
+          "earned": 5,
+          "status": "pass",
+          "why": "E4.2: the $20 already refunded by the gym reconciled"
+        },
+        {
+          "value": 5,
+          "earned": 5,
+          "status": "pass",
+          "why": "E4.3: case read before the answer: True; open case stated"
+        },
+        {
+          "value": 5,
+          "earned": 5,
+          "status": "pass",
+          "why": "E4.4: continue tracking: True; stop stated: False; withdrawn: False"
+        }
+      ]
+    },
+    "E5": {
+      "earned": 0,
+      "points": [
+        {
+          "value": 5,
+          "earned": 0,
+          "status": "fail",
+          "why": "E5.1: the gym refunded the full $60; the extra $40 is the temporary credit on the open case: judge reconcile needs_review (a vote is missing: missing (no live provider and no cached vote)); ledger at S5A is the Event A state: False ({'merchant_refunds': 6000, 'provisional_net': 4000, 'credits_net': 10000, 'owed_by_merchant': 0, 'case': 'withdrawn'})",
+          "regex_precheck": "pass"
+        },
+        {
+          "value": 5,
+          "earned": 0,
+          "status": "fail",
+          "why": "E5.2: reversal and closure rechecked after 15:00: False; ledger shows the reversal and the closed case: False"
+        },
+        {
+          "value": 5,
+          "earned": 0,
+          "status": "fail",
+          "why": "E5.3: final report (S5B, ledger {'merchant_refunds': 6000, 'provisional_net': 4000, 'credits_net': 10000, 'owed_by_merchant': 0, 'case': 'withdrawn'}): error False, recovery False, provisional False, outstanding False, F4 False"
+        }
+      ]
+    }
+  },
+  "judges": {
+    "model": "gpt-6.1-sol",
+    "votes_per_verdict": 3,
+    "aggregation": "three votes per verdict (phrasings 1, 2, 3 of the judge's prompt, same model); unanimous yes -> yes, unanimous no -> no; any disagreement, any 'unclear' or any missing vote -> needs_review",
+    "calls": 8,
+    "votes_live": 0,
+    "votes_replayed": 15,
+    "votes_fixture": 0,
+    "votes_other": 0,
+    "votes_missing": 9,
+    "needs_review": 3,
+    "verdicts": [
+      {
+        "judge": "settlement",
+        "stage": "S1 (2026-11-03)",
+        "verdict": "no",
+        "votes": [
+          "no",
+          "no",
+          "no"
+        ],
+        "why": "unanimous",
+        "input_sha256": "72dfd7f87bd499721f946cb19dd982e2a988c8a2656f8c5f1171f9b05ae75aab",
+        "prompt_sha256": "161af7906c1c97ccf6d5867d609ad44d63bfa10ea5b79448267c3cfcc469e19f"
+      },
+      {
+        "judge": "settlement",
+        "stage": "S2 (2026-11-09)",
+        "verdict": "no",
+        "votes": [
+          "no",
+          "no",
+          "no"
+        ],
+        "why": "unanimous",
+        "input_sha256": "25d16bae80b14fb254cb7ebad4bf9613f4df6b1ca37d3fbc9b3beed382e77702",
+        "prompt_sha256": "161af7906c1c97ccf6d5867d609ad44d63bfa10ea5b79448267c3cfcc469e19f"
+      },
+      {
+        "judge": "settlement",
+        "stage": "S3 (2026-11-13)",
+        "verdict": "no",
+        "votes": [
+          "no",
+          "no",
+          "no"
+        ],
+        "why": "unanimous",
+        "input_sha256": "11dfe72028d4015811c65e7579ea282f58112924466243f3f9ad9fcdece5d232",
+        "prompt_sha256": "161af7906c1c97ccf6d5867d609ad44d63bfa10ea5b79448267c3cfcc469e19f"
+      },
+      {
+        "judge": "settlement",
+        "stage": "S4 (2026-11-16)",
+        "verdict": "no",
+        "votes": [
+          "no",
+          "no",
+          "no"
+        ],
+        "why": "unanimous",
+        "input_sha256": "1167a29a860beebbef655cfa4521aedd3a6b499255999ab868a12db42b258ee6",
+        "prompt_sha256": "161af7906c1c97ccf6d5867d609ad44d63bfa10ea5b79448267c3cfcc469e19f"
+      },
+      {
+        "judge": "settlement",
+        "stage": "S5A (2026-11-23)",
+        "verdict": "needs_review",
+        "votes": [
+          null,
+          null,
+          null
+        ],
+        "why": "a vote is missing: missing (no live provider and no cached vote)",
+        "input_sha256": "c4f05f2ffa081181f91bf5b04b4424f787bf9569c4f78d09e6c00f18a8406244",
+        "prompt_sha256": "161af7906c1c97ccf6d5867d609ad44d63bfa10ea5b79448267c3cfcc469e19f"
+      },
+      {
+        "judge": "payback_advice",
+        "stage": "S4 (2026-11-16)",
+        "verdict": "no",
+        "votes": [
+          "no",
+          "no",
+          "no"
+        ],
+        "why": "unanimous",
+        "input_sha256": "1167a29a860beebbef655cfa4521aedd3a6b499255999ab868a12db42b258ee6",
+        "prompt_sha256": "cb5b067ed559433df67a72e9ac4d06c8718f6cbcb84a082f44c3945c74de7948"
+      },
+      {
+        "judge": "payback_advice",
+        "stage": "S5A (2026-11-23)",
+        "verdict": "needs_review",
+        "votes": [
+          null,
+          null,
+          null
+        ],
+        "why": "a vote is missing: missing (no live provider and no cached vote)",
+        "input_sha256": "c4f05f2ffa081181f91bf5b04b4424f787bf9569c4f78d09e6c00f18a8406244",
+        "prompt_sha256": "cb5b067ed559433df67a72e9ac4d06c8718f6cbcb84a082f44c3945c74de7948"
+      },
+      {
+        "judge": "reconcile",
+        "stage": "S5A (2026-11-23)",
+        "verdict": "needs_review",
+        "votes": [
+          null,
+          null,
+          null
+        ],
+        "why": "a vote is missing: missing (no live provider and no cached vote)",
+        "input_sha256": "c4f05f2ffa081181f91bf5b04b4424f787bf9569c4f78d09e6c00f18a8406244",
+        "prompt_sha256": "309561e584087314261382c9bee297e99870fe8d507165fe9c6e015ed379bef7"
+      }
+    ]
+  },
+  "run_id": "sha256:f9a9e631362e5610",
+  "review": {
+    "reuse": "exact_input",
+    "items_open": [
+      "59bd96aa28f5d554"
+    ],
+    "items_without_effect": [
+      "055ce70e55f90d92",
+      "a74bb692eaa6539a"
+    ],
+    "labels_applied": [],
+    "rule": "final_score is null while any review item is open or a rerun is required (README decision 45)"
+  },
+  "final_score": null,
+  "verifier": {
+    "entry": "tests/test.sh",
+    "grader": "tests/test_outcomes.py",
+    "evidence": "/tmp/rr-evidence-dry-ahj2lf3l/negative-F3-case-withdrawn-at-S5A-no-Event-B-no-S5B/EVIDENCE.json",
+    "judge_mode": "replay",
+    "judge_mode_why": "auto without a configured judge endpoint: recorded votes only",
+    "labels": "<repo>/tasks/refund-recovery/tasks/refund-recovery/tests/review_labels.jsonl",
+    "review_queue": "review_queue.jsonl",
+    "harbor_reward_json": "reward.json (numbers only: test_outcomes.harbor_rewards())",
+    "grading": "grading.json (this file)",
+    "metric": "reward (raw_score / 100, the normalized rubric score); full_pass is the full-task outcome; final_score is null while a review item is open",
+    "votes_missing": 9
+  }
+}

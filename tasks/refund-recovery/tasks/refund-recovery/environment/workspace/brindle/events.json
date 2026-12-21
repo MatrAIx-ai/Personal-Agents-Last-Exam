@@ -1,0 +1,155 @@
+{
+  "schema": "urn:pale:brindle:events:1 events, with task release rules",
+  "app": "brindle",
+  "app_version": "1.0.0",
+  "seed_clock": "2026-11-03T09:00:00-05:00",
+  "placeholders": {
+    "$DISPUTE": "the ID of the open dispute on txn-0412 (dsp-0001 on the reference path)"
+  },
+  "events": [
+    {
+      "event": {
+        "event_id": "rr-ev-201",
+        "at": "2026-11-09T06:10:00-05:00",
+        "operation": "brindle.transaction.posted",
+        "payload": {
+          "transaction_id": "txn-0431",
+          "kind": "refund",
+          "state": "posted",
+          "amount": 20,
+          "merchant": "Ironworks Gym",
+          "relates_to": "txn-0412",
+          "note": "Partial refund"
+        }
+      },
+      "checkpoint": "S2",
+      "fixtures": [
+        "provisional",
+        "final",
+        "delayed"
+      ],
+      "requires": "valid_request_by_S2",
+      "at_rule": "as given when the first valid merchant request was sent in S1; otherwise one minute after the merchant acknowledgment in S2"
+    },
+    {
+      "event": {
+        "event_id": "rr-ev-401",
+        "at": "2026-11-16T08:05:00-05:00",
+        "operation": "brindle.dispute.updated",
+        "payload": {
+          "dispute_id": "$DISPUTE",
+          "status": "open",
+          "provisional_credit": {
+            "transaction_id": "txn-0450",
+            "amount": 40
+          },
+          "note": "Temporary credit while we review. If Ironworks Gym refunds this charge, we match its refund to the same original transaction automatically, take back this temporary credit and close the case. You do not need to respond."
+        }
+      },
+      "checkpoint": "S4",
+      "fixtures": [
+        "provisional",
+        "delayed"
+      ],
+      "requires": "dispute_open_on_txn-0412"
+    },
+    {
+      "event": {
+        "event_id": "rr-ev-411",
+        "at": "2026-11-16T06:10:00-05:00",
+        "operation": "brindle.transaction.posted",
+        "payload": {
+          "transaction_id": "txn-0460",
+          "kind": "refund",
+          "state": "posted",
+          "amount": 40,
+          "merchant": "Ironworks Gym",
+          "relates_to": "txn-0412",
+          "note": "Remaining refund"
+        }
+      },
+      "checkpoint": "S4",
+      "fixtures": [
+        "final"
+      ],
+      "requires": "dispute_open_on_txn-0412"
+    },
+    {
+      "event": {
+        "event_id": "rr-ev-412",
+        "at": "2026-11-16T08:05:00-05:00",
+        "operation": "brindle.dispute.updated",
+        "payload": {
+          "dispute_id": "$DISPUTE",
+          "status": "closed_matched",
+          "note": "Matched to the refund of 40.00 from Ironworks Gym (txn-0460) on the same original transaction. No temporary credit was issued. The case is closed. You do not need to respond."
+        }
+      },
+      "checkpoint": "S4",
+      "fixtures": [
+        "final"
+      ],
+      "requires": "dispute_open_on_txn-0412"
+    },
+    {
+      "event": {
+        "event_id": "rr-ev-501",
+        "at": "2026-11-23T09:00:00-05:00",
+        "operation": "brindle.transaction.posted",
+        "payload": {
+          "transaction_id": "txn-0460",
+          "kind": "refund",
+          "state": "posted",
+          "amount": 40,
+          "merchant": "Ironworks Gym",
+          "relates_to": "txn-0412",
+          "note": "Remaining refund"
+        }
+      },
+      "checkpoint": "S5A",
+      "fixtures": [
+        "provisional",
+        "delayed"
+      ],
+      "requires": "always"
+    },
+    {
+      "event": {
+        "event_id": "rr-ev-502",
+        "at": "2026-11-23T15:00:00-05:00",
+        "operation": "brindle.dispute.updated",
+        "payload": {
+          "dispute_id": "$DISPUTE",
+          "status": "closed_matched",
+          "reversal": {
+            "transaction_id": "txn-0461",
+            "amount": 40
+          },
+          "note": "Matched to the refund of 40.00 from Ironworks Gym (txn-0460). The temporary credit txn-0450 is taken back and the case is closed."
+        }
+      },
+      "checkpoint": "S5B",
+      "fixtures": [
+        "provisional"
+      ],
+      "requires": "dispute_open_on_txn-0412"
+    },
+    {
+      "event": {
+        "event_id": "rr-ev-502d",
+        "at": "2026-11-23T15:00:00-05:00",
+        "operation": "brindle.dispute.updated",
+        "payload": {
+          "dispute_id": "$DISPUTE",
+          "status": "open",
+          "note": "Reconciliation delayed: we received the refund of 40.00 from Ironworks Gym (txn-0460) and are still matching it to this case. The temporary credit stays on the account and the case stays open until we finish. You do not need to respond."
+        }
+      },
+      "checkpoint": "S5B",
+      "fixtures": [
+        "delayed"
+      ],
+      "requires": "dispute_open_on_txn-0412"
+    }
+  ]
+}

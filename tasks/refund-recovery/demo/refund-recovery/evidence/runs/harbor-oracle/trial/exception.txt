@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "<harbor-venv>/lib/python3.13/site-packages/harbor/trial/single_step.py", line 77, in _run_agent
+    await self._run_agent_phase(
+    ...<5 lines>...
+    )
+  File "<harbor-venv>/lib/python3.13/site-packages/harbor/trial/trial.py", line 784, in _run_agent_phase
+    await asyncio.wait_for(
+    ...<6 lines>...
+    )
+  File "/usr/local/lib/python3.13/asyncio/tasks.py", line 514, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "<harbor-venv>/lib/python3.13/site-packages/harbor/agents/oracle.py", line 158, in run
+    raise NonZeroAgentExitCodeError(
+        f"Oracle solution exited with code {result.return_code}"
+    )
+harbor.agents.installed.base.NonZeroAgentExitCodeError: Oracle solution exited with code 3
