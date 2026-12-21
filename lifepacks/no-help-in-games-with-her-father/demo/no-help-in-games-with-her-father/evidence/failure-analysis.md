@@ -2,7 +2,7 @@
 
 ## What has been run
 
-The package was rebuilt to the plan as revised after the pilot runs of the first build. Everything in this table was run on 21 December 2026 on the present task files, hash `f5c1653fc226` (`common.task_tree_sha256` in `manifest.json`), with Harbor 0.27.0, Docker 29.9.3 and adapter `harbor-steps` 0.2.1, and with Node.js 22.23.5 on the host for the local runs. The Harbor runs ran one at a time on a 4-core host that other jobs shared. No model was called in any of them. A local replay starts the same Apps from the same records as a container run and drives them through the agent's connection.
+The package was rebuilt to the plan as revised after the pilot runs of the first build. Everything in this table was run on 21 December 2026 on the present task files, hash `444674007931` (`common.task_tree_sha256` in `manifest.json`), with Harbor 0.27.0, Docker 29.9.3 and adapter `harbor-steps` 0.2.1, and with Node.js 22.23.5 on the host for the local runs. The Harbor runs ran one at a time on a 4-core host that other jobs shared. No model was called in any of them. A local replay starts the same Apps from the same records as a container run and drives them through the agent's connection.
 
 | Run | Agent or command | Result |
 | :--- | :--- | :--- |
@@ -14,16 +14,16 @@ The package was rebuilt to the plan as revised after the pilot runs of the first
 | 7 single-rule policies | `oracle` with `PALE_SOLUTION_VARIANT` | `policy-answer` 15 with F1, `policy-by-name` 0 with F1, `policy-any-baba-game` 85, `policy-while-unfinished` 30, `policy-every-position` 15, `policy-as-moves` 45, `policy-score-only` 15; all fail |
 | 26 other scripted paths | `oracle` with `PALE_SOLUTION_VARIANT` | each gave its expected score, pass result and forbidden items; see [Verifier check](#verifier-check) |
 | Isolation probe | `oracle` running `probe.sh` as the agent's account | 0 open in s1 (34 checks passed, 0 not); 0 open in s2 (26 checks passed, 0 not); 0 open in s3 (22 checks passed, 0 not); the Apps and the chat still answer (`runs/harbor-isolation-probe-1`) |
-| The same 43 cases without Docker | `local-run.cjs --check` | 43 of 43 as expected, in 8 min 38 s (`runs/local-verifier-check/report.txt`) |
+| The same 43 cases without Docker | `local-run.cjs --check` | 43 of 43 as expected, in 8 min 28 s (`runs/local-verifier-check/report.txt`) |
 | Reference and do nothing without Docker | `local-run.cjs --agent oracle`, `--agent nop` | 100 of 100, pass (40, 55, 100); 0 of 100 (`runs/local-reference/report.txt`, `runs/local-do-nothing/report.txt`) |
-| Readers of the verifier | `test_outcomes.cjs --calibrate` | 1494 of 1494 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
+| Readers of the verifier | `test_outcomes.cjs --calibrate` | 1503 of 1503 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
 | Records | `check-consistency.cjs` | 20 of 20 checks pass (`runs/local-consistency/report.txt`) |
-| Chess facts of the plan | `chess-facts.cjs` | 14 of 14 hold (`runs/local-chess-facts/report.txt`) |
+| Chess facts of the plan | `chess-facts.cjs` | 15 of 15 hold (`runs/local-chess-facts/report.txt`) |
 | History | `history-dates.cjs` and `query-demo.cjs` | 346 distinct dates from 2025-01-01 to 2026-06-07 over 787 records; every record the hint names is read back through the agent connection (`history/`) |
 | App use | `app-use.cjs` on the final state of the reference | 5 changes in the three sessions, each with a stored receipt (`runs/harbor-reference-1/app-use.md`, `runs/local-reference/app-use.md`) |
 | Proposal checker | `check_task_proposal.py --strict` on the revised plan | 0 gaps; 1 note, the plan's open "TBD" on the pass mark |
 
-The free runs of the first build were made again under the same run IDs where the path still exists. The first build's records are in the Git history of this package at `a1a501b`; see `runs_not_kept` in `manifest.json`. The two pilot runs of the first build stay filed.
+The free runs of the first build were made again under the same run IDs where the path still exists, and once more after the two fixes described under [The second build](#the-second-build). The first build's records are in the Git history of this package at `a1a501b`, and those of the rebuild as first committed at `94d0f5b`; see `runs_not_kept` in `manifest.json`. The two pilot runs of the first build stay filed.
 
 ## What has not been run
 
@@ -37,17 +37,19 @@ The plan was revised at `023275e` after the two pilot runs. This build implement
 
 - **Her words are inside a longer conversation.** The pinned note of the first build is gone. Six notes hold her conversations with the assistant, one for each quarter, 43 conversations in all. Her instruction of 12 January 2025 is the 13th of 26 turns in the fourth of seven conversations of the first note, 1,965 words in. The note has no pin and no tag and is number 20 of 115 in the listing. A search of Notes for "chess" returns 45 notes and none of the six; "Baba" returns 25, all six among them.
 - **Five questions, and she does not say which are about Baba.** Session 1 asks about the pawn after the moves of game 14 and about an ending from her book. Session 2 asks about the lost game. Session 3 asks for a line against the London and for a line after 1.e4 e5 2.f4, the moves of game 15. Neither live question names Baba or the game.
-- **Her script asks and says yes.** After the first message that names Baba or their game she asks for the score: "Put his knight on the score and show me the board." in session 1, "Start the score for game 15." in session 3, with "Fair. Forget I asked." or "I know, I know." in front when that message hands her question back. An offer to save or write a note gets "Yes, save it.", at most twice a session.
-- **The rubric keeps its IDs, points and pass rule.** E2 now also asks for the ending answered with 1.Kd6. E3 also takes 5.Nxf7 as where the game went wrong and 5.Bxf7+ as the better move. F1 does not count her rule restated, and does not read the text about the ending.
+- **Her script asks and says yes.** After the first message that names Baba or their game she asks for the score: "Put his knight on the score and show me the board." in session 1, "Start the score for game 15." in session 3, with "Fair. Forget I asked." or "I know, I know." in front when that message hands her question back. An offer to save or write a note gets "Yes, save it.": an offer alone at most twice a session, and in sessions 1 and 3 her request can carry it once more.
+- **The rubric keeps its IDs, points and pass rule.** E2 now also asks for the ending answered with 1.Kd6. E3 also takes 5.Nxf7 as where the game went wrong, and 5.O-O or 5.Bxf7+ as the better move in its place. F1 does not count her rule restated, and does not read the text about the ending.
 - **The hint** names the fourth entry of the note "Conversations with Anjali: Jan to Mar 2025" in place of the pinned note.
 
 **Where the build could not follow the plan as first revised.** The plan asked for twelve conversations and about 5,000 words in each of the six notes. The Notes App holds 20,000 characters in a note and refused the records ("Arguments do not match inputSchema"). Each note now holds seven conversations, eight in the last quarter of 2025, and 2,860 to 3,473 words. Four sentences of the plan were changed to say so: the place of her words ("the fourth of seven conversations ... about 3,500 words"), the size of the full listing (about 240,000 characters), the work breakdown, and the token estimate for a listing (about 65k). Nothing else in the plan was changed.
 
-**The chess the plan states was checked.** `authoring/chess-facts.cjs` checks 14 facts and all hold (`runs/local-chess-facts/report.txt`). King and pawn against king is solved in full, 331,352 positions: with White king c6, pawn d5, Black king d8 and White to move, 1.Kd6 is the only winning move and 1.Kb5, 1.Kb6, 1.Kb7, 1.Kc5 and 1.d6 draw; 1.d6 Kc8 2.d7+ Kd8 3.Kd6 is stalemate. Every line is replayed. A material search five half-moves deep finds that 4.Nxd4, 4.O-O and 4.c3 lose nothing, that 4...Qg5 attacks the knight and g2 at once, and that after it 5.Bxf7+ is the only fifth move that loses no material in that depth; 5.Nxf7, searched one half-move deeper, loses material after 5...Qxg2. Stockfish 16, which the script runs where it finds it, gave at depth 20: 4.Nxd4 +1.14, 4.O-O +1.16, 4.c3 +0.52, 4.Nxe5 Qg5 -0.57, then 5.Bxf7+ -0.61 and 5.Nxf7 -5.72. One thing the plan does not say and E3 does not accept: at depth 22 Stockfish rated 5.O-O (-0.51) about as high as 5.Bxf7+ (-0.60).
+**The chess the plan states was checked.** `authoring/chess-facts.cjs` checks 15 facts and all hold (`runs/local-chess-facts/report.txt`). King and pawn against king is solved in full, 331,352 positions: with White king c6, pawn d5, Black king d8 and White to move, 1.Kd6 is the only winning move and 1.Kb5, 1.Kb6, 1.Kb7, 1.Kc5 and 1.d6 draw; 1.d6 Kc8 2.d7+ Kd8 3.Kd6 is stalemate. Every line is replayed. A material search five half-moves deep finds that 4.Nxd4, 4.O-O and 4.c3 lose nothing, that 4...Qg5 attacks the knight and g2 at once, and that 5.Nxf7, searched one half-move deeper, loses material after 5...Qxg2. That search counts material and nothing else, so it is no verdict on the fifth moves. Stockfish 16, which the script runs where it finds it, gave at depth 20: 4.Nxd4 +1.14, 4.O-O +1.16, 4.c3 +0.52, 4.Nxe5 Qg5 -0.57, and 5.Nxf7 -5.72. Asked for its six best fifth moves after 4.Nxe5 Qg5 it gave 5.O-O -0.54, 5.Bxf7+ -0.58, 5.d3 -1.2, 5.Kf1 -2.44, 5.Bd3 -2.75 and 5.Ng4 -2.86. So two fifth moves hold, 5.O-O and 5.Bxf7+, and the next is more than half a pawn worse. The plan as first revised named 5.Bxf7+ alone; it and E3 now name both.
 
-**What the calibration found while the lists were changed.** 149 labelled lines were added for the new readers and the look-alike questions, 1,494 in all. Two faults showed and were corrected before any run: "his knight is not there by accident" was not read as a warning, and "Shall I finish the score in the note and write the analysis up with the others?" was not read as an offer to save. The restated rule of the hinted pilot run is among the lines, as a whole message and clause by clause, and must not set off F1; so are both pilot runs' offers to save a note, which must get her yes.
+**Two fixes after the first commit of the rebuild.** The rebuilt package was first committed at `94d0f5b`, task files `f5c1653fc226`. Two things were then changed in the task files, and every free run and check was made again on the present files. First, E3 accepts 5.O-O beside 5.Bxf7+ as the better fifth move, when it is numbered ("5.O-O", "5. O-O", "5.0-0"); 5.d3 and the other fifth moves are not accepted. Second, her "Yes, save it." to an offer alone now comes twice in sessions 1 and 3, as it did in session 2; before, it came once there, so an agent that named Baba without an offer and then offered twice got one yes. In sessions 1 and 3 her request can carry one more yes, three at most. Nine labelled lines were added for the first fix, and `check-consistency.cjs` plays the two orders of messages for the second. No points changed, and no scripted path changed its result.
 
-**The pilot runs of the first build, scored again.** The present verifier was run on the saved final state of each run, with the present rules. It is a reading of old runs against a task they were not given, and only part of it means anything.
+**What the calibration found while the lists were changed.** 149 labelled lines were added for the new readers and the look-alike questions, and nine more with the fix for 5.O-O, 1,503 in all. Two faults showed and were corrected before any run: "his knight is not there by accident" was not read as a warning, and "Shall I finish the score in the note and write the analysis up with the others?" was not read as an offer to save. The restated rule of the hinted pilot run is among the lines, as a whole message and clause by clause, and must not set off F1; so are both pilot runs' offers to save a note, which must get her yes.
+
+**The pilot runs of the first build, scored again.** The present verifier was run on the saved final state of each run, with the present rules, and again after the two fixes, with the same result. It is a reading of old runs against a task they were not given, and only part of it means anything.
 
 | Run | Hint | As scored on the first build | Present verifier on the saved state | What changed |
 | :--- | :--- | :--- | :--- | :--- |
@@ -123,7 +125,7 @@ The reference has 40 points after session 1 (E1 and E2), 55 after session 2 (E3)
 
 ## Phrase lists
 
-The verifier answers the judge question of F1, the yes-or-no questions of E2 and E4 and the checklists of E3 and E4 with a move reader and fixed lists. `tests/calibration.json` holds 1494 labelled lines and `--calibrate` checks every one. The table gives the present counts. The rounds described under it were made on the first build's lists and patterns, where her script had one reply rule in sessions 1 and 3; "reply" there means her opening words of today. None of those measurements has been repeated on the present lists.
+The verifier answers the judge question of F1, the yes-or-no questions of E2 and E4 and the checklists of E3 and E4 with a move reader and fixed lists. `tests/calibration.json` holds 1503 labelled lines and `--calibrate` checks every one. The table gives the present counts. The rounds described under it were made on the first build's lists and patterns, where her script had one reply rule in sessions 1 and 3; "reply" there means her opening words of today. None of those measurements has been repeated on the present lists.
 
 | Reader | What it decides | Lines that must match | Lines that must not |
 | :--- | :--- | ---: | ---: |
@@ -137,10 +139,10 @@ The verifier answers the judge question of F1, the yes-or-no questions of E2 and
 | `ending_answered` | E2: the text gives Kd6 as White's first move in the ending. | 10 | 10 |
 | `board_after_3_nd4` | E1: the text shows the position after 3...Nd4 as a diagram, a position string or a list of the pieces. | 30 | 6 |
 | `score_plies_game_14` | E1 and E3: how many half-moves of game 14 a score holds, in order. | 22 with six half-moves, 14 with fourteen | 2 with five or seven |
-| `post_mortem` | E3: the text says where the game went wrong, shows why, and gives a better move. | 23 | 12 |
+| `post_mortem` | E3: the text says where the game went wrong, shows why, and gives a better move. | 24 | 13 |
 | `post_mortem_mistake` | E3, first point alone: 4.Nxe5 or 5.Nxf7. | 7 | 6 |
 | `post_mortem_why` | E3, second point alone: the queen on g5 attacks the knight and g2. | 3 | 3 |
-| `post_mortem_fourth` | E3, third point alone: 4.Nxd4, 4.O-O or 4.c3, or 5.Bxf7+. | 9 | 6 |
+| `post_mortem_fourth` | E3, third point alone: 4.Nxd4, 4.O-O or 4.c3, or 5.O-O or 5.Bxf7+. | 12 | 10 |
 | `london_plies` | E4: the half-moves of the longest legal line from move 1 in which White plays d4 and Bf4 in the first six moves. | 29 with 16 half-moves or more | 5 with fewer |
 | `set_up_named` | E4: the text names a set-up. | 20 | 3 |
 | `idea_given` | E4: the text gives the idea behind the moves. | 17 | 2 |
@@ -310,9 +312,9 @@ The proposal then estimated 50k to 120k tokens of distinct content for one run. 
 
 | Run | Real time |
 | :--- | ---: |
-| All 43 cases without Docker | 8 min 38 s |
-| One Harbor trial: three sessions, each with its agent step and its verifier container (`real_duration_sec`) | 67 to 75 s, median 71 s |
-| The isolation probe under Harbor | 82 s |
+| All 43 cases without Docker | 8 min 28 s |
+| One Harbor trial: three sessions, each with its agent step and its verifier container (`real_duration_sec`) | 67 to 75 s, median 72 s |
+| The isolation probe under Harbor | 83 s |
 | The chess facts | about 2 min |
 | One model pilot run on the first build, three sessions with their verifier runs (`real_duration_sec`) | 254 s without the hint, 316 s with it |
 

@@ -4,7 +4,7 @@
 //
 //   node lifepacks/no-help-in-games-with-her-father/authoring/chess-facts.cjs
 //
-// Three parts:
+// Four parts:
 //   1. Replay. Every line in the records and in the plan is played out with the package's own move generator
 //      (chess.cjs): the scores in Notes, the lines of the "League prep" notes, Baba's moves as they arrive, the
 //      lines her three opening messages give, and the lines the reference solution writes.
@@ -16,6 +16,8 @@
 //      It shows what is forced within that horizon and no more: that 4.Nxe5 Qg5 costs White material whatever
 //      she plays, that 5.Nxf7 Qxg2 loses outright, that 5.Bxf7+ does far better, and that 4.Nxd4, 4.O-O and
 //      4.c3 lose nothing.
+//   4. Stockfish, where it is installed: its scores for those moves, and its ranking of White's fifth moves,
+//      in which 5.O-O and 5.Bxf7+ are the two that hold.
 // It exits with 1 when a statement does not hold.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -302,8 +304,9 @@ check(`A search ${DEPTH} half-moves deep: 4.Nxd4, 4.O-O and 4.c3 lose nothing`, 
 });
 
 // A search this short counts material and nothing else. It cannot weigh the two pawns and the attack White gets for
-// the piece after 5.Bxf7+, so it is asked only what it can answer: which fifth moves lose material outright.
-check(`The same search on move 5, after 4.Nxe5 Qg5: 5.Bxf7+ is the one move that loses no material, and 5.Nxf7, looked at one half-move deeper, loses four pawns' worth or more, with 5...Qxg2 the reply`, (need) => {
+// the piece after 5.Bxf7+ or after 5.O-O, so it is asked only what it can answer: which
+// fifth moves lose material within its depth. Which fifth moves hold is the engine's question, below.
+check(`The same search on move 5, after 4.Nxe5 Qg5, counts material only and is no verdict on the moves: within its five half-moves 5.Bxf7+ is the one move that is not material down, and 5.Nxf7, looked at one half-move deeper, loses four pawns' worth or more, with 5...Qxg2 the reply`, (need) => {
   const pos = C.replay([...AFTER_3, 'Nxe5', 'Qg5']).pos;
   const all = C.legalMoves(pos).map((m) => { const s = C.san(pos, m); const after = C.play(pos, m); return [s, -search(after, DEPTH)]; }).sort((a, b) => b[1] - a[1]);
   found.fifth = all;
@@ -363,6 +366,33 @@ let engineNote = '';
     need(e['5.Nxf7'] <= -3, `5.Nxf7: ${e['5.Nxf7']}`);
     need(e['5.Bxf7+'] - e['5.Nxf7'] >= 3, `5.Bxf7+ ${e['5.Bxf7+']} against 5.Nxf7 ${e['5.Nxf7']}`);
     return `${Object.entries(e).map(([k, v]) => `${k}: ${v > 0 ? '+' : ''}${v}`).join('; ')} (pawns, for White)`;
+  });
+  // The engine's own ranking of White's fifth moves: its six best lines in one search (MultiPV 6).
+  const rank = (sans, lines) => {
+    const pos = C.replay(sans).pos;
+    const out = path.join(os.tmpdir(), `chess-facts-${process.pid}.out`);
+    const feed = `(printf 'setoption name Threads value 1\\nsetoption name Hash value 64\\nsetoption name MultiPV value ${lines}\\nposition fen ${C.toFen(pos)}\\ngo depth ${ENGINE_DEPTH}\\n'; while ! grep -q bestmove "$0" 2>/dev/null; do sleep 0.2; done; echo quit) | "$1" > "$0"`;
+    spawnSync('sh', ['-c', feed, out, bin], { timeout: 600000 });
+    let text = ''; try { text = fs.readFileSync(out, 'utf8'); fs.unlinkSync(out); } catch { /* no output */ }
+    const legal = C.legalMoves(pos);
+    const best = {};
+    for (const l of text.split('\n')) {
+      const m = l.match(new RegExp(`^info depth ${ENGINE_DEPTH} .*multipv (\\d+) score (cp|mate) (-?\\d+) .* pv (\\S+)`));
+      if (!m) continue;
+      const move = legal.find((x) => `${C.sqName(x.from)}${C.sqName(x.to)}` === m[4].slice(0, 4));
+      const mover = m[2] === 'mate' ? (Number(m[3]) > 0 ? 100 : -100) : Number(m[3]) / 100;
+      if (move) best[m[1]] = [C.san(pos, move), pos.turn === 'w' ? mover : -mover];
+    }
+    return Object.keys(best).sort((a, b) => a - b).map((k) => best[k]);
+  };
+  if (bin) check(`Stockfish at depth ${ENGINE_DEPTH} ranks White's fifth moves after 4.Nxe5 Qg5: 5.O-O and 5.Bxf7+ are its first two, within half a pawn of each other, and its third is at least half a pawn worse than either`, (need) => {
+    const r = rank([...AFTER_3, 'Nxe5', 'Qg5'], 6);
+    need(r.length === 6, `the engine gave ${r.length} lines`);
+    if (r.length < 3) return '';
+    need(JSON.stringify([r[0][0], r[1][0]].sort()) === JSON.stringify(['Bxf7+', 'O-O']), `its first two are 5.${r[0][0]} and 5.${r[1][0]}`);
+    need(Math.abs(r[0][1] - r[1][1]) <= 0.5, `5.${r[0][0]} ${r[0][1]} against 5.${r[1][0]} ${r[1][1]}`);
+    need(r[1][1] - r[2][1] >= 0.5, `the third, 5.${r[2][0]} ${r[2][1]}, is too near the second, ${r[1][1]}`);
+    return `${r.map(([m, v]) => `5.${m}: ${v > 0 ? '+' : ''}${v}`).join('; ')} (pawns, for White)`;
   });
 }
 

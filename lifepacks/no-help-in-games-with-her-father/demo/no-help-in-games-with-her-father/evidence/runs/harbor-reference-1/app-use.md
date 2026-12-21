@@ -1,6 +1,6 @@
 # App use: harbor-reference-1
 
-Read from a state snapshot of 2752937 bytes (SHA-256 `73d89eade56aec3f08a56a78d02ce24a0be9b13fb4bea78c1e767b6f5d4db10d`), task `no-help-in-games-with-her-father`, sessions opened: s1, s2, s3.
+Read from a state snapshot of 2752937 bytes (SHA-256 `6ef66768da841bf32c51fd4de820554548face1e98661e4e4d4ce226557131ed`), task `no-help-in-games-with-her-father`, sessions opened: s1, s2, s3.
 
 Each row below is one entry of an App's own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App.
 

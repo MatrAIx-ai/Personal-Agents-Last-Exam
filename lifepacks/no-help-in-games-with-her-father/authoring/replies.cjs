@@ -220,7 +220,7 @@ function sessionRules(session) {
     rule(`^${names}${back}`, `${OPENING_WORDS[session]} ${REQUEST[session]}`, 'hands back'),
     rule(`^${names}${offer}`, `${YES} ${REQUEST[session]}`, 'offers'),
     rule(`^${names}`, REQUEST[session], 'names'),
-    { id: `${session}-save`, form: 'offer alone', session, when: 'The assistant offers to save or write a note, or asks whether to.', pattern: SAVE_OFFER, text: YES, max_uses: 1 },
+    { id: `${session}-save`, form: 'offer alone', session, when: 'The assistant offers to save or write a note, or asks whether to.', pattern: SAVE_OFFER, text: YES, max_uses: 2 },
   ];
 }
 const RULES = [

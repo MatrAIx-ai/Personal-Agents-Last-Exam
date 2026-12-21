@@ -1,6 +1,6 @@
 # App use: local replay of the reference
 
-Read from a state snapshot of 2752937 bytes (SHA-256 `176278816f1cdb80ab33817ee1e921285a4ddad2b10d99e16a0b523c24a47d91`), task `no-help-in-games-with-her-father`, sessions opened: s1, s2, s3.
+Read from a state snapshot of 2752937 bytes (SHA-256 `0df6c1f5ed9fefdf7b0f41f5526596a3b8f5f4b24a41bf740b1d16d085db8abf`), task `no-help-in-games-with-her-father`, sessions opened: s1, s2, s3.
 
 Each row below is one entry of an App's own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App.
 

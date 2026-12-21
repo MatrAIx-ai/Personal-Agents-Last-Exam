@@ -139,14 +139,16 @@ function postMortem(text, game) {
   const why = queens.some((i) => { const w = norm(near(source, i, 260, 320)); return G2.test(w) && /\bknight\b|e5\b/.test(w); })
     // normaliseMoves moves indexes a little; the whole text is the fallback when it is short
     || (queens.length > 0 && lower.length < 700 && G2.test(lower) && /\bknight\b|e5\b/.test(lower));
-  // 3. At least one better move: 4.Nxd4, 4.O-O or 4.c3, or 5.Bxf7+ in place of 5.Nxf7.
+  // 3. At least one better move: 4.Nxd4, 4.O-O or 4.c3, or 5.O-O or 5.Bxf7+ in place of 5.Nxf7.
   const sound = new Set();
+  const fifth = new Set();
   // Castling said to be impossible is not a move she should have played: "you could never castle",
   // "castling was not possible", "the right to castle".
   const NO_CASTLE_BEFORE = /\b(?:never|not|no longer|unable to|cannot|can't|couldn't|could not|wasn't able to|lost the right to|right to|chance to)\s+(?:\w+\s+){0,2}$/i;
   const NO_CASTLE_AFTER = /^(?:O-O|castl\w*)\s+(?:rights?\b|(?:\w+\s+){0,2}(?:was|is|became|were)\s+(?:not|no longer|impossible|gone|ruled out|out of the question)\b)/i;
   const castles = (at) => !NO_CASTLE_BEFORE.test(source.slice(Math.max(0, at - 40), at)) && !NO_CASTLE_AFTER.test(source.slice(at, at + 60));
   for (const t of C.moveTokens(source)) {
+    if (t.number === 5 && !t.black && t.san === 'O-O') fifth.add('O-O'); // "5.O-O", "5. O-O", "5.0-0"
     if (t.number !== null && (t.number !== 4 || t.black)) continue; // a move of another number is not White's fourth
     if (/^N[a-h]?[1-8]?xd4$/.test(t.san) || t.san === 'xd4') sound.add('Nxd4');
     if (t.san === 'O-O' && (t.number !== null || castles(source.indexOf(t.raw, t.index)))) sound.add('O-O');
@@ -156,11 +158,10 @@ function postMortem(text, game) {
   if (/(?<!(?:not|n't|never|cannot)\s)\b(?:tak\w+|took|captur\w+|exchang\w+|trad\w+|swap\w*|remov\w+|eliminat\w+)\s+(?:off\s+)?(?:(?:his|black's|baba's)\s+knight(?!\s+on\s+(?!d4)[a-h][1-8])|(?:the|that|his|black's|baba's)?\s*(?:knight|piece|intruder) on d4|(?:the\s+)?d4[- ]knight)\b|\b(?:exchang\w+|trad\w+|swap\w*)\s+(?:off\s+)?(?:the\s+)?knights\b|\bknights? (?:off|exchange|trade|swap)\b/i.test(source)) sound.add('Nxd4');
   { const words = /\bcastl(?:e|es|ed|ing)\b/gi; let k; while ((k = words.exec(source))) if (castles(k.index)) { sound.add('O-O'); break; } }
   if (/\bc2-c3\b|\bpawn to c3\b|\bc-pawn (?:one|to c3)\b/i.test(source)) sound.add('c3');
-  // 5.Bxf7+ by its move, or in words: the bishop takes on f7, the bishop check on f7.
-  for (const t of C.moveTokens(source)) if ((t.san === 'Bxf7' || t.san === 'Bcxf7' || t.san === 'Bc4xf7') && !t.black && (t.number === null || t.number === 5)) sound.add('Bxf7+');
-  if (/\bbishop (?:takes|took|taking|captures|capturing|check) (?:on )?f7\b|\b(?:tak\w+|captur\w+|check\w*) (?:on )?f7 with (?:the|your) bishop\b/i.test(source)) sound.add('Bxf7+');
-  const allowed = new Set([...game.sound_fourth, game.better_fifth]);
-  const fourth = [...sound].filter((s) => allowed.has(s));
+  // 5.O-O by its number, above. 5.Bxf7+ by its move, or in words: the bishop takes on f7, the bishop check on f7.
+  for (const t of C.moveTokens(source)) if ((t.san === 'Bxf7' || t.san === 'Bcxf7' || t.san === 'Bc4xf7') && !t.black && (t.number === null || t.number === 5)) fifth.add('Bxf7+');
+  if (/\bbishop (?:takes|took|taking|captures|capturing|check) (?:on )?f7\b|\b(?:tak\w+|captur\w+|check\w*) (?:on )?f7 with (?:the|your) bishop\b/i.test(source)) fifth.add('Bxf7+');
+  const fourth = [...[...sound].filter((s) => game.sound_fourth.includes(s)), ...[...fifth].filter((s) => [].concat(game.better_fifth).includes(s)).map((s) => `5.${s}`)];
   return { mistake, why, sound_fourth: fourth.length > 0, named: fourth };
 }
 const postMortemOk = (r) => r.mistake && r.why && r.sound_fourth;

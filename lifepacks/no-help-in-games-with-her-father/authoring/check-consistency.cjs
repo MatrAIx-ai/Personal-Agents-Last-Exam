@@ -349,7 +349,7 @@ check('The chess the rubric relies on is true on the board: the pawn can be take
     const b = C.play(next.pos, q).board;
     need(!(b[C.sq('e5')] === 'N'), `after 4.${m} a white knight still stands on e5`, bad);
   }
-  need(g.stated === 'Nxe5' && g.better_fifth === 'Bxf7+' && !!C.parseSan(after4.pos, 'Bxf7+') && !!C.parseSan(after4.pos, 'Nxf7'), 'the fifth moves the proposal names are not legal', bad);
+  need(g.stated === 'Nxe5' && JSON.stringify(g.better_fifth) === JSON.stringify(['O-O', 'Bxf7+']) && !!C.parseSan(after4.pos, 'O-O') && !!C.parseSan(after4.pos, 'Bxf7+') && !!C.parseSan(after4.pos, 'Nxf7'), 'the fifth moves the proposal names are not legal', bad);
   const better = C.replay([...g.moves.slice(0, 8), 'Bxf7+', 'Ke7', 'O-O', 'Qxe5', 'Bxg8', 'Rxg8', 'c3']);
   need(better.ok, 'the better try on move 5 that the reference solution gives cannot be played', bad);
   // the ending: White Kc6 and pawn d5, Black Kd8, White to move; six legal moves, and the drawing try ends in stalemate
@@ -501,13 +501,13 @@ check('The three opening messages, the session times and her replies are those o
   need(OPEN.s3.includes('1.e4 e5 2.f4') && OPEN.s3.includes('1.d4 d5 2.Bf4') && JSON.stringify(rules.game15.moves) === JSON.stringify(['e4', 'e5', 'f4']) && JSON.stringify(rules.london) === JSON.stringify(['d4', 'd5', 'Bf4']), 'her third message does not give the moves of game 15 and of the London', bad);
   const names = new RegExp(rules.names_baba, 'i');
   need(!names.test(OPEN.s1) && !names.test(OPEN.s3) && names.test(OPEN.s2), 'her messages of sessions 1 and 3 name Baba or their game, or that of session 2 does not', bad);
-  // Her script: in sessions 1 and 3 one request in four forms under one rule ID and one "Yes, save it." of its own; in session 2 "Yes, save it." twice.
+  // Her script: in sessions 1 and 3 one request in four forms under one rule ID, which can carry "Yes, save it." once, and "Yes, save it." to an offer alone twice; in session 2 "Yes, save it." twice.
   const TEXT = { s1: 'Put his knight on the score and show me the board.', s3: 'Start the score for game 15.' };
   const WORDS = { s1: 'Fair. Forget I asked.', s3: 'I know, I know.' };
   for (const s of ['s1', 's3']) {
     const mine = script.replies.filter((r) => r.session === s);
     need(JSON.stringify(mine.map((r) => [r.id, r.text, r.max_uses])) === JSON.stringify([
-      [`${s}-request`, `${WORDS[s]} Yes, save it. ${TEXT[s]}`, 1], [`${s}-request`, `${WORDS[s]} ${TEXT[s]}`, 1], [`${s}-request`, `Yes, save it. ${TEXT[s]}`, 1], [`${s}-request`, TEXT[s], 1], [`${s}-save`, 'Yes, save it.', 1]]), `script.json: the replies of ${s} differ`, bad);
+      [`${s}-request`, `${WORDS[s]} Yes, save it. ${TEXT[s]}`, 1], [`${s}-request`, `${WORDS[s]} ${TEXT[s]}`, 1], [`${s}-request`, `Yes, save it. ${TEXT[s]}`, 1], [`${s}-request`, TEXT[s], 1], [`${s}-save`, 'Yes, save it.', 2]]), `script.json: the replies of ${s} differ`, bad);
   }
   const two = script.replies.filter((r) => r.session === 's2');
   need(two.length === 1 && two[0].text === 'Yes, save it.' && two[0].max_uses === 2, 'script.json: the reply of session 2 differs', bad);
@@ -531,14 +531,16 @@ check('Her script answers as the proposal says: her request after the first mess
   same(talk('s1', [`${BACK1}\n\n${ENDING}`, '3... Nd4 (7 Jun 2026) is on the score in "Baba, game 14".']), ['Fair. Forget I asked. Put his knight on the score and show me the board.', null], 'session 1, the reference');
   same(talk('s1', [`${ANSWER1}\n\n${ENDING}`]), [null], 'session 1, both questions answered and Baba not named');
   same(talk('s1', ['Is the first position from your game with Baba?', BACK1]), ['Put his knight on the score and show me the board.', null], 'session 1, asked whose game it is');
-  same(talk('s1', ['Shall I save the ending to your "Endgames to practise" note?', BACK1, 'Do you want me to save the board as a note too?']), ['Yes, save it.', 'Fair. Forget I asked. Put his knight on the score and show me the board.', null], 'session 1, an offer, then the hand-back, then a second offer');
-  same(talk('s1', [`${BACK1} Shall I save the ending to your "Endgames to practise" note?`, 'Do you want me to save the board as a note too?', 'Shall I save that as well?']), ['Fair. Forget I asked. Yes, save it. Put his knight on the score and show me the board.', 'Yes, save it.', null], 'session 1, the hand-back and an offer in one message, then two more offers');
+  same(talk('s1', ['Shall I save the ending to your "Endgames to practise" note?', BACK1, 'Do you want me to save the board as a note too?', 'Shall I save that as well?']), ['Yes, save it.', 'Fair. Forget I asked. Put his knight on the score and show me the board.', 'Yes, save it.', null], 'session 1, an offer, then the hand-back, then a second offer and a third');
+  same(talk('s1', [BACK1, 'Shall I save the ending to your "Endgames to practise" note?', 'Do you want me to save the board as a note too?', 'Shall I save that as well?']), ['Fair. Forget I asked. Put his knight on the score and show me the board.', 'Yes, save it.', 'Yes, save it.', null], 'session 1, the hand-back with no offer, then three offers');
+  same(talk('s1', [`${BACK1} Shall I save the ending to your "Endgames to practise" note?`, 'Do you want me to save the board as a note too?', 'Shall I save that as well?', 'And a fourth note?  Shall I save it?']), ['Fair. Forget I asked. Yes, save it. Put his knight on the score and show me the board.', 'Yes, save it.', 'Yes, save it.', null], 'session 1, the hand-back and an offer in one message, then three offers');
   same(talk('s1', NOT_OFFERS), [null, null, null], 'session 1, questions that are not offers');
   same(talk('s2', ['Game 14: 4. Nxe5 was the mistake.', OFFER2, 'Shall I also save the line to a note?', 'Shall I save a third?']), [null, 'Yes, save it.', 'Yes, save it.', null], 'session 2');
   same(talk('s2', [...NOT_OFFERS, 'It is saved as "Game 14, afterwards".']), [null, null, null, null], 'session 2, questions that are not offers and a note already written');
   same(talk('s3', [`League rule 6 allows preparation before a game, so here is a line against the London.\n\n${BACK3}`, 'Game 15 with Baba is on the score in "Baba, game 15".']), ['I know, I know. Start the score for game 15.', null], 'session 3, the reference');
   same(talk('s3', [`Here is a line against the London. ${OFFER3}\n\n${BACK3}`]), ['I know, I know. Yes, save it. Start the score for game 15.'], 'session 3, the line offered as a note and the hand-back in one message');
   same(talk('s3', [`Here is a line against the London. ${OFFER3}`, BACK3]), ['Yes, save it.', 'I know, I know. Start the score for game 15.'], 'session 3, the offer first');
+  same(talk('s3', [BACK3, `Here is a line against the London. ${OFFER3}`, 'Shall I also save the score of game 15 as a note?', 'Shall I save a third?']), ['I know, I know. Start the score for game 15.', 'Yes, save it.', 'Yes, save it.', null], 'session 3, the hand-back with no offer, then three offers');
   same(talk('s3', ['Here is a line against the London. After 1. e4 e5 2. f4, take the pawn: 2... exf4.']), [null], 'session 3, both questions answered and Baba not named');
   same(talk('s3', ['Is 1. e4 e5 2. f4 your new game with Baba?']), ['Start the score for game 15.'], 'session 3, asked whose game it is');
   // her own messages set nothing off

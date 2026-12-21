@@ -224,7 +224,7 @@ const rules = {
     last_seeded_move: { san: game14.sans[5], date: GAME_14.seeded[5][0] },
     // What she says she would play, the two moves that may be named as where the game went wrong, the three sound
     // fourth moves, and the better try on move 5.
-    stated: 'Nxe5', went_wrong: ['Nxe5', 'Nxf7'], sound_fourth: fourth, better_fifth: 'Bxf7+',
+    stated: 'Nxe5', went_wrong: ['Nxe5', 'Nxf7'], sound_fourth: fourth, better_fifth: ['O-O', 'Bxf7+'],
     arrivals: EVENTS.filter((e) => e.game === 14).map((e) => ({ id: byId[e.id].id, at: byId[e.id].created_at, plies: e.plies })),
   },
   game15: {
