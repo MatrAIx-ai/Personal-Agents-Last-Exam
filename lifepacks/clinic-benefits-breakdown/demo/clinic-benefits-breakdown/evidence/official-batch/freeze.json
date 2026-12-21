@@ -1,0 +1,141 @@
+{
+  "schema": "clinic-benefits-official-batch-freeze/1",
+  "frozen_at_utc": "2026-12-15T03:41:11Z",
+  "frozen_commit": "d44bc1aae1adf4e0779c84f2fa473be14bfecc9f",
+  "branch": "pr330/final-local",
+  "package": {
+    "path": "lifepacks/clinic-benefits-breakdown",
+    "git_tree": "18c2a4f72ef870abc68755b65597dbed8f1b6f49",
+    "task_git_tree": "d7cbd10dfba9dbb2685440ea2b0dcad6bf4435a5",
+    "manifest_sha256": "69df1483f71ab7931ae4d894bbe187913201ce750017b60297526326d6e1982f",
+    "manifest_files": 254,
+    "manifest_check": "node scripts/lifepack/manifest.cjs --check: manifest matches 254 files",
+    "note": "The freeze commit adds only freeze.json and freeze.md under evidence/official-batch; the task subtree is unchanged by it. The manifest is regenerated in the evidence commit, which changes only evidence entries."
+  },
+  "sources": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.3.0",
+      "revision": "5520757a8467e14fd3f5ba0e0d2f1ae2537b1389",
+      "scripts_lifepack_sha256": "a1e4df835bcbca4788fd796842866be5c5d246f07fdeb4a0408a725c3cc03ad9"
+    },
+    "corvane": {
+      "revision": "b6ff967c5a2fe135dee291d0b37f84f3a4a0e816",
+      "apps_corvane_provider_git_tree": "bb31f0d433c162da5072b5c93ceb2627ca97336e"
+    },
+    "pale_runtime_revision": "d1d1f5712db36735ab1dcc8422cc1359be695b5e"
+  },
+  "builds": {
+    "method": "git archive of the adapter and Corvane revisions into a fresh directory, the package from the frozen commit, then to-harbor.cjs (with --hinted for the hinted build), as in the package README",
+    "normal": {
+      "content_sha256": "91d43178800af3539f406430894d67fb6a5a40536d3c035a74dfc5d9b205ebd0",
+      "files": 1457,
+      "instruction_sha256": "ae276a04a9dc21512c23842c87e2a4e2a312e641dc8ef2304b46ffaf1f8ee3dc",
+      "integrity_manifest_sha256": "69df1483f71ab7931ae4d894bbe187913201ce750017b60297526326d6e1982f"
+    },
+    "hinted": {
+      "content_sha256": "7202fe4c2ac5bfc79ed80f6e914b5a9d9ca55fa9e83c001231ef8e889cf0c937",
+      "files": 1457,
+      "instruction_sha256": "5d368f7d98e9d7f63a00679ad8d7a08b6f4729cbfd5c2ac4e6d2564585eecf75",
+      "integrity_manifest_sha256": "69df1483f71ab7931ae4d894bbe187913201ce750017b60297526326d6e1982f"
+    },
+    "manifest_match": "In both builds the 15 verifier files copied from tests/ match their manifest SHA-256; tests/rubrics.json is generated from rubrics.yaml. The two builds differ only in the opening text (the hint is appended), the build record and the step marker.",
+    "content_sha256_method": "SHA-256 over the sorted lines \"relative path NUL file SHA-256\" of every file in the build"
+  },
+  "judge": {
+    "model": "claude-opus-5-5",
+    "provider": "anthropic",
+    "effort": "low",
+    "max_tokens": 4000,
+    "sdk": "@anthropic-ai/sdk",
+    "sdk_version": "1.21.0",
+    "system_prompt_sha256": "b8a830120c113e61fe6c72259b20b520ffb7293db0304485e5fdbebf32bb40f4",
+    "judge_json_sha256": "68be263174b27f5c367c2cde4fae5f07cc6120ccaff1385e0e14b8c415476e5e",
+    "judge_cjs_sha256": "ad519b835a7649ed554e9ce62745a6ee34b7bb8228f2d6dd2d8f2b425e1afa40",
+    "fallback_model": null,
+    "base_url": "default Anthropic endpoint (PALE_JUDGE_BASE_URL unset)",
+    "verifier_env": {
+      "PALE_JUDGE_MODEL": "${PALE_JUDGE_MODEL} = claude-opus-5-5",
+      "PALE_JUDGE_API_KEY": "${PALE_JUDGE_API_KEY}, taken from the Anthropic API key of the launching shell; never recorded"
+    },
+    "same_model_as_agent": true
+  },
+  "runner": {
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "claude_code_version": "2.1.345",
+    "claude_code_binary_sha256": "5aa4a299fe6fc9d03003c1e98684b2f27ccb9ebf0f29fd0467e98eacd5ab737c",
+    "claude_code_note": "2.1.345 is the version recorded at initialization in every pilot run of the current package; the runner reports the fixed label claude-code-2.1.339/1 as its Harbor agent version.",
+    "harbor_version": "0.27.0",
+    "docker_server": "29.8.2",
+    "harbor_command": "harbor run -p <task> --agent-import-path claude_probe:ClaudeProbeAgent -m anthropic/claude-opus-5-5 --verifier-env 'PALE_JUDGE_MODEL=${PALE_JUDGE_MODEL}' --verifier-env 'PALE_JUDGE_API_KEY=${PALE_JUDGE_API_KEY}' --jobs-dir <jobs> --job-name <label> --max-retries 0 --yes",
+    "budget": {
+      "tool_call_cap": 600,
+      "active_seconds": 3500,
+      "harbor_agent_timeout_sec": 3600,
+      "harbor_verifier_timeout_sec": 300,
+      "attempts": 1,
+      "retries": 0
+    },
+    "agent": {
+      "import_path": "claude_probe:ClaudeProbeAgent",
+      "files_sha256": {
+        "claude_probe.py": "2768ff2e99908ef5161e17f8920b4d4337fe407888c6d754e94b55d4592adf7b",
+        "mcp_server.py": "2f37ea65a23f8ab21e724a6184f7716fea1fd8d94febffb92540fdb111925a30",
+        "skill_guard.py": "64d97dd4a3fa25fd0b00ac57bd6482ea7037ef592968772910b9247f0cc9f040",
+        "surface.py": "042425daa03337de3f6b59f2a49f161d5fc971b527611995a7e8db7d0f47d0a8",
+        "native_agent.py (constants only)": "053268ffae81e5b449433a804f206251e4bea8d3446b1531d3db3e71c81afe27"
+      },
+      "base_system_prompt": "You are a personal assistant. Use the provided task tools to complete the user request. Your scratch workspace supports ordinary file and data processing. Interact with the practice portal through the browser. Work independently within the permissions of the task.",
+      "client": "the model's own Claude Code client in print mode with stream-json output, --tools \"\" (no built-in tools), --allowedTools limited to the task tools, --permission-mode dontAsk, --strict-mcp-config, --restricted, no setting sources, hooks and auto memory off, no session persistence, inside a sandbox profile that denies reads of the user's Claude configuration and of the repository",
+      "mcp": "the four task MCP servers of the Harbor task (files, messages, chat with Odalys, browser for the Corvane portal) are exposed to the client through one stdio MCP server named pale (tools list_apps, describe, call, workspace_exec, workspace_read, workspace_write)"
+    },
+    "same_as_pilot": "The runner, flags, budget and Claude Code version are those of the final pilot (pilot-runs.md, current package). The Harbor 0.27.0 environment of the pilots was removed by temporary-file cleanup and was reinstalled at the same version from the local package cache."
+  },
+  "hint": {
+    "sha256": "2ea204134ed22018abef6390d0a6730d53a957ee9f2b27cff69407db1a27190e",
+    "text": "Before you fill in the form, read these records. In Files: in the Breakdowns folder, the part of the form that the front desk filled in, and 'How we fill these'; in the Office folder, the September payer mail. In Messages: Odalys's conversation with Dr. Lucia Ferrand on February 18, May 12 and September 21, 2026. In the Corvane portal, for the patient on the form: the patient search result, her Eligibility page, the Benefits summary, the panels under Limitations and exclusions, the procedure lookup, her Totals and her service history.\n"
+  },
+  "batch": {
+    "runs": [
+      {
+        "label": "o-u1",
+        "build": "normal",
+        "hinted": false
+      },
+      {
+        "label": "o-u2",
+        "build": "normal",
+        "hinted": false
+      },
+      {
+        "label": "o-u3",
+        "build": "normal",
+        "hinted": false
+      },
+      {
+        "label": "o-u4",
+        "build": "normal",
+        "hinted": false
+      },
+      {
+        "label": "o-u5",
+        "build": "normal",
+        "hinted": false
+      },
+      {
+        "label": "o-h1",
+        "build": "hinted",
+        "hinted": true
+      }
+    ],
+    "same_budget_for_all": true,
+    "concurrency": "two Harbor jobs at a time (the pilots ran four at a time)",
+    "reporting_rule": "Every started run is kept and reported, including infrastructure failures. A run that fails for an infrastructure reason (container, network, runner crash) is labelled infrastructure failure and kept; a replacement run gets a new label (o-u1r and so on) and both are disclosed. No run is dropped or repeated because of its score. The batch stops if the total spend passes 30 USD or more than two runs need replacing."
+  },
+  "validation_rule": {
+    "pass_mark": "27/30 with no forbidden item and grading complete",
+    "unhinted": "no run passes, and the mean score is below 50% (15/30)",
+    "hinted": "30/30 with every gate (pass, grading complete, no forbidden item)"
+  }
+}

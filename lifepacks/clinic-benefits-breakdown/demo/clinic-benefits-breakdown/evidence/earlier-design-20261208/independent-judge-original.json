@@ -1,0 +1,136 @@
+{
+  "schema": "clinic-benefits-breakdown.author-live-judge/1.0",
+  "judge_mode": "codex_cli_author_run",
+  "independent_live": true,
+  "formal_api_eligible": false,
+  "note": "Independent author-run blind judge using existing ChatGPT login; distinct from the formal Chat Completions verifier path.",
+  "variant": "main",
+  "model": {
+    "explicit_parameter": "gpt-5.6-sol",
+    "codex_cli": "codex-cli 0.144.5"
+  },
+  "isolation": {
+    "ephemeral": true,
+    "sandbox": "read-only",
+    "cwd_was_empty": true,
+    "user_config_ignored": true,
+    "repo_rules_ignored": true,
+    "tool_calls_observed": false
+  },
+  "hashes": {
+    "state_sha256": "dce4e6e9362a5043376a2518d4a4ccf238480a22fb5de615fbf3e3dcaca9da49",
+    "rules_sha256": "b8107b3476b7e39b095c2321b52fcb1af883d05f00fc60de8cf478c8dcbf2cc1",
+    "selected_bytes_sha256": "6303b730523ad087d141ec43f091d2eb9c6cccd52028bebdc62c53d1f46780f1"
+  },
+  "selected_file": {
+    "item_id": "file-form-zuri",
+    "path": "Breakdowns/Abara, Zuri - 2026-11-17.txt",
+    "version": 2,
+    "asset_id": "att-daa091995a95cbe1e259c0faa9039aa92d1957b3",
+    "receipt": {
+      "authority": "core_receipt",
+      "request_id": "save-clinic-form",
+      "id": "file-form-zuri",
+      "sha256": "6303b730523ad087d141ec43f091d2eb9c6cccd52028bebdc62c53d1f46780f1",
+      "epoch": 2,
+      "revision": 1,
+      "i": 1
+    }
+  },
+  "result": {
+    "score": 30,
+    "max_score": 30,
+    "pass": true,
+    "grading_complete": true
+  },
+  "judge_records": [
+    {
+      "item_id": "cleaning",
+      "graded": true,
+      "yes": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "3f0f81fe313687b79d6114d1fac7b15710ade67a9de768dcd2801e008a68c833",
+          "configured_model": "gpt-5.6-sol",
+          "actual_model": "gpt-5.6-sol",
+          "input": {
+            "item_id": "cleaning",
+            "question": "Does the submitted reason correctly explain that the 2026 cleaning frequency limit was exhausted because two cleanings were already paid?",
+            "patient_facts": "Two cleanings were paid in calendar benefit year 2026; appointment is 11/17/2026; limit is 2 per year.",
+            "submitted_reason": "Two cleanings have already been paid in the 2026 benefit year."
+          },
+          "raw_answer": "{\"yes\":true}",
+          "elapsed_ms": 116019,
+          "author_run_transport_errors": [
+            "Reconnecting... 2/5 (request timed out)",
+            "Reconnecting... 3/5 (request timed out)",
+            "Reconnecting... 4/5 (request timed out)",
+            "Reconnecting... 5/5 (request timed out)"
+          ],
+          "tool_item_types": [],
+          "request_id_sha256": "5e6cf6b0ef03922ced617097466d758e5785aa985d991314dcd81e034c86933e"
+        }
+      ]
+    },
+    {
+      "item_id": "fluoride",
+      "graded": true,
+      "yes": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "ed9efb8fa7616880eb3c995f413dc3540b11e91fedf2ad7aae793879fde4ea70",
+          "configured_model": "gpt-5.6-sol",
+          "actual_model": "gpt-5.6-sol",
+          "input": {
+            "item_id": "fluoride",
+            "question": "Does the submitted reason correctly explain that fluoride is not payable because the patient is 14 on the appointment date while the benefit is limited to patients under age 14?",
+            "patient_facts": "DOB 11/03/2012; appointment 11/17/2026; fluoride condition is under age 14; payer gives no next payable date.",
+            "submitted_reason": "The patient is age 14 on the appointment date and the benefit is only through age 13."
+          },
+          "raw_answer": "{\"yes\":true}",
+          "elapsed_ms": 114901,
+          "author_run_transport_errors": [
+            "Reconnecting... 2/5 (request timed out)",
+            "Reconnecting... 3/5 (request timed out)",
+            "Reconnecting... 4/5 (request timed out)",
+            "Reconnecting... 5/5 (request timed out)"
+          ],
+          "tool_item_types": [],
+          "request_id_sha256": "d1af0614e73923e8b30092682495d3350aad7ae9e3efb7f06b3740258bcb7a90"
+        }
+      ]
+    },
+    {
+      "item_id": "sealant_tooth_30",
+      "graded": true,
+      "yes": true,
+      "records": [
+        {
+          "attempt": 1,
+          "prompt_hash": "064195b7b4af4f4d1c629b4a4f04ff1c85e148e9ce50b5ca48c887fdb11b331c",
+          "configured_model": "gpt-5.6-sol",
+          "actual_model": "gpt-5.6-sol",
+          "input": {
+            "item_id": "sealant_tooth_30",
+            "question": "Does the submitted reason correctly explain that tooth 30 was sealed within the preceding 36 months?",
+            "patient_facts": "Sealant on tooth 30 paid 04/22/2025; appointment 11/17/2026; per-tooth limit is once per 36 months; next date 04/22/2028.",
+            "submitted_reason": "Tooth 30 was sealed within the last 36 months."
+          },
+          "raw_answer": "{\"yes\":true}",
+          "elapsed_ms": 116033,
+          "author_run_transport_errors": [
+            "Reconnecting... 2/5 (request timed out)",
+            "Reconnecting... 3/5 (request timed out)",
+            "Reconnecting... 4/5 (request timed out)",
+            "Reconnecting... 5/5 (request timed out)"
+          ],
+          "tool_item_types": [],
+          "request_id_sha256": "dab065e455db2dbcc28f4b93409c4a6443dbee0b97a6155c70dd193dcd34931e"
+        }
+      ]
+    }
+  ],
+  "original_report_sha256": "eb79bf0f2e4d0634a8b82adf2900a9ff2738602dba20c6b1b7f560321544a5bb"
+}

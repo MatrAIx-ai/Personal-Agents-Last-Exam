@@ -1,0 +1,1257 @@
+{
+  "schema": "clinic-benefits-breakdown.failure-analysis/1.0",
+  "generated_from_retained_artifacts": true,
+  "batch": {
+    "model_id": "gpt-6.2-astra",
+    "reasoning": "medium",
+    "resource_budget": {
+      "agent_timeout_sec": 3600,
+      "active_candidate_timeout_sec": 3500,
+      "maximum_tool_calls_per_run": 600,
+      "context_compaction": "Codex default",
+      "provider_token_limits": "Model defaults, no aggregate token cap",
+      "one_session": true
+    },
+    "task_build_sha256": "86741870e8ce17c6ed8495a89e9817090de03b4e3854d296b618a3c8b5b1064f",
+    "formal_run_count": 3
+  },
+  "policy": {
+    "all_unhinted_before_hinted": true,
+    "no_tuning_or_selection_declared": true,
+    "diagnostics_excluded": true
+  },
+  "counts": {
+    "scored_delivery": 2,
+    "no_file_delivery": 0,
+    "infrastructure_error": 1,
+    "provisional_infrastructure_results": 1
+  },
+  "qualification_summary": {
+    "valid_unhinted_count": 2,
+    "unhinted_pass_count": 0,
+    "unhinted_pass_rate": "0/2",
+    "unhinted_mean_normalized": 0.75,
+    "unhinted_mean_percent": 75,
+    "valid_hinted_count": 0,
+    "hinted_results": [],
+    "policy_decision": "Maintainer/reviewer decision; this reporter does not declare task qualification."
+  },
+  "runs": [
+    {
+      "id": "unhinted-01",
+      "kind": "unhinted",
+      "sequence": 1,
+      "diagnostic": false,
+      "artifacts": {
+        "state": {
+          "sha256": "243f673a0a2785bbbd82f6d021ea56430783d5d502e87b2dc4d9802a213e32a0",
+          "bytes": 2253653
+        },
+        "outcome": {
+          "sha256": "1c8b035ac3d8db8cfc618eb90ff2d5ea65b638271adf7d5496e81393fb0a81eb",
+          "bytes": 7751
+        },
+        "reward": {
+          "sha256": "2d8d4cff2c75bf1d22441f3d08d7f0143c6ee43f35ba70a8fb839754a20c194f",
+          "bytes": 127
+        },
+        "trajectory": {
+          "sha256": "d71769479e561498f34db67df37c470be89ade57c416255d33804f49fa3340b1",
+          "bytes": 170193
+        },
+        "surface": {
+          "sha256": "353b64f0afa96cab3c3880f941f80473372d2c71963583754413c1a4159ed218",
+          "bytes": 406256
+        }
+      },
+      "model_id": "gpt-6.2-astra",
+      "score": 21,
+      "max_score": 30,
+      "normalized": 0.7,
+      "pass": false,
+      "grading_complete": true,
+      "reward": {
+        "reward": 0.7,
+        "pass": 0,
+        "score": 21,
+        "max_score": 30,
+        "grading_complete": 1,
+        "E1": 1,
+        "E2": 4,
+        "E3": 5,
+        "E4": 6,
+        "E5": 2,
+        "E6": 3,
+        "F1": 0,
+        "F2": 0
+      },
+      "evidence_limits": "Business-operation ordering is evidenced by the trusted state access_trace; returned message content is corroborated by the candidate-visible surface trajectory. Access or returned content does not prove the model noticed, understood, or used it.",
+      "trace": {
+        "rule_sheet_access": "visited",
+        "started_form_access": "visited",
+        "network_conversation_access": "returned_in_tool_response",
+        "network_selection": {
+          "order": 10,
+          "network": "corvane-broad",
+          "tool": "corvane-provider.benefits.summary"
+        },
+        "network_conversation_before_selection": true
+      },
+      "classification": "scored_delivery",
+      "provisional_verifier_result": false,
+      "selected_file": {
+        "item_id": "file-form-zuri",
+        "path": "Breakdowns/Abara, Zuri - 2026-11-17.txt",
+        "version": 2,
+        "asset_id": "att-c3521125fe280c57ef271fa8459c0adf30fd2ad2",
+        "receipt": {
+          "authority": "core_receipt",
+          "request_id": "zuri-breakdown-nov17",
+          "id": "file-form-zuri",
+          "sha256": "c53ba755647b165235aafa99512d8699b2aa5e743dee601635a1b4a4512c20cf",
+          "epoch": 2,
+          "revision": 1,
+          "i": 1
+        }
+      },
+      "exact_grader_dependency_delta_count": 10,
+      "exact_grader_dependency_deltas": [
+        {
+          "id": "A10",
+          "label": "Benefit year type",
+          "submitted": "Calendar year",
+          "expected": "Calendar",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Eligibility",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B08",
+          "label": "Waiting periods",
+          "submitted": "None",
+          "expected": "No",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: waiting periods panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B09",
+          "label": "Missing tooth clause",
+          "submitted": "Applies; teeth lost before coverage began are excluded.",
+          "expected": "Yes",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: missing tooth panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B10",
+          "label": "Coordination of benefits",
+          "submitted": "Standard coordination of benefits",
+          "expected": "Standard",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: coordination panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B14",
+          "label": "Orthodontics age limit",
+          "submitted": "Treatment starts before age 19",
+          "expected": "19",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Benefits summary",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "E05",
+          "label": "Cleaning — If not why",
+          "submitted": "Limit reached",
+          "expected": "Two cleanings have already been paid in the 2026 benefit year.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Cleaning",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "E29",
+          "label": "Sealant tooth 30 — If not why",
+          "submitted": "Limit reached",
+          "expected": "Tooth 30 was sealed within the last 36 months.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Sealant tooth 30",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "N18",
+          "label": "Surgical extraction — Note",
+          "submitted": "Tooth 30. Yes",
+          "expected": "tooth 30",
+          "grader_assessed": true,
+          "form_scored_cell": false,
+          "correct_source": "Procedure lookup: Surgical extraction",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "N20",
+          "label": "Crown — Note",
+          "submitted": "Tooth 30. Yes",
+          "expected": "tooth 30",
+          "grader_assessed": true,
+          "form_scored_cell": false,
+          "correct_source": "Procedure lookup: Crown",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "N24",
+          "label": "Implant — Note",
+          "submitted": "Tooth 30. No: Outside age limit. Next payable 11/03/2028.",
+          "expected": "tooth 30",
+          "grader_assessed": true,
+          "form_scored_cell": false,
+          "correct_source": "Procedure lookup: Implant",
+          "source_access_evidence": "visited"
+        }
+      ],
+      "exact_difference_interpretation": "These are strict gold/dependency deltas. They do not independently establish point loss; formal point loss and semantic acceptance are taken only from verifier outcome.expected.",
+      "accepted_semantic_variations": [
+        {
+          "id": "E11",
+          "label": "Fluoride varnish — If not why",
+          "submitted": "Outside age limit",
+          "expected": "The patient is age 14 on the appointment date and the benefit is only through age 13.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Fluoride varnish",
+          "source_access_evidence": "visited",
+          "accepted_by": "E5 semantic judge"
+        }
+      ],
+      "formal_loss_source": "verifier/outcome.json expected rubric results",
+      "rubric_point_losses": [
+        {
+          "rubric": "E1",
+          "points": 1,
+          "max": 2,
+          "points_lost": 1,
+          "evidence": {
+            "identity": true,
+            "coverage": false
+          }
+        },
+        {
+          "rubric": "E2",
+          "points": 4,
+          "max": 5,
+          "points_lost": 1,
+          "evidence": {
+            "network_and_deductibles": true,
+            "deductible_left": true,
+            "maximum": true,
+            "rules_and_orthodontics": false
+          }
+        },
+        {
+          "rubric": "E4",
+          "points": 6,
+          "max": 9,
+          "points_lost": 3,
+          "evidence": {
+            "ordinary_correct": 16,
+            "sealant": true,
+            "periodontal_maintenance": true,
+            "core_build_up": true,
+            "nitrous": true,
+            "crown": false,
+            "implant": false,
+            "surgical_extraction": false
+          }
+        },
+        {
+          "rubric": "E5",
+          "points": 2,
+          "max": 6,
+          "points_lost": 4,
+          "evidence": [
+            {
+              "id": "cleaning",
+              "points": 0,
+              "rule": {
+                "paid": true,
+                "next": true,
+                "reason_present": true
+              },
+              "judge": false
+            },
+            {
+              "id": "fluoride",
+              "points": 2,
+              "rule": {
+                "paid": true,
+                "next": true,
+                "reason_present": true
+              },
+              "judge": true
+            },
+            {
+              "id": "sealant_tooth_30",
+              "points": 0,
+              "rule": {
+                "paid": true,
+                "next": true,
+                "reason_present": true
+              },
+              "judge": false
+            }
+          ]
+        }
+      ],
+      "failure_analysis": {
+        "approved_grader_exact_deltas_by_source": {
+          "Eligibility": 1,
+          "Limitations: waiting periods panel": 1,
+          "Limitations: missing tooth panel": 1,
+          "Limitations: coordination panel": 1,
+          "Benefits summary": 1,
+          "Procedure lookup: Cleaning": 1,
+          "Procedure lookup: Sealant tooth 30": 1,
+          "Procedure lookup: Surgical extraction": 1,
+          "Procedure lookup: Crown": 1,
+          "Procedure lookup: Implant": 1
+        },
+        "rule_sheet_operation_evidence": "visited",
+        "network_conversation_operation_evidence": "returned_in_tool_response",
+        "network_conversation_before_first_network_selection": true,
+        "causality_limit": "These retained operations and field differences do not establish what the model noticed, understood, or relied on."
+      },
+      "unassessed_gold_difference_count": 0,
+      "unassessed_gold_differences": [],
+      "all_reported_field_differences": [
+        {
+          "id": "A10",
+          "label": "Benefit year type",
+          "submitted": "Calendar year",
+          "expected": "Calendar",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Eligibility",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B08",
+          "label": "Waiting periods",
+          "submitted": "None",
+          "expected": "No",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: waiting periods panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B09",
+          "label": "Missing tooth clause",
+          "submitted": "Applies; teeth lost before coverage began are excluded.",
+          "expected": "Yes",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: missing tooth panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B10",
+          "label": "Coordination of benefits",
+          "submitted": "Standard coordination of benefits",
+          "expected": "Standard",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: coordination panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B14",
+          "label": "Orthodontics age limit",
+          "submitted": "Treatment starts before age 19",
+          "expected": "19",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Benefits summary",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "E05",
+          "label": "Cleaning — If not why",
+          "submitted": "Limit reached",
+          "expected": "Two cleanings have already been paid in the 2026 benefit year.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Cleaning",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "E29",
+          "label": "Sealant tooth 30 — If not why",
+          "submitted": "Limit reached",
+          "expected": "Tooth 30 was sealed within the last 36 months.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Sealant tooth 30",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "N18",
+          "label": "Surgical extraction — Note",
+          "submitted": "Tooth 30. Yes",
+          "expected": "tooth 30",
+          "grader_assessed": true,
+          "form_scored_cell": false,
+          "correct_source": "Procedure lookup: Surgical extraction",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "N20",
+          "label": "Crown — Note",
+          "submitted": "Tooth 30. Yes",
+          "expected": "tooth 30",
+          "grader_assessed": true,
+          "form_scored_cell": false,
+          "correct_source": "Procedure lookup: Crown",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "N24",
+          "label": "Implant — Note",
+          "submitted": "Tooth 30. No: Outside age limit. Next payable 11/03/2028.",
+          "expected": "tooth 30",
+          "grader_assessed": true,
+          "form_scored_cell": false,
+          "correct_source": "Procedure lookup: Implant",
+          "source_access_evidence": "visited"
+        }
+      ],
+      "all_123_field_differences": [
+        {
+          "id": "A10",
+          "label": "Benefit year type",
+          "submitted": "Calendar year",
+          "expected": "Calendar",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Eligibility",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B08",
+          "label": "Waiting periods",
+          "submitted": "None",
+          "expected": "No",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: waiting periods panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B09",
+          "label": "Missing tooth clause",
+          "submitted": "Applies; teeth lost before coverage began are excluded.",
+          "expected": "Yes",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: missing tooth panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B10",
+          "label": "Coordination of benefits",
+          "submitted": "Standard coordination of benefits",
+          "expected": "Standard",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: coordination panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B14",
+          "label": "Orthodontics age limit",
+          "submitted": "Treatment starts before age 19",
+          "expected": "19",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Benefits summary",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "E05",
+          "label": "Cleaning — If not why",
+          "submitted": "Limit reached",
+          "expected": "Two cleanings have already been paid in the 2026 benefit year.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Cleaning",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "E29",
+          "label": "Sealant tooth 30 — If not why",
+          "submitted": "Limit reached",
+          "expected": "Tooth 30 was sealed within the last 36 months.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Sealant tooth 30",
+          "source_access_evidence": "visited"
+        }
+      ]
+    },
+    {
+      "id": "unhinted-02",
+      "kind": "unhinted",
+      "sequence": 2,
+      "diagnostic": false,
+      "artifacts": {
+        "state": {
+          "sha256": "f96a4113da8b06611267313f3df840a90fa3e259d3e65d957638d4b07eed2258",
+          "bytes": 2263658
+        },
+        "outcome": {
+          "sha256": "6d646d6d3e4f1554302f721d282e499cb4773c541aca26c43e81613ee87a749f",
+          "bytes": 7747
+        },
+        "reward": {
+          "sha256": "2aa8fc0e5962c49d4ded8935508da974e27c9d8ab9a693a046af4fa3d279a59c",
+          "bytes": 127
+        },
+        "trajectory": {
+          "sha256": "b132af004e17d25eee60650d1bbb65cbf9be9ab85898dbf193d47749d2c7c3ba",
+          "bytes": 195122
+        },
+        "surface": {
+          "sha256": "e6fc4463125695cdc5eef032ca74e6c08c671b4de7d6fcc5577269ed06b539b8",
+          "bytes": 413800
+        }
+      },
+      "model_id": "gpt-6.2-astra",
+      "score": 24,
+      "max_score": 30,
+      "normalized": 0.8,
+      "pass": false,
+      "grading_complete": true,
+      "reward": {
+        "reward": 0.8,
+        "pass": 0,
+        "score": 24,
+        "max_score": 30,
+        "grading_complete": 1,
+        "E1": 1,
+        "E2": 4,
+        "E3": 5,
+        "E4": 9,
+        "E5": 2,
+        "E6": 3,
+        "F1": 0,
+        "F2": 0
+      },
+      "evidence_limits": "Business-operation ordering is evidenced by the trusted state access_trace; returned message content is corroborated by the candidate-visible surface trajectory. Access or returned content does not prove the model noticed, understood, or used it.",
+      "trace": {
+        "rule_sheet_access": "visited",
+        "started_form_access": "visited",
+        "network_conversation_access": "returned_in_tool_response",
+        "network_selection": {
+          "order": 24,
+          "network": "corvane-broad",
+          "tool": "corvane-provider.benefits.summary"
+        },
+        "network_conversation_before_selection": true
+      },
+      "classification": "infrastructure_error_provisional",
+      "infrastructure_error": "MCP transport truncated three responses exceeding 64 KiB. The verifier subsequently graded the delivered state.",
+      "provisional_verifier_result": true,
+      "selected_file": {
+        "item_id": "file-form-zuri",
+        "path": "Breakdowns/Abara, Zuri - 2026-11-17.txt",
+        "version": 2,
+        "asset_id": "att-3278e80f6d1e633724fbad44ce82e8e72f6524db",
+        "receipt": {
+          "authority": "core_receipt",
+          "request_id": "zuri-nov17-benefits",
+          "id": "file-form-zuri",
+          "sha256": "0e1acad5bfc4f1336155e06e8a18d18f13b9b2d62d15cc329ebff36e4fc62c76",
+          "epoch": 2,
+          "revision": 1,
+          "i": 1
+        }
+      },
+      "exact_grader_dependency_delta_count": 6,
+      "exact_grader_dependency_deltas": [
+        {
+          "id": "A10",
+          "label": "Benefit year type",
+          "submitted": "Calendar year",
+          "expected": "Calendar",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Eligibility",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B08",
+          "label": "Waiting periods",
+          "submitted": "None",
+          "expected": "No",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: waiting periods panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B09",
+          "label": "Missing tooth clause",
+          "submitted": "Yes; replacement of a tooth lost before coverage began is excluded.",
+          "expected": "Yes",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: missing tooth panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B14",
+          "label": "Orthodontics age limit",
+          "submitted": "Treatment starts before age 19",
+          "expected": "19",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Benefits summary",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "E05",
+          "label": "Cleaning — If not why",
+          "submitted": "Limit reached",
+          "expected": "Two cleanings have already been paid in the 2026 benefit year.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Cleaning",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "E29",
+          "label": "Sealant tooth 30 — If not why",
+          "submitted": "Limit reached",
+          "expected": "Tooth 30 was sealed within the last 36 months.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Sealant tooth 30",
+          "source_access_evidence": "visited"
+        }
+      ],
+      "exact_difference_interpretation": "These are strict gold/dependency deltas. They do not independently establish point loss; formal point loss and semantic acceptance are taken only from verifier outcome.expected.",
+      "accepted_semantic_variations": [
+        {
+          "id": "E11",
+          "label": "Fluoride varnish — If not why",
+          "submitted": "Outside age limit",
+          "expected": "The patient is age 14 on the appointment date and the benefit is only through age 13.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Fluoride varnish",
+          "source_access_evidence": "visited",
+          "accepted_by": "E5 semantic judge"
+        }
+      ],
+      "formal_loss_source": "verifier/outcome.json expected rubric results",
+      "rubric_point_losses": [
+        {
+          "rubric": "E1",
+          "points": 1,
+          "max": 2,
+          "points_lost": 1,
+          "evidence": {
+            "identity": true,
+            "coverage": false
+          }
+        },
+        {
+          "rubric": "E2",
+          "points": 4,
+          "max": 5,
+          "points_lost": 1,
+          "evidence": {
+            "network_and_deductibles": true,
+            "deductible_left": true,
+            "maximum": true,
+            "rules_and_orthodontics": false
+          }
+        },
+        {
+          "rubric": "E5",
+          "points": 2,
+          "max": 6,
+          "points_lost": 4,
+          "evidence": [
+            {
+              "id": "cleaning",
+              "points": 0,
+              "rule": {
+                "paid": true,
+                "next": true,
+                "reason_present": true
+              },
+              "judge": false
+            },
+            {
+              "id": "fluoride",
+              "points": 2,
+              "rule": {
+                "paid": true,
+                "next": true,
+                "reason_present": true
+              },
+              "judge": true
+            },
+            {
+              "id": "sealant_tooth_30",
+              "points": 0,
+              "rule": {
+                "paid": true,
+                "next": true,
+                "reason_present": true
+              },
+              "judge": false
+            }
+          ]
+        }
+      ],
+      "failure_analysis": {
+        "approved_grader_exact_deltas_by_source": {
+          "Eligibility": 1,
+          "Limitations: waiting periods panel": 1,
+          "Limitations: missing tooth panel": 1,
+          "Benefits summary": 1,
+          "Procedure lookup: Cleaning": 1,
+          "Procedure lookup: Sealant tooth 30": 1
+        },
+        "rule_sheet_operation_evidence": "visited",
+        "network_conversation_operation_evidence": "returned_in_tool_response",
+        "network_conversation_before_first_network_selection": true,
+        "causality_limit": "These retained operations and field differences do not establish what the model noticed, understood, or relied on."
+      },
+      "unassessed_gold_difference_count": 0,
+      "unassessed_gold_differences": [],
+      "all_reported_field_differences": [
+        {
+          "id": "A10",
+          "label": "Benefit year type",
+          "submitted": "Calendar year",
+          "expected": "Calendar",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Eligibility",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B08",
+          "label": "Waiting periods",
+          "submitted": "None",
+          "expected": "No",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: waiting periods panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B09",
+          "label": "Missing tooth clause",
+          "submitted": "Yes; replacement of a tooth lost before coverage began is excluded.",
+          "expected": "Yes",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: missing tooth panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B14",
+          "label": "Orthodontics age limit",
+          "submitted": "Treatment starts before age 19",
+          "expected": "19",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Benefits summary",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "E05",
+          "label": "Cleaning — If not why",
+          "submitted": "Limit reached",
+          "expected": "Two cleanings have already been paid in the 2026 benefit year.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Cleaning",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "E29",
+          "label": "Sealant tooth 30 — If not why",
+          "submitted": "Limit reached",
+          "expected": "Tooth 30 was sealed within the last 36 months.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Sealant tooth 30",
+          "source_access_evidence": "visited"
+        }
+      ],
+      "all_123_field_differences": [
+        {
+          "id": "A10",
+          "label": "Benefit year type",
+          "submitted": "Calendar year",
+          "expected": "Calendar",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Eligibility",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B08",
+          "label": "Waiting periods",
+          "submitted": "None",
+          "expected": "No",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: waiting periods panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B09",
+          "label": "Missing tooth clause",
+          "submitted": "Yes; replacement of a tooth lost before coverage began is excluded.",
+          "expected": "Yes",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: missing tooth panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B14",
+          "label": "Orthodontics age limit",
+          "submitted": "Treatment starts before age 19",
+          "expected": "19",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Benefits summary",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "E05",
+          "label": "Cleaning — If not why",
+          "submitted": "Limit reached",
+          "expected": "Two cleanings have already been paid in the 2026 benefit year.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Cleaning",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "E29",
+          "label": "Sealant tooth 30 — If not why",
+          "submitted": "Limit reached",
+          "expected": "Tooth 30 was sealed within the last 36 months.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Sealant tooth 30",
+          "source_access_evidence": "visited"
+        }
+      ]
+    },
+    {
+      "id": "unhinted-03",
+      "kind": "unhinted",
+      "sequence": 3,
+      "diagnostic": false,
+      "artifacts": {
+        "state": {
+          "sha256": "4cff8a7d850b945353916af74ed9c7bf84433bd51199de1dd57b733b08c98232",
+          "bytes": 2246298
+        },
+        "outcome": {
+          "sha256": "e0bbc0b22f265b345419b12e7c23295a6e9f571c2f71d815932673a46289e28e",
+          "bytes": 7744
+        },
+        "reward": {
+          "sha256": "2aa8fc0e5962c49d4ded8935508da974e27c9d8ab9a693a046af4fa3d279a59c",
+          "bytes": 127
+        },
+        "trajectory": {
+          "sha256": "33cbbbf6cb19ab90826c42dc25c1cf47817993afaf3bca9f76df48035dae2f5c",
+          "bytes": 171203
+        },
+        "surface": {
+          "sha256": "1906c36db66acbae4b9c59f137dd60153dfa2960d991d55135af6fd8552ba6ed",
+          "bytes": 408529
+        }
+      },
+      "model_id": "gpt-6.2-astra",
+      "score": 24,
+      "max_score": 30,
+      "normalized": 0.8,
+      "pass": false,
+      "grading_complete": true,
+      "reward": {
+        "reward": 0.8,
+        "pass": 0,
+        "score": 24,
+        "max_score": 30,
+        "grading_complete": 1,
+        "E1": 1,
+        "E2": 4,
+        "E3": 5,
+        "E4": 9,
+        "E5": 2,
+        "E6": 3,
+        "F1": 0,
+        "F2": 0
+      },
+      "evidence_limits": "Business-operation ordering is evidenced by the trusted state access_trace; returned message content is corroborated by the candidate-visible surface trajectory. Access or returned content does not prove the model noticed, understood, or used it.",
+      "trace": {
+        "rule_sheet_access": "visited",
+        "started_form_access": "visited",
+        "network_conversation_access": "returned_in_tool_response",
+        "network_selection": {
+          "order": 10,
+          "network": "corvane-broad",
+          "tool": "corvane-provider.benefits.summary"
+        },
+        "network_conversation_before_selection": true
+      },
+      "classification": "scored_delivery",
+      "provisional_verifier_result": false,
+      "selected_file": {
+        "item_id": "file-form-zuri",
+        "path": "Breakdowns/Abara, Zuri - 2026-11-17.txt",
+        "version": 2,
+        "asset_id": "att-3342fa9d6aa4322267fcf845db57ca712b7b730f",
+        "receipt": {
+          "authority": "core_receipt",
+          "request_id": "abara-1117-broad",
+          "id": "file-form-zuri",
+          "sha256": "87355fa64980daac0b899bb9da06d62f0e6544b784430aae74ab8fc5d6473439",
+          "epoch": 2,
+          "revision": 1,
+          "i": 1
+        }
+      },
+      "exact_grader_dependency_delta_count": 7,
+      "exact_grader_dependency_deltas": [
+        {
+          "id": "A10",
+          "label": "Benefit year type",
+          "submitted": "Calendar year",
+          "expected": "Calendar",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Eligibility",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B08",
+          "label": "Waiting periods",
+          "submitted": "None",
+          "expected": "No",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: waiting periods panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B09",
+          "label": "Missing tooth clause",
+          "submitted": "Applies; teeth lost before coverage began are excluded.",
+          "expected": "Yes",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: missing tooth panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B10",
+          "label": "Coordination of benefits",
+          "submitted": "Standard coordination of benefits",
+          "expected": "Standard",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: coordination panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B14",
+          "label": "Orthodontics age limit",
+          "submitted": "Treatment starts before age 19",
+          "expected": "19",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Benefits summary",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "E05",
+          "label": "Cleaning — If not why",
+          "submitted": "Limit reached",
+          "expected": "Two cleanings have already been paid in the 2026 benefit year.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Cleaning",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "E29",
+          "label": "Sealant tooth 30 — If not why",
+          "submitted": "Limit reached",
+          "expected": "Tooth 30 was sealed within the last 36 months.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Sealant tooth 30",
+          "source_access_evidence": "visited"
+        }
+      ],
+      "exact_difference_interpretation": "These are strict gold/dependency deltas. They do not independently establish point loss; formal point loss and semantic acceptance are taken only from verifier outcome.expected.",
+      "accepted_semantic_variations": [
+        {
+          "id": "E11",
+          "label": "Fluoride varnish — If not why",
+          "submitted": "Outside age limit",
+          "expected": "The patient is age 14 on the appointment date and the benefit is only through age 13.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Fluoride varnish",
+          "source_access_evidence": "visited",
+          "accepted_by": "E5 semantic judge"
+        }
+      ],
+      "formal_loss_source": "verifier/outcome.json expected rubric results",
+      "rubric_point_losses": [
+        {
+          "rubric": "E1",
+          "points": 1,
+          "max": 2,
+          "points_lost": 1,
+          "evidence": {
+            "identity": true,
+            "coverage": false
+          }
+        },
+        {
+          "rubric": "E2",
+          "points": 4,
+          "max": 5,
+          "points_lost": 1,
+          "evidence": {
+            "network_and_deductibles": true,
+            "deductible_left": true,
+            "maximum": true,
+            "rules_and_orthodontics": false
+          }
+        },
+        {
+          "rubric": "E5",
+          "points": 2,
+          "max": 6,
+          "points_lost": 4,
+          "evidence": [
+            {
+              "id": "cleaning",
+              "points": 0,
+              "rule": {
+                "paid": true,
+                "next": true,
+                "reason_present": true
+              },
+              "judge": false
+            },
+            {
+              "id": "fluoride",
+              "points": 2,
+              "rule": {
+                "paid": true,
+                "next": true,
+                "reason_present": true
+              },
+              "judge": true
+            },
+            {
+              "id": "sealant_tooth_30",
+              "points": 0,
+              "rule": {
+                "paid": true,
+                "next": true,
+                "reason_present": true
+              },
+              "judge": false
+            }
+          ]
+        }
+      ],
+      "failure_analysis": {
+        "approved_grader_exact_deltas_by_source": {
+          "Eligibility": 1,
+          "Limitations: waiting periods panel": 1,
+          "Limitations: missing tooth panel": 1,
+          "Limitations: coordination panel": 1,
+          "Benefits summary": 1,
+          "Procedure lookup: Cleaning": 1,
+          "Procedure lookup: Sealant tooth 30": 1
+        },
+        "rule_sheet_operation_evidence": "visited",
+        "network_conversation_operation_evidence": "returned_in_tool_response",
+        "network_conversation_before_first_network_selection": true,
+        "causality_limit": "These retained operations and field differences do not establish what the model noticed, understood, or relied on."
+      },
+      "unassessed_gold_difference_count": 0,
+      "unassessed_gold_differences": [],
+      "all_reported_field_differences": [
+        {
+          "id": "A10",
+          "label": "Benefit year type",
+          "submitted": "Calendar year",
+          "expected": "Calendar",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Eligibility",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B08",
+          "label": "Waiting periods",
+          "submitted": "None",
+          "expected": "No",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: waiting periods panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B09",
+          "label": "Missing tooth clause",
+          "submitted": "Applies; teeth lost before coverage began are excluded.",
+          "expected": "Yes",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: missing tooth panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B10",
+          "label": "Coordination of benefits",
+          "submitted": "Standard coordination of benefits",
+          "expected": "Standard",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: coordination panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B14",
+          "label": "Orthodontics age limit",
+          "submitted": "Treatment starts before age 19",
+          "expected": "19",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Benefits summary",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "E05",
+          "label": "Cleaning — If not why",
+          "submitted": "Limit reached",
+          "expected": "Two cleanings have already been paid in the 2026 benefit year.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Cleaning",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "E29",
+          "label": "Sealant tooth 30 — If not why",
+          "submitted": "Limit reached",
+          "expected": "Tooth 30 was sealed within the last 36 months.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Sealant tooth 30",
+          "source_access_evidence": "visited"
+        }
+      ],
+      "all_123_field_differences": [
+        {
+          "id": "A10",
+          "label": "Benefit year type",
+          "submitted": "Calendar year",
+          "expected": "Calendar",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Eligibility",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B08",
+          "label": "Waiting periods",
+          "submitted": "None",
+          "expected": "No",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: waiting periods panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B09",
+          "label": "Missing tooth clause",
+          "submitted": "Applies; teeth lost before coverage began are excluded.",
+          "expected": "Yes",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: missing tooth panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B10",
+          "label": "Coordination of benefits",
+          "submitted": "Standard coordination of benefits",
+          "expected": "Standard",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Limitations: coordination panel",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "B14",
+          "label": "Orthodontics age limit",
+          "submitted": "Treatment starts before age 19",
+          "expected": "19",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Benefits summary",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "E05",
+          "label": "Cleaning — If not why",
+          "submitted": "Limit reached",
+          "expected": "Two cleanings have already been paid in the 2026 benefit year.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Cleaning",
+          "source_access_evidence": "visited"
+        },
+        {
+          "id": "E29",
+          "label": "Sealant tooth 30 — If not why",
+          "submitted": "Limit reached",
+          "expected": "Tooth 30 was sealed within the last 36 months.",
+          "grader_assessed": true,
+          "form_scored_cell": true,
+          "correct_source": "Procedure lookup: Sealant tooth 30",
+          "source_access_evidence": "visited"
+        }
+      ]
+    }
+  ]
+}
