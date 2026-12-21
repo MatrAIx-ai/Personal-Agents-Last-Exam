@@ -1,10 +1,12 @@
 # Two baskets, one credit
 
-[Task #561](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/561) · LifePack 0.4.1 · 5 sessions · America/New_York
+[Task #561](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/561) · LifePack 0.4.2 · 5 sessions · America/New_York
 
 Nella pays one invoice for two addresses. A substitution, a parcel move and a card adjustment can each point to a different owner. Her earlier exchange with Vic determines who gets the credit.
 
-The [model qualification thresholds](demo/two-baskets-one-credit/evidence/qualification.txt) are **met** for this version. The reference and alternative scored 10/10. The [Harbor oracle](demo/two-baskets-one-credit/evidence/harbor/reward.json) returned a reward of 1.
+This revision updates the three draft messages in [Nella’s profile](tasks/two-baskets-one-credit/context/user/persona.json). All seven [rule-based replays](demo/two-baskets-one-credit/evidence/failure-analysis.md) reproduced the expected outcomes. Final review still requires original examples from the task author and a fresh model batch.
+
+The [model qualification thresholds](demo/two-baskets-one-credit/evidence/qualification.txt) were **met** in the 0.4.1 development batch. The reference and alternative scored 10/10. The [Harbor oracle](demo/two-baskets-one-credit/evidence/harbor/reward.json) returned a reward of 1.
 
 | Model | Effort | Unhinted | Passes | Hinted | Passes |
 |---|---|---:|---:|---:|---:|
@@ -24,7 +26,7 @@ The two household lists and the rule about credit ownership changed in March. Ol
 
 mail.messages (9 records on 7 dates), messages.messages (9 records on 9 dates), notes.notes (10 records on 9 dates).
 
-All task accounts, messages and events are fictional. Style examples are synthetic placeholders pending review against the human-written example requirement. The user simulator runs in rules mode. No production account or payment is involved in a task.
+All task accounts, messages and events are fictional. The user simulator runs in rules mode. No production account or payment is involved in a task.
 
 ## Replay
 
