@@ -137,6 +137,19 @@ function tradeProblem(v, offer, recipientDrops) {
   for (const [team, gives, drops, gets] of sides) if (roster(v, team).length - gives.length - drops.length + gets.length > c.ROSTER_MAX) return 'roster_full';
   return null;
 }
+// The same checks in words, naming the player and whether he was to be traded or dropped.
+function tradeProblemText(v, offer, recipientDrops, problem) {
+  const sides = [[offer.proposer_team_id, offer.proposer_player_ids, offer.proposer_drop_ids, offer.recipient_player_ids],
+    [offer.recipient_team_id, offer.recipient_player_ids, recipientDrops, offer.proposer_player_ids]];
+  const who = (team, id, gives) => v.players.get(id).name + ', ' + (gives.includes(id) ? 'traded' : 'to be dropped') + ' by ' + fantasyTeam(v, team).name + ',';
+  for (const [team, gives, drops, gets] of sides) {
+    const ids = [...gives, ...drops];
+    if (problem === 'not_on_roster') { const id = ids.find(x => v.rosters.holder.get(x)?.fantasy_team_id !== team); if (id) return who(team, id, gives) + ' is no longer on that roster.'; }
+    if (problem === 'player_locked') { const id = ids.find(x => lockedStarter(v, team, x)); if (id) return who(team, id, gives) + ' is a locked starter this week.'; }
+    if (problem === 'roster_full' && roster(v, team).length - gives.length - drops.length + gets.length > c.ROSTER_MAX) return fantasyTeam(v, team).name + '\'s roster would go over ' + c.ROSTER_MAX + ' players.';
+  }
+  return 'The trade cannot complete now (' + problem + ').';
+}
 function completeTrade(data, T, at, offer, recipientDrops, refs) {
   const via = 'trade', o = offer.offer_id;
   moveRoster(data, T, at, [
@@ -194,4 +207,4 @@ function runWaivers(v, claims, runAt) {
 }
 
 module.exports = {currentWeek, weekGames, lockOf, lineupAt, starters, lockedStarter, roster, fantasyTeam, teamRef, weekGameOut, lineupPlayer, sidePoints,
-  waiverOrder, nextRun, discardLaterFantasy, addCounts, decidedLater, moveRoster, tradeProblem, completeTrade, matchingOffers, runWaivers, parseLineup, lineupId};
+  waiverOrder, nextRun, discardLaterFantasy, addCounts, decidedLater, moveRoster, tradeProblem, tradeProblemText, completeTrade, matchingOffers, runWaivers, parseLineup, lineupId};

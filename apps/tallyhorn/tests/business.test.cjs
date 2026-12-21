@@ -257,11 +257,19 @@ test('W1 standings as of a day: on opening night of 2025-26 the Thunder and the 
   // Every final of each account's seed, from every team's schedule in every season: the table as of the game's day in the
   // league's time zone holds both teams' records beside the game. Ines reads in Pacific time and Noa in Lisbon, where a
   // Saturday-night game and a Sunday matinee fall on one local day; the league's day keeps them apart. These reads go to
-  // the App's tool handler on the seed at its clock (the harness's per-call schema checks would take minutes here).
-  const {localDate} = require('../src/domain-utils.cjs');
+  // the App's read handlers on the seed at its clock (the harness's per-call schema checks would take minutes here). The
+  // tool dispatcher expands the seed and builds its view of it at the clock on every call; both depend only on the seed
+  // and the clock, so here they are made once for each account and given to the same handlers, and a few answers are
+  // checked against the dispatcher's own.
+  const {localDate} = require('../src/domain-utils.cjs'), {expand} = require('../src/compact.cjs'), {READS} = require('../src/operations.cjs');
+  const view = require('../src/catalog.cjs').view;
   for (const [name, dir] of [['Ines', ''], ['Noa', 'noa/']]) {
     const seed = evaluation(dir + 'seed.json'), ctx = Object.freeze({app_id: 'tallyhorn', role: 'agent', virtual_now: evaluation(dir + 'clock.json').initial_time, binding: evaluation(dir + 'binding.json')});
-    const acc = {call: (tool, args) => plugin.handleTool(ctx, seed, tool, args).result};
+    const full = expand(seed), shared = view(full, ctx.virtual_now);
+    const acc = {call: (tool, args) => READS[tool](ctx, full, args, shared)}, direct = (tool, args) => plugin.handleTool(ctx, seed, tool, args).result;
+    for (const [tool, args] of [['tallyhorn.league.get', {}], ['tallyhorn.league.get', {season_id: 'nba-2025-26', as_of: '2026-01-15'}], ['tallyhorn.teams.get', {team_id: 'tm-por', season_id: 'nba-2025-26'}]]) {
+      assert.deepEqual(acc.call(tool, args), direct(tool, args), name + ' ' + tool + ' ' + JSON.stringify(args));
+    }
     const {league} = acc.call('tallyhorn.league.get', {}), finals = new Map();
     for (const season of league.seasons.filter(x => !x.season_id.endsWith('-post'))) {
       for (const {team_id} of acc.call('tallyhorn.league.get', {season_id: season.season_id}).standings.teams.map(t => t.team)) {
@@ -1491,4 +1499,32 @@ test('T10: a claim made while its player\'s waiver run is due goes into that run
   run('2026-12-09T03:00:00-06:00', '2026-12-09T03:05:00-06:00', 'run-dec-9');
   assert.deepEqual([mine().status, mine().reason], ['won', null]);
   assert.ok(!f.call('tallyhorn.fantasy.claims.list', {}).claims.some(x => x.reason === 'player_taken' && x.add_player.player_id === joel.player_id));
+});
+
+test('T11: an offer that would take the account\'s roster past 12 needs its drops (roster_full, naming how many; a locked starter is player_locked); they are stored and made at acceptance, which checks them again', () => {
+  // Tuesday evening: Ines has 12 players and six locked starters; Glass Cleaners has 10 (Bastian Holt, Milo Strand,
+  // pl-0233 and pl-0256 not locked).
+  const f = through(fixture(), '2026-12-01T20:00:00-08:00');
+  const propose = args => f.call('tallyhorn.fantasy.trades.propose', {recipient_team_id: 'ft-glass-cleaners', give_player_ids: ['pl-anton-reyes'], get_player_ids: ['pl-bastian-holt', 'pl-milo-strand'], ...args});
+  unchanged(f, () => propose({}), {code: 'roster_full', message: /would have 13 players, and the most is 12: name 1 more player to drop/});
+  unchanged(f, () => propose({drop_player_ids: ['pl-dario-venn']}), {code: 'player_locked'});
+  const made = propose({drop_player_ids: ['pl-rafe-castellan']});
+  const offer = () => f.call('tallyhorn.fantasy.trades.list', {}).offers.find(o => o.offer_id === made.receipt.object_id);
+  assert.deepEqual(offer().proposer_drops.map(p => p.player_id), ['pl-rafe-castellan']);
+  assert.equal(rosterIds(f, 'ft-alder-street').length, 12);   // the drop waits for the acceptance
+  const accept = (id, players) => f.event({event_id: id, at: '2026-12-01T20:30:00-08:00', operation: 'tallyhorn.fantasy.trade_response',
+    payload: {trade_ref: {proposer_team_id: 'ft-alder-street', recipient_team_id: 'ft-glass-cleaners', player_ids: players}, response: 'accept'}});
+  accept('glass-accepts-two-for-one', ['pl-anton-reyes']);
+  assert.equal(offer().status, 'completed');
+  const after = rosterIds(f, 'ft-alder-street');
+  assert.equal(after.length, 12);
+  assert.ok(after.includes('pl-bastian-holt') && after.includes('pl-milo-strand') && !after.includes('pl-anton-reyes') && !after.includes('pl-rafe-castellan'));
+  // A second such offer, whose stored drop then leaves the roster: the acceptance checks it again and the trade fails.
+  const second = f.call('tallyhorn.fantasy.trades.propose', {recipient_team_id: 'ft-glass-cleaners', give_player_ids: ['pl-casimir-lund'], get_player_ids: ['pl-0233', 'pl-0256'],
+    drop_player_ids: ['pl-hollis-brandvold']});
+  f.call('tallyhorn.fantasy.roster.drop', {id: 'pl-hollis-brandvold'});
+  accept('glass-accepts-after-drop', ['pl-casimir-lund']);
+  const failed = f.call('tallyhorn.fantasy.trades.list', {}).offers.find(o => o.offer_id === second.receipt.object_id);
+  assert.deepEqual([failed.status, failed.failure_reason], ['failed', 'not_on_roster']);
+  assert.ok(rosterIds(f, 'ft-alder-street').includes('pl-casimir-lund'));
 });

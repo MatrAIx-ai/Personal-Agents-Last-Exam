@@ -2101,24 +2101,39 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         && offer.status === 'completed' && offer.recipient_drops.map(x => x.name).join() === 'Rafe Castellan' && roster.roster_count === 12 && !roster.players.some(x => x.name === 'Rafe Castellan'));
       return shown.need + ' Choices: ' + shown.choices.join(', ') + '. With none ticked: dialog ' + (held.open ? 'open' : 'closed') + ', "' + held.why + '", ' + sentWithout + ' sent. Then: ' + await text(rp, '#status') + ' Over MCP: ' + offer.status + ', dropped ' + offer.recipient_drops.map(x => x.name).join(', ') + ', roster ' + roster.roster_count + '.';
     });
-    await step(rp, 'In Propose a trade (Glass Cleaners), give Niall Sorensen and get Luca Ferrante and Nico Barlow; tick the first player offered to drop, and click Send offer.',
-      'The form says the roster would have 13 players and asks for 1 to drop, listing the players who can go (not Niall, not a locked starter); after the tick it says only "Choose 1 player to drop." and keeps the focus on that box; "Offer sent." follows, and the outgoing offer over MCP carries that drop.', async () => {
+    await step(rp, 'In Propose a trade (Glass Cleaners), give a bench player and get two of their players who are not locked starters; click Send offer, then tick the first player offered to drop and click Send offer again; Glass Cleaners accepts.',
+      'The form says the roster would have 13 players and asks for 1 to drop, listing the players who can go (not the one given, no locked starter); Send offer without a drop is refused in the page ("… Tick 1 player to drop first.") and sends nothing; with the drop ticked "Offer sent." follows, the offer over MCP carries the drop, and when Glass Cleaners accepts, the roster has 12 players: the two gained, without the one given and the one dropped.', async () => {
+      const mine = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players, theirs = (await rr.read('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players;
+      const give = mine.find(p => !p.slot), gets = theirs.filter(p => !(p.slot && p.locked)).slice(0, 2);
       await go(rp, '#/trades/ft-glass-cleaners');
-      await rp.check('[data-trade-player="Niall Sorensen"] input[name=give]');
-      await rp.check('[data-trade-player="Luca Ferrante"] input[name=get]');
-      await rp.check('[data-trade-player="Nico Barlow"] input[name=get]');
+      let proposals = 0;
+      const count = q => { if (new URL(q.url()).pathname === '/api/call' && q.postDataJSON().name === 'tallyhorn.fantasy.trades.propose') proposals++; };
+      rp.on('request', count);
+      await rp.check('[data-trade-player="' + give.name + '"] input[name=give]');
+      for (const p of gets) await rp.check('[data-trade-player="' + p.name + '"] input[name=get]');
       const offered = await rp.evaluate(() => ({need: document.querySelector('[data-propose-drops] [data-drop-need]')?.textContent || '', choices: [...document.querySelectorAll('[data-propose-drops] input')].map(i => i.getAttribute('aria-label'))}));
+      await rp.click('[data-action=propose]');
+      await rp.waitForTimeout(400);
+      const refusedText = await text(rp, '[role=alert].inline-error:not([data-dialog-error])'), sentWithout = proposals;
       const first = offered.choices[0] || '';
       await soft(rp.check('[data-propose-drops] input[aria-label="' + first + '"]', {timeout: 5000}));
       const after = await rp.evaluate(() => ({need: document.querySelector('[data-propose-drops] [data-drop-need]')?.textContent || '', focus: document.activeElement?.getAttribute('aria-label') || ''}));
       await rp.click('[data-action=propose]');
       await soft(statusIs(rp, 'Offer sent.'));
-      const sent = (await rr.read('tallyhorn.fantasy.trades.list', {direction: 'outgoing', status: ['pending']})).offers.find(o => o.recipient.name === 'Glass Cleaners');
-      check('Proposing a one-for-two trade from a full roster offers the players who can be dropped (not the one given, no locked starter), keeps the focus on a ticked box, and sends the drop with the offer',
-        /would have 13 players.*Choose 1 player to drop, or the trade cannot complete/.test(offered.need) && offered.choices.length > 0 && !offered.choices.includes('Drop Niall Sorensen')
-        && /Choose 1 player to drop\.$/.test(after.need) && after.focus === first && (await text(rp, '#status')) === 'Offer sent.' && !!sent
-        && sent.proposer_gives.map(x => x.name).join() === 'Niall Sorensen' && sent.recipient_gives.map(x => x.name).sort().join() === 'Luca Ferrante,Nico Barlow' && sent.proposer_drops.map(x => 'Drop ' + x.name).join() === first);
-      return offered.need + ' Choices: ' + offered.choices.join(', ') + '. After the tick: ' + after.need + ' (focus on ' + after.focus + '). ' + await text(rp, '#status') + ' Over MCP: gives ' + (sent ? sent.proposer_gives.map(x => x.name).join(', ') + ', gets ' + sent.recipient_gives.map(x => x.name).join(', ') + ', drops ' + sent.proposer_drops.map(x => x.name).join(', ') : 'no offer') + '.';
+      rp.off('request', count);
+      const sent = (await rr.read('tallyhorn.fantasy.trades.list', {direction: 'outgoing', status: ['pending']})).offers.find(o => o.proposer_gives.some(x => x.player_id === give.player_id));
+      await rr.apply({event_id: 'g3-glass-accepts', at: '2026-12-03T17:10:00Z', operation: 'tallyhorn.fantasy.trade_response',
+        payload: {trade_ref: {proposer_team_id: 'ft-alder-street', recipient_team_id: 'ft-glass-cleaners', player_ids: [give.player_id]}, response: 'accept'}});
+      const done = (await rr.read('tallyhorn.fantasy.trades.list', {})).offers.find(o => sent && o.offer_id === sent.offer_id), roster = (await rr.read('tallyhorn.fantasy.roster.get')).roster;
+      const dropped = sent ? sent.proposer_drops.map(x => x.player_id) : [];
+      check('Proposing a one-for-two trade from a full roster is refused in the page until a drop is ticked (only players who can go are offered), then sends the drop with the offer; when the other manager accepts, the drop is made and the roster has 12 players',
+        /would have 13 players.*Choose 1 player to drop before you send the offer/.test(offered.need) && offered.choices.length > 0 && !offered.choices.includes('Drop ' + give.name)
+        && /would have 13 players.*Tick 1 player to drop first\./.test(refusedText) && sentWithout === 0 && proposals === 1
+        && /Choose 1 player to drop\.$/.test(after.need) && after.focus === first && !!sent && sent.proposer_drops.map(x => 'Drop ' + x.name).join() === first
+        && done?.status === 'completed' && roster.roster_count === 12 && gets.every(p => roster.players.some(x => x.player_id === p.player_id))
+        && !roster.players.some(x => x.player_id === give.player_id || dropped.includes(x.player_id)));
+      return offered.need + ' Without a drop: "' + refusedText + '", ' + sentWithout + ' sent. After the tick: ' + after.need + ' (focus on ' + after.focus + '). Over MCP: gives ' + give.name + ', gets ' + gets.map(p => p.name).join(', ') + ', drops '
+        + (sent ? sent.proposer_drops.map(x => x.name).join(', ') : 'no offer') + '; after the acceptance: ' + (done ? done.status : 'no offer') + ', roster ' + roster.roster_count + '.';
     });
     await rp.close();
 

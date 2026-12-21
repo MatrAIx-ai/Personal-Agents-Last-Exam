@@ -1615,7 +1615,8 @@ async function showTrades(r) {
     const checked = name => [...proposeForm.querySelectorAll('input[name=' + name + ']:checked')].map(i => i.value);
     const byId = new Map([...mine.items, ...theirs.items].map(p => [p.player_id, p]));
     // Getting more players than the account gives can take its roster past the limit, and the form then lists the players
-    // it can drop (not those it gives), with how many are needed, and sends the ones chosen with the offer.
+    // it can drop (not those it gives, no locked starter), with how many are needed: as on ESPN Fantasy and as Tallyhorn
+    // requires, Send offer is refused until enough are ticked, and the ones chosen go with the offer.
     const dropBox = el('div', {'data-propose-drops': ''}), dropNote = el('p', {}), dropKey = {value: null};
     function total() {
       for (const name of ['give', 'get']) {
@@ -1638,15 +1639,17 @@ async function showTrades(r) {
         const short = need - checked('propose-drop').length;
         dropNote.dataset.dropNeed = String(need);
         dropNote.textContent = 'With this trade your roster would have ' + (room.roster_max + need) + ' players, and the most is ' + room.roster_max + '. Choose ' + players(need) + ' to drop'
-          + (short > 0 ? ', or the trade cannot complete when it is accepted.' : '.');
+          + (short > 0 ? ' before you send the offer.' : '.');
       }
     }
     const theirName = others.find(t => t.fantasy_team_id === to).name;
     const proposeBox = el('div', {class: 'trade-sides'}, sideTable(mine.items, 'give', 'You give: ' + account.fantasy_team.name), sideTable(theirs.items, 'get', 'You get: ' + theirName));
     const dropsChosen = () => dropKey.value ? checked('propose-drop') : [];
+    const dropsMissing = () => { const need = dropKey.value ? Number(dropNote.dataset.dropNeed) : 0; return Math.max(0, need - dropsChosen().length); };
     proposeForm = el('section', {class: 'card pad', 'data-propose': ''}, el('h3', {}, 'Propose a trade'), field('Trade with', pickTeam), proposeBox, dropBox,
       button('Send offer', {class: 'primary', 'data-action': 'propose'}, () => !checked('give').length && !checked('get').length
         ? (box.textContent = 'Tick at least one player to give or to get first.', box.dataset.code = 'choose_players')
+        : dropsMissing() ? (box.textContent = 'With this trade your roster would have ' + (room.roster_max + Number(dropNote.dataset.dropNeed)) + ' players, and the most is ' + room.roster_max + '. Tick ' + players(dropsMissing()) + (dropsChosen().length ? ' more' : '') + ' to drop first.', box.dataset.code = 'choose_drops')
         : write(T.propose, {recipient_team_id: pickTeam.value, give_player_ids: checked('give'), get_player_ids: checked('get'), ...(dropsChosen().length ? {drop_player_ids: dropsChosen()} : {})}, {box, done: 'Offer sent.', then: async () => { const shown = await refresh({keepStatus: true}); if (!shown.redrawn) return shown; const h = document.querySelector('#your-offers'); h?.after(el('p', {class: 'muted', role: 'status', 'data-offer-sent': ''}, 'Offer sent.')); h?.scrollIntoView({block: 'start'}); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); } return shown;}})));
     total();
     }

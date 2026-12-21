@@ -444,7 +444,7 @@ const tools = [
     'Cancel a pending claim; otherwise not_pending.' + NO_FANTASY,
     false, {id: ID}, {receipt: receipt(['cancel'], 'claim')}),
   tool(t + 'fantasy.trades.propose',
-    'Offer a trade to another fantasy team: the players the account gives and gets, optional drops of the account\'s own players, an optional note and expires_at (default 48 hours from now). Counter-offers are out of scope: reject an offer and propose a new one.' + NO_FANTASY,
+    'Offer a trade to another fantasy team: the players the account gives and gets, drops of the account\'s own players, an optional note and expires_at (default 48 hours from now). An offer that would take the account\'s roster past 12 needs enough drops (roster_full otherwise, naming how many); a locked starter cannot be dropped (player_locked). The drops are stored with the offer and made when it is accepted, which checks them again. Counter-offers are out of scope: reject an offer and propose a new one.' + NO_FANTASY,
     false, {recipient_team_id: FT_ID, give_player_ids: ids(6), get_player_ids: ids(6), drop_player_ids: ids(6), expires_at: TIME, note: text(500)},
     {receipt: receipt(['propose'], 'offer'), expires_at: TIME}, ['recipient_team_id', 'give_player_ids', 'get_player_ids']),
   tool(t + 'fantasy.trades.respond',

@@ -208,4 +208,5 @@ function handleTool(ctx, data, name, args) {
   fail('unknown_tool', 'Unknown Tallyhorn operation.');
 }
 
-module.exports = {handleTool};
+// READS is exported for tests that read one seed many times at one clock with one view of it.
+module.exports = {handleTool, READS};

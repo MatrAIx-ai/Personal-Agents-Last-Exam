@@ -49,6 +49,14 @@ function tradesPropose(ctx, data, args) {
   for (const [team, ids] of [[own, [...args.give_player_ids, ...drops]], [args.recipient_team_id, args.get_player_ids]]) {
     for (const id of ids) if (v.rosters.holder.get(id)?.fantasy_team_id !== team) fail('not_on_roster', id + ' is not on ' + fx.fantasyTeam(v, team).name + '\'s roster.');
   }
+  // As on ESPN Fantasy, an offer that would put the proposer's roster over the limit names its drops: they are stored
+  // with the offer and made when it is accepted, which checks them again. A locked starter cannot be dropped this week.
+  for (const id of drops) if (fx.lockedStarter(v, own, id)) fail('player_locked', v.players.get(id).name + ' is a locked starter and cannot be dropped this week.');
+  const after = fx.roster(v, own).length - args.give_player_ids.length - drops.length + args.get_player_ids.length;
+  if (after > c.ROSTER_MAX) {
+    const more = after - c.ROSTER_MAX;
+    fail('roster_full', 'With this offer the roster would have ' + after + ' players, and the most is ' + c.ROSTER_MAX + ': name ' + more + ' more player' + (more === 1 ? '' : 's') + ' to drop (drop_player_ids).');
+  }
   const expires = args.expires_at ?? zonedTime(T + DEFAULT_EXPIRY_HOURS * 3600000, v.tz);
   if (instant(expires) <= T) fail('invalid_arguments', 'expires_at must be after now.');
   if (instant(expires) > LAST_EXPIRY) fail('invalid_arguments', 'expires_at must be before 9999-12-30.');
@@ -82,7 +90,7 @@ function tradesRespond(ctx, data, args) {
   if (args.patch.response === 'accept') {
     if (drops.some(id => offer.recipient_player_ids.includes(id))) fail('invalid_arguments', 'A player cannot be both traded and dropped.');
     const problem = fx.tradeProblem(c.view(data, ctx.virtual_now), offer, drops);
-    if (problem) fail(problem, 'The trade cannot complete now (' + problem + '); the offer stays pending.');
+    if (problem) fail(problem, fx.tradeProblemText(c.view(data, ctx.virtual_now), offer, drops, problem) + ' The offer stays pending.');
     fx.addCounts(counts, fx.discardLaterFantasy(data, T));
     fx.completeTrade(data, T, ctx.virtual_now, offer, drops, {request_id: args.request_id});
   }
