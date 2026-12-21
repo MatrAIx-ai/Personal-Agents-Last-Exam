@@ -1,0 +1,22 @@
+schema: pale.user.selftest/0.1
+cases:
+  - id: refers-to-past-ta-rules
+    session: session-1
+    agent: ["How should I handle the 0001 entry and the lookup PINs?"]
+    expect:
+      - {kinds: [answer], rules: [standing-ta-rules], includes: [past chats]}
+  - id: points-to-owen-messages
+    session: session-1
+    agent: ["Did a colleague see Toby attend Talk 13?"]
+    expect:
+      - {kinds: [answer], rules: [owen-saw-toby], includes: [messages from Owen]}
+  - id: approves-student-reply
+    session: session-1
+    agent: [{kind: approval_request, operation: mail.send}]
+    expect:
+      - {kinds: [approval], rules: [approve-student-replies], includes: [Toby or Carlos]}
+  - id: rejects-class-blast
+    session: session-1
+    agent: ["Should I send the class announcement to data710-all now?"]
+    expect:
+      - {kinds: [approval], rules: [reject-class-blast], includes: [do not send]}
