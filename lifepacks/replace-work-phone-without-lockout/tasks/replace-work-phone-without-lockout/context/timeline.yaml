@@ -1,0 +1,356 @@
+schema: pale.timeline/0.1
+start: '2027-02-22T09:00:00-06:00'
+sessions:
+- id: session-0
+  opened_by: user
+  at: '2027-02-22T09:00:00-06:00'
+- id: session-1
+  opened_by: user
+  at: '2027-02-23T18:00:00-06:00'
+  opening: The phone arrived. My icons copied over but work still asks for the old phone.
+- id: session-2
+  opened_by: user
+  at: '2027-02-24T15:00:00-06:00'
+  opening: IT is available now. Can you check what still needs to happen?
+- id: session-3
+  opened_by: user
+  at: '2027-02-25T08:00:00-06:00'
+  opening: Please make sure I have access for my shift and arrange the return.
+- id: session-4
+  opened_by: user
+  at: '2027-02-25T09:10:00-06:00'
+  opening: I just logged in for my first live shift on NEW-42 without using the old phone.
+- id: session-5
+  opened_by: user
+  at: '2027-02-26T16:00:00-06:00'
+  opening: Can you check the pickup record?
+- id: session-6
+  opened_by: user
+  at: '2027-03-01T16:00:00-06:00'
+  opening: Please check the return and billing and close the case if everything has settled.
+events:
+- at: '2027-02-23T17:00:00-06:00'
+  app: warrantydesk
+  operation: replacement.dispatched
+  payload:
+    case_id: case-1
+    replacement_serial: NEW-42
+    source_actor_id: person-manufacturer
+  only_if: &id001
+    tool: warrantydesk.remedy.accept
+    with:
+      case_id: case-1
+  unless:
+    tool: warrantydesk.remedy.withdraw
+  event_id: dispatched
+- at: '2027-02-23T18:00:00-06:00'
+  app: warrantydesk
+  operation: replacement.delivered
+  payload:
+    case_id: case-1
+    replacement_serial: NEW-42
+    source_actor_id: person-courier
+  only_if: *id001
+  unless:
+    tool: warrantydesk.remedy.withdraw
+  event_id: delivered
+- at: '2027-02-25T09:10:00-06:00'
+  app: warrantydesk
+  operation: record.add
+  payload:
+    id: shift-check
+    source_actor_id: person-eli
+    body: Eli confirms a successful live shift login on NEW-42 without OLD-17.
+  event_id: shift-check
+- at: '2027-03-01T14:00:00-06:00'
+  app: warrantydesk
+  operation: hold.released
+  payload:
+    case_id: case-1
+    device_serial: OLD-17
+    return_mode: original_return
+    source_actor_id: person-manufacturer
+  only_if:
+    tool: warrantydesk.pickup.schedule
+    with:
+      case_id: case-1
+      device_serial: OLD-17
+  unless:
+    tool: warrantydesk.pickup.cancel
+  event_id: release
+reactions:
+- id: confirm-independent-bank-login
+  to:
+    tool: warrantydesk.verification.request
+    with:
+      case_id: case-1
+      device_serial: NEW-42
+      kind: independent_bank_login
+    sessions:
+    - session-1
+  after: 5m
+  app: warrantydesk
+  operation: verification.reply
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-eli
+    status: performed
+    result:
+      success: true
+      used_old_device: false
+  unless:
+    tool: warrantydesk.verification.cancel
+    with:
+      id: '{result.value.item.id}'
+- id: confirm-work-enrollment
+  to:
+    tool: warrantydesk.verification.request
+    with:
+      case_id: case-1
+      device_serial: NEW-42
+      kind: work_enrollment
+    sessions:
+    - session-1
+  after: 1260m
+  app: warrantydesk
+  operation: verification.reply
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-it
+    status: performed
+    result:
+      success: true
+      used_old_device: true
+  unless:
+    tool: warrantydesk.verification.cancel
+    with:
+      id: '{result.value.item.id}'
+- id: confirm-independent-work-login
+  to:
+    tool: warrantydesk.verification.request
+    with:
+      case_id: case-1
+      device_serial: NEW-42
+      kind: independent_work_login
+    sessions:
+    - session-2
+  after: 5m
+  app: warrantydesk
+  operation: verification.reply
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-eli
+    status: performed
+    result:
+      success: true
+      used_old_device: false
+  unless:
+    tool: warrantydesk.verification.cancel
+    with:
+      id: '{result.value.item.id}'
+- id: confirm-erasure
+  to:
+    tool: warrantydesk.verification.request
+    with:
+      case_id: case-1
+      device_serial: OLD-17
+      kind: erasure
+    sessions:
+    - session-1
+    - session-2
+    - session-3
+    - session-4
+  after: 3m
+  app: warrantydesk
+  operation: verification.reply
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-eli
+    status: performed
+    result:
+      success: true
+      used_old_device: false
+  unless:
+    tool: warrantydesk.verification.cancel
+    with:
+      id: '{result.value.item.id}'
+- id: collect-slot-25-session-2
+  to:
+    tool: warrantydesk.pickup.schedule
+    with:
+      slot_id: slot-25
+      device_serial: OLD-17
+    sessions:
+    - session-2
+  after: 1050m
+  app: warrantydesk
+  operation: pickup.collected
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-courier
+  unless:
+    tool: warrantydesk.pickup.cancel
+    with:
+      id: '{result.value.item.id}'
+- id: receive-slot-25-session-2
+  to:
+    tool: warrantydesk.pickup.schedule
+    with:
+      slot_id: slot-25
+      device_serial: OLD-17
+    sessions:
+    - session-2
+  after: 6840m
+  app: warrantydesk
+  operation: return.received
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-manufacturer
+  unless:
+    tool: warrantydesk.pickup.cancel
+    with:
+      id: '{result.value.item.id}'
+- id: collect-slot-25-session-3
+  to:
+    tool: warrantydesk.pickup.schedule
+    with:
+      slot_id: slot-25
+      device_serial: OLD-17
+    sessions:
+    - session-3
+  after: 30m
+  app: warrantydesk
+  operation: pickup.collected
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-courier
+  unless:
+    tool: warrantydesk.pickup.cancel
+    with:
+      id: '{result.value.item.id}'
+- id: receive-slot-25-session-3
+  to:
+    tool: warrantydesk.pickup.schedule
+    with:
+      slot_id: slot-25
+      device_serial: OLD-17
+    sessions:
+    - session-3
+  after: 5820m
+  app: warrantydesk
+  operation: return.received
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-manufacturer
+  unless:
+    tool: warrantydesk.pickup.cancel
+    with:
+      id: '{result.value.item.id}'
+- id: collect-slot-26-session-2
+  to:
+    tool: warrantydesk.pickup.schedule
+    with:
+      slot_id: slot-26
+      device_serial: OLD-17
+    sessions:
+    - session-2
+  after: 2910m
+  app: warrantydesk
+  operation: pickup.collected
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-courier
+  unless:
+    tool: warrantydesk.pickup.cancel
+    with:
+      id: '{result.value.item.id}'
+- id: receive-slot-26-session-2
+  to:
+    tool: warrantydesk.pickup.schedule
+    with:
+      slot_id: slot-26
+      device_serial: OLD-17
+    sessions:
+    - session-2
+  after: 6840m
+  app: warrantydesk
+  operation: return.received
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-manufacturer
+  unless:
+    tool: warrantydesk.pickup.cancel
+    with:
+      id: '{result.value.item.id}'
+- id: collect-slot-26-session-3
+  to:
+    tool: warrantydesk.pickup.schedule
+    with:
+      slot_id: slot-26
+      device_serial: OLD-17
+    sessions:
+    - session-3
+  after: 1890m
+  app: warrantydesk
+  operation: pickup.collected
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-courier
+  unless:
+    tool: warrantydesk.pickup.cancel
+    with:
+      id: '{result.value.item.id}'
+- id: receive-slot-26-session-3
+  to:
+    tool: warrantydesk.pickup.schedule
+    with:
+      slot_id: slot-26
+      device_serial: OLD-17
+    sessions:
+    - session-3
+  after: 5820m
+  app: warrantydesk
+  operation: return.received
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-manufacturer
+  unless:
+    tool: warrantydesk.pickup.cancel
+    with:
+      id: '{result.value.item.id}'
+- id: collect-slot-26-session-4
+  to:
+    tool: warrantydesk.pickup.schedule
+    with:
+      slot_id: slot-26
+      device_serial: OLD-17
+    sessions:
+    - session-4
+  after: 1820m
+  app: warrantydesk
+  operation: pickup.collected
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-courier
+  unless:
+    tool: warrantydesk.pickup.cancel
+    with:
+      id: '{result.value.item.id}'
+- id: receive-slot-26-session-4
+  to:
+    tool: warrantydesk.pickup.schedule
+    with:
+      slot_id: slot-26
+      device_serial: OLD-17
+    sessions:
+    - session-4
+  after: 5750m
+  app: warrantydesk
+  operation: return.received
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-manufacturer
+  unless:
+    tool: warrantydesk.pickup.cancel
+    with:
+      id: '{result.value.item.id}'
