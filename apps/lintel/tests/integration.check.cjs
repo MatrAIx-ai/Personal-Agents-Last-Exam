@@ -39,6 +39,7 @@ runtime = path.resolve(runtime);
 const checkout = path.dirname(runtime);
 const { prepare } = require(path.join(runtime, 'prepare.cjs'));
 const { Client } = require(path.join(runtime, 'client.cjs'));
+const { prepareSmoke } = require('./smoke-package.cjs');
 
 const inside = file => { const rel = path.relative(checkout, file); return rel && !rel.startsWith('..') && !path.isAbsolute(rel) ? rel : null; };
 const mailRegistry = path.resolve(option('--mail-registry') || path.join(checkout, 'examples/registry.mail.json'));
@@ -51,7 +52,7 @@ const packageOf = (registry, appId) => {
   return path.resolve(path.dirname(registry), entry.path);
 };
 
-const binding = JSON.parse(fs.readFileSync(path.join(appDirectory, 'fixtures/binding.json'), 'utf8'));
+const binding = JSON.parse(fs.readFileSync(path.join(appDirectory, 'fixtures/minimal.binding.json'), 'utf8'));
 const account = binding.accounts.find(a => a.app_id === 'lintel');
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const checks = [];
@@ -191,7 +192,7 @@ async function calendarRun(prepared, dir, clients) {
 }
 
 async function main() {
-  const prepared = prepare(appDirectory);
+  const prepared = prepareSmoke(prepare, appDirectory);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lintel-integration-'));
   const clients = [];
   let report = {};

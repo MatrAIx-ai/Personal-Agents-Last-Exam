@@ -1,8 +1,8 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "lintel-minimal",
-  "version": "0.4.0",
-  "description": "Two datasets with one set of sources. fixtures/minimal.json is the smoke fixture: an invented renter account in a fictional metro, 99 records (the counts below are this fixture's). fixtures/evaluation/ is the evaluation dataset: 12 renter accounts, four each in Chicago, Austin and Philadelphia, 26,935 records loaded, each a loadable seed with its clock on 17 December 2026. Its catalog is 1,056 Zillow Rentals listings saved by hand from the contributor's own browser on 16 December 2026 (17 December UTC), anonymised in data/catalog.json; earlier months of the market from January 2025 are filled from those listings; everything inside a renter account is generated. Raw pages stay on the collector's machine.",
+  "version": "0.5.0",
+  "description": "Two datasets with one set of sources. fixtures/evaluation/ is the evaluation dataset: 12 renter accounts, four each in Chicago, Austin and Philadelphia, 33,282 records loaded, each a loadable seed with its clock on 17 December 2026. The App's default seed is one of them, chi-renewing.json (the counts below are this seed's). Its catalog is 1,440 Zillow Rentals listings saved by hand from the contributor's own browser on 16 December 2026 (17 December UTC), in data/catalog.json with the published building names, addresses, phone numbers and page links; a value a page does not publish is null. Earlier months of the market from January 2025 are filled from those listings; everything inside a renter account is generated. fixtures/minimal.json is the smoke fixture the tests use: an invented renter account in a fictional metro, 99 records. Raw pages stay on the collector's machine.",
   "record_source_ids": [
     "scripted",
     "zillow-rentals-pages",
@@ -23,7 +23,7 @@
       "generation": {
         "method": "deterministic template script with scripted replay through the App handlers",
         "tool": "apps/lintel/scripts/build-fixture.cjs",
-        "tool_version": "0.4.0",
+        "tool_version": "0.5.0",
         "seed": null,
         "parameters": {
           "listings": 17,
@@ -38,12 +38,12 @@
     {
       "source_id": "zillow-rentals-pages",
       "kind": "collected",
-      "description": "Zillow Rentals pages saved by hand as MHTML from the contributor's own browser session, because Zillow's terms bar scrapers and its bot check refuses scripted requests: 15 results pages (pages 1 to 5 of the rentals search in Chicago, Austin and Philadelphia, each scrolled so all 41 cards loaded) and 30 listing pages (10 per city across the price range). Facts are kept as published (rent, bedrooms, bathrooms, size, move-in date, application fee, deposit, lease terms, pet policy, posting date where a card shows one, the card's map position); building, landlord and agent names are invented, addresses moved to another street number, descriptions written from the facts, and no URL, phone, slug or Zillow ID is kept. Photos are not used.",
+      "description": "Zillow Rentals pages saved by hand as MHTML from the contributor's own browser session, because Zillow's terms bar scrapers and its bot check refuses scripted requests: 15 results pages (pages 1 to 5 of the rentals search in Chicago, Austin and Philadelphia, each scrolled so all 41 cards loaded) and 30 listing pages (10 per city across the price range). Facts are kept as published: building name, address, map position, phone, page link, rent, bedrooms, bathrooms, size, move-in date, application fee, deposit, lease terms, pet policy, walk and transit scores, and the posting date where a card shows one. These are public business details, declared in public_fields. Descriptions (268 listings; the rest have none) are written from the facts; Zillow's own text and photos are not used, and no agent or other person is recorded.",
       "uri": "https://www.zillow.com/chicago-il/rentals/",
       "license": "Facts only; Zillow's own text and photos are not redistributed",
       "usage": "review_required",
       "collection": {
-        "method": "Hand-saved MHTML (Webpage, Single File) from the contributor's own browser session, 45 pages in Chicago, Austin and Philadelphia, saved between 20:43 on 16 December and 01:05 on 17 December 2026 New York time; parsed and anonymised on the collector's machine",
+        "method": "Hand-saved MHTML (Webpage, Single File) from the contributor's own browser session, 45 pages in Chicago, Austin and Philadelphia, saved between 20:43 on 16 December and 01:05 on 17 December 2026 New York time; parsed on the collector's machine",
         "collected_at": "2026-12-16T20:43:40-05:00"
       },
       "generation": null
@@ -90,7 +90,7 @@
     {
       "source_id": "generated",
       "kind": "synthetic",
-      "description": "Everything inside the 12 evaluation accounts (saved searches, tours, applications, fees, leases, renewal offers, notices, notifications), the invented landlord and agent names, the tour slots, and the earlier months of the market: each month from January 2025 to November 2026, 12 real listings per city listed again under a new ID with the rent scaled back 3% a year, then leased. Replayed through Lintel's own handlers; no model output, no real person.",
+      "description": "Everything inside the 12 evaluation accounts (saved searches, tours, applications, fees, leases, renewal offers, notices, notifications), the tour slots, and the earlier months of the market: each month from January 2025 to November 2026, 12 real listings per city listed again under a new ID with the rent scaled back 3% a year, then leased. Replayed through Lintel's own handlers; no model output, no real person.",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
@@ -98,7 +98,7 @@
       "generation": {
         "method": "deterministic generator replaying scripted renter histories through the App handlers",
         "tool": "apps/lintel/scripts/generate-dataset.cjs",
-        "tool_version": "0.4.0",
+        "tool_version": "0.5.0",
         "seed": null,
         "parameters": {
           "accounts": 12,
@@ -114,12 +114,12 @@
   ],
   "transformations": [
     "fixtures/minimal.json: none; the script output is the fixture.",
-    "Zillow pages: facts read into a local parsed file; anonymised into data/catalog.json (invented names, addresses moved, descriptions written from facts). A listing page gives one listing per unit row; a results card gives one listing per bedroom count with its starting rent. Fields a page did not publish are filled from the same city's listing pages and named in evidence/data/labels.json. Bathrooms are rounded to whole numbers and lease terms beyond 12 options are thinned to 12 (both ends kept), because Lintel's schema requires it.",
+    "Zillow pages: facts read into a local parsed file, then written to data/catalog.json. A listing page gives one listing per unit row; a results card gives one listing per bedroom count with its starting rent (rent_from is true). A value the page does not publish is null, never filled from another listing. Lintel's own values (posting date where none is shown, required documents, descriptions, the neighborhood of 44 listings) are named in evidence/data/labels.json. Lease terms beyond 12 options are thinned to 12 (both ends kept), because Lintel's schema lists at most 12.",
     "Neighborhoods: each card's map position is placed in the city's public boundary file; cards without a position are matched by building name, street or ZIP code, and the 54 that cannot be placed are left out.",
     "fixtures/evaluation/: generated from data/catalog.json by scripts/generate-dataset.cjs; validateSeed runs on every seed."
   ],
   "expected_counts": {
-    "records": 99,
+    "records": 2713,
     "assets": 0
   },
   "quality_policy": {

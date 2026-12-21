@@ -46,7 +46,7 @@ for (let y = Number(dates[0].slice(0, 4)), m = Number(dates[0].slice(5, 7)); `${
   months.push({ month: key, records: entry ? entry.records : 0, distinct_dates: entry ? entry.dates.size : 0, types: entry ? entry.types : {} });
 }
 const report = {
-  scope: 'Smoke fixture only (fixtures/minimal.json). Not the evaluation dataset, which is a later milestone.',
+  scope: 'Smoke fixture only (fixtures/minimal.json). The evaluation dataset has its own report, evidence/data/coverage.md.',
   file: path.relative(process.cwd(), file), sha256: crypto.createHash('sha256').update(bytes).digest('hex'),
   time_zone: zone, provenance: 'synthetic: every record is invented (see contribution/dataset.json)',
   date_fields: FIELDS, undated_collections: UNDATED,

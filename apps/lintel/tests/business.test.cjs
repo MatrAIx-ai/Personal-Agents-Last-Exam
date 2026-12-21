@@ -7,12 +7,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const plugin = require('../plugin.cjs');
-const { fixture, eventValid } = require('./harness.cjs');
+const { fixture, eventValid, seedValid } = require('./harness.cjs');
 
 const root = path.resolve(__dirname, '..');
 const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 const at = (date, time) => date + 'T' + time + ':00-04:00';
-const scenario = read('examples/scenario.json');
+const scenario = read('tests/smoke-scenario.json');
 const SLOTS_0142 = {
   event_id: 'evt-lst-0142-slots', at: at('2027-06-09', '09:31'), operation: 'lintel.listing.upsert',
   payload: { listing: scenario.payload.listing, slots: [
@@ -63,9 +63,14 @@ test('generated contracts, fixture, declarations and handlers agree', () => {
   assert.deepEqual(contribution.events.accepts.map(e => e.type).sort(), [...manifest.event_types].sort());
   const agent = contribution.interfaces.find(i => i.audience[0] === 'agent');
   assert.deepEqual(agent.operations, tools.map(t => ({ name: t.name, effect: t.read_only ? 'read' : 'write', caller: 'agent' })));
-  const seed = read('fixtures/minimal.json');
-  assert.equal(plugin.records(seed).length, read('contribution/dataset.json').expected_counts.records);
-  assert.equal(plugin.records(seed).length, new Set(plugin.objects(seed)).size, 'one object ID per record');
+  const start = read(manifest.fixtures.seed);
+  assert.match(manifest.fixtures.seed, /^fixtures\/evaluation\//, 'a plain start loads a real-data seed');
+  assert.equal(plugin.records(start).length, read('contribution/dataset.json').expected_counts.records);
+  assert.ok(seedValid(start), 'the default seed matches the seed schema');
+  assert.equal(plugin.records(start).length, new Set(plugin.objects(start)).size, 'one object ID per record');
+  assert.equal(read('fixtures/clock.json').initial_time, read('fixtures/evaluation/clocks.json')[manifest.fixtures.seed.split('/').pop()].initial_time);
+  const draft = start.applications.find(a => a.id === read('fixtures/policies.json').scenario.constraints['lintel.applications.update'].ids[0]);
+  assert.equal(draft.status, 'draft', 'the scenario profile may complete the draft application');
   for (const profile of Object.values(read('fixtures/policies.json'))) for (const name of profile.allow) assert.ok(tools.some(t => t.name === name), name);
   assert.equal(read('schemas/state.schema.json').properties.package_version.const, manifest.version);
   assert.equal(read('package.json').version, manifest.version);
@@ -175,7 +180,7 @@ test('tours: preview then confirm stores a confirmed tour, books the slot and ad
   // Word for word the tour confirmation in the proposal, apart from the tour ID.
   assert.equal(created[0].kind, 'tour.confirmed');
   assert.equal(created[0].title, 'Tour confirmed: 41 Alder St, Unit 3B on Sat 12 Jun at 11:00');
-  assert.equal(created[0].text, 'Your tour of 41 Alder St, Unit 3B (Eastbank) is confirmed for Saturday 12 June 2027, 11:00 to 11:30 (UTC-04:00), with Dana Whitlock of Alder Property Group. Tour ID: ' + tour.id + '. You can reschedule or cancel in Lintel until the tour starts.');
+  assert.equal(created[0].text, 'Your tour of 41 Alder St, Unit 3B (Eastbank) is confirmed for Saturday 12 June 2027, 11:00 to 11:30 (UTC-04:00), with Dana Whitlock of Alder Property Group. You can reschedule or cancel in Lintel until the tour starts.');
   assert.deepEqual(created[0].cause, { type: 'request', id: 'req-3' });
   assert.equal(f.call('lintel.tours.slots', { id: 'lst-0142' }).slots.length, 2);
   assert.equal(f.call('lintel.notifications.list').notifications.at(-1).id, created[0].id);
@@ -246,7 +251,7 @@ test('tours: the landlord can cancel, closing or reopening the slot', () => {
   assert.equal(byId(f.data.slots, 'slot-0142-0612-1100').status, 'closed');
   const note = f.data.notifications.at(-1);
   assert.deepEqual([note.kind, note.cause], ['tour.cancelled', { type: 'event', id: 'evt-cancel-1' }]);
-  assert.match(note.text, /^Alder Property Group cancelled your tour of 41 Alder St, Unit 3B \(Eastbank\) on Saturday 12 June 2027, 11:00 to 11:30 \(UTC-04:00\)\. Reason: agent unavailable\. Tour ID: /);
+  assert.match(note.text, /^Alder Property Group cancelled your tour of 41 Alder St, Unit 3B \(Eastbank\) on Saturday 12 June 2027, 11:00 to 11:30 \(UTC-04:00\)\. Reason: agent unavailable\.$/);
   assert.equal(cancel(second, true, 2).status, 'committed');
   assert.equal(byId(f.data.slots, 'slot-0105-0612-1000').status, 'open');
   unchanged(f, () => cancel(first, false, 3), 'invalid_event'); // already cancelled
@@ -325,7 +330,7 @@ test('applications: status moves by event, and answering a request for informati
   const note = f.data.notifications.at(-1);
   assert.equal(note.kind, 'application.status_changed');
   assert.equal(note.title, 'Application update: 41 Alder St, Unit 3B is more information needed');
-  assert.match(note.text, /^Alder Property Group updated your application for 41 Alder St, Unit 3B: more information needed\. Note: Upload a recent pay stub\. Application ID: /);
+  assert.match(note.text, /^Alder Property Group updated your application for 41 Alder St, Unit 3B: more information needed\. Note: Upload a recent pay stub\.$/);
   const answered = f.call('lintel.applications.update', { id: app.id, patch: { documents: [{ kind: 'photo_id', name: 'Driver licence' }, { kind: 'pay_stub', name: 'Pay stub, May 2027', file_id: 'file-0042' }] } });
   assert.equal(answered.application.status, 'received');
   assert.equal(byId(f.data.applications, app.id).documents[1].file_id, 'file-0042', 'a Files ID a Task seeded is stored as a reference');
@@ -415,11 +420,14 @@ test('saved searches: a matching listing shows as new, and the first write after
   const digests = f.data.notifications.filter(n => n.kind === 'saved_search.digest');
   assert.equal(digests.length, 1);
   assert.deepEqual([digests[0].created_at, digests[0].source_object, digests[0].cause.type], ['2027-06-10T08:00:00-04:00', { object_type: 'saved_search', object_id: 'ss-000001' }, 'request']);
-  assert.match(digests[0].text, /New: 41 Alder St, Unit 3B \(Eastbank\), 1,840 a month, 2 bedrooms\. Listing ID: lst-0142\./);
+  assert.match(digests[0].text, /New: 41 Alder St, Unit 3B \(Eastbank\), 1,840 a month, 2 bedrooms\.$/);
+  assert.deepEqual(digests[0].listing_ids, ['lst-0142'], 'the digest names its listings for a program');
+  assert.equal(digests[0].title, 'Daily digest: 1 listing for 2 bedrooms, up to 1,900 a month, cats allowed, move-in by 1 August 2027');
   assert.equal(byId(f.data.saved_searches, 'ss-000001').last_digest_at, '2027-06-10T08:00:00-04:00');
   assert.ok(write.version.revision > 0);
   alerts = f.call('lintel.alerts.list').alerts[0];
   assert.deepEqual([alerts.pending, alerts.digests.length, alerts.next_digest_at], [[], 1, null]);
+  assert.deepEqual([alerts.digests[0].id, alerts.digests[0].listing_ids], [digests[0].id, ['lst-0142']]);
   // A change to a listing it matches is pending again, but no second digest comes the same day.
   assert.equal(f.event({ ...scenario, event_id: 'evt-lst-0142-cut', at: at('2027-06-10', '13:00'), payload: { listing: { ...scenario.payload.listing, rent: 1795 } } }).status, 'committed');
   assert.deepEqual(f.call('lintel.alerts.list').alerts[0].pending.map(m => [m.listing_id, m.change, m.rent]), [['lst-0142', 'changed', 1795]]);
@@ -457,6 +465,48 @@ test('saved searches: no digest without a write, one per day it fell due, none a
   assert.equal(f.data.notifications.filter(n => n.kind === 'saved_search.digest' && n.source_object.object_id === 'ss-000001').length, 2, 'a deleted search gets no digest');
 });
 
+// ---- values a listing does not publish -------------------------------------------------------
+const bare = (id, extra = {}) => ({ ...scenario, event_id: 'evt-' + id, payload: { listing: { ...scenario.payload.listing, id, address: id.slice(4) + ' Alder St', pets: null, available_from: null,
+  lease_months: null, application_fee: null, deposit: null, ...extra } } });
+test('unpublished values: they stay null, match no filter on that value and cost nothing to apply', () => {
+  const f = fixture();
+  assert.equal(f.event(bare('lst-0150')).status, 'committed');
+  const listing = f.call('lintel.listings.get', { id: 'lst-0150' }).listing;
+  for (const field of ['pets', 'available_from', 'lease_months', 'application_fee', 'deposit', 'bathrooms', 'sqft', 'building', 'phone', 'url', 'latitude']) assert.equal(listing[field], null, field);
+  const found = criteria => f.call('lintel.listings.search', { min_rent: 1840, max_rent: 1840, ...criteria }).items.some(l => l.id === 'lst-0150');
+  assert.equal(found({}), true);
+  for (const criteria of [{ pets: 'cats' }, { move_in_by: '2030-01-01' }, { lease_months: 12 }, { min_bathrooms: 1 }]) assert.equal(found(criteria), false, JSON.stringify(criteria));
+  f.advance(at('2027-06-10', '12:00'));
+  const { quote, result } = submit(f, 'lst-0150');
+  assert.deepEqual([quote.fee, quote.fee_published, quote.fee_covered_by], [0, false, null]);
+  assert.deepEqual([result.status, result.ledger_entry_id], ['committed', null]);
+  assert.match(f.data.notifications.at(-1).text, /this listing does not publish an application fee\.$/);
+});
+test('unpublished values: any term can be asked for, half baths filter, and coordinates come in pairs', () => {
+  const f = fixture();
+  assert.equal(f.event(bare('lst-0150', { bathrooms: 1.5 })).status, 'committed');
+  const has = min_bathrooms => f.call('lintel.listings.search', { min_bathrooms }).items.some(l => l.id === 'lst-0150');
+  assert.deepEqual([has(1), has(1.5), has(2)], [true, true, false]);
+  const { id } = f.call('lintel.applications.start', { id: 'lst-0150' });
+  assert.equal(f.call('lintel.applications.update', { id, patch: { desired_lease_months: 7 } }).status, 'committed');
+  unchanged(f, () => f.event(bare('lst-0151', { latitude: 41.9 })), 'invalid_seed');
+});
+test('notifications: no title or text a person reads shows a record ID', () => {
+  const f = withListing();
+  f.call('lintel.saved_searches.create', { criteria: CRITERIA });
+  f.event(bare('lst-0150', { pets: 'cats', available_from: '2027-07-01' }));
+  book(f, 'slot-0142-0612-1100');
+  f.advance(at('2027-06-10', '12:00'));
+  submit(f, 'lst-0142');
+  f.event({ event_id: 'evt-ofr', at: at('2027-06-10', '13:00'), operation: 'lintel.offer.issue', payload: { offer_id: 'ofr-0001', lease_id: 'lease-0002', kind: 'convert_term', term_months: 24, incentive: 500, respond_by: at('2027-06-27', '17:00') } });
+  f.call('lintel.offers.respond', { id: 'ofr-0001', decision: 'accept' });
+  const ids = /\b(lst|tour|app|led|rnw|trq|ofr|opt|ntc|ss|ntf|lease|slot)-[0-9a-z]*\d/;
+  assert.ok(new Set(f.data.notifications.map(n => n.kind)).size >= 5);
+  for (const n of f.data.notifications) assert.doesNotMatch(n.title + ' ' + n.text, ids, n.id);
+  for (const e of f.data.ledger) assert.doesNotMatch(e.description, ids, e.id);
+  for (const l of f.data.leases) assert.doesNotMatch(l.text, ids, l.id);
+});
+
 // ---- workflow 6: renewal -------------------------------------------------------------------
 const ANSWER = { event_id: 'evt-rnw-1-answer', at: at('2027-06-10', '14:00'), operation: 'lintel.renewal.answer_terms',
   payload: { renewal_id: 'rnw-0001', terms_request_id: 'trq-000001', decision: 'granted', option: { option_id: 'opt-12b', term_months: 12, rent: 1190, break_clause_after_months: 6 } } };
@@ -472,7 +522,7 @@ test('renewal: ask for a break clause, the landlord adds it, and accepting sets 
   assert.equal(f.event(ANSWER).status, 'committed');
   const answered = f.data.notifications.at(-1);
   assert.equal(answered.kind, 'renewal.terms_answered');
-  assert.match(answered.text, /12 months at 1,190 a month with a break clause after 6 months \(option opt-12b\)/);
+  assert.match(answered.text, /12 months at 1,190 a month with a break clause after 6 months\. Reply by /);
   assert.deepEqual(f.call('lintel.renewal.get', { id: 'rnw-0001' }).renewal.terms_requests.map(t => [t.id, t.status, t.option_id]), [['trq-000001', 'granted', 'opt-12b']]);
   f.advance(at('2027-06-11', '09:00'));
   const quote = f.call('lintel.renewal.accept.preview', { id: 'rnw-0001', option_id: 'opt-12b' }).quote;
@@ -538,7 +588,7 @@ test('renewal events: issue and answer check the offer, the request and the leas
   unchanged(f, () => f.event({ ...ANSWER, payload: { ...ANSWER.payload, option: { ...ANSWER.payload.option, option_id: 'opt-12' } } }), 'invalid_event'); // option ID taken
   unchanged(f, () => f.event({ ...ANSWER, payload: { renewal_id: 'rnw-0001', terms_request_id: 'trq-000001', decision: 'granted' } }), 'invalid_event');
   assert.equal(f.event({ ...ANSWER, payload: { renewal_id: 'rnw-0001', terms_request_id: 'trq-000001', decision: 'declined', note: 'Six months is too short for us' } }).status, 'committed');
-  assert.match(f.data.notifications.at(-1).text, /declined your request for a 6-month term on renewal rnw-0001\..*Note: Six months is too short for us\./);
+  assert.match(f.data.notifications.at(-1).text, /declined your request for a 6-month term\..*Note: Six months is too short for us\./);
   unchanged(f, () => f.event({ ...ANSWER, event_id: 'evt-again', at: at('2027-06-10', '15:00') }), 'invalid_event'); // already answered
   assert.equal(f.call('lintel.renewal.get').renewal.options.length, 2);
 });
@@ -556,7 +606,7 @@ test('landlord offers: accepting before respond_by converts the lease to 24 mont
   const before = f.data.ledger.length;
   const accepted = f.call('lintel.offers.respond', { id: 'ofr-0001', decision: 'accept' });
   assert.deepEqual([accepted.offer.status, accepted.lease.end_date], ['accepted', '2028-07-31']);
-  assert.match(accepted.lease.text, /Amendment, Thursday 10 June 2027\. The term is converted to 24 months and now ends on 2028-07-31 \(landlord offer ofr-0001\)\./);
+  assert.match(accepted.lease.text, /Amendment, Thursday 10 June 2027\. The term is converted to 24 months and now ends on Monday 31 July 2028, as the landlord offered on Thursday 10 June 2027\./);
   const credit = byId(f.data.ledger, accepted.ledger_entry_id);
   assert.deepEqual([credit.kind, credit.amount, f.data.ledger.length - before], ['incentive_credit', 500, 1]);
   unchanged(f, () => f.call('lintel.offers.respond', { id: 'ofr-0001', decision: 'decline' }), 'already_responded');

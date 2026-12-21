@@ -35,9 +35,10 @@ function validateSeed(ctx, data) {
   for (const l of data.listings) {
     need('landlords', l.landlord_id, 'Listing ' + l.id);
     optional('agents', l.agent_id, 'Listing ' + l.id);
-    if (!isDate(l.available_from)) invalid('Listing ' + l.id + ' has an impossible available_from date.');
+    if (l.available_from !== null && !isDate(l.available_from)) invalid('Listing ' + l.id + ' has an impossible available_from date.');
     if ((l.status === 'withdrawn') !== (l.withdrawn_at !== null)) invalid('Listing ' + l.id + ' must have withdrawn_at exactly when it is withdrawn.');
     if (!ordered(l.listed_at, l.updated_at)) invalid('Listing ' + l.id + ' was updated before it was listed.');
+    if ((l.latitude === null) !== (l.longitude === null)) invalid('Listing ' + l.id + ' must have both coordinates or neither.');
   }
 
   const slots = new Map(data.slots.map(s => [s.id, s]));
@@ -142,7 +143,11 @@ function validateSeed(ctx, data) {
   for (const s of data.saved_searches) {
     if (s.last_digest_at !== null && ms(s.last_digest_at) < ms(s.created_at)) invalid('Saved search ' + s.id + ' has a digest before it was created.');
   }
-  for (const n of data.notifications) need(SOURCE_COLLECTION[n.source_object.object_type], n.source_object.object_id, 'Notification ' + n.id);
+  for (const n of data.notifications) {
+    need(SOURCE_COLLECTION[n.source_object.object_type], n.source_object.object_id, 'Notification ' + n.id);
+    if (n.listing_ids && n.kind !== 'saved_search.digest') invalid('Notification ' + n.id + ' names matching listings but is not a digest.');
+    for (const id of n.listing_ids || []) need('listings', id, 'Digest ' + n.id);
+  }
 }
 
 // Lintel stores IDs of Contacts or Files records only as plain references a Task seeded;

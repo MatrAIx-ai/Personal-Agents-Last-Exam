@@ -25,6 +25,7 @@ if (!runtime) {
 }
 const { prepare } = require(path.join(path.resolve(runtime), 'prepare.cjs'));
 const { Client } = require(path.join(path.resolve(runtime), 'client.cjs'));
+const { prepareSmoke } = require('./smoke-package.cjs');
 
 const at = (date, time) => date + 'T' + time + ':00-04:00';
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -35,7 +36,7 @@ function check(name, ok, detail) {
 }
 
 async function main() {
-  const prepared = prepare(appDirectory);
+  const prepared = prepareSmoke(prepare, appDirectory);
   const clients = [];
   const stateDir = path.join(prepared.root, 'state');
   const open = async (role, run, options = {}, directory = stateDir) => {
@@ -77,7 +78,7 @@ async function main() {
     s = await snap();
     check('env.reset switches profile, restores the fixture and starts a new epoch', reset.status === 'ready' && s.version.epoch === 2 && s.version.revision === 0 && s.snapshot.profile === 'sandbox' && same(s.snapshot.data, s.snapshot.initial_data));
     check('sandbox profile lists all ' + tools.length + ' tools', same(await names(agent), tools.map(t => t.name).sort()));
-    const listing = JSON.parse(fs.readFileSync(path.join(appDirectory, 'examples/scenario.json'), 'utf8')).payload.listing;
+    const listing = JSON.parse(fs.readFileSync(path.join(appDirectory, 'tests/smoke-scenario.json'), 'utf8')).payload.listing;
     const posted = await infra.call('env.apply_event', { expected_version: s.version, event: { event_id: 'evt-post', at: at('2027-06-09', '09:30'), operation: 'lintel.listing.upsert',
       payload: { listing, slots: [{ id: 'slot-0142-0612-1100', start: at('2027-06-12', '11:00'), end: at('2027-06-12', '11:30') }, { id: 'slot-0142-0612-1400', start: at('2027-06-12', '14:00'), end: at('2027-06-12', '14:30') }] } } });
     check('a task event commits and moves the clock to its time', posted.status === 'committed' && (await snap()).snapshot.virtual_now === at('2027-06-09', '09:30'), posted.status);
@@ -141,7 +142,7 @@ async function main() {
     after = await snap();
     const digest = digestsStored(after.snapshot.data)[0];
     check('the first write after 08:00 stores one digest, stamped when it fell due and naming that write', asked.status === 'committed' && digestsStored(after.snapshot.data).length === 1 &&
-      digest.created_at === at('2027-06-13', '08:00') && digest.cause.id === 'rt-1' && /lst-0143/.test(digest.text), digest && digest.title);
+      digest.created_at === at('2027-06-13', '08:00') && digest.cause.id === 'rt-1' && same(digest.listing_ids, ['lst-0143']), digest && digest.title);
     const answer = await infra.call('env.apply_event', { expected_version: after.version, event: { event_id: 'evt-rnw-answer', at: at('2027-06-13', '10:00'), operation: 'lintel.renewal.answer_terms',
       payload: { renewal_id: 'rnw-0001', terms_request_id: asked.terms_request_id, decision: 'granted', option: { option_id: 'opt-12b', term_months: 12, rent: 1190, break_clause_after_months: 6 } } } });
     after = await snap();

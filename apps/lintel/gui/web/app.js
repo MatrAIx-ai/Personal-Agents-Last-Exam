@@ -42,6 +42,11 @@ function clock(iso) { const p = parts(iso); if (!p || p.hh === null) return ''; 
 const beds = n => (n === 0 ? 'Studio' : n + (n === 1 ? ' bd' : ' bds'));
 const PETS = { none: 'No pets', cats: 'Cats OK', dogs: 'Dogs OK', cats_and_dogs: 'Cats & dogs OK' };
 const DOCS = { photo_id: 'Photo ID', pay_stub: 'Pay stub', bank_statement: 'Bank statement', employment_letter: 'Employment letter', reference_letter: 'Reference letter', credit_report: 'Credit report', pet_record: 'Pet record' };
+// A listing shows what it publishes. A value it leaves out (null) is omitted, or said to be not published.
+const MISSING = 'Not published';
+const price = item => money(item.rent) + (item.rent_from ? '+' : '') + '/mo';
+const plural = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
+const home = item => [beds(item.bedrooms), item.bathrooms === null ? null : item.bathrooms + ' ba', item.sqft === null ? null : item.sqft.toLocaleString('en-US') + ' sqft'].filter(Boolean);
 const label = s => String(s || '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 
 // --------------------------------------------------------------- transport
@@ -75,6 +80,8 @@ async function write(name, args) {
   if (result.status !== 'committed') throw Object.assign(new Error(result.message || result.status), { status: result.status });
   return result;
 }
+// The App's messages name records by ID for programs; people see the same sentence without them.
+const readable = text => String(text).replace(/ ?\b(?:lst|slot|tour|app|led|lease|rnw|trq|ofr|opt|ntc|ss|ntf|ag|ll)-[A-Za-z0-9_.:-]*[A-Za-z0-9]/g, '');
 function toast(text, kind = 'info') {
   let node = document.getElementById('toast');
   if (!node) { node = h('div', { id: 'toast', role: 'status' }); document.body.append(node); }
@@ -88,7 +95,7 @@ function failure(error) {
     quote_changed: 'The terms changed since you reviewed them. Review the new terms and confirm again.',
     permission_denied: 'This action is not allowed for this account.',
   };
-  toast((error.status ? label(error.status) + ': ' : '') + (known[error.status] || error.message), 'error');
+  toast((error.status ? label(error.status) + ': ' : '') + (known[error.status] || readable(error.message)), 'error');
   if (error.status === 'stale_version') route();
 }
 async function act(button, fn) {
@@ -128,7 +135,7 @@ const PALETTES = [['#c9b79c', '#8a6f4d'], ['#b8c4cf', '#56687a'], ['#d8c3b0', '#
 // added later by an event falls back to the same drawing in CSS.
 function picture(id, view, big = false) {
   if (!/^lst-\d{4}$/.test(id)) return facade(id + '-' + view, big);   // only the fixture's listings have picture files
-  const img = h('img', { class: 'photo' + (big ? ' big' : ''), src: '/img/' + id + '-' + view + '.png', alt: 'Picture of the building', loading: 'lazy' });
+  const img = h('img', { class: 'photo' + (big ? ' big' : ''), src: '/img/' + id + '-' + view + '.png', alt: 'Illustration, not a photo of the building', loading: 'lazy' });
   img.addEventListener('error', () => img.replaceWith(facade(id + '-' + view, big)), { once: true });
   return img;
 }
@@ -142,10 +149,10 @@ function svg(tag, attrs, ...children) {
 // A generated drawing of the building, as an SVG picture: sky, facade with windows, a tree and the street.
 function facade(id, big = false) {
   const n = hash(id), [wall, trim] = PALETTES[n % PALETTES.length];
-  const floors = 3 + (n % 3), cols = 3 + ((n >> 3) % 3);
-  const sky = ['#cfe3f6', '#f3dcc4', '#dbe7f0', '#e9e1f3'][(n >> 5) % 4];
-  const W = 400, H = 260, bw = W * (52 + (n >> 7) % 30) / 100, bh = H * 0.72, bx = (W - bw) / 2, by = H * 0.86 - bh;
-  const pic = svg('svg', { class: 'facade' + (big ? ' big' : ''), viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMid slice', role: 'img', 'aria-label': 'Illustration of the building' },
+  const floors = 3 + (n % 3), cols = 3 + ((n >>> 3) % 3);
+  const sky = ['#cfe3f6', '#f3dcc4', '#dbe7f0', '#e9e1f3'][(n >>> 5) % 4];
+  const W = 400, H = 260, bw = W * (52 + (n >>> 7) % 30) / 100, bh = H * 0.72, bx = (W - bw) / 2, by = H * 0.86 - bh;
+  const pic = svg('svg', { class: 'facade' + (big ? ' big' : ''), viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMid slice', role: 'img', 'aria-label': 'Illustration, not a photo of the building' },
     svg('rect', { width: W, height: H, fill: sky }),
     svg('rect', { x: bx, y: by, width: bw, height: bh, fill: wall }),
     svg('rect', { x: bx, y: by, width: bw, height: 8, fill: trim }));
@@ -178,16 +185,16 @@ async function mapCentres(names) {
   if (!centreTable) centreTable = await fetch('/neighborhoods.json').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
   // The city is the one whose table names most of these neighborhoods; its whole extent sets the scale.
   const [city, table] = Object.entries(centreTable).map(([c, t]) => [c, t, names.filter(n => t[n]).length]).sort((a, b) => b[2] - a[2])[0] || [];
-  if (!table || names.filter(n => table[n]).length * 2 < names.length) return { real: false, spots: new Map() };
+  if (!table || names.filter(n => table[n]).length * 2 < names.length) return { real: false, spots: new Map(), project: null };
   const pts = Object.values(table), lat = pts.map(p => p[0]), lng = pts.map(p => p[1]);
   const [a, b, c, d] = [Math.min(...lat), Math.max(...lat), Math.min(...lng), Math.max(...lng)];
   const span = Math.max(b - a, (d - c) * 0.75) || 1;
-  const spots = new Map(Object.entries(table).map(([n, [y, x]]) => [n, [8 + 84 * ((x - c) * 0.75 + (span - (d - c) * 0.75) / 2) / span, 8 + 84 * ((b - y) + (span - (b - a)) / 2) / span]]));
-  return { real: true, city, spots };
+  const project = (y, x) => [8 + 84 * ((x - c) * 0.75 + (span - (d - c) * 0.75) / 2) / span, 8 + 84 * ((b - y) + (span - (b - a)) / 2) / span];
+  return { real: true, city, project, spots: new Map(Object.entries(table).map(([n, [y, x]]) => [n, project(y, x)])) };
 }
 function filtersFromQuery() {
   const q = new URLSearchParams(location.search), f = {};
-  for (const key of ['max_rent', 'min_rent', 'min_bedrooms', 'bedrooms', 'lease_months']) if (q.get(key)) f[key] = Number(q.get(key));
+  for (const key of ['max_rent', 'min_rent', 'min_bedrooms', 'min_bathrooms', 'bedrooms', 'lease_months']) if (q.get(key)) f[key] = Number(q.get(key));
   for (const key of ['neighborhood', 'pets', 'move_in_by']) if (q.get(key)) f[key] = q.get(key);
   return f;
 }
@@ -227,14 +234,18 @@ async function searchPage() {
 
   const minRent = h('input', { type: 'number', min: 0, step: 50, placeholder: 'No min', value: f.min_rent ?? '', 'aria-label': 'Minimum rent' });
   const maxRent = h('input', { type: 'number', min: 0, step: 50, placeholder: 'No max', value: f.max_rent ?? '', 'aria-label': 'Maximum rent' });
-  const price = dropdown(f.min_rent || f.max_rent ? (f.min_rent ? money(f.min_rent) : '') + '–' + (f.max_rent ? money(f.max_rent) : '') : 'Price', f.min_rent || f.max_rent,
+  const priceFilter = dropdown(f.min_rent || f.max_rent ? (f.min_rent ? money(f.min_rent) : '') + '–' + (f.max_rent ? money(f.max_rent) : '') : 'Price', f.min_rent || f.max_rent,
     h('form', { class: 'panel-form', onsubmit: e => { e.preventDefault(); setFilters({ ...f, min_rent: minRent.value ? Number(minRent.value) : undefined, max_rent: maxRent.value ? Number(maxRent.value) : undefined }); } },
       h('p', { class: 'panel-title' }, 'Monthly rent'), h('div', { class: 'row' }, h('label', {}, 'Minimum', minRent), h('span', { class: 'dash' }, '–'), h('label', {}, 'Maximum', maxRent)),
       h('button', { class: 'primary', type: 'submit' }, 'Apply')));
   const bedButtons = [['Any', undefined], ['Studio+', 0], ['1+', 1], ['2+', 2], ['3+', 3]].map(([text, value]) =>
     h('button', { type: 'button', class: 'seg' + (f.min_bedrooms === value ? ' on' : ''), 'aria-pressed': String(f.min_bedrooms === value), onclick: () => setFilters({ ...f, min_bedrooms: value, bedrooms: undefined }) }, text));
-  const bedsBaths = dropdown(f.min_bedrooms !== undefined ? (f.min_bedrooms === 0 ? 'Studio+' : f.min_bedrooms + '+ bds') : 'Beds & baths', f.min_bedrooms !== undefined,
-    h('div', { class: 'panel-form' }, h('p', { class: 'panel-title' }, 'Bedrooms'), h('div', { class: 'segmented' }, bedButtons)));
+  const bathButtons = [['Any', undefined], ['1+', 1], ['1.5+', 1.5], ['2+', 2], ['3+', 3]].map(([text, value]) =>
+    h('button', { type: 'button', class: 'seg' + (f.min_bathrooms === value ? ' on' : ''), 'aria-pressed': String(f.min_bathrooms === value), onclick: () => setFilters({ ...f, min_bathrooms: value }) }, text));
+  const chosenSize = [f.min_bedrooms === undefined ? null : f.min_bedrooms === 0 ? 'Studio+' : f.min_bedrooms + '+ bds', f.min_bathrooms === undefined ? null : f.min_bathrooms + '+ ba'].filter(Boolean).join(', ');
+  const bedsBaths = dropdown(chosenSize || 'Beds & baths', Boolean(chosenSize),
+    h('div', { class: 'panel-form' }, h('p', { class: 'panel-title' }, 'Bedrooms'), h('div', { class: 'segmented', role: 'group', 'aria-label': 'Bedrooms' }, bedButtons),
+      h('p', { class: 'panel-title' }, 'Bathrooms'), h('div', { class: 'segmented', role: 'group', 'aria-label': 'Bathrooms' }, bathButtons), h('p', { class: 'fine' }, 'Homes that do not publish their bathrooms are left out when you pick a number.')));
   const pets = h('select', { 'aria-label': 'Pets' }, h('option', { value: '' }, 'Any'), Object.entries(PETS).filter(([k]) => k !== 'none').map(([k, v]) => h('option', { value: k, selected: f.pets === k }, v)));
   const moveIn = h('input', { type: 'date', value: f.move_in_by || '', 'aria-label': 'Move in by' });
   const lease = h('select', { 'aria-label': 'Lease length' }, h('option', { value: '' }, 'Any'), [6, 12, 18, 24].map(m => h('option', { value: m, selected: f.lease_months === m }, m + ' months')));
@@ -243,28 +254,33 @@ async function searchPage() {
       h('label', {}, 'Pets', pets), h('label', {}, 'Move in by', moveIn), h('label', {}, 'Lease length', lease),
       h('div', { class: 'row end' }, h('button', { type: 'button', class: 'link-button', onclick: () => setFilters({ neighborhood: f.neighborhood }) }, 'Reset all filters'), h('button', { class: 'primary', type: 'submit' }, 'Apply'))));
   const save = h('button', { class: 'primary save-search', type: 'button', onclick: () => act(save, async () => {
-    const criteria = { ...f }; const r = await write('lintel.saved_searches.create', { criteria });
-    toast('Search saved (' + r.id + '). New matches show up in Updates.', 'ok');
+    const criteria = { ...f }; await write('lintel.saved_searches.create', { criteria });
+    toast('Search saved. New matches show up in Updates.', 'ok');
   }) }, 'Save search');
   const filterBar = h('div', { class: 'filter-bar' }, searchForm,
     dropdown('For rent', true, h('div', { class: 'panel-form' }, h('p', { class: 'panel-title' }, 'Listing type'), h('p', { class: 'muted' }, 'Lintel lists rentals only, so every result is for rent.'))),
-    price, bedsBaths, more, save);
+    priceFilter, bedsBaths, more, save);
 
-  // The map: each neighborhood at its centre from the city's public boundary file, scaled to the city's
-  // extent; a listing's pin sits near its neighborhood's centre, offset by a hash of its ID. Neighborhoods
-  // not in the file (the sandbox's invented ones) fall back to fixed spots on the schematic grid.
+  // The map: scaled to the city's extent in the city's public boundary file. A pin sits at the listing's
+  // published coordinates; a listing without them sits near its neighborhood's centre. Neighborhoods not
+  // in the file (the smoke fixture's invented ones) fall back to fixed spots on the schematic grid.
   const spot = n => centres.spots.get(n) || NEIGHBORHOOD_SPOTS[Math.max(0, neighborhoods.indexOf(n)) % NEIGHBORHOOD_SPOTS.length];
   const dense = items.length > 40;
+  const placed = new Map(); // how many pins are already at one building, so they fan out instead of stacking
   const perHood = new Map();
   for (const item of items) perHood.set(item.neighborhood, (perHood.get(item.neighborhood) || 0) + 1);
   const labelled = [...perHood.keys()].sort((a, b) => perHood.get(b) - perHood.get(a) || (a < b ? -1 : 1)).slice(0, centres.real ? 8 : 6);
   const map = h('section', { class: 'map' + (dense ? ' dense' : '') + (centres.real ? ' real' : ''), 'aria-label': 'Map of results' }, centres.real ? streetGrid() : h('img', { class: 'map-base', src: '/img/map.png', alt: '' }),
     labelled.map(n => { const [x, y] = spot(n); const tag = h('span', { class: 'hood-label' }, n); tag.style.left = Math.min(88, Math.max(12, x)) + '%'; tag.style.top = Math.max(2, y - (centres.real ? 5 : 11)) + '%'; return tag; }),
     items.map(item => {
-      const [x, y] = spot(item.neighborhood);
-      const pin = link('/listing/' + item.id, { class: 'pin', dataset: { listing: item.id }, 'aria-label': money(item.rent) + ', ' + item.address, title: money(item.rent) + ' · ' + item.address }, dense ? '' : money(item.rent));
+      const exact = centres.project && item.latitude !== null;
+      const [x, y] = exact ? centres.project(item.latitude, item.longitude) : spot(item.neighborhood);
+      const pin = link('/listing/' + item.id, { class: 'pin', dataset: { listing: item.id }, 'aria-label': price(item) + ', ' + item.address, title: price(item) + ' · ' + item.address }, dense ? '' : money(item.rent));
       let dx, dy;
-      if (centres.real) { const r = hash(item.id); dx = ((r & 1023) / 1023 - 0.5) * 6; dy = (((r >> 10) & 1023) / 1023 - 0.5) * 6; }
+      if (exact) {
+        const at = item.latitude + ',' + item.longitude, n = placed.get(at) || 0; placed.set(at, n + 1);
+        dx = n ? 0.9 * Math.sqrt(n) * Math.cos(n * 2.4) : 0; dy = n ? 0.9 * Math.sqrt(n) * Math.sin(n * 2.4) : 0;
+      } else if (centres.real) { const r = hash(item.id); dx = ((r & 1023) / 1023 - 0.5) * 6; dy = (((r >> 10) & 1023) / 1023 - 0.5) * 6; }
       else {
         // Pins of one neighborhood sit in two staggered columns under its label, in listing-ID order so they never overlap.
         const i = all.items.filter(other => other.neighborhood === item.neighborhood).map(other => other.id).sort().indexOf(item.id);
@@ -273,7 +289,7 @@ async function searchPage() {
       pin.style.left = Math.min(96, Math.max(4, x + dx)) + '%'; pin.style.top = Math.min(96, Math.max(4, y + dy)) + '%';
       return pin;
     }),
-    h('div', { class: 'map-attrib' }, centres.real ? 'Neighborhood centres from city open data · pins placed by neighborhood, not by address' : 'Schematic map · not to scale'));
+    h('div', { class: 'map-attrib' }, centres.real ? 'Pins at published coordinates · street grid is schematic' : 'Schematic map · not to scale'));
 
   const sortSelect = h('select', { class: 'sort', 'aria-label': 'Sort', onchange: () => { const q = new URLSearchParams(location.search); q.set('sort', sortSelect.value); go('/rentals?' + q); } },
     [['newest', 'Newest'], ['price_low', 'Price (low to high)'], ['price_high', 'Price (high to low)']].map(([v, t]) => h('option', { value: v, selected: sort === v }, t)));
@@ -289,14 +305,17 @@ function leaseText(months) {
   return months.length > 3 ? months[0] + '–' + months[months.length - 1] : months.join(' or ');
 }
 function card(item) {
-  const badges = [item.pets !== 'none' ? PETS[item.pets] : null, 'Available ' + shortDay(item.available_from)].filter(Boolean);
+  const badges = [item.pets && item.pets !== 'none' ? PETS[item.pets] : null, item.available_from ? 'Available ' + shortDay(item.available_from) : null].filter(Boolean);
+  const [size, ...rest] = home(item);
   return h('li', { class: 'card', dataset: { listing: item.id } },
     link('/listing/' + item.id, { class: 'card-photo', 'aria-label': 'Open ' + item.address }, picture(item.id, 1), h('div', { class: 'badges' }, badges.map(b => h('span', { class: 'badge' }, b)))),
     h('div', { class: 'card-body' },
-      h('div', { class: 'price-row' }, h('span', { class: 'price' }, money(item.rent) + '/mo'), h('span', { class: 'price-note' }, 'Rent before utilities')),
-      link('/listing/' + item.id, { class: 'card-address' }, item.address + ', ' + item.neighborhood),
-      h('div', { class: 'chips' }, h('span', { class: 'chip' }, h('b', {}, beds(item.bedrooms)), ' ' + item.bathrooms + ' ba'), h('span', { class: 'chip' }, leaseText(item.lease_months) + ' mo lease'), h('span', { class: 'chip' }, item.walk_to_transit_minutes + ' min to transit')),
-      h('p', { class: 'card-landlord' }, item.landlord.name, ' · ', item.open_slots + (item.open_slots === 1 ? ' tour time open' : ' tour times open')),
+      h('div', { class: 'price-row' }, h('span', { class: 'price' }, price(item)), h('span', { class: 'price-note' }, item.rent_from ? 'Starting rent' : 'Rent before utilities')),
+      item.building ? h('p', { class: 'card-building' }, item.building) : null,
+      link('/listing/' + item.id, { class: 'card-address' }, item.address + ' · ' + item.neighborhood),
+      h('div', { class: 'chips' }, h('span', { class: 'chip' }, h('b', {}, size), rest.length ? ' ' + rest.join(' · ') : ''),
+        item.lease_months ? h('span', { class: 'chip' }, leaseText(item.lease_months) + ' mo lease') : null, item.walk_to_transit_minutes === null ? null : h('span', { class: 'chip' }, item.walk_to_transit_minutes + ' min to transit')),
+      h('p', { class: 'card-landlord' }, item.landlord.name === item.building ? '' : item.landlord.name + ' · ', item.open_slots + (item.open_slots === 1 ? ' tour time open' : ' tour times open')),
       link('/listing/' + item.id + '#tour', { class: 'button primary wide' }, 'Request a tour')));
 }
 
@@ -311,42 +330,47 @@ async function listingPage(id) {
     h('div', { class: 'detail-actions' },
       h('button', { class: 'ghost share', type: 'button', onclick: async e => { await navigator.clipboard?.writeText(location.href).catch(() => {}); toast('Link copied: ' + location.pathname, 'ok'); } }, 'Share')));
   const tabs = h('nav', { class: 'detail-tabs', 'aria-label': 'Listing sections' },
-    [['pricing', 'Pricing & availability'], ['special', "What's special"], ['facts', 'Facts, features & policies'], ['neighborhood', 'Neighborhood'], ['calculator', 'Cost calculator']]
+    [['pricing', 'Pricing & availability'], ...(listing.description ? [['special', "What's special"]] : []), ['facts', 'Facts, features & policies'], ['neighborhood', 'Neighborhood'], ['calculator', 'Cost calculator']]
       .map(([anchor, text]) => h('a', { href: '#' + anchor, class: 'tab', onclick: e => { e.preventDefault(); document.getElementById(anchor)?.scrollIntoView({ behavior: 'instant', block: 'start' }); } }, text)));
-  const leaseSelect = h('select', { 'aria-label': 'Lease length for the estimate' }, listing.lease_months.map(m => h('option', { value: m }, m + ' months')));
+  const leaseSelect = h('select', { 'aria-label': 'Lease length for the estimate' }, (listing.lease_months || [12]).map(m => h('option', { value: m }, m + ' months')));
   const estimate = h('dl', { class: 'estimate' });
   const renderEstimate = () => {
-    const due = listing.rent + listing.deposit + listing.application_fee;
-    estimate.replaceChildren(h('dt', {}, 'First month'), h('dd', {}, money(listing.rent)), h('dt', {}, 'Security deposit'), h('dd', {}, money(listing.deposit)),
-      h('dt', {}, 'Application fee'), h('dd', {}, money(listing.application_fee)), h('dt', { class: 'total' }, 'Due before move-in'), h('dd', { class: 'total' }, money(due)),
+    // Only published amounts are added up.
+    const amount = n => (n === null ? MISSING : money(n)), due = listing.rent + (listing.deposit || 0) + (listing.application_fee || 0);
+    const partial = listing.deposit === null || listing.application_fee === null;
+    estimate.replaceChildren(h('dt', {}, 'First month'), h('dd', {}, money(listing.rent)), h('dt', {}, 'Security deposit'), h('dd', {}, amount(listing.deposit)),
+      h('dt', {}, 'Application fee'), h('dd', {}, amount(listing.application_fee)), h('dt', { class: 'total' }, partial ? 'Published costs before move-in' : 'Due before move-in'), h('dd', { class: 'total' }, money(due)),
       h('dt', {}, 'Rent over the lease'), h('dd', {}, money(listing.rent * Number(leaseSelect.value))));
   };
   leaseSelect.addEventListener('change', renderEstimate); renderEstimate();
 
   const left = h('div', { class: 'detail-main' },
     h('div', { class: 'detail-head' },
-      withdrawn ? h('span', { class: 'flag off' }, 'No longer available') : h('span', { class: 'flag' }, 'Available ' + day(listing.available_from)),
-      h('h1', {}, listing.address), h('h2', { class: 'subhead' }, listing.neighborhood + ' · listed by ' + listing.landlord.name + (listing.agent ? ' · agent ' + listing.agent.name : '')),
-      h('div', { class: 'headline-price' }, h('span', { class: 'price' }, money(listing.rent) + '/mo'), h('span', { class: 'muted' }, beds(listing.bedrooms) + ' · ' + listing.bathrooms + ' ba'))),
-    h('ul', { class: 'fact-tiles' }, [['building', 'Apartment'], ['bed', beds(listing.bedrooms) + ', ' + listing.bathrooms + ' bath'], ['paw', PETS[listing.pets]], ['transit', listing.walk_to_transit_minutes + ' min walk to transit'], ['calendar', leaseText(listing.lease_months) + ' month lease']]
+      withdrawn ? h('span', { class: 'flag off' }, 'No longer available') : h('span', { class: 'flag' }, listing.available_from ? 'Available ' + day(listing.available_from) : 'For rent'),
+      h('h1', {}, listing.building || listing.address), listing.building ? h('p', { class: 'detail-address' }, listing.address) : null,
+      h('h2', { class: 'subhead' }, listing.neighborhood + (listing.landlord.name === listing.building ? '' : ' · listed by ' + listing.landlord.name) + (listing.agent ? ' · agent ' + listing.agent.name : ''), listing.phone ? [' · ', h('a', { href: 'tel:' + listing.phone.replace(/[^0-9+]/g, '') }, listing.phone)] : null),
+      h('div', { class: 'headline-price' }, h('span', { class: 'price' }, price(listing)), h('span', { class: 'muted' }, home(listing).join(' · ')))),
+    h('ul', { class: 'fact-tiles' }, [['building', 'Apartment'], ['bed', home(listing).join(', ')], ['paw', listing.pets && PETS[listing.pets]],
+      ['transit', listing.walk_to_transit_minutes === null ? listing.transit_score && 'Transit score ' + listing.transit_score : listing.walk_to_transit_minutes + ' min walk to transit'], ['calendar', listing.lease_months && leaseText(listing.lease_months) + ' month lease']].filter(([, text]) => text)
       .map(([icon, text]) => h('li', { class: 'fact-tile' }, h('span', { class: 'tile-icon ti-' + icon, 'aria-hidden': 'true' }), text))),
     tabs,
     h('section', { id: 'pricing', class: 'pricing-section block' }, h('h3', {}, 'Pricing & availability'),
-      h('div', { class: 'unit' }, h('div', { class: 'unit-head' }, h('h4', {}, beds(listing.bedrooms) + ', ' + listing.bathrooms + ' bath'), h('span', { class: 'price' }, money(listing.rent) + '/mo')),
-        h('dl', { class: 'facts' }, h('dt', {}, 'Available'), h('dd', {}, day(listing.available_from)), h('dt', {}, 'Lease terms'), h('dd', {}, listing.lease_months.map(m => m + ' months').join(', ')),
-          h('dt', {}, 'Deposit'), h('dd', {}, money(listing.deposit)), h('dt', {}, 'Application fee'), h('dd', {}, money(listing.application_fee) + ' (covers further applications for ' + policies.policies.application_fee_window_days + ' days)')))),
-    h('section', { id: 'special', class: 'special-section block' }, h('h3', {}, "What's special"), h('p', {}, listing.description)),
+      h('div', { class: 'unit' }, h('div', { class: 'unit-head' }, h('h4', {}, home(listing).join(', ')), h('span', { class: 'price' }, price(listing))),
+        h('dl', { class: 'facts' }, h('dt', {}, 'Available'), h('dd', {}, listing.available_from ? day(listing.available_from) : MISSING), h('dt', {}, 'Lease terms'), h('dd', {}, listing.lease_months ? listing.lease_months.map(m => plural(m, 'month')).join(', ') : MISSING),
+          h('dt', {}, 'Deposit'), h('dd', {}, listing.deposit === null ? MISSING : money(listing.deposit)), h('dt', {}, 'Application fee'), h('dd', {}, listing.application_fee === null ? MISSING : listing.application_fee === 0 ? 'None' : money(listing.application_fee) + ' (covers further applications for ' + policies.policies.application_fee_window_days + ' days)')))),
+    listing.description ? h('section', { id: 'special', class: 'special-section block' }, h('h3', {}, "What's special"), h('p', {}, listing.description)) : null,
     h('section', { id: 'facts', class: 'facts-section block' }, h('h3', {}, 'Facts, features & policies'),
       h('div', { class: 'facts-grid' },
         h('div', { class: 'fact-docs' }, h('h4', {}, 'Application requirements'), h('ul', { class: 'ticks' }, listing.required_documents.map(d => h('li', {}, DOCS[d] || label(d))))),
-        h('div', { class: 'fact-pets' }, h('h4', {}, 'Pets'), h('p', {}, PETS[listing.pets])),
-        h('div', { class: 'fact-listing' }, h('h4', {}, 'Listing'), h('p', {}, 'Listed ' + day(listing.listed_at)), h('p', { class: 'muted' }, 'Listing ID ' + listing.id)))),
+        h('div', { class: 'fact-pets' }, h('h4', {}, 'Pets'), h('p', {}, listing.pets ? PETS[listing.pets] : MISSING)),
+        h('div', { class: 'fact-listing' }, h('h4', {}, 'Listing'), h('p', {}, 'Listed ' + day(listing.listed_at))))),
     h('section', { id: 'neighborhood', class: 'neighborhood-section block' }, h('h3', {}, 'Neighborhood: ' + listing.neighborhood),
-      h('p', {}, listing.walk_to_transit_minutes + ' minutes on foot to the nearest transit stop.'), link('/rentals?neighborhood=' + encodeURIComponent(listing.neighborhood), {}, 'See all rentals in ' + listing.neighborhood)),
+      listing.walk_to_transit_minutes === null ? null : h('p', {}, listing.walk_to_transit_minutes + ' minutes on foot to the nearest transit stop.'),
+      listing.walk_score === null && listing.transit_score === null ? null : h('p', {}, [['Walk score', listing.walk_score], ['Transit score', listing.transit_score]].filter(([, v]) => v !== null).map(([k, v]) => k + ' ' + v + ' of 100').join(' · ')), link('/rentals?neighborhood=' + encodeURIComponent(listing.neighborhood), {}, 'See all rentals in ' + listing.neighborhood)),
     h('section', { id: 'calculator', class: 'calculator-section block' }, h('h3', {}, 'Cost calculator'), h('label', {}, 'Lease length ', leaseSelect), estimate));
 
   const right = h('aside', { class: 'detail-side', id: 'tour' }, withdrawn ? h('div', { class: 'side-card' }, h('h3', {}, 'This listing is closed'), h('p', {}, 'The landlord withdrew it on ' + day(listing.withdrawn_at) + '.')) : tourPanel(listing, slots.slots || []));
-  shell('search', h('article', { class: 'detail layer' }, back, h('div', { class: 'gallery' }, picture(listing.id, 1, true), h('div', { class: 'gallery-side' }, picture(listing.id, 2), picture(listing.id, 3))), h('div', { class: 'detail-cols' }, left, right)));
+  shell('search', h('article', { class: 'detail layer' }, back, h('div', { class: 'gallery' }, picture(listing.id, 1, true), h('div', { class: 'gallery-side' }, picture(listing.id, 2), picture(listing.id, 3))), h('p', { class: 'fine gallery-note' }, 'Drawings, not photos of this home.'), h('div', { class: 'detail-cols' }, left, right)));
   if (location.hash === '#tour') document.getElementById('tour')?.scrollIntoView({ block: 'start' });
 }
 function tourPanel(listing, slots) {
@@ -358,8 +382,8 @@ function tourPanel(listing, slots) {
     confirmDialog('Confirm your tour', [
       ['Home', quote.address], ['Date', day(quote.start)], ['Time', clock(quote.start) + ' – ' + clock(quote.end)], ['With', quote.agent_name || listing.landlord.name],
     ], 'Confirm tour', async () => {
-      const r = await write('lintel.tours.book.confirm', { id: chosen.id, quote });
-      toast('Tour confirmed (' + (r.id || r.tour?.id || '') + ').', 'ok'); go('/plan/tours');
+      await write('lintel.tours.book.confirm', { id: chosen.id, quote });
+      toast('Tour confirmed for ' + day(quote.start) + ' at ' + clock(quote.start) + '.', 'ok'); go('/plan/tours');
     });
   }) }, 'Request this time');
   const showDay = date => {
@@ -374,13 +398,13 @@ function tourPanel(listing, slots) {
   if (days.length) showDay(days[0]);
   const apply = h('button', { class: 'secondary wide', type: 'button', onclick: () => act(apply, async () => {
     const r = await write('lintel.applications.start', { id: listing.id });
-    toast('Application started (' + r.id + ').', 'ok'); go('/plan/applications/' + r.id);
+    toast('Application started.', 'ok'); go('/plan/applications/' + r.id);
   }) }, 'Apply now');
   return h('div', { class: 'side-card' }, h('h3', {}, 'Request a tour'),
     slots.length ? [h('p', { class: 'muted' }, 'Pick a day and a time. The time is held for you only when you confirm.'), dayButtons, times, requestButton]
       : h('p', { class: 'muted' }, 'No tour times are open for this home right now.'),
     h('div', { class: 'or' }, 'or'), apply,
-    h('p', { class: 'fine' }, 'Application fee ' + money(listing.application_fee) + ', charged once when you submit.'));
+    h('p', { class: 'fine' }, listing.application_fee === null ? 'This home does not publish an application fee, so Lintel charges none.' : listing.application_fee === 0 ? 'No application fee.' : 'Application fee ' + money(listing.application_fee) + ', charged once when you submit.'));
 }
 function confirmDialog(title, rows, action, onConfirm) {
   const dialog = h('dialog', { class: 'modal', 'aria-label': title });
@@ -394,9 +418,11 @@ function confirmDialog(title, rows, action, onConfirm) {
 // ------------------------------------------------------------ updates
 // The past digests are listed only once the reader opens them; a closed list is not laid out.
 function pastDigests(digests) {
-  const box = h('details', {}, h('summary', {}, digests.length + ' past digests'));
+  const box = h('details', { class: 'digests' }, h('summary', {}, plural(digests.length, 'past digest')));
   box.addEventListener('toggle', () => {
-    if (box.open && !box.querySelector('ul')) box.append(h('ul', { class: 'mini-list' }, digests.map(d => h('li', {}, day(d.at || d.created_at) + ': ' + (d.count ?? (d.listing_ids || []).length) + ' listings'))));
+    if (box.open && !box.querySelector('ul')) box.append(h('ul', { class: 'mini-list' }, digests.slice().reverse().map(d => h('li', { dataset: { digest: d.id } }, h('b', {}, day(d.created_at) + ': ' + plural(d.listing_ids.length, 'listing')),
+      // The digest's own lines, one per listing, each linked to the listing it names.
+      h('ul', {}, d.text.split('\n').slice(1).map((line, i) => h('li', {}, d.listing_ids[i] ? link('/listing/' + d.listing_ids[i], {}, line) : line)))))));
   });
   return box;
 }
@@ -412,7 +438,7 @@ async function updatesPage() {
     blocks.push(h('li', { class: 'saved' + (s.status !== 'active' ? ' inactive' : ''), dataset: { search: s.id } },
       h('div', { class: 'saved-head' }, h('h3', {}, describeCriteria(s.criteria)), h('div', { class: 'row' }, link('/rentals?' + q, { class: 'button secondary' }, 'View results'), del)),
       h('div', { class: 'saved-body' }, h('p', { class: 'muted' }, 'Saved ' + day(s.created_at) + ' · ' + s.current_matches + ' current matches · ' + (s.last_digest_at ? 'last digest ' + day(s.last_digest_at) : 'no digest yet')),
-      alert.pending.length ? h('div', {}, h('h4', {}, 'New and changed since your last digest'), h('ul', { class: 'mini-list' }, alert.pending.map(p => h('li', {}, link('/listing/' + (p.listing_id || p.id), {}, (p.address || p.listing_id || p.id)), ' ', h('span', { class: 'tag' }, label(p.change || p.kind || 'new')))))) : h('p', {}, s.last_digest_at ? 'No new matches since your last digest.' : 'No new matches yet.'),
+      alert.pending.length ? h('div', {}, h('h4', {}, 'New and changed since your last digest'), h('ul', { class: 'mini-list' }, alert.pending.map(p => h('li', {}, link('/listing/' + (p.listing_id || p.id), {}, p.address), ' ', h('span', { class: 'tag' }, label(p.change || p.kind || 'new')))))) : h('p', {}, s.last_digest_at ? 'No new matches since your last digest.' : 'No new matches yet.'),
       alert.digests.length ? pastDigests(alert.digests) : null)));
   }
   shell('updates', h('div', { class: 'page wide' }, h('div', { class: 'page-head' }, h('h1', {}, 'Updates'), link('/rentals', { class: 'new-search' }, 'New search')), h('p', { class: 'lede' }, 'Saved searches collect new and changed listings, with one digest a day at 08:00 when there is anything new.'),
@@ -423,6 +449,7 @@ function describeCriteria(c) {
   if (c.neighborhood) bits.push(c.neighborhood);
   if (c.min_bedrooms !== undefined) bits.push(beds(c.min_bedrooms) + '+');
   if (c.bedrooms !== undefined) bits.push(beds(c.bedrooms));
+  if (c.min_bathrooms) bits.push(c.min_bathrooms + '+ ba');
   if (c.min_rent || c.max_rent) bits.push((c.min_rent ? money(c.min_rent) : '$0') + '–' + (c.max_rent ? money(c.max_rent) : 'any'));
   if (c.pets) bits.push(PETS[c.pets]);
   if (c.lease_months) bits.push(c.lease_months + ' mo lease');
@@ -453,8 +480,9 @@ function icsButton(t) {
   const b = h('button', { class: 'ghost', type: 'button', onclick: () => act(b, async () => {
     const r = await read('lintel.tours.export_ics', { id: t.id });
     const url = URL.createObjectURL(new Blob([r.ics || r.text || ''], { type: 'text/calendar' }));
-    const a = h('a', { href: url, download: t.id + '.ics' }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-    toast('Calendar file ready: ' + t.id + '.ics', 'ok');
+    const name = 'tour-' + t.start.slice(0, 10) + '-' + t.address.split(',')[0].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.ics';
+    const a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Calendar file ready: ' + name, 'ok');
   }) }, 'Add to calendar');
   return b;
 }
@@ -497,8 +525,8 @@ async function applicationPage(id) {
   const saveDetails = h('button', { class: 'secondary', type: 'submit' }, 'Save details');
   const submit = h('button', { class: 'primary', type: 'button', disabled: !draft, onclick: () => act(submit, async () => {
     const { quote } = await read('lintel.applications.submit.preview', { id });
-    confirmDialog('Submit application', [['Home', a.address], ['Application fee', money(quote.fee)], ['Why', quote.fee_covered_by ? 'Covered by your earlier fee ' + quote.fee_covered_by + ' until ' + day(quote.fee_covered_until) : 'Charged once when you submit'], ['Missing documents', quote.missing_documents.map(k => DOCS[k] || k).join(', ') || 'None'], ['Documents', a.documents.map(d => d.name).join(', ') || 'None']],
-      'Submit and pay', async () => { await write('lintel.applications.submit.confirm', { id, quote }); toast('Application submitted.', 'ok'); route(); });
+    confirmDialog('Submit application', [['Home', a.address], ['Application fee', money(quote.fee)], ['Why', quote.fee_covered_by ? 'Covered by a fee you already paid, until ' + day(quote.fee_covered_until) : quote.fee ? 'Charged once when you submit' : quote.fee_published ? 'This home has no application fee' : 'This home does not publish an application fee'], ['Missing documents', quote.missing_documents.map(k => DOCS[k] || k).join(', ') || 'None'], ['Documents', a.documents.map(d => d.name).join(', ') || 'None']],
+      quote.fee ? 'Submit and pay' : 'Submit', async () => { await write('lintel.applications.submit.confirm', { id, quote }); toast('Application submitted.', 'ok'); route(); });
   }) }, 'Review and submit');
   const withdraw = h('button', { class: 'ghost danger', type: 'button', disabled: !['draft', 'received', 'more_info_needed'].includes(a.status), onclick: () => confirmDialog('Withdraw this application?', [['Home', a.address]], 'Withdraw', async () => {
     await write('lintel.applications.withdraw', { id }); toast('Application withdrawn.', 'ok'); route();
@@ -588,10 +616,10 @@ async function offersTab() {
   const offers = found ? found.offers : [];
   planShell('offers', h('section', {}, h('h2', {}, 'Landlord offers'),
     offers.length ? h('ul', { class: 'rows' }, offers.map(o => {
-      const respond = decision => { const b = h('button', { class: decision === 'accept' ? 'primary' : 'ghost danger', type: 'button', disabled: o.status !== 'open', onclick: () => confirmDialog((decision === 'accept' ? 'Accept' : 'Decline') + ' this offer?', [['Offer', 'Extend to a ' + o.term_months + '-month lease'], ['Lease would end', day(o.new_end_date)], ['Credit', money(o.incentive)], ['Respond by', day(o.respond_by)]], decision === 'accept' ? 'Accept' : 'Decline', async () => {
+      const respond = decision => { const b = h('button', { class: decision === 'accept' ? 'primary' : 'ghost danger', type: 'button', disabled: o.status !== 'open', onclick: () => confirmDialog((decision === 'accept' ? 'Accept' : 'Decline') + ' this offer?', [['Offer', 'Extend the lease to ' + o.term_months + ' months'], ['Lease would end', day(o.new_end_date)], ['Credit', money(o.incentive)], ['Respond by', day(o.respond_by)]], decision === 'accept' ? 'Accept' : 'Decline', async () => {
         await write('lintel.offers.respond', { id: o.id, decision }); toast('Response sent.', 'ok'); route();
       }) }, decision === 'accept' ? 'Accept' : 'Decline'); return b; };
-      return h('li', { class: 'row-card', dataset: { offer: o.id } }, h('div', { class: 'grow' }, h('p', { class: 'strong' }, 'Extend to a ' + o.term_months + '-month lease, ' + money(o.incentive) + ' credit'), h('p', { class: 'muted' }, 'The lease at ' + o.address + ' would end ' + day(o.new_end_date) + '. Offered ' + day(o.issued_at) + ', respond by ' + day(o.respond_by) + '.')),
+      return h('li', { class: 'row-card', dataset: { offer: o.id } }, h('div', { class: 'grow' }, h('p', { class: 'strong' }, 'Extend to ' + o.term_months + ' months, ' + money(o.incentive) + ' credit'), h('p', { class: 'muted' }, 'The lease at ' + o.address + ' would end ' + day(o.new_end_date) + '. Offered ' + day(o.issued_at) + ', respond by ' + day(o.respond_by) + '.')),
         h('span', { class: 'status ' + o.status }, label(o.status)), h('div', { class: 'row' }, respond('decline'), respond('accept')));
     })) : h('p', { class: 'muted' }, 'Your landlord has not made any offers.')));
 }
@@ -664,7 +692,7 @@ async function route() {
     if (path === '/plan/payments') return await paymentsTab();
     shell('', h('div', { class: 'page narrow' }, h('h1', {}, 'Page not found'), link('/rentals', { class: 'button primary' }, 'Back to search')));
   } catch (error) {
-    shell('', h('div', { class: 'page narrow' }, h('h1', {}, 'Something went wrong'), h('p', {}, error.message), link('/rentals', { class: 'button primary' }, 'Back to search')));
+    shell('', h('div', { class: 'page narrow' }, h('h1', {}, 'Something went wrong'), h('p', {}, readable(error.message)), link('/rentals', { class: 'button primary' }, 'Back to search')));
   }
 }
 document.addEventListener('click', event => {

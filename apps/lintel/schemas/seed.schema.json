@@ -55,7 +55,8 @@
           "kind": {
             "enum": [
               "company",
-              "individual"
+              "individual",
+              "unlisted"
             ]
           },
           "person_id": {
@@ -168,6 +169,18 @@
               }
             ]
           },
+          "building": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "address": {
             "type": "string",
             "minLength": 1,
@@ -178,9 +191,60 @@
             "minLength": 1,
             "maxLength": 80
           },
+          "latitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "longitude": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rent": {
             "type": "integer",
             "minimum": 1
+          },
+          "rent_from": {
+            "type": "boolean"
           },
           "bedrooms": {
             "type": "integer",
@@ -188,39 +252,92 @@
             "maximum": 10
           },
           "bathrooms": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 10
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 20
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sqft": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "pets": {
-            "enum": [
-              "none",
-              "cats",
-              "cats_and_dogs"
+            "anyOf": [
+              {
+                "enum": [
+                  "none",
+                  "cats",
+                  "cats_and_dogs"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "available_from": {
-            "type": "string",
-            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "lease_months": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 36
-            },
-            "maxItems": 12,
-            "minItems": 1,
-            "uniqueItems": true
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 36
+                },
+                "maxItems": 12,
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "application_fee": {
-            "type": "integer",
-            "minimum": 0
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "deposit": {
-            "type": "integer",
-            "minimum": 0
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "required_documents": {
             "type": "array",
@@ -249,6 +366,30 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "walk_score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "transit_score": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
               },
               {
                 "type": "null"
@@ -297,11 +438,18 @@
           "id",
           "landlord_id",
           "agent_id",
+          "building",
           "address",
           "neighborhood",
+          "latitude",
+          "longitude",
+          "phone",
+          "url",
           "rent",
+          "rent_from",
           "bedrooms",
           "bathrooms",
+          "sqft",
           "pets",
           "available_from",
           "lease_months",
@@ -310,6 +458,8 @@
           "required_documents",
           "description",
           "walk_to_transit_minutes",
+          "walk_score",
+          "transit_score",
           "status",
           "listed_at",
           "updated_at",
@@ -1417,6 +1567,11 @@
                 "minimum": 0,
                 "maximum": 10
               },
+              "min_bathrooms": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 20
+              },
               "pets": {
                 "enum": [
                   "cats",
@@ -1539,6 +1694,15 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 20000
+          },
+          "listing_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "maxItems": 500,
+            "uniqueItems": true
           },
           "cause": {
             "type": "object",

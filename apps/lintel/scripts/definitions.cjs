@@ -12,6 +12,7 @@ const id = { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$' };
 const dateTime = { type: 'string', format: 'date-time' };
 const date = { type: 'string', pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' };
 const int = (minimum = 0, maximum) => (maximum === undefined ? { type: 'integer', minimum } : { type: 'integer', minimum, maximum });
+const num = (minimum, maximum) => ({ type: 'number', minimum, maximum });
 const bool = { type: 'boolean' };
 const oneOfValues = (...values) => ({ enum: values });
 const nullable = schema => ({ anyOf: [schema, { type: 'null' }] });
@@ -36,29 +37,40 @@ const SOURCE_OBJECT_TYPES = ['tour', 'application', 'renewal', 'offer', 'saved_s
 
 // ---- records -------------------------------------------------------------------------------
 const party = obj({ id, name: str(120) });
-const landlord = obj({ id, name: str(120), kind: oneOfValues('company', 'individual'), person_id: nullable(id), contact_id: nullable(id) });
+const landlord = obj({ id, name: str(120), kind: oneOfValues('company', 'individual', 'unlisted'), person_id: nullable(id), contact_id: nullable(id) });
 const agent = obj({ id, landlord_id: id, name: str(120), person_id: nullable(id), contact_id: nullable(id) });
 
-// Fields a landlord lists. The same fields arrive in lintel.listing.upsert.
+// Fields a landlord lists. The same fields arrive in lintel.listing.upsert. A nullable field is
+// one a real listing often leaves out: null means the listing does not publish it, never "none".
 const listedFields = {
   id,
   landlord_id: id,
   agent_id: nullable(id),
+  building: nullable(str(120)),
   address: str(200),
   neighborhood: str(80),
+  latitude: nullable(num(-90, 90)),
+  longitude: nullable(num(-180, 180)),
+  phone: nullable(str(40)),
+  url: nullable(str(300)),
   rent: int(1),
+  rent_from: bool,
   bedrooms: int(0, 10),
-  bathrooms: int(1, 10),
-  pets: oneOfValues(...PETS),
-  available_from: date,
-  lease_months: list(int(1, 36), { minItems: 1, maxItems: 12, uniqueItems: true }),
-  application_fee: int(0),
-  deposit: int(0),
+  bathrooms: nullable(num(0, 20)),
+  sqft: nullable(int(1)),
+  pets: nullable(oneOfValues(...PETS)),
+  available_from: nullable(date),
+  lease_months: nullable(list(int(1, 36), { minItems: 1, maxItems: 12, uniqueItems: true })),
+  application_fee: nullable(int(0)),
+  deposit: nullable(int(0)),
   required_documents: list(oneOfValues(...DOCUMENT_KINDS), { maxItems: 7, uniqueItems: true }),
   description: str(2000, 0),
   walk_to_transit_minutes: nullable(int(0, 120)),
+  walk_score: nullable(int(0, 100)),
+  transit_score: nullable(int(0, 100)),
 };
-const OPTIONAL_LISTED = ['agent_id', 'bathrooms', 'description', 'walk_to_transit_minutes'];
+const OPTIONAL_LISTED = ['agent_id', 'building', 'latitude', 'longitude', 'phone', 'url', 'rent_from', 'bathrooms', 'sqft',
+  'description', 'walk_to_transit_minutes', 'walk_score', 'transit_score'];
 const listing = obj({
   ...listedFields,
   status: oneOfValues('listed', 'withdrawn'),
@@ -198,6 +210,7 @@ const searchCriteria = {
   max_rent: int(0),
   bedrooms: int(0, 10),
   min_bedrooms: int(0, 10),
+  min_bathrooms: num(0, 20),
   pets: oneOfValues('cats', 'dogs'),
   move_in_by: date,
   lease_months: int(1, 36),
@@ -219,8 +232,9 @@ const notification = obj({
   source_object: sourceObject,
   title: str(200),
   text: str(20000),
+  listing_ids: list(id, { maxItems: 500, uniqueItems: true }),
   cause: obj({ type: oneOfValues('request', 'event', 'seed'), id: str(100) }),
-});
+}, ['listing_ids']); // listing_ids: the matches in a saved_search.digest
 const rules = obj({ application_fee_window_days: int(1, 365), digest_hour_local: int(0, 23) });
 
 // Every collection of ID-bearing records, in the order records() reports them.
@@ -330,6 +344,7 @@ const applicationQuote = obj({
   application_id: id,
   listing_id: id,
   fee: int(0),
+  fee_published: bool,
   fee_covered_by: nullable(id),
   fee_covered_until: nullable(dateTime),
   missing_documents: documentKinds,
@@ -445,9 +460,9 @@ const alertsView = obj({
   since: dateTime,
   pending: list(match, { maxItems: 500 }),
   next_digest_at: nullable(dateTime),
-  digests: list(obj({ id, created_at: dateTime, source_object: sourceObject, kind: oneOfValues('saved_search.digest'), title: str(200), text: str(20000) }), { maxItems: 1000 }),
+  digests: list(obj({ id, created_at: dateTime, source_object: sourceObject, kind: oneOfValues('saved_search.digest'), title: str(200), text: str(20000), listing_ids: list(id, { maxItems: 500 }) }), { maxItems: 1000 }),
 });
-const notificationView = obj({ id, kind: oneOfValues(...NOTIFICATION_KINDS), created_at: dateTime, source_object: sourceObject, title: str(200), text: str(20000) });
+const notificationView = obj({ id, kind: oneOfValues(...NOTIFICATION_KINDS), created_at: dateTime, source_object: sourceObject, title: str(200), text: str(20000), listing_ids: list(id, { maxItems: 500 }) }, ['listing_ids']);
 
 // ---- tools ---------------------------------------------------------------------------------
 // input: properties of the call (writes get request_id and expected_version added).
@@ -460,9 +475,9 @@ const BY_ID = 'id in current account';
 
 const TOOLS = [
   // Search
-  read('listings.search', 'Search listed rentals by rent, bedrooms, pets, move-in date, lease length and neighborhood. Sorted by rent, then ID. Changes nothing.',
+  read('listings.search', 'Search listed rentals by rent, bedrooms, bathrooms, pets, move-in date, lease length and neighborhood. A listing that does not publish a value (null) does not match a filter on it. Sorted by rent, then ID. Changes nothing.',
     CATALOG, { ...searchCriteria, limit: int(1, 100) }, [...Object.keys(searchCriteria), 'limit'], { items: list(listingView, { maxItems: 100 }), total: int(0) }),
-  read('listings.get', 'Read one listing: fees, deposit, required documents, lease terms on offer and open tour slots. A withdrawn listing reads as withdrawn.',
+  read('listings.get', 'Read one listing: fees, deposit, required documents, lease terms on offer and open tour slots. null means the listing does not publish that value; rent_from means rent is the starting rent. A withdrawn listing reads as withdrawn.',
     'listing id', { id }, [], { listing: listingView }),
   read('policies.get', 'Read the platform rules that apply to every listing, such as how long a paid application fee covers further applications.',
     CATALOG, {}, [], { policies: rules }),
@@ -486,7 +501,7 @@ const TOOLS = [
     ACCOUNT, {}, [], { applications: list(applicationView) }),
   read('applications.get', 'Read one application: status, attached and missing documents, fee charged and the landlord\'s note.',
     BY_ID, { id }, [], { application: applicationView }),
-  read('applications.submit.preview', 'Get a quote for submitting a draft application: the fee at the current time and any missing documents. A fee paid in the last 30 days covers further applications. Stores nothing; pass the quote unchanged to lintel.applications.submit.confirm.',
+  read('applications.submit.preview', 'Get a quote for submitting a draft application: the fee at the current time and any missing documents. A fee paid in the last 30 days covers further applications. fee_published is false when the listing publishes no fee, and then nothing is charged. Stores nothing; pass the quote unchanged to lintel.applications.submit.confirm.',
     BY_ID, { id }, [], { quote: applicationQuote }),
   read('payments.schedule', 'Read the payment ledger so far, upcoming rent dates from the current lease, and whether a paid application fee still covers new applications.',
     ACCOUNT, {}, [], {
@@ -508,7 +523,7 @@ const TOOLS = [
   // Saved searches
   read('saved_searches.list', 'List this account\'s saved searches, active and deleted, with how many listings match now and how many new or changed matches are waiting for the next digest.',
     ACCOUNT, {}, [], { saved_searches: list(savedSearchView) }),
-  read('alerts.list', 'Read saved-search alerts: for each saved search, the daily digests so far and the new or changed matches not yet in a digest. id limits it to one saved search. A digest is created at most once a day, at the digest hour in the account\'s time zone, by the first write or event after it falls due.',
+  read('alerts.list', 'Read saved-search alerts: for each saved search, the daily digests so far with the listing_ids in each, and the new or changed matches not yet in a digest. id limits it to one saved search. A digest is created at most once a day, at the digest hour in the account\'s time zone, by the first write or event after it falls due.',
     ACCOUNT, { id }, ['id'], { alerts: list(alertsView) }),
   write('saved_searches.create', 'Save a search with the same criteria as lintel.listings.search (at least one). From now on, listings that match and are posted or changed show up in lintel.alerts.list and in one dated digest a day.',
     ACCOUNT, { criteria: criteriaInput }, [], { id, saved_search: savedSearchView }),

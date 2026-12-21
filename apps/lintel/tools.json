@@ -1,7 +1,7 @@
 [
   {
     "name": "lintel.listings.search",
-    "description": "Search listed rentals by rent, bedrooms, pets, move-in date, lease length and neighborhood. Sorted by rent, then ID. Changes nothing.",
+    "description": "Search listed rentals by rent, bedrooms, bathrooms, pets, move-in date, lease length and neighborhood. A listing that does not publish a value (null) does not match a filter on it. Sorted by rent, then ID. Changes nothing.",
     "scope": "lintel.listings.search",
     "resource_target": "catalog shared by this App instance",
     "read_only": true,
@@ -25,6 +25,11 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 10
+        },
+        "min_bathrooms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
         },
         "pets": {
           "enum": [
@@ -100,6 +105,18 @@
                     "type": "string",
                     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                   },
+                  "building": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "address": {
                     "type": "string",
                     "minLength": 1,
@@ -110,9 +127,60 @@
                     "minLength": 1,
                     "maxLength": 80
                   },
+                  "latitude": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "longitude": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "phone": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "url": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "rent": {
                     "type": "integer",
                     "minimum": 1
+                  },
+                  "rent_from": {
+                    "type": "boolean"
                   },
                   "bedrooms": {
                     "type": "integer",
@@ -120,39 +188,92 @@
                     "maximum": 10
                   },
                   "bathrooms": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 10
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 20
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sqft": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "pets": {
-                    "enum": [
-                      "none",
-                      "cats",
-                      "cats_and_dogs"
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "none",
+                          "cats",
+                          "cats_and_dogs"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
                     ]
                   },
                   "available_from": {
-                    "type": "string",
-                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "lease_months": {
-                    "type": "array",
-                    "items": {
-                      "type": "integer",
-                      "minimum": 1,
-                      "maximum": 36
-                    },
-                    "maxItems": 12,
-                    "minItems": 1,
-                    "uniqueItems": true
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 36
+                        },
+                        "maxItems": 12,
+                        "minItems": 1,
+                        "uniqueItems": true
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "application_fee": {
-                    "type": "integer",
-                    "minimum": 0
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "deposit": {
-                    "type": "integer",
-                    "minimum": 0
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "required_documents": {
                     "type": "array",
@@ -181,6 +302,30 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 120
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "walk_score": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "transit_score": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100
                       },
                       {
                         "type": "null"
@@ -276,11 +421,18 @@
                 },
                 "required": [
                   "id",
+                  "building",
                   "address",
                   "neighborhood",
+                  "latitude",
+                  "longitude",
+                  "phone",
+                  "url",
                   "rent",
+                  "rent_from",
                   "bedrooms",
                   "bathrooms",
+                  "sqft",
                   "pets",
                   "available_from",
                   "lease_months",
@@ -289,6 +441,8 @@
                   "required_documents",
                   "description",
                   "walk_to_transit_minutes",
+                  "walk_score",
+                  "transit_score",
                   "status",
                   "landlord",
                   "agent",
@@ -378,7 +532,7 @@
   },
   {
     "name": "lintel.listings.get",
-    "description": "Read one listing: fees, deposit, required documents, lease terms on offer and open tour slots. A withdrawn listing reads as withdrawn.",
+    "description": "Read one listing: fees, deposit, required documents, lease terms on offer and open tour slots. null means the listing does not publish that value; rent_from means rent is the starting rent. A withdrawn listing reads as withdrawn.",
     "scope": "lintel.listings.get",
     "resource_target": "listing id",
     "read_only": true,
@@ -438,6 +592,18 @@
                   "type": "string",
                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                 },
+                "building": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "address": {
                   "type": "string",
                   "minLength": 1,
@@ -448,9 +614,60 @@
                   "minLength": 1,
                   "maxLength": 80
                 },
+                "latitude": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": -90,
+                      "maximum": 90
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "longitude": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": -180,
+                      "maximum": 180
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "phone": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "url": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "rent": {
                   "type": "integer",
                   "minimum": 1
+                },
+                "rent_from": {
+                  "type": "boolean"
                 },
                 "bedrooms": {
                   "type": "integer",
@@ -458,39 +675,92 @@
                   "maximum": 10
                 },
                 "bathrooms": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "maximum": 10
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 20
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "sqft": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "pets": {
-                  "enum": [
-                    "none",
-                    "cats",
-                    "cats_and_dogs"
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "none",
+                        "cats",
+                        "cats_and_dogs"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
                   ]
                 },
                 "available_from": {
-                  "type": "string",
-                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "lease_months": {
-                  "type": "array",
-                  "items": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 36
-                  },
-                  "maxItems": 12,
-                  "minItems": 1,
-                  "uniqueItems": true
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 36
+                      },
+                      "maxItems": 12,
+                      "minItems": 1,
+                      "uniqueItems": true
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "application_fee": {
-                  "type": "integer",
-                  "minimum": 0
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "deposit": {
-                  "type": "integer",
-                  "minimum": 0
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "required_documents": {
                   "type": "array",
@@ -519,6 +789,30 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 120
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "walk_score": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "transit_score": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
                     },
                     {
                       "type": "null"
@@ -614,11 +908,18 @@
               },
               "required": [
                 "id",
+                "building",
                 "address",
                 "neighborhood",
+                "latitude",
+                "longitude",
+                "phone",
+                "url",
                 "rent",
+                "rent_from",
                 "bedrooms",
                 "bathrooms",
+                "sqft",
                 "pets",
                 "available_from",
                 "lease_months",
@@ -627,6 +928,8 @@
                 "required_documents",
                 "description",
                 "walk_to_transit_minutes",
+                "walk_score",
+                "transit_score",
                 "status",
                 "landlord",
                 "agent",
@@ -3161,7 +3464,7 @@
   },
   {
     "name": "lintel.applications.submit.preview",
-    "description": "Get a quote for submitting a draft application: the fee at the current time and any missing documents. A fee paid in the last 30 days covers further applications. Stores nothing; pass the quote unchanged to lintel.applications.submit.confirm.",
+    "description": "Get a quote for submitting a draft application: the fee at the current time and any missing documents. A fee paid in the last 30 days covers further applications. fee_published is false when the listing publishes no fee, and then nothing is charged. Stores nothing; pass the quote unchanged to lintel.applications.submit.confirm.",
     "scope": "lintel.applications.submit.preview",
     "resource_target": "id in current account",
     "read_only": true,
@@ -3229,6 +3532,9 @@
                   "type": "integer",
                   "minimum": 0
                 },
+                "fee_published": {
+                  "type": "boolean"
+                },
                 "fee_covered_by": {
                   "anyOf": [
                     {
@@ -3275,6 +3581,7 @@
                 "application_id",
                 "listing_id",
                 "fee",
+                "fee_published",
                 "fee_covered_by",
                 "fee_covered_until",
                 "missing_documents",
@@ -4417,6 +4724,9 @@
               "type": "integer",
               "minimum": 0
             },
+            "fee_published": {
+              "type": "boolean"
+            },
             "fee_covered_by": {
               "anyOf": [
                 {
@@ -4463,6 +4773,7 @@
             "application_id",
             "listing_id",
             "fee",
+            "fee_published",
             "fee_covered_by",
             "fee_covered_until",
             "missing_documents",
@@ -5731,6 +6042,11 @@
                         "minimum": 0,
                         "maximum": 10
                       },
+                      "min_bathrooms": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 20
+                      },
                       "pets": {
                         "enum": [
                           "cats",
@@ -5863,7 +6179,7 @@
   },
   {
     "name": "lintel.alerts.list",
-    "description": "Read saved-search alerts: for each saved search, the daily digests so far and the new or changed matches not yet in a digest. id limits it to one saved search. A digest is created at most once a day, at the digest hour in the account's time zone, by the first write or event after it falls due.",
+    "description": "Read saved-search alerts: for each saved search, the daily digests so far with the listing_ids in each, and the new or changed matches not yet in a digest. id limits it to one saved search. A digest is created at most once a day, at the digest hour in the account's time zone, by the first write or event after it falls due.",
     "scope": "lintel.alerts.list",
     "resource_target": "current account",
     "read_only": true,
@@ -6046,6 +6362,14 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 20000
+                        },
+                        "listing_ids": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          "maxItems": 500
                         }
                       },
                       "required": [
@@ -6054,7 +6378,8 @@
                         "source_object",
                         "kind",
                         "title",
-                        "text"
+                        "text",
+                        "listing_ids"
                       ],
                       "additionalProperties": false
                     },
@@ -6171,6 +6496,11 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 10
+            },
+            "min_bathrooms": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 20
             },
             "pets": {
               "enum": [
@@ -6300,6 +6630,11 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 10
+                    },
+                    "min_bathrooms": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 20
                     },
                     "pets": {
                       "enum": [
@@ -6547,6 +6882,11 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 10
+                    },
+                    "min_bathrooms": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 20
                     },
                     "pets": {
                       "enum": [
@@ -11376,6 +11716,14 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 20000
+                  },
+                  "listing_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "maxItems": 500
                   }
                 },
                 "required": [

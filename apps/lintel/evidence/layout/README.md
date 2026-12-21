@@ -1,5 +1,7 @@
 # Layout comparison: Lintel pages and the original rentals marketplace
 
+**This run measured Lintel 0.4.0 and has not been repeated on 0.5.0**, whose data and listing pages changed.
+
 Measured with the `gui-layout-compare` skill as it is on `main` at `02a6c57` (facts version 9). Result:
 **average 0.89 over 4 measured pairs, pass mark 0.50, pass** ([`layout-compare.txt`](layout-compare.txt),
 [`report/index.html`](report/index.html)). Every reference is a page saved as MHTML, with pictures of both sides.
@@ -67,7 +69,7 @@ python3 $K/layout_compare.py apps/lintel/evidence/layout/reference.json apps/lin
   --title "Lintel and the original rentals marketplace" > apps/lintel/evidence/layout/layout-compare.txt
 ```
 
-- App: Lintel 0.4.0, working tree of the commit that updates this folder.
+- App: Lintel 0.4.0, working tree of the commit that added this run.
 - Host: `runtime/web/server.cjs` from public runtime 1.6.0, run `gui-real`, profile `sandbox`, with the evaluation
   seed `chi-first` loaded at its clock 2026-12-17 09:00 (America/New_York). The second saved search was made through
   the page before measuring.

@@ -18,8 +18,7 @@
       "catalogue": true,
       "filters": [
         "neighborhood",
-        "bedrooms",
-        "pets"
+        "bedrooms"
       ],
       "distribution_fields": [
         "bedrooms",
@@ -29,16 +28,16 @@
         "description"
       ],
       "text_policy": "rewritten",
-      "identifying_fields": [
-        "name",
+      "identifying_fields": [],
+      "public_fields": [
+        "building",
         "address",
         "phone",
-        "url",
-        "listing_id"
+        "url"
       ]
     }
   ],
-  "selection": "Every listing that could be read and placed: each unit row on the 30 listing pages (268), and one listing per bedroom count with a published starting rent on each results card (788), 1,056 in all; the 54 cards whose map position could not be placed in a neighborhood are left out. Each city's whole catalog is in each of its four renter seeds; fixtures/evaluation/listing-catalog.json lists the public records once, with the 828 filled listings of earlier months.",
+  "selection": "Every listing that could be read and placed: each unit row on the 30 listing pages (268), and one listing per bedroom count with a published starting rent, or per single home, on each results card (1,172), 1,440 in all. A card is left out when it repeats another card's address or a building that has a saved listing page, or when it could not be placed in a neighborhood (54 cards). Each city's whole catalog is in each of its four renter seeds; fixtures/evaluation/listing-catalog.json lists the public records once, with the 828 filled listings of earlier months.",
   "product_counts": [
     {
       "kind": "listings",
@@ -59,7 +58,7 @@
       "captured": "2026-12-17"
     }
   ],
-  "note": "Sources are declared once, in contribution/dataset.json. local_collection, local_distributions and leak_scan are written by skills/env/skills/env-real-data/scripts/collect_stats.py from the raw pages, which stay on the collector's machine. fixtures/evaluation/listing-catalog.json is not a loadable seed; its clock is the clock of the 12 renter seeds. The private kinds are in real-data-accounts.json. Tour slots, landlords and agents are public kinds but wholly generated (labelled synthetic in labels.json with their reasons, and described in record-kinds.md); they are not in this manifest because nothing was collected for them.",
+  "note": "Sources are declared once, in contribution/dataset.json. local_collection, local_distributions and leak_scan are written by skills/env/skills/env-real-data/scripts/collect_stats.py from the raw pages, which stay on the collector's machine. Building names, addresses, phones and links are public business facts, declared in public_fields and kept as published, so identifying_fields is empty and the local scan has zero terms; the built-in scan still covers every other field. fixtures/evaluation/listing-catalog.json is not a loadable seed; its clock is the clock of the 12 renter seeds. The private kinds are in real-data-accounts.json. Pets is a search filter too, but it is not declared here because most results cards publish no pet policy and those listings keep null, which matches no pet filter. Landlord records only repeat the building name of a listing in this manifest (labelled mixed), so they are not a kind of their own. Tour slots are public but wholly generated (labelled synthetic in labels.json with their reason) and not in this manifest because nothing was collected for them.",
   "clocks": {
     "fixtures/evaluation/listing-catalog.json": "2026-12-17T09:00:00-05:00"
   },
@@ -71,13 +70,13 @@
   "local_collection": [
     {
       "kind": "listings",
-      "records": 1202,
+      "records": 1619,
       "pages": 45,
       "raw_files": 45,
       "raw_bytes": 334945201,
       "raw_list_sha256": "62da989b0e3bb4b5bccf301935bf99b0ccbfe9a22923e681dc202300a2168c30",
       "by_source": {
-        "zillow-rentals-pages": 1202
+        "zillow-rentals-pages": 1619
       },
       "by_month": {
         "2024-10": 1,
@@ -94,7 +93,7 @@
         "2026-09": 8,
         "2026-10": 5,
         "2026-11": 10,
-        "2026-12": 1157
+        "2026-12": 1574
       },
       "dates": [
         "2026-12-17"
@@ -102,15 +101,9 @@
     }
   ],
   "leak_scan": {
-    "run_at": "2026-12-16",
-    "terms": 2412,
+    "run_at": "2026-12-21",
+    "terms": 0,
     "hits": 0,
-    "covers": [
-      "address",
-      "listing_id",
-      "name",
-      "phone",
-      "url"
-    ]
+    "covers": []
   }
 }

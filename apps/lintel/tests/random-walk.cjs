@@ -3,7 +3,7 @@
 // any sequence that leaves the data inconsistent or returns an unexpected status. The
 // generator is a fixed-seed PRNG, so every run takes the same steps.
 const { fixture } = require('./harness.cjs');
-const scenario = require('../examples/scenario.json');
+const scenario = require('./smoke-scenario.json');
 
 const EXPECTED = new Set(['ok', 'committed', 'not_found', 'invalid_state', 'slot_unavailable', 'quote_changed', 'listing_withdrawn',
   'missing_documents', 'already_submitted', 'no_lease', 'invalid_arguments', 'invalid_event', 'deadline_passed', 'already_responded', 'notice_too_short']);

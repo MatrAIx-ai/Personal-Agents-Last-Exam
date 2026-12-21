@@ -25,11 +25,11 @@ function respond(ctx, data, args) {
     const end = convertedEnd(lease, offer.term_months);
     if (end <= lease.end_date) fail('invalid_state', 'Converting to ' + offer.term_months + ' months would not lengthen lease ' + lease.id + '.');
     const day = local(ctx.virtual_now, data.timezone).longDate;
-    lease.text += '\nAmendment, ' + day + '. The term is converted to ' + offer.term_months + ' months and now ends on ' + end + ' (landlord offer ' + offer.id + ').';
+    lease.text += '\nAmendment, ' + day + '. The term is converted to ' + offer.term_months + ' months and now ends on ' + local(end + 'T12:00:00Z', data.timezone).longDate + ', as the landlord offered on ' + local(offer.issued_at, data.timezone).longDate + '.';
     lease.end_date = end;
     if (offer.incentive > 0) {
       entry = { id: nextId(data.ledger, 'led'), kind: 'incentive_credit', amount: offer.incentive, at: ctx.virtual_now, application_id: null,
-        description: 'Credit for converting the lease at ' + lease.address + ' to ' + offer.term_months + ' months (offer ' + offer.id + ')', request_id: args.request_id };
+        description: 'Credit for converting the lease at ' + lease.address + ' to ' + offer.term_months + ' months', request_id: args.request_id };
       data.ledger.push(entry);
     }
   }

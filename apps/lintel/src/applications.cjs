@@ -39,7 +39,7 @@ function update(ctx, data, args) {
     application.documents = documents;
   }
   if (patch.desired_lease_months !== undefined) {
-    if (patch.desired_lease_months !== null && !listing.lease_months.includes(patch.desired_lease_months)) fail('invalid_arguments', 'This listing does not offer a ' + patch.desired_lease_months + '-month lease.');
+    if (patch.desired_lease_months !== null && listing.lease_months && !listing.lease_months.includes(patch.desired_lease_months)) fail('invalid_arguments', 'This listing does not offer a ' + patch.desired_lease_months + '-month lease.');
     application.desired_lease_months = patch.desired_lease_months;
   }
   if (patch.desired_move_in !== undefined) {
@@ -64,7 +64,7 @@ function submittable(data, id) {
 function quote(ctx, data, application, listing) {
   const cover = feeCover(ctx, data);
   return {
-    application_id: application.id, listing_id: listing.id, fee: cover.covered_by ? 0 : listing.application_fee,
+    application_id: application.id, listing_id: listing.id, fee: cover.covered_by ? 0 : listing.application_fee || 0, fee_published: listing.application_fee !== null,
     fee_covered_by: cover.covered_by, fee_covered_until: cover.covered_until, missing_documents: missingDocuments(listing, application),
     quoted_at: ctx.virtual_now,
   };
@@ -87,7 +87,7 @@ function confirm(ctx, data, args) {
   }
   Object.assign(application, { status: 'received', fee_charged: current.fee, fee_covered_by: current.fee_covered_by, quoted_at: args.quote.quoted_at,
     submitted_at: ctx.virtual_now, updated_at: ctx.virtual_now, request_id: args.request_id });
-  notifications.applicationReceived(ctx, data, application, { covered_until: current.fee_covered_until }, { type: 'request', id: args.request_id });
+  notifications.applicationReceived(ctx, data, application, { covered_until: current.fee_covered_until, published: current.fee_published }, { type: 'request', id: args.request_id });
   log(ctx, 'lintel.application.submitted', { application_id: application.id, fee_charged: current.fee });
   return { id: application.id, application: applicationView(data, application), ledger_entry_id: entry ? entry.id : null };
 }

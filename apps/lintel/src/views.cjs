@@ -180,7 +180,7 @@ function upcomingRent(ctx, data) {
   return due;
 }
 
-const notificationView = n => ({ id: n.id, kind: n.kind, created_at: n.created_at, source_object: n.source_object, title: n.title, text: n.text });
+const notificationView = n => ({ id: n.id, kind: n.kind, created_at: n.created_at, source_object: n.source_object, title: n.title, text: n.text, ...(n.listing_ids ? { listing_ids: n.listing_ids } : {}) });
 
 module.exports = { party, landlordOf, agentFor, started, openSlots, listingView, slotView, tourStatus, tourView, missingDocuments, applicationView,
   feeCover, ledgerView, currentLease, leaseView, leaseStatus, upcomingRent, notificationView, passed, renewalStatus, offerStatus, defaultAfter, defaultTerm,

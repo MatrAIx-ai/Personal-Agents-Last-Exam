@@ -5,14 +5,16 @@ const { listingView } = require('./views.cjs');
 
 const PET_MATCH = { cats: ['cats', 'cats_and_dogs'], dogs: ['cats_and_dogs'] };
 
+// A value the listing does not publish (null) never matches a filter on it.
 function matches(listing, c) {
   if (c.min_rent !== undefined && listing.rent < c.min_rent) return false;
   if (c.max_rent !== undefined && listing.rent > c.max_rent) return false;
   if (c.bedrooms !== undefined && listing.bedrooms !== c.bedrooms) return false;
   if (c.min_bedrooms !== undefined && listing.bedrooms < c.min_bedrooms) return false;
+  if (c.min_bathrooms !== undefined && (listing.bathrooms === null || listing.bathrooms < c.min_bathrooms)) return false;
   if (c.pets !== undefined && !PET_MATCH[c.pets].includes(listing.pets)) return false;
-  if (c.move_in_by !== undefined && listing.available_from > c.move_in_by) return false;
-  if (c.lease_months !== undefined && !listing.lease_months.includes(c.lease_months)) return false;
+  if (c.move_in_by !== undefined && (listing.available_from === null || listing.available_from > c.move_in_by)) return false;
+  if (c.lease_months !== undefined && !(listing.lease_months || []).includes(c.lease_months)) return false;
   if (c.neighborhood !== undefined && listing.neighborhood.toLowerCase() !== c.neighborhood.trim().toLowerCase()) return false;
   return true;
 }

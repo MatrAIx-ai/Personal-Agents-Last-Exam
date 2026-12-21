@@ -11,7 +11,8 @@ const { log } = require('./diagnostics.cjs');
 
 const reject = message => fail('invalid_event', message);
 const need = (records, id, what) => records.find(r => r.id === id) || reject(what + ' ' + id + ' does not exist.');
-const LISTED_DEFAULTS = { agent_id: null, bathrooms: 1, description: '', walk_to_transit_minutes: null };
+const LISTED_DEFAULTS = { agent_id: null, building: null, latitude: null, longitude: null, phone: null, url: null, rent_from: false, bathrooms: null, sqft: null,
+  description: '', walk_to_transit_minutes: null, walk_score: null, transit_score: null };
 
 // Creates a listing or replaces its listed fields. Optional `slots` adds open tour slots.
 function upsertListing(ctx, data, event) {

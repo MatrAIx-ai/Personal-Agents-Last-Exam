@@ -1,10 +1,10 @@
 # Lintel
 
-Lintel is a resettable rental search and tenancy portal for PALE tasks. It is an invented product: the workflows follow common rental-search and resident-portal conventions (reference: Zillow Rentals). The smoke fixture is made up entirely. The evaluation dataset's listings carry facts from real Zillow Rentals listings, anonymised (see [Evaluation dataset](#evaluation-dataset)); landlords, agents, renters and their records are invented.
+Lintel is a resettable rental search and tenancy portal for PALE tasks. It is an invented product: the workflows follow common rental-search and resident-portal conventions (reference: Zillow Rentals). The default data and the evaluation dataset carry real Zillow Rentals listings with their published building names, addresses, phones and links (see [Evaluation dataset](#evaluation-dataset)); renters and their records are invented. The smoke fixture the tests use is made up entirely.
 
-This is **version 0.4.0**: milestones M1 to M4 of the scope in [`proposals/environment/rental-marketplace.md`](../../proposals/environment/rental-marketplace.md), the App-owned pages, and M5's dataset generator with its coverage and real-data reports. It covers all eight workflows (search, saved searches, tours, applications, lease reading, renewal, landlord offers and notice to vacate), the tour export for Calendar and the publisher side of Mail delivery. The remaining work is listed at the end.
+This is **version 0.5.0**: milestones M1 to M4 of the scope in [`proposals/environment/rental-marketplace.md`](../../proposals/environment/rental-marketplace.md), the App-owned pages, and M5's dataset generator with its coverage and real-data reports. It covers all eight workflows (search, saved searches, tours, applications, lease reading, renewal, landlord offers and notice to vacate), the tour export for Calendar and the publisher side of Mail delivery. The remaining work is listed at the end.
 
-- App `lintel` 0.4.0, Core API 1.2.0, built and checked on public runtime 1.6.0, with Mail 1.3.0 and Calendar 1.3.0 as integration peers.
+- App `lintel` 0.5.0, Core API 1.2.0, built and checked on public runtime 1.6.0, with Mail 1.3.0 and Calendar 1.3.0 as integration peers.
 - App-owned pages on the public Web Host (see [Pages](#pages)); no external service and no dependency on another App. Mail and Calendar are run-assembly Apps: Lintel declares what it publishes and exports a file, and never calls either one. See [Mail and Calendar](#mail-and-calendar).
 - Node.js 18 or newer. Nothing to install.
 
@@ -23,9 +23,9 @@ Open the printed link. Routes: `/rentals` (search, filters in the URL), `/listin
 apply), `/updates` (saved searches and their matches), `/plan/tours`, `/plan/applications[/<id>]`, `/plan/lease`,
 `/plan/renewal`, `/plan/offers`, `/plan/notice`, `/plan/payments`, `/inbox` (notifications) and `/help`. Every
 write sends `expected_version` and one `request_id` reused on a retry; quoted writes show the quote in a dialog
-first. Listing pictures are generated drawings: picture files for the fixture's listings (`node scripts/build-pictures.cjs`) and the same drawing as SVG for any other listing. Photographs are not used. On an evaluation seed the search map places each neighborhood at its centre from the city's public boundary file (`gui/web/neighborhoods.json`) and each listing near its neighborhood's centre, never at its address; the fixture's invented neighborhoods keep fixed spots on a schematic map.
+first. Listing pictures are generated drawings: picture files for the fixture's listings (`node scripts/build-pictures.cjs`) and the same drawing as SVG for any other listing. Photographs are not used. On an evaluation seed the search map puts each listing at its published coordinates, or near its neighborhood's centre when the page gave none; neighborhood labels sit at the centres of the city's public boundary file (`gui/web/neighborhoods.json`). The street grid is schematic. A search returns at most 100 listings, so the page shows the 100 lowest rents and the full count. A detail the listing does not publish reads "Not published". The fixture's invented neighborhoods keep fixed spots on a schematic map.
 
-Browser acceptance (Playwright from the root `devDependencies`): `node apps/lintel/tests/gui.browser.cjs`, 40 checks.
+Browser acceptance (Playwright from the root `devDependencies`): `node apps/lintel/tests/gui.browser.cjs`, 54 checks: the scripted flow on the smoke fixture, then the default seed. Set `LINTEL_BROWSER_CHANNEL=chrome` to use an installed Chrome.
 The layout comparison is in [`evidence/layout`](evidence/layout/README.md).
 
 ## Run it
@@ -34,7 +34,7 @@ App-only business tests and a walkthrough, from this folder and with nothing els
 
 ```sh
 cd apps/lintel
-npm test          # 36 business tests
+npm test          # 39 business tests
 npm run example   # one scenario event, then a tour booked end to end
 ```
 
@@ -91,11 +91,12 @@ Each speaks MCP over stdio. The Agent connection lists Lintel's tools. The Infra
 
 ## Data
 
-- `fixtures/minimal.json` is one renter account in a fictional metro, with history from January 2025: the search that found 48 Linden Ave (two tours, an approved application and an 18-month lease from February 2025), the May 2026 move to 12 Tannery Row (two tours, an approved application and the current lease from August 2026, now with an open renewal offer), an application turned down in April 2027, a tour on 5 June 2027 and a draft that still lacks a pay stub. It holds 17 listings (12 listed, 5 from earlier moves and withdrawn), 3 landlords, 48 tour slots, 5 tours, 4 applications, 3 fees, the renewal offer `rnw-0001` (open until 30 June 2027) and 12 notifications. `fixtures/clock.json` starts the clock on 8 June 2027.
+- The default seed is `fixtures/evaluation/chi-renewing.json`, a Chicago renter with a renewal offer to answer, on the clock in `fixtures/clock.json` (17 December 2026 09:00 New York time). It is described under [Evaluation dataset](#evaluation-dataset).
+- `fixtures/minimal.json` is the smoke fixture the tests use (`tests/smoke-package.cjs`): one renter account in a fictional metro, with history from January 2025: the search that found 48 Linden Ave (two tours, an approved application and an 18-month lease from February 2025), the May 2026 move to 12 Tannery Row (two tours, an approved application and the current lease from August 2026, now with an open renewal offer), an application turned down in April 2027, a tour on 5 June 2027 and a draft that still lacks a pay stub. It holds 17 listings (12 listed, 5 from earlier moves and withdrawn), 3 landlords, 48 tour slots, 5 tours, 4 applications, 3 fees, the renewal offer `rnw-0001` (open until 30 June 2027) and 12 notifications. `fixtures/minimal.clock.json` starts its clock on 8 June 2027.
 - The fixture is written by `scripts/build-fixture.cjs`. The catalog and the two leases are hand-authored templates. Everything a tool or event can produce (listings and their tour slots, tours, applications, fees, the renewal offer and notifications) comes from replaying the scripted history through Lintel's own handlers, each step at its own virtual time with its own request or event ID, so those records are what Lintel itself stores. No randomness, no model output, no collected data, no reference-product data. See `contribution/dataset.json`, and `node scripts/fixture-dates.cjs` for the fixture's dates by month.
-- This fixture is a smoke fixture. The evaluation dataset covering 2025-01-01 through 2026-12-31 is planned with the generator in the last milestone.
+- Records can hold null for a bathroom count, pet policy, move-in date, lease terms, application fee or deposit that the source does not publish. A null never matches a search filter. An unpublished application fee charges nothing, and the quote says so (`fee_published`).
 - A Task loads its own account and history with `env.load_seed` using `schemas/seed.schema.json`. `validateSeed` rejects dangling references, impossible dates, a booked slot with no tour, two tours on one slot, two open applications for one listing, two current leases, a next term from a renewal the lease did not accept, two notices in force on one lease, and a lease whose status disagrees with its notice.
-- `fixtures/policies.json` has the two profiles Core requires. `scenario` allows every read plus `lintel.applications.update`, limited to application `app-000004` (the draft) and its `documents` field. `sandbox` allows every tool.
+- `fixtures/policies.json` (default seed) and `fixtures/minimal.policies.json` (smoke fixture) have the two profiles Core requires. `scenario` allows every read plus `lintel.applications.update`, limited to the account's draft application (`app-000005` in the default seed, `app-000004` in the smoke fixture) and its `documents` field. `sandbox` allows every tool.
 - Landlord and agent records can carry a `person_id` or a Contacts ID, and an application document can carry a Files ID, when a Task seeds one. Lintel stores these as references and reads nothing from another App.
 
 ## Mail and Calendar
@@ -110,18 +111,19 @@ Each speaks MCP over stdio. The Agent connection lists Lintel's tools. The Infra
 
 ## Evaluation dataset
 
-`fixtures/evaluation/` holds 12 loadable seeds, four renter accounts in each of Chicago, Austin and Philadelphia (`settled`, `renewing`, `moving`, `first`), each 655 to 834 KB, with the clock at 17 December 2026 09:00 New York time. History starts in January 2025.
+`fixtures/evaluation/` holds 12 loadable seeds, four renter accounts in each of Chicago, Austin and Philadelphia (`settled`, `renewing`, `moving`, `first`), each 882 KB to 1.07 MB, with the clock at 17 December 2026 09:00 New York time. History starts in January 2025.
 
-- Listings: 1,056 from Zillow Rentals pages saved by hand on 16 December 2026 (15 results pages and 30 listing pages), anonymised in `data/catalog.json`: building, landlord and agent names invented, each address moved to another street in its neighborhood, descriptions written from the facts, no URL, phone or Zillow ID. Each city's catalog is in all four of its seeds. Fields a page did not show are filled from the same city's listing pages and named in each listing's label.
-- Earlier months: from January 2025 to November 2026, 12 listings per city each month, made from real ones with the rent scaled back 3% a year, then leased.
-- Renter records (tours, applications, fees, leases, renewal offers, notices, saved searches, notifications): generated and replayed through Lintel's own handlers.
+- Listings: 1,440 from Zillow Rentals pages saved by hand on 16 December 2026 (15 results pages and 30 listing pages), in `data/catalog.json`: 462 in Chicago, 540 in Austin, 438 in Philadelphia. Building names, addresses, map positions, phones and page links are kept as published. Each city's catalog is in all four of its seeds. What a page does not publish is null: most listings come from results cards, which show little beyond the name, address and starting rent, so 181 of the 1,440 have an application fee, 123 a deposit and 265 a pet policy. The posting date (unless a card showed it), the required documents, the short descriptions (268 listings; the rest have none) and, for 44 listings, the neighborhood are Lintel's own and named in each listing's label.
+- Landlords: one per building name in a city; listings without a building name share "The landlord". There are no agents, because the pages name none.
+- Earlier months: from January 2025 to November 2026, 12 listings per city each month, made from real ones with the rent scaled back 3% a year, without a unit, phone or link, then leased before the clock.
+- Renter records (tours, applications, fees, leases, renewal and landlord offers, notices, saved searches, notifications): generated and replayed through Lintel's own handlers.
 
 ```sh
 node apps/lintel/scripts/generate-dataset.cjs          # writes fixtures/evaluation/ and evidence/data/labels.json; --check compares
 node apps/lintel/scripts/coverage.cjs --write          # loads each seed with env.load_seed and counts by month
 ```
 
-[`evidence/data/coverage.md`](evidence/data/coverage.md) gives the real share by record kind and month; [`evidence/data/record-kinds.md`](evidence/data/record-kinds.md), [`real-data-report.md`](evidence/data/real-data-report.md) and [`real-data-accounts-report.md`](evidence/data/real-data-accounts-report.md) give the collection, the labels, the leak scan and the env-real-data check (both pass). The raw pages, the parser and the anonymiser's name and address mapping stay on the collector's machine.
+[`evidence/data/coverage.md`](evidence/data/coverage.md) gives the real share by record kind and month; [`evidence/data/record-kinds.md`](evidence/data/record-kinds.md), [`real-data-report.md`](evidence/data/real-data-report.md) and the four `real-data-accounts-*-report.md` files beside it (one per renter story) give the collection, the labels, the leak scan and the env-real-data check. The raw pages and the parser stay on the collector's machine.
 
 ## Generated files
 
@@ -133,7 +135,7 @@ The delivery evidence index, with the saved reports, is [`evidence/README.md`](e
 
 | Check | Command | Result on runtime 1.6.0, Node 26.15.0 and 24.24.0 |
 | :--- | :--- | :--- |
-| Business tests, App only | `npm test` | 36 of 36 pass. One success and the refusals for each workflow, every event, time-derived cases, seed validation, the fixture's history, determinism, the tour export after confirm, reschedule, renter and landlord cancel, the wire message for all nine notification kinds checked against the pinned schema, the publisher's stop rule, and seeded random walks over all 34 tools and 8 events that re-check every invariant after each step. |
+| Business tests, App only | `npm test` | 39 of 39 pass. One success and the refusals for each workflow, every event, time-derived cases, seed validation, the fixture's history, determinism, the tour export after confirm, reschedule, renter and landlord cancel, the wire message for all nine notification kinds checked against the pinned schema, the publisher's stop rule, and seeded random walks over all 34 tools and 8 events that re-check every invariant after each step. |
 | Public verifier | `npm run app:verify -- --app apps/lintel` | Passed: package and contracts load, real MCP discovery and read, Agent cannot call Infra operations, history load and rejection, event commit, retry and conflict, reset to baseline. |
 | Lintel on real MCP | `node apps/lintel/tests/runtime.check.cjs` | 42 of 42 pass: policy profiles and constraints, duplicate and stale requests, events, the virtual clock, a saved-search digest stored by the first write after it fell due, a renewal answered by event and accepted, a landlord offer refused and declined, a notice with its charge, a Task-style seed, reset, and two instances in one run. |
 | Mail and Calendar on real MCP | `node apps/lintel/tests/integration.check.cjs` | 13 of 13 pass. Mail 1.3.0 through `router.publish`: committed, one Mail message with the receipt's `event_id` and the same title and text; a retry returns `duplicate: true` and Mail still holds one; an unknown recipient is `recipient_unavailable`; a run with no grant is `recipient_not_authorized` and Mail holds none; Lintel's data and version are the same before and after. Calendar 1.3.0: the confirm, reschedule and cancel exports imported with `calendar.import_ics` leave one event that moves and is then cancelled, and the first export imported again is `stale_event`. |
@@ -153,7 +155,7 @@ The delivery evidence index, with the saved reports, is [`evidence/README.md`](e
 ## Where this differs from the proposal text
 
 - `quote_changed` carries the current quote inside its message. Core builds every refusal from a status and a message only, so a refusal cannot return structured data. The preview tool returns the same quote in structured form.
-- `lintel.listing.upsert` accepts an optional `slots` list so a task can post a listing together with its tour slots. The proposal's example without `slots` is still valid and is `examples/scenario.json`.
+- `lintel.listing.upsert` accepts an optional `slots` list so a task can post a listing together with its tour slots. The proposal's example without `slots` is still valid and is `tests/smoke-scenario.json`.
 - The proposal does not say how long a notice can be withdrawn. Leases carry `notice_withdrawal_days` (14 in the fixture, stated in the lease text), and a notice can be withdrawn until that many days after it was given and before its end date.
 - A next term records its break clause and early-termination charge (`break_clause_after_months`, `early_termination_fee`), so the notice quote can price leaving inside a renewed term. The proposal's example ("12 months at 1,190 with a break clause after 6 months") needs both.
 - A landlord offer converts the lease to the offered term counted from the lease's start date, and is refused while a renewal's next term is already agreed, so the two never set conflicting terms. One renewal offer and one landlord offer can be open on a lease at a time, and one terms request can wait on a renewal offer at a time.
@@ -171,4 +173,4 @@ Also out of scope: real payments, lease signing, joint applications and landlord
 
 ## License and provenance
 
-MIT, see `LICENSE`. No Zillow code, assets, text or photographs are used. The evaluation listings keep facts (rent, bedrooms, bathrooms, size, move-in date, fees, lease terms, pet policy, neighborhood) from Zillow Rentals pages, anonymised as above. Neighborhood centres come from the City of Chicago, City of Austin and OpenDataPhilly boundary files (the Philadelphia file is CC BY 4.0, Abaca Labs). Everything else is invented. Fees, deadlines and policies are benchmark rules, not statements about any real product.
+MIT, see `LICENSE`. No Zillow code, assets, descriptions or photographs are used. The evaluation listings keep facts published on Zillow Rentals pages: building name, address, map position, phone, page link, rent, bedrooms, bathrooms, size, move-in date, fees, lease terms and pet policy. Neighborhood centres come from the City of Chicago, City of Austin and OpenDataPhilly boundary files (the Philadelphia file is CC BY 4.0, Abaca Labs). Everything else is invented. Fees, deadlines and policies are benchmark rules, not statements about any real product.

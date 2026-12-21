@@ -3,10 +3,12 @@
 // account, each loading on its own with its clock in fixtures/evaluation/clocks.json.
 //
 // The catalog in each seed is data/catalog.json: real Zillow Rentals listings saved by hand on
-// 2026-12-16/17 in Chicago, Austin and Philadelphia, anonymised (invented names, addresses moved
-// off the buildings, descriptions written from the facts). Earlier months of the market, from
-// January 2025, are filled from those real listings: each month a set of real listings is listed
-// again under a new ID at an earlier date with the rent scaled back by RENT_INDEX, then leased.
+// 2026-12-16/17 in Chicago, Austin and Philadelphia, with the public facts the pages show (building
+// names, addresses, coordinates, phones, links) and null where a page publishes no value. Earlier
+// months of the market, from January 2025, are filled from those real listings: each month a set
+// of them is listed again under a new ID at an earlier date with the rent scaled back by
+// RENT_INDEX, without a unit, phone or link, then leased before the clock: every listing still
+// open on the clock is a collected one.
 // The renter's own records (searches, tours, applications, fees, leases, renewals, notices) are
 // synthetic, because they exist only inside one account.
 //
@@ -33,10 +35,12 @@ const PREFIX = { chicago: 'chi', austin: 'aus', philadelphia: 'phl' };
 // Rents in earlier months are the collected rent scaled back 3% a year, a stated assumption.
 const RENT_INDEX = monthsBack => 1 - 0.0025 * monthsBack;
 const POOL_PER_MONTH = 12;
+const POOL_WITH_FEE = 2; // of those, at least this many publish an application fee, so histories have fees to pay
 
 const hash = (...parts) => parseInt(crypto.createHash('sha256').update(parts.join('|')).digest('hex').slice(0, 12), 16);
 const pick = (list, ...key) => list[hash(...key) % list.length];
 const addDays = (date, n) => new Date(Date.parse(date + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
 const months = [];
 for (let y = 2025, m = 1; y < 2026 || m <= 11; m === 12 ? (y++, m = 1) : m++) months.push(y + '-' + String(m).padStart(2, '0'));
 const monthsBack = ym => (2026 - +ym.slice(0, 4)) * 12 + (12 - +ym.slice(5, 7));
@@ -57,19 +61,18 @@ function market(city) {
   });
   // Filled history: each month, POOL_PER_MONTH real listings listed again earlier, then leased.
   const pool = [];
+  const withFee = c.listings.filter(l => l.application_fee > 0);
   for (const ym of months) {
     for (let k = 0; k < POOL_PER_MONTH; k++) {
-      const base = pick(c.listings, city, ym, k);
+      const base = pick(k < POOL_WITH_FEE ? withFee : c.listings, city, ym, k);
       const id = 'lst-' + pfx + '-h' + ym.slice(2, 4) + ym.slice(5, 7) + '-' + String(k + 1).padStart(2, '0');
       const day = ym + '-' + String(1 + hash(id, 'day') % 26).padStart(2, '0');
-      const unit = 100 + hash(id, 'unit') % 900;
       const rent = round5(base.rent * RENT_INDEX(monthsBack(ym)));
-      const row = { ...listed(base), id, address: base.address.replace(/Unit \d+$/, 'Unit ' + unit), rent,
-        available_from: addDays(day, 14 + hash(id, 'avail') % 30),
-        description: base.description };
+      const row = { ...listed(base), id, address: base.address.replace(/, Unit [^,]+/, ''), rent, phone: null, url: null,
+        available_from: base.available_from && addDays(day, 14 + hash(id, 'avail') % 30) };
       const when = at(day, '08:' + String(hash(id, 'min') % 60).padStart(2, '0'));
       const slots = slotsFor(id, addDays(day, 2), 3, id);
-      pool.push({ id, ym, day, when, row, slots, leaseDays: 21 + hash(id, 'lease') % 30, base: base.id });
+      pool.push({ id, ym, day, when, row, slots, leaseDays: Math.min(21 + hash(id, 'lease') % 30, daysBetween(day, '2026-12-16')), base: base.id });
       labels[id] = { label: 'filled', based_on: base.id, reason: 'An earlier month of the market: the real listing ' + base.id + ' listed again under a new ID on ' + day + ' with its rent scaled back ' + (100 - Math.round(RENT_INDEX(monthsBack(ym)) * 1000) / 10) + '% (RENT_INDEX), then leased.' };
     }
   }
@@ -83,6 +86,12 @@ function market(city) {
       fields: l.provenance.filled, reason: l.provenance.reason };
     return { id: l.id, when, row: listed(l), slots };
   });
+  // A page names the building, not its owner; the landlord record carries that public name.
+  for (const l of c.landlords) {
+    const from = c.listings.find(x => x.landlord_id === l.id).provenance;
+    labels[l.id] = l.kind === 'unlisted' ? { label: 'synthetic', reason: 'Stands for the landlord of an address whose page names no building or landlord.' }
+      : { label: 'mixed', source_id: 'zillow-rentals-pages', collected_at: from.collected_at, page_sha256: from.page_sha256, fields: ['kind'], reason: 'The page names the building, not its owner: the name is the building\'s and kind is assumed.' };
+  }
   return { city, landlords: c.landlords, agents: c.agents, pool, current, labels, steps };
 }
 
@@ -108,6 +117,9 @@ function lease(id, landlord, address, start, monthsLong, rent, deposit, status, 
 const TEMPLATES = [12, 18].map(n => ({ id: 'tpl-fixed-' + n, title: 'Fixed-term residential lease, ' + n + ' months',
   text: 'Fixed term of ' + n + ' months. Rent due on the first of each month. Renewal offers open 90 days and close 30 days before the term ends. 60 days notice. Early-termination charge of two months rent, no break clause.' }));
 
+// Twelve months where the listing offers it or publishes no terms, otherwise its shortest term.
+const monthsFor = row => (!row.lease_months || row.lease_months.includes(12) ? 12 : row.lease_months[0]);
+
 // ---- renters -----------------------------------------------------------------------------------
 // Four accounts per city. Each story picks its listings from the city's market by month.
 const RENTERS = ['settled', 'renewing', 'moving', 'first'];
@@ -117,17 +129,20 @@ const docsFor = (row, month, omit = []) => row.required_documents.filter(k => !o
 
 function story(m, kind) {
   const steps = [], leases = [];
-  const inMonth = (ym, n, ...key) => { const all = m.pool.filter(p => p.ym === ym); return Array.from({ length: n }, (_, i) => all[hash(m.city, kind, ym, i, ...key) % all.length]).filter((p, i, a) => a.indexOf(p) === i); };
+  const inMonth = (ym, n, ...key) => { const all = m.pool.filter(p => p.ym === ym && p.row.building); return Array.from({ length: n }, (_, i) => all[hash(m.city, kind, ym, i, ...key) % all.length]).filter((p, i, a) => a.indexOf(p) === i); };
+  const feeIn = (ym, ...key) => pick(m.pool.filter(p => p.ym === ym && p.row.building && p.row.application_fee > 0), m.city, kind, ym, 'fee', ...key);
   const landlordOf = row => m.landlords.find(l => l.id === row.landlord_id);
   const tour = (p, i, when) => steps.push({ when, tour: p.slots[i].id });
-  const apply = (when, p, ym, submit, omit) => steps.push({ when, apply: { listing_id: p.id, documents: docsFor(p.row, ym, omit), move_in: p.row.available_from, months: p.row.lease_months[p.row.lease_months.length - 1] >= 12 ? (p.row.lease_months.includes(12) ? 12 : p.row.lease_months[0]) : p.row.lease_months[0], submit } });
+  const apply = (when, p, ym, submit, omit) => steps.push({ when, apply: { listing_id: p.id, documents: docsFor(p.row, ym, omit), move_in: p.row.available_from || addDays(p.day, 30), months: monthsFor(p.row), submit } });
   const decide = (when, listingId, status, note) => steps.push({ when, decide: { listingId, status, note } });
   const leaseFrom = (id, p, start, monthsLong, status, lapse) => leases.push(lease(id, landlordOf(p.row), p.row.address, start, monthsLong, p.row.rent, p.row.deposit || p.row.rent, status, lapse));
   const firstOfMonthAfter = d => { const x = new Date(Date.parse(d + 'T12:00:00Z')); return new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 1)).toISOString().slice(0, 10); };
   // A search that ends in a lease: two or three tours, then an approved application.
   const move = (ym, leaseId, monthsLong, status, lapse) => {
-    const picks = inMonth(ym, 3, 'move', leaseId);
-    const [chosen, ...others] = picks;
+    // The first application pays a published fee, which then covers the one that is approved.
+    const paid = feeIn(ym, leaseId);
+    const [chosen, third] = inMonth(ym, 3, 'move', leaseId).filter(p => p !== paid);
+    const picks = [chosen, paid, third].filter(Boolean), others = picks.slice(1);
     picks.forEach((p, i) => tour(p, 0, at(addDays(p.day, 1), '19:' + String(10 + i * 3).padStart(2, '0'))));
     if (others[0]) { apply(at(others[0].slots[0].start.slice(0, 10), '20:00'), others[0], ym, true); decide(at(addDays(others[0].slots[0].start.slice(0, 10), 3), '10:00'), others[0].id, 'rejected', 'Another applicant was selected.'); }
     apply(at(addDays(chosen.slots[0].start.slice(0, 10), 1), '20:30'), chosen, ym, true);
@@ -139,12 +154,17 @@ function story(m, kind) {
   };
   const criteria = (p, extra = {}) => ({ max_rent: round5(p.row.rent * 1.15), min_bedrooms: p.row.bedrooms, neighborhood: p.row.neighborhood, ...extra });
   const saved = (when, crit) => steps.push({ when, write: ['lintel.saved_searches.create', { criteria: crit }] });
+  const offer = (when, id, months, incentive, respond, decision) => steps.push({ when, offer: { id, months, incentive, respond, decision } });
+  const credit = (...key) => 250 + 50 * (hash(m.city, kind, 'credit', ...key) % 12);
   const near = (rent, beds, n, ...key) => m.current.filter(x => Date.parse(x.when) < Date.parse(at('2026-12-10', '00:00')) && x.row.bedrooms === beds && Math.abs(x.row.rent - rent) <= rent * 0.25).sort((a, b) => hash(kind, a.id, ...key) - hash(kind, b.id, ...key)).slice(0, n);
 
   if (kind === 'settled') {
     // Moved in early 2025 on 18 months, moved again in July 2026; a saved search and a tour booked for next week.
     move('2025-01', 'lease-0001', 18, 'ended', 'ends');
     const now = move('2026-06', 'lease-0002', 12, 'active', 'month_to_month');
+    // An earlier offer to lengthen the lease (accepted in Philadelphia, left to expire elsewhere) and one still open.
+    offer(at('2026-10-01', '10:00'), 'ofr-0001', 18, credit(1), '2026-10-15', m.city === 'philadelphia' ? 'accept' : null);
+    offer(at('2026-12-10', '11:00'), 'ofr-0002', 24, credit(2), '2027-01-08', null);
     saved(at('2026-11-18', '21:00'), criteria(now));
     const t = near(now.row.rent, now.row.bedrooms, 1, 'tour')[0];
     if (t) tour(t, 0, at('2026-12-15', '20:10'));
@@ -154,13 +174,23 @@ function story(m, kind) {
     move('2025-02', 'lease-0001', 12, 'ended', 'ends');
     const home = move('2026-01', 'lease-0002', 12, 'active', 'month_to_month');
     steps.push({ when: at('2026-11-03', '09:00'), renewal: { id: 'rnw-0001', months: [12, 24], accept: null, respond: '2026-12-31', from: home } });
-    saved(at('2026-12-05', '22:00'), criteria(home, { pets: home.row.pets === 'none' ? undefined : 'cats' }));
+    offer(at('2026-06-09', '10:30'), 'ofr-0001', 24, credit(1), '2026-06-23', 'decline');
+    saved(at('2026-12-05', '22:00'), criteria(home));
+    // Looking around before answering: a tour tomorrow or after, and a draft that still lacks a pay stub.
+    const found = near(home.row.rent, home.row.bedrooms, 400, 'renewing').filter(x => x.row.building);
+    const priced = found.find(x => x.row.application_fee > 0) || found[1], seen = found.find(x => x !== priced);
+    if (seen) tour(seen, 0, at('2026-12-15', '20:25'));
+    if (priced) steps.push({ when: at('2026-12-16', '21:10'), applyCurrent: { listing: priced, submit: false, omit: ['pay_stub'] } });
   } else if (kind === 'moving') {
     // Lease from mid 2025 on 18 months ends 31 January 2027 after notice given in November; now searching:
     // one application waiting on the landlord, a draft that still lacks a pay stub and a tour next week.
     const home = move('2025-07', 'lease-0001', 18, 'active', 'ends');
+    offer(at('2026-09-15', '09:30'), 'ofr-0001', 24, credit(1), '2026-09-29', null);
     steps.push({ when: at('2026-11-10', '19:00'), notice: home });
-    const options = near(home.row.rent * 1.05, Math.max(1, home.row.bedrooms), 3, 'moving');
+    const found = near(home.row.rent * 1.05, Math.max(1, home.row.bedrooms), 400, 'moving');
+    const charged = found.find(x => x.row.application_fee > 0); // submit one that publishes a fee, if any is close
+    const others = found.filter(x => x !== charged);
+    const options = charged ? [others[0], charged, others[1]] : others;
     if (options[0]) { tour(options[0], 0, at('2026-12-15', '19:00')); }
     if (options[1]) steps.push({ when: at('2026-12-16', '20:00'), applyCurrent: { listing: options[1], submit: true } });
     if (options[2]) steps.push({ when: at('2026-12-16', '20:40'), applyCurrent: { listing: options[2], submit: false, omit: ['pay_stub'] } });
@@ -168,7 +198,7 @@ function story(m, kind) {
   } else {
     // A first rental: no lease yet. Applications turned down and withdrawn across 2025 and 2026, saved searches, a draft.
     for (const ym of ['2025-05', '2025-09', '2026-03', '2026-08']) {
-      const [p, q] = inMonth(ym, 2, 'first');
+      const p = feeIn(ym), q = inMonth(ym, 2, 'first').find(x => x !== p);
       tour(p, 0, at(addDays(p.day, 1), '18:45'));
       apply(at(p.slots[0].start.slice(0, 10), '21:00'), p, ym, true);
       decide(at(addDays(p.slots[0].start.slice(0, 10), 5), '11:00'), p.id, pick(['rejected', 'rejected', 'more_info_needed'], m.city, ym), 'Thank you for applying.');
@@ -229,7 +259,7 @@ function build(city, kind) {
     else if (s.tour) write(plus(s.when, 2), 'lintel.tours.book.confirm', { id: s.tour, quote: read(s.when, 'lintel.tours.book.preview', { id: s.tour }).quote });
     else if (s.write) write(s.when, ...s.write);
     else if (s.apply || s.applyCurrent) {
-      const a = s.apply || { listing_id: s.applyCurrent.listing.id, documents: docsFor(s.applyCurrent.listing.row, 'December 2026', s.applyCurrent.omit), move_in: s.applyCurrent.listing.row.available_from < '2027-01-01' ? '2027-02-01' : s.applyCurrent.listing.row.available_from, months: s.applyCurrent.listing.row.lease_months.includes(12) ? 12 : s.applyCurrent.listing.row.lease_months[0], submit: s.applyCurrent.submit };
+      const a = s.apply || { listing_id: s.applyCurrent.listing.id, documents: docsFor(s.applyCurrent.listing.row, 'December 2026', s.applyCurrent.omit), move_in: (s.applyCurrent.listing.row.available_from || '') < '2027-01-01' ? '2027-02-01' : s.applyCurrent.listing.row.available_from, months: monthsFor(s.applyCurrent.listing.row), submit: s.applyCurrent.submit };
       const id = write(s.when, 'lintel.applications.start', { id: a.listing_id }).id;
       appIds.push(id);
       write(plus(s.when, 5), 'lintel.applications.update', { id, patch: { documents: a.documents, desired_move_in: a.move_in, desired_lease_months: a.months } });
@@ -246,6 +276,10 @@ function build(city, kind) {
         const t = plus(s.when, 60 * 24 * 9);
         write(plus(t, 1), 'lintel.renewal.accept.confirm', { id: r.id, quote: read(t, 'lintel.renewal.accept.preview', { id: r.id, option_id: r.accept }).quote });
       }
+    } else if (s.offer) {
+      const o = s.offer;
+      event(s.when, 'lintel.offer.issue', { offer_id: o.id, lease_id: data.leases.find(l => l.status !== 'ended').id, kind: 'convert_term', term_months: o.months, incentive: o.incentive, respond_by: at(o.respond, '17:00') }, o.id);
+      if (o.decision) write(plus(s.when, 60 * 24 * 4 + 510), 'lintel.offers.respond', { id: o.id, decision: o.decision });
     } else if (s.notice) {
       const end = data.leases.find(l => l.status !== 'ended').end_date;
       write(plus(s.when, 1), 'lintel.notice.confirm', { quote: read(s.when, 'lintel.notice.preview', { end_date: end }).quote });
@@ -253,10 +287,11 @@ function build(city, kind) {
   }
   plugin.validateSeed(context('agent', CLOCK), data);
   const labels = {};
-  for (const l of data.listings) labels[l.id] = m.labels[l.id];
+  for (const l of [...data.listings, ...data.landlords]) labels[l.id] = m.labels[l.id];
   return { account, personId, name: binding.people[0].name, seed: data, labels };
 }
 
+const DEFAULT = 'chi-renewing.json';
 function files() {
   const out = {}, labels = {}, clocks = {}, people = [], accounts = [];
   for (const city of Object.keys(PREFIX)) for (const kind of RENTERS) {
@@ -282,22 +317,29 @@ function files() {
     lease_templates: 'Lease wording inside a tenancy, never published', leases: 'A renter\'s own lease', renewals: 'A landlord\'s offer to one tenant', terms_requests: 'A tenant\'s own request',
     offers: 'A landlord\'s offer to one tenant', notices: 'A tenant\'s own notice', saved_searches: 'A renter\'s own saved searches', notifications: 'Sent to one renter' };
   const all = { ...labels };
-  for (const r of catalogFile.landlords) all[r.id] = { label: 'synthetic', reason: 'Landlord names are invented to anonymise the listings; a listing page names a building, not its owner.' };
-  for (const r of catalogFile.agents) all[r.id] = { label: 'synthetic', reason: 'Agent names are invented; the saved pages name no agent.' };
   for (const r of catalogFile.slots) all[r.id] = { label: 'synthetic', reason: 'Tour times are generated: a listing page offers tour times only inside its request form, which was not used.' };
   for (const seed of Object.values(out)) for (const [k, reason] of Object.entries(PRIVATE_REASON)) for (const r of seed[k]) all[r.id] = all[r.id] || { label: 'synthetic', reason };
-  return { seeds: out, clocks, labels, allLabels: all, catalogFile, binding: { people, accounts, objects: {} } };
+  // What a plain start of the App loads: the Chicago renter with a renewal offer to answer. app.json names
+  // this seed, and the scenario profile may only attach documents to that renter's draft application.
+  const draft = out[DEFAULT].applications.find(a => a.status === 'draft');
+  const smoke = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/minimal.policies.json'), 'utf8'));
+  const main = { 'clock.json': clocks[DEFAULT],
+    'binding.json': { people: people.filter(p => p.person_id === out[DEFAULT].owner_person_id), accounts: accounts.filter(a => a.account_id === out[DEFAULT].account_id), objects: {} },
+    'policies.json': { ...smoke, scenario: { ...smoke.scenario, constraints: { 'lintel.applications.update': { ids: [draft.id], fields: ['documents'] } } } } };
+  return { main, seeds: out, clocks, labels, allLabels: all, catalogFile, binding: { people, accounts, objects: {} } };
 }
 
+module.exports = { files, CLOCK };
 if (require.main === module) {
   const check = process.argv.includes('--check');
-  const { seeds, clocks, labels, allLabels, catalogFile, binding } = files();
+  const { main, seeds, clocks, labels, allLabels, catalogFile, binding } = files();
   const write = { ...Object.fromEntries(Object.entries(seeds).map(([k, v]) => [k, JSON.stringify(v) + '\n'])),
     'clocks.json': JSON.stringify(clocks, null, 2) + '\n', 'binding.json': JSON.stringify(binding, null, 2) + '\n', 'listing-catalog.json': JSON.stringify(catalogFile) + '\n' };
   const labelsText = JSON.stringify(Object.fromEntries(Object.entries(allLabels).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1) + '\n';
   const labelsPath = path.join(root, 'evidence/data/labels.json');
   if (check) { if (!fs.existsSync(labelsPath) || fs.readFileSync(labelsPath, 'utf8') !== labelsText) { console.error('Out of date: evidence/data/labels.json'); process.exitCode = 1; } }
   else { fs.mkdirSync(path.dirname(labelsPath), { recursive: true }); fs.writeFileSync(labelsPath, labelsText); }
+  for (const [file, value] of Object.entries(main)) write['../' + file] = JSON.stringify(value, null, 2) + '\n';
   fs.mkdirSync(OUT, { recursive: true });
   for (const [file, text] of Object.entries(write)) {
     const target = path.join(OUT, file);
@@ -310,4 +352,3 @@ if (require.main === module) {
     if (bytes > 2 * 1024 * 1024) { console.error(file + ' is over the 2 MiB load limit'); process.exitCode = 1; }
   }
 }
-module.exports = { files, CLOCK };

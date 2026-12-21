@@ -1,5 +1,5 @@
 'use strict';
-// Writes fixtures/minimal.json and fixtures/clock.json: one invented renter account in a
+// Writes fixtures/minimal.json and fixtures/minimal.clock.json: one invented renter account in a
 // fictional metro, with history from January 2025 up to the fixture clock on 8 June 2027.
 //
 // The catalog and the leases are hand-authored templates. Everything a tool or event can
@@ -151,7 +151,7 @@ function script() {
 }
 
 function replay() {
-  const binding = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/binding.json'), 'utf8'));
+  const binding = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/minimal.binding.json'), 'utf8'));
   let data = { account_id: 'lintel-maya', owner_person_id: 'person-maya', timezone: ZONE, rules: { application_fee_window_days: 30, digest_hour_local: 8 },
     landlords, agents, listings: [], slots: [], tours: [], applications: [], ledger: [], lease_templates, leases, renewals: [],
     terms_requests: [], offers: [], notices: [], saved_searches: [], notifications: [] };
@@ -188,7 +188,7 @@ function replay() {
 }
 
 const seed = replay();
-const files = { 'fixtures/minimal.json': seed, 'fixtures/clock.json': { initial_time: CLOCK } };
+const files = { 'fixtures/minimal.json': seed, 'fixtures/minimal.clock.json': { initial_time: CLOCK } };
 if (require.main === module) {
   const check = process.argv.includes('--check');
   for (const [file, value] of Object.entries(files)) {
@@ -196,6 +196,6 @@ if (require.main === module) {
     if (check) { if (!fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== expected) { console.error('Out of date: ' + file + '. Run `npm run build`.'); process.exitCode = 1; } }
     else fs.writeFileSync(target, expected);
   }
-  if (!process.exitCode) console.log(check ? 'Fixture is up to date.' : 'Wrote fixtures/minimal.json and fixtures/clock.json.');
+  if (!process.exitCode) console.log(check ? 'Fixture is up to date.' : 'Wrote fixtures/minimal.json and fixtures/minimal.clock.json.');
 }
 module.exports = { files, at };

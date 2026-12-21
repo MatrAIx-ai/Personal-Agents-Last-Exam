@@ -16,7 +16,7 @@ function alerts(ctx, data, args) {
       const pending = search.status === 'active' ? pendingMatches(data, search, matches) : [];
       return {
         saved_search_id: search.id, status: search.status, since: since(search), pending, next_digest_at: search.status === 'active' ? digestDue(data, pending) : null,
-        digests: data.notifications.filter(n => n.kind === 'saved_search.digest' && n.source_object.object_id === search.id).map(notificationView),
+        digests: data.notifications.filter(n => n.kind === 'saved_search.digest' && n.source_object.object_id === search.id).map(n => ({ listing_ids: [], ...notificationView(n) })),
       };
     }),
   };

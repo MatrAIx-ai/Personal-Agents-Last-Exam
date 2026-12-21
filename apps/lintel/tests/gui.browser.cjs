@@ -2,21 +2,26 @@
 // Browser acceptance for Lintel's App-owned pages on the public Web Host.
 // Drives the pages in headless Chromium and confirms every effect through MCP,
 // on the same run the Host serves: node apps/lintel/tests/gui.browser.cjs
+// First the scripted workflows on the smoke fixture, then the pages on the App's own default seed.
+// LINTEL_BROWSER_CHANNEL=chrome uses an installed Chrome instead of Playwright's own Chromium.
 const assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../../..');
 const { start } = require(path.join(root, 'runtime/web/server.cjs'));
 const { Client } = require(path.join(root, 'runtime/client.cjs'));
+const { prepare } = require(path.join(root, 'runtime/prepare.cjs'));
+const { prepareSmoke } = require('./smoke-package.cjs');
+const catalog = require('../data/catalog.json');
 const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.artifacts/web/lintel'));
 
 (async () => {
   fs.mkdirSync(out, { recursive: true });
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lintel-gui-'));
-  const registry = path.join(root, 'apps/lintel.registry.json');
-  const browser = await chromium.launch({ headless: true });
+  const smoke = prepareSmoke(prepare, path.join(root, 'apps/lintel')), registry = smoke.registry;
+  const browser = await chromium.launch({ headless: true, channel: process.env.LINTEL_BROWSER_CHANNEL || undefined });
   const checks = [];
   const record = (name, condition = true, detail = '') => { assert.ok(condition, name + (detail ? ': ' + detail : '')); checks.push(name); console.log('ok - ' + name); };
-  let host, infra, context;
+  let host, infra, context, real;
   try {
     host = await start({ app: 'lintel', registry, stateDir, run: 'gui-browser', profile: 'sandbox' });
     infra = new Client('lintel', 'infra', host.run, stateDir, 'lintel-gui-inspector', { registry }); await infra.initialize();
@@ -25,6 +30,61 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     context = await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true });
     const page = await context.newPage(); page.setDefaultTimeout(8000);
     const problems = [];
+    // The App as a plain start shows it: a real city's listings and a renter with history.
+    async function defaultSeed() {
+      real = await start({ app: 'lintel', registry: path.join(root, 'apps/lintel.registry.json'), stateDir, run: 'gui-default', profile: 'sandbox' });
+      const call = (name, args = {}) => real.client.call(name, args);
+      await page.goto(real.accessUrl);
+      await page.locator('.card').first().waitFor();
+      const found = await call('lintel.listings.search', { limit: 100 });
+      record('Default seed: the count is the whole city, the cards the first 100', (await page.locator('.count').innerText()).startsWith(found.total + ' ') && found.total === catalog.cities.chicago.listings.length && await page.locator('.card').count() === 100);
+      const pins = await page.locator('.map .pin').evaluateAll(nodes => nodes.map(n => ({ id: n.dataset.listing, x: parseFloat(n.style.left), y: parseFloat(n.style.top) })));
+      const located = found.items.filter(l => l.latitude !== null), pin = l => pins.find(p => p.id === l.id);
+      const span = l => [pin(l).x, pin(l).y], north = located.reduce((a, b) => (a.latitude > b.latitude ? a : b)), south = located.reduce((a, b) => (a.latitude < b.latitude ? a : b));
+      record('Default seed: pins follow the published coordinates', located.length > 80 && span(north)[1] < span(south)[1]);
+      const names = found.items.filter(l => l.building).length;
+      record('Default seed: cards name the building', await page.locator('.card-building').count() === names && names > 80);
+      const starting = found.items.find(l => l.rent_from);
+      record('Default seed: a starting rent is marked as one', (await page.locator('.card[data-listing="' + starting.id + '"] .price').innerText()).endsWith('+/mo'));
+      record('Default seed: no card shows a missing value', !/null|undefined|NaN/.test(await page.locator('.results').innerText()));
+      await shot('default-search');
+      await page.getByRole('button', { name: /Beds & baths/ }).click();
+      await page.getByRole('group', { name: 'Bathrooms' }).getByRole('button', { name: '2+', exact: true }).click();
+      await page.waitForURL(/min_bathrooms=2/);
+      const baths = await call('lintel.listings.search', { min_bathrooms: 2, limit: 100 });
+      await page.locator('.count', { hasText: baths.total + ' rental' }).waitFor();
+      record('Default seed: the bathroom filter matches listings.search', baths.total > 0 && baths.items.every(l => l.bathrooms >= 2) && await page.locator('.card').count() === baths.items.length);
+      const routes = ['/rentals', '/updates', '/inbox', '/help', '/plan/tours', '/plan/applications', '/plan/lease', '/plan/renewal', '/plan/offers', '/plan/notice', '/plan/payments'];
+      const bare = found.items.find(l => l.application_fee === null && l.description === ''), full = (await call('lintel.listings.search', { lease_months: 12, limit: 100 })).items.find(l => l.application_fee > 0 && l.phone);
+      const draft = (await call('lintel.applications.list')).applications.find(a => a.status === 'draft');
+      routes.push('/listing/' + bare.id, '/listing/' + full.id, '/plan/applications/' + draft.id);
+      const shown = {};
+      for (const route of routes) {
+        await page.goto(real.url + route);
+        await page.locator('main h1, main h2, main .plan-body > *').first().waitFor();
+        await page.locator('.loading').waitFor({ state: 'detached' });
+        await page.locator('details').evaluateAll(nodes => nodes.forEach(n => { n.open = true; }));
+        await page.waitForTimeout(50);
+        shown[route] = await page.locator('body').innerText();
+        await shot('default' + route.replace(/\W+/g, '-'));
+      }
+      const ids = /\b(lst|slot|tour|app|led|lease|rnw|trq|ofr|opt|ntc|ss|ntf|ll)-[0-9a-z-]*\d/;
+      const leaks = Object.entries(shown).filter(([, text]) => ids.test(text) || /undefined|NaN|\bnull\b/.test(text)).map(([route, text]) => route + ' ' + (ids.exec(text) || ['missing value'])[0]);
+      record('Default seed: no page shows a record ID or a missing value', leaks.length === 0, leaks.join(', '));
+      record('Default seed: a listing says what it does not publish', shown['/listing/' + bare.id].includes('Not published') && shown['/listing/' + bare.id].includes('charges none') && !shown['/listing/' + bare.id].includes("What's special"));
+      record('Default seed: a listing shows its published contact, fee and description', [full.phone, '$' + full.application_fee, full.description].every(t => shown['/listing/' + full.id].includes(t)));
+      const digests = (await call('lintel.alerts.list')).alerts.flatMap(a => a.digests);
+      const notes = (await call('lintel.notifications.list')).notifications.filter(n => n.kind === 'saved_search.digest');
+      record('Default seed: each past digest on Updates counts the listings its notification names', digests.length > 0 && digests.length === notes.length && digests.every(d => {
+        const count = Number(/^Daily digest: (\d+) /.exec(notes.find(n => n.id === d.id).title)[1]);
+        return count === d.listing_ids.length && count > 0;
+      }));
+      await page.goto(real.url + '/updates'); await page.locator('.digests summary').first().click();
+      for (const d of digests) assert.match(await page.locator('[data-digest="' + d.id + '"] > b').innerText(), new RegExp(': ' + d.listing_ids.length + ' listings?$'));
+      record('Default seed: those counts are on the page');
+      const offers = (await call('lintel.offers.list')).offers;
+      record('Default seed: the landlord\'s earlier offer is on the offers page', offers.length > 0 && offers.every(o => shown['/plan/offers'].includes('Extend to ' + o.term_months + ' months')));
+    }
     page.on('pageerror', e => problems.push('pageerror: ' + e.message));
     page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') problems.push(m.type() + ': ' + m.text()); });
     const base = host.url;
@@ -53,7 +113,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     await page.locator('.count', { hasText: cheap.items.length + ' rental' }).waitFor();
     record('Price filter matches listings.search with max_rent', await page.locator('.card').count() === cheap.items.length && cheap.items.length < all.items.length);
     await page.getByRole('button', { name: /Beds & baths/ }).click();
-    await page.getByRole('button', { name: '2+' }).click();
+    await page.getByRole('group', { name: 'Bedrooms' }).getByRole('button', { name: '2+' }).click();
     await page.waitForURL(/min_bedrooms=2/);
     const two = await mcp('lintel.listings.search', { max_rent: 1500, min_bedrooms: 2, limit: 100 });
     await page.locator('.count', { hasText: two.items.length + ' rental' }).waitFor();
@@ -73,7 +133,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
 
     // Saved search, then Updates.
     await page.getByRole('button', { name: 'Save search' }).click();
-    await toast(/Search saved/);
+    record('Saving a search shows no record ID', !/ss-\d/.test(await toast(/Search saved/)));
     let saved = (await mcp('lintel.saved_searches.list')).saved_searches;
     record('Save search stores the current filters through MCP', saved.length === 1 && saved[0].criteria.max_rent === 1500 && saved[0].status === 'active');
     await page.getByRole('link', { name: 'Updates' }).click();
@@ -114,6 +174,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     await shot('tours');
     const download = page.waitForEvent('download');
     await page.locator('[data-tour="' + booked.id + '"]').getByRole('button', { name: 'Add to calendar' }).click();
+    record('The calendar file is named after the tour, not its ID', /^tour-2027-06-12-61-mill-row\.ics$/.test((await download).suggestedFilename()));
     const ics = fs.readFileSync(await (await download).path(), 'utf8');
     record('Add to calendar downloads the tour export', ics.includes('BEGIN:VEVENT') && ics.includes('SEQUENCE:0'));
 
@@ -155,7 +216,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     const quote = (await mcp('lintel.applications.submit.preview', { id: 'app-000004' })).quote;
     record('Submit shows the same fee the quote gives', (await submit.innerText()).includes('$' + quote.fee));
     await shot('application-submit');
-    await submit.getByRole('button', { name: 'Submit and pay' }).click();
+    await submit.getByRole('button', { name: /^Submit/ }).click();
     await toast(/submitted/);
     application = (await mcp('lintel.applications.get', { id: 'app-000004' })).application;
     record('Submitted application is received through MCP', application.status === 'received' && application.fee_charged === quote.fee);
@@ -234,7 +295,8 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     record('Unknown route shows a not-found page with a way back', await page.getByRole('link', { name: 'Back to search' }).count() === 1);
     await page.goto(base + '/listing/lst-9999');
     await heading('Something went wrong');
-    record('Missing listing shows the App refusal', (await page.locator('main p').first().innerText()).includes('lst-9999'));
+    record('Missing listing shows the App refusal', /does not exist/.test(await page.locator('main p').first().innerText()));
+    await defaultSeed();
     // The one request the test aborted on purpose logs a failed load; anything else is a problem.
     const aborted = problems.findIndex(p => p.includes('net::ERR_FAILED'));
     if (aborted >= 0) problems.splice(aborted, 1);
@@ -242,7 +304,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ schema: 'lintel.gui-acceptance.v1', checked_at: new Date().toISOString(), browser: browser.version(), node: process.version, checks, passed: true }, null, 2) + '\n');
     console.log(checks.length + ' checks passed; screenshots in ' + out);
   } finally {
-    await context?.close(); await infra?.close(); await host?.close(); await browser.close();
+    await context?.close(); await infra?.close(); await host?.close(); await real?.close(); await browser.close(); smoke.cleanup();
     fs.rmSync(stateDir, { recursive: true, force: true });
   }
 })().catch(e => { console.error(e); process.exitCode = 1; });

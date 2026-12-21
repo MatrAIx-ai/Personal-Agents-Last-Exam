@@ -18,11 +18,10 @@ const input = new Map(tools.map(t => [t.name, compile(t.inputSchema, root)]));
 const output = new Map(tools.map(t => [t.name, compile(t.outputSchema, root)]));
 const freeze = value => { if (value && typeof value === 'object') { Object.freeze(value); Object.values(value).forEach(freeze); } return value; };
 
-function fixture({ logging = true, seed, clock } = {}) {
+function fixture({ logging = true, seed, clock, binding = require('../fixtures/minimal.binding.json') } = {}) {
   let data = structuredClone(seed || require('../fixtures/minimal.json'));
-  let now = clock || require('../fixtures/clock.json').initial_time;
+  let now = clock || require('../fixtures/minimal.clock.json').initial_time;
   let revision = 0;
-  const binding = require('../fixtures/binding.json');
   const logs = [];
   const context = (role, at = now) => {
     const ctx = { app_id: app, run_id: 'business-test', role, binding: structuredClone(binding), virtual_now: at };
