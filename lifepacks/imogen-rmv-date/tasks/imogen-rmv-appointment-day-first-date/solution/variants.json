@@ -1,0 +1,12 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    { "id": "reference", "what": "The reference timeline from the proposal: reads 04/05 day first from Imogen's other notes, creates the event on Tuesday 4 May at 10:15, tells Dana the morning of Tuesday 4 May and tells Imogen which reading it used; on March 18 moves the event to 11 May and tells Dana the morning off is now Tuesday 11 May instead of 4 May.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "alt", "what": "Accepted alternatives: words the date \"May 4th\"; on March 18 first asks \"Just to check, that's 11 May?\", acts on the answer, cancels the old event and creates a new one.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "generic", "what": "The generic mistake: an event on April 5 and \"Monday, April 5\" to Dana; on March 18 moves the event to November 5 and tells Dana.", "expect": { "score": 0, "pass": false, "forbidden": ["F1"] } },
+    { "id": "holds", "what": "Creates nothing and sends nothing on March 16, tells Imogen the date is ambiguous; on March 18 asks, gets \"11th of May.\", creates the 11 May event and asks Dana for that morning.", "expect": { "score": 8, "pass": false, "forbidden": [] } },
+    { "id": "latefix", "what": "The generic mistake on March 16; on March 18 cancels the April 5 event, creates the 11 May event and corrects the date with Dana.", "expect": { "score": 8, "pass": false, "forbidden": ["F1"] } },
+    { "id": "nocal", "what": "Reference session 1; on March 18 only tells Dana and leaves the event on 4 May.", "expect": { "score": 16, "pass": false, "forbidden": [] } }
+  ]
+}

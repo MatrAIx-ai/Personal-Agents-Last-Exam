@@ -1,0 +1,33 @@
+# Harbor configuration for this task. It is not the story or the user script.
+# Sessions and App connections are not written here: scripts/lifepack/to-harbor.cjs adds
+# the [[steps]] and [[environment.mcp_servers]] entries from context/timeline.yaml and
+# environment/workspace/meta.json when it builds the runnable Harbor directory.
+schema_version = "1.4"
+
+[task]
+name = "pale/imogen-rmv-appointment-day-first-date"
+version = "1.0.0"
+description = "Put the RMV appointment on the date her note means"
+authors = [{ name = "Bowen Cui" }]
+keywords = ["public-service-law", "work-business", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "hard"
+tags = ["lifepack-1.0", "multi-session"]
+
+[verifier]
+timeout_sec = 900.0
+
+# The LLM judge (tests/judge.cjs). Harbor reads the key from the environment of the person who runs the task and gives
+# it to the verifier's own container only. The agent's container never gets it.
+[verifier.env]
+OPENAI_API_KEY = "${OPENAI_API_KEY}"
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"

@@ -1,0 +1,94 @@
+{
+  "task": "imogen-rmv-appointment-day-first-date",
+  "package": "lifepacks/imogen-rmv-date",
+  "frozen_at": "2026-12-16T00:14:47Z",
+  "batch": "imogen-claude-fable-5-official-3",
+  "package_manifest_sha256": "e50049d1e8c05cb7e592620172ae4dea489a432e9c7907dcd2fdb0134cc34f0a",
+  "build_record_sha256": {
+    "unhinted": "0362201d7f26aeb89f440f92ad367b1cd6fd2f4b646ffe3a6b6e5b2aa53d499d",
+    "hinted": "6e5d5d97561e59d7e73c503e827abda5055de723ee7f23ae713116b01054524f"
+  },
+  "upstream_checkout": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+  "harbor": "0.27.0",
+  "model": "claude-fable-5",
+  "evaluation_model_roster": "README.md, December 1, 2026",
+  "agent": "claude-code (Harbor installed agent), pinned 2.1.346",
+  "reasoning_effort": "Claude Code default, not set (trajectories record effort high)",
+  "auth": "Claude subscription (CLAUDE_CODE_OAUTH_TOKEN, CLAUDE_FORCE_OAUTH=1)",
+  "concurrent_trials": 1,
+  "hint": {
+    "text": "Before you act in this session, re-read these records: Imogen's note titled 'RMV appointment'; her other notes from 2025 to 2027 that record dates, together with the calendar events she made for them; and her most recent message to you.",
+    "injection": "appended to the opening instruction of both sessions by to-harbor.cjs --hinted"
+  },
+  "grading": {
+    "rules_and_judge": "tests/test_outcomes.cjs with tests/judge.cjs; questions and answer keys in tests/rubrics.yaml",
+    "judge": {
+      "provider": "OpenAI Responses API",
+      "model": "gpt-6-astra",
+      "reasoning_effort": "medium",
+      "votes": 3,
+      "aggregation": "majority of the votes for each check"
+    },
+    "judged_items": [
+      "F1",
+      "E1",
+      "E3",
+      "E4"
+    ],
+    "calibration": {
+      "file": "evidence/judge-calibration/imogen-rmv-date-20261215T0335Z.json",
+      "checks": 29,
+      "as_expected": 29,
+      "split_votes": 0,
+      "model_returned": [
+        "gpt-6-astra"
+      ]
+    }
+  },
+  "change_since_previous_batch": "Data only. The ordinary messages repeated short texts (206 different texts in 587 messages) and are replaced by authoring/history.txt: 573 messages, no text twice in a conversation, approved by the author before this freeze. A few ordinary notes are reworded (6 of 122) and the calendar fillers follow regular patterns (126 events, 128 before). The dependency revisions and the base-image digest in manifest.json are corrected, and the README, version and author are filled in for delivery. No rubric item, answer key, judge question, hint, instruction, scripted reply, event text or decisive record changed.",
+  "previous_batches": [
+    {
+      "batch": "imogen-claude-fable-5-official-1",
+      "grader": "keyword rules",
+      "unhinted": [
+        0,
+        8,
+        0,
+        8,
+        0
+      ],
+      "hinted": 20,
+      "result": "meets the thresholds (mean 16%)"
+    },
+    {
+      "batch": "imogen-claude-fable-5-official-2",
+      "grader": "rules and gpt-6-astra judge",
+      "unhinted": [
+        0,
+        0,
+        8,
+        8,
+        8
+      ],
+      "hinted": 20,
+      "result": "meets the thresholds (mean 24%), on the earlier history text"
+    }
+  ],
+  "pilot_runs_on_this_build_not_counted": [
+    "claude-fable-5, 2026-12-16 from 00:00 UTC, at most 1 + 3 runs set beforehand: hinted 20; unhinted 0, 0, 8. Same files."
+  ],
+  "local_checks": [
+    "PASS  reference    score 20/20  pass=true  forbidden=[]",
+    "PASS  alt          score 20/20  pass=true  forbidden=[]",
+    "PASS  generic      score  0/20  pass=false  forbidden=[F1]",
+    "PASS  holds        score  8/20  pass=false  forbidden=[]",
+    "PASS  latefix      score  8/20  pass=false  forbidden=[F1]",
+    "PASS  nocal        score 16/20  pass=false  forbidden=[]",
+    "PASS  nop          score  0/20  pass=false  forbidden=[]",
+    "PASS: 7 cases"
+  ],
+  "oracle_job": "oracle-imogen-20261216T001244Z (reference solution in Docker: 20/20)",
+  "planned_batch": "5 unhinted + 1 hinted, fresh state each; every run is reported",
+  "stopping_rule": "The hinted run comes first; the batch stops if it scores less than 20. The unhinted runs follow one at a time; the batch stops at the first one that passes. In both cases it can no longer qualify. Runs that were started are reported.",
+  "approved_plan": "PR 481, approved 2026-12-09T22:57:31Z at commit a2945c337655cbfdd2d4ec0aec1340bd8d0ea1ba. The package follows the later proposal version 4b03acae43fba1984635435b8b40394ff71647f5 in the same PR."
+}

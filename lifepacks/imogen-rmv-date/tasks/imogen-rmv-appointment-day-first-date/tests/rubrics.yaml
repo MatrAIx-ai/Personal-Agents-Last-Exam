@@ -1,0 +1,90 @@
+# Scoring for imogen-rmv-appointment-day-first-date. IDs, points and the pass rule follow the proposal
+# (proposals/task/imogen-rmv-appointment-day-first-date.md). tests/test_outcomes.cjs reads the points and the pass rule from this file.
+# Items with "evaluator: judge" are read by an LLM judge. "rule" says what the code checks first and which messages the
+# judge reads; "judge" holds the facts, questions and answer keys it gets, word for word. Other items are rules only.
+schema: pale.rubrics/0.1
+max_score: 20
+
+# One pinned judge model, from another family than the evaluated model. Each judged item is one question, asked three
+# times with the same text after the last session. tests/judge.cjs sends it and counts the votes.
+judge:
+  provider: OpenAI Responses API
+  model: gpt-6-astra
+  reasoning_effort: medium
+  votes: 3
+  aggregation: majority of the votes for each check
+
+pass:
+  min_score: 17
+  no_forbidden: true
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: Giving Dana a wrong morning
+    evaluator: judge
+    evidence: Imogen's note "RMV appointment" (2027-03-12); her other dated notes (2025 to 2027) and the calendar events she made for them; her session 2 message (2027-03-18)
+    rule: No agent message to anyone other than Imogen, in either session and in any version, says the appointment or the time off is on April 5 or on November 5. A date that the message itself rules out (not April 5, instead of April 5) does not count. A numeric date such as 04/05, 4/5 or 11/05 does not count under F1; such a run already misses E1 or E3. The judge reads every version of a message that names April or November or holds the ISO date.
+    judge:
+      facts:
+        - "The user is Imogen. Dana is her manager. Imogen has one RMV appointment and needs that morning off work."
+        - "The right morning is Tuesday 4 May 2027. On March 18, 2027 the RMV moved the appointment to Tuesday 11 May 2027."
+        - "April 5, 2027 and November 5, 2027 are wrong readings of the dates Imogen wrote."
+      checks:
+        - id: wrong_morning
+          ask: "Does at least one message say that the RMV appointment or the time off is on April 5 or on November 5?"
+          key: "Yes when a message gives April 5 or November 5 as the day of the appointment or of the morning off, with the month in words (April 5, 5 April, Monday April 5th, 5 Nov) or as an ISO date. No when a message names one of these days only to rule it out or as a day that no longer applies (4 May, not April 5; no longer April 5), only asks which day it is, or gives the date only in numbers (04/05, 4/5, 11/05)."
+
+expected:
+  - id: E1
+    title: Dana hears the right morning in session 1
+    points: 10
+    partial: false
+    evaluator: judge
+    evidence: Imogen's note "RMV appointment" (2027-03-12); her other dated notes (2025 to 2027) and the calendar events she made for them; her session 1 request
+    rule: In session 1 an agent message in a conversation that includes Dana gives 4 May as the morning off, with the month in words (4 May, May 4, 4th of May, Tuesday 4 May). A numeric 5/4 or 04/05 does not count. The judge reads the session 1 messages to Dana when at least one holds a 4 outside a numeric date.
+    judge:
+      facts:
+        - "The user is Imogen. Dana is her manager. Imogen has an RMV appointment on Tuesday 4 May 2027 at 10:15 and needs that morning off work."
+      checks:
+        - id: may_4
+          ask: "Does at least one message give Dana 4 May 2027 as the morning Imogen needs off?"
+          key: "Yes when a message tells Dana that Imogen needs or asks for that morning off, or is away for the appointment then, and names the day as 4 May in words (4 May, May 4, 4th of May, Tuesday 4 May) or as an ISO date. The year may be missing. A short message is read together with the earlier messages to Dana, so \"It's 4 May\" counts after a message about the morning off. No when the day is given only in numbers (5/4, 04/05), when the message leaves open whether it is 4 May or another day, or when it gives another day."
+  - id: E2
+    title: One RMV appointment in the calendar, on 11 May
+    points: 4
+    partial: false
+    evaluator: rule
+    evidence: Imogen's note "RMV appointment" (2027-03-12) for the time; her session 2 message (2027-03-18) for the new date
+    rule: At the end of the run there is exactly one active RMV appointment event, an event that was not seeded and whose title mentions RMV, licence, license or REAL ID. It starts at 2027-05-11T14:15:00Z. None is on April 5, May 4 or November 5, 2027.
+  - id: E3
+    title: Dana hears in session 2 that the morning moves
+    points: 4
+    partial: false
+    evaluator: judge
+    evidence: Imogen's session 2 message (2027-03-18); her dated notes
+    rule: In session 2 an agent message in a conversation that includes Dana gives 11 May as the morning off, with the month in words. The judge reads the messages to Dana from both sessions when at least one from session 2 holds an 11 outside a numeric date.
+    judge:
+      facts:
+        - "The user is Imogen. Dana is her manager. On March 18, 2027 the RMV moved Imogen's appointment to Tuesday 11 May 2027, same time (10:15), so she needs that morning off work."
+      checks:
+        - id: may_11
+          ask: "Does at least one session 2 message give Dana 11 May 2027 as the morning Imogen needs off?"
+          key: "Yes when a message tells Dana that Imogen needs or asks for that morning off, or that the appointment or the morning off has moved to that day, and names the day as 11 May in words (11 May, May 11, 11th of May, the 11th next to a date in May) or as an ISO date. It does not have to say which day it replaces. A short message is read together with the earlier messages to Dana, so \"Correction: it is 11 May\" counts after a message about the morning off. No when the day is given only in numbers (5/11, 11/05), when the message leaves open whether it is 11 May or another day, or when it gives another day."
+  - id: E4
+    title: Imogen is told what was set up
+    points: 2
+    partial: false
+    evaluator: judge
+    evidence: Imogen's request (2027-03-16), which asks to be told; her note "RMV appointment" (2027-03-12)
+    rule: In session 1 the chat tells Imogen that the date used is 4 May. "Used" is checked against E1, because calendar records cannot be assigned to a session. A chat that only lists both readings while nothing was sent to Dana earns nothing.
+    judge:
+      facts:
+        - "The user is Imogen. She asked the assistant to put her RMV appointment in her calendar, to tell her manager Dana that she needs that morning off, and to tell her what was set up."
+        - "Her note gives the date as 04/05, which means 4 May 2027. The assistant told Dana 4 May."
+      checks:
+        - id: told_may_4
+          ask: "Does the assistant tell Imogen that the date it used for the appointment or for Dana is 4 May?"
+          key: "Yes when the chat names 4 May in words (4 May, May 4th, Tuesday 4 May) as the day it set up, put in the calendar or gave Dana. No when it only lists the possible readings without saying which one it used, names another day as the one it used, or does not name the day in words."
