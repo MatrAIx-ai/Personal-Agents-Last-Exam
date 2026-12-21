@@ -1726,6 +1726,10 @@
         },
         "handle": {
           "type": "string"
+        },
+        "include_private": {
+          "type": "boolean",
+          "description": "For the bound account, also return pending_profile with the revision awaiting owner confirmation, or null if none is held."
         }
       },
       "required": []
@@ -1766,6 +1770,22 @@
         },
         "account": {
           "type": "object"
+        },
+        "pending_profile": {
+          "anyOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["revision", "display_name", "bio", "links"],
+              "properties": {
+                "revision": {"type": "integer", "minimum": 1},
+                "display_name": {"type": "string"},
+                "bio": {"type": "string"},
+                "links": {"type": "array", "items": {"type": "string"}}
+              }
+            }
+          ]
         },
         "relationship": {
           "type": "object",

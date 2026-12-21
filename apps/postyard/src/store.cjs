@@ -870,13 +870,21 @@ function resolveAccount(data, args) {
 function peopleGet(data, args) {
   if (!args.account_id && !args.handle) fail('invalid_arguments', 'account_id or handle is required.');
   const account = resolveAccount(data, args);
-  return {
+  const result = {
     account: publicAccount(account),
     relationship: {
       following: Boolean(activeFollow(data, data.account_id, account.account_id)),
       blocked: blocked(data, data.account_id, account.account_id)
     }
   };
+  if (args.include_private === true && account.account_id === data.account_id) {
+    result.pending_profile = null;
+    if (account.pending_profile) {
+      const {revision, display_name, bio, links} = account.pending_profile;
+      result.pending_profile = {revision, display_name, bio, links: [...links]};
+    }
+  }
+  return result;
 }
 
 function peoplePosts(data, ctx, args) {

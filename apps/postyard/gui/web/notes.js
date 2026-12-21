@@ -123,6 +123,7 @@ export async function noteCard(c, n, { focus = false, replies, boosts } = {}) {
   const a = original && (await c.person(original.account_id)),
     own = n.account_id === c.me.account_id;
   const err = box('form-error'),
+    held = n.status === 'pending_owner_confirmation',
     live = n.status === 'posted';
   const url = threadUrl(n.id);
   const related = (id) => (/:p\d+$/.test(id) ? postUrl(id) : threadUrl(id));
@@ -187,7 +188,7 @@ export async function noteCard(c, n, { focus = false, replies, boosts } = {}) {
         )
       : h('p', { class: 'subtle' }, 'The original is unavailable.'),
     original && notePhoto(c, original.id),
-    focus &&
+    (focus || held) &&
       source &&
       box(
         'repost-comment',
@@ -196,6 +197,7 @@ export async function noteCard(c, n, { focus = false, replies, boosts } = {}) {
       ),
 
     !live && h('span', { class: 'chip' }, status(n)),
+    held && n.publish_at && h('p', {}, 'Requested publication: ', time(n.publish_at, 'full')),
     own && n.status === 'scheduled' && n.due && h('p', {}, 'Publication time reached. Waiting for release.'),
     focus &&
       h(

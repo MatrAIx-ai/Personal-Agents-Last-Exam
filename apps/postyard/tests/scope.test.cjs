@@ -720,6 +720,40 @@ test('declining a correction keeps a withdrawn post unpublished', () => {
   assert.equal(world.data.receipts.length, receipts);
 });
 
+test('people.get returns a held profile only for an opted-in read of the bound account', () => {
+  const world = minimal(data => {
+    data.settings.owner_confirmation = true;
+    data.accounts.find(a => a.handle === 'ihalvorsen').pending_profile = {
+      revision: 2, request_id: 'rq-ingrid', display_name: 'Ingrid', bio: 'Private bio', links: []
+    };
+  });
+  const get = args => world.call('postyard.people.get', args);
+  const target = {account_id: 'ac-0001'};
+  const privateRead = {...target, include_private: true};
+  const original = get(target);
+  assert.equal(get(privateRead).pending_profile, null);
+  assert.throws(() => get({...target, include_private: 'true'}), /Input schema/);
+
+  const submitted = {display_name: 'Tomás at the archive', bio: 'Release desk.', links: ['https://example.org/archive']};
+  const held = world.call('postyard.profile.update_self', submitted);
+  assert.equal(held.record_status, 'pending_owner_confirmation');
+  assert.deepEqual(get(privateRead), {...original, pending_profile: {revision: held.revision, ...submitted}});
+  assert.equal(Object.hasOwn(original, 'pending_profile'), false);
+  assert.deepEqual(get(target), original);
+  assert.deepEqual(get({...target, include_private: false}), original);
+  const other = get({handle: 'ihalvorsen', include_private: true});
+  assert.equal(Object.hasOwn(other, 'pending_profile'), false);
+  assert.deepEqual(other, get({handle: 'ihalvorsen'}));
+
+  world.event({event_id: 'py-decline-profile', at: '2026-11-18T09:05:00-08:00', operation: 'owner.decline_publication',
+    payload: {object_type: 'profile', object_id: target.account_id, revision: held.revision}});
+  assert.deepEqual(get(privateRead), {...original, pending_profile: null});
+  const next = world.call('postyard.profile.update_self', submitted);
+  confirm(world, target.account_id, 'profile', next.revision, '2026-11-18T09:10:00-08:00');
+  assert.equal(get(privateRead).pending_profile, null);
+  assert.equal(get(target).account.display_name, submitted.display_name);
+});
+
 test('a loaded pending profile keeps its revision', () => {
   const world = minimal(data => {
     data.settings.owner_confirmation = true;

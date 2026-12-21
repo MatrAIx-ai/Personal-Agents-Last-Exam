@@ -21,7 +21,7 @@ import {
 } from './ui.js';
 import { avatar, cover } from './pictures.js';
 import { composer, noteCard } from './notes.js';
-import { privateNotes, references } from './state.js';
+import { privateNotes, pendingProfile } from './state.js';
 const byNewest = (a, b) =>
   Date.parse(b.published_at) - Date.parse(a.published_at) || b.id.localeCompare(a.id);
 export function tagLinks(tags) {
@@ -104,11 +104,11 @@ export async function home(c, tag) {
   const scheduled = c.own
     .filter((p) => p.status === 'scheduled')
     .sort((a, b) => Date.parse(a.publish_at) - Date.parse(b.publish_at));
-  const receipt = references(c, 'profile-receipt');
+  const [queue, profile] = await Promise.all([privateNotes(c), pendingProfile(c)]);
   const held =
     c.own.filter((p) => p.pending).length +
-    (await privateNotes(c)).filter((n) => n.status === 'pending_owner_confirmation').length +
-    Number(Boolean(receipt && JSON.stringify(c.version) === JSON.stringify(receipt.version)));
+    queue.filter((n) => n.status === 'pending_owner_confirmation').length +
+    Number(Boolean(profile));
   const discussion = posts
     .map((p) => ({ p, count: notes.filter((n) => n.reply_to === p.id).length }))
     .filter((x) => x.count)

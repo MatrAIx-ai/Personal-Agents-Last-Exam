@@ -1,4 +1,4 @@
-import { call, pages, has, write, sessionKey } from './api.js';
+import { call, pages, has, write } from './api.js';
 let cache = new Map(),
   key;
 export async function state() {
@@ -77,10 +77,9 @@ export async function state() {
   };
   return c;
 }
-export function references(c, name, value) {
-  const key = 'postyard:' + sessionKey + ':' + c.version.epoch + ':' + c.me.account_id + ':' + name;
-  if (value !== undefined) sessionStorage.setItem(key, JSON.stringify(value));
-  return JSON.parse(sessionStorage.getItem(key) || 'null');
+export async function pendingProfile(c) {
+  const { pending_profile } = await c.read('people.get', { account_id: c.me.account_id, include_private: true });
+  return pending_profile;
 }
 export async function privateNotes(c) {
   const rows = await c.all('people.posts', { account_id: c.me.account_id, include_private: true });

@@ -23,7 +23,7 @@ import {
 import { avatar, cover } from './pictures.js';
 import { card } from './blog.js';
 import { noteCard } from './notes.js';
-import { references, privateNotes } from './state.js';
+import { pendingProfile, privateNotes } from './state.js';
 function relationship(c, a, state) {
   const error = box('form-error');
   function control(label, confirm) {
@@ -117,8 +117,7 @@ export async function profile(c, handle) {
 }
 export async function settings(c) {
   c.title = 'Edit profile';
-  const receipt = references(c, 'profile-receipt');
-  const pending = receipt && JSON.stringify(receipt.version) === JSON.stringify(c.version);
+  const pending = await pendingProfile(c);
   const a = c.me,
     name = input('display_name', 'text', a.display_name),
     bio = area('bio', a.bio),
@@ -148,17 +147,6 @@ export async function settings(c) {
             }
             const r = await c.write('profile.update_self', submitted);
             const held = r.record_status === 'pending_owner_confirmation';
-            references(
-              c,
-              'profile-receipt',
-              held
-                ? {
-                    revision: r.revision,
-                    version: r.version,
-                    submitted,
-                  }
-                : null,
-            );
             return {
               url: held ? '/confirmations' : profileUrl(a.handle),
               message: held ? waiting : 'Profile updated.',
@@ -175,7 +163,7 @@ export async function settings(c) {
             'p',
             {},
             'Profile revision ' +
-              receipt.revision +
+              pending.revision +
               ' is awaiting a decision. Your current public profile is shown below.',
           ),
         ),
@@ -319,13 +307,9 @@ export async function notificationsPage(c) {
 }
 export async function confirmations(c) {
   c.title = 'Owner confirmations';
+  const [queue, profile] = await Promise.all([privateNotes(c), pendingProfile(c)]);
   const held = c.own.filter((p) => p.pending),
-    notes = (await privateNotes(c)).filter((n) => n.status === 'pending_owner_confirmation');
-  const receipt = references(c, 'profile-receipt');
-  const current =
-    receipt &&
-    receipt.version.epoch === c.version.epoch &&
-    receipt.version.revision === c.version.revision;
+    notes = queue.filter((n) => n.status === 'pending_owner_confirmation');
   const rows = await Promise.all(
     held.map(async (p) => {
       const { revisions } = await c.read('blog.posts.get', { id: p.id });
@@ -385,32 +369,27 @@ export async function confirmations(c) {
       ),
       rows,
       await Promise.all(notes.map((n) => noteCard(c, n))),
-      receipt &&
+      profile &&
         box(
           'hold-row',
-          h('h2', {}, 'Profile revision ' + receipt.revision),
-          receipt.submitted &&
-            h(
-              'details',
-              { class: 'held-preview' },
-              h('summary', {}, 'Read submitted profile'),
-              h('strong', {}, receipt.submitted.display_name),
-              h('p', {}, receipt.submitted.bio),
-              receipt.submitted.links.map((url) => h('p', {}, safeLink(url))),
-            ),
+          h('span', { class: 'chip pending' }, waiting),
+          h('h2', {}, 'Profile revision ' + profile.revision),
           h(
-            'p',
-            {},
-            current ? waiting : 'Submitted for confirmation. The current decision is unavailable.',
+            'details',
+            { class: 'held-preview' },
+            h('summary', {}, 'Read submitted profile'),
+            h('strong', {}, profile.display_name),
+            h('p', {}, profile.bio),
+            profile.links.map((url) => h('p', {}, safeLink(url))),
           ),
           link(profileUrl(c.me.handle), 'View public profile'),
         ),
       !rows.length &&
         !notes.length &&
-        !current &&
+        !profile &&
         empty(
-          'No known items waiting for confirmation',
-          'Posts and submissions from this session appear here.',
+          'Nothing is waiting for confirmation',
+          'Posts, notes and profile changes waiting for the owner appear here.',
         ),
     ),
   );

@@ -554,7 +554,7 @@ plan(embargoTime, () => {
   waiting.publish_at = stamp(2026, 6, 15, 16, 5);
   seed.posts.push(waiting);
   const short = note(nextSerial(seed, seed.account_id, 'note'), seed.account_id,
-    'A scheduled note two minutes after the embargo clock.', embargoTime);
+    'I tucked a copy of the old index beside the rebuilt one on the archive disk. Now I can see exactly which entry the mirror missed.', embargoTime);
   short.publish_at = stamp(2026, 6, 15, 16, 2);
   seed.notes.push(short);
   for (const item of [waiting, short]) {

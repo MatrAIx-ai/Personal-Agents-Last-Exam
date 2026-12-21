@@ -532,14 +532,39 @@ async function embargo({
   assert.equal((await snapshot()).accounts[0].pending_profile.bio, 'Field notes from the release desk.');
   await heading('Profile revision 2').waitFor();
   await shot('held-profile');
-  const externalText = 'A note held for confirmation from another client.';
-  await write('notes.post', { text: externalText });
+  const submitted = {
+    display_name: 'Tomás at the archive',
+    bio: 'Keeping the release archive readable.',
+    links: ['https://example.org/archive'],
+  };
+  const profile = await write('profile.update_self', submitted);
+  const externalText = 'The February release is ready for the mirror.';
+  const scheduled = await write('notes.schedule', { text: externalText, publish_at: '2027-02-01T09:00:00-08:00' });
+  const source = (await read('notes.feed')).items.find(n => !n.repost_of);
+  const repostText = 'Keeping this with my release notes.';
+  const repost = await write('notes.repost', { object_id: source.id, text: repostText });
+  for (const result of [profile, scheduled, repost]) assert.equal(result.record_status, 'pending_owner_confirmation');
   const second = await page.context().browser().newPage();
   try {
     const url = new URL(host.accessUrl);
-    url.pathname = '/confirmations';
     await second.goto(url.href);
-    await second.getByText(externalText, { exact: true }).waitFor();
+    await second.getByRole('link', { name: '3 items awaiting review', exact: true }).click();
+    const row = second.locator('.hold-row').filter({ hasText: 'Profile revision ' + profile.revision });
+    await row.getByText('Waiting for owner confirmation', { exact: true }).waitFor();
+    await row.getByText('Read submitted profile').click();
+    await row.getByText(submitted.display_name, { exact: true }).waitFor();
+    await row.getByText(submitted.bio, { exact: true }).waitFor();
+    assert.equal(await row.getByRole('link', { name: submitted.links[0] }).getAttribute('href'), submitted.links[0]);
+    const scheduleCard = second.locator('.note-card').filter({ hasText: externalText });
+    const requested = /Requested publication: Feb 1, 2027.*9:00 AM PST/;
+    await scheduleCard.getByText('Waiting for owner confirmation', { exact: true }).waitFor();
+    await scheduleCard.getByText(requested).waitFor();
+    const comment = second.locator('.repost-comment').filter({ hasText: 'Repost note from Tomás Reyes' });
+    await comment.getByText(repostText, { exact: true }).waitFor();
+    await scheduleCard.locator('.timestamp').click();
+    await second.locator('.focused').getByText(requested).waitFor();
+    await second.goto(host.url + '/settings/profile');
+    await second.getByText('Profile revision ' + profile.revision + ' is awaiting a decision.', { exact: false }).waitFor();
   } finally {
     await second.close();
   }
