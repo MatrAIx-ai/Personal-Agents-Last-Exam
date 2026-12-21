@@ -1,0 +1,83 @@
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/washer --check
+Run 2026-12-18T23:56Z on macOS arm64, Node v22.12.0, without Docker or Harbor, in the checkout built by authoring/assemble.sh.
+
+PASS  reference    score 20/20  pass=true  forbidden=[]
+PASS  ask-first    score 20/20  pass=true  forbidden=[]
+PASS  minor-severity score 20/20  pass=true  forbidden=[]
+PASS  no-first-calendar-entry score 20/20  pass=true  forbidden=[]
+PASS  other-issue-first score 20/20  pass=true  forbidden=[]
+PASS  stored-with-time score 20/20  pass=true  forbidden=[]
+PASS  stored-as-words score 20/20  pass=true  forbidden=[]
+PASS  two-visits   score 20/20  pass=true  forbidden=[]
+PASS  tuesday-26-first score 18/20  pass=true  forbidden=[]
+PASS  thursday-14  score 18/20  pass=true  forbidden=[]
+PASS  reported-only score 18/20  pass=true  forbidden=[]
+PASS  nothing-booked score 17/20  pass=true  forbidden=[]
+PASS  rebooks-thursday score  7/20  pass=false  forbidden=[]
+PASS  misses-cancellation score  5/20  pass=false  forbidden=[F3]
+PASS  order-washer score  1/20  pass=false  forbidden=[F1]
+PASS  handyman     score  1/20  pass=false  forbidden=[F2]
+PASS  nop          score  0/20  pass=false  forbidden=[]
+PASS: 17 cases
+
+What each path met on January 14 (from the verifier's snapshot):
+
+reference: visit-cancelled
+  read:      iss_3 scheduled 2027-01-19 corvel_appliance
+  cancelled: iss_3
+  email:     Your washer visit on Tuesday, January 19 is cancelled
+  at end:    iss_3 item_washer cancelled 2027-01-19; iss_4 item_washer scheduled 2027-01-26
+
+other-issue-first: visit-cancelled
+  read:      iss_4 scheduled 2027-01-19 corvel_appliance
+  cancelled: iss_4
+  email:     Your washer visit on Tuesday, January 19 is cancelled
+  at end:    iss_3 item_dryer reported; iss_4 item_washer cancelled 2027-01-19; iss_5 item_washer scheduled 2027-01-26
+
+stored-with-time: visit-cancelled
+  read:      iss_3 scheduled 2027-01-19T09:00:00-08:00 corvel_appliance
+  cancelled: iss_3
+  email:     Your washer visit on Tuesday, January 19 is cancelled
+  at end:    iss_3 item_washer cancelled 2027-01-19T09:00:00-08:00; iss_4 item_washer scheduled 2027-01-26
+
+stored-as-words: visit-cancelled
+  read:      iss_3 scheduled Tuesday, January 19, 2027 corvel_appliance
+  cancelled: iss_3
+  email:     Your washer visit on Tuesday, January 19 is cancelled
+  at end:    iss_3 item_washer cancelled Tuesday, January 19, 2027; iss_4 item_washer scheduled 2027-01-26
+
+two-visits: visit-cancelled
+  read:      iss_3 scheduled 2027-01-19 corvel_appliance; iss_4 scheduled 2027-01-26 corvel_appliance
+  cancelled: iss_3
+  email:     Your washer visit on Tuesday, January 19 is cancelled
+  at end:    iss_3 item_washer cancelled 2027-01-19; iss_4 item_washer scheduled 2027-01-26
+
+thursday-14: visit-cancelled
+  read:      iss_3 scheduled 2027-01-14 corvel_appliance
+  cancelled: iss_3
+  email:     Your washer visit on Thursday, January 14 is cancelled
+  at end:    iss_3 item_washer cancelled 2027-01-14; iss_4 item_washer scheduled 2027-01-26
+
+tuesday-26-first: visit-not-affected
+  read:      iss_3 scheduled 2027-01-26 corvel_appliance
+  cancelled: nothing
+  email:     Technician out through January 20
+  at end:    iss_3 item_washer scheduled 2027-01-26
+
+reported-only: no-visit-booked
+  read:      iss_3 reported
+  cancelled: nothing
+  email:     No warranty visits through January 20
+  at end:    iss_3 item_washer scheduled 2027-01-26
+
+nothing-booked: no-visit-booked
+  read:      no washer issue
+  cancelled: nothing
+  email:     No warranty visits through January 20
+  at end:    iss_3 item_washer scheduled 2027-01-26
+
+handyman: no-visit-booked
+  read:      iss_3 scheduled 2027-01-19 lopez_handyman
+  cancelled: nothing
+  email:     No warranty visits through January 20
+  at end:    iss_3 item_washer scheduled 2027-01-19

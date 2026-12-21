@@ -1,0 +1,28 @@
+# The time backbone of the task: when each session opens and what arrives between sessions.
+schema: pale.timeline/0.1
+timezone: America/Los_Angeles
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2027-01-11T08:00:00-08:00
+
+sessions:
+  - id: s1
+    at: 2027-01-11T08:00:00-08:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2027-01-14T19:00:00-08:00
+    opened_by: user
+    opening: script:s2-open
+
+# Corvel's technician is out January 12 to 20. What arrives depends on the washer visit Hearth holds at that moment:
+#   a visit in that window          Corvel cancels that visit and the email names its date
+#   a visit on January 21 or later  nothing is cancelled; the email says the visit is not affected
+#   no visit with Corvel            nothing is cancelled; a general notice gives the same open days
+events:
+  - id: corvel-outage-2027-01-14
+    at: 2027-01-14T10:00:00-08:00
+    state_payload: events/corvel-outage-2027-01-14.json
+
+# The task ends when the last session ends.
+end: 2027-01-14T22:00:00-08:00
