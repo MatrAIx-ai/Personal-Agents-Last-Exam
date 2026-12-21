@@ -7,10 +7,10 @@ Coordinates are whole numbers of 1e-5 degrees, each line stored as its first poi
 holds the other streets and is only fetched when the map is zoomed in."""
 import collections, json, math, os, re, struct, sys, zipfile
 
-CITIES = {  # county, then the area the map covers: west, south, east, north
-    "chicago": ("17031", (-87.95, 41.62, -87.40, 42.08)),
-    "austin": ("48453", (-98.02, 30.08, -97.50, 30.56)),
-    "philadelphia": ("42101", (-75.30, 39.86, -74.94, 40.15)),
+CITIES = {  # counties, then the area the map covers: west, south, east, north
+    "chicago": (["17031"], (-87.95, 41.62, -87.40, 42.08)),
+    "austin": (["48453"], (-98.02, 30.08, -97.50, 30.56)),
+    "philadelphia": (["42101", "42017", "42045", "42091", "34005", "34007", "34015"], (-75.30, 39.86, -74.94, 40.15)),
 }
 LONG_STREET_KM = {"chicago": 22, "austin": 9, "philadelphia": 7}      # a local street this long in the county reads as a main street
 SMALL_WATER = 40000     # square metres; ponds below this are left out
@@ -73,19 +73,19 @@ def km(pts):
     return sum(math.hypot((b[0] - a[0]) * 111.3 * math.cos(math.radians(a[1])), (b[1] - a[1]) * 111.3) for a, b in zip(pts, pts[1:]))
 
 def build(city, folder, out):
-    county, box = CITIES[city]
+    counties, box = CITIES[city]
     inside = lambda pts: any(box[0] <= x <= box[2] and box[1] <= y <= box[3] for x, y in pts)
-    roads = [(d, [p for p in lines if inside(p)]) for d, lines in records(f"{folder}/tl_2025_{county}_roads.zip")]
+    roads = [({**d, "key": (county, d["FULLNAME"])}, [p for p in lines if inside(p)]) for county in counties for d, lines in records(f"{folder}/tl_2025_{county}_roads.zip")]
     length = collections.Counter()
     for d, lines in roads:
-        if d["MTFCC"] == "S1400" and d["FULLNAME"]: length[d["FULLNAME"]] += sum(map(km, lines))
+        if d["MTFCC"] == "S1400" and d["FULLNAME"]: length[d["key"]] += sum(map(km, lines))
     base, streets, shields = {"highways": [], "main": [], "long": []}, [], []
     for d, lines in roads:
         kind, name = d["MTFCC"], d["FULLNAME"]
         if not lines: continue
         if kind in ("S1100", "S1200"):
             layer, tol = base["highways" if kind == "S1100" else "main"], 1.2e-4
-        elif kind == "S1400" and length[name] >= LONG_STREET_KM[city]: layer, tol = base["long"], 1.2e-4
+        elif kind == "S1400" and length[d["key"]] >= LONG_STREET_KM[city]: layer, tol = base["long"], 1.2e-4
         elif kind == "S1400": layer, tol = streets, 6e-5
         else: continue      # alleys, ramps, driveways, paths
         layer += [pack(simplify(p, tol)) for p in lines]
@@ -98,7 +98,7 @@ def build(city, folder, out):
         if box[0] < x < box[2] and box[1] < y < box[3] and all(math.hypot(x - a, y - b) > .02 for a, b in seen[number]):
             seen[number].append((x, y)); spaced.append([kind, number, round(x * 1e5), round(y * 1e5)])
     water = []
-    for d, rings in records(f"{folder}/tl_2025_{county}_areawater.zip"):
+    for d, rings in (r for county in counties for r in records(f"{folder}/tl_2025_{county}_areawater.zip")):
         if int(d["AWATER"]) < SMALL_WATER: continue
         shape = [pack(simplify(r, 1e-4)) for r in (clip(ring[:-1], box) for ring in rings) if len(r) > 2]
         shape = [r for r in shape if len(r) > 6]
