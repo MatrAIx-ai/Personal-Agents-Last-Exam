@@ -231,6 +231,22 @@ No public reference:
 - **W2 Identity in chat** ([screenshot](sequences/4-identity/02-form.jpg)): Identity checks inside a logged-in issuer chat are not publicly documented. Described from public help articles instead, as the approved proposal states; the implemented form sends only ticked fields.
 - **W3 Retention offers and W4 commitments** ([screenshot](sequences/5-contest/02-contested.jpg)): Retention offers and a provider's commitment records are not shown in public documentation; no screenshot is invented.
 
+## Workflow evidence: case to commitment, promised then performed
+
+Maintainer follow-up (narrow case view, promised versus performed). One case run end to end at 1280x860 and 390x844 with real clicks: open a case, verify identity, reply, accept an offer with confirmation (promised), reload, the provider reports it (performed, with the report time), reload, Commitments. Each step has a full-page screenshot, the App state read through Infra and layout checks (no horizontal scroll; controls inside the viewport and at least 32 px tall). Kept separate from the help-center layout scores above. Reference comparison for these views: N/A, with the reason in the README.
+
+- Steps, files and what each shows: [workflow/README.md](workflow/README.md); state and layout per step: [workflow/workflow.json](workflow/workflow.json)
+- Screenshots: [workflow/desktop/](workflow/desktop/) and [workflow/narrow/](workflow/narrow/)
+- Data model: reads add a derived `fulfillment` (`promised`, `partly_performed`, `performed`, `not_performed`, with `performed_at`); tests T42 and T43 in `tests/business.test.cjs`
+- The ordered sequences above (`sequences/`) and the help-center pairs were captured before this change, so their confirmed-commitment card still shows the earlier single "Agreed, due by" line; the layout scores are unchanged. The current card, with its Promised and Performed steps, is the one in these workflow screenshots.
+
+## Data evidence: real-data check
+
+The env-real-data checker from upstream main (`a5d737b532bbe3713d831ac755a0a163953011ff`) run on the two delivery seeds. Every private kind (cases, offers, commitments, confirmations, the offer catalog, mail copies) is labelled synthetic with its reason and the leak scan has no hits; the one public kind, help articles of a fictional provider, is flagged because nothing exists to collect under the approved scope. Exit code 1 for that reason, explained in the notes.
+
+- Record kinds, command, revision and notes: [data/record-kinds.md](data/record-kinds.md)
+- Report: [data/real-data-report.md](data/real-data-report.md), [data/real-data-report.html](data/real-data-report.html); manifest [data/real-data.json](data/real-data.json), labels [data/labels.json](data/labels.json)
+
 ## Not covered here
 
 - File upload and download: Counterline has no attachments (approved scope).
@@ -244,6 +260,8 @@ node apps/counterline/scripts/reference-manifest.cjs # reference pages (needs su
 node apps/counterline/tests/evidence.capture.cjs     # sequences and screenshots
 node apps/counterline/scripts/reference-pairs.cjs    # side-by-side pairs (no network)
 node apps/counterline/scripts/evidence-reports.cjs   # dependency, runtime, dataset, fixture, diagnostic and verifier reports
+node apps/counterline/scripts/workflow-evidence.cjs  # workflow evidence: case to commitment at desktop and phone width
+node apps/counterline/scripts/real-data-labels.cjs   # labels for the real-data check (command for the check: evidence/data/record-kinds.md)
 node apps/counterline/scripts/evidence-index.cjs     # this file
 # layout measurement (gui-layout-compare skill): commands in evidence/layout/README.md
 ```

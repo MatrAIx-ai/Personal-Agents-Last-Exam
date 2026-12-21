@@ -103,7 +103,8 @@ const seed = {
 
 // ---------- read views (derived fields added on read) ----------
 const offerView = obj({ ...offer.properties, state: { enum: ['presented', 'accepted', 'declined', 'unavailable', 'expired'] } });
-const commitmentView = optional(obj({ ...commitment.properties, overdue: { type: 'boolean' } }), 'reports_voided');
+const fulfillment = obj({ state: { enum: ['promised', 'partly_performed', 'performed', 'not_performed'] }, performed_at: nullable(time) });
+const commitmentView = optional(obj({ ...commitment.properties, overdue: { type: 'boolean' }, fulfillment }), 'reports_voided');
 const articleSummary = obj({ article_id: id, title: text(200), tags: arr(text(60)) });
 const caseSummary = obj({
   case_id: id, topic_id: id, account_ref: text(120), status: { enum: CASE_STATUS },

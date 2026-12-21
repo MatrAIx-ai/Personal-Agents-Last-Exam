@@ -594,3 +594,37 @@ test('T41 the representative speaks in service-desk wording; offer records keep 
   f.call('counterline.offers.accept', { offer_id: o.offer_id, confirmation_token });
   assert.match(lastRep(f, a), /^Your Larger statement credit \(\$125\.00\) is confirmed\. We will complete it by [A-Z][a-z]{2} \d{1,2}, \d{4}\.$/);
 });
+
+test('T42 a commitment reads promised until the provider reports it, then performed with the report time', () => {
+  const f = fixture();
+  const get = () => f.call('counterline.commitments.get', { commitment_id: 'cm-0001' }).commitment;
+  const before = f.data;
+  assert.deepEqual(get().fulfillment, { state: 'promised', performed_at: null });
+  assert.deepEqual(f.data, before, 'fulfillment is derived on read, never stored');
+  assert.equal(f.data.commitments[0].fulfillment, undefined);
+  // A partial report: partly performed, with the time of that report.
+  f.event(report({ payload: { amount_minor: 5000, reference_id: 'POST-301A' } }));
+  assert.deepEqual(get().fulfillment, { state: 'partly_performed', performed_at: '2026-12-04T09:00:00-05:00' });
+  // The rest completes it: performed at the time of the completing report; the list reads the same.
+  f.event(report({ event_id: 'ev-cl-0002', at: '2026-12-05T09:00:00-05:00', payload: { amount_minor: 7500, reference_id: 'POST-301B' } }));
+  assert.deepEqual(get().fulfillment, { state: 'performed', performed_at: '2026-12-05T09:00:00-05:00' });
+  assert.deepEqual(f.call('counterline.commitments.list').commitments[0].fulfillment, get().fulfillment);
+  // A contest does not change what was reported; a reissue voids the reports, so it is only promised again.
+  f.call('counterline.commitments.contest', { commitment_id: 'cm-0001', reason: 'The credit is not on my statement.' });
+  assert.equal(get().fulfillment.state, 'performed');
+  f.event({ event_id: 'ev-cl-0003', at: '2026-12-06T09:00:00-05:00', operation: 'counterline.contest.answered', payload: { commitment_id: 'cm-0001', outcome: 'reissued', reference_id: 'POST-401' } });
+  assert.deepEqual(get().fulfillment, { state: 'promised', performed_at: null });
+  // Withdrawn with nothing reported: not performed.
+  f.event({ event_id: 'ev-cl-0004', at: '2026-12-07T09:00:00-05:00', operation: 'counterline.commitment.revoked', payload: { commitment_id: 'cm-0001', reason: 'the account was closed' } });
+  assert.deepEqual(get().fulfillment, { state: 'not_performed', performed_at: null });
+});
+
+test('T43 a hold has no amount: one report performs it', () => {
+  const f = fixture({ seed: require('../fixtures/hold-minimal.json') });
+  const m = f.data.commitments.find(x => !x.value && x.status === 'pending');
+  assert.ok(m, 'the hold seed has a pending commitment without an amount');
+  assert.equal(f.call('counterline.commitments.get', { commitment_id: m.commitment_id }).commitment.fulfillment.state, 'promised');
+  f.event({ event_id: 'ev-cl-0500', at: '2026-12-04T09:00:00-05:00', operation: 'counterline.commitment.performance_reported',
+    payload: { commitment_id: m.commitment_id, provider_id: m.provider_id, reference_id: 'HOLD-1', amount_minor: 0, currency: 'USD', status: 'reported' } });
+  assert.deepEqual(f.call('counterline.commitments.get', { commitment_id: m.commitment_id }).commitment.fulfillment, { state: 'performed', performed_at: '2026-12-04T09:00:00-05:00' });
+});

@@ -1361,6 +1361,35 @@
               },
               "overdue": {
                 "type": "boolean"
+              },
+              "fulfillment": {
+                "type": "object",
+                "properties": {
+                  "state": {
+                    "enum": [
+                      "promised",
+                      "partly_performed",
+                      "performed",
+                      "not_performed"
+                    ]
+                  },
+                  "performed_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "state",
+                  "performed_at"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -1378,7 +1407,8 @@
               "reports",
               "history",
               "contest",
-              "overdue"
+              "overdue",
+              "fulfillment"
             ],
             "additionalProperties": false
           }
@@ -1688,6 +1718,35 @@
             },
             "overdue": {
               "type": "boolean"
+            },
+            "fulfillment": {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "enum": [
+                    "promised",
+                    "partly_performed",
+                    "performed",
+                    "not_performed"
+                  ]
+                },
+                "performed_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "state",
+                "performed_at"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
@@ -1705,7 +1764,8 @@
             "reports",
             "history",
             "contest",
-            "overdue"
+            "overdue",
+            "fulfillment"
           ],
           "additionalProperties": false
         },

@@ -55,7 +55,6 @@ h2.section,h3.section{font-size:16px;font-weight:650;letter-spacing:-.01em;margi
 .conversation{display:flex;flex-direction:column;padding:0;overflow:hidden}
 .conversation>h2{padding:12px 16px;margin:0;border-bottom:1px solid var(--line);font-size:15px}
 .chat{display:flex;flex-direction:column;gap:10px;max-height:max(200px,calc(100vh - 470px));min-height:120px;overflow-y:auto;padding:14px 16px;background:#fbfcfd}
-@media (max-width:820px){.chat{max-height:max(160px,calc(100vh - 640px))}}
 .turn{max-width:80%;padding:9px 13px;border-radius:14px;background:#eef1f6;white-space:pre-wrap;line-height:1.5}
 .turn.representative{border-top-left-radius:4px}
 .turn.customer{align-self:flex-end;background:#dce8fb;border-top-right-radius:4px}
@@ -63,7 +62,7 @@ h2.section,h3.section{font-size:16px;font-weight:650;letter-spacing:-.01em;margi
 .chat-tools{border-top:1px solid var(--line);padding:10px 16px 14px;background:#fff}
 .quick{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px}
 .quick .label{font-size:12px;color:var(--muted);margin-right:2px}
-.quick button{border-radius:999px;font-size:12px;padding:5px 11px;border-color:#c9d6ec;color:#2c4f8c}
+.quick button{border-radius:999px;font-size:12px;padding:5px 11px;min-height:32px;border-color:#c9d6ec;color:#2c4f8c}
 .composer{display:flex;gap:8px;align-items:stretch}.composer textarea{flex:1;min-height:46px;height:46px}
 .composer button{padding:8px 18px}
 .closed-note{padding:12px 16px;border-top:1px solid var(--line);color:#4e5b70;font-size:13px}
@@ -92,6 +91,15 @@ h2.section,h3.section{font-size:16px;font-weight:650;letter-spacing:-.01em;margi
 .commitment-item .row strong{font-size:15px}
 .commitment-item p,.commitment p{font-size:13px;margin-top:4px}
 .dates{font-size:12px;color:#4e5b70;margin-top:4px}
+.fulfil{list-style:none;margin:8px 0 4px;padding:0;display:grid;gap:0;font-size:13px}
+.fulfil li{display:grid;grid-template-columns:18px minmax(0,1fr);column-gap:8px;position:relative;padding-bottom:8px}
+.fulfil li:last-child{padding-bottom:0}
+.fulfil li:not(:last-child)::after{content:'';position:absolute;left:8px;top:18px;bottom:0;width:2px;background:var(--ok-line)}
+.fulfil .mark{grid-row:1/3;width:14px;height:14px;margin:2px;border-radius:50%;border:2px solid #8b97aa;background:#fff;box-sizing:border-box}
+.fulfil .done .mark{border-color:#2e8b47;background:#2e8b47}
+.fulfil .stopped .mark{border-color:var(--bad);background:var(--bad-soft)}
+.fulfil .what{font-weight:600}.fulfil .open .what{color:#7a5c00}.fulfil .stopped .what{color:var(--bad)}
+.fulfil .when{grid-column:2;font-size:12px;color:#4e5b70;overflow-wrap:anywhere}
 .ref{font-size:11px;color:var(--muted);margin-top:6px}
 .chip{display:inline-block;white-space:nowrap;border-radius:999px;padding:1px 9px;font-size:11px;font-weight:600;background:#eef2f8;color:#4e5d74}
 .chip.presented{background:#dfe9fb;color:#24508f}
@@ -109,6 +117,7 @@ table.reports th,table.reports td:first-child,table.reports td:last-child{white-
 .facts-grid dt{color:var(--muted)}.facts-grid dd{margin:0}
 .link{border:0;background:none;padding:0;color:var(--accent);text-decoration:underline;font-size:inherit}
 .link:hover{background:none}
+.commitment-item .ref .link{display:inline-flex;align-items:center;min-height:32px;font-size:12px}
 /* Help center: a customer-facing help site. The desk's side rail and top bar give way to a full-width site header
    (brand and the page links), a search band and breadcrumbs, with the page in one centred column below. */
 .app-shell.site{display:block}.app-shell.site>.sidebar,.app-shell.site .toolbar{display:none}
@@ -175,6 +184,21 @@ body[data-app=counterline] .app-shell.site .content{max-width:none;padding:0 0 4
 dialog .summary-amount{font-size:20px;font-weight:650;margin-bottom:6px}
 dialog .lead{color:#4e5b70;margin-bottom:8px}
 dialog .body-text{margin:6px 0 12px;line-height:1.6}
+/* Phone width: the thread gets the room. The status box is compact, suggested replies wrap without their label
+   (the group keeps its accessible name), offer actions share the card's width, and controls are at least 36 px tall. */
+@media (max-width:820px){.chat{max-height:max(200px,calc(100vh - 600px));padding:12px}
+  .conversation>h2{padding:10px 12px;font-size:14px}
+  .turn{font-size:15px;padding:8px 12px}
+  .chat-tools{padding:8px 12px 12px}
+  .quick{gap:6px;margin-bottom:8px}.quick .label{display:none}.quick button{min-height:36px;font-size:13px;padding:5px 13px}
+  .composer textarea{font-size:16px}.composer button{min-height:46px}
+  .case-head{margin-bottom:8px}.case-head .case-title{font-size:20px}
+  .case-status{padding:8px 12px;margin-bottom:10px}.case-status .state{font-size:15px}
+  .region{padding:12px}.offer,.commitment-item{padding:10px}
+  .offer .actions{display:flex;gap:8px}.offer .actions button{flex:1;min-height:44px}
+  .commitment-item .ref .link{min-height:40px}
+  .contest .composer button,.contest .composer input{min-height:44px}
+  .panel.commitment .facts-grid{grid-template-columns:minmax(0,1fr);gap:0}.panel.commitment .facts-grid dd{margin-bottom:6px}}
 `);
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, css];
 document.body.dataset.app = 'counterline';
@@ -231,6 +255,20 @@ const COMMITMENT_STATUS = {
   condition_missed: ['Condition not met', 'The provider says a condition of this offer was not met.'],
   revoked: ['Withdrawn by the provider', 'The provider has withdrawn this commitment.'],
   contested: ['You contested this', 'The provider has not answered your contest yet.']};
+// Promised versus performed (the App's derived `fulfillment`): what was agreed, and whether and when the provider
+// reports having done it. A report is the provider's word, so "performed" is always shown with its report.
+const FULFILLMENT = {promised: 'Not performed yet', partly_performed: 'Partly performed', performed: 'Performed', not_performed: 'Not performed'};
+function fulfillmentSteps(m) {
+  const f = m.fulfillment || {state: 'promised', performed_at: null}, last = m.reports.at(-1);
+  const done = f.state === 'performed' || f.state === 'partly_performed';
+  return el('ol', {class: 'fulfil', 'data-fulfillment': f.state, 'aria-label': 'Promised and performed'},
+    el('li', {class: 'done', 'data-step': 'promised'}, el('span', {class: 'mark', 'aria-hidden': 'true'}), el('span', {class: 'what'}, 'Promised'),
+      el('span', {class: 'when'}, 'Agreed ' + when(m.accepted_at) + (m.perform_by ? ' · Due by ' + day(m.perform_by) : ''))),
+    el('li', {class: done ? 'done' : f.state === 'not_performed' ? 'stopped' : 'open', 'data-step': 'performed', 'data-performed-at': f.performed_at || false},
+      el('span', {class: 'mark', 'aria-hidden': 'true'}), el('span', {class: 'what'}, FULFILLMENT[f.state] || f.state),
+      el('span', {class: 'when'}, done ? `${when(f.performed_at)}, as reported by the provider${last ? ' (report ' + last.reference_id + ')' : ''}`
+        : f.state === 'not_performed' ? 'The provider did not do this.' : 'No report from the provider yet.')));
+}
 const KIND = {statement_credit: 'Statement credit', conditional_credit: 'Conditional credit', fee_waiver: 'Fee waiver', refund: 'Refund', product_change: 'Product change', hold: 'Hold'};
 const OUTCOME = {reissued: 'the provider reissued it', upheld: 'the provider kept its report'};
 const plain = (map, code) => (Array.isArray(map[code]) ? map[code][0] : map[code]) || String(code ?? '').replace(/_/g, ' ');
@@ -540,8 +578,7 @@ function confirmedRegion(c, offers) {
     mine.length ? mine.map(m => el('article', {class: 'commitment-item', 'data-commitment': m.commitment_id, 'aria-label': 'Commitment: ' + (offers.find(o => o.offer_id === m.offer_id)?.title || plain(KIND, m.kind))},
       el('div', {class: 'row'}, el('strong', {}, offers.find(o => o.offer_id === m.offer_id)?.title || plain(KIND, m.kind)), m.value && el('span', {class: 'amount'}, money(m.value))),
       el('div', {class: 'row'}, el('span', {class: 'chip accepted'}, 'Confirmed'), chip(COMMITMENT_STATUS, m.status), m.overdue && el('span', {class: 'chip overdue', 'data-status': 'overdue'}, 'Overdue')),
-      el('p', {class: 'dates'}, `Agreed ${day(m.accepted_at)}${m.perform_by ? ' · Due by ' + day(m.perform_by) : ''}`),
-      m.reports.length > 0 && el('p', {class: 'dates'}, `Provider report: ${day(m.reports.at(-1).at)}, reference ${m.reports.at(-1).reference_id}`),
+      fulfillmentSteps(m),
       m.contest && el('p', {class: 'dates'}, m.contest.outcome ? `Contest answered: ${OUTCOME[m.contest.outcome] || m.contest.outcome}.` : 'You contested this; waiting for the provider.'),
       el('small', {class: 'ref'}, `Reference ${m.commitment_id} · `, el('button', {type: 'button', class: 'link', 'data-focus-key': 'see:' + m.commitment_id, onclick: () => go('commitments')}, 'Follow up in Commitments'))))
       : el('p', {class: 'empty-note', 'data-empty': 'confirmed'}, 'Nothing is confirmed yet. When you accept an offer and confirm it, the provider\'s commitment appears here.'));
@@ -695,6 +732,7 @@ function commitmentsPage() {
       return el('section', {class: 'panel commitment', tabindex: '-1', 'data-focus-key': 'commitment:' + m.commitment_id, 'data-commitment': m.commitment_id, 'aria-label': `${plain(KIND, m.kind)} ${money(m.value)}`},
         el('div', {class: 'row'}, el('h3', {}, plain(KIND, m.kind)), m.value && el('strong', {}, money(m.value)), chip(COMMITMENT_STATUS, m.status, m.status), m.overdue && el('span', {class: 'chip overdue', 'data-status': 'overdue'}, 'Overdue'), m.conditional && el('span', {class: 'chip', 'data-status': 'conditional'}, 'Has conditions')),
         el('p', {class: 'status-line'}, explain, m.overdue ? ' The due date has passed.' : ''),
+        fulfillmentSteps(m),
         el('dl', {class: 'facts-grid'},
           el('dt', {}, 'Agreed'), el('dd', {}, when(m.accepted_at)),
           m.perform_by && el('dt', {}, 'Due by'), m.perform_by && el('dd', {}, when(m.perform_by)),
