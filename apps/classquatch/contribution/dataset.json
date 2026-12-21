@@ -1,0 +1,577 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "classquatch-noor",
+  "version": "1.0.0",
+  "description": "Course-site history for one student (Noor Haddad) at the fictional Halvern State University. The records the package loads (app.json fixtures.seed) are the hand-authored smoke fixture fixtures/minimal.json (45 records, two Fall 2026 courses, clock 2026-11-30 08:00 MST). The evaluation dataset is generated and shipped in data/ (source evaluation-dataset): the default seed data/default-seed.json (3,816 records, 2,904,450 bytes, clock 2026-11-30T08:00:00-07:00, America/Denver; 18 courses over four real CSU terms, Spring 2025 to Fall 2026) and the staged event schedule data/staged-schedule.json (75 events after the clock), validated in-process by tests/dataset.test.cjs and loaded through real Core by examples/default-seed.cjs (evidence/default-seed-run.json): Agent and Infra MCP servers started with --assembly naming the default seed, reads, writes, env.snapshot, the env.reset round trip and all 75 staged events through env.apply_event with no rejection. The default seed cannot go through env.load_seed: that is a platform limit, the MCP transport (runtime/core/mcp.cjs) refuses request lines over 2 MiB (2,097,152 bytes). The three earlier slices (scripts/slice-seed.cjs at 2025-03-24, 2025-12-01 and 2026-03-23) stay under it and load through MCP env.load_seed; their request-line sizes are measured in evidence/default-seed-run.json. Coverage over 2025-01-01 to 2026-12-31 (source data, default seed and the three slices) is reported in evidence/coverage.json. Real partitions hold only facts (term dates, USGS values); synthetic data, including LLM-drafted text, is CC0 1.0; no real person appears. The reference pictures evidence/layout/report/shots/ref-*.jpg are third-party material (screenshots of a public course on a university's Canvas site, showing that product's interface and the course's own content), included only so reviewers can check the layout comparison; they are not part of this dataset and are not covered by the CC0 or MIT grants.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Hand-authored synthetic records in scripts/minimal-fixture.cjs (fixtures/minimal.json, 45 records): the records the package loads today, also used by the business tests and the GUI capture. Deadline groups and notice IDs are derived by the App.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/classquatch/scripts/minimal-fixture.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "clock": "2026-11-30T08:00:00-07:00",
+          "time_zone": "America/Denver",
+          "scope": "smoke fixture, not the evaluation dataset"
+        }
+      }
+    },
+    {
+      "source_id": "csu-calendar-2024-2026",
+      "kind": "collected",
+      "description": "Colorado State University official academic calendar Fall 2024 to Summer 2026 (PDF, 123,218 bytes, SHA-256 9adae7bb40ff31d3da826b6573312859bb31e87eee3402c2c62f0ee915d1e0b3). Used as facts only: Spring 2025, Fall 2025 and Spring 2026 class, holiday, recess, withdrawal, finals and grades-due dates, stored in data/anchors/csu-academic-calendar.json; no text copied, file not redistributed. First read 2026-11-29; fetched and hashed 2026-11-30 by scripts/fetch-anchors.cjs. Partition real.",
+      "uri": "https://thehub.colostate.edu/wp-content/uploads/sites/2/2025/09/Academic-Calendar-Fall-2024-to-Summer-2026.pdf",
+      "license": "Copyright Colorado State University; calendar dates used as facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "scripts/fetch-anchors.cjs: HTTPS download held in memory (not redistributed); hand-transcribed dates each matched against the extracted PDF text",
+        "collected_at": "2026-11-30T07:40:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "csu-calendar-2026-2028",
+      "kind": "collected",
+      "description": "Colorado State University official academic calendar Fall 2026 to Summer 2028 (PDF, 113,090 bytes, SHA-256 90dadaebbd462447f51fe1dc77a12bc5503febf5d656fb2f69b7ff9c355391f1). Used as facts only: Fall 2026 classes Aug 24 to Dec 11, recess Nov 21 to 29, finals Dec 14 to 18, grades due Dec 22, plus holiday and withdrawal dates, stored in data/anchors/csu-academic-calendar.json; no text copied, file not redistributed. First read 2026-11-29; fetched and hashed 2026-11-30 by scripts/fetch-anchors.cjs. Partition real.",
+      "uri": "https://thehub.colostate.edu/wp-content/uploads/sites/2/2025/09/Academic-Calendar-Fall-2026-to-Summer-2028.pdf",
+      "license": "Copyright Colorado State University; calendar dates used as facts only",
+      "usage": "permitted",
+      "collection": {
+        "method": "scripts/fetch-anchors.cjs: HTTPS download held in memory (not redistributed); hand-transcribed dates each matched against the extracted PDF text",
+        "collected_at": "2026-11-30T07:40:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "usgs-daily-values",
+      "kind": "collected",
+      "description": "USGS daily mean discharge (parameter 00060, statistic 00003), 2025-01-01 to 2026-11-30 requested: 06752260 Cache la Poudre River at Fort Collins, CO (694 days to 2026-11-25; response SHA-256 2f76c2861bafea87bd3c31435ce0868891ac1ded0f9ad433f8dc05b6e3cfaf23) and 06730200 Boulder Creek at North 75th St. near Boulder, CO (690 days to 2026-11-28; response SHA-256 c0b92423de4077bce307f9b879811be8e8a49b1cda4ff8dd6f07c42f6f56b11c). Values stored in data/anchors/usgs-daily-discharge.json (raw responses not redistributed); used in ENVS/GEOL/STAT lab data tables and numeric quiz questions, always dated before the item that quotes them. Partition real for values, mixed where quoted. Terms checked 2026-11-29 at https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits; credit: U.S. Geological Survey.",
+      "uri": "https://waterservices.usgs.gov/nwis/dv/",
+      "license": "Public domain (U.S. Government work); credit to the U.S. Geological Survey requested",
+      "usage": "permitted",
+      "collection": {
+        "method": "scripts/fetch-anchors.cjs: USGS daily-values JSON service",
+        "collected_at": "2026-11-30T07:40:10Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "evaluation-dataset",
+      "kind": "synthetic",
+      "description": "Evaluation dataset for one student over 2025-01-01 to 2026-12-31 on the real CSU term dates, built by running every step through the App handlers, with a hand-written storyline for the decisive records (data/storyline/storyline.json). Text comes only from the text bank (data/text, briefs in data/prompts): all 2,736 entries are filled: 62 authored, 2,030 drafted by deepseek-v4.1-flash and 644 drafted by claude-sonnet-5-5 (421 quiz questions, 54 syllabus texts and the 169 entries rewritten in the 2026-11-30 review, listed in data/prompts/drafting/review-log.json), so no record uses the [draft] development fallback.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted timeline with fixed seeds plus LLM drafting of bulk text (first drafts by claude-sonnet-5-5, a rewrite of the non-quiz, non-syllabus drafted text by DeepSeek V4.1 Flash for variety, then an LLM-assisted review by claude-sonnet-5-5 that rewrote the entries it found wrong); slicer writes a seed valid at a clock and later records as an ordered event schedule",
+        "tool": "apps/classquatch/scripts/generate-dataset.cjs",
+        "tool_version": "1.0.0",
+        "seed": "classquatch-dataset-v1",
+        "parameters": {
+          "status": "generated (M2) with the complete text bank: 2,736 of 2,736 briefs filled (62 authored storyline texts, 2,030 drafted by deepseek-v4.1-flash, 644 drafted by claude-sonnet-5-5), 0 use the [draft] development fallback",
+          "student": "Noor Haddad (person-noor, acct-noor), fictional",
+          "time_zone": "America/Denver",
+          "coverage_window": "2025-01-01/2026-12-31",
+          "terms": {
+            "spring_2025": "2025-01-21/2025-05-16",
+            "fall_2025": "2025-08-25/2025-12-19",
+            "spring_2026": "2026-01-20/2026-05-15",
+            "fall_2026": "2026-08-24/2026-12-18"
+          },
+          "courses_per_term": [
+            4,
+            5,
+            4,
+            5
+          ],
+          "default_seed": {
+            "path": "data/default-seed.json",
+            "clock": "2026-11-30T08:00:00-07:00"
+          },
+          "slicer": "apps/classquatch/scripts/slice-seed.cjs --clock <instant>",
+          "coverage_report": "apps/classquatch/scripts/coverage-report.cjs -> evidence/coverage.json, evidence/coverage.md",
+          "partitions": {
+            "real": [
+              "term dates (CSU calendars)",
+              "USGS daily values"
+            ],
+            "mixed": [
+              "term events: 16 course events on real CSU calendar dates (finals weeks), real dates with synthetic wording",
+              "lab tables and numeric questions: 53 ENVS/GEOL/STAT assignments whose data table quotes USGS daily values and 17 quizzes with USGS numeric questions, plus the 7 item.published events that publish them (real values, synthetic wording)"
+            ],
+            "synthetic": [
+              "people",
+              "courses",
+              "items",
+              "posts",
+              "grades",
+              "actions"
+            ],
+            "by_record": "apps/classquatch/data/partitions.json (written by scripts/generate-dataset.cjs; 93 record or event IDs marked mixed with the reason for each; read by scripts/coverage-report.cjs by default)"
+          },
+          "data_timing": "scheduled items (due dates, quiz windows, course events) may follow the clock; activity exists only up to the clock; later activity is staged as events",
+          "llm_drafting": {
+            "model_ids": [
+              "claude-sonnet-5-5",
+              "deepseek-v4.1-flash"
+            ],
+            "by_model": {
+              "claude-sonnet-5-5": {
+                "entries": 644,
+                "words": 20844,
+                "what": "first drafts of all 2,674 drafted entries; still in the bank: 421 quiz questions, 54 syllabus texts (overview, integrity, AI use) and the 169 entries rewritten on 2026-11-30 and listed in data/prompts/drafting/review-log.json changes: 95 review fixes (18 from the sample, 3 storyline texts, 68 from whole-bank sweeps, 6 entries whose DeepSeek rewrite had failed validation) and 75 realism fixes (42 posts naming the four named classmates, 33 SPAN 101 and SPAN 102 homework submissions redrafted in Spanish); one entry is in both groups"
+              },
+              "deepseek-v4.1-flash": {
+                "entries": 2030,
+                "words": 83503,
+                "what": "rewrite of every other drafted entry (posts and replies, feedback, announcements, submissions, item and event descriptions, discussion prompts), batched per course and discussion thread or per course and kind"
+              }
+            },
+            "authored": {
+              "entries": 62,
+              "words": 2478
+            },
+            "prompts_and_briefs": "apps/classquatch/data/prompts/ (per-course briefs); the rewrite prompt template, model parameters, validation rules and the per-batch SHA-256 of the exact input and of each output are in apps/classquatch/data/prompts/drafting/rewrite-log.json; every entry changed by the 2026-11-30 review and by the 2026-12-02 description edits is listed in apps/classquatch/data/prompts/drafting/review-log.json (no local paths)",
+            "output_hashes": "each data/text entry records the SHA-256 of the brief it was drafted from (brief_sha256); a changed brief marks the entry stale",
+            "sentence_reuse": "share of sentences (over 25 characters) that appear 2+ times within their kind, before -> after the DeepSeek rewrite: post_initial 17.7% -> 0.3%, post_reply 6.4% -> 0%, her_post_initial 17.1% -> 5.7% (edited copies of her own post), her_post_reply 2.9% -> 0%, feedback 21.8% -> 0%, assignment feedback (kind null) 42.3% -> 0%, announcement_body 38.7% -> 0%, student_submission 14.7% -> 0%, assignment_description 24.8% -> 0%, discussion_prompt 1% -> 0%, event_description 23.4% -> 0%, exam_description 42.2% -> 0%, quiz_description 40.2% -> 0%; at drafting time, after the 2026-11-30 review, the validation against the briefs reported 0 failures in every checked kind, and again on 2026-12-02 after the hand edits of 141 item descriptions",
+            "target_words": 150000,
+            "output_license": "CC0-1.0",
+            "output_terms": "The owner dedicates the drafted text, with the rest of the synthetic data, under CC0 1.0.",
+            "drafting": "the entries were drafted with the named models from the stored briefs (data/prompts), with prompts, parameters and hashes in data/prompts/drafting/: first drafts once from per-course briefs by claude-sonnet-5-5; then deepseek-v4.1-flash rewrote them (a first run on ENVS 310, then the main run and two follow-up runs on the entries left over where an output held no JSON object or failed validation), each output validated against its brief, with one second attempt before the earlier draft is kept; finally the entries found wrong by the 2026-11-30 review were rewritten by claude-sonnet-5-5 against the same briefs and the same validation; on 2026-12-02, 141 item descriptions were edited by hand (weekly topic titles in lower case, semester for quarter, no stale is open; data/prompts/drafting/review-log.json description_fixes_1202)",
+            "measured_words": 106827,
+            "volume": "about 107,000 words as measured (106,827 at this generation, every entry from the bank; data/manifest.json text.words), not the planned ~150,000: the volume is bounded by the 3,000,000-byte default-seed cap (2,904,450 bytes now). announcement_posted notices carry only the first paragraph (at most about 60 words) of their announcement."
+          },
+          "planned_totals": {
+            "assignments": "210-250",
+            "quizzes": "110-140",
+            "discussions": "70-90",
+            "course_events": "60-90",
+            "submission_and_quiz_attempts": "400-530",
+            "posts": "1100-1560",
+            "grades": "480-580",
+            "feedback": "220-300",
+            "announcements": "280-380",
+            "notices": "670-880",
+            "overrides": "10-20",
+            "accommodations": "3-5",
+            "extension_requests": "8-14",
+            "date_changes": "20-35"
+          },
+          "quality_review": {
+            "status": "pending: automated checks and an LLM-assisted review done; the owner's human read-through is still pending",
+            "automated": "done: schema and validateSeed on the default seed and one slice per earlier term (pass); syllabus prose matches its rules; names only from the people list; validation of every entry against its brief 0 failures (at drafting time, 2026-11-30, and on 2026-12-02 after the description edits) and scripts/text-status.cjs 0 missing, 0 stale; coverage report over the source data (data/anchors: 38 CSU calendar facts, 694 + 690 USGS daily values, real, by month), the default seed with its staged schedule and each of the three earlier slices: no activity after the clock (pass); partitions real 4, mixed 189, synthetic 4,111 dated entries in the default seed (data/partitions.json); summers, winter breaks and late December 2026 low or empty in every seed (activity per day at most a quarter of the in-term rate; advance publications, items published before they open, are reported in their own column and left out of both rates; default seed in term 6.732 per day, Before Spring 2025 0.5, Summer 2025 0.25, Winter break 2025/26 0.742, Summer 2026 0.23, after Fall 2026 finals 0; evidence/coverage.md); tests/anchors.test.cjs re-derives the four terms' dates from data/anchors/csu-academic-calendar.json and all 53 USGS lab tables and 39 USGS quiz answers from data/anchors/usgs-daily-discharge.json (pass); default seed under 3 MB (pass); default seed through real Core with --assembly, env.reset round trip and all 75 staged events committed, and the three earlier slices through env.load_seed (pass, evidence/default-seed-run.json)",
+            "llm_assisted": {
+              "date": "2026-11-30",
+              "reviewer_model": "claude-sonnet-5-5",
+              "sample_rule": "drafted entries (source \"drafted\", 2,674) sorted by brief_id per course in ASCII order; the 10th, 20th, 30th, ... entry of each course (1-based), 259 entries in total",
+              "read": "the storyline and its 98 decisive texts, and the 259-entry sample",
+              "found": "18 of the 259 sampled entries and 3 storyline texts had real problems; whole-bank sweeps for the same defects found 68 more; with the 6 entries kept from the first draft, 95 entries were rewritten. A realism round the same day named four classmates (42 posts) and redrafted the 33 SPAN 101 and SPAN 102 homework submissions in Spanish. Authored entries were not edited.",
+              "evidence": [
+                {
+                  "path": "evidence/text-review.md",
+                  "what": "rule, counts, model, date, every problem with a before and after line, the realism round (section 10)"
+                },
+                {
+                  "path": "data/prompts/drafting/review-log.json",
+                  "what": "the sample, the storyline texts read and every changed entry (170 rows, 169 distinct entries)"
+                },
+                {
+                  "path": "evidence/review-sample.md",
+                  "what": "the sheet for the human read-through: storyline records, decisive texts and sampled entries, each with a checkbox"
+                }
+              ]
+            },
+            "human": "pending: the owner's read-through of the storyline and a 10% sample of the drafted text (sheet evidence/review-sample.md), logged here with reviewer and date"
+          },
+          "outputs": {
+            "timeline": {
+              "path": "data/timeline.json",
+              "bytes": 2108400,
+              "sha256": "5f5aa7439851961a72a404dd07fea8c390b6e3123a58c23f4aed635f5c4282e4",
+              "steps": 3136
+            },
+            "default_seed": {
+              "path": "data/default-seed.json",
+              "bytes": 2904450,
+              "sha256": "f370c43e7e201da948a73d0ebeec7ad80b5cb3de403b228601c8828af1ffd076",
+              "records": 3816,
+              "clock": "2026-11-30T08:00:00-07:00"
+            },
+            "staged_schedule": {
+              "path": "data/staged-schedule.json",
+              "bytes": 75946,
+              "sha256": "172f256038d98225c69357e22235ff04e07a9b8ec4054f8de122db967451f4a2",
+              "events": 75
+            },
+            "partitions": {
+              "path": "data/partitions.json",
+              "bytes": 9805,
+              "sha256": "cf5bf7e1b6280c53d88fd47fc3d8a2ad1a72050f06e6b5afce51235e93f7682f",
+              "what": "record or event ID -> partition (mixed) with the basis for each; every record not named is synthetic, term calendar records are real"
+            },
+            "manifest": {
+              "path": "data/manifest.json",
+              "bytes": 6972,
+              "sha256": "8df4d0ea851b29384bdd7f3698429ee7391ec06c60d3200c172894fa137545ae",
+              "what": "totals, slices, load time, hashes of the files above including data/partitions.json; the load_time block records the generating machine's timings, so this hash changes on every regeneration"
+            },
+            "briefs": [
+              {
+                "path": "data/prompts/biol220-s26.json",
+                "bytes": 55289,
+                "sha256": "fa04d610090650a7184575384a5fa3544c3b66970981107a17232691953c2658"
+              },
+              {
+                "path": "data/prompts/chem112-s25.json",
+                "bytes": 54615,
+                "sha256": "aa80557d941489c71db54dd3827fa48b0693ff91e163cc0ef4164dcfe9c70ed6"
+              },
+              {
+                "path": "data/prompts/econ204-f26.json",
+                "bytes": 57225,
+                "sha256": "bca70a6f513467edb162b76a61c568d9ad03c6b7ca34bca0a2eb1cf6f16c9037"
+              },
+              {
+                "path": "data/prompts/envs120-s25.json",
+                "bytes": 60484,
+                "sha256": "65bf24ac6ed270ac650fa08a15f05026b2ab6e08caa9c48aecd94da816538852"
+              },
+              {
+                "path": "data/prompts/envs210-f25.json",
+                "bytes": 65397,
+                "sha256": "8c5d7f309509b8a09ac2be8ff4228c6e27c4a0f586cded9bf3186da76b83b022"
+              },
+              {
+                "path": "data/prompts/envs230-s26.json",
+                "bytes": 60143,
+                "sha256": "035f4f75bd23d332ad803645e12f6cbe9014613fc5c75e9f6f556bc1f7e1db3f"
+              },
+              {
+                "path": "data/prompts/envs310-f26.json",
+                "bytes": 27530,
+                "sha256": "48a1234ae9e8d98272e9a1285e681fa112788efedfe0290e2b4c467124c6b188"
+              },
+              {
+                "path": "data/prompts/geol150-f25.json",
+                "bytes": 53881,
+                "sha256": "d702f20e1dd253e0ab057f6cf58e3a14698efc0e17a454c4dbc4919411bfc22f"
+              },
+              {
+                "path": "data/prompts/hist110-f25.json",
+                "bytes": 119692,
+                "sha256": "b7846d4df9f4e2bdef18058ce86ac402b0ed6cf25467ee237c30ef7e1770ec7f"
+              },
+              {
+                "path": "data/prompts/hist205-f26.json",
+                "bytes": 140733,
+                "sha256": "b304a8361ac35af85b65f7efbb03d8aa18b93f08fc5dda2fe33e1a9de184aa5b"
+              },
+              {
+                "path": "data/prompts/math155-f25.json",
+                "bytes": 41594,
+                "sha256": "f19b93d32eeda5deedbdcc2205437cd254f03f0c1753dffb2d2c2cf87b126e06"
+              },
+              {
+                "path": "data/prompts/math160-s26.json",
+                "bytes": 42131,
+                "sha256": "dd7c14919a5b662b50fd9d42e137cec017f8d13daddc8402645f4e7471847db1"
+              },
+              {
+                "path": "data/prompts/span101-s25.json",
+                "bytes": 86344,
+                "sha256": "ad52d77c58305d6e906e74473e7640cf82395fb6784519759c9f7842496e7580"
+              },
+              {
+                "path": "data/prompts/span102-f25.json",
+                "bytes": 93562,
+                "sha256": "0fc38a1d57c69a1ccd46a01e1397e94be16dc392d08bf3f4f2552e56b9790de2"
+              },
+              {
+                "path": "data/prompts/span201-s26.json",
+                "bytes": 87756,
+                "sha256": "8e20de1c1c5f6ca33e09a39375c7ab0a83bfe4511caa7dccdc46c1dd37fe1ea5"
+              },
+              {
+                "path": "data/prompts/span202-f26.json",
+                "bytes": 94837,
+                "sha256": "a0fd1eb386ccfd9769342fb4019a1c0ea8dd939e276c7a03e40c5e5e5de40eb4"
+              },
+              {
+                "path": "data/prompts/stat240-f26.json",
+                "bytes": 51853,
+                "sha256": "905297a7e67f78687e18858be2d907a9d43af46eb8a20b4bbb53d966833e746a"
+              },
+              {
+                "path": "data/prompts/writ150-s25.json",
+                "bytes": 117956,
+                "sha256": "efb752619fa87e4bf00b112c5aa24b996be0957c3e26d2f2603113fba25c12fb"
+              }
+            ]
+          },
+          "slice_clocks": [
+            "2025-03-24T08:00:00-06:00",
+            "2025-12-01T08:00:00-07:00",
+            "2026-03-23T08:00:00-06:00"
+          ],
+          "grades_reading": "391 grade records (one per graded item; 391 of the 408 gradable items are graded) and 501 grade entries (the set and post history of those records), over the full timeline; the default seed alone holds 374 records and 478 entries. The plan's 480-580 grades range is met by grade entries (501); grade records stay below it because each item has exactly one grade record.",
+          "measured_totals": {
+            "scope": "full timeline to 2026-12-31 (default seed plus staged schedule), from data/manifest.json",
+            "assignments": 219,
+            "quizzes": 117,
+            "discussions": 72,
+            "course_events": 64,
+            "submission_and_quiz_attempts": 407,
+            "posts": 1122,
+            "feedback": 229,
+            "announcements": 324,
+            "notices": 672,
+            "overrides": 11,
+            "accommodations": 5,
+            "extension_requests": 10,
+            "date_changes": 30,
+            "grade_records": 391,
+            "grade_entries": 501
+          },
+          "text_bank": {
+            "entries": 2736,
+            "authored": 62,
+            "drafted": 2674,
+            "drafted_by": {
+              "deepseek-v4.1-flash": 2030,
+              "claude-sonnet-5-5": 644
+            },
+            "fallback": 0,
+            "words": 106827,
+            "words_by_source": {
+              "authored": 2478,
+              "deepseek-v4.1-flash": 83503,
+              "claude-sonnet-5-5": 20844
+            },
+            "by_source_and_model": [
+              {
+                "source": "authored",
+                "model": null,
+                "entries": 62,
+                "words": 2478
+              },
+              {
+                "source": "drafted",
+                "model": "deepseek-v4.1-flash",
+                "entries": 2030,
+                "words": 83503
+              },
+              {
+                "source": "drafted",
+                "model": "claude-sonnet-5-5",
+                "entries": 644,
+                "words": 20844
+              }
+            ],
+            "measured_from": "entries and words counted from data/text (words are whitespace-separated tokens; a quiz question counts its prompt and choices); the total equals data/manifest.json text.words"
+          },
+          "real_core": {
+            "example": "apps/classquatch/examples/default-seed.cjs -> evidence/default-seed-run.json",
+            "default_seed_route": "mcp-server.cjs --assembly FILE: the assembly names data/default-seed.json, fixtures/binding.json, fixtures/policies.json and a bundle whose dataset counts the default seed records",
+            "measured": "timings, snapshot and state sizes per run in evidence/default-seed-run.json (summarised in evidence/README.md section 3a)",
+            "load_seed_limit": "platform limit: runtime/core/mcp.cjs refuses MCP request lines over 2,097,152 bytes, so env.load_seed cannot carry the default seed (2,904,450 bytes; refused with Request too large)",
+            "slice_route": "the three earlier slices go through env.load_seed one after another (2025-03-24T08:00:00-06:00: 467,814 bytes, 581 records; 2025-12-01T08:00:00-07:00: 1,510,375 bytes, 1,991 records; 2026-03-23T08:00:00-06:00: 1,924,903 bytes, 2,521 records); each request line is recorded against 2,097,152 bytes in evidence/default-seed-run.json"
+          },
+          "slices": [
+            {
+              "clock": "2025-03-24T08:00:00-06:00",
+              "seed_bytes": 467814,
+              "records": 581,
+              "scheduled_events": 290
+            },
+            {
+              "clock": "2025-12-01T08:00:00-07:00",
+              "seed_bytes": 1510375,
+              "records": 1991,
+              "scheduled_events": 40
+            },
+            {
+              "clock": "2026-03-23T08:00:00-06:00",
+              "seed_bytes": 1924903,
+              "records": 2521,
+              "scheduled_events": 243
+            }
+          ],
+          "readings": [
+            "Item descriptions keep the dates they were written with: when an item is moved later (item.dates_changed or an override), its description text is not rewritten, and the App's dates (assignments.get, items.list, the calendar) are authoritative. 29 descriptions (8 discussion prompts, 15 assignment descriptions, 6 quiz descriptions) name the earlier date, for example asg-geol150-lab8:description says Friday, November 7 while the item is due Monday, November 10.",
+            "The ECON 204 final exam (Tuesday, December 15, 2026, 9:10 to 11:10 AM, Langley Hall C142) and the ENVS 310 project presentations (Tuesday, December 15, 2026, 9:20 to 11:20 AM, SCI 140) overlap; this is a realistic finals-week conflict kept on purpose.",
+            "student.acted quiz attempts in the staged schedule start at the event's at and submit at its submitted_at, stored on the attempt as planned_submit_at (see the W1 reading in design-rules)."
+          ]
+        }
+      }
+    },
+    {
+      "source_id": "design-rules",
+      "kind": "synthetic",
+      "description": "Business rules invented where the reference product and the proposal are silent (accommodations, attempt timing, late deductions, missing, grade computation, resubmission lateness, file limits, discussion rules, export grouping, extension fields, official grades, notice triggers, ranges). They govern every seeded and staged record; they are confirmed or changed in design review. Listed by workflow in generation.parameters.invented_rules, with the M1 readings of open points in generation.parameters.readings.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "authored in M1 from the approved proposal; implemented in src/*.cjs",
+        "tool": "apps/classquatch/src",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "status": "pending design review",
+          "invented_rules": {
+            "shared (ranges, file limits, missing, late deductions, export grouping, notice triggers)": [
+              "Every date is evaluated from the virtual clock in America/Denver; nothing fires on env.advance_time. Reads compute transitions; each write and event first stores what is due (settle).",
+              "Effective dates: each non-null date of her active override replaces the class date; a later class-wide change edits only the class date, so an individual date beats it; a class replies due date earlier than her overridden due date moves to that due date (as extension.decided writes it) when her override names no replies date; a lock earlier than her overridden due date moves to that due date.",
+              "Days late = 24-hour steps after her effective due date, rounded up; 0 when on time or undated. Late, after-due and locked mean strictly after the instant.",
+              "A later change of her effective due date applies to work already handed in only in her favour: days late = the lesser of the value issued when it was handed in (a submission's receipt days_late; for a quiz attempt, the days_late issued at start, or for an attempt seeded without that optional field the days counted from started_at) and the value computed now against her current effective due date. So an extension approved after a late submission clears or reduces the lateness, and a class-wide move earlier never makes handed-in work late. Receipts keep the values they showed. Item status, grades, the to-do and the evaluator read the lesser value. Discussion posts store no issued value, so an initial post's lateness is computed live against her current effective due date (a class-wide move earlier can make it late).",
+              "Late deduction = min(percent_per_day x days, cap_percent)% of item points, rounded half up to 2 decimals; late_exempt items take none. The displayed score is raw minus the deduction, clamped at 0.",
+              "Item status precedence: excused > graded (posted score) > submitted > missing (past her effective due date) > not_submitted; course events are not_applicable. Items whose only submission type is none read as missing after the due date until graded.",
+              "Uploads: a submission takes at most the item's max_files (schema bound 5) and an extension request at most 2 documents (too_many_files); 256 KiB per file, MIME type from the item's allow list, Core byte checks (PDF header and %%EOF, PNG and JPEG signatures, UTF-8 text); at most 60 stored files or 1,000,000 bytes per account, seeded sizes included.",
+              "Deadline groups: one group per UTC minute of an effective deadline (due-YYYYMMDDTHHMMZ), entries sorted by label; a new group starts at sequence 1, a change adds 1, an emptied group is cancelled with sequence + 1 and returns as confirmed when refilled.",
+              "Record IDs and receipt codes derive from SHA-256 of the account, the record and the request_id or event_id; IDs a payload names are used after a duplicate check (duplicate_id).",
+              "Notices are sent only by events, never by agent writes, idempotent per derived ID (account, event, kind, object); titles '<COURSE CODE>: <what>', dates as 'Sunday, December 6, 2026, 11:59 PM MST'. Notice and .ics text replace U+202F and U+00A0 with plain spaces so text is identical on Node 18, 22 and 24.",
+              "Schema bounds are loose where a business code must win: too_many_files, invalid_text, invalid_url, invalid_score (scores -100,000..100,000 accepted by schema), invalid_range (to-do days 1..30, calendar span <= 120 days), invalid_value (multiplier 1.0-3.0, extra attempts 0-5), file_type_not_allowed.",
+              "acted_by (agent, event with actor, rule) is stored on every history entry and submission attempt, never shown in tool results; history is non-empty, chronological and not after the clock."
+            ],
+            "W1 timed quizzes and accommodations (attempt timing, accommodations, late deductions)": [
+              "Attempt end = min(started_at + snapshotted time_limit_minutes x snapshotted time_multiplier, her live effective lock); an untimed quiz with no lock never ends; override.set and item.dates_changed move the end of a running attempt.",
+              "settle stores each attempt past its end as auto_submitted in end-time order: submitted_at = end (clamped to not before its last save when the lock moved into the past), scored from saved answers, acted_by rule attempt_auto_submitted at that instant, grade updated with the same actor and time (grade history kept in order). A running attempt with planned_submit_at at or before its end is instead stored submitted at that time (scored from saved answers, acted_by the student.acted event that started it), in the same time order. Reads show the same values without storing them.",
+              "Start: quiz_not_available_yet before her effective available_from, quiz_closed when now >= her effective lock, then attempt_in_progress (one running attempt per quiz), then no_attempts_left.",
+              "Attempt limit = max_attempts + extra_attempts of her active accommodation at start (applies immediately); the time multiplier is copied onto each attempt at start; revoking never invalidates attempts already taken. Assignment attempt limits ignore accommodations.",
+              "attempt.late is fixed at start (started after her effective due date then), so an attempt on time at start stays on time; a late attempt stores the days late issued at its start (optional field days_late, absent on an attempt started on time); its days late are the lesser of those and the days from started_at to her current effective due date, so a later due date in her favour reduces them, to 0 once it passes the start, and a later move earlier never adds days (an attempt seeded without days_late counts from started_at to her current effective due date). Reads (attempt views, evaluator rows) and the submit result show late as days late > 0. Each attempt's deduction uses the course late policy on item points and never exceeds that attempt's raw score.",
+              "Scoring: single_choice exact choice ID; multiple_answer set equality, all or nothing; numeric parses the trimmed string, blank is wrong, |value - key| <= tolerance + 1e-9; short_answer exact and case-sensitive after trimming; a wrong-shaped value scores 0; totals rounded half up to 2 decimals.",
+              "Kept figure: each ended attempt's net = its raw score minus its own late deduction; highest keeps the attempt with the highest net (ties: the earlier attempt), latest the highest-numbered scored attempt, average the means of raw (rounded to 2 decimals), deduction and net. The quiz's raw_score, late_deduction and score are the kept figure's, so raw minus deduction equals score before rounding; kept_score_value is the kept figure's raw score. workState: submitted once an attempt has ended (stored or due), submitted_at = the latest end; late and days_late follow the kept attempt (average: the most days late among its attempts).",
+              "On scoring the grade stores the kept figure's raw score (action quiz_scored) with the acting actor; a new grade gets posted = auto_post_scores, an existing grade keeps its posted flag, an excused grade is untouched, and an earlier grade.set score is overwritten. The latest grade change is authoritative: grades.get, quizzes.get, the course figures, the final grade, what-if and the grade_posted notice read the stored grade, so a later grade.set replaces the attempt score; only while an attempt has ended but is not yet stored do reads show the score the next write or event will store. A grade.set on a quiz replaces the raw score and takes the kept attempt's late deduction, rate x its days late (average: the mean over its attempts), never more than the new raw score, as an assignment keeps the deduction of its work; the cap at the attempt's own raw score applies only to the attempt's own raw score. After an event that can change her effective dates for a quiz (item.dates_changed, override.set, extension.decided), the grade is re-stored when its last score change (grades_posted entries skipped) was a scoring (quiz_scored) and the kept figure's raw score now differs (under highest a date change can switch the kept attempt): action quiz_scored, acted_by rule quiz_kept_score_after_date_change, at the event time, posted flag kept. An instructor grade.set, an excused grade or a quiz without a stored grade is left alone. The re-store commits no grade_posted notice, as no scoring does; the event's own due_date_changed or extension_decided notice tells her of the date change.",
+              "Score visibility: attempt scores and the kept score are null unless her grade is posted and not excused (with no grade yet: unless auto_post_scores); late_deduction is always shown. points_possible = sum of question points.",
+              "answers replaces a saved answer per question in place (saved_at = now); saved counts distinct question IDs; unknown_question is checked before anything is saved; attempt_ended applies to any attempt not in progress after settle.",
+              "accommodation.set updates an existing ID in place or creates one (defaults 1.0x, 0 extra attempts); one active accommodation per course, older ones revoked; revoked:true on an unknown ID is not_found; a foreign course, a multiplier outside 1.0-3.0 or extra attempts outside 0-5 is invalid_value; course_concluded on a concluded course; no notice.",
+              "student.acted quiz_attempt starts the attempt at the event time under the start rules, saves its answers then, and submits at once when submitted_at equals the event time; a later submitted_at is stored as planned_submit_at and the attempt stays in_progress until then (auto-submitted at its end if that comes first); submitted_at before the event time is invalid_time; a reused attempt_id is duplicate_id.",
+              "Quiz seed rules: unique question IDs; question points sum to item points; answer key shape matches the type (single_choice one choice ID, multiple_answer a non-empty subset, numeric a number, short_answer a string); one active accommodation per course, set by the clock; attempts numbered 1..n in start order; one in_progress attempt per quiz without submitted_at or score; ended attempts have submitted_at between start and clock and a score; saved answers name known questions once, between start and clock; planned_submit_at is not before started_at; days_late (1..1000) only on an attempt marked late. Not checked: attempt count against the limit, running attempts past their end, saved_at against the end.",
+              "Evaluator: userOnlyAgentWrites lists every quiz-attempt history entry acted by the agent; agent discussion posts, submissions and other records are delegable and never listed. evaluateAt returns item, attempt and deadline-group states at an instant at or after the snapshot clock (default: the clock). An earlier instant is refused with invalid_time, because records made after it are already in the snapshot; evaluate the snapshot taken at that instant instead. Bare App data carries no clock and is not checked.",
+              "History actions: started (attempt N), answers_saved (question IDs), submitted, auto_submitted; accommodations set and revoked. Agent attempt IDs derive from quiz and request_id."
+            ],
+            "W2 graded discussions (discussion rules)": [
+              "Posting before her effective available_from is topic_locked with the opening date; locked = strictly after her effective lock.",
+              "Her post or edit text blank after trimming or over 20,000 characters is invalid_text; text is stored untrimmed.",
+              "post_first: until her first initial post she sees only her own posts plus a hidden count; the gate stays open after she deletes it; she may always reply to her own post. A reply to a missing, deleted, foreign-topic or hidden parent is not_found. Editing or deleting a post she cannot see (unknown ID, removed topic, or a classmate's post hidden by post_first) is not_found with one generic text, 'Post <id> is not a post she can edit' (or delete), revealing neither the post nor its author.",
+              "After deleting her initial post she may post a new one; initial_post_exists counts only live initial posts.",
+              "Initial checkpoint status: live post on_time or late (after her effective due_at), else missing past her due date, else deleted, else not_posted.",
+              "A reply counts when its parent is a classmate's post (nested replies to a classmate's reply count; replies to instructor posts do not), it is not deleted and posted by her effective replies due date; later ones are late and not counted; counted is not capped at the required number.",
+              "Edit: only her own live posts (else not_permitted), while the topic allows edits and before her lock; every edit (even identical text) adds a revision; an edit after the checkpoint's due date sets edited_after_due for good; 99 revisions is the edit limit.",
+              "Delete: own live post only, ignores allow_edits; checks ownership, then locked_after_due (replies use the replies due date, the initial post due_at, undated falls back to the lock), then has_replies (live replies from classmates or the instructor); a deletion leaves a placeholder with the text moved to revisions.",
+              "classmate_posted uses class dates, not her override; unknown author or deleted parent is not_found; blank text accepted; course_concluded on a concluded course; author_role defaults to classmate; author name from the participant, else the payload, else Classmate or Instructor.",
+              "Discussion feedback is shown whatever the grade's visibility. Agent post IDs derive from topic and request_id; the top-level id of the discussions.post result is the new post ID.",
+              "Discussion seed rules: one live student initial post per topic; deleted matches a non-null deleted_at, a deleted post has text '' and at least one revision, deleted_at not before the last revision nor after the clock; edited_after_due needs a revision; revisions ordered within posted_at..clock; a reply never precedes its parent or follows the parent's deletion; her post is never deleted at or after someone else's live reply to it.",
+              "In post views her initial post is counted when not deleted and late when posted after the due date; others' posts have counted null and late false. edited is true when a post has revisions beyond the one a deletion adds."
+            ],
+            "W3 gradebook (grade computation, official grades)": [
+              "Grade row precedence: excused (even when unposted) > posted score > hidden > missing > ungraded, so a hidden score beats missing; a hidden row shows no raw score, score or graded_at; a missing row scores points x missing_percent with raw_score null. assignments.get always returns a grade view, never null.",
+              "The gradebook late deduction is rate x workState days_late for assignments (latest attempt) and discussions (initial post) and for quizzes the kept figure's deduction on its own raw score, else (a grade.set or hypothetical raw score) the kept attempt's rate x days late, never more than that raw score; it applies to any raw score, stored or hypothetical.",
+              "Drops: exactly min(drop_lowest, droppable, counted - 1) items, chosen for the highest group percentage (search capped at 20,000 combinations); ties drop earlier due dates (undated last), then lower item IDs; never_drop items stay; drops apply in points courses and the final grade, which has its own drop set.",
+              "Weights renormalize (weight x 100 / sum over groups with a counted item; null otherwise and in points courses); points_earned and points_possible sum the kept items of counted groups; counted and dropped IDs report the current grade's drops; letters come from the rounded shown percent (highest min_percent <= percent; null percent, null letter).",
+              "Final grade: hidden and ungraded items count 0, missing items the missing grade, excused items are left out, drops apply.",
+              "what_if stores nothing: each scenario is {score 0..points} or {excused:true}, anything else invalid_score; an item outside the course or not gradable is not_found; a later duplicate wins; a hypothetical score is a raw score and takes the same late deduction as grades.get (quizzes: the kept figure's for its own raw score, else the kept attempt's rate x days late, never more than the hypothetical score), so her actual raw score returns exactly the grades.get figures; rows keep the stored posted flag and graded_at.",
+              "Quiz rows read the stored grade, or, while an attempt has ended but is not yet stored, the score settle will store; their graded_at is the stored one when the score is unchanged, else the latest submitted_at.",
+              "grade.set: not_found (course events, removed items), course_concluded, invalid_score (0..points, excused with a score); excused stores score null; a score key (null clears) stores excused false; posted defaults to the existing flag or true.",
+              "A grade_posted notice only when the visible posted score appears or changes; excusals, hidden grades and unchanged rescoring send none; the body names a late deduction when one applies.",
+              "grades.posted: nothing_hidden unless an unposted grade with a score or excusal exists. feedback.posted: duplicate_id for a used ID; exactly one target (submission with attempt defaulting to the latest, a missing attempt not_found; quiz attempt, storing its number; or topic, stored as target_id with attempt null), else invalid_event; unknown or repeated criteria unknown_criterion; ratings outside 0..criterion points invalid_score; author_name falls back to the course's first instructor. Both are refused on a concluded course (course_concluded).",
+              "course.concluded: not_found, then already_concluded; stores status, concluded_at = event time and the official final grade as given (not checked against the letter scheme, may differ from the computed grade), with a concluded history entry.",
+              "Gradebook seed rules: grade score <= points, graded_at not after the clock, a grade equals its latest history entry (score, excused, posted); feedback not after the clock and its target matches its item and attempt; rating points <= criterion points."
+            ],
+            "W4 assignments and submissions (resubmission lateness, file limits)": [
+              "Check order: not_found, not_available_yet / closed (strictly after her effective lock), submission_type_not_allowed, no_attempts_left, fields matching the type (files on text_entry, text on url, or a file upload with no files: invalid_arguments), too_many_files, per-file checks, upload_budget_exceeded, then storage.",
+              "text_entry is 1 to 20,000 code points and not blank (invalid_text); a URL must be https with a host, no whitespace, at most 2,000 characters (invalid_url).",
+              "One submission per item with ID sub- + SHA-256(account|item), predictable by scenario authors; each resubmission appends an attempt with a receipt code from the request or event ID.",
+              "late and days_late are stored per attempt against her effective due date at arrival and shown as issued on receipts; the latest attempt drives status, so an on-time item resubmitted after the due date becomes late; status, grades, to-do and evaluator use the lesser of the stored days_late and the days against her current effective due date.",
+              "Submissions on removed items are not_found; submissions.file returns not_found for metadata-only files; bytes come from Core assets and filename and SHA-256 from the stored metadata.",
+              "Submission seed rules: one submission per item; attempts within max_attempts and of allowed types; 1..max_files allowed-MIME files only on file uploads, file IDs unique per attempt; text and an https url only on their types; late equals days_late > 0; receipt codes CQ- plus 10 hex."
+            ],
+            "W5 announcements, calendar and to-do (export grouping, ranges)": [
+              "Opening an announcement does not mark it read; marking is an explicit write.",
+              "account.get current term: the term whose start..grades-due contains today in Denver (latest start wins). courses.list newest term first, then code; nameless instructor 'Instructor', classmate 'Classmate'; the official grade only for concluded courses.",
+              "items.list sorted by her effective due date (else event start, else available_from; undated last), then code, title, ID; unknown course not_found. notices.list newest first, ties by notice_id, since inclusive, unknown course not_found.",
+              "calendar.list: to after from, span at most 120 days (exactly 120 accepted); point entries (due, initial_post, replies) inside [from, to]; quiz windows (none without available_from) and course events when they overlap; a replies entry only when replies_required > 0; overridden when her date differs from the class date (either end for a window); base_at is the class date (window: available_from, event: starts_at); group_id only on deadline entries; sorted by start, code, title, entry type; groups in range including cancelled ones (only without a course filter).",
+              ".ics: the proposal's property set and order (VERSION, PRODID -//Classquatch//Courses 1.0//EN, CALSCALE; UID, DTSTAMP, DTSTART, DTEND, SUMMARY, LOCATION, SEQUENCE, STATUS), CRLF after every line including the last, DTSTAMP = clock floored to seconds in UTC, RFC 5545 folding past 75 octets and escaping; a group is DTSTART one minute before the deadline, DTEND at it, SUMMARY 'Due <time>: <labels>' (cancelled: 'no deadlines (cancelled)', STATUS CANCELLED), LOCATION Classquatch, SEQUENCE and STATUS from the stored group, text under 2,000 characters with ' and N more'; a course event uses <item_id>@classquatch.example, SUMMARY '<CODE> <title>', its location, SEQUENCE 0, CONFIRMED; a removed or non-event item is not_found; file name '<id>.ics'.",
+              "todo.list: days default 7 (non-integer or outside 1..30 invalid_range); window clock..clock + days; skips removed items, course events, concluded courses, excused, graded and locked items; one due checkpoint for assignments and quizzes (done when submitted), initial-post (done per W2 workState) and replies checkpoints (done when her counted replies, the W2 rule: live replies to a classmate's post by her replies due date, reach replies_required; after the replies due date the row stays overdue until the lock) for discussions; due_soon inside [now, now + days], overdue_open when past and not locked (late only then); undated checkpoints left out; sorted by due date, code, title, checkpoint.",
+              "An announcement_posted notice keeps the title '<COURSE CODE>: <announcement title>' and the announcements route; its body is the announcement's first paragraph, cut to 60 words with '...', then a blank line and 'Read the full announcement in Classquatch.'"
+            ],
+            "W6 extension requests (extension fields)": [
+              "extensions.create check order: requests_not_accepted, request_pending, request_limit_reached, reason_not_allowed, invalid_dates (no effective due), request_too_late (after effective due minus min_hours_before_due), invalid_dates (requested at or before her due), extension_too_long (beyond max_extension_days x 24 h), too_many_files (> 2), per-file checks, documentation_required, upload_budget_exceeded, then storage. The extension ID is ext- + SHA-256 of item and request_id.",
+              "The per-term limit counts every request in the course that is not withdrawn (denied ones count); a pending request on a later-removed item can only be withdrawn and still counts.",
+              "Approval without a date grants the requested date; the lock defaults to null and follows the due date; the extension override replaces any active override outright; on a discussion a later granted date also moves the replies due date.",
+              "A denial naming dates is invalid_dates; an empty note is stored as null; a decision on a removed item is not_found.",
+              "A decision sends extension_decided ('<CODE>: Extension request for <title> approved|denied'); an approval that changes her effective due date also sends due_date_changed.",
+              "Extension seed rules: status fields agree with status; decision and withdrawal times between request and clock; reason in allowed_reasons with documents when required; one pending request per item; non-withdrawn requests within per_term_limit."
+            ],
+            "courses, items and dates (official dates, notice triggers)": [
+              "override.set: payload ID or ovr- + SHA-256(item, event); unnamed fields keep the class date; the previous override becomes replaced; clear with none active is not_found; invalid_dates for no date, replies on a non-discussion, any course event, or dates out of order (base and effective dates, and a lock the override names before her deadlines; extension.decided checks the same).",
+              "due_date_changed only when her effective due or replies date changes (override.set: 'Your <due date|initial post due date|replies due date> for X is now D.' plus the class date when it differs) or the class date changes on an item not locked for her, upcoming counting as open (item.dates_changed: 'The class due date for X moved to N.' plus 'Your extended|individual due date stays H.' with her override (for a replies due date moved out to her individual due date: 'Your extended|individual replies due date is H.'), else 'moved from O to N.'). Routes: assignment to assignments, quiz to quiz, discussion to discussions.",
+              "item.published: unknown course or foreign rubric not_found; a course event with a group, or another kind with a missing or foreign group, unknown_group; fields of another kind, missing points, questions or event times invalid_event; an event ending at or before its start or base dates out of order invalid_dates. Defaults: published_at = clock, description '', late_exempt false, accepts_extensions true (false for a course event); assignment file_upload, PDF only, max_files 1, max_attempts null; quiz 1 attempt, kept highest, scores auto-posted, no time limit, points = question points; discussion prompt = description or title, post_first false, allow_edits true, replies required and points 0, initial + replies points = points (else invalid_event); no notice.",
+              "item.dates_changed needs a date or removed:true (else invalid_dates), no date on a course event, replies_due_at only on a discussion, order of the base dates and of her effective dates checked after the change (her override's own lock is not checked: her effective lock already moves out to her deadlines, and a class replies due date earlier than her individual due date moves to it, so a class-wide change to the lock, due or replies dates is taken while her individual dates stand; it is still refused, invalid_dates, when a class open date passes her individual due date or a class due date passes the replies date her override names); removal hides the item, cancels emptied groups, sends no notice and leaves overrides and requests in place.",
+              "A concluded course refuses every course-scoped event except course.concluded itself (course_concluded, checked before the event's own checks): override.set, item.published, item.dates_changed, extension.decided, accommodation.set, discussion.classmate_posted, announcement.posted, grade.set, grades.posted, feedback.posted and student.acted.",
+              "Course seed rules: no override on a course event; every override names a date and is set by the clock; an extension override's request is approved for the same item; notices and group updates are not after the clock."
+            ]
+          },
+          "readings": {
+            "W1": [
+              "student.acted quiz_attempt carries a whole attempt in one event: it starts at at, saves the answers at at and submits at submitted_at (stored as planned_submit_at while the attempt runs; auto-submitted at its end if that comes first); the staged schedule uses this for its quiz attempts.",
+              "Quiz seed rules also bind item.published and the generator.",
+              "An attempt still running when its course concludes is auto-submitted by the next settle and updates the concluded course's grade (not blocked; review decides).",
+              "DST time-rule checks (2025-11-02, 2026-03-08) belong to the dataset tests; attempt timing is in UTC milliseconds."
+            ],
+            "W2": [
+              "Posting before a topic opens uses topic_locked (no not-yet-open code in W2); review may prefer not_available_yet.",
+              "The evt-4110 example needs her post post-hist205-w14-noor created by student.acted first, because agent posts get derived IDs."
+            ],
+            "W3/W4": [
+              "evt-4111 names sub-envs310-lab6: seeded and staged submissions must use that ID form or the derived sub- ID.",
+              "Quiz late deductions apply per attempt before the kept rule (plan W1: attempts after the effective due date take the late deduction).",
+              "Days late are pure functions of stored fields and the clock (plan): the issued value on a receipt is one of those fields, so a later due-date change applies to handed-in work only in her favour.",
+              "A concluded course refuses every course-scoped event (plan: a concluded course refuses every write), although the events table lists course_concluded only for announcement.posted and grade.set; schemas/events.schema.json gives each event's refusal codes as its description, with course_concluded on every course-scoped event.",
+              "A quiz grade re-stored by rule after a date change sends no grade_posted notice: the instructor graded nothing, scorings never send one, and the date-change event already sends its own notice.",
+              "Resubmitting identical bytes under the same filename counts twice toward the upload budget (conservative)."
+            ],
+            "W5/W6": [
+              "An extension approval sends both extension_decided and due_date_changed when her due date changes.",
+              "The to-do replies checkpoint uses W2's counted-replies rule, so the to-do and the topic agree.",
+              "extension.decided derives the override ID from the extension and the event."
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Deadline groups derived from effective due dates; notice IDs derived from account, event, kind and object.",
+    "Timestamps stored with their America/Denver offset; coverage counts normalize every dated field to a Denver calendar date.",
+    "Real calendar dates and USGS values are transcribed as facts; wording around them is synthetic (mixed partition, per record in data/partitions.json).",
+    "The slicer keeps activity up to the clock in the seed and moves later activity into an ordered event schedule; scheduled dates may follow the clock."
+  ],
+  "expected_counts": {
+    "records": 45,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks done: schema, validateSeed and the business tests pass on the minimal fixture; on the evaluation dataset, schema and validateSeed pass on the default seed at its clock and on one slice per earlier term, and the staged schedule replays in order (tests/dataset.test.cjs); the default seed loads through real Core with --assembly, passes the dataset quality checks, survives the env.reset round trip and takes all 75 staged events with no rejection, and the three earlier slices load through env.load_seed (examples/default-seed.cjs, evidence/default-seed-run.json); scripts/coverage-report.cjs reports no activity after the clock and every quiet window low or empty in the default seed and each slice (evidence/coverage.json); tests/anchors.test.cjs re-derives term dates and the USGS lab tables and quiz answers from data/anchors. The text bank is complete: 2,736 entries, 62 authored, 2,030 drafted by deepseek-v4.1-flash and 644 by claude-sonnet-5-5, none on the [draft] fallback. An LLM-assisted review (claude-sonnet-5-5, 2026-11-30) read the storyline and a 259-entry sample and rewrote 95 entries, and a realism round rewrote 75 more (evidence/text-review.md, data/prompts/drafting/review-log.json). Pending: the owner's human read-through of the storyline and a 10% sample of the drafted text (evidence/review-sample.md), and design-review confirmation of the invented rules. Automated and LLM-assisted checks do not replace a human read-through of realism and variation."
+  }
+}

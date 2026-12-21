@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "app_id": "classquatch",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:classquatch (environment PR #301, @fatday)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "classquatch.override.set",
+    "classquatch.announcement.posted",
+    "classquatch.item.published",
+    "classquatch.accommodation.set",
+    "classquatch.grade.set",
+    "classquatch.student.acted",
+    "classquatch.grades.posted",
+    "classquatch.extension.decided",
+    "classquatch.item.dates_changed",
+    "classquatch.discussion.classmate_posted",
+    "classquatch.feedback.posted",
+    "classquatch.course.concluded"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "App-owned pale.web pages (gui/, contribution/gui.json): Dashboard, Course home, Assignments, Quiz, Discussions, Announcements, Calendar and Grades",
+    "real_delivery": false
+  },
+  "limitations": [
+    "One student per instance; instructors, classmates and the accessibility office act only through events.",
+    "Nothing fires when the clock moves: auto-submission, locks, missing work and lateness are evaluated from the clock at the next read, write or event.",
+    "Notices to Mail are committed as App records; the host-run publisher src/publisher.cjs sends them through Messaging when the scenario script runs it after an event (no platform hook yet, issue #135). The App never hears back and stores no notice status."
+  ],
+  "dataset": "contribution/dataset.json",
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "contribution": "contribution/contribution.json"
+}

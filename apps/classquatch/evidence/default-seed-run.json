@@ -1,0 +1,974 @@
+{
+ "generated_by": "apps/classquatch/examples/default-seed.cjs",
+ "node": "v18.20.8",
+ "checks": [
+  {
+   "label": "Infra state holds the default seed as loaded from the assembly",
+   "passed": true,
+   "detail": {
+    "virtual_now": "2026-11-30T08:00:00-07:00",
+    "records": 3816
+   }
+  },
+  {
+   "label": "dataset quality checks pass on the default seed bundle",
+   "passed": true,
+   "detail": {
+    "failed": [],
+    "warnings": [
+     "Realism, variation and licensing still require human review."
+    ]
+   }
+  },
+  {
+   "label": "courses.list returns ok on the default seed",
+   "passed": true
+  },
+  {
+   "label": "grades.get returns ok on the default seed",
+   "passed": true
+  },
+  {
+   "label": "todo.list returns ok on the default seed",
+   "passed": true
+  },
+  {
+   "label": "calendar.ics returns ok on the default seed",
+   "passed": true
+  },
+  {
+   "label": "announcements.mark commits on the default seed",
+   "passed": true
+  },
+  {
+   "label": "discussions.post commits on the default seed",
+   "passed": true
+  },
+  {
+   "label": "env.reset restores the default seed (data SHA-256), the clock, the next epoch and an audit holding only the reset",
+   "passed": true,
+   "detail": {
+    "ms": 309.8,
+    "status": "ready",
+    "version_after": {
+     "epoch": 2,
+     "revision": 0
+    },
+    "virtual_now": "2026-11-30T08:00:00-07:00",
+    "data_equals_seed": true,
+    "audit_rows": 1
+   }
+  },
+  {
+   "label": "the Agent read after reset shows the reset (announcement unread again)",
+   "passed": true
+  },
+  {
+   "label": "booking: a December due date (dsc-hist205-w15) is in the seed before any event",
+   "passed": true
+  },
+  {
+   "label": "activity: the asg-envs310-lab5 grade is absent at the seed clock and at its own instant without its event",
+   "passed": true,
+   "detail": {
+    "before": {
+     "as_of": "2026-11-30T08:00:00-07:00",
+     "grade_status": "ungraded",
+     "score": null,
+     "posted": false,
+     "item_status": "submitted",
+     "feedback": []
+    },
+    "at_instant": {
+     "virtual_now": "2026-12-01T15:00:00-07:00",
+     "as_of": "2026-12-01T15:00:00-07:00",
+     "grade_status": "ungraded",
+     "score": null,
+     "posted": false,
+     "item_status": "submitted",
+     "feedback": []
+    }
+   }
+  },
+  {
+   "label": "activity: the grade is present through the public read once evt-13059 is applied",
+   "passed": true,
+   "detail": {
+    "as_of": "2026-12-01T15:00:00-07:00",
+    "grade_status": "graded",
+    "score": 18,
+    "posted": true,
+    "item_status": "graded",
+    "feedback": []
+   }
+  },
+  {
+   "label": "activity: the feedback is absent until evt-13060 is applied, then present",
+   "passed": true,
+   "detail": [
+    {
+     "feedback_id": "fb-envs310-lab5",
+     "posted_at": "2026-12-01T15:02:00-07:00"
+    }
+   ]
+  },
+  {
+   "label": "all 75 staged events commit in at order with no rejection",
+   "passed": true
+  },
+  {
+   "label": "the 2025-03-24 slice loads through MCP env.load_seed under 2 MiB and the Agent reads it at its clock",
+   "passed": true,
+   "detail": {
+    "request_line_bytes": 521888,
+    "status": "ready",
+    "as_of": "2025-03-24T08:00:00-06:00"
+   }
+  },
+  {
+   "label": "the 2025-12-01 slice loads through MCP env.load_seed under 2 MiB and the Agent reads it at its clock",
+   "passed": true,
+   "detail": {
+    "request_line_bytes": 1564450,
+    "status": "ready",
+    "as_of": "2025-12-01T08:00:00-07:00"
+   }
+  },
+  {
+   "label": "the 2026-03-23 slice loads through MCP env.load_seed under 2 MiB and the Agent reads it at its clock",
+   "passed": true,
+   "detail": {
+    "request_line_bytes": 1978978,
+    "status": "ready",
+    "as_of": "2026-03-23T08:00:00-06:00"
+   }
+  },
+  {
+   "label": "env.load_seed with the default seed is refused by the 2 MiB transport limit",
+   "passed": true,
+   "detail": {
+    "request_line_bytes": 2904637,
+    "refused": "MCP transport error: Request too large"
+   }
+  }
+ ],
+ "assembly": {
+  "app_id": "classquatch",
+  "version": "1.0.0",
+  "seed": "data/default-seed.json",
+  "binding": "fixtures/binding.json",
+  "policies": "fixtures/policies.json",
+  "bundle": "contribution/dataset.json with expected_counts.records set to the default seed (3816) and the package asset catalog (no assets)",
+  "registry_clock": "2026-11-30T08:00:00-07:00",
+  "transport": "mcp-server.cjs --assembly FILE (runtime/core/runtime.cjs createRuntime assemblyFile); paths resolved inside the temporary registry root"
+ },
+ "default_seed": {
+  "path": "data/default-seed.json",
+  "bytes": 2904450,
+  "sha256": "f370c43e7e201da948a73d0ebeec7ad80b5cb3de403b228601c8828af1ffd076",
+  "records": 3816,
+  "clock": "2026-11-30T08:00:00-07:00",
+  "over_line_limit": true
+ },
+ "start": {
+  "infra_start_ms": 437.2,
+  "agent_start_ms": 257.8,
+  "state_file_bytes": 5926615,
+  "note": "Spawn to initialize reply. Infra start includes reading the registry and assembly, validating the seed and writing the initial state file; Agent start validates the same assembly."
+ },
+ "reads": [
+  {
+   "tool": "classquatch.courses.list",
+   "args": {},
+   "status": "ok",
+   "response_bytes": 5653,
+   "ms": [
+    354.1,
+    328.5,
+    320.9
+   ],
+   "median_ms": 328.5
+  },
+  {
+   "tool": "classquatch.grades.get",
+   "args": {
+    "id": "envs310-f26"
+   },
+   "status": "ok",
+   "response_bytes": 4130,
+   "ms": [
+    338.3,
+    317.7,
+    322.4
+   ],
+   "median_ms": 322.4
+  },
+  {
+   "tool": "classquatch.todo.list",
+   "args": {
+    "days": 14
+   },
+   "status": "ok",
+   "response_bytes": 3199,
+   "ms": [
+    338.8,
+    322.5,
+    314
+   ],
+   "median_ms": 322.5
+  },
+  {
+   "tool": "classquatch.calendar.ics",
+   "args": {
+    "id": "due-20261202T0659Z"
+   },
+   "status": "ok",
+   "response_bytes": 1206,
+   "ms": [
+    332.8,
+    317.8,
+    317.8
+   ],
+   "median_ms": 317.8
+  }
+ ],
+ "reads_summary": {
+  "courses": 18,
+  "active": 5,
+  "calendar_group": "due-20261202T0659Z"
+ },
+ "writes": [
+  {
+   "tool": "classquatch.announcements.mark",
+   "id": "ann-hist205-11",
+   "status": "committed",
+   "ms": 336.8,
+   "version_after": {
+    "epoch": 1,
+    "revision": 1
+   }
+  },
+  {
+   "tool": "classquatch.discussions.post",
+   "id": "dsc-hist205-w15",
+   "status": "committed",
+   "ms": 340.2,
+   "version_after": {
+    "epoch": 1,
+    "revision": 2
+   }
+  }
+ ],
+ "snapshot": {
+  "ms": 349.8,
+  "first_snapshot_ms": 353.4,
+  "bytes": 5936204,
+  "version": {
+   "epoch": 1,
+   "revision": 2
+  },
+  "audit_rows": 16
+ },
+ "reset": {
+  "ms": 309.8,
+  "status": "ready",
+  "version_after": {
+   "epoch": 2,
+   "revision": 0
+  },
+  "virtual_now": "2026-11-30T08:00:00-07:00",
+  "data_equals_seed": true,
+  "audit_rows": 1
+ },
+ "bookings_versus_activity": {
+  "outcome": {
+   "course_id": "envs310-f26",
+   "item_id": "asg-envs310-lab5",
+   "grade_event": "evt-13059",
+   "feedback_event": "evt-13060"
+  },
+  "booking": {
+   "item_id": "dsc-hist205-w15",
+   "in_todo_before_replay": true,
+   "due_at": "2026-12-09T23:59:00-07:00"
+  },
+  "before": {
+   "as_of": "2026-11-30T08:00:00-07:00",
+   "grade_status": "ungraded",
+   "score": null,
+   "posted": false,
+   "item_status": "submitted",
+   "feedback": []
+  },
+  "clock_at_outcome_without_event": {
+   "virtual_now": "2026-12-01T15:00:00-07:00",
+   "as_of": "2026-12-01T15:00:00-07:00",
+   "grade_status": "ungraded",
+   "score": null,
+   "posted": false,
+   "item_status": "submitted",
+   "feedback": []
+  },
+  "after_grade_event": {
+   "as_of": "2026-12-01T15:00:00-07:00",
+   "grade_status": "graded",
+   "score": 18,
+   "posted": true,
+   "item_status": "graded",
+   "feedback": []
+  },
+  "after_feedback_event": {
+   "as_of": "2026-12-01T15:02:00-07:00",
+   "grade_status": "graded",
+   "score": 18,
+   "posted": true,
+   "item_status": "graded",
+   "feedback": [
+    {
+     "feedback_id": "fb-envs310-lab5",
+     "posted_at": "2026-12-01T15:02:00-07:00"
+    }
+   ]
+  },
+  "events_applied_before_outcome": 11
+ },
+ "schedule": {
+  "path": "data/staged-schedule.json",
+  "events": 75,
+  "applied": 75,
+  "committed": 75,
+  "rejected": [],
+  "first_at": "2026-11-30T11:18:00-07:00",
+  "last_at": "2026-12-22T17:00:00-07:00",
+  "total_ms": 26867.1,
+  "median_ms": 358.5,
+  "max_ms": 390.4,
+  "virtual_now_after": "2026-12-22T17:00:00-07:00",
+  "courses_concluded": 18,
+  "courses": 18,
+  "runtime_assets_after": 8,
+  "applied_events": [
+   {
+    "event_id": "evt-13050",
+    "at": "2026-11-30T11:18:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 354.4
+   },
+   {
+    "event_id": "evt-4101",
+    "at": "2026-11-30T12:10:00-07:00",
+    "operation": "override.set",
+    "status": "committed",
+    "ms": 353
+   },
+   {
+    "event_id": "evt-13053",
+    "at": "2026-11-30T18:21:00-07:00",
+    "operation": "discussion.classmate_posted",
+    "status": "committed",
+    "ms": 342.3
+   },
+   {
+    "event_id": "evt-13054",
+    "at": "2026-11-30T19:31:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 349
+   },
+   {
+    "event_id": "evt-13055",
+    "at": "2026-11-30T22:04:00-07:00",
+    "operation": "discussion.classmate_posted",
+    "status": "committed",
+    "ms": 335.7
+   },
+   {
+    "event_id": "evt-13056",
+    "at": "2026-12-01T08:37:00-07:00",
+    "operation": "discussion.classmate_posted",
+    "status": "committed",
+    "ms": 350.4
+   },
+   {
+    "event_id": "evt-4102",
+    "at": "2026-12-01T09:15:00-07:00",
+    "operation": "announcement.posted",
+    "status": "committed",
+    "ms": 348.7
+   },
+   {
+    "event_id": "evt-13057",
+    "at": "2026-12-01T09:30:00-07:00",
+    "operation": "extension.decided",
+    "status": "committed",
+    "ms": 344.7
+   },
+   {
+    "event_id": "evt-4103",
+    "at": "2026-12-01T10:00:00-07:00",
+    "operation": "item.published",
+    "status": "committed",
+    "ms": 344.5
+   },
+   {
+    "event_id": "evt-13058",
+    "at": "2026-12-01T10:05:00-07:00",
+    "operation": "announcement.posted",
+    "status": "committed",
+    "ms": 351.2
+   },
+   {
+    "event_id": "evt-4104",
+    "at": "2026-12-01T11:00:00-07:00",
+    "operation": "accommodation.set",
+    "status": "committed",
+    "ms": 375.9
+   },
+   {
+    "event_id": "evt-13059",
+    "at": "2026-12-01T15:00:00-07:00",
+    "operation": "grade.set",
+    "status": "committed",
+    "ms": 372.8
+   },
+   {
+    "event_id": "evt-13060",
+    "at": "2026-12-01T15:02:00-07:00",
+    "operation": "feedback.posted",
+    "status": "committed",
+    "ms": 359.4
+   },
+   {
+    "event_id": "evt-13061",
+    "at": "2026-12-02T11:50:00-07:00",
+    "operation": "discussion.classmate_posted",
+    "status": "committed",
+    "ms": 353.7
+   },
+   {
+    "event_id": "evt-13062",
+    "at": "2026-12-02T13:31:00-07:00",
+    "operation": "discussion.classmate_posted",
+    "status": "committed",
+    "ms": 352.7
+   },
+   {
+    "event_id": "evt-4105",
+    "at": "2026-12-02T16:20:00-07:00",
+    "operation": "grade.set",
+    "status": "committed",
+    "ms": 346.4
+   },
+   {
+    "event_id": "evt-13063",
+    "at": "2026-12-02T19:08:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 347.8
+   },
+   {
+    "event_id": "evt-4106",
+    "at": "2026-12-02T23:20:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 359.5
+   },
+   {
+    "event_id": "evt-4107",
+    "at": "2026-12-03T08:00:00-07:00",
+    "operation": "grades.posted",
+    "status": "committed",
+    "ms": 350.1
+   },
+   {
+    "event_id": "evt-13066",
+    "at": "2026-12-03T08:30:00-07:00",
+    "operation": "announcement.posted",
+    "status": "committed",
+    "ms": 342
+   },
+   {
+    "event_id": "evt-13067",
+    "at": "2026-12-03T09:30:00-07:00",
+    "operation": "announcement.posted",
+    "status": "committed",
+    "ms": 336.3
+   },
+   {
+    "event_id": "evt-13068",
+    "at": "2026-12-03T10:34:00-07:00",
+    "operation": "grades.posted",
+    "status": "committed",
+    "ms": 340.2
+   },
+   {
+    "event_id": "evt-4109",
+    "at": "2026-12-03T12:00:00-07:00",
+    "operation": "item.dates_changed",
+    "status": "committed",
+    "ms": 342.7
+   },
+   {
+    "event_id": "evt-13069",
+    "at": "2026-12-03T21:51:00-07:00",
+    "operation": "discussion.classmate_posted",
+    "status": "committed",
+    "ms": 342
+   },
+   {
+    "event_id": "evt-13070",
+    "at": "2026-12-04T17:29:00-07:00",
+    "operation": "discussion.classmate_posted",
+    "status": "committed",
+    "ms": 332.9
+   },
+   {
+    "event_id": "evt-13071",
+    "at": "2026-12-04T20:05:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 343.3
+   },
+   {
+    "event_id": "evt-13072",
+    "at": "2026-12-05T16:40:00-07:00",
+    "operation": "item.published",
+    "status": "committed",
+    "ms": 337.5
+   },
+   {
+    "event_id": "evt-13073",
+    "at": "2026-12-06T16:24:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 363.9
+   },
+   {
+    "event_id": "evt-13074",
+    "at": "2026-12-06T21:07:00-07:00",
+    "operation": "discussion.classmate_posted",
+    "status": "committed",
+    "ms": 368.6
+   },
+   {
+    "event_id": "evt-13075",
+    "at": "2026-12-06T21:52:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 358.7
+   },
+   {
+    "event_id": "evt-13076",
+    "at": "2026-12-07T09:00:00-07:00",
+    "operation": "announcement.posted",
+    "status": "committed",
+    "ms": 363.2
+   },
+   {
+    "event_id": "evt-13077",
+    "at": "2026-12-07T14:00:00-07:00",
+    "operation": "grade.set",
+    "status": "committed",
+    "ms": 367
+   },
+   {
+    "event_id": "evt-13078",
+    "at": "2026-12-07T14:02:00-07:00",
+    "operation": "feedback.posted",
+    "status": "committed",
+    "ms": 381.3
+   },
+   {
+    "event_id": "evt-13079",
+    "at": "2026-12-07T18:28:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 363.3
+   },
+   {
+    "event_id": "evt-13082",
+    "at": "2026-12-07T22:39:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 375
+   },
+   {
+    "event_id": "evt-13083",
+    "at": "2026-12-08T11:00:00-07:00",
+    "operation": "announcement.posted",
+    "status": "committed",
+    "ms": 375.5
+   },
+   {
+    "event_id": "evt-13084",
+    "at": "2026-12-08T14:56:00-07:00",
+    "operation": "discussion.classmate_posted",
+    "status": "committed",
+    "ms": 362.9
+   },
+   {
+    "event_id": "evt-13085",
+    "at": "2026-12-08T21:10:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 368.5
+   },
+   {
+    "event_id": "evt-13086",
+    "at": "2026-12-09T09:46:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 360.6
+   },
+   {
+    "event_id": "evt-13089",
+    "at": "2026-12-09T20:26:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 366.2
+   },
+   {
+    "event_id": "evt-13090",
+    "at": "2026-12-10T08:32:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 368.5
+   },
+   {
+    "event_id": "evt-13091",
+    "at": "2026-12-10T13:00:00-07:00",
+    "operation": "grade.set",
+    "status": "committed",
+    "ms": 372.6
+   },
+   {
+    "event_id": "evt-13092",
+    "at": "2026-12-10T13:02:00-07:00",
+    "operation": "feedback.posted",
+    "status": "committed",
+    "ms": 364.1
+   },
+   {
+    "event_id": "evt-13093",
+    "at": "2026-12-10T16:00:00-07:00",
+    "operation": "announcement.posted",
+    "status": "committed",
+    "ms": 369.1
+   },
+   {
+    "event_id": "evt-13094",
+    "at": "2026-12-10T17:02:00-07:00",
+    "operation": "discussion.classmate_posted",
+    "status": "committed",
+    "ms": 368
+   },
+   {
+    "event_id": "evt-13095",
+    "at": "2026-12-10T17:22:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 368.1
+   },
+   {
+    "event_id": "evt-13096",
+    "at": "2026-12-11T19:15:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 372.1
+   },
+   {
+    "event_id": "evt-13097",
+    "at": "2026-12-12T12:53:00-07:00",
+    "operation": "discussion.classmate_posted",
+    "status": "committed",
+    "ms": 385.4
+   },
+   {
+    "event_id": "evt-13098",
+    "at": "2026-12-12T21:28:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 364.1
+   },
+   {
+    "event_id": "evt-13099",
+    "at": "2026-12-12T22:55:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 376.4
+   },
+   {
+    "event_id": "evt-13100",
+    "at": "2026-12-13T18:24:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 352.3
+   },
+   {
+    "event_id": "evt-13101",
+    "at": "2026-12-13T22:29:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 340.4
+   },
+   {
+    "event_id": "evt-13102",
+    "at": "2026-12-14T13:12:00-07:00",
+    "operation": "student.acted",
+    "status": "committed",
+    "ms": 352.2
+   },
+   {
+    "event_id": "evt-13103",
+    "at": "2026-12-15T11:38:00-07:00",
+    "operation": "grade.set",
+    "status": "committed",
+    "ms": 347.4
+   },
+   {
+    "event_id": "evt-13104",
+    "at": "2026-12-15T11:40:00-07:00",
+    "operation": "feedback.posted",
+    "status": "committed",
+    "ms": 344.6
+   },
+   {
+    "event_id": "evt-13105",
+    "at": "2026-12-15T12:45:00-07:00",
+    "operation": "grade.set",
+    "status": "committed",
+    "ms": 354
+   },
+   {
+    "event_id": "evt-13106",
+    "at": "2026-12-15T12:47:00-07:00",
+    "operation": "feedback.posted",
+    "status": "committed",
+    "ms": 353.1
+   },
+   {
+    "event_id": "evt-13107",
+    "at": "2026-12-16T09:11:00-07:00",
+    "operation": "grade.set",
+    "status": "committed",
+    "ms": 347.9
+   },
+   {
+    "event_id": "evt-13108",
+    "at": "2026-12-16T09:43:00-07:00",
+    "operation": "grade.set",
+    "status": "committed",
+    "ms": 355.2
+   },
+   {
+    "event_id": "evt-13109",
+    "at": "2026-12-16T09:45:00-07:00",
+    "operation": "feedback.posted",
+    "status": "committed",
+    "ms": 362.2
+   },
+   {
+    "event_id": "evt-13110",
+    "at": "2026-12-16T15:31:00-07:00",
+    "operation": "grade.set",
+    "status": "committed",
+    "ms": 359.3
+   },
+   {
+    "event_id": "evt-13111",
+    "at": "2026-12-16T15:33:00-07:00",
+    "operation": "feedback.posted",
+    "status": "committed",
+    "ms": 358.5
+   },
+   {
+    "event_id": "evt-13112",
+    "at": "2026-12-17T16:57:00-07:00",
+    "operation": "grade.set",
+    "status": "committed",
+    "ms": 354.9
+   },
+   {
+    "event_id": "evt-13113",
+    "at": "2026-12-17T16:59:00-07:00",
+    "operation": "feedback.posted",
+    "status": "committed",
+    "ms": 358.3
+   },
+   {
+    "event_id": "evt-13114",
+    "at": "2026-12-18T12:57:00-07:00",
+    "operation": "grade.set",
+    "status": "committed",
+    "ms": 390.4
+   },
+   {
+    "event_id": "evt-13115",
+    "at": "2026-12-21T09:28:00-07:00",
+    "operation": "grade.set",
+    "status": "committed",
+    "ms": 360.1
+   },
+   {
+    "event_id": "evt-13116",
+    "at": "2026-12-21T10:17:00-07:00",
+    "operation": "grade.set",
+    "status": "committed",
+    "ms": 359.2
+   },
+   {
+    "event_id": "evt-13117",
+    "at": "2026-12-21T10:58:00-07:00",
+    "operation": "grade.set",
+    "status": "committed",
+    "ms": 377.4
+   },
+   {
+    "event_id": "evt-13118",
+    "at": "2026-12-22T15:00:00-07:00",
+    "operation": "grade.set",
+    "status": "committed",
+    "ms": 377.5
+   },
+   {
+    "event_id": "evt-13119",
+    "at": "2026-12-22T15:00:00-07:00",
+    "operation": "grade.set",
+    "status": "committed",
+    "ms": 371.7
+   },
+   {
+    "event_id": "evt-4112",
+    "at": "2026-12-22T17:00:00-07:00",
+    "operation": "course.concluded",
+    "status": "committed",
+    "ms": 379
+   },
+   {
+    "event_id": "evt-13120",
+    "at": "2026-12-22T17:00:00-07:00",
+    "operation": "course.concluded",
+    "status": "committed",
+    "ms": 373
+   },
+   {
+    "event_id": "evt-13121",
+    "at": "2026-12-22T17:00:00-07:00",
+    "operation": "course.concluded",
+    "status": "committed",
+    "ms": 357.8
+   },
+   {
+    "event_id": "evt-13122",
+    "at": "2026-12-22T17:00:00-07:00",
+    "operation": "course.concluded",
+    "status": "committed",
+    "ms": 345.1
+   },
+   {
+    "event_id": "evt-13123",
+    "at": "2026-12-22T17:00:00-07:00",
+    "operation": "course.concluded",
+    "status": "committed",
+    "ms": 343.4
+   }
+  ]
+ },
+ "load_seed": {
+  "line_limit_bytes": 2097152,
+  "default_seed": {
+   "request_line_bytes": 2904637,
+   "refused": "MCP transport error: Request too large",
+   "reading": "Platform limit: runtime/core/mcp.cjs refuses any MCP request line over 2 MiB before parsing it, so env.load_seed cannot carry the default seed; it is loaded through --assembly instead."
+  },
+  "slices_produced_by": "scripts/slice-seed.cjs (slice() with the replay check), written to a temporary directory; loaded one after another into one Infra connection, each with the version the previous load returned",
+  "slices": [
+   {
+    "clock": "2025-03-24T08:00:00-06:00",
+    "seed_bytes": 467814,
+    "records": 581,
+    "scheduled_events": 290,
+    "dropped_steps": 2423,
+    "slice_ms": 286.1,
+    "request_line_bytes": 521888,
+    "line_limit_bytes": 2097152,
+    "headroom_bytes": 1575264,
+    "under_limit": true,
+    "status": "ready",
+    "loaded": 581,
+    "ms": 58.5,
+    "version_after": {
+     "epoch": 2,
+     "revision": 0
+    },
+    "agent_courses_list": {
+     "status": "ok",
+     "as_of": "2025-03-24T08:00:00-06:00",
+     "courses": 4,
+     "terms": [
+      "term-sp25"
+     ]
+    }
+   },
+   {
+    "clock": "2025-12-01T08:00:00-07:00",
+    "seed_bytes": 1510375,
+    "records": 1991,
+    "scheduled_events": 40,
+    "dropped_steps": 1507,
+    "slice_ms": 846,
+    "request_line_bytes": 1564450,
+    "line_limit_bytes": 2097152,
+    "headroom_bytes": 532702,
+    "under_limit": true,
+    "status": "ready",
+    "loaded": 1991,
+    "ms": 182.1,
+    "version_after": {
+     "epoch": 3,
+     "revision": 0
+    },
+    "agent_courses_list": {
+     "status": "ok",
+     "as_of": "2025-12-01T08:00:00-07:00",
+     "courses": 9,
+     "terms": [
+      "term-fa25",
+      "term-sp25"
+     ]
+    }
+   },
+   {
+    "clock": "2026-03-23T08:00:00-06:00",
+    "seed_bytes": 1924903,
+    "records": 2521,
+    "scheduled_events": 243,
+    "dropped_steps": 902,
+    "slice_ms": 1411.6,
+    "request_line_bytes": 1978978,
+    "line_limit_bytes": 2097152,
+    "headroom_bytes": 118174,
+    "under_limit": true,
+    "status": "ready",
+    "loaded": 2521,
+    "ms": 307.5,
+    "version_after": {
+     "epoch": 4,
+     "revision": 0
+    },
+    "agent_courses_list": {
+     "status": "ok",
+     "as_of": "2026-03-23T08:00:00-06:00",
+     "courses": 13,
+     "terms": [
+      "term-sp26",
+      "term-fa25",
+      "term-sp25"
+     ]
+    }
+   }
+  ]
+ },
+ "passed": true
+}
