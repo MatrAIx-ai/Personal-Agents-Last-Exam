@@ -157,17 +157,39 @@ function line(playerId, points, n, i) {
     ft_made: ft, ft_attempted: ft + Math.floor(ft / 4)};
 }
 // A side's lines adding up to its listed score: profile points scaled to the score, the remainder on the top scorer.
-function side(teamId, score, n, when) {
+// Its minutes add up to the game's 240 (25 more for each overtime): each player's profile minutes are scaled up in
+// proportion, none above a full game (48, and 5 for each overtime), in whole minutes. Only the minutes are scaled.
+function side(teamId, score, n, when, periods) {
   const ids = players.filter(p => p.team_id === teamId && !outAt(p.player_id, when)).map(p => p.player_id);
   const base = ids.map((id, i) => Math.max(2, profile.get(id).pts + (((n * 3 + i * 5) % 7) - 3)));
   const total = base.reduce((s, x) => s + x, 0);
   const pts = base.map(x => Math.floor(x * score / total));
   const top = pts.indexOf(Math.max(...pts));
   pts[top] += score - pts.reduce((s, x) => s + x, 0);
-  return ids.map((id, i) => line(id, pts[i], n, i));
+  const lines = ids.map((id, i) => line(id, pts[i], n, i));
+  const minutes = fullGame(lines.map(l => l.minutes), 240 + 25 * (periods - 4), 48 + 5 * (periods - 4));
+  lines.forEach((l, i) => { l.minutes = minutes[i]; });
+  return lines;
 }
-const box = (game, score, n) => ({home: side(game.home_team_id, score.home, n, game.scheduled.starts_at),
-  away: side(game.away_team_id, score.away, n, game.scheduled.starts_at)});
+// Whole minutes in proportion to `raw`, adding up to `target`, none above `cap`: those that would pass the cap get it,
+// the rest share what is left in proportion, and the minutes lost to rounding go to the largest remainders.
+function fullGame(raw, target, cap) {
+  const capped = new Set();
+  let shares;
+  for (;;) {
+    const left = target - capped.size * cap, free = raw.reduce((s, m, i) => capped.has(i) ? s : s + m, 0);
+    shares = raw.map((m, i) => capped.has(i) ? cap : m * left / free);
+    const over = shares.map((x, i) => [x, i]).filter(([x, i]) => !capped.has(i) && x > cap);
+    if (!over.length) break;
+    for (const [, i] of over) capped.add(i);
+  }
+  const whole = shares.map(Math.floor);
+  const order = shares.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(([, i]) => i);
+  for (let k = 0, short = target - whole.reduce((s, x) => s + x, 0); short > 0; k++) if (whole[order[k % order.length]] < cap) { whole[order[k % order.length]]++; short--; }
+  return whole;
+}
+const box = (game, score, n, periods) => ({home: side(game.home_team_id, score.home, n, game.scheduled.starts_at, periods),
+  away: side(game.away_team_id, score.away, n, game.scheduled.starts_at, periods)});
 
 // ---- Games (real: date, tip-off, teams, final score and periods from dev/real-league.cjs) ----
 const real = id => {
@@ -185,7 +207,7 @@ function played(id, n, {startDelay = 6, length = 134} = {}) {
   const {game: g, result} = real(id), score = {home: result.home, away: result.away}, periods = result.home_periods.length;
   g.updates.push({...blank, at: later(g, startDelay), event_id: null, kind: 'start'});
   g.updates.push({...blank, at: later(g, startDelay + length + 15 * (periods - 4)), event_id: null, kind: 'final', score, period: periods,
-    box_score: g.season_id === league.current_season_id ? box(g, score, n) : null});
+    box_score: g.season_id === league.current_season_id ? box(g, score, n, periods) : null});
   return g;
 }
 // The season so far for the fixture's teams: the games seven of them played against each other from 16 to 29 November,
@@ -233,7 +255,7 @@ const scenario = ev('inj-oyelaran-1130', '2026-11-30T15:10:00-08:00', 'tallyhorn
 const resultOf = g => R.gameById.get(g.game_id).result;
 const finalOf = (g, n) => {
   const r = resultOf(g), score = {home: r.home, away: r.away};
-  return {game_id: g.game_id, score, periods: r.home_periods.length, box_score: box(g, score, n)};
+  return {game_id: g.game_id, score, periods: r.home_periods.length, box_score: box(g, score, n, r.home_periods.length)};
 };
 // The real score at the end of a period, and the late-fourth-quarter score interpolated with `left` seconds to play.
 const after = (g, period) => {const r = resultOf(g), sum = l => l.slice(0, period).reduce((a, b) => a + b, 0); return {home: sum(r.home_periods), away: sum(r.away_periods)};};
