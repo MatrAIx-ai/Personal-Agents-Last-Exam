@@ -18,6 +18,8 @@ console.log('by month (coverage.json):', JSON.stringify(coverage.byMonth));
 console.log('window:', coverage.window.start, '..', coverage.window.end);
 console.log('gaps:');
 for (const g of coverage.gaps) console.log(' -', g);
-const match = JSON.stringify(byMonth) === JSON.stringify(coverage.byMonth);
+const sorted = (o) => JSON.stringify(Object.fromEntries(
+  Object.entries(o).sort(([a], [b]) => a.localeCompare(b))));
+const match = sorted(byMonth) === sorted(coverage.byMonth);
 console.log(match ? 'OK: coverage.json matches records' : 'MISMATCH: coverage.json is stale');
 process.exit(match ? 0 : 1);

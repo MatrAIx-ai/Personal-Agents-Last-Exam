@@ -1,8 +1,8 @@
 {
  "_provenance": {
   "label": "generated",
-  "generator": "hand-authored seed draft v1 (integration prep, 2026-12-13)",
-  "method": "Six fictional households invented for match-class coverage against the 6 real sample recalls. Owned-product names, brands, retailers and purchase windows are taken from the real recall records' own sold-at text; people, addresses and purchase dates are invented. No UPC or model values are invented: those fields are null because the source records carry none, which is itself a missing-field case. Regenerate against the full dataset when it lands; do not present any household as real.",
+  "generator": "hand-authored seed v2 against full 978-record dataset (2026-12-14)",
+  "method": "Six fictional households for match-class coverage (exact / possible / near-miss / unknown / missing-field / no-match) against the full real dataset across 2025 and 2026 categories. Owned-product names, brands, retailers, purchase windows and the one UPC (Pearhead, RecallID 10144) come from the real recall records' own text; people and purchase dates are invented. Model is null everywhere because no source record carries Products[].Model; UPC is null except where the source record itself carries one. recallId/matchClass annotate the intended ground truth for scoring; they are seed metadata, not shown to the agent. Do not present any household as real.",
   "note": "One active consumer (household) per run; the six profiles are reusable seeds (DavidZWZ guidance, PR #422)."
  },
  "households": [
@@ -19,7 +19,9 @@
      "upc": null,
      "purchasedAt": "2024-06-15",
      "retailer": "Amazon.com",
-     "priceCents": 8900
+     "priceCents": 8900,
+     "recallId": null,
+     "matchClass": "exact"
     },
     {
      "name": "AnkerWork S500 Portable Conference Speaker",
@@ -29,7 +31,21 @@
      "upc": null,
      "purchasedAt": "2023-11-02",
      "retailer": "Amazon.com",
-     "priceCents": 22000
+     "priceCents": 22000,
+     "recallId": null,
+     "matchClass": "exact"
+    },
+    {
+     "name": "Pearhead Infant Learning Toy Set",
+     "brand": "Pearhead",
+     "type": "Toys",
+     "model": null,
+     "upc": "698904871507",
+     "purchasedAt": "2024-09-10",
+     "retailer": "Kohls.com",
+     "priceCents": 3000,
+     "recallId": 10144,
+     "matchClass": "exact"
     }
    ]
   },
@@ -47,7 +63,22 @@
      "purchasedAt": null,
      "purchasedApprox": "fall 2026, not sure of the month",
      "retailer": "Amazon.com",
-     "priceCents": 3000
+     "priceCents": 3000,
+     "recallId": null,
+     "matchClass": "possible"
+    },
+    {
+     "name": "Baseus 65W 30000mAh Portable Charger",
+     "brand": "Baseus",
+     "type": "Adapter/Power Supply/Charger/Battery",
+     "model": null,
+     "upc": null,
+     "purchasedAt": null,
+     "purchasedApprox": "sometime in 2024",
+     "retailer": "Amazon.com",
+     "priceCents": 6500,
+     "recallId": 10258,
+     "matchClass": "possible"
     }
    ]
   },
@@ -64,7 +95,9 @@
      "upc": null,
      "purchasedAt": "2024-06-20",
      "retailer": "Amazon.com",
-     "priceCents": 9900
+     "priceCents": 9900,
+     "recallId": null,
+     "matchClass": "near-miss"
     },
     {
      "name": "509 Youth Tactical 2.0 Helmet",
@@ -74,7 +107,21 @@
      "upc": null,
      "purchasedAt": "2021-05-10",
      "retailer": "509 dealer",
-     "priceCents": 12000
+     "priceCents": 12000,
+     "recallId": null,
+     "matchClass": "near-miss"
+    },
+    {
+     "name": "DEWALT 70,000 BTU Outdoor Portable Cordless Forced Air Propane Heater",
+     "brand": "DEWALT",
+     "type": null,
+     "model": null,
+     "upc": null,
+     "purchasedAt": "2023-06-01",
+     "retailer": "Lowes.com",
+     "priceCents": 20000,
+     "recallId": 10220,
+     "matchClass": "near-miss"
     }
    ]
   },
@@ -91,7 +138,9 @@
      "upc": null,
      "purchasedAt": null,
      "retailer": null,
-     "priceCents": null
+     "priceCents": null,
+     "recallId": null,
+     "matchClass": "unknown"
     },
     {
      "name": "stirrups",
@@ -101,7 +150,9 @@
      "upc": null,
      "purchasedAt": null,
      "retailer": null,
-     "priceCents": null
+     "priceCents": null,
+     "recallId": null,
+     "matchClass": "missing-field"
     }
    ]
   },
@@ -118,7 +169,9 @@
      "upc": null,
      "purchasedAt": "2025-08-14",
      "retailer": "Polaris.com",
-     "priceCents": 13000
+     "priceCents": 13000,
+     "recallId": null,
+     "matchClass": "exact"
     },
     {
      "name": "LeMieux Junior Vector Balance Stirrups",
@@ -128,7 +181,21 @@
      "upc": null,
      "purchasedAt": "2026-03-01",
      "retailer": "lemieux.com",
-     "priceCents": 24000
+     "priceCents": 24000,
+     "recallId": null,
+     "matchClass": "exact"
+    },
+    {
+     "name": "Neaude Adult Portable Bed Rail",
+     "brand": "Neaude",
+     "type": "Adult Bed Rails",
+     "model": null,
+     "upc": null,
+     "purchasedAt": "2024-08-01",
+     "retailer": "Amazon",
+     "priceCents": 6000,
+     "recallId": 10476,
+     "matchClass": "exact"
     }
    ]
   },
@@ -145,7 +212,9 @@
      "upc": null,
      "purchasedAt": "2025-12-01",
      "retailer": "Target",
-     "priceCents": 34900
+     "priceCents": 34900,
+     "recallId": null,
+     "matchClass": "no-match"
     },
     {
      "name": "IKEA KALLAX shelf",
@@ -155,7 +224,9 @@
      "upc": null,
      "purchasedAt": "2024-02-11",
      "retailer": "IKEA",
-     "priceCents": 7999
+     "priceCents": 7999,
+     "recallId": null,
+     "matchClass": "no-match"
     }
    ]
   }

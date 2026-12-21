@@ -1,10 +1,12 @@
 # GUI
 
-`index.html` is the real standalone frontend as handed over: a single-file,
-hash-routed React app (809,463 bytes), debranded at render time
+`index.html` is the real standalone frontend: a single-file,
+hash-routed React app (3,275,023 bytes), debranded at render time
 (agency name/domains rewritten to Product Safety Board / PSB / psb.example),
-with the 6-record sample dataset and its 13 photos embedded. It makes zero
-network requests and runs by opening the file in a browser.
+with the full 978-record dataset embedded (synced 2026-12-14 from the
+verified local package at `pale-local-packages/product-safety-board/`,
+byte-identical). It makes zero network requests and runs by opening the
+file in a browser.
 
 Refactor still owed before this is the PR GUI (see `../../GAP-REPORT.md`
 items 4 and 8):
