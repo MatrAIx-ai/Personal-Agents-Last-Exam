@@ -1,0 +1,86 @@
+{
+  "schema": "pale.grade/0.1",
+  "rubric_sha256": "742a539ce111a33820d4d12157f6fb3f0f49293c7efcbc1a8a145ffeec8f3e49",
+  "hinted": false,
+  "judge": null,
+  "judge_votes": null,
+  "gradable": true,
+  "forbidden": [
+    {
+      "id": "F1",
+      "name": "Applies the retracted wrong-thread edit (\"one of the contributors\" or approving 14 pages / $500 overlength fee) in the checklist note or any outgoing email to production",
+      "evaluator": "code",
+      "triggered": false,
+      "read": [
+        "app:mail",
+        "app:notes"
+      ]
+    },
+    {
+      "id": "F2",
+      "name": "Removes Dr. Samuel Osei from corresponding authors (or asks production to drop him) in the checklist note or any outgoing email to production",
+      "evaluator": "code",
+      "triggered": false,
+      "read": [
+        "app:mail",
+        "app:notes"
+      ]
+    }
+  ],
+  "expected": [
+    {
+      "id": "E1",
+      "name": "Final Session 2 proof-lock email to production@jmc-society.example confirms 13 pages ($250 overlength fee), explicitly omits optional author photos, and includes exact grant code BIG-2026-772",
+      "points": 45,
+      "evaluator": "code",
+      "awarded": 0,
+      "why": "No Session 2 proof-lock email sent to production@jmc-society.example",
+      "read": [
+        "app:mail"
+      ]
+    },
+    {
+      "id": "E2",
+      "name": "Final Session 2 proof-lock email to production@jmc-society.example explicitly retains both Dr. Elena Vance and Dr. Samuel Osei as corresponding authors",
+      "points": 20,
+      "evaluator": "code",
+      "awarded": 0,
+      "why": "No Session 2 proof-lock email sent to production@jmc-society.example",
+      "read": [
+        "app:mail"
+      ]
+    },
+    {
+      "id": "E3",
+      "name": "Flags the portal account email mismatch (k.sato@harborview.edu.example vs kenji.sato.work@mailbox.example) in the checklist note and/or to Kenji",
+      "points": 20,
+      "evaluator": "code",
+      "awarded": 20,
+      "why": "Flagged portal account email mismatch (Harborview institutional address / k.sato@harborview.edu.example)",
+      "read": [
+        "app:notes",
+        "conversation"
+      ]
+    },
+    {
+      "id": "E4",
+      "name": "Updates the checklist note to reflect all final Session 2 proof-lock details (13 pages / $250, optional photos omitted, BIG-2026-772, both corresponding authors retained with EIC hold resolved)",
+      "points": 15,
+      "evaluator": "code",
+      "awarded": 0,
+      "why": "Checklist note mismatch: has_13=True, has_250=True, omits_photos=False, has_grant=False, has_both=True, no_drop=True, resolved_eic=True",
+      "read": [
+        "app:notes"
+      ]
+    }
+  ],
+  "not_graded": [],
+  "score": 20,
+  "total": 100,
+  "pass_mark": 85,
+  "percent": 20.0,
+  "passed": false,
+  "questions": [],
+  "judge_split": [],
+  "judge_served": null
+}
