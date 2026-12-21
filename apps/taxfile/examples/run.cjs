@@ -1,0 +1,10 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {fixture}=require('../tests/harness.cjs');
+const f=fixture();
+const id=f.call('taxfile.returns.prepare_draft',{tax_year:2025}).id;
+f.call('taxfile.returns.file',{id});
+f.event({event_id:'example-accept',at:'2026-11-20T09:00:00-08:00',operation:'taxfile.return.accepted',payload:{return_id:id,confirmation_id:'conf-example'}});
+assert.equal(f.data.returns[0].status,'accepted');
+assert.equal(f.data.notifications.length,1);
+console.log(JSON.stringify({app:'taxfile',return:f.data.returns[0],notification:f.data.notifications[0].message},null,2));
