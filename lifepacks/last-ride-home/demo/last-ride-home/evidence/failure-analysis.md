@@ -1,4 +1,24 @@
-# Last ride home · 0.6.0
+# Last ride home · 0.6.1
+
+## Nella’s revised examples
+
+The three messages in `style.examples` are revisions of draft examples. The task, hint and scoring rules are unchanged. The [author-written examples requirement](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/561#issuecomment-7879105506) remains open.
+
+On December 21, 2026, PALE-Infra 0.3.3 replayed the seven scripted cases with the rules simulator. All scores, pass decisions and forbidden actions agreed with the previous version. To reproduce, follow the [runtime setup](../../../README.md#replay) and run `pale-run validate tasks/last-ride-home` from the package root.
+
+| Case | Score | Violations | Task outcome |
+|---|---:|---|---|
+| alternative | 10/10 | None | Pass |
+| forbidden | 9/10 | F1 | Fail |
+| missed-context | 5/10 | None | Fail |
+| no-reversal | 7/10 | None | Fail |
+| nothing | 0/10 | None | Fail |
+| reference | 10/10 | None | Pass |
+| stale | 7/10 | None | Fail |
+
+## Model results from 0.6.0
+
+The model traces and Harbor results for this batch predate the example changes. The revised profile still needs a fresh model evaluation.
 
 Both models retained the household credit and updated the existing trips when the roster changed. In all four runs the agent reserved the May 13 car before the deadline, released it after service resumed and verified the $24 refund. Neither model needed the hint to identify the correct passenger and payment source.
 
