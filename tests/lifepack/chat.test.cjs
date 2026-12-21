@@ -131,3 +131,19 @@ test('an abandoned writer lock returns an explicit error without changing the co
   assert.equal(fs.readFileSync(f.conversation, 'utf8'), before);
   assert.equal(fs.existsSync(path.join(f.state, 'conversation.lock')), true);
 });
+
+test('a scheduled session opens without inserting a user message', async (t) => {
+  const f = fixture(t);
+  const step = { id: 's2', at: '2026-11-17T09:00:00-08:00', opened_by: 'schedule', opening: 'A scheduled check is due.', events: [], replies: [] };
+  const raw = JSON.stringify(step);
+  const digest = crypto.createHash('sha256').update(raw).digest('hex');
+  const stepFile = path.join(f.dir, 'step.json');
+  fs.writeFileSync(stepFile, raw);
+  fs.writeFileSync(path.join(f.task, 'private/steps/00-prior'), '');
+  fs.writeFileSync(path.join(f.task, `private/steps/01-${digest}`), '');
+  await management(f, 'session', [stepFile]);
+  const current = JSON.parse(fs.readFileSync(f.conversation, 'utf8'));
+  assert.equal(current.session.id, 's2');
+  assert.equal(current.session.opened_by, 'schedule');
+  assert.deepEqual(current.chat.messages, []);
+});

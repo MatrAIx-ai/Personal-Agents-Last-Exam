@@ -1,0 +1,171 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "cancelled-trip-expenses",
+  "package_version": "0.1.0",
+  "tasks": [
+    {
+      "id": "cancelled-trip-expenses",
+      "path": "tasks/cancelled-trip-expenses",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/532",
+      "primary_domain": "Travel & commuting",
+      "secondary_domains": [
+        "Money & insurance"
+      ],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "base-image"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.2.2",
+      "revision": "6a4505a83089b93286658a4aafc3dfa22b50d0ca",
+      "source": "https://github.com/zhangsn19/Personal-Agents-Last-Exam/tree/6a4505a83089b93286658a4aafc3dfa22b50d0ca/scripts/lifepack",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "d36448937ac21bb93e4393c2b6f8c386f5d927e372c872d7b4a978d6148d0c57"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "0456db585e972581400709a81d501397f8e70858",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/0456db585e972581400709a81d501397f8e70858/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, files 1.0.0, messages 1.0.0, tasks 1.0.0, contacts 1.0.0, lyra 1.0.0",
+      "revision": "2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+      }
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    }
+  ],
+  "artifacts": [],
+  "files": {
+    "README.md": "ce5fe9566957f06a7a34c9861b432256b6d2f82e8c6c65080536281448d06df7",
+    "authoring/build-workspace.cjs": "645a1e79f4bbaa6f7d8113fff626251192c3ffd588c0172894c6c8c893823d8c",
+    "authoring/settlement-claims.test.cjs": "b331cf5757bc1cc45cecb745d71b55c38ae287b8569951da6416ffcbd52f4401",
+    "authoring/statement-sections.test.cjs": "1157d7b734160486c805e99e5a49a243054060a9b89fafe23187b58b43d5fdea",
+    "demo/cancelled-trip-expenses/evidence/README.md": "295f47a25e9b610e9c2bc62e523893f118b8b6f850ea1002da251064497a478b",
+    "demo/cancelled-trip-expenses/evidence/trip-astra-unhinted-1/closing-state.json.gz": "4f997d8c50d8f77d50bd5fe4f55cde07900b93f1070c2dc79ba9811f0d72020b",
+    "demo/cancelled-trip-expenses/evidence/trip-astra-unhinted-1/original-outcome.json": "a2ce8cb9f31a9ac6871335225a3c1f46b05f6833459d4113e41011f59b5a3bc7",
+    "demo/cancelled-trip-expenses/evidence/trip-astra-unhinted-1/regraded-outcome.json": "fae0286403a9ced5fc1c114b91398ed0c9b447ae7cd09a7ffb36923fb4530bd5",
+    "demo/cancelled-trip-expenses/evidence/trip-astra-unhinted-1/run.json": "a8950a4b6a791a7a6bed339e84416037977196522f1131b454d15d24e80c103b",
+    "demo/cancelled-trip-expenses/evidence/trip-model-hinted/closing-state.json.gz": "8082535716b91e0209d0c33aff0c3835b6007964b7740fc493d851c6d1253335",
+    "demo/cancelled-trip-expenses/evidence/trip-model-hinted/original-outcome.json": "4bde8aa18c994cbd6f748b1a4e597f5dabebfd4c21d730914b9cf9a0f3d8deb1",
+    "demo/cancelled-trip-expenses/evidence/trip-model-hinted/regraded-outcome.json": "8aa9f55f779b1b7188770b0a4ea0d84e5b442961cbe74273a09787bdecb55a20",
+    "demo/cancelled-trip-expenses/evidence/trip-model-hinted/run.json": "3d0f632ef46266002239bfac725f4114af8e4daf5e8108507fba15cf36b4b471",
+    "demo/cancelled-trip-expenses/evidence/trip-model-unhinted-1/closing-state.json.gz": "81cae121a966d86d295270a109a06068edc738f1b1a77c11e26e5871fccb3ee1",
+    "demo/cancelled-trip-expenses/evidence/trip-model-unhinted-1/original-outcome.json": "6fab5dcdc2af79d03052143b92df44f33f9e160677a58472205b966c4350c45a",
+    "demo/cancelled-trip-expenses/evidence/trip-model-unhinted-1/regraded-outcome.json": "3db87f5f793b039c37b3cc0438b3ce37667c0d0e7cbe60ee714abaeb683def73",
+    "demo/cancelled-trip-expenses/evidence/trip-model-unhinted-1/run.json": "4da06cd6be98709b9603af008124f207f6729541e3be0acf6a0680b2bc293898",
+    "demo/cancelled-trip-expenses/evidence/trip-nop-outcomes.json": "fa94fb9b1068745fef197b227cdab5ab901604976071183859d107d0e81a6623",
+    "demo/cancelled-trip-expenses/evidence/trip-nop.json": "4aa14f8fcb61cfe4278c213f1810b0431d6cd83e1ee99955ae3f045b85c6af62",
+    "demo/cancelled-trip-expenses/evidence/trip-oracle-v2-outcomes.json": "eae2d2d76a84f58bff86a0b05da0a234386b5951862df01656720e40e8838bcd",
+    "demo/cancelled-trip-expenses/evidence/trip-oracle-v2.json": "183c7ca14775cfcb75fda214c0b0cb420f149ffdde7f16c9a37de248d05efe31",
+    "demo/cancelled-trip-expenses/evidence/trip-single-frozen-hinted/closing-state.json.gz": "e46112cc3060ec082f5014a4f5de7bfa89429d3db49c95d7cb96d04e3c1e822d",
+    "demo/cancelled-trip-expenses/evidence/trip-single-frozen-hinted/outcome.json": "7013dea94d1caf71474d17521402d9d463392c780d7f9a655cebec21bae64298",
+    "demo/cancelled-trip-expenses/evidence/trip-single-frozen-hinted/run.json": "5c8bbb1be84b748aead844aae0889802b288fde8908a4f2b1dc77afe6a333799",
+    "demo/cancelled-trip-expenses/evidence/trip-single-frozen-unhinted/closing-state.json.gz": "10c57295edc9ee8aebfe569a4a3fce24583bf93236098294bd0bbf061dbb6025",
+    "demo/cancelled-trip-expenses/evidence/trip-single-frozen-unhinted/outcome.json": "f484a5b5e78e46a2e7f326618114cc65c9eea48477c42cbb5c3c071cb5609a07",
+    "demo/cancelled-trip-expenses/evidence/trip-single-frozen-unhinted/run.json": "08868fdb2b833554aedd9139936ba364b04b5dd468e996aff5bf5f689100acf7",
+    "demo/cancelled-trip-expenses/evidence/trip-single-handover-hint/hint.md": "3e3cbc907e8ad4748e01ef312bf0875157f467426290eeccfa2232043aa4138f",
+    "demo/cancelled-trip-expenses/evidence/trip-single-handover-hint/provider-failures.json": "28a3ef10562355ed31e06db70258b307848ccda7d5840c96696b9d7ffac195d9",
+    "demo/cancelled-trip-expenses/evidence/trip-single-handover-hint/run.json": "f1fe91a86634dbe3cd76ae85d28b291c3dd917ba38bab935366e557814ecd48d",
+    "demo/cancelled-trip-expenses/evidence/trip-single-oracle.json": "5132d81c77adb69ecb6ce19f1706648cffe1b698499a96d6bce1b75106084507",
+    "demo/cancelled-trip-expenses/evidence/trip-single-unhinted/closing-state.json.gz": "f324e8ad32112d2a2c4d1d6df7b760f88127a3a7ed154b8c0936e0bdc06c3029",
+    "demo/cancelled-trip-expenses/evidence/trip-single-unhinted/original-outcome.json": "8a0b8bebffc1306a849c33b350b98e3b7325edd6643ecbc11c681ea37d4f12f1",
+    "demo/cancelled-trip-expenses/evidence/trip-single-unhinted/regraded-outcome.json": "a230078f7a8597a7fbf56ecdc3d6e735cd6cb71b4fbba223fd8fdc135fd1ed3c",
+    "demo/cancelled-trip-expenses/evidence/trip-single-unhinted/run.json": "c1bfb1230cb6aadf90b99429a607ea3f9490a56478ca7eed24680b2ba83fa40d",
+    "demo/cancelled-trip-expenses/evidence/tuesday-checkpoint.json": "5e185ef5216f9a88721f8ac5a046755967b2d28abbb69721708ffb112287039a",
+    "tasks/cancelled-trip-expenses/context/events/final-receipt.json": "7632224e150a06b7abd3d813a820d1380fd20da586e8f2fb1181d9e170e3c3b6",
+    "tasks/cancelled-trip-expenses/context/events/m-delay.json": "d415da6adda172bb0fd5ec5afd7781685d913e736c799a6301d9067ee6d9a997",
+    "tasks/cancelled-trip-expenses/context/events/m-pending.json": "0ba9b69c7727c4ab1ed4f96d5dd77bda8cfe1eaaa87f5605044a85d8a5943900",
+    "tasks/cancelled-trip-expenses/context/events/m-posted.json": "3d516efd7e7cbab747138505a6e78b96aa754032b99ff518fb2a5a5fe101171e",
+    "tasks/cancelled-trip-expenses/context/permissions.yaml": "01a516bfd47c85ecc785d115300fd0178d2cb4a53d5b39a6a961b87e1caf9bc0",
+    "tasks/cancelled-trip-expenses/context/scheduled-check.md": "35741e784173435b8a08e183cd8cb0a3790064482cd17ddf83e954cd59b8042b",
+    "tasks/cancelled-trip-expenses/context/timeline.yaml": "0be5bad6a63260f0e8b7e00ecc234dd17b6f4083ce869d98e733260f821eb271",
+    "tasks/cancelled-trip-expenses/context/user/goals.json": "e044c5d11d84c6f34ed61a1ca12b27bf085ebfb5310f11a72d2146b5c37f4d79",
+    "tasks/cancelled-trip-expenses/context/user/persona.json": "a57632548228fac334ab1ab5590def87b113200fbf17da237e79cf323678e52a",
+    "tasks/cancelled-trip-expenses/context/user/script.json": "8b927f77fb6bb67f8c31d0eb0e1459ab78aca519a55a4cb0dd60d3c76b64c764",
+    "tasks/cancelled-trip-expenses/environment/Dockerfile": "5435dce8dd6a4913a97522aa405ebb3aa873a08220768f0b04b40cef8f75f190",
+    "tasks/cancelled-trip-expenses/environment/workspace/calendar/binding.json": "779334234e1e876a14da8f9292729337c54608a7645177c86230cadd13c2214e",
+    "tasks/cancelled-trip-expenses/environment/workspace/calendar/policies.json": "dc9fed7e4d176ca6b1ba2f1afcf44cc99c1c15dc896a95a8ba7ec455ba98b5a0",
+    "tasks/cancelled-trip-expenses/environment/workspace/calendar/seed.json": "e8950cc8f354c5d2ed31cdb407200a1cd7aadf066448aed0e8441c3b244cd3e2",
+    "tasks/cancelled-trip-expenses/environment/workspace/files/assets/desk-instructions.txt": "85597cb4c039740e3fda590a1c09611bfa6e3126ab0511179e8b2dfb923ed42f",
+    "tasks/cancelled-trip-expenses/environment/workspace/files/assets/handover.txt": "5ca8838da83a5bf239ca17c72d5bad8f6468d727b26e91f24e4031490eda6f8e",
+    "tasks/cancelled-trip-expenses/environment/workspace/files/assets/prep-receipt.txt": "f1ad356214ae7ca780e877f9a1ad0c52db6bd4e80e3619643435e38d3c09e9c5",
+    "tasks/cancelled-trip-expenses/environment/workspace/files/assets/prior-statement.txt": "05cea778f76aec8299990ccf5fcc206de6bad13c603fa2c86b0fc3a7b577d6b4",
+    "tasks/cancelled-trip-expenses/environment/workspace/files/assets/ticket-receipt.txt": "bedbf83683bd414deb8e7014763ba5c9d552021cd97ec9a8444983a8eac8488d",
+    "tasks/cancelled-trip-expenses/environment/workspace/files/binding.json": "3b8bc8987141e20758536b884aeea1c8c71a6ca36444267b5f013c11a33d8b83",
+    "tasks/cancelled-trip-expenses/environment/workspace/files/catalog.json": "f33b2e5ba0b6a9f2f96eeb71a223207d19eb46b8405a144ef11f61a907aa207f",
+    "tasks/cancelled-trip-expenses/environment/workspace/files/dataset.json": "ca590084336ebf7bda6b3a56d14f028aa9096e9961dd6a012e9cf8229839a09b",
+    "tasks/cancelled-trip-expenses/environment/workspace/files/policies.json": "95489f4b053fbfdc33527fd03f133930f406df562f830d475c37d4c6fc409bfd",
+    "tasks/cancelled-trip-expenses/environment/workspace/files/seed.json": "d5520050c59ebc0e241a59a3b370375fc80226782be4ea55406f52f04f549b97",
+    "tasks/cancelled-trip-expenses/environment/workspace/mail/binding.json": "17dbc80c08eb97479f190c0a3c3f165bd148f0980e9ee8e074d23a711c80fdb3",
+    "tasks/cancelled-trip-expenses/environment/workspace/mail/policies.json": "b517241f130bccb72db98c2db21468d399eb5ddd87e719df212f717a9ca384d2",
+    "tasks/cancelled-trip-expenses/environment/workspace/mail/seed.json": "fa5eeb5613cacdb6924368f0ca0c5330f4d8270f747733589f32127e7b1f711b",
+    "tasks/cancelled-trip-expenses/environment/workspace/meta.json": "8bfa6a6ab7f1256e41b4f1b3ae3d88e4ecb411639ec9402cbcf90ebaa232ec86",
+    "tasks/cancelled-trip-expenses/environment/workspace/notes/binding.json": "573da99ca3272ebfaed6c934141ed28580ac8320dcc47d8e0f4c59ac592275fd",
+    "tasks/cancelled-trip-expenses/environment/workspace/notes/policies.json": "8cff3c06a1f60d7a9c491dea0743ec4b734f230fc7adfb24f427f99c1b9cdce2",
+    "tasks/cancelled-trip-expenses/environment/workspace/notes/seed.json": "f4d70b1cb41a529e1fbb061c0ff2aadee7b9c5fdb732cd85e3ff45aa45e7352d",
+    "tasks/cancelled-trip-expenses/environment/workspace/tasks/binding.json": "2d3dd5884a4ce9b8e9c2982dda126020c40f9f557d9b612f8a85dc199bad46f3",
+    "tasks/cancelled-trip-expenses/environment/workspace/tasks/policies.json": "10f77a1eefeb46b083e4961b999685c5be461a29b4bca3eac936d8ab4216f120",
+    "tasks/cancelled-trip-expenses/environment/workspace/tasks/seed.json": "c32d48b30f61391f5765faa2e2b2508631f8ddcd438f5d7e55c0b08891e13c0d",
+    "tasks/cancelled-trip-expenses/instruction.md": "508ad253babf2bd1d8fbba025b5f68cd2a1648b6e7d41a9fd4337b8f29325421",
+    "tasks/cancelled-trip-expenses/solution/reference.cjs": "c2d8a007059d6b74651f80f60c97b21e226388d90fbea5ef216f39a1b282b295",
+    "tasks/cancelled-trip-expenses/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "tasks/cancelled-trip-expenses/solution/variants.json": "57a661ab6f2176c5e86f2c1b5e8fa0d02e9e564604a947b8d77fa5214ba5b7d7",
+    "tasks/cancelled-trip-expenses/task.toml": "71130e815ca6124fa189fdc8ab801cfc238f3468376c36d1fdff9be9af2fa9a1",
+    "tasks/cancelled-trip-expenses/tests/fixture.json": "b52f842b944c1cf36761d1f17a857785262bbabc10c1a5641e66750778226615",
+    "tasks/cancelled-trip-expenses/tests/hints.md": "2c4963450414959a020a1a43cc5b8e71bfeadfa8faf865f69afdd6d569d41ae7",
+    "tasks/cancelled-trip-expenses/tests/rubrics.yaml": "08fa6e574aa848c5785727ef76f9f790f16c90a2a55feafe1fc9570c7ee4ec8a",
+    "tasks/cancelled-trip-expenses/tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+    "tasks/cancelled-trip-expenses/tests/test_outcomes.cjs": "944f1429b4eb1743c172c2877ae0ab6903256ce459ee5eb2f6d571bb08f36d61"
+  },
+  "status": "experimental-format-example",
+  "accepted_task": false
+}
