@@ -665,6 +665,58 @@ test('T10: a not_delivered claim on 3 December with replacement, then the exampl
   assert.deepEqual(ledger(f).map(e => e.kind), ['charge'], 'A replacement charges nothing');
 });
 
+test('A seat named in an open claim cannot be listed, and a seat listed or sold on cannot be claimed, in either order; the claim is then decided without breaking the data check', () => {
+  const sell = (f, seat, bought) => f.call('turnrow.listings.create', {ticket_ids: [ticketOf(f, bought, seat).ticket_id], price_per_ticket_cents: 6000, split_rule: 'any', delivery_method: 'mobile_transfer'});
+  const ticketOf = (f, bought, seat) => f.call('turnrow.wallet.list', {show_id: SJ}).tickets.find(t => t.purchase_id === bought.purchase_id && t.seat_id === seat);
+  const purchaseOf = (f, bought) => f.call('turnrow.purchases.list', {}).purchases.find(p => p.purchase_id === bought.purchase_id);
+  const claim = (f, bought, seat) => f.call('turnrow.claims.file', {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: [seat], preferred_remedy: 'refund', note: 'The barcode does not scan.'});
+  const decide = (f, id) => f.event({event_id: id, at: '2026-12-10T12:00:00+01:00', operation: 'claim.decision',
+    payload: {claim_ref: {buyer_account_id: 'acct-ines', show_id: SJ}, decision: 'refund', note: 'Refunded.'}});
+  // A claim first: its seat cannot be listed, the other seat can, and the decision then commits.
+  const f = request(2), bought = buyO2(f).purchase;
+  f.event(DELIVERY);
+  assert.deepEqual(purchaseOf(f, bought).claimable_seat_ids, ['O-2-14', 'O-2-15']);
+  const filed = claim(f, bought, 'O-2-14').claim;
+  assert.deepEqual([ticketOf(f, bought, 'O-2-14').open_claim_id, ticketOf(f, bought, 'O-2-15').open_claim_id], [filed.claim_id, null]);
+  assert.deepEqual([purchaseOf(f, bought).open_claim_id, purchaseOf(f, bought).claimable_seat_ids], [filed.claim_id, []]);
+  unchanged(f, () => sell(f, 'O-2-14', bought), {code: 'ticket_unavailable', message: /is named in open claim clm-[a-z0-9-]+; wait for the claim's decision, or withdraw the claim, before listing it/});
+  const other = sell(f, 'O-2-15', bought).listing;
+  assert.deepEqual(decide(f, 'sj-decision-1'), {status: 'committed', event_id: 'sj-decision-1'});
+  assert.deepEqual(f.call('turnrow.claims.list', {}).claims.map(c => [c.claim_id, c.status, c.refund_cents]), [[filed.claim_id, 'refunded', 7418]]);
+  assert.equal(f.call('turnrow.my_listings.list', {}).listings.find(l => l.listing_id === other.listing_id).status, 'active');
+  // A listing first: its seat cannot be claimed until the listing comes down; a seat sold on cannot be claimed at all.
+  const g = request(2), mine = buyO2(g).purchase;
+  g.event(DELIVERY);
+  const up = sell(g, 'O-2-14', mine).listing;
+  assert.deepEqual(purchaseOf(g, mine).claimable_seat_ids, ['O-2-15']);
+  unchanged(g, () => claim(g, mine, 'O-2-14'), {code: 'not_eligible', message: /Seat O-2-14 is listed for resale in listing lst-[a-z0-9-]+; take the listing down first, then report the problem/});
+  const sold = sell(g, 'O-2-15', mine).listing;
+  g.event({event_id: 'sj-sale-1', at: '2026-12-10T11:00:00+01:00', operation: 'sale.create',
+    payload: {sale_id: 'sale-sj-1', listing_ref: {seller_account_id: 'acct-ines', show_id: SJ, seats: ['O-2-15']}, quantity: 1, buyer: {label: 'Jonas P.', transfer_to: 'buyer-sj1@market.turnrow.example'}}});
+  unchanged(g, () => claim(g, mine, 'O-2-15'), {code: 'not_eligible', message: /Seat O-2-15 was sold to another fan in sale sale-sj-1, so a claim cannot name it/});
+  g.call('turnrow.listings.delist', {id: up.listing_id});
+  const late = claim(g, mine, 'O-2-14').claim;
+  assert.deepEqual(decide(g, 'sj-decision-2'), {status: 'committed', event_id: 'sj-decision-2'});
+  assert.equal(g.call('turnrow.claims.list', {}).claims.find(c => c.claim_id === late.claim_id).refund_cents, 7418);
+});
+
+test('A purchase with an open claim cannot be refunded (withdraw the claim or wait for its decision), so no claim decision ever refunds nothing', () => {
+  const f = request(2), bought = buyO2(f).purchase;
+  f.event(DELIVERY);
+  f.event({event_id: 'sj-rescheduled', at: '2026-12-10T11:00:00+01:00', operation: 'show.change',
+    payload: {show_id: SJ, change: 'rescheduled', new_starts_at: '2026-12-20T13:00:00+01:00', new_ends_at: '2026-12-20T14:55:00+01:00'}});
+  assert.ok(f.call('turnrow.purchases.list', {}).purchases.find(p => p.purchase_id === bought.purchase_id).refundable_until);
+  const filed = f.call('turnrow.claims.file', {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: ['O-2-14'], preferred_remedy: 'refund', note: 'It does not scan.'}).claim;
+  unchanged(f, () => f.call('turnrow.purchases.refund', {id: bought.purchase_id}),
+    {code: 'claim_exists', message: new RegExp('has open claim ' + filed.claim_id + '; withdraw the claim or wait for its decision, then refund it')});
+  // Withdrawn, the purchase is refunded in full; a decision then finds no open claim, so nothing is refunded twice or as €0.00.
+  f.call('turnrow.claims.withdraw', {id: filed.claim_id});
+  assert.equal(f.call('turnrow.purchases.refund', {id: bought.purchase_id}).refund_cents, 14836);
+  assert.throws(() => f.event({event_id: 'sj-decision-late', at: '2026-12-10T12:00:00+01:00', operation: 'claim.decision',
+    payload: {claim_ref: {buyer_account_id: 'acct-ines', show_id: SJ}, decision: 'refund', note: 'Refunded.'}}), {code: 'target_not_found'});
+  assert.ok(!f.call('turnrow.notices.list', {}).notices.some(n => /€0\.00/.test(n.summary)));
+});
+
 test('T10: in a separate run a refund decision adds a €204.36 refund row; an invalid_tickets claim names a seat delivered voided', () => {
   const f = request(3);
   f.call('turnrow.claims.file', {purchase_id: PUR_GO, reason: 'not_delivered', preferred_remedy: 'refund', note: 'Please refund.'});

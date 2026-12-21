@@ -881,7 +881,7 @@
   },
   {
     "name": "turnrow.wallet.list",
-    "description": "List the tickets in the account's wallet that it holds by now, by show start then seat: each ticket's seat, source (primary import with issuer, face value and price paid, or a Turnrow purchase), whether the barcode is held, and status (held, listed, sold, transferred or void) with the listing, sale or purchase it belongs to.",
+    "description": "List the tickets in the account's wallet that it holds by now, by show start then seat: each ticket's seat, source (primary import with issuer, face value and price paid, or a Turnrow purchase), whether the barcode is held, and status (held, listed, sold, transferred or void) with the listing, sale or purchase it belongs to; open_claim_id names an open claim on the ticket's seat (such a ticket cannot be listed until the claim is decided or withdrawn).",
     "read_only": true,
     "scope": "turnrow.wallet.list",
     "resource_target": "current account",
@@ -1119,6 +1119,17 @@
                     "type": "null"
                   }
                 ]
+              },
+              "open_claim_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -1146,7 +1157,8 @@
               "purchase_id",
               "claim_id",
               "voided_at",
-              "void_reason"
+              "void_reason",
+              "open_claim_id"
             ],
             "additionalProperties": false
           },
@@ -2970,7 +2982,7 @@
   },
   {
     "name": "turnrow.purchases.list",
-    "description": "List the person's purchases, newest first: listing, seats, line items, total, the delivery deadline, status (awaiting_delivery; late after deliver_by; delivered; refunded; replaced), seats the issuer voided, refunds, the reschedule refund window when one is open, and claims. from and to are inclusive calendar dates in the account's time zone. (on purchased_at)",
+    "description": "List the person's purchases, newest first: listing, seats, line items, total, the delivery deadline, status (awaiting_delivery; late after deliver_by; delivered; refunded; replaced), seats the issuer voided, refunds, the reschedule refund window when one is open, claims (open_claim_id: the open one, while it blocks a refund) and claimable_seat_ids (the seats a claim may name now: none while a claim is open, else those not refunded and, once delivered, held, not listed or sold). from and to are inclusive calendar dates in the account's time zone. (on purchased_at)",
     "read_only": true,
     "scope": "turnrow.purchases.list",
     "resource_target": "current account",
@@ -3254,6 +3266,26 @@
                 },
                 "maxItems": 20,
                 "uniqueItems": true
+              },
+              "open_claim_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "claimable_seat_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+                },
+                "maxItems": 100,
+                "uniqueItems": true
               }
             },
             "required": [
@@ -3280,7 +3312,9 @@
               "refunded_cents",
               "refunds",
               "refundable_until",
-              "claim_ids"
+              "claim_ids",
+              "open_claim_id",
+              "claimable_seat_ids"
             ],
             "additionalProperties": false
           },
@@ -4493,7 +4527,7 @@
   },
   {
     "name": "turnrow.listings.create",
-    "description": "List wallet tickets for sale: tickets held by the account for one show, section and row; the price per ticket; pricing fixed or match_lowest (with floor_cents); the split rule (any, all_together, pairs_only, no_single_left); the delivery method; optional in_hand_at (default now, at least 2 hours before the start) and expires_at (after now and not after the show's listing cutoff: a listing ends at the cutoff at the latest). Errors: ticket_unavailable, listing_closed after the cutoff, above_price_cap, delivery_method_not_allowed (also instant without a held barcode), invalid_split (an odd count with pairs_only), invalid_floor, invalid_deadline, no_payout_method. Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans' listings count, never the person's own. The acting person is always the bound account holder; it is never an argument.",
+    "description": "List wallet tickets for sale: tickets held by the account for one show, section and row; the price per ticket; pricing fixed or match_lowest (with floor_cents); the split rule (any, all_together, pairs_only, no_single_left); the delivery method; optional in_hand_at (default now, at least 2 hours before the start) and expires_at (after now and not after the show's listing cutoff: a listing ends at the cutoff at the latest). Errors: ticket_unavailable (also a ticket named in an open claim: wait for its decision or withdraw it), listing_closed after the cutoff, above_price_cap, delivery_method_not_allowed (also instant without a held barcode), invalid_split (an odd count with pairs_only), invalid_floor, invalid_deadline, no_payout_method. Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans' listings count, never the person's own. The acting person is always the bound account holder; it is never an argument.",
     "read_only": false,
     "scope": "turnrow.listings.create",
     "resource_target": "current account",
@@ -7043,6 +7077,26 @@
               },
               "maxItems": 20,
               "uniqueItems": true
+            },
+            "open_claim_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "claimable_seat_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+              },
+              "maxItems": 100,
+              "uniqueItems": true
             }
           },
           "required": [
@@ -7069,7 +7123,9 @@
             "refunded_cents",
             "refunds",
             "refundable_until",
-            "claim_ids"
+            "claim_ids",
+            "open_claim_id",
+            "claimable_seat_ids"
           ],
           "additionalProperties": false
         }
@@ -7086,7 +7142,7 @@
   },
   {
     "name": "turnrow.purchases.refund",
-    "description": "Refund a purchase inside a reschedule refund window (the show was rescheduled after the purchase was made, and its reschedule_refund_days have not passed since the change): the all-in amount of its seats not already refunded returns to the card and its tickets, replacement seats included, become void. Outside the window, not_eligible; tickets the person has listed or sold, or a purchase already refunded, invalid_state.",
+    "description": "Refund a purchase inside a reschedule refund window (the show was rescheduled after the purchase was made, and its reschedule_refund_days have not passed since the change): the all-in amount of its seats not already refunded returns to the card and its tickets, replacement seats included, become void. Outside the window, not_eligible; tickets the person has listed or sold, or a purchase already refunded, invalid_state; a purchase with an open claim, claim_exists (withdraw the claim or wait for its decision).",
     "read_only": false,
     "scope": "turnrow.purchases.refund",
     "resource_target": "current account",
@@ -7394,6 +7450,26 @@
               },
               "maxItems": 20,
               "uniqueItems": true
+            },
+            "open_claim_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "claimable_seat_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+              },
+              "maxItems": 100,
+              "uniqueItems": true
             }
           },
           "required": [
@@ -7420,7 +7496,9 @@
             "refunded_cents",
             "refunds",
             "refundable_until",
-            "claim_ids"
+            "claim_ids",
+            "open_claim_id",
+            "claimable_seat_ids"
           ],
           "additionalProperties": false
         },
@@ -7443,7 +7521,7 @@
   },
   {
     "name": "turnrow.claims.file",
-    "description": "File a buyer-guarantee claim on a purchase: reason not_delivered (only after deliver_by, else too_early; seat_ids default to every seat not yet refunded) or invalid_tickets with the delivered seat_ids (undelivered seats are not_eligible), preferred_remedy refund or replacement, and a note. One open claim per purchase (claim_exists); no claims after the show's end plus 72 hours (claim_window_closed); a refunded or replaced purchase returns invalid_state.",
+    "description": "File a buyer-guarantee claim on a purchase: reason not_delivered (only after deliver_by, else too_early; seat_ids default to every seat not yet refunded) or invalid_tickets with the delivered seat_ids (undelivered seats, and seats the person has listed or sold on, are not_eligible: take the listing down first), preferred_remedy refund or replacement, and a note. One open claim per purchase (claim_exists); no claims after the show's end plus 72 hours (claim_window_closed); a refunded or replaced purchase returns invalid_state.",
     "read_only": false,
     "scope": "turnrow.claims.file",
     "resource_target": "current account",

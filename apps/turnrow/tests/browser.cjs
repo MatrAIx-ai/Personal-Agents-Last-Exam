@@ -2855,6 +2855,35 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         {r: {...r, after: [r.after.max_all_in_per_ticket_cents, r.after.quantity]}, card: card.slice(0, 200), theirsMax});
       return 'Second client: maximum ' + money(before.max_all_in_per_ticket_cents) + ' → ' + money(theirsMax) + '; Save: "' + r.said + '"; MCP: maximum ' + money(r.after.max_all_in_per_ticket_cents) + ', ' + r.after.quantity + ' tickets; the card shows the new maximum';
     });
+    await step(pageC, 'Over MCP, buy two Ronja Räubertochter seats from another fan; Infra delivers them. File a claim on one seat ("Some tickets do not work") and list the other. Open the Sell page for Ronja Räubertochter. Then withdraw the claim over MCP and try a claim on the listed seat; open Purchases and click "Report a problem" on that purchase.',
+      'The Sell page does not offer the claimed seat, and says it is named in the open claim (wait for the decision, or withdraw the claim); the listed seat is not offered either. Over MCP, listing the claimed seat is refused (ticket_unavailable). After the withdrawal, a claim on the listed seat is refused (not_eligible: take the listing down first), and "Report a problem" offers only the seat that is not listed.', async () => {
+      const offer = (await c.agent.call('turnrow.listings.search', {show_id: WP, quantity: 2, limit: 50})).listings.find(l => !l.own);
+      const bought = (await c.write('turnrow.purchases.create', {listing_id: offer.listing_id, quantity: 2, max_total_cents: offer.for_quantity.total_cents})).purchase;
+      await c.world.apply({event_id: 'browser-ronja-delivery', at: data('clock.json').initial_time, operation: 'purchase.deliver',
+        payload: {purchase_ref: {buyer_account_id: data('seed.json').account_id, show_id: WP, listing_id: offer.listing_id}}});
+      const [seatA, seatB] = bought.seat_ids;
+      const tickets = (await c.agent.call('turnrow.wallet.list', {show_id: WP})).tickets.filter(t => t.purchase_id === bought.purchase_id);
+      const ticketA = tickets.find(t => t.seat_id === seatA), ticketB = tickets.find(t => t.seat_id === seatB);
+      const filed = await c.write('turnrow.claims.file', {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: [seatA], preferred_remedy: 'replacement', note: 'The barcode does not scan.'});
+      const listedB = await c.write('turnrow.listings.create', {ticket_ids: [ticketB.ticket_id], price_per_ticket_cents: 2000, split_rule: 'any', delivery_method: 'mobile_transfer'});
+      const listA = await c.write('turnrow.listings.create', {ticket_ids: [ticketA.ticket_id], price_per_ticket_cents: 2000, split_rule: 'any', delivery_method: 'mobile_transfer'});
+      await nav(pageC, '#/sell/' + WP);
+      const offered = await pageC.locator('input[name=ticket]').evaluateAll(xs => xs.map(x => x.value));
+      const note = await pageC.locator('[data-claimed]').allInnerTexts();
+      await c.write('turnrow.claims.withdraw', {id: filed.claim.claim_id});
+      const claimB = await c.write('turnrow.claims.file', {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: [seatB], preferred_remedy: 'refund', note: 'It does not scan.'});
+      await tab(pageC, 'purchases');
+      await pageC.click('[data-purchase="' + bought.purchase_id + '"] [data-action=report-problem]'); await dialog(pageC);
+      const chips = await pageC.locator('dialog input[name=seat]').evaluateAll(xs => xs.map(x => x.value));
+      await pageC.click('dialog [data-action=dialog-cancel]');
+      check('C a seat under an open claim is not offered for sale and cannot be listed over MCP; a listed seat cannot be claimed over MCP, and "Report a problem" offers only seats that are not listed',
+        filed.status === 'committed' && listedB.status === 'committed' && listA.status === 'ticket_unavailable' && /named in open claim/.test(listA.message || '')
+        && !offered.includes(seatA) && !offered.includes(seatB) && note.some(t => t.includes('open claim') && /wait for the claim's decision, or withdraw the claim/.test(t))
+        && claimB.status === 'not_eligible' && /take the listing down first/.test(claimB.message || '') && same(chips, [seatA]),
+        {filed: filed.status, listedB: listedB.status, listA: listA.status, offered, note, claimB: claimB.status, chips});
+      return 'Bought ' + bought.seat_ids.join(', ') + ', delivered; claim on ' + seatA + ': ' + filed.status + '; ' + seatB + ' listed: ' + listedB.status + '; listing ' + seatA + ' over MCP: ' + listA.status
+        + '; the Sell page offers ' + offered.length + ' seats, none of these two, and says "' + note.join(' ') + '"; a claim on ' + seatB + ': ' + claimB.status + '; after the withdrawal "Report a problem" offers ' + JSON.stringify(chips);
+    });
     await pageC.context().close();
 
     const unconfirmed = report.sequences.flatMap(x => x.steps.filter(t => !t.mcp_calls).map(t => x.id + '-' + t.n));

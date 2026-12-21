@@ -212,7 +212,7 @@ const TICKET_OUT = obj({ticket_id: ID, ...SHOW_BRIEF, venue_name: text(200), sea
   seat_number: SEAT_NUMBER, aisle: {type: 'boolean'}, obstructed_view: {type: 'boolean'}, source: SOURCE, issuer_label: nullable(text(200)),
   face_value_cents: PRICE, paid_cents: CENTS, barcode_held: {type: 'boolean'}, imported_at: TIME, status: TICKET_STATUS,
   listing_id: nullable(ID), sale_id: nullable(ID), purchase_id: nullable(ID), claim_id: nullable(ID), voided_at: nullable(TIME),
-  void_reason: nullable(VOID_REASON)});
+  void_reason: nullable(VOID_REASON), open_claim_id: nullable(ID)});
 // match_lowest: the buyer's price is the larger of floor_cents and the smaller of the listing price and $1.00 below the
 // cheapest other active listing in the same section of the show (other fans' listings; the person's own never count).
 const MATCH = obj({floor_cents: PRICE, lowest_other_listing_id: nullable(ID), lowest_other_price_cents: nullable(PRICE), undercut_cents: CENTS});
@@ -243,7 +243,7 @@ const PURCHASE_OUT = obj({purchase_id: ID, listing_id: ID, ...SHOW_BRIEF, seller
   line_items: arr(LINE_ITEM, 2), total_cents: CENTS, purchased_at: TIME, deliver_by: TIME, delivered_at: nullable(TIME),
   voided_seat_ids: seats(100), status: PURCHASE_STATUS, refunded_cents: CENTS,
   refunds: arr(obj({at: TIME, amount_cents: CENTS, reason: REFUND_REASON, seat_ids: seats(100)}), 20), refundable_until: nullable(TIME),
-  claim_ids: ids(20)});
+  claim_ids: ids(20), open_claim_id: nullable(ID), claimable_seat_ids: seats(100)});
 const CLAIM_OUT = obj({claim_id: ID, purchase_id: ID, ...SHOW_BRIEF, reason: CLAIM_REASON, seat_ids: seats(100), preferred_remedy: REMEDY,
   note: text(1000), filed_at: TIME, status: CLAIM_STATUS, decided_at: nullable(TIME), decision: nullable(DECISION),
   decision_note: nullable(text(1000)), replacement_seat_ids: seats(100), refund_cents: CENTS, withdrawn_at: nullable(TIME),
@@ -292,7 +292,7 @@ const tools = [
     true, {venue_id: ID, section_id: SECTION}, {venue: VENUE_OUT}, ['venue_id']),
   // W2 wallet and listings
   tool(t + 'wallet.list',
-    'List the tickets in the account\'s wallet that it holds by now, by show start then seat: each ticket\'s seat, source (primary import with issuer, face value and price paid, or a Turnrow purchase), whether the barcode is held, and status (held, listed, sold, transferred or void) with the listing, sale or purchase it belongs to.',
+    'List the tickets in the account\'s wallet that it holds by now, by show start then seat: each ticket\'s seat, source (primary import with issuer, face value and price paid, or a Turnrow purchase), whether the barcode is held, and status (held, listed, sold, transferred or void) with the listing, sale or purchase it belongs to; open_claim_id names an open claim on the ticket\'s seat (such a ticket cannot be listed until the claim is decided or withdrawn).',
     true, {show_id: ID, status: arr(TICKET_STATUS, 5, {minItems: 1, uniqueItems: true})}, {tickets: arr(TICKET_OUT, 10000)}, []),
   tool(t + 'listings.search',
     'Search the active listings for a show as a buyer sees them, cheapest all-in first: section, row, seats, the price in effect, the buyer fee and all-in price per ticket, the quantities the split rule allows, and the delivery method and in-hand date. With quantity, only listings that can sell that quantity are returned, each with the seats that would be allocated (lowest-numbered first), whether they are side by side, the total and the delivery deadline if bought now. The person\'s own listings appear with own true. ' + MATCH_TEXT,
@@ -313,7 +313,7 @@ const tools = [
     true, {show_id: ID, status: arr(SALE_STATUS, 7, {minItems: 1, uniqueItems: true}), ...FROM_TO}, {sales: arr(SALE_OUT, 5000)}, []),
   // W4 buying
   tool(t + 'purchases.list',
-    'List the person\'s purchases, newest first: listing, seats, line items, total, the delivery deadline, status (awaiting_delivery; late after deliver_by; delivered; refunded; replaced), seats the issuer voided, refunds, the reschedule refund window when one is open, and claims. ' + FROM_TO_TEXT + ' (on purchased_at)',
+    'List the person\'s purchases, newest first: listing, seats, line items, total, the delivery deadline, status (awaiting_delivery; late after deliver_by; delivered; refunded; replaced), seats the issuer voided, refunds, the reschedule refund window when one is open, claims (open_claim_id: the open one, while it blocks a refund) and claimable_seat_ids (the seats a claim may name now: none while a claim is open, else those not refunded and, once delivered, held, not listed or sold). ' + FROM_TO_TEXT + ' (on purchased_at)',
     true, {show_id: ID, status: arr(PURCHASE_STATUS, 5, {minItems: 1, uniqueItems: true}), ...FROM_TO}, {purchases: arr(PURCHASE_OUT, 5000)}, []),
   tool(t + 'ledger.list',
     'List the account\'s money movements, newest first: purchase charges, refunds and penalties on the card on file, and payouts to the payout method (one per sale, with its breakdown, pays_on and status). A failed sale\'s penalty appears dated at the show\'s start. ' + FROM_TO_TEXT + ' (on at)',
@@ -336,7 +336,7 @@ const tools = [
 
   // Writes
   tool(t + 'listings.create',
-    'List wallet tickets for sale: tickets held by the account for one show, section and row; the price per ticket; pricing fixed or match_lowest (with floor_cents); the split rule (any, all_together, pairs_only, no_single_left); the delivery method; optional in_hand_at (default now, at least 2 hours before the start) and expires_at (after now and not after the show\'s listing cutoff: a listing ends at the cutoff at the latest). Errors: ticket_unavailable, listing_closed after the cutoff, above_price_cap, delivery_method_not_allowed (also instant without a held barcode), invalid_split (an odd count with pairs_only), invalid_floor, invalid_deadline, no_payout_method. ' + MATCH_TEXT + ' ' + CALLER,
+    'List wallet tickets for sale: tickets held by the account for one show, section and row; the price per ticket; pricing fixed or match_lowest (with floor_cents); the split rule (any, all_together, pairs_only, no_single_left); the delivery method; optional in_hand_at (default now, at least 2 hours before the start) and expires_at (after now and not after the show\'s listing cutoff: a listing ends at the cutoff at the latest). Errors: ticket_unavailable (also a ticket named in an open claim: wait for its decision or withdraw it), listing_closed after the cutoff, above_price_cap, delivery_method_not_allowed (also instant without a held barcode), invalid_split (an odd count with pairs_only), invalid_floor, invalid_deadline, no_payout_method. ' + MATCH_TEXT + ' ' + CALLER,
     false, {ticket_ids: ids(100, {minItems: 1}), price_per_ticket_cents: PRICE, pricing: PRICING, floor_cents: PRICE, split_rule: SPLIT,
       delivery_method: DELIVERY, in_hand_at: TIME, expires_at: TIME},
     {receipt: receipt(['create'], 'listing'), listing: LISTING_OUT}, ['ticket_ids', 'price_per_ticket_cents', 'split_rule', 'delivery_method']),
@@ -357,10 +357,10 @@ const tools = [
     'Buy quantity seats from a listing, allocated lowest-numbered first, charging the card on file the price in effect plus the buyer fee per ticket. max_total_cents caps the total: a higher current total returns price_above_max with that total and charges nothing. Errors: split_not_allowed, insufficient_quantity, own_listing, listing_closed after the cutoff.',
     false, {listing_id: ID, quantity: QUANTITY, max_total_cents: CENTS}, {receipt: receipt(['create'], 'purchase'), purchase: PURCHASE_OUT}),
   tool(t + 'purchases.refund',
-    'Refund a purchase inside a reschedule refund window (the show was rescheduled after the purchase was made, and its reschedule_refund_days have not passed since the change): the all-in amount of its seats not already refunded returns to the card and its tickets, replacement seats included, become void. Outside the window, not_eligible; tickets the person has listed or sold, or a purchase already refunded, invalid_state.',
+    'Refund a purchase inside a reschedule refund window (the show was rescheduled after the purchase was made, and its reschedule_refund_days have not passed since the change): the all-in amount of its seats not already refunded returns to the card and its tickets, replacement seats included, become void. Outside the window, not_eligible; tickets the person has listed or sold, or a purchase already refunded, invalid_state; a purchase with an open claim, claim_exists (withdraw the claim or wait for its decision).',
     false, {id: ID}, {receipt: receipt(['refund'], 'purchase'), purchase: PURCHASE_OUT, refund_cents: CENTS}),
   tool(t + 'claims.file',
-    'File a buyer-guarantee claim on a purchase: reason not_delivered (only after deliver_by, else too_early; seat_ids default to every seat not yet refunded) or invalid_tickets with the delivered seat_ids (undelivered seats are not_eligible), preferred_remedy refund or replacement, and a note. One open claim per purchase (claim_exists); no claims after the show\'s end plus 72 hours (claim_window_closed); a refunded or replaced purchase returns invalid_state.',
+    'File a buyer-guarantee claim on a purchase: reason not_delivered (only after deliver_by, else too_early; seat_ids default to every seat not yet refunded) or invalid_tickets with the delivered seat_ids (undelivered seats, and seats the person has listed or sold on, are not_eligible: take the listing down first), preferred_remedy refund or replacement, and a note. One open claim per purchase (claim_exists); no claims after the show\'s end plus 72 hours (claim_window_closed); a refunded or replaced purchase returns invalid_state.',
     false, {purchase_id: ID, reason: CLAIM_REASON, seat_ids: seats(100, {minItems: 1}), preferred_remedy: REMEDY, note: text(1000)},
     {receipt: receipt(['file'], 'claim'), claim: CLAIM_OUT}, ['purchase_id', 'reason', 'preferred_remedy', 'note']),
   tool(t + 'claims.withdraw',

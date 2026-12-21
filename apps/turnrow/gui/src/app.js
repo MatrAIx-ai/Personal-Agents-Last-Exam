@@ -981,7 +981,8 @@ async function showEvent(r) {
   const stats = new Map();
   for (const l of market.listings) {const st = stats.get(l.section_id) || {min: Infinity, n: 0}; st.min = Math.min(st.min, l.for_quantity.all_in_per_ticket_cents); st.n++; stats.set(l.section_id, st);}
   const chosen = market.listings.find(l => l.listing_id === picked) || null;
-  const held = wallet.tickets.filter(k => k.status === 'held'), mine = wallet.tickets.filter(k => k.status !== 'void');
+  // Tickets that can be listed: held, and not named in an open claim.
+  const held = wallet.tickets.filter(k => k.status === 'held' && !k.open_claim_id), mine = wallet.tickets.filter(k => k.status !== 'void');
   const view = (o = {}) => go('show', id, String(o.quantity ?? quantity), o.section ?? section, o.picked ?? '', (o.together ?? together) ? 'together' : '',
     (o.max ?? max) ? String(o.max ?? max) : '', (o.soonest ?? soonest) ? 'delivery' : '');
   const pick = next => view({section: next});
@@ -1192,8 +1193,12 @@ async function showSell(r) {
     paint(r, el('h2', {class: 'tr-page-title'}, 'Sell tickets'), el('p', {class: 'tr-sub'}, show.title + ' · ', state), box);
     return;
   }
-  const wallet = await call(T.wallet, {show_id: id, status: ['held']});
-  if (!wallet.tickets.length) {paint(r, el('h2', {class: 'tr-page-title'}, 'Sell tickets'), empty('No tickets to sell', 'You have no tickets in your wallet for ' + show.title + ' that are not already listed or sold.', link(['show', id], {}, 'Back to the event'))); return;}
+  const held = await call(T.wallet, {show_id: id, status: ['held']});
+  // A ticket named in an open claim waits for the claim's decision: it is not offered, and the page says why.
+  const claimed = held.tickets.filter(k => k.open_claim_id), wallet = {...held, tickets: held.tickets.filter(k => !k.open_claim_id)};
+  const claimNote = claimed.length ? el('p', {class: 'tr-sub', 'data-claimed': ''}, seatsText(claimed.map(k => k.seat_id)) + (claimed.length === 1 ? ' is' : ' are')
+    + ' named in your open claim, so ' + (claimed.length === 1 ? 'it is' : 'they are') + ' not offered: wait for the claim\'s decision, or withdraw the claim, to list ' + (claimed.length === 1 ? 'it' : 'them') + '.') : '';
+  if (!wallet.tickets.length) {paint(r, el('h2', {class: 'tr-page-title'}, 'Sell tickets'), empty('No tickets to sell', claimed.length ? 'Your tickets for ' + show.title + ' that are not listed or sold are named in your open claim.' : 'You have no tickets in your wallet for ' + show.title + ' that are not already listed or sold.', claimNote, link(['show', id], {}, 'Back to the event'))); return;}
   // The seats are named by the venue's sections.
   await venueOf(show.venue.venue_id);
   const rows = new Map();
@@ -1262,7 +1267,7 @@ async function showSell(r) {
     el('section', {class: 'tr-step'}, el('h3', {}, 'When should the listing end?'),
       field('Take it down on (optional)', wallInput('expires', '', show.listing_cutoff_at), 'At the latest when listings close (' + when(show.listing_cutoff_at) + '); otherwise it stays up until it sells or then. In ' + zoneLabel() + '.')),
     formError, el('div', {class: 'tr-actions'}, link(['show', id], {}, 'Back to the event'), el('button', {type: 'submit', class: 'tr-primary', 'data-action': 'list'}, 'List tickets')));
-  paint(r, el('h2', {class: 'tr-page-title'}, 'Sell tickets'), el('p', {class: 'tr-sub'}, show.title + ' · ' + dayOf(show.starts_at) + ' · ' + hourOf(show.starts_at) + ' · ' + show.venue.name), form);
+  paint(r, el('h2', {class: 'tr-page-title'}, 'Sell tickets'), el('p', {class: 'tr-sub'}, show.title + ' · ' + dayOf(show.starts_at) + ' · ' + hourOf(show.starts_at) + ' · ' + show.venue.name), claimNote, form);
 }
 // The part of the Sell form that is missing or not valid, in the form's own words; null when the form can be sent.
 function sellProblem(a, show) {
@@ -1357,13 +1362,14 @@ async function showWallet(r) {
   for (const k of tickets) groups.set(k.show_id, [...(groups.get(k.show_id) || []), k]);
   const card = ([showId, list]) => {
     const first = list[0], show = shows.get(showId) || {show_id: showId, title: first.show_title, kind: 'concert', venue_name: first.venue_name, starts_at: first.starts_at};
-    const held = list.filter(k => k.status === 'held');
+    const held = list.filter(k => k.status === 'held' && !k.open_claim_id);
     return el('section', {class: 'tr-group', 'data-show': showId}, el('div', {class: 'tr-group-head'}, showPhoto(show.title, 'tr-thumb card') || el('span'),
       el('div', {}, link(['show', showId], {}, el('strong', {}, first.show_title)), el('br'), el('small', {}, (first.starts_at ? dayOf(first.starts_at) + ' · ' + hourOf(first.starts_at) : 'New date to be announced') + ' · ' + first.venue_name)),
       held.length && can(T.create) && show.listing_open ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'sell', onclick: () => go('sell', showId)}, 'Sell') : statusBadge(show)),
     el('table', {class: 'tr-table'}, el('thead', {}, el('tr', {}, el('th', {}, 'Seat'), el('th', {}, 'Status'), el('th', {}, 'From'), el('th', {}, 'Face value'), el('th', {}, 'Paid'))),
       el('tbody', {}, ...list.map(k => el('tr', {'data-seat': k.seat_id}, el('td', {}, seatsText([k.seat_id]) + (k.aisle ? ' · aisle' : '') + (k.obstructed_view ? ' · obstructed view' : '')),
-        el('td', {}, badge(show.ended && k.status === 'held' ? 'Used' : statusWord(k.status), k.status === 'void' ? 'bad' : k.status === 'held' && !show.ended ? 'good' : show.ended ? 'grey' : '')),
+        el('td', {}, badge(show.ended && k.status === 'held' ? 'Used' : statusWord(k.status), k.status === 'void' ? 'bad' : k.status === 'held' && !show.ended ? 'good' : show.ended ? 'grey' : ''),
+          k.open_claim_id && !show.ended ? el('small', {'data-claimed': ''}, ' · in your open claim') : ''),
         el('td', {}, k.source === 'primary_import' ? k.issuer_label : k.claim_id ? 'Turnrow guarantee replacement' : 'Bought on Turnrow'),
         el('td', {}, money(k.face_value_cents)), el('td', {}, money(k.paid_cents)))))));
   };
@@ -1519,7 +1525,8 @@ async function showPurchases(r) {
           p.claim_ids.length ? el('p', {}, link(['claims'], {}, plural(p.claim_ids.length, 'claim'))) : '']],
       el('div', {class: 'tr-actions'},
         can(T.file) && !['refunded', 'replaced'].includes(p.status) ? el('button', {type: 'button', 'data-action': 'report-problem', ...opens, 'aria-label': 'Report a problem with ' + seatsText(p.seat_ids) + ' for ' + p.show_title, onclick: () => claimForm(p)}, 'Report a problem') : '',
-        can(T.refund) && p.refundable_until ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'refund', ...opens, 'aria-label': 'Refund the purchase of ' + seatsText(p.seat_ids) + ' for ' + p.show_title, onclick: async () => {
+        can(T.refund) && p.refundable_until && p.open_claim_id ? el('p', {class: 'tr-sub', 'data-refund-waits': ''}, 'A refund waits for your open claim: withdraw the claim or wait for its decision.') : '',
+        can(T.refund) && p.refundable_until && !p.open_claim_id ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'refund', ...opens, 'aria-label': 'Refund the purchase of ' + seatsText(p.seat_ids) + ' for ' + p.show_title, onclick: async () => {
           const due = p.total_cents - p.refunds.reduce((n, x) => n + x.amount_cents, 0);
           if (await confirmDialog({title: 'Refund this purchase?', text: [money(due) + ' returns to ' + account.card_label + ' and the tickets become void.'], confirm: 'Refund ' + money(due), cancel: 'Keep the tickets'})) {
             try {await write(T.refund, {id: p.purchase_id}, {done: out => 'Refunded ' + money(out.refund_cents) + ' to ' + account.card_label + '.'});} catch {/* shown */}
@@ -1527,12 +1534,18 @@ async function showPurchases(r) {
         }}, 'Refund') : ''));
     }) : [empty('No purchases yet', 'Tickets you buy from other fans appear here with their delivery deadline.', link(['explore'], {}, 'Explore events'))]));
 }
+// Every delivered seat of a purchase is listed or sold on: a claim cannot name any of them.
+const NO_CLAIM_SEATS = 'Every seat of this purchase is listed for resale or sold on, so none can be claimed: take a listing down first to report a problem with its seats.';
 function claimForm(p) {
-  const delivered = p.seat_ids.filter(s => p.delivered_at && !p.refunds.some(x => x.seat_ids.includes(s)));
+  // The seats a claim may name: delivered, not refunded, and not listed or sold on (claimable_seat_ids). With a claim
+  // already open, the delivered seats are offered as before and Turnrow answers that a claim is open (claim_exists).
+  const delivered = !p.delivered_at ? [] : p.open_claim_id ? p.seat_ids.filter(s => !p.refunds.some(x => x.seat_ids.includes(s))) : p.claimable_seat_ids;
+  const noneLeft = !!p.delivered_at && !p.open_claim_id && !delivered.length;
   formDialog({title: 'Report a problem', intro: p.show_title + ' · ' + seatsText(p.seat_ids) + '. The Turnrow guarantee covers tickets that do not arrive or do not work.',
     build: () => el('div', {},
       el('fieldset', {class: 'tr-field'}, el('span', {}, 'What went wrong?'), radios('reason', [['not_delivered', 'My tickets never arrived', 'After the delivery deadline (' + when(p.deliver_by) + ').'],
         ['invalid_tickets', 'Some tickets do not work', 'Choose the seats below.']], p.delivered_at ? 'invalid_tickets' : 'not_delivered')),
+      noneLeft ? el('p', {class: 'tr-sub', 'data-no-seats': ''}, NO_CLAIM_SEATS) : '',
       delivered.length ? el('fieldset', {class: 'tr-field'}, el('span', {}, 'Which seats?', el('span', {class: 'tr-req'}, ' (required for tickets that do not work)')),
         el('div', {class: 'tr-chips'}, ...delivered.map(s => el('label', {}, el('input', {type: 'checkbox', name: 'seat', value: s, checked: p.voided_seat_ids.includes(s) ? 'checked' : false}), ' ' + seatsText([s]))))) : '',
       el('fieldset', {class: 'tr-field'}, el('span', {}, 'What would you like?'), radios('remedy', [['replacement', 'Replacement seats', 'Comparable seats at no charge.'], ['refund', 'A refund', 'The all-in price of those seats back to your card.']], 'replacement')),
@@ -1542,7 +1555,7 @@ function claimForm(p) {
     submit: (form, ui) => {
       const f = new FormData(form), args = {purchase_id: p.purchase_id, reason: f.get('reason'), preferred_remedy: f.get('remedy'), note: String(f.get('note')).trim()};
       if (args.reason === 'invalid_tickets') args.seat_ids = f.getAll('seat');
-      if (args.reason === 'invalid_tickets' && !args.seat_ids.length) {ui.error.textContent = delivered.length ? 'Tick the seats whose tickets do not work.' : 'No ticket of this purchase has arrived yet: choose “My tickets never arrived”.'; return false;}
+      if (args.reason === 'invalid_tickets' && !args.seat_ids.length) {ui.error.textContent = delivered.length ? 'Tick the seats whose tickets do not work.' : noneLeft ? NO_CLAIM_SEATS : 'No ticket of this purchase has arrived yet: choose “My tickets never arrived”.'; return false;}
       return writeFrom(T.file, args, 'Claim sent. The guarantee team decides it and Turnrow tells you in Notices.', ui);
     }});
 }

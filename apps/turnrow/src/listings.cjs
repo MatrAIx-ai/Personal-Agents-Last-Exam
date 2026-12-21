@@ -72,6 +72,11 @@ function listingsCreate(ctx, data, args) {
     if (st.status !== 'held') {
       fail('ticket_unavailable', 'Ticket ' + k.ticket_id + ' (' + k.seat_id + ') is ' + st.status + (st.listing_id ? ' in listing ' + st.listing_id : '') + ', not held.');
     }
+    // A seat named in an open claim waits for the claim: its decision voids or replaces the ticket.
+    const claim = V.openClaimOf(S, k.purchase_id, k.seat_id);
+    if (claim) {
+      fail('ticket_unavailable', 'Ticket ' + k.ticket_id + ' (' + k.seat_id + ') is named in open claim ' + claim.claim_id + '; wait for the claim\'s decision, or withdraw the claim, before listing it.');
+    }
   }
   requireOpen(S, showId);
   const {show} = V.show(S, showId);

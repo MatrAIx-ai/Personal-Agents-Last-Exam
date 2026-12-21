@@ -94,6 +94,9 @@ function purchasesRefund(ctx, data, args) {
   const now = ctx.virtual_now, S = V.state(data, now), stamp = stampOf(data, now);
   const p = c.get(S.idx.purchases, args.id, 'Purchase'), st = V.purchaseState(S, p), {show, venue} = V.show(S, p.show_id);
   if (p.status === 'refunded') fail('invalid_state', 'Purchase ' + p.purchase_id + ' is already refunded.');
+  // An open claim decides these seats first (claims.file refuses a refunded purchase the other way round).
+  const claim = V.openClaimOf(S, p.purchase_id);
+  if (claim) fail('claim_exists', 'Purchase ' + p.purchase_id + ' has open claim ' + claim.claim_id + '; withdraw the claim or wait for its decision, then refund it.');
   if (st.refundable_until === null) {
     fail('not_eligible', show.title + (st.at.status === 'rescheduled' && show.rules.reschedule_refund_days > 0 ? '\'s reschedule refund window has closed.'
       : ' has no open reschedule refund window.'));

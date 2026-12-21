@@ -109,12 +109,25 @@ function ticketState(S, k) {
   }
   return {status: 'held', listing_id: null, sale_id: null};
 }
+// The open claim on a purchase, or the one that names a seat of it: a ticket named in an open claim cannot be listed, and
+// a purchase with an open claim cannot be refunded, until the claim is decided or withdrawn.
+const openClaimOf = (S, purchaseId, seatId) => purchaseId === null || purchaseId === undefined ? null
+  : S.data.claims.find(cl => cl.purchase_id === purchaseId && cl.status === 'open' && (seatId === undefined || cl.seat_ids.includes(seatId))) ?? null;
+// The seats of a purchase a claim may name now: none while a claim on it is open; else those not refunded and, once
+// delivered, held (not listed, sold or void).
+function claimableSeats(S, p) {
+  if (openClaimOf(S, p.purchase_id)) return [];
+  const refunded = c.refundedSeats(p);
+  return [...p.seat_ids].sort(seatOrder).filter(s => !refunded.has(s) && (p.delivered_at === null
+    || S.data.wallet.some(k => k.purchase_id === p.purchase_id && k.seat_id === s && ticketState(S, k).status === 'held')));
+}
 function ticketOut(S, k) {
   const {venue} = show(S, k.show_id), seat = seatInfo(venue, k.seat_id), st = ticketState(S, k);
   return {ticket_id: k.ticket_id, ...showBrief(S, k.show_id), venue_name: venue.name, seat_id: k.seat_id, section_id: seat.section_id, row: seat.row,
     seat_number: seat.number, aisle: seat.aisle, obstructed_view: seat.obstructed, source: k.source, issuer_label: k.issuer_label,
     face_value_cents: k.face_value_cents, paid_cents: k.paid_cents, barcode_held: k.barcode_held, imported_at: k.imported_at, status: st.status,
-    listing_id: st.listing_id, sale_id: st.sale_id, purchase_id: k.purchase_id, claim_id: k.claim_id, voided_at: k.voided_at, void_reason: k.void_reason};
+    listing_id: st.listing_id, sale_id: st.sale_id, purchase_id: k.purchase_id, claim_id: k.claim_id, voided_at: k.voided_at, void_reason: k.void_reason,
+    open_claim_id: k.voided_at === null ? openClaimOf(S, k.purchase_id, k.seat_id)?.claim_id ?? null : null};
 }
 // A listing ends at the earlier of its expires_at and the show's listing cutoff (ownState reads it expired or closed
 // then): expires_effective_at, as price alerts give it.
@@ -252,7 +265,8 @@ function purchaseOut(S, p) {
     total_cents: p.total_cents, purchased_at: p.purchased_at, deliver_by: p.deliver_by, delivered_at: p.delivered_at, voided_seat_ids: copy(p.voided_seat_ids),
     status: st.status, refunded_cents: p.refunds.reduce((n, r) => n + r.amount_cents, 0),
     refunds: p.refunds.map(r => ({at: r.at, amount_cents: r.amount_cents, reason: r.reason, seat_ids: copy(r.seat_ids)})), refundable_until: st.refundable_until,
-    claim_ids: S.data.claims.filter(cl => cl.purchase_id === p.purchase_id).map(cl => cl.claim_id)};
+    claim_ids: S.data.claims.filter(cl => cl.purchase_id === p.purchase_id).map(cl => cl.claim_id), open_claim_id: openClaimOf(S, p.purchase_id)?.claim_id ?? null,
+    claimable_seat_ids: claimableSeats(S, p)};
 }
 // Claims can be filed until the show's end plus 72 hours (no end while the show is postponed).
 function claimWindow(S, p) {
@@ -297,6 +311,6 @@ function alertMatch(S, showId, terms) {
 const noticeOut = n => ({notice_id: n.notice_id, created_at: n.created_at, kind: n.kind, summary: n.summary, show_id: n.show_id, listing_id: n.listing_id,
   sale_id: n.sale_id, purchase_id: n.purchase_id, claim_id: n.claim_id, alert_id: n.alert_id});
 
-module.exports = {state, show, showBrief, sectionName, seatInfo, seatExists, showSummary, showFull, venueOut, marketState, othersInSection,
+module.exports = {state, show, showBrief, openClaimOf, sectionName, seatInfo, seatExists, showSummary, showFull, venueOut, marketState, othersInSection,
   terms, ownState, ticketState, ticketOut, listingOut, offer, buyable, forQuantity, offerOut, currentPrice, saleState, saleOut, seatsOf, seatList,
   ledgerEntries, purchaseState, purchaseOut, claimWindow, claimOut, alertState, alertOut, alertMatch, noticeOut};

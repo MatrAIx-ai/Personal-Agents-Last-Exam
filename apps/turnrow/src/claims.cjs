@@ -31,6 +31,12 @@ function claimsFile(ctx, data, args) {
   }
   if (seats.some(s => !p.seat_ids.includes(s))) fail('not_found', 'Purchase ' + p.purchase_id + ' does not include ' + seats.find(s => !p.seat_ids.includes(s)) + '.');
   if (!seats.length || seats.some(s => refunded.has(s))) fail('not_eligible', 'Those seats were already refunded.');
+  // A seat listed for resale or sold on cannot be claimed: its listing would outlive a decision that voids the ticket.
+  for (const s of seats) {
+    const k = S.data.wallet.find(x => x.purchase_id === p.purchase_id && x.seat_id === s && x.voided_at === null), st = k && V.ticketState(S, k);
+    if (st?.status === 'listed') fail('not_eligible', 'Seat ' + s + ' is listed for resale in listing ' + st.listing_id + '; take the listing down first, then report the problem.');
+    if (st && ['sold', 'transferred'].includes(st.status)) fail('not_eligible', 'Seat ' + s + ' was sold to another fan in sale ' + st.sale_id + ', so a claim cannot name it.');
+  }
   const id = freshId(data, now, 'claims', 'clm', args.request_id);
   const counts = cut(data, now, {purchases: [p.purchase_id], claims: [id]});
   data.claims.push({claim_id: id, purchase_id: p.purchase_id, reason: args.reason, seat_ids: [...seats].sort(seatOrder), preferred_remedy: args.preferred_remedy,
@@ -69,6 +75,10 @@ function claimDecision(ctx, data, event) {
   if (replacement.length && replacement.length !== cl.seat_ids.length) fail('invalid_event', 'A replacement names one seat for each of the ' + cl.seat_ids.length + ' claimed seats.');
   if (replacement.some(s => !V.seatExists(venue, s) || S.data.wallet.some(k => k.show_id === show.show_id && k.seat_id === s))) {
     fail('invalid_event', 'A replacement seat is missing from ' + venue.name + ' or already in the wallet.');
+  }
+  if (p.decision === 'refund' && !cl.seat_ids.some(s => !c.refundedSeats(purchase).has(s))) {
+    // Never a refund of nothing: a claim's seats cannot be refunded another way while it is open (purchases.refund refuses).
+    fail('invalid_event', 'Every seat of claim ' + cl.claim_id + ' was already refunded, so there is nothing left to refund.');
   }
   const counts = cut(data, event.at, {claims: [cl.claim_id]});
   const stored = data.claims.find(x => x.claim_id === cl.claim_id), replaced = structuredClone(stored);
