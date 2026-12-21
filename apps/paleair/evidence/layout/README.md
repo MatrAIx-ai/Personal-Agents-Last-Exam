@@ -93,9 +93,9 @@ after fonts were ready and the page had settled.
 
 **PaleAir** (`candidate.json`, pictures in `shots-app/`, run details in `candidate-run.json`)
 
-- App commit `5ca050670d60` (PaleAir 1.0.0), the public Host `runtime/web/server.cjs`
-  (runtime 1.6.0), Google Chrome 158.0.8127.108 headless, a 1512 × 772 window,
-  1200 ms settle, Node 26.3.1.
+- App commit `278731f56e57` (PaleAir 1.0.0), the public Host `runtime/web/server.cjs`
+  (runtime 1.6.0), Playwright Chromium 141.0.7390.37 headless, a 1512 × 772 window,
+  1200 ms settle, Node v22.24.0.
 - **Run:** a fresh synthetic run `layout-compare` on the fixture at Mon, Feb 15,
   2027, 8:00 AM Harbor City time, set up by the tour in
   `scripts/gui-screenshots.cjs`:

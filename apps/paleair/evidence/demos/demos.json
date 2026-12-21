@@ -1,12 +1,12 @@
 {
   "schema": "paleair.gui-demos.v1",
-  "captured_at": "2026-12-16T21:03:54.374Z",
-  "duration_seconds": 42,
+  "captured_at": "2026-12-21T23:14:42.329Z",
+  "duration_seconds": 43,
   "app": {
     "id": "paleair",
     "version": "1.0.0",
-    "commit": "941e367d240264361b09fd13accbc33a3e2bb41d",
-    "uncommitted_changes": true
+    "commit": "278731f56e57143fda7da0a7a61d517dead621d2",
+    "uncommitted_changes": false
   },
   "host": "runtime/web/server.cjs",
   "runtime": "1.6.0",
@@ -1390,6 +1390,10 @@
       "page": "/trips/trip-K9G6UP/change",
       "mcp_calls": [
         {
+          "tool": "paleair.trips.get",
+          "status": "ok"
+        },
+        {
           "tool": "paleair.changes.confirm",
           "status": "committed"
         }
@@ -1601,7 +1605,7 @@
       "kind": "main",
       "action": "Choose \"Review your options\".",
       "expected": "The \"PaleAir's offer\" page: PA215 now departs at 6:30 AM instead of 5:00 AM. Choices: keep the new time, cancel for a refund, or move to another flight at no charge, with PA217 named in PaleAir's offer first.",
-      "observed": "\"PA215 PNR → HBC now departs Sat, Feb 27 at 6:30 AM instead of 5:00 AM.\" 7 flights to move to; first: \"PA217 Sat, Feb 27 Named in PaleAir's offer 8:40 AM → 12:13 PM · 2h 33m · Nonstop No charge Move to this flight\"",
+      "observed": "\"PA215 PNR → HBC now departs Sat, Feb 27 at 6:30 AM (Pine Ridge time) instead of 5:00 AM.\" 7 flights to move to; first: \"PA217 Sat, Feb 27 Named in PaleAir's offer 8:40 AM → 12:13 PM · 2h 33m · Nonstop No charge Move to this flight\"",
       "page": "/trips/trip-ZMYSS8/offer",
       "mcp_calls": [
         {
@@ -2051,8 +2055,8 @@
       "file": "w6-06-too-early.jpg",
       "kind": "denied",
       "action": "On the \"Check in\" page of trip T8VV42 (PA214 on Sat, Feb 20), choose \"Check in 2 travelers\".",
-      "expected": "PaleAir refuses (outside_checkin_window): \"Check-in for PA214 is not open right now. It is open from Fri, Feb 19 at 8:30 AM until Sat, Feb 20 at 7:45 AM.\" Nobody is checked in.",
-      "observed": "Check-in for PA214 is not open right now. It is open from Fri, Feb 19 at 8:30 AM until Sat, Feb 20 at 7:45 AM.",
+      "expected": "PaleAir refuses (outside_checkin_window): \"Check-in for PA214 is not open right now. It is open from Fri, Feb 19 at 8:30 AM until Sat, Feb 20 at 7:45 AM (Harbor City time).\" Nobody is checked in.",
+      "observed": "Check-in for PA214 is not open right now. It is open from Fri, Feb 19 at 8:30 AM until Sat, Feb 20 at 7:45 AM (Harbor City time).",
       "page": "/trips/trip-T8VV42/checkin",
       "mcp_calls": [
         {
@@ -2170,8 +2174,8 @@
       "file": "w6-09-delay-moves-window.jpg",
       "kind": "stale",
       "action": "On the \"Check in\" page of trip T8VV42, choose \"Check in 2 travelers\". Before PaleAir gets it, Infra delays PA214 by 40 more minutes, to 9:10 AM (event paleair.flight.delayed).",
-      "expected": "PaleAir refuses (outside_checkin_window). The page gives the window of the delayed flight, not the one it drew: \"Check-in for PA214 is not open right now. It is open from Fri, Feb 19 at 9:10 AM until Sat, Feb 20 at 8:25 AM.\" Nobody is checked in.",
-      "observed": "Check-in for PA214 is not open right now. It is open from Fri, Feb 19 at 9:10 AM until Sat, Feb 20 at 8:25 AM.",
+      "expected": "PaleAir refuses (outside_checkin_window). The page gives the window of the delayed flight, not the one it drew: \"Check-in for PA214 is not open right now. It is open from Fri, Feb 19 at 9:10 AM until Sat, Feb 20 at 8:25 AM (Harbor City time).\" Nobody is checked in.",
+      "observed": "Check-in for PA214 is not open right now. It is open from Fri, Feb 19 at 9:10 AM until Sat, Feb 20 at 8:25 AM (Harbor City time).",
       "page": "/trips/trip-T8VV42/checkin",
       "mcp_calls": [
         {
@@ -2846,6 +2850,11 @@
       "step": "w4-07",
       "tool": "paleair.changes.preview",
       "status": "committed"
+    },
+    {
+      "step": "w4-08",
+      "tool": "paleair.trips.get",
+      "status": "ok"
     },
     {
       "step": "w4-08",
