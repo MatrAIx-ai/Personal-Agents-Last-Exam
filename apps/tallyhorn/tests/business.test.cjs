@@ -1528,3 +1528,46 @@ test('T11: an offer that would take the account\'s roster past 12 needs its drop
   assert.deepEqual([failed.status, failed.failure_reason], ['failed', 'not_on_roster']);
   assert.ok(rosterIds(f, 'ft-alder-street').includes('pl-casimir-lund'));
 });
+
+test('T10/T11: a player named as the drop of a pending claim and also given or dropped in a pending trade, in either order, or the drop of two claims: whichever completes first wins, and the other is decided with its true reason', () => {
+  // Casimir Lund is the drop of Ines's seeded claim for pl-0418 (the 2 December run). The waiver run and an acceptance
+  // each check the roster when they happen, so the second of them finds him gone and says so; the harness checks the
+  // seed rules after every step.
+  const X = 'pl-casimir-lund', SEEDED = 'cl-alder-0418';
+  const run = (f, id, at) => f.event({...event(WAIVERS), event_id: id, at, payload: {...event(WAIVERS).payload, other_claims: []}});
+  const accept = (f, id, at, players) => f.event({event_id: id, at, operation: 'tallyhorn.fantasy.trade_response',
+    payload: {trade_ref: {proposer_team_id: 'ft-alder-street', recipient_team_id: 'ft-glass-cleaners', player_ids: players}, response: 'accept'}});
+  const outcome = (f, claimId, offerId) => {
+    const cl = f.call('tallyhorn.fantasy.claims.list', {}).claims.find(x => x.claim_id === claimId), of = f.call('tallyhorn.fantasy.trades.list', {}).offers.find(x => x.offer_id === offerId);
+    return [cl.status, cl.reason, of?.status ?? null, of?.failure_reason ?? null, f.call('tallyhorn.fantasy.roster.get', {}).roster.roster_count];
+  };
+  const giveX = f => f.call('tallyhorn.fantasy.trades.propose', {recipient_team_id: 'ft-glass-cleaners', give_player_ids: [X], get_player_ids: ['pl-milo-strand']}).receipt.object_id;
+  const dropX = f => f.call('tallyhorn.fantasy.trades.propose', {recipient_team_id: 'ft-glass-cleaners', give_player_ids: ['pl-anton-reyes'], get_player_ids: ['pl-milo-strand', 'pl-bastian-holt'], drop_player_ids: [X]}).receipt.object_id;
+  const claimX = f => { f.call('tallyhorn.fantasy.claims.cancel', {id: SEEDED}); return f.call('tallyhorn.fantasy.claims.create', {player_id: 'pl-0418', drop_player_id: X}).receipt.object_id; };
+  // Claim first, then an offer giving X: the trade completes first, so the run finds the drop gone.
+  let f = fixture(), offer = giveX(f);
+  accept(f, 'accept-1', '2026-11-30T13:00:00-08:00', [X]); run(f, 'run-1', '2026-12-02T01:30:00-08:00');
+  assert.deepEqual(outcome(f, SEEDED, offer), ['invalid', 'drop_not_on_roster', 'completed', null, 12]);
+  // Claim first, then an offer giving X: the run first (the claim wins and X goes), then the acceptance fails.
+  f = fixture(); offer = giveX(f);
+  run(f, 'run-2', '2026-12-02T01:30:00-08:00'); accept(f, 'accept-2', '2026-12-02T02:00:00-08:00', [X]);
+  assert.deepEqual(outcome(f, SEEDED, offer), ['won', null, 'failed', 'not_on_roster', 12]);
+  // An offer dropping X first, then a claim dropping X: acceptance first, then the run.
+  f = fixture(); offer = dropX(f); let claimed = claimX(f);
+  accept(f, 'accept-3', '2026-11-30T13:00:00-08:00', ['pl-anton-reyes']); run(f, 'run-3', '2026-12-02T01:30:00-08:00');
+  assert.deepEqual(outcome(f, claimed, offer), ['invalid', 'drop_not_on_roster', 'completed', null, 12]);
+  // The same order of making them: the run first, then the acceptance.
+  f = fixture(); offer = dropX(f); claimed = claimX(f);
+  run(f, 'run-4', '2026-12-02T01:30:00-08:00'); accept(f, 'accept-4', '2026-12-02T02:00:00-08:00', ['pl-anton-reyes']);
+  assert.deepEqual(outcome(f, claimed, offer), ['won', null, 'failed', 'not_on_roster', 12]);
+  // Two claims of one run with the same drop: the first by rank wins, and the second finds the drop gone.
+  f = fixture();
+  f.call('tallyhorn.fantasy.roster.drop', {id: 'pl-hollis-brandvold'});
+  const second = f.call('tallyhorn.fantasy.claims.create', {player_id: 'pl-hollis-brandvold', drop_player_id: X}).receipt.object_id;
+  run(f, 'run-5', '2026-12-02T01:30:00-08:00');
+  assert.deepEqual(outcome(f, SEEDED, null).slice(0, 2), ['won', null]);
+  assert.deepEqual(outcome(f, second, null).slice(0, 2), ['invalid', 'drop_not_on_roster']);
+  // Each decision wrote its notice with the same reason.
+  const notes = f.call('tallyhorn.notices.list', {limit: 500}).notices.filter(n => n.kind === 'waiver_result' && [SEEDED, second].includes(n.claim_id));
+  assert.deepEqual(notes.map(n => [n.outcome, n.reason]).sort(), [['invalid', 'drop_not_on_roster'], ['won', null]]);
+});
