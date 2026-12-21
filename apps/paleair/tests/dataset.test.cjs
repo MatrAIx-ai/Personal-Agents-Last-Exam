@@ -47,16 +47,26 @@ test('the loaded dataset is majority real or mixed, covers every month of 2025 a
   assert.ok(r.real_share.by_kind.loaded_flights.real_or_mixed_percent > 90, '> 90% of loaded flights are mixed (real schedule + filled-in fields)');
   assert.equal(r.real_share.by_kind.loaded_flights.real, 0, 'flights with filled-in fields are labeled mixed, not real');
   assert.equal(r.real_share.by_kind.loaded_flights.mixed, 1989, '1,400 BTS + 589 united.com flights are labeled mixed');
-  assert.equal(r.real_share.by_kind.flight_updates.real, 313, 'BTS delay/cancellation flight_state records are labeled real');
+  assert.equal(r.real_share.by_kind.flight_updates.real, 0, 'BTS flight_state records with filled-in updated_at are labeled mixed');
+  assert.equal(r.real_share.by_kind.flight_updates.mixed, 313, '313 BTS delay/cancellation flight_state records are labeled mixed');
   assert.equal(r.real_share.months_with_real_records, 21, '20 BTS months (2025-01..2026-08) + 2026-12 united.com anchor');
   // Every mixed partition names its observed fields, filled-in fields and reason.
-  assert.equal(r.mixed_fields.length, 2);
-  const btsMix = r.mixed_fields.find((m) => m.source_id === 'bts-ontime');
+  assert.equal(r.mixed_fields.length, 3);
+  const btsFlightMix = r.mixed_fields.find((m) => m.source_id === 'bts-ontime' && m.record_kind === 'loaded_flights');
+  const btsUpdateMix = r.mixed_fields.find((m) => m.source_id === 'bts-ontime' && m.record_kind === 'flight_updates');
   const uaMix = r.mixed_fields.find((m) => m.source_id === 'united-anchor');
-  assert.equal(btsMix.records, 1400);
-  assert.ok(['fares', 'seats', 'aircraft'].every((f) => btsMix.filled_fields.includes(f)));
+  assert.equal(btsFlightMix.records, 1400);
+  assert.ok(['fares', 'seats', 'aircraft'].every((f) => btsFlightMix.filled_fields.includes(f)));
+  assert.equal(btsUpdateMix.records, 313);
+  assert.ok(btsUpdateMix.filled_fields.includes('updated_at'));
   assert.equal(uaMix.records, 589);
+  assert.equal(uaMix.fare_observation_breakdown.all_brand_fares_observed, 299);
+  assert.equal(uaMix.fare_observation_breakdown.missing_basic_only, 109);
+  assert.equal(uaMix.fare_observation_breakdown.flexible_only, 4);
+  assert.equal(uaMix.fare_observation_breakdown.economy_lowest_only, 171);
+  assert.equal(uaMix.fare_observation_breakdown.no_fare_shown, 6);
   assert.equal(uaMix.fare_observation_breakdown.missing_observed_basic_fare, 290);
+  assert.equal(uaMix.fare_observation_breakdown.partner_codeshares, 57);
   // BTS does not report aircraft models; no aircraft label claims carrier-reported BTS aircraft.
   for (const a of seed.network.aircraft) {
     assert.doesNotMatch(a.model, /carrier-reported/i, 'BTS aircraft label does not claim BTS reports aircraft type');
@@ -72,10 +82,9 @@ test('the loaded dataset is majority real or mixed, covers every month of 2025 a
   assert.equal(dataset.sources.filter((s) => s.source_id.startsWith('photo-')).length, 15);
   const contract = path.join(ROOT, '../../runtime/contracts/validate.cjs');
   if (fs.existsSync(contract)) require(contract).validate('dataset', dataset);
-  // Labels: BTS real status updates + mixed flights in 2025-01..2026-08, united.com anchor mixed in 2026-12 (+ 2027-01 after window).
+  // Labels: BTS mixed in 2025-01..2026-08, united.com anchor mixed in 2026-12 (+ 2027-01 after window).
   const label = (id, l) => r.labels.find((x) => x.source_id === id && x.label === l);
-  assert.equal(label('bts-ontime', 'real').in_window, 313);
-  assert.equal(label('bts-ontime', 'mixed').in_window, 1400);
+  assert.equal(label('bts-ontime', 'mixed').in_window, 1713);
   assert.ok(label('united-anchor', 'mixed').in_window >= 400);
   for (const m of r.months) {
     if (m.month <= '2026-08') assert.ok(m.by_label['bts-ontime/mixed'] >= 70, m.month);

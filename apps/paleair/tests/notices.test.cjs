@@ -149,11 +149,25 @@ test('every notice type builds a message that matches its Mail wire schema', () 
   assert.equal(built.length, app.notices().length);
   for (const n of app.notices()) {
     assert.doesNotMatch(n.text, /\b[A-Z0-9]{2}\d+-\d{4}-\d{2}-\d{2}\b/, n.type + ' must not expose raw listing IDs');
+    assert.doesNotMatch(n.text, /\btc-\d+\b|\b[a-z]*of-\d+\/[A-Z0-9]{6}\b|\b(?:trip|seg|op)-[A-Za-z0-9-]+\b/, n.type + ' must not expose internal IDs: ' + n.text);
     assert.doesNotMatch(n.text, /\(UTC[+-]\d{2}:\d{2}\)/, n.type + ' must name airport local time, not raw UTC offset');
   }
-  for (const type of ['booking_ticketed', 'booking_on_hold', 'schedule_changed', 'flight_delayed', 'flight_canceled', 'offer_issued', 'offer_expired']) {
+  for (const type of ['booking_ticketed', 'booking_on_hold', 'schedule_changed', 'flight_delayed', 'flight_canceled', 'offer_issued', 'offer_expired', 'credit_expiring']) {
     assert.match(latest(app, type).text, /\([A-Za-z ]+ time\)/, type + ' names local airport time');
   }
+  // Rendered PDF attachments (receipt with credit and boarding pass) also use airport city time and no internal tc- IDs.
+  const pdfApp = fixture();
+  const creditTrip = pdfApp.book({ slices: [['PA216-2027-02-24']], travelers: ['trv-1'], credits: ['tc-1'], label: 'pl-visa-4417' });
+  const unescapePdf = (f) => bytes(f).toString('latin1').replace(/\\([()\\])/g, '$1');
+  const pdfText = unescapePdf(pdfApp.call('paleair.receipts.get', { trip_id: creditTrip.trip_id }).file);
+  assert.match(pdfText, /\(Harbor City time\)/, 'receipt PDF uses departure city time');
+  assert.doesNotMatch(pdfText, /\(UTC[+-]\d{2}:\d{2}\)/, 'receipt PDF never prints raw UTC offset');
+  assert.doesNotMatch(pdfText, /\btc-\d+\b/, 'receipt PDF never prints internal credit IDs');
+  pdfApp.advance('2027-02-23T18:00:00-07:00');
+  pdfApp.call('paleair.checkin.complete', { trip_id: creditTrip.trip_id, slice_index: 0, traveler_ids: ['trv-1'] });
+  const bpText = unescapePdf(pdfApp.call('paleair.boardingpass.get', { trip_id: creditTrip.trip_id, traveler_id: 'trv-1', segment_id: creditTrip.slices[0].segments[0].segment_id }).file);
+  assert.match(bpText, /\(Harbor City time\)/, 'boarding pass PDF uses departure city time');
+  assert.doesNotMatch(bpText, /\(UTC[+-]\d{2}:\d{2}\)/, 'boarding pass PDF never prints raw UTC offset');
   for (const { notification_id, message: m } of built) {
     const n = app.notices().find((x) => x.notification_id === notification_id);
     const valid = n.channel === 'channel.email.attachments' ? filesValid : textValid;

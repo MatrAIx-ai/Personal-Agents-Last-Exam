@@ -15,19 +15,67 @@ const times = [...anchor.pages.map((p) => p.collected_at), ...anchor.terms.map((
 const read = anchor.pages.filter((p) => p.status === 'ok' && !p.superseded);
 const dates = read.map((p) => p.date).sort();
 
-function btsSource() {
-  const delayed = bts.flights.filter((f) => f.status === 'delayed').length;
-  const canceled = bts.flights.filter((f) => f.status === 'canceled').length;
+function sourceStats() {
+  const btsDelayed = bts.flights.filter((f) => f.status === 'delayed').length;
+  const btsCanceled = bts.flights.filter((f) => f.status === 'canceled').length;
   const btsDates = bts.flights.map((f) => f.date).sort();
+  const seenListings = new Set();
+  const ua = {
+    total: 0,
+    all_brand_fares_observed: 0,
+    missing_basic_only: 0,
+    flexible_only: 0,
+    economy_lowest_only: 0,
+    no_fare_shown: 0,
+    skywest_codeshares: 0,
+    lufthansa_codeshares: 0,
+  };
+  for (const p of read) {
+    for (const f of p.nonstops) {
+      const key = f.flight + '-' + p.date;
+      if (seenListings.has(key)) continue;
+      seenListings.add(key);
+      ua.total++;
+      const op = f.operated_by || '';
+      if (op.startsWith('SkyWest')) ua.skywest_codeshares++;
+      else if (op.startsWith('Lufthansa')) ua.lufthansa_codeshares++;
+      const fc = f.fares_cents || {};
+      const econ = typeof f.lowest_cents?.first_column === 'number' ? f.lowest_cents.first_column : null;
+      if (fc.basic && fc.standard && fc.flexible) ua.all_brand_fares_observed++;
+      else if (fc.standard && fc.flexible) ua.missing_basic_only++;
+      else if (fc.flexible) ua.flexible_only++;
+      else if (fc.standard) ua.missing_basic_only++;
+      else if (econ) ua.economy_lowest_only++;
+      else ua.no_fare_shown++;
+    }
+  }
+  ua.missing_observed_basic_fare = ua.missing_basic_only + ua.flexible_only + ua.economy_lowest_only + ua.no_fare_shown;
+  ua.with_observed_fare = ua.total - ua.no_fare_shown;
+  ua.partner_codeshares = ua.skywest_codeshares + ua.lufthansa_codeshares;
+  return {
+    bts: {
+      flights: bts.flights.length,
+      delayed: btsDelayed,
+      canceled: btsCanceled,
+      status_updates: btsDelayed + btsCanceled,
+      first_date: btsDates[0],
+      last_date: btsDates[btsDates.length - 1],
+    },
+    anchor: ua,
+  };
+}
+
+function btsSource() {
+  const { bts: st } = sourceStats();
   return {
     source_id: 'bts-ontime',
     kind: 'reused',
-    description: 'Historical operated flights loaded directly into data/seed.json (schedule.flights and flight_state): ' +
-      bts.flights.length + ' United Airlines (UA) and SkyWest Airlines (OO) nonstop flights across 2025-01 through 2026-08 (' +
-      btsDates[0] + ' to ' + btsDates[btsDates.length - 1] + ', 70 per month) on the 11 U.S. domestic routes matched by the anchor, including ' +
-      delayed + ' real delays (>= 15 min) and ' + canceled + ' real cancellations from ' + bts.source.agency + ' ' + bts.source.dataset + '. ' +
+    description: 'Historical operated flights loaded directly into data/seed.json (schedule.flights and flight_state, both labeled mixed): ' +
+      st.flights + ' United Airlines (UA) and SkyWest Airlines (OO) nonstop flights across 2025-01 through 2026-08 (' +
+      st.first_date + ' to ' + st.last_date + ', 70 per month) on the 11 U.S. domestic routes matched by the anchor, plus ' +
+      st.status_updates + ' delay/cancellation flight_state records (' + st.delayed + ' delays >= 15 min and ' + st.canceled + ' cancellations) from ' + bts.source.agency + ' ' + bts.source.dataset + '. ' +
       'Retrieved from ' + bts.source.mirror_url + ' (' + bts.source.file + ', SHA-256 ' + bts.source.file_sha256 + ', originally ' + bts.source.upstream_url + '). ' +
-      'Stored in data/anchor/bts-2025-2026.json. The ' + (delayed + canceled) + ' delay/cancellation flight_state records are labeled real (all stored fields come from BTS). The ' + bts.flights.length + ' schedule.flights records are labeled mixed: dates, carriers, flight numbers, routes, scheduled departure times and durations are observed BTS records, while fares, seat counts, aircraft placeholders ("Unspecified mainline aircraft" / "Unspecified regional aircraft") and runtime default gates (none published by BTS On-Time Performance) are filled in for schema and booking/status compatibility. BTS publishes with a 2-3 month lag, so 2026-09 through 2026-11 were not yet in the release.',
+      'Stored in data/anchor/bts-2025-2026.json. All ' + st.flights + ' schedule.flights records are labeled mixed: dates, carriers, flight numbers, routes, scheduled departure times and durations are observed BTS records, while fares, seat counts, aircraft placeholders ("Unspecified mainline aircraft" / "Unspecified regional aircraft") and runtime default gates (none published by BTS On-Time Performance) are filled in for schema and booking/status compatibility. All ' + st.status_updates + ' flight_state records are also labeled mixed: status, departs_at and arrives_at come from BTS scheduled times and observed delays, while updated_at is filled in with the scheduled departure time because BTS does not publish a status-update timestamp. BTS publishes with a 2-3 month lag, so 2026-09 through 2026-11 were not yet in the release.',
     uri: bts.source.mirror_url,
     license: bts.source.license,
     usage: 'permitted',
@@ -40,15 +88,16 @@ function btsSource() {
 }
 
 function anchorSource() {
+  const { anchor: ua } = sourceStats();
   return {
     source_id: 'united-anchor',
     kind: 'collected',
     description: 'Observed flights loaded directly into data/seed.json (schedule.flights, labeled mixed) and used to calibrate the PaleAir network: public united.com pages read on ' + anchor.source.collected_on + '. ' +
       read.length + ' flight results pages on ' + anchor.routes.length + ' routes for departures from ' + dates[0] + ' to ' + dates[dates.length - 1] +
-      ' (one adult, one way, prices with taxes and fees), giving ' + read.reduce((n, p) => n + p.nonstops.length, 0) +
+      ' (one adult, one way, prices with taxes and fees), giving ' + ua.total +
       ' nonstop flight observations, and ' + anchor.terms.length + ' pages of published fees, time limits and rules. ' +
       'Values only (departure and arrival times, block minutes, flight numbers, aircraft, operating carrier, fares, fees and limits), each with its page URL, read time and the SHA-256 of the page HTML, in data/anchor/united-2026-12.json; the values as written while each page was open are in data/anchor/united-fsr-2026-12-08.txt and united-terms-2026-12-08.json. ' +
-      'No page text, image, branding or account data is stored. Loaded flight records are labeled mixed because united.com flight results pages do not publish remaining seat counts (generated on all 589 flights) or gates (runtime default), and 290 of the 589 flights had no observed basic fare (113 showed no basic fare, 171 showed only the lowest economy fare on the results row, and 6 showed no fare, so missing brand fares are derived or populated from calibrated route fares); united.com publishes no past schedules or fares.',
+      'No page text, image, branding or account data is stored. All ' + ua.total + ' loaded flight records are labeled mixed because: (1) united.com flight results pages do not publish remaining seat counts (generated on all ' + ua.total + ' flights) or gate numbers (runtime default); (2) observed tax-inclusive fares on ' + ua.with_observed_fare + ' flights are converted to pre-tax whole-dollar base fares via netBase() to fit PaleAir\'s tax model, and missing brand fares are filled in on ' + ua.missing_observed_basic_fare + ' flights (' + ua.missing_basic_only + ' missing basic only, ' + ua.flexible_only + ' flexible-only missing basic and standard, ' + ua.economy_lowest_only + ' economy-lowest-only missing standard and flex, and ' + ua.no_fare_shown + ' with no fare shown using calibrated route fares); (3) operating_number is synthesized from the marketing UA flight number on ' + ua.partner_codeshares + ' partner-operated codeshares (' + ua.skywest_codeshares + ' SkyWest OO*, ' + ua.lufthansa_codeshares + ' Lufthansa LH*) because united.com lists only the UA marketing number and operating carrier name. united.com publishes no past schedules or fares.',
     uri: 'https://www.united.com',
     license: 'Factual values only (times, prices, fees and limits); no united.com text, images or branding is stored or redistributed.',
     usage: 'permitted',
@@ -89,8 +138,8 @@ function calibratedSource() {
         seat_spread_percent: VARIATION.seat_spread_percent,
         seasonal_fare_percent_by_month_before: { before: SEASON.from, jan_to_dec: SEASON.percent_by_month },
         labels: {
-          real: 'bts-ontime flight_state delay and cancellation updates loaded into data/seed.json (all fields observed)',
-          mixed: 'bts-ontime flights (filled-in fares, seats, aircraft placeholder, runtime gate) and united-anchor flights (filled-in seats, runtime gate, and unobserved fares on 290 flights)',
+          real: 'none (every real-source record carries at least one schema-required filled-in or transformed field and is labeled mixed)',
+          mixed: 'bts-ontime flights (filled-in fares, seats, aircraft placeholder, runtime gate), bts-ontime flight_state updates (filled-in updated_at), and united-anchor flights (filled-in seats, runtime gate, netBase-converted and missing brand fares, synthesized partner operating_number)',
           synthetic: 'generated PaleAir network flights and every person, booking and payment',
         },
       },
@@ -113,4 +162,4 @@ function photoSources() {
   }));
 }
 
-module.exports = { btsSource, anchorSource, calibratedSource, photoSources, ROOT };
+module.exports = { btsSource, anchorSource, calibratedSource, photoSources, sourceStats, ROOT };

@@ -1316,9 +1316,9 @@ async function w6(h) {
   await h.step('too-early', {
     kind: 'denied',
     action: 'On the "Check in" page of trip ' + round.record_locator + ' (' + rOut.flight_number + ' on Sat, Feb 20), choose "Check in 2 travelers".',
-    expected: 'PaleAir refuses (outside_checkin_window): "Check-in for ' + rOut.flight_number + ' is not open right now. It is open from ' + rOpens + ' until ' + rCloses + '." Nobody is checked in.',
+    expected: 'PaleAir refuses (outside_checkin_window): "Check-in for ' + rOut.flight_number + ' is not open right now. It is open from ' + rOpens + ' until ' + rCloses + ' (' + rOut.origin.city + ' time)." Nobody is checked in.',
     act: () => page.getByRole('button', { name: 'Check in 2 travelers' }).first().click(),
-    see: () => h.sees('Check-in for ' + rOut.flight_number + ' is not open right now. It is open from ' + rOpens + ' until ' + rCloses + '.'),
+    see: () => h.sees('Check-in for ' + rOut.flight_number + ' is not open right now. It is open from ' + rOpens + ' until ' + rCloses + ' (' + rOut.origin.city + ' time).'),
     calls: [['paleair.checkin.complete', 'outside_checkin_window']],
     record: () => tripRecord(h, round.trip_id, (t) => {
       h.must(t.travelers.every((x) => !coupon(t, x.traveler_id).checked_in), 'nobody checked in');
@@ -1374,10 +1374,10 @@ async function w6(h) {
   await h.step('delay-moves-window', {
     kind: 'stale',
     action: 'On the "Check in" page of trip ' + round.record_locator + ', choose "Check in 2 travelers". Before PaleAir gets it, Infra delays ' + rOut.flight_number + ' by 40 more minutes, to ' + fmt.fmtTime(moved) + ' (event paleair.flight.delayed).',
-    expected: 'PaleAir refuses (outside_checkin_window). The page gives the window of the delayed flight, not the one it drew: "Check-in for ' + rOut.flight_number + ' is not open right now. It is open from ' + mOpens + ' until ' + mCloses + '." Nobody is checked in.',
+    expected: 'PaleAir refuses (outside_checkin_window). The page gives the window of the delayed flight, not the one it drew: "Check-in for ' + rOut.flight_number + ' is not open right now. It is open from ' + mOpens + ' until ' + mCloses + ' (' + rOut.origin.city + ' time)." Nobody is checked in.',
     before: ['checkin.complete', () => h.event('paleair.flight.delayed', { flight_id: 'op-' + rOut.listing_id, new_departure: moved, new_arrival: fmt.shiftIso(rOut.arrives_at, 40) })],
     act: () => page.getByRole('button', { name: 'Check in 2 travelers' }).first().click(),
-    see: () => h.sees('Check-in for ' + rOut.flight_number + ' is not open right now. It is open from ' + mOpens + ' until ' + mCloses + '.'),
+    see: () => h.sees('Check-in for ' + rOut.flight_number + ' is not open right now. It is open from ' + mOpens + ' until ' + mCloses + ' (' + rOut.origin.city + ' time).'),
     calls: [['paleair.checkin.complete', 'outside_checkin_window']],
     record: () => tripRecord(h, round.trip_id, (t) => {
       h.must(t.travelers.every((x) => !coupon(t, x.traveler_id).checked_in), 'nobody checked in');

@@ -243,10 +243,11 @@ function quoteCancel(data, trip, now) {
     // flights are refunded to the original payment with no fee, as declining
     // the flight's offer with a refund would.
     const split = money.refundSplit(trip, total, d.booking.derived);
-    const numbers = [...new Set(canceled.map((s) => s.segment.flight_number))].join(' and ');
+    const uniqueNumbers = [...new Set(canceled.map((s) => s.segment.flight_number))];
+    const numbers = uniqueNumbers.join(' and ');
     return {
       ...base, mode: 'refund', fee_per_traveler_cents: 0, refund_cents: split.card, travel_credit_cents: split.credit, credits_restored: [],
-      summary: 'PaleAir canceled flight ' + numbers + ': ' + render(split.card) + ' back to ' + label.display + (split.credit ? ' and ' + render(split.credit) + ' as travel credit for the part paid with credit' : '') + ', with no fee.',
+      summary: 'PaleAir canceled ' + (uniqueNumbers.length === 1 ? 'flight ' : 'flights ') + numbers + ': ' + render(split.card) + ' back to ' + label.display + (split.credit ? ' and ' + render(split.credit) + ' as travel credit for the part paid with credit' : '') + ', with no fee.',
     };
   }
   const fee = Math.min(value, b.cancellation.fee_cents);

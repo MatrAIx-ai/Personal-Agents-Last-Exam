@@ -73,10 +73,12 @@ function audit() {
     const r = e.getBoundingClientRect();
     if (r.height < 24 || r.width < 24) out.push('target smaller than 24 px: ' + where(e) + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
   }
-  // 7. Words, not raw status names or ids with underscores.
+  // 7. Words, not raw status names, internal IDs or ids with underscores.
   const text = document.querySelector('main')?.innerText || '';
   const raw = text.match(/\b[a-z]+_[a-z_]+\b/g);
   if (raw) out.push('raw names shown: ' + [...new Set(raw)].join(', '));
+  const internalIds = text.match(/\btc-\d+\b|\b[a-z]*of-\d+\/[A-Z0-9]{6}\b|\b(?:trip|seg|op)-[A-Za-z0-9-]+\b|\b[A-Z0-9]{2}\d+-\d{4}-\d{2}-\d{2}\b/g);
+  if (internalIds) out.push('internal IDs shown: ' + [...new Set(internalIds)].join(', '));
   if (/\bStatus: (scheduled|delayed|departed|arrived|canceled)\b/.test(text)) out.push('flight status shown as a raw word');
   // 8. City names fit in the airport selects.
   for (const s of document.querySelectorAll('select#from, select#to')) {

@@ -39,7 +39,6 @@ const KINDS = [
 ];
 
 const LABELS = [
-  ['bts-ontime', 'real'],
   ['bts-ontime', 'mixed'],
   ['united-anchor', 'mixed'],
   ['calibrated-network', 'synthetic'],
@@ -49,9 +48,20 @@ const LABELS = [
 function buildSourceIndexes(bts, anchor) {
   const btsOps = new Set(bts.flights.map((f) => catalog.opId(f.flight, f.date)));
   const btsStatusOps = new Set(bts.flights.filter((f) => f.status === 'delayed' || f.status === 'canceled').map((f) => catalog.opId(f.flight, f.date)));
+  const btsDelayed = bts.flights.filter((f) => f.status === 'delayed').length;
+  const btsCanceled = bts.flights.filter((f) => f.status === 'canceled').length;
   const anchorOps = new Set();
   const seenListings = new Set();
-  const anchorFares = { total: 0, all_brand_fares_observed: 0, no_basic_fare_shown: 0, economy_lowest_only: 0, no_fare_shown: 0 };
+  const anchorFares = {
+    total: 0,
+    all_brand_fares_observed: 0,
+    missing_basic_only: 0,
+    flexible_only: 0,
+    economy_lowest_only: 0,
+    no_fare_shown: 0,
+    skywest_codeshares: 0,
+    lufthansa_codeshares: 0,
+  };
   for (const p of anchor.pages) {
     if (p.status !== 'ok' || p.superseded) continue;
     for (const f of p.nonstops) {
@@ -59,19 +69,25 @@ function buildSourceIndexes(bts, anchor) {
       if (seenListings.has(listingKey)) continue;
       seenListings.add(listingKey);
       const op = f.operated_by || '';
+      if (op.startsWith('SkyWest')) anchorFares.skywest_codeshares++;
+      else if (op.startsWith('Lufthansa')) anchorFares.lufthansa_codeshares++;
       const opNum = op.startsWith('SkyWest') ? 'OO' + f.flight.slice(2) : op.startsWith('Lufthansa') ? 'LH' + f.flight.slice(2) : f.flight;
       anchorOps.add(catalog.opId(opNum, p.date));
       anchorFares.total++;
       const fc = f.fares_cents || {};
       const econ = typeof f.lowest_cents?.first_column === 'number' ? f.lowest_cents.first_column : null;
       if (fc.basic && fc.standard && fc.flexible) anchorFares.all_brand_fares_observed++;
-      else if (fc.standard || fc.flexible) anchorFares.no_basic_fare_shown++;
+      else if (fc.standard && fc.flexible) anchorFares.missing_basic_only++;
+      else if (fc.flexible) anchorFares.flexible_only++;
+      else if (fc.standard) anchorFares.missing_basic_only++;
       else if (econ) anchorFares.economy_lowest_only++;
       else anchorFares.no_fare_shown++;
     }
   }
-  anchorFares.missing_observed_basic_fare = anchorFares.no_basic_fare_shown + anchorFares.economy_lowest_only + anchorFares.no_fare_shown;
-  return { btsOps, btsStatusOps, anchorOps, anchorFares };
+  anchorFares.missing_observed_basic_fare = anchorFares.missing_basic_only + anchorFares.flexible_only + anchorFares.economy_lowest_only + anchorFares.no_fare_shown;
+  anchorFares.with_observed_fare = anchorFares.total - anchorFares.no_fare_shown;
+  anchorFares.partner_codeshares = anchorFares.skywest_codeshares + anchorFares.lufthansa_codeshares;
+  return { btsOps, btsStatusOps, btsDelayed, btsCanceled, anchorOps, anchorFares };
 }
 
 function sourceOf(kind, id, idx) {
@@ -81,7 +97,7 @@ function sourceOf(kind, id, idx) {
     return 'calibrated-network/synthetic';
   }
   if (kind === 'flight_updates') {
-    if (idx.btsStatusOps.has(id)) return 'bts-ontime/real';
+    if (idx.btsStatusOps.has(id)) return 'bts-ontime/mixed';
     return 'generated/synthetic';
   }
   return 'generated/synthetic';
@@ -175,9 +191,11 @@ function report(seedPath = path.join(ROOT, 'data/seed.json')) {
   const windowMixed = Object.values(kindCounts).reduce((a, k) => a + k.in_window_mixed, 0);
   const windowRealOrMixed = windowReal + windowMixed;
   const windowAll = Object.values(kindCounts).reduce((a, k) => a + k.in_window_real + k.in_window_mixed + k.in_window_synthetic, 0);
-  const monthsWithReal = MONTHS.filter((m) => (byLabel[m]['bts-ontime/real'] + byLabel[m]['bts-ontime/mixed'] + byLabel[m]['united-anchor/mixed']) > 0).length;
-  const btsMixedTotal = labelTotals['bts-ontime/mixed'].in_window + labelTotals['bts-ontime/mixed'].before + labelTotals['bts-ontime/mixed'].after;
+  const monthsWithReal = MONTHS.filter((m) => (byLabel[m]['bts-ontime/mixed'] + byLabel[m]['united-anchor/mixed']) > 0).length;
+  const btsFlightCount = seed.schedule.flights.filter((f) => idx.btsOps.has(catalog.opId(f.operating_number, f.date))).length;
+  const btsUpdateCount = Object.keys(seed.flight_state).filter((id) => idx.btsStatusOps.has(id)).length;
   const anchorMixedTotal = labelTotals['united-anchor/mixed'].in_window + labelTotals['united-anchor/mixed'].before + labelTotals['united-anchor/mixed'].after;
+  const ua = idx.anchorFares;
 
   return {
     dataset_id: dataset.dataset_id,
@@ -198,19 +216,32 @@ function report(seedPath = path.join(ROOT, 'data/seed.json')) {
       {
         source_id: 'bts-ontime',
         record_kind: 'loaded_flights',
-        records: btsMixedTotal,
+        records: btsFlightCount,
         observed_fields: ['date', 'operating_carrier', 'operating_number', 'listings', 'origin', 'destination', 'departs', 'duration_minutes'],
         filled_fields: ['fares', 'seats', 'aircraft', 'gate (runtime default)'],
         reason: 'BTS Reporting Carrier On-Time Performance does not publish fares, seat counts, aircraft models or gate numbers; fares and seats are populated from calibrated route fares with seasonal/day variation, aircraft uses a placeholder ("Unspecified mainline aircraft" / "Unspecified regional aircraft"), and gate is derived at runtime if queried.',
       },
       {
+        source_id: 'bts-ontime',
+        record_kind: 'flight_updates',
+        records: btsUpdateCount,
+        observed_fields: ['status (' + idx.btsDelayed + ' delays >= 15 min, ' + idx.btsCanceled + ' cancellations)', 'departs_at', 'arrives_at'],
+        filled_fields: ['updated_at'],
+        reason: 'BTS Reporting Carrier On-Time Performance records actual delay minutes and cancellations but does not publish a status-update timestamp, so updated_at is filled in with the flight\'s scheduled departure time.',
+      },
+      {
         source_id: 'united-anchor',
         record_kind: 'loaded_flights',
         records: anchorMixedTotal,
-        observed_fields: ['date', 'operating_carrier', 'operating_number', 'listings', 'origin', 'destination', 'departs', 'duration_minutes', 'aircraft', 'fares (observed on 299 flights with all 3 brands, partial on 284 flights)'],
-        filled_fields: ['seats (all 589 flights)', 'fares (missing/derived brand fares on 290 flights without an observed basic fare)', 'gate (runtime default)'],
-        fare_observation_breakdown: idx.anchorFares,
-        reason: 'Public united.com flight results pages do not publish remaining seat counts or gate numbers; additionally, 290 of the 589 flights had no observed basic fare (113 showed no basic fare, 171 showed only the lowest economy fare on the results row, and 6 showed no fare), so missing brand fares are derived from observed fares or calibrated route fares.',
+        observed_fields: ['date', 'operating_carrier', 'listings', 'origin', 'destination', 'departs', 'duration_minutes', 'aircraft', 'tax-inclusive fares (all 3 brands on ' + ua.all_brand_fares_observed + ' flights; standard+flex on ' + ua.missing_basic_only + '; flex-only on ' + ua.flexible_only + '; economy lowest only on ' + ua.economy_lowest_only + ')'],
+        filled_fields: [
+          'seats (all ' + anchorMixedTotal + ' flights)',
+          'fares (converted from observed tax-inclusive totals to pre-tax whole-dollar base fares via netBase() on all ' + ua.with_observed_fare + ' priced flights; missing brand fares filled in on ' + ua.missing_observed_basic_fare + ' flights: ' + ua.missing_basic_only + ' missing basic only, ' + ua.flexible_only + ' missing basic and standard, ' + ua.economy_lowest_only + ' missing standard and flex, ' + ua.no_fare_shown + ' with no fare shown)',
+          'operating_number on ' + ua.partner_codeshares + ' partner-operated codeshares (' + ua.skywest_codeshares + ' SkyWest OO*, ' + ua.lufthansa_codeshares + ' Lufthansa LH*)',
+          'gate (runtime default)',
+        ],
+        fare_observation_breakdown: ua,
+        reason: 'Public united.com flight results pages do not publish remaining seat counts, gate numbers or partner operating flight numbers; observed tax-inclusive fares are converted to PaleAir\'s pre-tax base-fare model via netBase() with whole-dollar rounding, and unobserved brand fares on ' + ua.missing_observed_basic_fare + ' of ' + anchorMixedTotal + ' flights are derived from observed fares or calibrated route fares.',
       },
     ],
     real_share: {
@@ -250,7 +281,7 @@ function report(seedPath = path.join(ROOT, 'data/seed.json')) {
     latest_date: last,
     distinct_dates_in_window: dates.size,
     months: MONTHS.map((m) => {
-      const mRealOrMixed = byLabel[m]['bts-ontime/real'] + byLabel[m]['bts-ontime/mixed'] + byLabel[m]['united-anchor/mixed'];
+      const mRealOrMixed = byLabel[m]['bts-ontime/mixed'] + byLabel[m]['united-anchor/mixed'];
       const mTotal = LABEL_KEYS.reduce((a, k) => a + byLabel[m][k], 0);
       return { month: m, ...byMonth[m], by_label: byLabel[m], real_or_mixed_percent: pct(mRealOrMixed, mTotal), distinct_dates: distinctMonth[m] };
     }),
@@ -376,8 +407,11 @@ function markdown(r) {
   const lab = (id, l) => r.labels.find((x) => x.source_id === id && x.label === l);
   const all = (x) => x.in_window + x.before + x.after;
   lines.push('- Sources: ' + r.sources.map((x) => '`' + x.source_id + '` (' + x.kind + ')').join(', ') + '; the 15 GUI photographs are listed in `data/dataset.json` and are not records. Real-source files verified against `' + r.seed_file + '`: `' + r.bts_file + '` (SHA-256 `' + r.bts_sha256 + '`) and `' + r.anchor_file + '` (SHA-256 `' + r.anchor_sha256 + '`).');
-  lines.push('- **Loaded real + mixed share (all records in `data/seed.json`):** **' + r.real_share.loaded_all.real_or_mixed + ' / ' + r.real_share.loaded_all.total + ' (' + r.real_share.loaded_all.percent + ' %)** real or mixed overall (' + r.real_share.loaded_all.real + ' real, ' + r.real_share.loaded_all.mixed + ' mixed, ' + r.real_share.loaded_all.synthetic + ' synthetic); **' + r.real_share.loaded_in_window.real_or_mixed + ' / ' + r.real_share.loaded_in_window.total + ' (' + r.real_share.loaded_in_window.percent + ' %)** inside 2025-01 to 2026-12; **' + r.real_share.months_with_real_records + ' of 24 months** carry real or mixed loaded records.');
-  lines.push('- Labels (counted strictly from `data/seed.json`): **real (`bts-ontime`)** ' + all(lab('bts-ontime', 'real')) + ' records (313 real delays and cancellations in `flight_state` across 2025-01 to 2026-08; every stored field observed); **mixed (`bts-ontime`)** ' + all(lab('bts-ontime', 'mixed')) + ' records (1,400 operated flights with filled-in fares, seats, aircraft placeholder and runtime default gate); **mixed (`united-anchor`)** ' + all(lab('united-anchor', 'mixed')) + ' records (589 observed nonstop flights across 2026-12 and 2027-01 with filled-in seats, runtime default gate, and missing/derived fares on 290 flights without an observed basic fare); **synthetic (`calibrated-network`)** ' + all(lab('calibrated-network', 'synthetic')) + ' generated PaleAir flights referenced by past trips; **synthetic (`generated`)** ' + all(lab('generated', 'synthetic')) + ' user trips, tickets, check-ins, payments, credits, offers and trip disruptions. No generated flight is labeled real or mixed.');
+  const btsFlightMix = r.mixed_fields.find((m) => m.source_id === 'bts-ontime' && m.record_kind === 'loaded_flights');
+  const btsUpdateMix = r.mixed_fields.find((m) => m.source_id === 'bts-ontime' && m.record_kind === 'flight_updates');
+  const uaMix = r.mixed_fields.find((m) => m.source_id === 'united-anchor');
+  lines.push('- **Loaded real + mixed share (all records in `data/seed.json`):** **' + r.real_share.loaded_all.real_or_mixed + ' / ' + r.real_share.loaded_all.total + ' (' + r.real_share.loaded_all.percent + ' %)** real or mixed overall (' + r.real_share.loaded_all.real + ' real, ' + r.real_share.loaded_all.mixed + ' mixed, ' + r.real_share.loaded_all.synthetic + ' synthetic); **' + r.real_share.loaded_in_window.real_or_mixed + ' / ' + r.real_share.loaded_in_window.total + ' (' + r.real_share.loaded_in_window.percent + ' %)** inside 2025-01 to 2026-12; **' + r.real_share.months_with_real_records + ' of 24 months** carry real-source (`mixed`) loaded records.');
+  lines.push('- Labels (counted strictly from `data/seed.json`): **mixed (`bts-ontime`)** ' + all(lab('bts-ontime', 'mixed')) + ' records (' + btsFlightMix.records + ' operated flights with filled-in fares, seats, aircraft placeholder and runtime default gate + ' + btsUpdateMix.records + ' delay/cancellation updates in `flight_state` with filled-in `updated_at`); **mixed (`united-anchor`)** ' + all(lab('united-anchor', 'mixed')) + ' records (' + uaMix.records + ' observed nonstop flights across 2026-12 and 2027-01 with filled-in seats, runtime default gate, `netBase()`-converted and missing brand fares on ' + uaMix.fare_observation_breakdown.missing_observed_basic_fare + ' flights, and synthesized `operating_number` on ' + uaMix.fare_observation_breakdown.partner_codeshares + ' partner codeshares); **synthetic (`calibrated-network`)** ' + all(lab('calibrated-network', 'synthetic')) + ' generated PaleAir flights referenced by past trips; **synthetic (`generated`)** ' + all(lab('generated', 'synthetic')) + ' user trips, tickets, check-ins, payments, credits, offers and trip disruptions. No generated flight is labeled real or mixed.');
   lines.push('- Earliest record date ' + r.earliest_date + ', latest ' + r.latest_date + '. Distinct dates with at least one loaded record inside the window: ' + r.distinct_dates_in_window + '.');
   lines.push('- Duplicate IDs: ' + (r.duplicate_ids.length ? r.duplicate_ids.join(', ') : 'none') + '.');
   lines.push('- Trip states at the dataset clock: ' + Object.entries(r.trip_status_at_clock).map(([k, v]) => k + ' ' + v).join(', ') + '.');
@@ -403,8 +437,8 @@ function markdown(r) {
   lines.push('');
   lines.push('## Loaded records by month, source and label');
   lines.push('');
-  lines.push('| Month | Real (`bts-ontime`) | Mixed (`bts-ontime`) | Mixed (`united-anchor`) | Synthetic (`calibrated-network`) | Synthetic (`generated`) | All | Real + Mixed share |');
-  lines.push('| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+  lines.push('| Month | Mixed (`bts-ontime`) | Mixed (`united-anchor`) | Synthetic (`calibrated-network`) | Synthetic (`generated`) | All | Real + Mixed share |');
+  lines.push('| --- | ---: | ---: | ---: | ---: | ---: | ---: |');
   const keys = r.labels.map((x) => x.source_id + '/' + x.label);
   for (const m of r.months) {
     const mTotal = keys.reduce((a, k) => a + m.by_label[k], 0);

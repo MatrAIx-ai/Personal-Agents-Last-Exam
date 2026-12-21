@@ -33,9 +33,9 @@ test('W5: a voluntary invitation can be limited to the listed alternatives', () 
     const accept = (listing_id) => app.call('paleair.offers.accept', { offer_id, listing_id });
     if (limited) {
       app.rejects('not_eligible', () => accept('PA214-2027-02-22'));
-      assert.match(noticeText, /to PA220 only at no charge/);
+      assert.match(noticeText, /to PA220 on Feb 23 only at no charge/);
     } else {
-      assert.match(noticeText, /to PA220 at no charge/);
+      assert.match(noticeText, /to PA220 on Feb 23 at no charge/);
     }
     const accepted = accept(limited ? 'PA220-2027-02-23' : 'PA214-2027-02-22');
     assert.equal(accepted.offer.status, 'accepted');
@@ -60,6 +60,30 @@ test('W5: a voluntary invitation can be limited to the listed alternatives', () 
   const wchr = moved.trip.travelers[0].services.find((s) => s.code === 'WCHR' && s.status === 'requested');
   assert.ok(wchr, 'WCHR special service stays requested after accepting a rebooking offer');
   assert.deepEqual(wchr.segment_ids, [newSegId], 'WCHR moves onto the replacement segment');
+  // Same flight number on two different dates is disambiguated cleanly with dates, never raw listing IDs.
+  const sameNum = fixture();
+  sameNum.ev('paleair.offer.issued', '2027-02-19T08:00:00-07:00', {
+    flight_id: 'op-PA218-2027-02-22', offer_id: 'of-428',
+    alternatives: ['PA216-2027-02-22', 'PA216-2027-02-23'], expires_at: '2027-02-21T08:00:00-07:00',
+    listed_only: true,
+  });
+  const sameNumText = sameNum.notices('offer_issued')[0].text;
+  assert.match(sameNumText, /to PA216 on Feb 22 or PA216 on Feb 23 only at no charge/);
+  assert.doesNotMatch(sameNumText, /\b[A-Z0-9]{2}\d+-\d{4}-\d{2}-\d{2}\b/);
+  // checkOffer rejects duplicate alternatives, the affected flight itself, and wrong-route alternatives.
+  const bad = fixture();
+  bad.rejects('invalid_event', () => bad.ev('paleair.offer.issued', '2027-02-19T08:00:00-07:00', {
+    flight_id: 'op-PA218-2027-02-22', offer_id: 'of-dup',
+    alternatives: ['PA216-2027-02-22', 'PA216-2027-02-22'], expires_at: '2027-02-21T08:00:00-07:00',
+  }));
+  bad.rejects('invalid_event', () => bad.ev('paleair.offer.issued', '2027-02-19T08:00:00-07:00', {
+    flight_id: 'op-PA218-2027-02-22', offer_id: 'of-self',
+    alternatives: ['PA218-2027-02-22'], expires_at: '2027-02-21T08:00:00-07:00',
+  }));
+  bad.rejects('invalid_event', () => bad.ev('paleair.offer.issued', '2027-02-19T08:00:00-07:00', {
+    flight_id: 'op-PA218-2027-02-22', offer_id: 'of-route',
+    alternatives: ['PA301-2027-02-22'], expires_at: '2027-02-21T08:00:00-07:00',
+  }));
 });
 
 test('W5 core: a 3 h 35 min schedule change opens an offer; accepting rebooks at no charge; after expires_at it is rejected', () => {

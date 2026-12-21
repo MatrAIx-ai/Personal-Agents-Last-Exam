@@ -17,7 +17,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createBuilder } = require('./build-fixture.cjs');
 const { baseSeed, patterns, VARIATION, seasonPercent, calibration } = require('./fixture-data.cjs');
-const { btsSource, anchorSource, calibratedSource, photoSources } = require('./sources.cjs');
+const { btsSource, anchorSource, calibratedSource, photoSources, sourceStats } = require('./sources.cjs');
 const catalog = require('../src/catalog.cjs');
 const clock = require('../src/clock.cjs');
 
@@ -503,12 +503,14 @@ function finish(b, { untilDate = null } = {}) {
 
 // Provenance for the data package (data/dataset.json, pale.dataset.v1).
 function descriptor(data) {
+  const { bts: bs, anchor: ua } = sourceStats();
+  const syntheticFlights = data.schedule.flights.length - bs.flights - ua.total;
   return {
     schema_version: 'pale.dataset.v1',
     dataset_id: 'paleair-2025-2026',
     version: '2.1.0',
-    description: 'PaleAir evaluation dataset: U.S. DOT BTS operated flights (1,400 UA/OO flights across 2025-01 through 2026-08 with 313 real delays and cancellations) and united.com nonstop flight observations (589 flights across 2026-12 and 2027-01) loaded directly into data/seed.json, alongside one synthetic account (Ana Morales, five saved travelers) with two years of travel history and three upcoming trips in PaleAir\'s calibrated 14-day schedule from 2027-01-11. ' +
-      'Labels counted strictly from data/seed.json: BTS delay/cancellation status updates (313) are real; BTS operated flights (1,400, with filled-in fares, seats, aircraft placeholder and runtime default gate) and united.com anchor flights (589, with filled-in seats, runtime default gate, and unobserved fares on 290 flights) are mixed; generated PaleAir network flights (101) and every person, trip, ticket, check-in, charge, refund, receipt, travel credit, disruption and offer (507) are synthetic. ' +
+    description: 'PaleAir evaluation dataset: U.S. DOT BTS operated flights (' + bs.flights + ' UA/OO flights across 2025-01 through 2026-08 with ' + bs.status_updates + ' delays and cancellations) and united.com nonstop flight observations (' + ua.total + ' flights across 2026-12 and 2027-01) loaded directly into data/seed.json, alongside one synthetic account (Ana Morales, five saved travelers) with two years of travel history and three upcoming trips in PaleAir\'s calibrated 14-day schedule from 2027-01-11. ' +
+      'Labels counted strictly from data/seed.json: BTS operated flights (' + bs.flights + ', with filled-in fares, seats, aircraft placeholder and runtime default gate), BTS delay/cancellation status updates (' + bs.status_updates + ', with filled-in updated_at), and united.com anchor flights (' + ua.total + ', with filled-in seats, runtime default gate, netBase-converted/filled-in fares on ' + ua.missing_observed_basic_fare + ' flights missing full brand fares, and synthesized operating_number on ' + ua.partner_codeshares + ' partner codeshares) are mixed; generated PaleAir network flights (' + syntheticFlights + ') and every person, trip, ticket, check-in, charge, refund, receipt, travel credit, disruption and offer are synthetic. ' +
       'See data/coverage.md for the real and mixed share by record kind and month, the exact filled-in fields, and the checks for generator patterns.',
     record_source_ids: ['bts-ontime', 'united-anchor', 'calibrated-network', 'generated'],
     sources: [btsSource(), anchorSource(), calibratedSource(), {
@@ -528,8 +530,8 @@ function descriptor(data) {
       },
     }, ...photoSources()],
     transformations: [
-      'data/anchor/bts-2025-2026.json selects 70 real UA/OO nonstop flights per month (2025-01 through 2026-08) on the 11 domestic anchor routes from the CC0 BTS On-Time Performance parquet, and loads them (labeled mixed: fares, seats, aircraft placeholder and runtime gate are filled in because BTS does not publish them) plus their 313 real delays (>= 15 min) and cancellations (labeled real) into data/seed.json.',
-      'data/anchor/united-2026-12.json is built from the values written while the united.com pages were open (scripts/import-anchor.cjs), and loads all 589 non-superseded nonstop observations directly into data/seed.json (labeled mixed: seat counts and runtime gate are filled in on all 589 flights, and missing brand fares are derived/filled in on the 290 flights without an observed basic fare).',
+      'data/anchor/bts-2025-2026.json selects 70 real UA/OO nonstop flights per month (2025-01 through 2026-08, ' + bs.flights + ' flights) on the 11 domestic anchor routes from the CC0 BTS On-Time Performance parquet, and loads them (labeled mixed: fares, seats, aircraft placeholder and runtime gate are filled in because BTS does not publish them) plus their ' + bs.status_updates + ' delays (>= 15 min) and cancellations (labeled mixed: updated_at is filled in with scheduled departure time because BTS publishes no status-update timestamp) into data/seed.json.',
+      'data/anchor/united-2026-12.json is built from the values written while the united.com pages were open (scripts/import-anchor.cjs), and loads all ' + ua.total + ' non-superseded nonstop observations directly into data/seed.json (labeled mixed: seat counts and runtime gate are filled in on all ' + ua.total + ' flights, observed tax-inclusive fares are converted to pre-tax whole-dollar base fares and missing brand fares are derived/filled in on ' + ua.missing_observed_basic_fare + ' flights, and operating_number is synthesized on ' + ua.partner_codeshares + ' partner codeshares).',
       'data/anchor/calibration.json fits PaleAir\'s schedule and fares to the anchor (scripts/calibrate.cjs); scripts/fixture-data.cjs turns it into the schedule patterns.',
       'Unreferenced synthetic PaleAir past flights are pruned after booking; referenced PaleAir flights stay in data/seed.json so past trips show their operated times, delays and gates.',
       'Previews, notification records and the event log are cleared from the seed; ID counters are kept.',

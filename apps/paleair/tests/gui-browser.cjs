@@ -1202,7 +1202,7 @@ test('offers: a schedule change is kept or moved to another flight at no charge;
   await idle(page);
   await page.getByRole('heading', { name: 'PaleAir changed the time of PA215' }).waitFor();
   check('the offer page opens from trip details', (await h1(page)) === 'PaleAir\'s offer');
-  check('the new and the booked time are named', await page.getByText('PA215 PNR → HBC now departs Sat, Feb 27 at ' + fmt.fmtTime(newDep) + ' instead of ' + fmt.fmtTime(seg.departs_at) + '.').isVisible());
+  check('the new and the booked time are named', await page.getByText('PA215 PNR → HBC now departs Sat, Feb 27 at ' + fmt.fmtTime(newDep) + ' (Pine Ridge time) instead of ' + fmt.fmtTime(seg.departs_at) + '.').isVisible());
   check('the deadline is named in the time of the city the flight leaves from', await page.getByText('Respond by Fri, Feb 26 at 5:00 PM (Pine Ridge time).').isVisible());
   check('a schedule change offers keeping the new time and a refund', await page.getByRole('button', { name: 'Keep the new time' }).isVisible() && await page.getByRole('button', { name: 'Cancel the trip for a refund' }).isVisible());
   const rows = page.getByRole('list', { name: 'Flights you can move to' }).getByRole('listitem');
@@ -1268,7 +1268,7 @@ test('offers: a canceled flight is refunded in full, a voluntary offer is declin
   const pnrHbc = (travelers, nth) => A.agentBook({ from: 'PNR', to: 'HBC', date, travelers, nth });
   const w = await pnrHbc(['trv-3', 'trv-4'], 2), v = await pnrHbc(['trv-5'], 1);
   const wSeg = w.slices[0].segments[0], vSeg = v.slices[0].segments[0];
-  await A.event('paleair.flight.canceled', { flight_id: 'op-' + wSeg.listing_id, offer: { offer_id: 'of-gui-3', alternatives: ['PA221-' + date], expires_at: '2027-02-25T18:00:00-07:00' } });
+  await A.event('paleair.flight.canceled', { flight_id: 'op-' + wSeg.listing_id, offer: { offer_id: 'of-gui-3', alternatives: ['PA219-' + date], expires_at: '2027-02-25T18:00:00-07:00' } });
 
   // Check-in explains the canceled flight and points to the offer.
   await visit(page, A, '/trips/' + w.trip_id + '/checkin');
@@ -1362,7 +1362,7 @@ test('check-in: travelers one at a time, a seat given at check-in, boarding pass
   const l = await A.agentBook({ date, travelers: ['trv-3'], nth: 1 });
   await visit(page, A, '/trips/' + l.trip_id + '/checkin');
   await page.getByRole('button', { name: 'Check in 1 traveler' }).click();
-  await see(page, 'Check-in for PA216 is not open right now. It is open from Mon, Feb 15 at 11:28 AM until Tue, Feb 16 at 10:43 AM.');
+  await see(page, 'Check-in for PA216 is not open right now. It is open from Mon, Feb 15 at 11:28 AM until Tue, Feb 16 at 10:43 AM (Harbor City time).');
   check('PaleAir refused the early check-in', page.calls.some((c) => c.name === 'paleair.checkin.complete' && c.status === 'outside_checkin_window'));
   check('nobody was checked in early', !cin(await A.trip(l.trip_id), 'trv-3').checked_in);
   // A delay moves the window while the page is open: the refusal gives the window
@@ -1370,7 +1370,7 @@ test('check-in: travelers one at a time, a seat given at check-in, boarding pass
   const lSeg = l.slices[0].segments[0];
   await A.event('paleair.flight.delayed', { flight_id: 'op-' + lSeg.listing_id, new_departure: shiftIso(lSeg.departs_at, 30), new_arrival: shiftIso(lSeg.arrives_at, 30) });
   await page.getByRole('button', { name: 'Check in 1 traveler' }).click();
-  await see(page, 'Check-in for PA216 is not open right now. It is open from Mon, Feb 15 at 11:58 AM until Tue, Feb 16 at 11:13 AM.');
+  await see(page, 'Check-in for PA216 is not open right now. It is open from Mon, Feb 15 at 11:58 AM until Tue, Feb 16 at 11:13 AM (Harbor City time).');
   check('the delayed flight is still not checked in', !cin(await A.trip(l.trip_id), 'trv-3').checked_in);
 
   // An agent checks the traveler in while the page is open.
@@ -1836,7 +1836,7 @@ test('time passes: the 24-hour window ends during a cancellation, each fare canc
     await page.getByRole('button', { name: 'Keep the new time' }).click();
     const off = await before(page, 'offers.accept', () => C.advance('2027-02-16T08:55:00-07:00'));
     await page.getByRole('button', { name: 'Accept the new time' }).click();
-    await see(page, 'This offer expired Tue, Feb 16 at 8:50 AM. Nothing was changed.');
+    await see(page, 'This offer expired Tue, Feb 16 at 8:50 AM (Harbor City time). Nothing was changed.');
     await off();
     check('PaleAir refused the expired offer', page.calls.some((c) => c.name === 'paleair.offers.accept' && c.status === 'offer_expired'));
     check('the offer is expired and unanswered', (await C.trip(late.trip_id)).offers[0].status === 'expired' && (await C.trip(late.trip_id)).offers[0].resolution === null);
@@ -2150,6 +2150,11 @@ test('real dataset in browser: Details drawer without aircraft photo never print
     const moveButtons = await page2.getByRole('button', { name: /move to this flight/i }).allInnerTexts();
     const offerText = await page2.locator('main').innerText();
     check('listed_only offer shows only PA220 and never exposes raw listing IDs', moveButtons.length === 1 && !offerText.includes('PA220-2027-02-23') && !offerText.includes('PA214'));
+    // 5. Return-leg URL without brand parameter must not render "· null".
+    await visit(page2, G, '/flights?from=HBC&to=PNR&depart=2027-02-22&return=2027-02-25&out=PA218-2027-02-22&travelers=1');
+    await see(page2, 'Departing flight:');
+    const retText = await page2.locator('main').innerText();
+    check('return-leg results without brand param never print null', !/\b(null|undefined)\b/.test(retText));
     noProblems(page2);
   } finally {
     await ctx2.close();

@@ -1,16 +1,14 @@
 # The united.com anchor
 
-PaleAir and its airports are invented. Its schedule and fares are fitted to real
-values read from public united.com pages on 2026-12-08, as the proposal's M4
-asks. This folder holds those values and the fit made from them.
+PaleAir's own brand and home network are invented and calibrated to real values read from public united.com pages on 2026-12-08, as the proposal's M4 asks. In addition, the delivered evaluation dataset (`data/seed.json`) loads the 589 observed united.com nonstop flights and 1,400 U.S. DOT BTS operated flights (plus 313 BTS delays/cancellations) directly alongside their real carriers (UA, OO, LH, B6) and airports (DEN, PDX, SFO, ORD, EWR, BOS, STL, ICT, GJT, LAX, FRA), labeled `mixed` with every filled-in or transformed field named in `data/coverage.md`. This folder holds those real source tables and the calibration fit made from them.
 
 | File | What it is | Made by |
 | --- | --- | --- |
 | `united-fsr-2026-12-08.txt` | The values written down while each flight results page was open, one block per page. | `extractor.js`, run in the open page |
 | `united-terms-2026-12-08.json` | Fees, time limits and rules from 10 published pages, with each page's URL, read time and SHA-256. | written down while each page was open |
-| `united-2026-12.json` | Both of the above as one table: every page with its URL, read time and page SHA-256, every nonstop flight observed, and the terms. | `node scripts/import-anchor.cjs` |
+| `united-2026-12.json` | Both of the above as one table: every page with its URL, read time and page SHA-256, all 589 non-superseded nonstop observations (loaded directly into `data/seed.json` as `mixed`), and the terms. | `node scripts/import-anchor.cjs` |
 | `calibration.json` | PaleAir's schedule, fares, advance-purchase tiers and day-to-day variation, fitted to the table. | `node scripts/calibrate.cjs` |
-| `bts-2025-2026.json` | 1,400 real U.S. DOT BTS operated flights (70 per month, 2025-01 through 2026-08, including 293 delays >= 15 min and 20 cancellations) on the 11 domestic anchor routes, loaded directly into `data/seed.json`. | U.S. DOT BTS On-Time Performance (CC0-1.0) |
+| `bts-2025-2026.json` | 1,400 U.S. DOT BTS operated flights (70 per month, 2025-01 through 2026-08, including 293 delays >= 15 min and 20 cancellations) on the 11 domestic anchor routes, loaded directly into `data/seed.json` as `mixed`. | U.S. DOT BTS On-Time Performance (CC0-1.0) |
 | `extractor.js` | The script that read each flight results page. | |
 
 `scripts/fixture-data.cjs` turns `calibration.json` into the schedule patterns,

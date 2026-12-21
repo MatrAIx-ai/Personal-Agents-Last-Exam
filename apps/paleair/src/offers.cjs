@@ -88,7 +88,7 @@ function accept(data, ctx, args) {
   }
   offer.status = 'accepted';
   trips.history(trip, ctx, 'offer_accepted', args);
-  notices.changeConfirmed(data, trip, null, added, at, src, 'You accepted PaleAir\'s offer ' + offer.offer_id + ' for trip ' + trip.record_locator + ' at no charge.');
+  notices.changeConfirmed(data, trip, null, added, at, src, 'You accepted PaleAir\'s rebooking offer for trip ' + trip.record_locator + ' at no charge.');
   return { offer: views.offerView(data, offer, now), trip: views.tripView(data, ctx, derive.deriveTrip(data, trip, now)) };
 }
 
@@ -108,7 +108,7 @@ function decline(data, ctx, args) {
     const money = require('./documents/render.cjs').money;
     refund = changes.cancelTickets(data, trip, at, src, { refund: split.card, refundKind: 'disruption', credit: split.credit, reason: 'Travel credit part of the refund for trip ' + trip.record_locator, exceptOffer: offer.offer_id }).refund;
     offer.resolution = { at, action: 'refund', listing_id: null, request_id: args.request_id };
-    notices.canceled(data, trip, at, src, 'Trip ' + trip.record_locator + ' is canceled at your request after PaleAir changed your flight. ' + money(split.card) + ' will be refunded to your original payment' + (split.credit ? ' and ' + money(split.credit) + ' returns as travel credit.' : '.'));
+    notices.canceled(data, trip, at, src, 'Trip ' + trip.record_locator + ' is canceled at your request after PaleAir ' + (offer.reason === 'flight_canceled' ? 'canceled' : 'changed') + ' your flight. ' + money(split.card) + ' will be refunded to your original payment' + (split.credit ? ' and ' + money(split.credit) + ' returns as travel credit.' : '.'));
   } else {
     offer.resolution = { at, action: 'declined', listing_id: null, request_id: args.request_id };
   }

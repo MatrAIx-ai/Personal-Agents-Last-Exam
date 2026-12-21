@@ -28,24 +28,26 @@ function localText(iso, zoneLabel = null) {
 }
 
 function receipt(data, trip, r) {
+  const firstOrigin = trip.segments.length ? catalog.airport(data, trip.segments[0].origin) : null;
   const rows = [
     { text: 'PaleAir', size: 20, bold: true, gap: 6 },
     { text: r.kind === 'booking' ? 'Ticket receipt' : r.kind === 'change' ? 'Change receipt' : 'Bag receipt', size: 13, bold: true, gap: 26 },
     { text: 'Receipt ' + r.receipt_id, gap: 20 },
-    { text: 'Issued ' + localText(r.issued_at) },
+    { text: 'Issued ' + localText(r.issued_at, firstOrigin ? firstOrigin.city + ' time' : null) },
     { text: 'Record locator ' + trip.record_locator },
     { text: 'Fare: ' + data.fare_brands.find((b) => b.brand_id === trip.fare_brand).name, rule: true },
     { text: 'Flights', bold: true, gap: 22 },
   ];
   for (const f of r.flights) {
-    rows.push({ text: f.flight_number + '  ' + f.origin + ' to ' + f.destination + '  departs ' + localText(f.departs_at) });
+    const o = catalog.airport(data, f.origin);
+    rows.push({ text: f.flight_number + '  ' + f.origin + ' to ' + f.destination + '  departs ' + localText(f.departs_at, o ? o.city + ' time' : null) });
     if (f.operated_by) rows.push({ text: 'Operated by ' + f.operated_by, x: 72 });
   }
   rows.push({ text: 'Charges', bold: true, gap: 22, rule: false });
   for (const line of r.lines) rows.push({ text: line.label, right: money(line.amount_cents) });
   rows.push({ text: 'Total', bold: true, right: money(r.total_cents), gap: 18 });
   rows.push({ text: 'Paid with', bold: true, gap: 22 });
-  for (const p of r.paid_by) rows.push({ text: p.method === 'card' ? p.display : 'Travel credit ' + p.credit_id, right: money(p.amount_cents) });
+  for (const p of r.paid_by) rows.push({ text: p.method === 'card' ? p.display : 'Travel credit', right: money(p.amount_cents) });
   rows.push({ text: 'Synthetic document for the PALE benchmark. Not a real ticket or tax receipt.', size: 8, gap: 30 });
   return fileObject('receipt-' + r.receipt_id + '.pdf', 'application/pdf', pdf.render(rows));
 }
@@ -58,7 +60,7 @@ function boardingPass(data, trip, ticket, segment, flightView, gate, seat) {
     { text: ticket.traveler.last_name.toUpperCase() + '/' + ticket.traveler.first_name.toUpperCase(), size: 14, bold: true, gap: 26 },
     { text: 'Flight ' + segment.flight_number + (segment.operating_carrier !== segment.marketing_carrier ? '  (operated by ' + op.name + ')' : ''), gap: 20 },
     { text: 'From ' + flightView.origin.city + ' (' + segment.origin + ') to ' + flightView.destination.city + ' (' + segment.destination + ')' },
-    { text: 'Departs ' + localText(flightView.departs_at) },
+    { text: 'Departs ' + localText(flightView.departs_at, flightView.origin.city + ' time') },
     { text: 'Gate ' + (gate || 'TBD') + '    Seat ' + (seat || 'Assigned at gate') + '    Group ' + (1 + (ticket.ticket_number.length % 5)) },
     { text: 'Record locator ' + trip.record_locator + '    Ticket ' + ticket.ticket_number },
     { text: 'Boarding closes 15 minutes before departure.', gap: 22 },

@@ -54,10 +54,20 @@ function tripsOn(data, flightId, now, { openOnly = true } = {}) {
   return { ticketed, held };
 }
 
-function checkOffer(data, offer, now) {
+function checkOffer(data, offer, flight, now) {
   if (Date.parse(offer.expires_at) <= now) fail('invalid_event', 'The offer must expire after the event time.');
   if (data.offer_index.some((o) => o.offer_id === offer.offer_id)) fail('invalid_event', 'Offer ' + offer.offer_id + ' already exists.');
-  for (const l of offer.alternatives) if (!catalog.schedule(data).listings.has(l)) fail('invalid_event', 'Unknown alternative flight ' + l + '.');
+  const seen = new Set();
+  const sched = catalog.schedule(data);
+  for (const l of offer.alternatives) {
+    if (seen.has(l)) fail('invalid_event', 'Duplicate alternative flight ' + l + '.');
+    seen.add(l);
+    const opId = sched.listings.get(l);
+    if (!opId) fail('invalid_event', 'Unknown alternative flight ' + l + '.');
+    const alt = sched.flights.get(opId);
+    if (alt.op_flight_id === flight.op_flight_id) fail('invalid_event', 'Alternative flight ' + l + ' is the affected flight itself.');
+    if (alt.origin !== flight.origin || alt.destination !== flight.destination) fail('invalid_event', 'Alternative flight ' + l + ' does not fly ' + flight.origin + ' to ' + flight.destination + '.');
+  }
 }
 
 function openOffers(data, offer, flight, reason, matches, at, event) {
@@ -79,7 +89,20 @@ function openOffers(data, offer, flight, reason, matches, at, event) {
   return reached;
 }
 
-const alternativesText = (offer) => offer.alternatives.map((l) => l.replace(/-\d{4}-\d{2}-\d{2}$/, '')).join(' or ');
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function shortDate(ymd) {
+  const m = ymd.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? MONTHS[+m[2] - 1] + ' ' + +m[3] : ymd;
+}
+function alternativesText(offer, flight) {
+  const parsed = offer.alternatives.map((l) => {
+    const m = l.match(/^(.+)-(\d{4}-\d{2}-\d{2})$/);
+    return m ? { num: m[1], date: m[2] } : { num: l, date: null };
+  });
+  const counts = new Map();
+  for (const x of parsed) counts.set(x.num, (counts.get(x.num) || 0) + 1);
+  return parsed.map((x) => (x.date && (x.date !== flight.date || counts.get(x.num) > 1) ? x.num + ' on ' + shortDate(x.date) : x.num)).join(' or ');
+}
 
 function airportTime(data, code) {
   const a = catalog.airport(data, code);
@@ -120,7 +143,7 @@ const handlers = {
     const f = flightOrFail(data, p.flight_id, now);
     openFlight(f, now, 'rescheduled');
     const t = times(p, now);
-    if (p.offer) checkOffer(data, p.offer, now);
+    if (p.offer) checkOffer(data, p.offer, f, now);
     const st = state(data, p.flight_id);
     st.departs_at = p.new_departure;
     st.arrives_at = p.new_arrival;
@@ -138,7 +161,7 @@ const handlers = {
         title: 'Your PaleAir flight ' + s.flight_number + ' has a new time',
         text: s.flight_number + ' ' + catalog.airport(data, f.origin).city + ' to ' + catalog.airport(data, f.destination).city + ' now departs ' +
           localAt(data, t.dep, f.origin) + ' instead of ' + localAt(data, f.departure_ms, f.origin) + '.' +
-          (p.offer ? ' You can accept the new time, choose ' + alternativesText(p.offer) + ' at no charge, or take a refund, until ' + deadline(data, f, p.offer.expires_at) + '.' : '') +
+          (p.offer ? ' You can accept the new time, choose ' + alternativesText(p.offer, f) + ' at no charge, or take a refund, until ' + deadline(data, f, p.offer.expires_at) + '.' : '') +
           ' The updated itinerary is attached.',
         files: notices.icsFiles(data, trip, segs, now, now),
       });
@@ -176,7 +199,7 @@ const handlers = {
     const now = Date.parse(ctx.virtual_now);
     const f = flightOrFail(data, p.flight_id, now);
     openFlight(f, now, 'canceled');
-    if (p.offer) checkOffer(data, p.offer, now);
+    if (p.offer) checkOffer(data, p.offer, f, now);
     const { ticketed, held } = tripsOn(data, p.flight_id, now);
     for (const { trip } of held) {
       trip.hold.ended_at = ctx.virtual_now;
@@ -196,7 +219,7 @@ const handlers = {
         title: 'PaleAir ' + segs[0].flight_number + ' is canceled',
         text: segs[0].flight_number + ' on ' + localAt(data, f.departure_ms, f.origin) + ' is canceled.' +
           // Without an offer, paleair.cancel.preview gives the refund with no fee (changes.cjs, airlineCanceled).
-          (p.offer ? ' You can rebook on ' + alternativesText(p.offer) + ' or another eligible flight at no charge, or take a refund to your original payment, until ' + deadline(data, f, p.offer.expires_at) + '.' : ' A refund to your original payment is available: cancel the trip to take it, with no fee.'),
+          (p.offer ? ' You can rebook on ' + alternativesText(p.offer, f) + ' or another eligible flight at no charge, or take a refund to your original payment, until ' + deadline(data, f, p.offer.expires_at) + '.' : ' A refund to your original payment is available: cancel the trip to take it, with no fee.'),
       });
     }
     return ticketed.length + held.length;
@@ -240,14 +263,14 @@ const handlers = {
   'paleair.offer.issued'(data, ctx, p, event) {
     const now = Date.parse(ctx.virtual_now);
     const f = flightOrFail(data, p.flight_id, now);
-    checkOffer(data, p, now);
+    checkOffer(data, p, f, now);
     const { ticketed } = tripsOn(data, p.flight_id, now);
     const reached = openOffers(data, p, f, 'offered', ticketed, ctx.virtual_now, event);
     for (const { trip, segs } of ticketed) {
       notices.record(data, {
         type: 'offer_issued', at: ctx.virtual_now, trip, src: event,
         title: 'A rebooking offer for PaleAir ' + segs[0].flight_number,
-        text: 'PaleAir offers to move ' + segs[0].flight_number + ' to ' + alternativesText(p) + (p.listed_only ? ' only' : '') + ' at no charge. The offer is open until ' + deadline(data, f, p.expires_at) + '.',
+        text: 'PaleAir offers to move ' + segs[0].flight_number + ' to ' + alternativesText(p, f) + (p.listed_only ? ' only' : '') + ' at no charge. The offer is open until ' + deadline(data, f, p.expires_at) + '.',
       });
     }
     return reached.length;
@@ -264,7 +287,7 @@ const handlers = {
       notices.record(data, {
         type: 'offer_expired', at: ctx.virtual_now, trip, src: event,
         title: 'Your PaleAir rebooking offer has expired',
-        text: 'Offer ' + offer.offer_id + ' for trip ' + trip.record_locator + ' expired at ' + localAt(data, Date.parse(o.expires_at), catalog.currentFlight(data, o.op_flight_id, now).origin) + '.',
+        text: 'Your PaleAir rebooking offer for trip ' + trip.record_locator + ' expired at ' + localAt(data, Date.parse(o.expires_at), catalog.currentFlight(data, o.op_flight_id, now).origin) + '.',
       });
     }
     return o.reached.length;
@@ -279,11 +302,12 @@ const handlers = {
       if (st.status !== 'usable' || Date.parse(c.expires_at) >= before) continue;
       n++;
       const srcTrip = c.source_trip_id ? data.trips.find((t) => t.trip_id === c.source_trip_id) : null;
-      const zone = srcTrip && srcTrip.segments.length ? airportTime(data, srcTrip.segments[0].origin) : null;
+      const originCode = srcTrip && srcTrip.segments.length ? srcTrip.segments[0].origin : data.network.airports[0]?.code;
+      const zone = originCode ? airportTime(data, originCode) : null;
       notices.record(data, {
         type: 'credit_expiring', at: ctx.virtual_now, creditId: c.credit_id, src: event,
         title: 'Your PaleAir travel credit expires soon',
-        text: 'Travel credit ' + c.credit_id + ' has ' + render.money(st.remaining_cents) + ' left and expires ' + render.localText(c.expires_at, zone) + '.',
+        text: 'Your PaleAir travel credit' + (srcTrip ? ' from trip ' + srcTrip.record_locator : '') + ' has ' + render.money(st.remaining_cents) + ' left and expires ' + render.localText(c.expires_at, zone) + '.',
       });
     }
     return n;
