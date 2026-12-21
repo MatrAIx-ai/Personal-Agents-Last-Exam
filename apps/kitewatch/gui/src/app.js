@@ -1673,6 +1673,7 @@ async function showPlaylist(r) {
 }
 
 // ---------- Supervision: a child's content setting, approved and blocked channels, a visibility check and their rows ----------
+const APPROVED_NOTE = 'It counts when Approved channels only is on.';
 const REASON = {blocked_channel: 'Blocked channel', above_level: 'Above the content level', not_approved: 'Not an approved channel'};
 async function showSupervision(r) {
   const index = argInt(r.args[0], 0, Math.max(0, account.supervised.length - 1), 0), supervisedId = account.supervised[index]?.supervised_id;
@@ -1764,8 +1765,12 @@ async function showSupervision(r) {
           el('h3', {}, 'Content settings'),
           w ? field('Content level', level) : el('p', {}, 'Content level: ' + LEVEL[s.content_level]),
           el('label', {class: 'check-row'}, w ? approvedOnly : null, el('span', {}, 'Approved channels only' + (w ? '' : ': ' + (s.approved_only ? 'on' : 'off')))),
-          el('h3', {class: 'section'}, 'Approved channels'), tagList(s.approved_channels, 'approved_channel_ids', s.approved_channel_ids, 'Remove', n => n + ' is no longer approved.'),
-          w ? adder('Approve channel', s.approved_channel_ids, 'approved_channel_ids', n => n + ' approved for ' + name + '.', s.blocked_channel_ids) : null,
+          el('h3', {class: 'section'}, 'Approved channels'),
+          // An approval only counts in approved-only mode (the level and the blocks apply either way), so while that is off
+          // the list and the approval's words say so.
+          s.approved_only ? null : el('p', {class: 'muted', 'data-approved-note': ''}, APPROVED_NOTE),
+          tagList(s.approved_channels, 'approved_channel_ids', s.approved_channel_ids, 'Remove', n => n + ' is no longer approved.'),
+          w ? adder('Approve channel', s.approved_channel_ids, 'approved_channel_ids', n => n + ' approved for ' + name + '.' + (s.approved_only ? '' : ' ' + APPROVED_NOTE), s.blocked_channel_ids) : null,
           el('h3', {class: 'section'}, 'Blocked channels'), tagList(s.blocked_channels, 'blocked_channel_ids', s.blocked_channel_ids, 'Unblock', n => n + ' unblocked for ' + name + '.'),
           w ? adder('Block channel', s.blocked_channel_ids, 'blocked_channel_ids', n => n + ' blocked for ' + name + '.', s.approved_channel_ids) : null, channelError ? partError(channelError, 'read the list of channels') : null, box),
         el('h3', {class: 'day-head'}, name + '’s history'),

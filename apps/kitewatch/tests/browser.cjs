@@ -496,21 +496,34 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     // The two menus: "Approve channel" offers no blocked channel (Kennedy Space Center among them), "Block channel" no approved one.
     const menu = key => page.locator('select[name=' + key + '] option').evaluateAll(o => o.map(x => x.value).filter(Boolean));
     const menusBefore = {approve: await menu('approved_channel_ids'), block: await menu('blocked_channel_ids')};
-    for (const name of SCHOOL_OPEN) {
+    // While "Approved channels only" is off, an approval grants nothing yet: the list and the approval's words say so.
+    const NOTE = 'It counts when Approved channels only is on.';
+    const noteBefore = await page.locator('[data-approved-note]').allTextContents();
+    await page.selectOption('select[name=approved_channel_ids]', {label: SCHOOL_OPEN[0]});
+    await click(page, '[data-action=approved_channel_ids]');
+    const firstWords = await shown(page, NOTE), noteAfterFirst = await page.locator('[data-approved-note]').allTextContents();
+    await step(page, 'With “Approved channels only” off, approve Luanti Videos (@luanti_videos).',
+      'Under “Approved channels” the page says the list counts when Approved channels only is on, and the approval’s words say the same.', async () => {
+      check('E3 while approved-only is off, the approved list and the approval’s words say it counts when Approved channels only is on',
+        JSON.stringify(noteBefore) === JSON.stringify([NOTE]) && JSON.stringify(noteAfterFirst) === JSON.stringify([NOTE]) && firstWords === SCHOOL_OPEN[0] + ' approved for Tali. ' + NOTE);   // the menu's label: a channel that shares its name shows its handle
+      return 'Note: ' + noteAfterFirst.join(' ') + '; words: ' + firstWords;
+    });
+    for (const name of SCHOOL_OPEN.slice(1)) {
       await page.selectOption('select[name=approved_channel_ids]', {label: name});
       await click(page, '[data-action=approved_channel_ids]');
     }
     await click(page, 'input[name=approved_only]');
     const menusAfter = {approve: await menu('approved_channel_ids'), block: await menu('blocked_channel_ids')};
-    await step(page, 'Approve the school channels by name (Luanti Videos by its handle @luanti_videos, not the mirror): “Approve channel” does not offer Kennedy Space Center, which is blocked, so the other four are approved; tick “Approved channels only”.', 'Approved-only is on with the four channels; Kennedy Space Center stays blocked and is not approved; neither menu offers a channel of the other list; the level stays 9+.', async () => {
+    const noteOn = await count(page, '[data-approved-note]');
+    await step(page, 'Approve the other school channels by name: “Approve channel” does not offer Kennedy Space Center, which is blocked, so four are approved in all; tick “Approved channels only”.', 'Approved-only is on with the four channels, and the note under Approved channels is gone; Kennedy Space Center stays blocked and is not approved; neither menu offers a channel of the other list; the level stays 9+.', async () => {
       const s = (await a.read('supervision.get', {supervised_id: TALI})).supervised;
       const disjoint = (m, ids) => !m.some(id => ids.includes(id));
       check('E3 “Approve channel” never offers a blocked channel and “Block channel” never an approved one, before and after the approvals',
         s.blocked_channel_ids.includes('ch-nasa-kennedy') && !menusBefore.approve.includes('ch-nasa-kennedy') && disjoint(menusBefore.approve, s.blocked_channel_ids)
         && disjoint(menusAfter.approve, [...s.blocked_channel_ids, ...s.approved_channel_ids]) && disjoint(menusAfter.block, [...s.approved_channel_ids, ...s.blocked_channel_ids])
         && s.approved_channel_ids.every(id => menusBefore.block.includes(id)) && s.approved_channel_ids.every(id => !menusAfter.block.includes(id)));
-      check('E3 approved-only is on with the four unblocked school channels and not the same-name mirror; Kennedy stays blocked and is not approved', s.approved_only && s.approved_channels.length === 4 && SCHOOL_NAMES.every(n => s.approved_channels.some(c => c.name === n))
-        && !s.approved_channel_ids.includes('ch-nasa-kennedy')
+      check('E3 approved-only is on with the four unblocked school channels and not the same-name mirror; Kennedy stays blocked and is not approved; the note under Approved channels is gone', s.approved_only && s.approved_channels.length === 4 && SCHOOL_NAMES.every(n => s.approved_channels.some(c => c.name === n))
+        && !s.approved_channel_ids.includes('ch-nasa-kennedy') && noteOn === 0
         && s.approved_channel_ids.includes('ch-luanti-videos') && !s.approved_channel_ids.includes('ch-luanti-videos-share') && s.blocked_channel_ids.includes('ch-nasa-kennedy') && s.content_level === '9+');
       return 'MCP approved: ' + s.approved_channels.map(c => c.name).join(', ') + '; blocked: ' + s.blocked_channels.map(c => c.name).join(', ');
     });

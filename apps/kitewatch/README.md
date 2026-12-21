@@ -811,7 +811,7 @@ Each page follows the YouTube page for the same job (the proposal's "Web page pl
   - a playlist page with its header card (the first video's picture, blurred, behind it, as on YouTube), its name, privacy, description and count, then the items in order with their pictures (192×108), the date added, Move up, Move down and Remove;
   - Edit details and Delete playlist for named playlists only. Watch Later has no rename, privacy or delete controls.
 - **Supervision (W6):**
-  - Tali's content level, "Approved channels only", the approved channels and the blocked channels with Unblock;
+  - Tali's content level, "Approved channels only", the approved channels and the blocked channels with Unblock. An approval only counts in approved-only mode, so while that is off the approved list says "It counts when Approved channels only is on.", and so do an approval's words;
   - "Can Tali watch it?", which checks a video and gives the reason it is hidden;
   - "Search as Tali": what the search returns for her, in its own order (videos with the words in their title first), ten at a time with Show more to the last match;
   - her rows by day, each blocked attempt with its reason: 100, then Show more, as on History (`#/supervision/0/<rows>`). All her rows can be shown.
