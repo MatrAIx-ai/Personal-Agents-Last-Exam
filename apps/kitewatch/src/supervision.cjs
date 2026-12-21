@@ -1,7 +1,8 @@
 'use strict';
 // W6: supervised child accounts. The bound owner manages them; each stores the child's person_id, a display name, the
 // settings and the child's rows. A video is visible to the child when its level is at or below the setting, its
-// channel is not blocked and, in approved-only mode, its channel is approved. A block wins over an approval.
+// channel is not blocked and, in approved-only mode, its channel is approved. A channel is approved or blocked, never both
+// (supervision.update refuses it with channel_conflict, and the seed check refuses such a seed).
 const {fail, copy, instant, dayStart, addDays, person} = require('./domain-utils.cjs');
 const {log} = require('./diagnostics.cjs');
 const c = require('./catalog.cjs');
@@ -61,13 +62,28 @@ function supervisionCheck(ctx, vis, args, idx, now) {
 // supervision.update: content_level (18+ is invalid_level), approved_only, and the full approved and blocked channel
 // lists. A channel kept in a list keeps the time it was set; a new one is set now. A seeded approval or block set after
 // the clock is a later record; the new list replaces it whether or not it names that channel again
-// (later_channels_count in the log).
+// (later_channels_count in the log). A channel is never both approved and blocked (a block wins, so the approval would
+// grant nothing): a patch that would leave one in both lists is refused with channel_conflict, naming the channel, and
+// nothing is written. Moving a channel from one list to the other in one patch (both lists sent) is accepted.
 function supervisionUpdate(ctx, data, args) {
   const now = ctx.virtual_now, vis = c.visible(data, now), idx = c.index(vis), p = args.patch;
   const shown = c.get(idx.supervised, args.id, 'Supervised account');
   if (p.content_level === '18+') fail('invalid_level', 'A supervised account can be set to all, 9+ or 13+, not 18+.');
   for (const id of [...(p.approved_channel_ids ?? []), ...(p.blocked_channel_ids ?? [])]) c.get(idx.channels, id, 'Channel');
   const stored = data.supervised.find(s => s.supervised_id === shown.supervised_id), before = settingsOf(shown);
+  // The lists as they would stand: a list the patch sends replaces the stored one; the other stays as stored (later
+  // records included, so a block set for later cannot meet an approval either).
+  const after = (key, ids) => ids ?? stored[key].map(x => x.channel_id);
+  const approvedAfter = new Set(after('approved_channels', p.approved_channel_ids));
+  const clash = after('blocked_channels', p.blocked_channel_ids).find(id => approvedAfter.has(id));
+  if (clash !== undefined) {
+    const ch = (idx.channels.get(clash)?.name ?? 'Channel') + ' (' + clash + ')', who = shown.display_name;
+    fail('channel_conflict', p.approved_channel_ids !== undefined && p.blocked_channel_ids !== undefined
+      ? ch + ' is in both approved_channel_ids and blocked_channel_ids; a channel can be approved or blocked for ' + who + ', not both. Nothing was changed.'
+      : p.approved_channel_ids !== undefined
+        ? ch + ' is blocked for ' + who + ', so it cannot also be approved. Remove it from blocked_channel_ids first (or send both lists in one update). Nothing was changed.'
+        : ch + ' is approved for ' + who + ', so it cannot also be blocked. Remove it from approved_channel_ids first (or send both lists in one update). Nothing was changed.');
+  }
   let later = 0;
   const list = (key, ids) => {
     later += stored[key].length - shown[key].length;

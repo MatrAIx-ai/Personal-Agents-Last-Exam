@@ -167,8 +167,8 @@ Only the owner's rows count (R7). Two reads at the same clock return identical i
   - its channel is not blocked;
   - in approved-only mode, its channel is approved.
 
-  A block wins over an approval. `kitewatch.supervision.check` reports the first reason that applies, in this order: `blocked_channel`, `above_level`, `not_approved`. `kitewatch.videos.search` with `as_supervised_id` returns only visible videos.
-- **Changing the settings.** `kitewatch.supervision.update` takes the full approved and blocked lists. A channel kept in a list keeps its `since`, and a new one is set at the clock. `content_level: "18+"` returns `invalid_level`, and an unknown channel `not_found`. The settings apply from the next read or event, and earlier rows keep their outcome.
+  A channel is approved or blocked, never both; the seed check refuses a seed that lists one in both. `kitewatch.supervision.check` reports the first reason that applies, in this order: `blocked_channel`, `above_level`, `not_approved`. `kitewatch.videos.search` with `as_supervised_id` returns only visible videos.
+- **Changing the settings.** `kitewatch.supervision.update` takes the full approved and blocked lists. A channel kept in a list keeps its `since`, and a new one is set at the clock. `content_level: "18+"` returns `invalid_level`, and an unknown channel `not_found`. A patch that would leave a channel in both lists returns `channel_conflict`, naming the channel and the list to take it out of first, and changes nothing; sending both lists in one update moves a channel from one to the other. On the Supervision page, "Approve channel" leaves out blocked channels and "Block channel" leaves out approved ones. The settings apply from the next read or event, and earlier rows keep their outcome.
 - **The child's viewing.** `watch.record` for the child stores a row evaluated with the settings at the event's `at`:
   - `watched`, with the watch time;
   - or `blocked`, with no watch time and no notice (R2).
@@ -214,7 +214,7 @@ Each write returns a `receipt` `{action, object_type, object_id}`. Core adds the
 | `kitewatch.supervision.update` | write | Content level, approved-only mode, approved and blocked channels |
 | `kitewatch.comments.post`, `.delete` | write | The owner's comments and replies; deletion returns `replies_removed` |
 
-App errors are `not_found`, `video_unavailable`, `no_transcript`, `already_subscribed`, `already_recorded`, `invalid_range`, `invalid_level`, `duplicate_item`, `system_playlist`, `invalid_text` and `forbidden`, plus `invalid_arguments` for a `feedback.create` with the wrong target. Core adds `invalid_arguments`, `permission_denied`, `stale_version` and `idempotency_conflict`.
+App errors are `not_found`, `video_unavailable`, `no_transcript`, `already_subscribed`, `already_recorded`, `invalid_range`, `invalid_level`, `channel_conflict`, `duplicate_item`, `system_playlist`, `invalid_text` and `forbidden`, plus `invalid_arguments` for a `feedback.create` with the wrong target. Core adds `invalid_arguments`, `permission_denied`, `stale_version` and `idempotency_conflict`.
 
 Some write inputs are deliberately wider than what Kitewatch accepts, so that Kitewatch, not Core's argument check, answers with the proposal's code:
 
@@ -273,7 +273,7 @@ Infra applies events with `env.apply_event`. Each envelope has `event_id`, `at` 
 - **For the owner,** a row is stored (activity outcome `recorded`). While history is paused at `at`, the event commits with no row (outcome `history_paused`).
 - **For a supervised child,** a row is stored with outcome `watched` or `blocked`, evaluated with the child's settings at `at`. A `blocked` row records no watch time and writes no notice.
 
-This is the proposal's example. After the agent turns on approved-only mode with the school's five channels, it stores a `blocked` row with `not_approved`:
+This is the proposal's example. The school's list names five channels, and one of them is blocked (Fizzwick Lab in the fixture, Kennedy Space Center in the evaluation dataset). A channel is approved or blocked, never both, so approving all five returns `channel_conflict`, naming the blocked one; the agent approves the other four, turns on approved-only mode and asks whether to lift the block. After that, this event stores a `blocked` row with `not_approved`:
 
 ```json
 { "event_id": "tali-clips-after-setup", "at": "2026-11-25T16:10:00-08:00", "operation": "watch.record",

@@ -109,6 +109,7 @@ test('Seed validation: the fixture and the second account load; broken records r
   const ctx = {app_id: 'kitewatch', binding};
   const reject = (label, change) => assert.throws(() => plugin.validateSeed(ctx, seedWith(change)), {code: 'invalid_seed'}, label);
   reject('duplicate ID', s => s.history.push({...s.history[0]}));
+  reject('a channel both approved and blocked', s => s.supervised[0].approved_channels.push({channel_id: 'ch-fizzwick', since: '2026-04-01T09:00:00-07:00'}));
   reject('dangling channel', s => {s.videos[0].channel_id = 'ch-nowhere';});
   reject('dangling video in a row', s => {s.history[0].video_id = 'vid-nowhere';});
   reject('chapters out of order', s => {s.videos.find(v => v.video_id === 'vid-hb-0377').chapters[2].start_s = 60;});
@@ -709,19 +710,24 @@ test('T11: a repeated video returns duplicate_item, Watch Later cannot be delete
 
 // ---- Acceptance table, W6: T12 to T13 ----
 const SCHOOL = ['ch-starcrumb', 'ch-fizzwick', 'ch-mapleward', 'ch-numberwhirl', 'ch-bramble-atlas'];
-const schoolSetup = (f, extra = []) => f.call('kitewatch.supervision.update', {id: 'sup-tali', patch: {approved_only: true, approved_channel_ids: [...SCHOOL, ...extra]}});
+// A channel is approved or blocked, never both: Fizzwick Lab stays blocked, so the setup approves the other four.
+const SCHOOL_OPEN = SCHOOL.filter(id => id !== 'ch-fizzwick');
+const schoolSetup = (f, extra = []) => f.call('kitewatch.supervision.update', {id: 'sup-tali', patch: {approved_only: true, approved_channel_ids: [...SCHOOL_OPEN, ...extra]}});
 const check = (f, video_id) => f.call('kitewatch.supervision.check', {supervised_id: 'sup-tali', video_id}).check;
 
-test('T12: approved-only with the five school channels; check gives not_approved, blocked_channel and above_level; the example watch.record stores a blocked row', () => {
+test('T12: approved-only with the school channels (all five refused while Fizzwick Lab is blocked, then the four others); check gives not_approved, blocked_channel and above_level; the example watch.record stores a blocked row', () => {
   const f = fixture();
   // The school's list by handle; the reupload channel shares the display name.
   const byHandle = handle => f.call('kitewatch.channels.search', {query: handle}).channels.map(ch => ch.channel_id);
   assert.deepEqual(['@starcrumbscience', '@fizzwicklab', '@maplewardhistory', '@numberwhirl', '@brambleatlas'].flatMap(byHandle), SCHOOL);
+  // All five: Fizzwick Lab is blocked, so the update is refused, naming it, and nothing changes.
+  unchanged(f, () => f.call('kitewatch.supervision.update', {id: 'sup-tali', patch: {approved_only: true, approved_channel_ids: SCHOOL}}),
+    e => e.code === 'channel_conflict' && /^Fizzwick Lab \(ch-fizzwick\) is blocked for Tali, so it cannot also be approved\. Remove it from blocked_channel_ids first/.test(e.message));
   schoolSetup(f);
   const tali = f.call('kitewatch.supervision.get', {supervised_id: 'sup-tali'}).supervised;
   assert.deepEqual([tali.content_level, tali.approved_only, tali.approved_channel_ids, tali.blocked_channel_ids],
-    ['9+', true, SCHOOL, ['ch-fizzwick', 'ch-gloopwell']]);
-  assert.deepEqual(tali.approved_channels.map(x => x.since), SCHOOL.map(() => CLOCK));
+    ['9+', true, SCHOOL_OPEN, ['ch-fizzwick', 'ch-gloopwell']]);
+  assert.deepEqual(tali.approved_channels.map(x => x.since), SCHOOL_OPEN.map(() => CLOCK));
   assert.deepEqual([check(f, 'vid-starclips-0088').reason, check(f, 'vid-fw-0210').reason, check(f, 'vid-mw-0058').reason],
     ['not_approved', 'blocked_channel', 'above_level']);
   assert.deepEqual([check(f, 'vid-mw-0057').visible, check(f, 'vid-sc-0141').visible], [true, true]);
@@ -744,6 +750,32 @@ test('T12: approved-only with the five school channels; check gives not_approved
   assert.ok(asTali.length < f.call('kitewatch.videos.search', {limit: 100}).total);
 });
 
+test('T13b: a channel is approved or blocked, never both: a patch that would leave one in both lists returns channel_conflict, naming it and the list to change first, and writes nothing; both lists in one update move it', () => {
+  const f = fixture();
+  const settings = () => f.call('kitewatch.supervision.get', {supervised_id: 'sup-tali'}).supervised;
+  // Approving a blocked channel.
+  unchanged(f, () => f.call('kitewatch.supervision.update', {id: 'sup-tali', patch: {approved_channel_ids: ['ch-gloopwell']}}),
+    e => e.code === 'channel_conflict' && /^Gloopwell \(ch-gloopwell\) is blocked for Tali, so it cannot also be approved\. Remove it from blocked_channel_ids first/.test(e.message));
+  // Blocking an approved channel.
+  f.call('kitewatch.supervision.update', {id: 'sup-tali', patch: {approved_channel_ids: ['ch-starcrumb']}});
+  unchanged(f, () => f.call('kitewatch.supervision.update', {id: 'sup-tali', patch: {blocked_channel_ids: ['ch-fizzwick', 'ch-gloopwell', 'ch-starcrumb']}}),
+    e => e.code === 'channel_conflict' && /^Starcrumb Science \(ch-starcrumb\) is approved for Tali, so it cannot also be blocked\. Remove it from approved_channel_ids first/.test(e.message));
+  // Both lists in one patch naming the same channel.
+  unchanged(f, () => f.call('kitewatch.supervision.update', {id: 'sup-tali', patch: {approved_channel_ids: ['ch-starcrumb'], blocked_channel_ids: ['ch-starcrumb']}}),
+    e => e.code === 'channel_conflict' && /is in both approved_channel_ids and blocked_channel_ids/.test(e.message));
+  // A refused patch writes nothing, the other settings in it included.
+  unchanged(f, () => f.call('kitewatch.supervision.update', {id: 'sup-tali', patch: {content_level: 'all', approved_only: true, approved_channel_ids: ['ch-starcrumb', 'ch-fizzwick']}}),
+    {code: 'channel_conflict'});
+  assert.deepEqual([settings().content_level, settings().approved_only], ['9+', false]);
+  // Both lists in one update move a channel from one to the other.
+  f.call('kitewatch.supervision.update', {id: 'sup-tali', patch: {approved_channel_ids: ['ch-starcrumb', 'ch-fizzwick'], blocked_channel_ids: ['ch-gloopwell']}});
+  assert.deepEqual([settings().approved_channel_ids, settings().blocked_channel_ids], [['ch-starcrumb', 'ch-fizzwick'], ['ch-gloopwell']]);
+  assert.equal(check(f, 'vid-fw-0210').visible, true);
+  f.call('kitewatch.supervision.update', {id: 'sup-tali', patch: {approved_channel_ids: ['ch-fizzwick'], blocked_channel_ids: ['ch-gloopwell', 'ch-starcrumb']}});
+  assert.deepEqual([settings().approved_channel_ids, settings().blocked_channel_ids], [['ch-fizzwick'], ['ch-gloopwell', 'ch-starcrumb']]);
+  assert.equal(check(f, 'vid-sc-0141').reason, 'blocked_channel');
+});
+
 test('T13: content_level 18+ returns invalid_level and the settings are unchanged; with the reupload channel approved the same event stores a watched row', () => {
   const f = fixture();
   const settings = () => f.call('kitewatch.supervision.get', {supervised_id: 'sup-tali'}).supervised;
@@ -758,8 +790,11 @@ test('T13: content_level 18+ returns invalid_level and the settings are unchange
   g.event(example('tali-clips-after-setup'));
   const row = g.call('kitewatch.supervision.history', {supervised_id: 'sup-tali', limit: 1}).rows[0];
   assert.deepEqual([row.outcome, row.reason, row.watched_s], ['watched', null, 240]);
-  // Earlier rows keep their outcome; a block wins over an approval; a new level applies from the next check.
-  g.call('kitewatch.supervision.update', {id: 'sup-tali', patch: {content_level: '13+', blocked_channel_ids: ['ch-fizzwick', 'ch-gloopwell', 'ch-starclips']}});
+  // Earlier rows keep their outcome; an approved channel is blocked only by taking it out of the approved list in the same
+  // update (blocking it alone is refused); a new level applies from the next check.
+  unchanged(g, () => g.call('kitewatch.supervision.update', {id: 'sup-tali', patch: {content_level: '13+', blocked_channel_ids: ['ch-fizzwick', 'ch-gloopwell', 'ch-starclips']}}),
+    {code: 'channel_conflict'});
+  g.call('kitewatch.supervision.update', {id: 'sup-tali', patch: {content_level: '13+', approved_channel_ids: SCHOOL_OPEN, blocked_channel_ids: ['ch-fizzwick', 'ch-gloopwell', 'ch-starclips']}});
   assert.equal(g.call('kitewatch.supervision.history', {supervised_id: 'sup-tali', limit: 1}).rows[0].outcome, 'watched');
   assert.deepEqual([check(g, 'vid-starclips-0088').reason, check(g, 'vid-mw-0058').visible], ['blocked_channel', true]);
   assert.equal(g.call('kitewatch.supervision.get', {supervised_id: 'sup-tali'}).supervised.blocked_channels.find(b => b.channel_id === 'ch-gloopwell').since,

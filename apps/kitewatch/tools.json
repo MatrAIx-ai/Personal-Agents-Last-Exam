@@ -5208,7 +5208,7 @@
   },
   {
     "name": "kitewatch.supervision.update",
-    "description": "Change a supervised account's settings (id is the supervised_id): content_level (all, 9+ or 13+; 18+ returns invalid_level), approved_only, and the full lists approved_channel_ids and blocked_channel_ids. An unknown channel returns not_found. New settings apply from the next read or event; earlier rows keep their outcome.",
+    "description": "Change a supervised account's settings (id is the supervised_id): content_level (all, 9+ or 13+; 18+ returns invalid_level), approved_only, and the full lists approved_channel_ids and blocked_channel_ids. A channel is approved or blocked, never both: a patch that would leave one in both lists returns channel_conflict and changes nothing (send both lists in one update to move a channel from one to the other). An unknown channel returns not_found. New settings apply from the next read or event; earlier rows keep their outcome.",
     "read_only": false,
     "scope": "kitewatch.supervision.update",
     "resource_target": "current account",

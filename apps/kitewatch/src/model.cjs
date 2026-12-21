@@ -123,6 +123,9 @@ function validateSeed(ctx, data) {
         seen.add(x.channel_id);
       }
     }
+    // A channel is approved or blocked, never both (supervision.update refuses it with channel_conflict).
+    const approved = new Set(s.approved_channels.map(x => x.channel_id));
+    for (const x of s.blocked_channels) need(!approved.has(x.channel_id), label + ' lists ' + x.channel_id + ' as both approved and blocked.');
     for (const row of s.rows) {
       checkRow(idx, row, label + ' row ' + row.row_id, 'invalid_seed');
       need(row.outcome === 'watched' ? row.reason === null : row.reason !== null && row.watched_s === 0,

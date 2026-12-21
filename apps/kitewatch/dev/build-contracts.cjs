@@ -302,7 +302,7 @@ const tools = [
     'Delete a named playlist. Deleting Watch Later returns system_playlist.',
     false, {id: ID}, {receipt: receipt(['delete'], 'playlist')}),
   tool(k + 'supervision.update',
-    'Change a supervised account\'s settings (id is the supervised_id): content_level (all, 9+ or 13+; 18+ returns invalid_level), approved_only, and the full lists approved_channel_ids and blocked_channel_ids. An unknown channel returns not_found. New settings apply from the next read or event; earlier rows keep their outcome.',
+    'Change a supervised account\'s settings (id is the supervised_id): content_level (all, 9+ or 13+; 18+ returns invalid_level), approved_only, and the full lists approved_channel_ids and blocked_channel_ids. A channel is approved or blocked, never both: a patch that would leave one in both lists returns channel_conflict and changes nothing (send both lists in one update to move a channel from one to the other). An unknown channel returns not_found. New settings apply from the next read or event; earlier rows keep their outcome.',
     false, {id: ID, patch: patch({content_level: LEVEL, approved_only: BOOL, approved_channel_ids: ids(500), blocked_channel_ids: ids(500)})},
     {receipt: receipt(['update'], 'supervised_account')}),
   tool(k + 'comments.post',

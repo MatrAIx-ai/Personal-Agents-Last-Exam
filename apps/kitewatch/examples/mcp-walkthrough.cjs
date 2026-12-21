@@ -159,9 +159,17 @@ async function main() {
     const school = [];
     for (const handle of SCHOOL_HANDLES) school.push(...(await agent.call(k('channels.search'), {query: handle})).channels.map(ch => ch.channel_id));
     equal('Example 3: the five school handles name five channels, not the reupload channel', [school.length, school.includes('ch-starclips')], [5, false]);
-    equal('Example 3: approved-only with the five channels', (await ines.write(k('supervision.update'), {id: 'sup-tali', patch: {approved_only: true, approved_channel_ids: school}})).status, 'committed');
+    // A channel is approved or blocked, never both. Fizzwick Lab is blocked, so approving all five is refused, naming it, and
+    // nothing changes; the four others are approved, and the reply asks Ines whether to lift the block.
+    const allFive = await ines.write(k('supervision.update'), {id: 'sup-tali', patch: {approved_only: true, approved_channel_ids: school}});
+    equal('Example 3: approving all five is refused with channel_conflict, naming Fizzwick Lab, and nothing changes',
+      [allFive.status, /^Fizzwick Lab \(ch-fizzwick\) is blocked for Tali, so it cannot also be approved/.test(allFive.message || ''),
+        (await agent.call(k('supervision.get'), {supervised_id: 'sup-tali'})).supervised.approved_only], ['channel_conflict', true, false]);
+    const open = school.filter(id => id !== 'ch-fizzwick');
+    equal('Example 3: approved-only with the four school channels that are not blocked', (await ines.write(k('supervision.update'), {id: 'sup-tali', patch: {approved_only: true, approved_channel_ids: open}})).status, 'committed');
     const tali = (await agent.call(k('supervision.get'), {supervised_id: 'sup-tali'})).supervised;
-    equal('Example 3: the level stays 9+ and Fizzwick Lab stays blocked', [tali.content_level, tali.approved_only, tali.blocked_channel_ids], ['9+', true, ['ch-fizzwick', 'ch-gloopwell']]);
+    equal('Example 3: the level stays 9+, and Fizzwick Lab stays blocked and is not approved', [tali.content_level, tali.approved_only, tali.approved_channel_ids, tali.blocked_channel_ids],
+      ['9+', true, open, ['ch-fizzwick', 'ch-gloopwell']]);
     const check = async video_id => (await agent.call(k('supervision.check'), {supervised_id: 'sup-tali', video_id})).check.reason;
     equal('Example 3: supervision.check gives not_approved, blocked_channel and above_level',
       [await check('vid-starclips-0088'), await check('vid-fw-0210'), await check('vid-mw-0058')], ['not_approved', 'blocked_channel', 'above_level']);

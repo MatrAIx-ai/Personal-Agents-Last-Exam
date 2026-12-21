@@ -520,6 +520,7 @@ const MESSAGES = {
   invalid_range: 'The start of the range must be before its end.',
   invalid_text: 'A comment needs some text, and at most 10,000 characters.',
   invalid_level: 'That content level is not one of the choices.',
+  channel_conflict: 'A channel can be approved or blocked, not both: remove it from the other list first.',
   invalid_arguments: 'Kitewatch couldn’t take that request.',
   already_subscribed: 'You are already subscribed to this channel.',
   duplicate_video: 'That video is already in this playlist.',
@@ -1380,7 +1381,8 @@ async function commentsSection(v) {
     if (writable() && c.own) acts.push(el('button', {type: 'button', 'data-write': '', 'data-action': 'delete-comment', onclick: async () => {
       const n = c.reply_count || 0;
       if (await confirmDialog({title: 'Delete your comment?', text: n ? 'Its ' + plural(n, 'reply', 'replies') + ' will be deleted with it.' : 'It has no replies. This cannot be undone.', ok: 'Delete'}))
-        write(T.deleteComment, {id: c.comment_id}, {box: rbox, done: n ? 'Comment and ' + plural(n, 'reply', 'replies') + ' deleted.' : 'Comment deleted.'});
+        // The words count the replies Kitewatch removed (replies_removed), not the ones this page showed.
+        write(T.deleteComment, {id: c.comment_id}, {box: rbox, done: r => r.replies_removed ? 'Comment and ' + plural(r.replies_removed, 'reply', 'replies') + ' deleted.' : 'Comment deleted.'});
     }}, 'Delete'));
     let replyForm = null;
     if (open) {
@@ -1691,8 +1693,10 @@ async function showSupervision(r) {
   const chanLabel = c => channels.filter(x => x.name === c.name).length > 1 && c.handle ? c.name + ' (' + c.handle + ')' : c.name;
   const chanName = id => {const c = channels.find(x => x.channel_id === id); return c ? chanLabel(c) : 'A channel';};
   const others = ids => channels.filter(c => !ids.includes(c.channel_id)).map(c => [c.channel_id, chanLabel(c)]);
-  const adder = (text, ids, key, done) => {
-    const pick = select(key, [['', channelTotal > channels.length ? 'Choose a channel (' + channels.length + ' of ' + channelTotal + ' listed)…' : 'Choose a channel…'], ...others(ids)], '', {'aria-label': text, 'data-write': ''});
+  // A channel is approved or blocked, never both (Kitewatch refuses it with channel_conflict): each menu leaves out the
+  // channels of both lists, so a blocked channel can be approved once it is unblocked, and the other way round.
+  const adder = (text, ids, key, done, otherIds) => {
+    const pick = select(key, [['', channelTotal > channels.length ? 'Choose a channel (' + channels.length + ' of ' + channelTotal + ' listed)…' : 'Choose a channel…'], ...others([...ids, ...otherIds])], '', {'aria-label': text, 'data-write': ''});
     return el('div', {class: 'form-actions'}, pick, button(text, {'data-action': key}, () => {
       if (pick.value) update({[key]: [...ids, pick.value]}, done(chanName(pick.value)));
       else { box.textContent = 'Choose a channel in the menu first.'; box.dataset.code = 'choose_channel'; }
@@ -1761,9 +1765,9 @@ async function showSupervision(r) {
           w ? field('Content level', level) : el('p', {}, 'Content level: ' + LEVEL[s.content_level]),
           el('label', {class: 'check-row'}, w ? approvedOnly : null, el('span', {}, 'Approved channels only' + (w ? '' : ': ' + (s.approved_only ? 'on' : 'off')))),
           el('h3', {class: 'section'}, 'Approved channels'), tagList(s.approved_channels, 'approved_channel_ids', s.approved_channel_ids, 'Remove', n => n + ' is no longer approved.'),
-          w ? adder('Approve channel', s.approved_channel_ids, 'approved_channel_ids', n => n + ' approved for ' + name + '.') : null,
+          w ? adder('Approve channel', s.approved_channel_ids, 'approved_channel_ids', n => n + ' approved for ' + name + '.', s.blocked_channel_ids) : null,
           el('h3', {class: 'section'}, 'Blocked channels'), tagList(s.blocked_channels, 'blocked_channel_ids', s.blocked_channel_ids, 'Unblock', n => n + ' unblocked for ' + name + '.'),
-          w ? adder('Block channel', s.blocked_channel_ids, 'blocked_channel_ids', n => n + ' blocked for ' + name + '.') : null, channelError ? partError(channelError, 'read the list of channels') : null, box),
+          w ? adder('Block channel', s.blocked_channel_ids, 'blocked_channel_ids', n => n + ' blocked for ' + name + '.', s.approved_channel_ids) : null, channelError ? partError(channelError, 'read the list of channels') : null, box),
         el('h3', {class: 'day-head'}, name + '’s history'),
         hist.error ? partError(hist.error, 'read ' + name + '’s history') : hist.rows.length ? [...days].map(([d, list]) => el('section', {'data-day': d}, el('h3', {class: 'day-head'}, dayHeading(d)),
           el('div', {class: 'list'}, ...list.map(row => el('div', {'data-child-row': row.row_id, 'data-outcome': row.outcome}, videoRow(row.video, [
