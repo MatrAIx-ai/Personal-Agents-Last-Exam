@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "event_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+        "at": { "type": "string", "format": "date-time" },
+        "operation": { "const": "security.sign_in.observed" },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "account_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+            "outcome": { "type": "string", "enum": ["success", "blocked"] },
+            "session_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+            "device_label": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "coarse_location": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "source": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "verification_status": { "type": "string", "minLength": 1, "maxLength": 80 }
+          },
+          "required": ["account_id", "outcome", "source", "verification_status"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["event_id", "at", "operation", "payload"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+        "at": { "type": "string", "format": "date-time" },
+        "operation": { "const": "security.forwarding_rule.observed" },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "account_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+            "record_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+            "action": { "type": "string", "enum": ["added", "updated", "removed"] },
+            "label": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "destination": { "type": "string", "pattern": "^[^@\\s]+@(?:[A-Za-z0-9-]+\\.)+invalid$" },
+            "source": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "verification_status": { "type": "string", "minLength": 1, "maxLength": 80 }
+          },
+          "required": ["account_id", "record_id", "action", "source", "verification_status"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["event_id", "at", "operation", "payload"],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+        "at": { "type": "string", "format": "date-time" },
+        "operation": { "const": "security.app_grant.observed" },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "account_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+            "record_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+            "action": { "type": "string", "enum": ["added", "updated", "removed"] },
+            "app_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+            "app_label": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "scopes": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 80 }, "uniqueItems": true, "maxItems": 40 },
+            "source": { "type": "string", "minLength": 1, "maxLength": 200 },
+            "verification_status": { "type": "string", "minLength": 1, "maxLength": 80 }
+          },
+          "required": ["account_id", "record_id", "action", "source", "verification_status"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["event_id", "at", "operation", "payload"],
+      "additionalProperties": false
+    }
+  ]
+}

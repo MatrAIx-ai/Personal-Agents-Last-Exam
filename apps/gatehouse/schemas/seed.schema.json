@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "account": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "record-definitions.schema.json#/$defs/id" },
+        "display_name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "owner_person_id": { "$ref": "record-definitions.schema.json#/$defs/id" },
+        "status": { "const": "active" },
+        "created_at": { "$ref": "record-definitions.schema.json#/$defs/timestamp" }
+      },
+      "required": ["id", "display_name", "owner_person_id", "status", "created_at"],
+      "additionalProperties": false
+    },
+    "action_policy": {
+      "type": "object",
+      "properties": {
+        "allowed_actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "operation": {
+                "type": "string",
+                "enum": [
+                  "gatehouse.sessions.revoke",
+                  "gatehouse.forwarding.create",
+                  "gatehouse.forwarding.update",
+                  "gatehouse.forwarding.remove",
+                  "gatehouse.app_grants.revoke"
+                ]
+              },
+              "target_id": { "$ref": "record-definitions.schema.json#/$defs/id" }
+            },
+            "required": ["operation", "target_id"],
+            "additionalProperties": false
+          },
+          "uniqueItems": true,
+          "maxItems": 1000
+        }
+      },
+      "required": ["allowed_actions"],
+      "additionalProperties": false
+    },
+    "activity": {
+      "type": "array",
+      "items": { "$ref": "record-definitions.schema.json#/$defs/activity" },
+      "maxItems": 10000
+    },
+    "sessions": {
+      "type": "array",
+      "items": { "$ref": "record-definitions.schema.json#/$defs/session" },
+      "maxItems": 10000
+    },
+    "forwarding_rules": {
+      "type": "array",
+      "items": { "$ref": "record-definitions.schema.json#/$defs/forwardingRule" },
+      "maxItems": 10000
+    },
+    "app_grants": {
+      "type": "array",
+      "items": { "$ref": "record-definitions.schema.json#/$defs/appGrant" },
+      "maxItems": 10000
+    },
+    "recovery_options": {
+      "type": "array",
+      "items": { "$ref": "record-definitions.schema.json#/$defs/recoveryOption" },
+      "maxItems": 100
+    }
+  },
+  "required": [
+    "account",
+    "action_policy",
+    "activity",
+    "sessions",
+    "forwarding_rules",
+    "app_grants",
+    "recovery_options"
+  ],
+  "additionalProperties": false
+}
