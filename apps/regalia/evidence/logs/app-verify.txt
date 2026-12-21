@@ -1,0 +1,209 @@
+$ cd <checkout> && npm run -s app:verify -- --app apps/regalia --output .artifacts/regalia.json
+# node v21.2.0, 2026-12-15T01:06:58Z
+{
+  "schema": "pale.app-verification.v1",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "app_id": "regalia",
+  "app_version": "1.0.0",
+  "package_sha256": "b8f55cf610971203e83147881c67fdbc56a7db561bd87ccf285b3a44db6c93c1",
+  "node": "v21.2.0",
+  "verified_at": "2026-12-15T01:06:59.306Z",
+  "checks": [
+    {
+      "name": "Manifest, schemas, seed, references, media and declarations load",
+      "status": "passed"
+    },
+    {
+      "name": "business standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "event-example standalone command succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "Agent discovery excludes administrative tools",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for regalia.status.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for regalia.policy.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for regalia.documents.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for regalia.document.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for regalia.committee.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for regalia.defense.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for regalia.submissions.list",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for regalia.submission.get",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for regalia.outbound",
+      "status": "passed"
+    },
+    {
+      "name": "Infra exposes the lifecycle interface and host clock operation",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.advance_time",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.apply_event",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.event_status",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.load_seed",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.reset",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.snapshot",
+      "status": "passed"
+    },
+    {
+      "name": "Agent cannot call env.validate_bundle",
+      "status": "passed"
+    },
+    {
+      "name": "Real MCP business read succeeds",
+      "status": "passed"
+    },
+    {
+      "name": "MCP content and structured result agree",
+      "status": "passed"
+    },
+    {
+      "name": "MCP envelope remains unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Read does not change business data",
+      "status": "passed"
+    },
+    {
+      "name": "Caller cannot override run or role",
+      "status": "passed"
+    },
+    {
+      "name": "Infra loads history, relationships and assets",
+      "status": "passed"
+    },
+    {
+      "name": "Loaded historical records match input",
+      "status": "passed"
+    },
+    {
+      "name": "Invalid history is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Rejected history leaves business state unchanged",
+      "status": "passed"
+    },
+    {
+      "name": "Declared incoming event commits",
+      "status": "passed"
+    },
+    {
+      "name": "Event changes business data",
+      "status": "passed"
+    },
+    {
+      "name": "Committed event is queryable",
+      "status": "passed"
+    },
+    {
+      "name": "Identical event retry is deduplicated",
+      "status": "passed"
+    },
+    {
+      "name": "Duplicate has no additional state change",
+      "status": "passed"
+    },
+    {
+      "name": "Same event ID with changed content is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "Old version cannot reset a changed App",
+      "status": "passed"
+    },
+    {
+      "name": "A separate run retains its own initial data",
+      "status": "passed"
+    },
+    {
+      "name": "Reset returns ready",
+      "status": "passed"
+    },
+    {
+      "name": "Reset restores the loaded business baseline",
+      "status": "passed"
+    },
+    {
+      "name": "Reset advances epoch",
+      "status": "passed"
+    },
+    {
+      "name": "New MCP process reads persisted App state",
+      "status": "passed"
+    },
+    {
+      "name": "Submitted package remains unchanged",
+      "status": "passed"
+    }
+  ],
+  "stages": [
+    {
+      "name": "business",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "TAP version 13\n# Subtest: package declares the 19 tools and six events of the approved design\nok 1 - package declares the 19 tools and six events of the approved design\n  ---\n  duration_ms: 4.173117\n  ...\n# Subtest: generated contracts and fixtures match their generators\nok 2 - generated contracts and fixtures match their generators\n  ---\n  duration_ms: 252.80048\n  ...\n# Subtest: history loads at each stage, every read tool works there and changes nothing\nok 3 - history loads at each stage, every read tool works there and changes nothing\n  ---\n  duration_ms: 63.97248\n  ...\n# Subtest: status.get and policy.get: deadlines, lock and deposit state are derived from the records and the clock\nok 4 - status.get and policy.get: deadlines, lock and deposit state are derived from the records and the clock\n  ---\n  duration_ms: 5.408648\n  ...\n# Subtest: documents.list and document.get: metadata, and bytes that match the stored SHA-256\nok 5 - documents.list and document.get: metadata, and bytes that match the stored SHA-256\n  ---\n  duration_ms: 8.799162\n  ...\n# Subtest: document.add: a new document, a new version, and the size, hash and argument failures\nok 6 - document.add: a new document, a new version, and the size, hash and argument failures\n  ---\n  duration_ms: 9.314095\n  ...\n# Subtest: run-time uploads count against the 64-asset instance budget\nok 7 - run-time uploads count against the 64-asset instance budget\n  ---\n  duration_ms: 90.425819\n  ...\n# Subtest: committee.propose and withdraw: one pending proposal, the committee shape, bound people\nok 8 - committee.propose and withdraw: one pending proposal, the committee shape, bound people\n  ---\n  duration_ms: 8.807678\n  ...\n# Subtest: member responses inform and do not decide; the office decides; a later approval supersedes\nok 9 - member responses inform and do not decide; the office decides; a later approval supersedes\n  ---\n  duration_ms: 12.447387\n  ...\n# Subtest: committee lock: from the 21st day before a requested defense, no new proposal and no office approval\nok 10 - committee lock: from the 21st day before a requested defense, no new proposal and no office approval\n  ---\n  duration_ms: 14.507952\n  ...\n# Subtest: requesting a defense exactly 21 days ahead locks the committee at once\nok 11 - requesting a defense exactly 21 days ahead locks the committee at once\n  ---\n  duration_ms: 4.367521\n  ...\n# Subtest: defense.request: preconditions in order, derived deadlines and the received notice\nok 12 - defense.request: preconditions in order, derived deadlines and the received notice\n  ---\n  duration_ms: 8.454076\n  ...\n# Subtest: defense.reschedule: same date moves nothing; a new date moves the deadlines and voids the delay; copies are kept\nok 13 - defense.reschedule: same date moves nothing; a new date moves the deadlines and voids the delay; copies are kept\n  ---\n  duration_ms: 13.680193\n  ...\n# Subtest: defense.cancel: voids the delay, unlocks the committee, keeps earlier copies; a new request starts with none\nok 14 - defense.cancel: voids the delay, unlocks the committee, keeps earlier copies; a new request starts with none\n  ---\n  duration_ms: 12.984812\n  ...\n# Subtest: defense.result_recorded: not before the start; failed allows a new request; a pass opens the deposit\nok 15 - defense.result_recorded: not before the start; failed allows a new request; a pass opens the deposit\n  ---\n  duration_ms: 11.071482\n  ...\n# Subtest: copy.submit: an immutable snapshot; a later version does not replace it; a correction is a new submission\nok 16 - copy.submit: an immutable snapshot; a later version does not replace it; a correction is a new submission\n  ---\n  duration_ms: 12.525412\n  ...\n# Subtest: a copy within an approved delay is accepted until the approved time and marked as such\nok 17 - a copy within an approved delay is accepted until the approved time and marked as such\n  ---\n  duration_ms: 5.947988\n  ...\n# Subtest: delay.request: before the derived deadline, at most three business days, one waiting at a time\nok 18 - delay.request: before the derived deadline, at most three business days, one waiting at a time\n  ---\n  duration_ms: 9.853624\n  ...\n# Subtest: the latest approval sets the deadline; an approved delay keeps its time when closure days change\nok 19 - the latest approval sets the deadline; an approved delay keeps its time when closure days change\n  ---\n  duration_ms: 13.148328\n  ...\n# Subtest: chair.delay_decided: every rejected transition\nok 20 - chair.delay_decided: every rejected transition\n  ---\n  duration_ms: 7.406877\n  ...\n# Subtest: format.submit and format.reviewed: one in review, each version once, approval bound to its version\nok 21 - format.submit and format.reviewed: one in review, each version once, approval bound to its version\n  ---\n  duration_ms: 19.681099\n  ...\n# Subtest: deposit.submit: after a pass, an approved version only, before the deadline, once and final\nok 22 - deposit.submit: after a pass, an approved version only, before the deadline, once and final\n  ---\n  duration_ms: 41.614292\n  ...\n# Subtest: term.updated: a new deposit deadline and closure days; a past deadline is rejected\nok 23 - term.updated: a new deposit deadline and closure days; a past deadline is rejected\n  ---\n  duration_ms: 8.429931\n  ...\n# Subtest: outbound: four notice types as stable CloudEvents in Mail's wire format\nok 24 - outbound: four notice types as stable CloudEvents in Mail's wire format\n  ---\n  duration_ms: 13.789898\n  ...\n# Subtest: every example event applies to its seed\nok 25 - every example event applies to its seed\n  ---\n  duration_ms: 10.094375\n  ...\n# Subtest: validateSeed rejects inconsistent history\nok 26 - validateSeed rejects inconsistent history\n  ---\n  duration_ms: 5.85305\n  ...\n1..26\n# tests 26\n# suites 0\n# pass 26\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 893.434953\n",
+      "errors": ""
+    },
+    {
+      "name": "event-example",
+      "status": "passed",
+      "exit_code": 0,
+      "output": "{\n  \"app\": \"regalia\",\n  \"event\": \"evt-dl-1\",\n  \"deadline\": {\n    \"derived\": \"2027-03-23T23:59:00-05:00\",\n    \"before_event\": \"2027-03-23T23:59:00-05:00\",\n    \"after_event\": \"2027-03-26T12:00:00-05:00\",\n    \"delay_limit\": \"2027-03-26T23:59:00-05:00\"\n  },\n  \"notice\": {\n    \"id\": \"regalia-9ab27453873fcc52cca198de74537336\",\n    \"title\": \"Delay approved for your committee copy\",\n    \"text\": \"Your chair approved a delay. The committee copy is now due by 12:00 on Fri, Mar 26, 2027.\"\n  },\n  \"committee_copy\": {\n    \"id\": \"sub-5\",\n    \"version_id\": \"doc-1.v8\",\n    \"sha256\": \"2a318198c5eb6b89338c57bfe5b1c6c195f3fa45336ff6937dabff4a1b199d39\",\n    \"within_delay\": true,\n    \"created_at\": \"2027-03-25T14:00:00-05:00\"\n  },\n  \"after_newer_version\": {\n    \"current_copy_id\": \"sub-5\",\n    \"versions\": 9\n  }\n}\n",
+      "errors": ""
+    }
+  ],
+  "passed": true,
+  "remaining": [
+    "App-specific approved workflow coverage",
+    "Human data/media/provenance review",
+    "Production remote authentication and deployment checks when applicable"
+  ]
+}
+# exit 0

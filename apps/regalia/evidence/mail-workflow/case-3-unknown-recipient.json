@@ -1,0 +1,57 @@
+{
+  "versions": {
+    "regalia": "1.0.0",
+    "mail": "1.3.0",
+    "mail_registry_pin": "1.3.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "router": "1.2.0",
+    "node": "v21.2.0",
+    "mail_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0",
+    "regalia_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0"
+  },
+  "generated_at": "2026-12-15T01:06:12.207Z",
+  "case": "3-unknown-recipient",
+  "title": "Mail is running but holds no mailbox of the student",
+  "passed": true,
+  "checks": [
+    "the only mailbox belongs to someone else",
+    "router.publish rejects before delivery",
+    "the rejection does not halt the run and names no event",
+    "Mail records are unchanged",
+    "Mail received no event",
+    "Regalia's state stands"
+  ],
+  "observed": {
+    "run_id": "rg-mail-unknown-recipient",
+    "router_config": "examples/mail-workflow/router-config.json",
+    "mailbox_in_run": {
+      "account_id": "mail-maya",
+      "owner_person_id": "person-maya"
+    },
+    "recipient": {
+      "kind": "person_ref",
+      "id": "person-wen"
+    },
+    "notice_id": "regalia-402ce0be764d8ca6056afc248dc46427",
+    "receipt": {
+      "received_at": "2026-12-15T01:06:04.880Z",
+      "status": "rejected",
+      "code": "recipient_unavailable"
+    },
+    "mail_messages_before": [
+      "materials",
+      "confirmation"
+    ],
+    "mail_messages_after": [
+      "materials",
+      "confirmation"
+    ],
+    "regalia_proposal": {
+      "proposal_id": "cp-1",
+      "status": "approved",
+      "decided_at": "2027-02-15T14:00:00-06:00",
+      "responses": 3
+    }
+  }
+}

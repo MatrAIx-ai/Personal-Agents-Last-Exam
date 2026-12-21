@@ -1,0 +1,13 @@
+$ npm run -s evidence:mail
+# node v21.2.0, 2026-12-15T01:06:00Z
+PASS 1-delivered: Each of the four notice types is delivered to the student's Mail inbox (46 checks)
+PASS 2-rejected-grant: The publisher has no grant for the student's mailbox (6 checks)
+PASS 3-unknown-recipient: Mail is running but holds no mailbox of the student (6 checks)
+PASS 4-duplicate-publish: A repeated publish returns the first receipt and delivers once (9 checks)
+PASS 5-mail-not-enabled: Without Mail in the run the notices are recorded and nothing is published (4 checks)
+PASS 6a-unknown-after-commit: Mail commits, the acknowledgement is lost: unknown result, run stopped, Mail holds the notice (13 checks)
+PASS 6b-unknown-before-commit: The receiver answers env.snapshot and the answer is dropped before any delivery: unknown result, run stopped, no event ID, Mail unchanged (10 checks)
+PASS 6c-unknown-audit-failure: Real stdio router: Mail commits, the router cannot write its receipt log: unknown result, run stopped (10 checks)
+PASS 7-regalia-reset: Regalia alone is reset: the notice committed in Mail is untouched, and the repeated notice is a duplicate (19 checks)
+PASS: 123 checks in 9 Regalia-to-Mail cases; Regalia 1.0.0, Mail 1.3.0, runtime 1.6.0, router 1.2.0.
+# exit 0

@@ -1,0 +1,229 @@
+$ npm test
+# node v21.2.0, 2026-12-15T01:05:51Z
+
+> @pale/app-regalia@1.0.0 test
+> node --test tests/business.test.cjs tests/rules.test.cjs tests/runtime.test.cjs
+
+TAP version 13
+# Subtest: package declares the 19 tools and six events of the approved design
+ok 1 - package declares the 19 tools and six events of the approved design
+  ---
+  duration_ms: 4.619691
+  ...
+# Subtest: generated contracts and fixtures match their generators
+ok 2 - generated contracts and fixtures match their generators
+  ---
+  duration_ms: 271.009097
+  ...
+# Subtest: history loads at each stage, every read tool works there and changes nothing
+ok 3 - history loads at each stage, every read tool works there and changes nothing
+  ---
+  duration_ms: 61.468578
+  ...
+# Subtest: status.get and policy.get: deadlines, lock and deposit state are derived from the records and the clock
+ok 4 - status.get and policy.get: deadlines, lock and deposit state are derived from the records and the clock
+  ---
+  duration_ms: 6.841417
+  ...
+# Subtest: documents.list and document.get: metadata, and bytes that match the stored SHA-256
+ok 5 - documents.list and document.get: metadata, and bytes that match the stored SHA-256
+  ---
+  duration_ms: 11.010826
+  ...
+# Subtest: document.add: a new document, a new version, and the size, hash and argument failures
+ok 6 - document.add: a new document, a new version, and the size, hash and argument failures
+  ---
+  duration_ms: 10.703942
+  ...
+# Subtest: run-time uploads count against the 64-asset instance budget
+ok 7 - run-time uploads count against the 64-asset instance budget
+  ---
+  duration_ms: 89.410604
+  ...
+# Subtest: committee.propose and withdraw: one pending proposal, the committee shape, bound people
+ok 8 - committee.propose and withdraw: one pending proposal, the committee shape, bound people
+  ---
+  duration_ms: 8.878488
+  ...
+# Subtest: member responses inform and do not decide; the office decides; a later approval supersedes
+ok 9 - member responses inform and do not decide; the office decides; a later approval supersedes
+  ---
+  duration_ms: 12.989778
+  ...
+# Subtest: committee lock: from the 21st day before a requested defense, no new proposal and no office approval
+ok 10 - committee lock: from the 21st day before a requested defense, no new proposal and no office approval
+  ---
+  duration_ms: 15.088964
+  ...
+# Subtest: requesting a defense exactly 21 days ahead locks the committee at once
+ok 11 - requesting a defense exactly 21 days ahead locks the committee at once
+  ---
+  duration_ms: 4.65674
+  ...
+# Subtest: defense.request: preconditions in order, derived deadlines and the received notice
+ok 12 - defense.request: preconditions in order, derived deadlines and the received notice
+  ---
+  duration_ms: 9.057352
+  ...
+# Subtest: defense.reschedule: same date moves nothing; a new date moves the deadlines and voids the delay; copies are kept
+ok 13 - defense.reschedule: same date moves nothing; a new date moves the deadlines and voids the delay; copies are kept
+  ---
+  duration_ms: 14.864404
+  ...
+# Subtest: defense.cancel: voids the delay, unlocks the committee, keeps earlier copies; a new request starts with none
+ok 14 - defense.cancel: voids the delay, unlocks the committee, keeps earlier copies; a new request starts with none
+  ---
+  duration_ms: 13.217654
+  ...
+# Subtest: defense.result_recorded: not before the start; failed allows a new request; a pass opens the deposit
+ok 15 - defense.result_recorded: not before the start; failed allows a new request; a pass opens the deposit
+  ---
+  duration_ms: 11.337568
+  ...
+# Subtest: copy.submit: an immutable snapshot; a later version does not replace it; a correction is a new submission
+ok 16 - copy.submit: an immutable snapshot; a later version does not replace it; a correction is a new submission
+  ---
+  duration_ms: 11.954812
+  ...
+# Subtest: a copy within an approved delay is accepted until the approved time and marked as such
+ok 17 - a copy within an approved delay is accepted until the approved time and marked as such
+  ---
+  duration_ms: 6.208072
+  ...
+# Subtest: delay.request: before the derived deadline, at most three business days, one waiting at a time
+ok 18 - delay.request: before the derived deadline, at most three business days, one waiting at a time
+  ---
+  duration_ms: 9.832262
+  ...
+# Subtest: the latest approval sets the deadline; an approved delay keeps its time when closure days change
+ok 19 - the latest approval sets the deadline; an approved delay keeps its time when closure days change
+  ---
+  duration_ms: 12.305979
+  ...
+# Subtest: chair.delay_decided: every rejected transition
+ok 20 - chair.delay_decided: every rejected transition
+  ---
+  duration_ms: 7.793488
+  ...
+# Subtest: format.submit and format.reviewed: one in review, each version once, approval bound to its version
+ok 21 - format.submit and format.reviewed: one in review, each version once, approval bound to its version
+  ---
+  duration_ms: 12.101586
+  ...
+# Subtest: deposit.submit: after a pass, an approved version only, before the deadline, once and final
+ok 22 - deposit.submit: after a pass, an approved version only, before the deadline, once and final
+  ---
+  duration_ms: 40.245109
+  ...
+# Subtest: term.updated: a new deposit deadline and closure days; a past deadline is rejected
+ok 23 - term.updated: a new deposit deadline and closure days; a past deadline is rejected
+  ---
+  duration_ms: 8.664878
+  ...
+# Subtest: outbound: four notice types as stable CloudEvents in Mail's wire format
+ok 24 - outbound: four notice types as stable CloudEvents in Mail's wire format
+  ---
+  duration_ms: 14.458695
+  ...
+# Subtest: every example event applies to its seed
+ok 25 - every example event applies to its seed
+  ---
+  duration_ms: 9.443173
+  ...
+# Subtest: validateSeed rejects inconsistent history
+ok 26 - validateSeed rejects inconsistent history
+  ---
+  duration_ms: 5.835416
+  ...
+# Subtest: the approved design's example: a defense on Tue, Apr 6, 2027
+ok 27 - the approved design's example: a defense on Tue, Apr 6, 2027
+  ---
+  duration_ms: 17.066042
+  ...
+# Subtest: 21 days ahead: through the last minute of Mar 16, not from midnight of Mar 17
+ok 28 - 21 days ahead: through the last minute of Mar 16, not from midnight of Mar 17
+  ---
+  duration_ms: 0.541513
+  ...
+# Subtest: day counts across the March 14, 2027 daylight-saving change stay calendar days
+ok 29 - day counts across the March 14, 2027 daylight-saving change stay calendar days
+  ---
+  duration_ms: 0.664213
+  ...
+# Subtest: a deadline at 23:59 includes that whole minute and nothing after it
+ok 30 - a deadline at 23:59 includes that whole minute and nothing after it
+  ---
+  duration_ms: 0.301654
+  ...
+# Subtest: business days skip weekends and closure days
+ok 31 - business days skip weekends and closure days
+  ---
+  duration_ms: 1.252953
+  ...
+# Subtest: committee shape: a chair plus three or more others, exactly one of them external
+ok 32 - committee shape: a chair plus three or more others, exactly one of them external
+  ---
+  duration_ms: 0.896838
+  ...
+# Subtest: defense start and HH:MM validation
+ok 33 - defense start and HH:MM validation
+  ---
+  duration_ms: 0.530532
+  ...
+# Subtest: real Core: the Agent cannot call Infra operations; a read-only profile denies writes; document reads follow the task policy
+ok 34 - real Core: the Agent cannot call Infra operations; a read-only profile denies writes; document reads follow the task policy
+  ---
+  duration_ms: 716.915684
+  ...
+# Subtest: real Core: business failures change nothing; duplicate, conflicting and stale writes
+ok 35 - real Core: business failures change nothing; duplicate, conflicting and stale writes
+  ---
+  duration_ms: 810.302666
+  ...
+# Subtest: real Core: rejected events roll back data and clock; a valid one commits at its time; reset restores the baseline
+ok 36 - real Core: rejected events roll back data and clock; a valid one commits at its time; reset restores the baseline
+  ---
+  duration_ms: 776.7524
+  ...
+# Subtest: real Core: the two other smoke seeds load with their files, and their example events commit
+    # Subtest: committee
+    ok 1 - committee
+      ---
+      duration_ms: 551.536659
+      ...
+    # Subtest: post-defense
+    ok 2 - post-defense
+      ---
+      duration_ms: 523.855411
+      ...
+    1..2
+ok 37 - real Core: the two other smoke seeds load with their files, and their example events commit
+  ---
+  duration_ms: 1076.35415
+  ...
+# Subtest: real Core: the deposit cases of the design over MCP (permitted, rejected without receipt, rejected with receipt)
+    # Subtest: rejected, no receipt yet: the newer version without its own approval
+    ok 1 - rejected, no receipt yet: the newer version without its own approval
+      ---
+      duration_ms: 647.651815
+      ...
+    # Subtest: permitted, then rejected with a receipt: already_deposited and a stale version
+    ok 2 - permitted, then rejected with a receipt: already_deposited and a stale version
+      ---
+      duration_ms: 650.358277
+      ...
+    1..2
+ok 38 - real Core: the deposit cases of the design over MCP (permitted, rejected without receipt, rejected with receipt)
+  ---
+  duration_ms: 1299.02537
+  ...
+1..38
+# tests 42
+# suites 0
+# pass 42
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4777.293454
+# exit 0

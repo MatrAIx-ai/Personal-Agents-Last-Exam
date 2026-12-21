@@ -1,0 +1,215 @@
+{
+  "passed": true,
+  "workflow": "regalia-notices-to-mail",
+  "generated_at": "2026-12-15T01:06:12.207Z",
+  "versions": {
+    "regalia": "1.0.0",
+    "mail": "1.3.0",
+    "mail_registry_pin": "1.3.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "router": "1.2.0",
+    "node": "v21.2.0",
+    "mail_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0",
+    "regalia_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0"
+  },
+  "command": "node apps/regalia/examples/mail-workflow/run.cjs --evidence apps/regalia/evidence/mail-workflow",
+  "checks": 123,
+  "cases": [
+    {
+      "case": "1-delivered",
+      "title": "Each of the four notice types is delivered to the student's Mail inbox",
+      "passed": true,
+      "checks": [
+        "the Agent connection offers no router or env tool",
+        "the publisher connection offers router.capabilities and router.publish",
+        "the mailbox starts with its one seeded message",
+        "committee_decided: router.publish committed",
+        "committee_decided: receipt names the student's mailbox",
+        "committee_decided: receipt carries the notice identity",
+        "committee_decided: the notice is about the expected kind of object",
+        "committee_decided: mail.get finds the record under the receipt's event ID",
+        "committee_decided: Mail record fields",
+        "committee_decided: mail.search by notice ID returns exactly that record",
+        "committee_decided: Mail received it at the synchronized clock",
+        "committee_decided: Mail's event status is committed with the same event and notice IDs",
+        "committee_decided: the receipt holds Mail's persisted trace",
+        "defense_request_received: router.publish committed",
+        "defense_request_received: receipt names the student's mailbox",
+        "defense_request_received: receipt carries the notice identity",
+        "defense_request_received: the notice is about the expected kind of object",
+        "defense_request_received: mail.get finds the record under the receipt's event ID",
+        "defense_request_received: Mail record fields",
+        "defense_request_received: mail.search by notice ID returns exactly that record",
+        "defense_request_received: Mail received it at the synchronized clock",
+        "defense_request_received: Mail's event status is committed with the same event and notice IDs",
+        "defense_request_received: the receipt holds Mail's persisted trace",
+        "format_reviewed: router.publish committed",
+        "format_reviewed: receipt names the student's mailbox",
+        "format_reviewed: receipt carries the notice identity",
+        "format_reviewed: the notice is about the expected kind of object",
+        "format_reviewed: mail.get finds the record under the receipt's event ID",
+        "format_reviewed: Mail record fields",
+        "format_reviewed: mail.search by notice ID returns exactly that record",
+        "format_reviewed: Mail received it at the synchronized clock",
+        "format_reviewed: Mail's event status is committed with the same event and notice IDs",
+        "format_reviewed: the receipt holds Mail's persisted trace",
+        "delay_decided: router.publish committed",
+        "delay_decided: receipt names the student's mailbox",
+        "delay_decided: receipt carries the notice identity",
+        "delay_decided: the notice is about the expected kind of object",
+        "delay_decided: mail.get finds the record under the receipt's event ID",
+        "delay_decided: Mail record fields",
+        "delay_decided: mail.search by notice ID returns exactly that record",
+        "delay_decided: Mail received it at the synchronized clock",
+        "delay_decided: Mail's event status is committed with the same event and notice IDs",
+        "delay_decided: the receipt holds Mail's persisted trace",
+        "the inbox holds the seeded message and the four notices, in order",
+        "Regalia recorded exactly four notices in this run, and the last one delivered is the last one recorded",
+        "Messaging logged four committed attempts and no message body"
+      ],
+      "file": "case-1-delivered.json"
+    },
+    {
+      "case": "2-rejected-grant",
+      "title": "The publisher has no grant for the student's mailbox",
+      "passed": true,
+      "checks": [
+        "router.publish returns a rejection",
+        "the rejection does not halt the run and names no event",
+        "Mail records are unchanged",
+        "Mail received no event",
+        "the inbox still holds only the seeded message",
+        "Regalia's state stands: cp-1 approved, the notice recorded"
+      ],
+      "file": "case-2-rejected-grant.json"
+    },
+    {
+      "case": "3-unknown-recipient",
+      "title": "Mail is running but holds no mailbox of the student",
+      "passed": true,
+      "checks": [
+        "the only mailbox belongs to someone else",
+        "router.publish rejects before delivery",
+        "the rejection does not halt the run and names no event",
+        "Mail records are unchanged",
+        "Mail received no event",
+        "Regalia's state stands"
+      ],
+      "file": "case-3-unknown-recipient.json"
+    },
+    {
+      "case": "4-duplicate-publish",
+      "title": "A repeated publish returns the first receipt and delivers once",
+      "passed": true,
+      "checks": [
+        "first publish committed",
+        "same request ID: the first receipt, marked duplicate",
+        "the term update added no notice",
+        "the wire message read again later is byte-identical",
+        "new request ID, same notice: the first receipt, marked duplicate",
+        "changed content under the same notice ID is rejected",
+        "Mail holds the notice exactly once",
+        "the inbox holds the seeded message and one notice",
+        "Mail applied one event"
+      ],
+      "file": "case-4-duplicate-publish.json"
+    },
+    {
+      "case": "5-mail-not-enabled",
+      "title": "Without Mail in the run the notices are recorded and nothing is published",
+      "passed": true,
+      "checks": [
+        "Regalia recorded the four notices",
+        "the host published none of them",
+        "the run has Regalia state only: no Mail state, no router session, no Messaging log",
+        "Regalia's business state is complete"
+      ],
+      "file": "case-5-mail-not-enabled.json"
+    },
+    {
+      "case": "6a-unknown-after-commit",
+      "title": "Mail commits, the acknowledgement is lost: unknown result, run stopped, Mail holds the notice",
+      "passed": true,
+      "checks": [
+        "router.publish returns unknown and stops the run",
+        "the unknown result keeps the attempted event ID and claims no commit",
+        "Mail's event status for the attempted event is committed",
+        "the notice is in the inbox under the attempted event ID",
+        "inspection concludes that Mail committed",
+        "Mail is NOT unchanged: one more message than before",
+        "router.halted.json records the stop",
+        "router.capabilities reports halted",
+        "the host logic refuses any further action in the halted run",
+        "an extra router.publish made by this script after the halt is refused by the router",
+        "the halted run delivered nothing further",
+        "Regalia's state stands: cp-1 approved; the refused second action recorded nothing",
+        "Messaging logged the unknown attempt, then the refusal of the script's extra publish"
+      ],
+      "file": "case-6a-unknown-after-commit.json"
+    },
+    {
+      "case": "6b-unknown-before-commit",
+      "title": "The receiver answers env.snapshot and the answer is dropped before any delivery: unknown result, run stopped, no event ID, Mail unchanged",
+      "passed": true,
+      "checks": [
+        "router.publish returns unknown and stops the run",
+        "no event was attempted, so the result has no event ID",
+        "with no event ID, env.event_status is not queried; mail.search finds no record of the notice",
+        "Mail records are unchanged",
+        "Mail received no event",
+        "router.halted.json records the stop",
+        "router.capabilities reports halted",
+        "the host logic refuses any further action in the halted run",
+        "an extra router.publish made by this script after the halt is refused by the router",
+        "Regalia's state stands"
+      ],
+      "file": "case-6b-unknown-before-commit.json"
+    },
+    {
+      "case": "6c-unknown-audit-failure",
+      "title": "Real stdio router: Mail commits, the router cannot write its receipt log: unknown result, run stopped",
+      "passed": true,
+      "checks": [
+        "router.publish returns unknown and stops the run",
+        "the unknown result keeps the attempted event ID",
+        "Mail's event status for the attempted event is committed",
+        "inspection concludes that Mail committed",
+        "Mail is NOT unchanged: one more message than before",
+        "the router is halted and the script's extra publish is not delivered",
+        "Mail holds the notice exactly once",
+        "router.halted.json records the stop",
+        "the host logic refuses any further action in the halted run",
+        "Regalia's state stands"
+      ],
+      "file": "case-6c-unknown-audit-failure.json"
+    },
+    {
+      "case": "7-regalia-reset",
+      "title": "Regalia alone is reset: the notice committed in Mail is untouched, and the repeated notice is a duplicate",
+      "passed": true,
+      "checks": [
+        "first publish committed",
+        "before the reset Mail holds the seeded message and the notice",
+        "env.reset of Regalia is ready and names only Regalia",
+        "Regalia is in a new epoch at revision 0",
+        "Regalia is back at its loaded seed: cp-1 proposed again and its notice gone",
+        "Mail's version is unchanged by the Regalia reset",
+        "Mail's data is unchanged by the Regalia reset",
+        "Mail's event receipts are unchanged by the Regalia reset",
+        "mail.get still returns the same record",
+        "mail.search still returns the same inbox",
+        "the repeated action records the same notice ID",
+        "the wire message is byte-identical",
+        "the repeated publish returns the first receipt, marked duplicate",
+        "same event ID as the first delivery",
+        "Mail still holds the notice exactly once",
+        "the inbox still holds the seeded message and one notice",
+        "Mail's data is still what it was before the reset",
+        "Mail applied one event in the whole run",
+        "Regalia holds the repeated decision and its notice"
+      ],
+      "file": "case-7-regalia-reset.json"
+    }
+  ]
+}

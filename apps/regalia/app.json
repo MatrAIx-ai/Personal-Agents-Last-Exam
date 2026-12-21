@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "app_id": "regalia",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:regalia (@DianJJ)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "regalia.member.responded",
+    "regalia.office.committee_decided",
+    "regalia.chair.delay_decided",
+    "regalia.format.reviewed",
+    "regalia.defense.result_recorded",
+    "regalia.term.updated"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "student deposit page (status, deposit, receipt) on the public Web Host (contribution/gui.json, pale.web v1)",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Outbound notices are recorded and exposed by regalia.outbound; a host must publish them. The App never publishes and never learns a receipt.",
+    "Document bytes are readable only through regalia.document.get under the platform resource registration and the task policy.",
+    "Committee members, the chair, the Graduate Office and the format reviewer act only through Infra events."
+  ],
+  "dataset": "contribution/dataset.json",
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "contribution": "contribution/contribution.json"
+}

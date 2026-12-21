@@ -1,0 +1,54 @@
+$ npm run -s test:mail
+# node v21.2.0, 2026-12-15T01:06:12Z
+TAP version 13
+# Subtest: Regalia notices reach Mail through router.publish
+    # Subtest: 1 delivered: all four notice types are in Mail under the receipt's event ID
+    ok 1 - 1 delivered: all four notice types are in Mail under the receipt's event ID
+      ---
+      duration_ms: 0.779408
+      ...
+    # Subtest: 2 rejected grant: rejection, Mail unchanged, Regalia state stands
+    ok 2 - 2 rejected grant: rejection, Mail unchanged, Regalia state stands
+      ---
+      duration_ms: 0.187881
+      ...
+    # Subtest: 3 unknown recipient: rejected before delivery, Mail unchanged
+    ok 3 - 3 unknown recipient: rejected before delivery, Mail unchanged
+      ---
+      duration_ms: 0.175829
+      ...
+    # Subtest: 4 duplicate publish: first receipt, one Mail record, byte-stable wire message
+    ok 4 - 4 duplicate publish: first receipt, one Mail record, byte-stable wire message
+      ---
+      duration_ms: 0.218339
+      ...
+    # Subtest: 5 Mail not enabled: four notices recorded, none published
+    ok 5 - 5 Mail not enabled: four notices recorded, none published
+      ---
+      duration_ms: 0.229239
+      ...
+    # Subtest: 6 unknown result: run stopped; inspection of Mail decides what happened
+    ok 6 - 6 unknown result: run stopped; inspection of Mail decides what happened
+      ---
+      duration_ms: 0.303006
+      ...
+    # Subtest: 7 Regalia-only reset: Mail untouched, same notice ID and wire message, republish is a duplicate
+    ok 7 - 7 Regalia-only reset: Mail untouched, same notice ID and wire message, republish is a duplicate
+      ---
+      duration_ms: 0.249597
+      ...
+    1..7
+ok 1 - Regalia notices reach Mail through router.publish
+  ---
+  duration_ms: 11819.332745
+  ...
+1..1
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11928.186989
+# exit 0

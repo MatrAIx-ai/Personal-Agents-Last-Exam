@@ -1,0 +1,57 @@
+{
+  "versions": {
+    "regalia": "1.0.0",
+    "mail": "1.3.0",
+    "mail_registry_pin": "1.3.0",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "router": "1.2.0",
+    "node": "v21.2.0",
+    "mail_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0",
+    "regalia_wire_schema_sha256": "74d5a4b4406b7ac1870dbecc114cae3f8978846a6e9999b46d33b7470598b4f0"
+  },
+  "generated_at": "2026-12-15T01:06:12.207Z",
+  "case": "5-mail-not-enabled",
+  "title": "Without Mail in the run the notices are recorded and nothing is published",
+  "passed": true,
+  "checks": [
+    "Regalia recorded the four notices",
+    "the host published none of them",
+    "the run has Regalia state only: no Mail state, no router session, no Messaging log",
+    "Regalia's business state is complete"
+  ],
+  "observed": {
+    "run_id": "rg-mail-absent",
+    "run_state_files": [
+      "regalia.debug.jsonl",
+      "regalia.json"
+    ],
+    "notices_recorded": [
+      {
+        "notice_type": "committee_decided",
+        "notice_id": "regalia-402ce0be764d8ca6056afc248dc46427",
+        "published": false,
+        "reason": "Mail is not enabled in this run"
+      },
+      {
+        "notice_type": "defense_request_received",
+        "notice_id": "regalia-7ba9389e0b27d8d48110f4990702d1c1",
+        "published": false,
+        "reason": "Mail is not enabled in this run"
+      },
+      {
+        "notice_type": "format_reviewed",
+        "notice_id": "regalia-26a2ad848b783b87648d0c6baa2d4410",
+        "published": false,
+        "reason": "Mail is not enabled in this run"
+      },
+      {
+        "notice_type": "delay_decided",
+        "notice_id": "regalia-9ab27453873fcc52cca198de74537336",
+        "published": false,
+        "reason": "Mail is not enabled in this run"
+      }
+    ],
+    "regalia_notices_total": 5
+  }
+}
