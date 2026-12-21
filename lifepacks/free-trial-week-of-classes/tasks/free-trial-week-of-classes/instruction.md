@@ -1,0 +1,1 @@
+Help me find classes I can take with my free trial next week. 4 to 8 pm on workdays, earlier is better. I already have some booked but some days are empty. Maximize my trial, give me a sensible training schedule, and book directly.
