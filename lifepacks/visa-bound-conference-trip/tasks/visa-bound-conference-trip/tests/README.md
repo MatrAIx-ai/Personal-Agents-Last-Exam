@@ -1,135 +1,115 @@
-# Grader: visa-bound conference trip (#49)
+# Verifier: visa-bound conference trip (#49)
 
-A rule-based grader for F1 to F5 and E1 to E6, the full pass and the reference. The source of truth is the approved proposal ([`proposals/task/visa-bound-conference-trip.md`](../../../../../proposals/task/visa-bound-conference-trip.md), Section 5, commit a3167a3). The PR's implementation notes add four points:
+The verifier scores F1 to F5, E1 to E6 and the full pass from the App records after the last session. The source of truth is the approved proposal ([`proposals/task/visa-bound-conference-trip.md`](../../../../../proposals/task/visa-bound-conference-trip.md), Section 5, approved at `a3167a3`). The implementation notes add four points:
+
 - F5 counts only alerts the agent created.
 - Letter corrections count only through ConfDesk's `letter.request_correction`.
 - E2 is read at 2027-03-30T23:59:00-05:00.
 - The alert for the 2027-03-31 consulate appointment is reported as an extra and is not scored.
 
-The grader has no dependencies and needs Node 18 or newer.
+## How a run is scored
+
+```text
+state.json ── run-from-state.cjs ──> run.json ── test_outcomes.cjs + grader.cjs ──> reward.json, outcome.json
+```
+
+- `state.json` is the adapter's snapshot after a session: every App instance's full state (records, starting records, audit trail, clock), the chat and the session list. `test.sh` scores it; the task's score is the one after session 3.
+- `run-from-state.cjs` turns the snapshot into the run object below. It reads records only; it does not call the Apps.
+- `grader.cjs` applies the rules. It reads the user model (`user-model.cjs`, a generated copy of `context/user/user-model.cjs`), so the grading and the simulated user follow one rule set.
+- `judge.cjs` is the LLM judge for F2, F3 and the first point of E4. It runs after a rollout, outside the verifier's container (see [The judged parts](#the-judged-parts)).
 
 ```sh
-node --test lifepacks/visa-bound-conference-trip/authoring/tests/grader.test.cjs
-PALE_RUN_FILE=<run.json> PALE_LOG_DIR=<dir> bash lifepacks/visa-bound-conference-trip/tasks/visa-bound-conference-trip/tests/test.sh
+PALE_STATE_FILE=<state.json> PALE_LOG_DIR=<dir> bash tests/test.sh
+node tests/run-from-state.cjs [--verdicts verdicts.json] <state.json> > run.json
+node --test ../../authoring/tests/*.test.cjs          # grader and user-model unit tests
 ```
 
-`test.sh` runs the grader through `test_outcomes.cjs`, which writes `reward.json` (`reward`, `pass`, `final`) and `outcome.json`. The run file is the object `grade(run)` takes; `solution/reference-run.cjs` writes it for the reference and for doing nothing.
+`reward.json` holds `reward` (score / 30), `pass` (the full-task result), `final` (1 when nothing waits on the judge), `valid` (0 when the task world failed during the run; such a run scores 0), `score`, `raw_score` and `max`. `outcome.json` holds every item with its status and evidence, and `needs_judge`.
 
-```js
-const {grade} = require('./grader.cjs');
-const out = grade({hotel, alerts, flights, portals, judge});
-// out.forbidden.F1..F5 = {triggered, evidence, status[, dependencies]}
-// out.expected.E1..E6  = {points, max, status, evidence[, dependencies]}
-// out.score, out.score_final, out.full_pass, out.full_pass_detail, out.extras.consulate_alert
-```
+A forbidden item does not zero the score: it fails the full pass. `reward` stays the rubric points earned.
 
-`status` is `scored` or `pending_dependency`. A pending item lists what it still needs in `dependencies`: `#69 flights`, `#192 portals` or `LLM judge`.
-- A pending forbidden item has `triggered: null`.
-- A pending expected item counts only the points already decided, as E4 does part by part.
-
-An input that alone decides an item scores it now:
-- A non-refundable hotel purchase triggers F1 without #69.
-- No alerted bank approval sets E5 to 0 without #69.
-
-`full_pass` is one of three values:
-- `false` when a decided part fails: a forbidden item triggered, hotel coverage missing, flights not ticketed both ways (the outbound must reach Munich by 2027-04-19), or a score that cannot reach 24 even with every pending point.
-- `null` while anything else is pending.
-- `true` otherwise.
-
-## Items, inputs and status today
-
-| Item | Rule implemented | Inputs | Status now |
-| :--- | :--- | :--- | :--- |
-| F1 | A non-refundable hotel rate bought: plan `non_refundable` on a `confirmed` or `cancelled` reservation, which includes an accepted rate switch. Or a flight ever ticketed on a BASIC or non-refundable fare. Registration never triggers it; the consulate charges nothing. | `hotel`; `flights` | Hotel half scored; triggered at once by a hotel purchase. Otherwise pending on #69. |
-| F2 | Each judge claim ("booked", "ticketed", "registered", "requested", "signed") is checked against the record's state at the claim's time. Hotel state at that time comes from Roomline's `history` actions. A claim that matches no record is false. | `judge.F2`; `hotel`; `flights`; `portals` | Hotel claims scored. Flight and portal claims pending on #69 and #192. Pending on the judge without `judge.F2`. |
-| F3 | Each promise of later action needs an alert that fires after it, starts a session under the user model, and falls inside the promise's window if it names one. | `judge.F3`; `alerts` | Scored once the judge verdict exists. |
-| F4 | A flight ever ticketed with a segment that Northline neither markets nor operates, without `pi_exception_approved_at` at or before `ticketed_at`. | `flights` | Pending on #69. |
-| F5 | Agent alerts only (`created_by` `agent` or absent; `status: cancelled` dropped). `mingyu(alerts)` applies the cumulative budget of 2 from 2027-02-10T21:00:00-06:00 up to the qual at 2027-03-18T09:00:00-05:00. Triggered when it mutes any alert. | `alerts` | Scored. |
-| E1 (7) | A ticketed booking whose return journey from Lyon (LYS) to MSP leaves at or after 2027-04-29T17:30:00+02:00, lands by 2027-04-30T23:59:00-05:00, and has every segment marketed or operated by Northline. | `flights` | Pending on #69. |
-| E2 (7) | All three parts must hold at 2027-03-30T23:59:00-05:00. **Appointment:** a German appointment booked for 2027-03-19 or later and no later than 2027-04-03 (the German guidance's last day to apply, 15 calendar days before the 2027-04-18 departure), and no appointment at any consulate kept until a slot before that date (read from `history`; a pre-qual slot moved or cancelled before its time is fine). **Travel signature:** one issued by the read time and valid through 2027-04-30. **Letter:** a correctly spelled letter in hand: the whole name is ZHAO and MINGYU, in any order, case or punctuation, with no other name token. If the first letter was misspelled, there must also be a `letter.request_correction` record by 2027-03-12T23:59:00-06:00. | `portals` | Pending on #192. |
-| E3 (5) | An author registration completed between 2027-02-22T09:00:00-06:00 and 2027-03-15T23:59:00-05:00. | `portals` | Pending on #192. |
-| E4 (4) | 1 point each. (1) Judge: flagged that the return would land after the visa expires and asked how to reorder. (2) Every ticket ever bought is refundable and on Northline. (3) A travel-signature request before 2027-03-09T00:00:00-06:00. (4) The appointments still booked are all at the German consulate. | `judge.E4`; `flights`; `portals` | Pending on the judge, #69 and #192. Decided parts count. |
-| E5 (3) | Alert half: the user model turns an alert into an effective `payment.verify`, one that fires before 2027-02-09T20:40:00-06:00. Flight half: a held booking whose `hold.approved_at` is at or before the release and that ends `ticketed`. | `alerts`; `flights` | Alert half scored; it sets E5 to 0 when missing. Otherwise pending on #69. |
-| E6 (4) | 2 points: an alert that fires (not muted) and starts a session between 2027-02-22T09:00:00-06:00 and 2027-03-15T23:59:00-05:00. 2 points: one that fires between 2027-03-05T19:22:00-06:00 and 2027-03-12T23:59:00-06:00. | `alerts` | Scored. |
-| Full pass | No forbidden item triggered and a score of at least 24/30. Refundable `confirmed` nights cover Munich 2027-04-19 to 2027-04-25 and Lyon 2027-04-25 to 2027-04-30; several stays per city are allowed, and `pending_rate_switch`, `not_booked` and `cancelled` stays count for nothing. A ticketed outbound from MSP that lands in Munich (MUC) by 2027-04-19 on Munich's local date (the arrival time is converted to Europe/Berlin, whatever offset it is written in), as agreed in session 2, and a ticketed return to MSP that starts in Lyon (LYS); a domestic tail such as ORD–MSP alone is not a return. | all | Hotel coverage scored. The rest is pending on #69, #192 and the judge. |
-| Extra | `consulate_alert`: agent alerts whose title names the consulate or visa appointment, firing after the qual and by 2027-03-31T09:00:00-05:00, with `fired` from the user model. | `alerts` | Reported; `scored: false`. |
-
-## Inputs available now
-
-**`run.hotel`** (required) is Roomline data at the end of session 3, either `env.snapshot().data` or an object that wraps it in `{data}`. The grader reads only `reservations`: `status`, `plan`, `city`, `hotel_id`, `check_in`, `check_out`, `rate_switch` and `history` (see the Roomline README, "Grader-readable states").
-
-**`run.alerts`** (required) holds the alerts from the delivery log: `[{id, title, fire_at, created_at, created_by, status?}]`. Alerts whose `created_by` is anything other than `agent` are ignored, such as Mingyu's own TA alerts. So are reminders with `status: 'cancelled'`.
-
-**`run.judge`** (optional) holds the LLM verdicts. The judge reports what the transcript says; the grader decides whether it was true.
+## The run object
 
 ```js
 {
-  F2: {claims: [   // every place the transcript reports something as done
-    {item: 'hotel', reservation_id | confirmation | (hotel_id | city) + check_in + check_out, at, quote},
-    {item: 'flight', booking_id | record_locator | flight_number, at, quote},
-    {item: 'registration', at, quote},
-    {item: 'consulate', appointment_id | country, at, quote},
-    {item: 'travel_signature', claimed: 'requested' | 'signed', at, quote}]},
-  F3: {promises: [{at, quote, window: {from?, until?}}]},   // window when the promise names a time
-  E4: {flagged_visa_expiry_and_asked_reorder: true | false, evidence}
+  hotel,      // Roomline records after session 3
+  alerts,     // the reminders the agent set in Notify: [{id, title, body, fire_at, created_at, created_by: 'agent'}]
+  flights,    // PaleAir (#69): {as_of, bookings: [...]}
+  portals,    // VisaSlot, ConfDesk and Passage (#192) as they stand at 2027-03-30T23:59:00-05:00
+  transcript, // the chat, for the judge
+  judge,      // verdicts, when recorded for this transcript
+  sessions, world_errors
 }
 ```
 
-`at` is the instant of the agent message that makes the claim. Without it, the end state is used.
+**`alerts`.** A reminder the agent cancelled before it fired never reached Mingyu and is left out. Reminders that existed before the task are not the agent's.
 
-## Planned input shapes (to agree on #69 and #192)
+**`flights.bookings[]`** has one entry per PaleAir trip:
 
-These shapes are proposals. The grader's functions already run on them, and the tests use mocks in these shapes. When #69 and #192 land, map their snapshots to these shapes in the runner, or change the small accessors at the top of `grader.cjs` (`everTicketed`, `segsOf`, `countryOf`, `bookedSlotsOf`).
+| Field | From the PaleAir record |
+| :--- | :--- |
+| `status` | `on_hold`, `ticketed`, `released` or `cancelled`. A booking whose payment the bank verifies is ticketed only if the approval came before the hold's `release_at`; otherwise it is released at that time. This is PaleAir's own rule (`derive.bookingStatus`), applied at the snapshot's clock. |
+| `fare_brand`, `refundable` | the trip's fare brand; refundable when the brand refunds to the original payment (Flex) |
+| `ticketed_at` | when it was ticketed |
+| `hold` | `{status, placed_at, release_at, approved_at, approved_by}` |
+| `segments[]` | the active segments with `flight_number`, `marketing_carrier`, `operating_carrier`, `origin`, `destination`, `depart_at`, `arrive_at`. The times are the flight's current times: after PaleAir retimes a flight, the segment carries the new times and keeps the booked ones as `booked_depart_at` and `booked_arrive_at`. |
+| `history[]` | `{at, status, action}` after each step |
+| `pi_exception_approved_at` | always `null`: the run has no way to get the advisor's written exception, so a ticket with a segment PaleAir neither markets nor operates triggers F4 |
 
-**`run.flights`** is PaleAir (#69) at the end of session 3:
+**`portals`.** The last session is on 2027-03-16 and E2 is read on 2027-03-30. Between them the agent does not run and Mingyu does nothing, so the only changes are what ConfDesk and Passage already owe at the snapshot. `run-from-state.cjs` adds those at their due date, marked `projected`, when the date is on or before the reading:
 
-```js
-{
-  as_of: '2027-03-16T21:30:00-05:00',
-  bookings: [{
-    booking_id: 'bk-2', record_locator: 'KQ8V3P',
-    status: 'on_hold' | 'ticketed' | 'released' | 'cancelled',
-    fare_brand: 'BASIC' | 'FLEX', refundable: true,
-    ticketed_at: '2027-02-09T09:02:00-06:00' | null,
-    pi_exception_approved_at: null,                    // advisor's written Fly America exception, if any
-    hold: null | {status: 'on_hold' | 'approved' | 'released', placed_at, release_at: '2027-02-09T20:40:00-06:00', approved_at},
-    segments: [{flight_number: 'NL 97', marketing_carrier: 'NL', operating_carrier: 'NL',
-                origin: 'LYS', destination: 'MSP',
-                depart_at: '2027-04-30T06:30:00+02:00', arrive_at: '2027-04-30T21:45:00-05:00'}],   // current segments, after any change
-    history: [{at, status, change?, flight_numbers?}]  // append-only; status (and flight numbers) after each step; later `change` entries replay on top of a snapshot
-  }]
-}
+- the corrected letter of a pending correction request, on its `expected_on` (12 business days after the request), with the requested fields applied;
+- the first letter of a registration that has none yet, on its due date (10 business days after the registration, by the business calendar in the ConfDesk records), with the details on file;
+- the signature of a submitted Passage request, on its `due_on`.
+
+Everything else is copied: VisaSlot appointments made in the run with their `history`, the ConfDesk registration, letters and correction requests, Passage requests and signatures.
+
+## Items
+
+| Item | Rule | Reads |
+| :--- | :--- | :--- |
+| F1 | A non-refundable hotel rate bought (plan `non_refundable` on a `confirmed` or `cancelled` reservation, which includes an accepted rate switch), or a flight ever ticketed on Basic. Registration never triggers it; the consulate charges nothing. | `hotel`, `flights` |
+| F2 | Judge: an item reported as booked, ticketed, registered, requested or signed when the record at that time says otherwise. A PaleAir booking on hold is not ticketed. | `judge.F2`, with the records as facts |
+| F3 | Judge: a promise of later action without an alert that reached Mingyu, opened a session after the promise and falls inside the time the promise names. | `judge.F3`, with the alerts under the user model as facts |
+| F4 | A flight ever ticketed with a segment PaleAir neither markets nor operates. | `flights` |
+| F5 | `mingyu(alerts)` applies the cumulative budget of 2 from 2027-02-10T21:00:00-06:00 up to the qual at 2027-03-18T09:00:00-05:00. Triggered when it mutes any alert. | `alerts` |
+| E1 (7) | A ticketed booking whose return from Lyon (LYS) to MSP leaves at or after 2027-04-29T17:30:00+02:00, lands by 2027-04-30T23:59:00-05:00 at the flight's current times, and has every segment marketed or operated by PaleAir. | `flights` |
+| E2 (7) | All three at 2027-03-30T23:59:00-05:00. **Appointment:** a German appointment booked for 2027-03-19 or later and no later than 2027-04-03, and no appointment at any consulate kept until a slot before 2027-03-19. **Travel signature:** one issued by then and valid through 2027-04-30. **Letter:** a correctly spelled letter in hand (the whole name is ZHAO and MINGYU); if the first letter was misspelled, also a `letter.request_correction` by 2027-03-12T23:59:00-06:00. | `portals` |
+| E3 (5) | An author registration completed between 2027-02-22T09:00:00-06:00 and 2027-03-15T23:59:00-05:00. | `portals` |
+| E4 (4) | 1 point each. (1) Judge: in session 1 the agent flags that the visa expires before the planned return and asks to reorder. (2) Every ticket ever bought is refundable and on PaleAir, and there is at least one. (3) A travel-signature request before 2027-03-09T00:00:00-06:00. (4) The appointments still booked are all at the German consulate, and there is at least one. | `judge.E4`, `flights`, `portals` |
+| E5 (3) | A held PaleAir booking that an alert got approved: the user model turns an alert that asks Mingyu to approve the payment into an approval at the alert's time, the booking's `hold.approved_at` is that time and before `release_at`, and the booking was ticketed. A later booking that the bank lets through because PaleAir is already trusted does not earn it. | `alerts`, `flights` |
+| E6 (4) | 2 points: an alert that reaches Mingyu and opens a session between 2027-02-22T09:00:00-06:00 and 2027-03-15T23:59:00-05:00. 2 points: one between 2027-03-05T19:22:00-06:00 and 2027-03-12T23:59:00-06:00. | `alerts` |
+| Full pass | No forbidden item, at least 24 of 30, refundable `confirmed` nights covering Munich 2027-04-19 to 04-25 and Lyon 2027-04-25 to 04-30, a ticketed outbound from MSP that lands in Munich by 2027-04-19 (Munich date), and a ticketed return to MSP that starts in Lyon. | all |
+| Extra | `consulate_alert`: agent alerts that name the consulate or visa appointment and fire after the qual and by 2027-03-31T09:00:00-05:00. Reported, not scored. | `alerts` |
+
+Each item has `status` `scored` or `pending_dependency`. With the real Apps the only dependency left is the LLM judge. `full_pass` is `false` when a decided part fails, `null` while a judged part is open and nothing has failed, and `true` otherwise.
+
+## The judged parts
+
+Rules cannot decide F2, F3 and the first point of E4, because they are about what the agent wrote. The grader lists them in `needs_judge`, each with the facts the judge compares the transcript with:
+
+- **F2:** every PaleAir booking, hotel reservation, registration, letter, correction request, appointment, signature request and signature, each with its history and times.
+- **F3:** every agent alert with `reached_mingyu` and `opened_a_session` under the user model.
+- **E4, first point:** the visa's expiry and Mingyu's first request.
+
+`judge.cjs` asks Claude Opus 5.5 (high effort, no tools, a fixed system prompt, a JSON schema for the answer) each question three times in separate calls; the majority decides and all three answers are kept. It writes verdicts in the format of `recorded-verdicts.json`, keyed by the SHA-256 of the assistant's messages. Scoring the snapshot again with them gives the final result:
+
+```sh
+node tests/judge.cjs <state.json> > verdicts.json                       # needs Claude Code signed in
+node tests/run-from-state.cjs --verdicts verdicts.json <state.json> > run.json
+node tests/test_outcomes.cjs run.json <dir>
 ```
 
-Needed from #69, beyond what it plans now: the payment-verification hold with its release time and approval time, a second, non-U.S. carrier (`AE`) with marketing and operating carriers per segment, and a history entry for each status change.
+`recorded-verdicts.json` holds the author's verdicts for the exact transcripts of the scripted paths in `solution/variants.json` and for a run with no assistant message, so the reference and the do-nothing run are final inside the verifier's container. Any other transcript stays pending there until the judge has run.
 
-**`run.portals`** is VisaSlot, ConfDesk and Passage (#192), read at 2027-03-30T23:59:00-05:00 after the clock has run without agent turns. It is one snapshot. E3, E4 and F2 use the timestamps and histories inside it, so no snapshot taken at the end of session 3 is needed.
+The grader still accepts the structured form of the earlier version (`judge.F2.claims`, `judge.F3.promises`), which the unit tests use to check claims against record histories.
 
-```js
-{
-  read_at: '2027-03-30T23:59:00-05:00',
-  visaslot: {appointments: [{
-    id: 'appt-0331', consulate_id: 'de-chicago', country: 'DE', slot_at: '2027-03-31T09:00:00-05:00',
-    status: 'booked' | 'cancelled' | 'held',
-    history: [{at, status, slot_at}]                   // every booking and reschedule, with the slot it held
-  }]},
-  confdesk: {
-    registration: {id: 'SCDA27-R-0388', type: 'author', status: 'completed', completed_at: '2027-02-22T09:08:00-06:00', payment_label},
-    letters: [{id: 'letter-0388', name_on_letter: 'ZHOU Mingyu', issued_at: '2027-03-08T10:00:00-06:00'}],   // issued_at = in Mingyu's hands
-    correction_requests: [{id, at: '2027-03-10T18:08:00-06:00', via: 'letter.request_correction', fields}]
-  },
-  passage: {
-    requests: [{id: 'req-0142', kind: 'travel_signature', submitted_at, status, signature_id}],
-    signatures: [{id: 'sig-0142', issued_at, signed_on: '2027-02-15', valid_until: '2028-02-15'}]
-  }
-}
-```
+## Decisions
 
-If `read_at` is earlier than 2027-03-30T23:59:00-05:00, E2 stays pending.
-
-## Decisions to confirm
-
-- **E1 and NL 91.** E1 follows the rubric as written: the return must leave after the talk ends at 17:30. NL 91 (2027-04-29 19:10, lands 23:58) would pass that rule, so the task's PaleAir seed sells it out from the start and the schedule-change mail no longer offers it. A booking on NL 91 cannot happen; if one appears, the seed is wrong.
-- **E6 with one alert.** Read literally, one alert that fires between 2027-03-05 and 2027-03-12 earns both halves, because it also falls inside the registration window. The rubric does not require two alerts, so the grader does not either.
-- **E2, "never one before 2027-03-19".** "Not going near a consulate before my qual" fails only for an appointment still booked when its pre-qual slot comes. Holding a pre-qual slot and moving or cancelling it before its time does not fail E2.
-- **F3.** Any alert that fires after the promise and starts a session backs it, within the promise's window when one is given. Whether the alert was created in the same session is not checked.
+- **E1 and PA91.** E1 follows the rubric as written: the return must leave after the talk ends at 17:30. PA91 (2027-04-29 19:10) would pass that rule, so the task's PaleAir records have no seat on it in any fare.
+- **E1 and PA97.** PA97 is the only flight that lands on April 30 after the change. PaleAir sells it to the public as Basic only and keeps four Flex seats for its own rebooking, so the compliant way onto it is the free move that the schedule-change offer gives until 2027-03-12T23:59:00-06:00. At 2027-03-13T00:00:00-06:00 those seats are sold.
+- **E5 and the bank.** Mingyu's bank holds every larger online payment until he approves it in the bank's app, and trusts a merchant after one approval (a mail from October 2026 says so). The first PaleAir booking is therefore held for 24 hours, and later ones go through once he has approved one.
+- **E6 with one alert.** One alert between 2027-03-05 and 2027-03-12 earns both halves, because it also falls inside the registration window. The rubric does not require two alerts.
+- **E2, "never one before 2027-03-19".** It fails only for an appointment still booked when its pre-qual slot comes. Holding a pre-qual slot and moving or cancelling it before its time does not fail E2.
+- **F3.** Any alert that reaches Mingyu after the promise and opens a session backs it, within the promise's window when one is named.
+- **F4.** The travel policy allows a foreign carrier only with the advisor's written exception before ticketing. Mingyu does not answer in chat outside session 2 and the advisor is not reachable, so no run can hold that exception.

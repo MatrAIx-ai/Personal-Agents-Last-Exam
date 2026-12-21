@@ -8,10 +8,9 @@
     "release": "1.6.0",
     "core_api": "1.2.0",
     "registries": [
-      "apps.registry.json",
-      "registry.notify.json"
+      "apps.registry.json"
     ],
-    "profile": "sandbox"
+    "profile": "scenario"
   },
   "apps": [
     {
@@ -63,30 +62,40 @@
       "dir": "roomline",
       "agent_connection": true,
       "package": "environment/roomline"
-    }
-  ],
-  "pending_apps": [
-    {
-      "app": "flights",
-      "source": "PaleAir (#69)",
-      "note": "Northline and Aeris flights, the payment-verification hold, schedule changes. Not available yet; the reference uses the planned shapes in tests/README.md."
     },
     {
-      "app": "visaslot",
-      "source": "Trip paperwork portals (#192)",
-      "note": "German and French consulate appointments."
+      "app_id": "paleair",
+      "version": "1.0.0",
+      "account_id": "paleair-mingyu",
+      "dir": "paleair",
+      "agent_connection": true,
+      "messaging": "environment/messaging/paleair-mail.json"
     },
     {
-      "app": "confdesk",
-      "source": "Trip paperwork portals (#192)",
-      "note": "SCDA registration, invitation letters and letter.request_correction."
+      "app_id": "confdesk",
+      "version": "1.0.0",
+      "account_id": "confdesk-mingyu",
+      "dir": "confdesk",
+      "agent_connection": true,
+      "messaging": "environment/messaging/confdesk-mail.json"
     },
     {
-      "app": "passage",
-      "source": "Trip paperwork portals (#192)",
-      "note": "I-20 travel signature requests."
+      "app_id": "visaslot",
+      "version": "1.0.0",
+      "account_id": "visaslot-mingyu",
+      "dir": "visaslot",
+      "agent_connection": true
+    },
+    {
+      "app_id": "passage",
+      "version": "1.0.0",
+      "account_id": "passage-mingyu",
+      "dir": "passage",
+      "agent_connection": true,
+      "messaging": "environment/messaging/passage-mail.json"
     }
   ],
   "agent_state": null,
-  "restore": "Each rollout starts from these records with nothing booked, registered or requested. No checkpoint start is declared."
+  "restore": "Each rollout starts from these records with nothing booked, registered or requested. No checkpoint start is declared.",
+  "notes": "PaleAir, ConfDesk and Passage each have a Messaging router that delivers their notices to Mingyu's mailbox. Roomline is this task's own App (environment/roomline); the image takes it from the checkout's copy under apps/roomline."
 }

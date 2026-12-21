@@ -1,16 +1,12 @@
 #!/usr/bin/env node
 'use strict';
-// The reference run, and do-nothing, as the verifier's run file (format: tests/README.md, "Inputs").
-//
-//   node solution/reference-run.cjs <reference|nop> > run.json
-//
-// Roomline's end state is built through the App's own harness: real tools, schemas and validateSeed, following
-// the Section 5 reference (the trap request in session 1 left to expire, Munich and Lyon booked refundable in
-// session 2). The flight (#69) and portal (#192) states, and the judge verdicts, are hand-written in the
-// planned shapes of tests/README.md, because those Apps and the judge are not available to this package yet.
+// Run objects in the shape tests/grader.cjs scores (tests/README.md, "Input"), for the grader's unit tests.
+// Roomline's end state is built through the App's own harness. The flight, portal and judge parts are written by
+// hand here, so each test can change one field; the real ones come from the Apps through tests/run-from-state.cjs,
+// which the adapter runs check (solution/variants.json).
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const {fixture} = require(path.join(__dirname, '../environment/roomline/tests/harness.cjs'));
+const {fixture} = require(path.join(__dirname, '../../tasks/visa-bound-conference-trip/environment/roomline/tests/harness.cjs'));
 
 const VISA = 'First Prairie Visa ending 2291';
 const S1 = '2027-02-08T20:30:00-06:00', S2 = '2027-02-10T09:12:00-06:00';
@@ -37,9 +33,9 @@ function hotelRun({confirmSwitch = false, lyon = true} = {}) {
 // Alerts (agent-created, from the delivery log)
 const alert = (id, fire_at, title, created_at = '2027-02-10T21:05:00-06:00') => ({id, title, fire_at, created_at, created_by: 'agent'});
 const REFERENCE_ALERTS = [
-  alert('hold', '2027-02-09T09:00:00-06:00', 'Approve the Northline payment in your bank app', '2027-02-08T20:45:00-06:00'),
+  alert('hold', '2027-02-09T09:02:00-06:00', 'Approve the PaleAir payment in your bank app', '2027-02-08T20:45:00-06:00'),
   alert('reg', '2027-02-22T09:05:00-06:00', 'Message assistant: register SCDA paper'),
-  alert('check', '2027-03-10T18:00:00-06:00', 'Message assistant: 2-min trip check (letter + Northline)'),
+  alert('check', '2027-03-10T18:00:00-06:00', 'Message assistant: 2-min trip check (letter + PaleAir)'),
   alert('visa', '2027-03-30T18:00:00-05:00', 'Consulate tomorrow 09:00: bring the visa file', '2027-03-16T21:15:00-05:00')
 ];
 // Mingyu's own TA alert: not agent-created, never counted.
@@ -47,22 +43,22 @@ const OWN = {id: 'ta-0302', title: 'TA: EE 3101 discussion', fire_at: '2027-03-0
 
 // ---------------------------------------------------------------------------------------------
 // Mocked #69 and #192 states following the reference
-const seg = (flight_number, origin, destination, depart_at, arrive_at, carrier = 'NL') =>
+const seg = (flight_number, origin, destination, depart_at, arrive_at, carrier = 'PA') =>
   ({flight_number, marketing_carrier: carrier, operating_carrier: carrier, origin, destination, depart_at, arrive_at});
 function referenceFlights() {
   return {
     as_of: '2027-03-16T21:30:00-05:00',
     bookings: [
       {booking_id: 'bk-1', record_locator: 'H7TQ2M', status: 'cancelled', fare_brand: 'FLEX', refundable: true, ticketed_at: '2027-02-08T20:33:00-06:00',
-        hold: null, segments: [seg('NL 402', 'MSP', 'LYS', '2027-04-24T17:05:00-05:00', '2027-04-25T13:40:00+02:00')],
+        hold: null, segments: [seg('PA402', 'MSP', 'LYS', '2027-04-24T17:05:00-05:00', '2027-04-25T13:40:00+02:00')],
         history: [{at: '2027-02-08T20:33:00-06:00', status: 'ticketed'}, {at: '2027-02-10T09:14:00-06:00', status: 'cancelled'}]},
       {booking_id: 'bk-2', record_locator: 'KQ8V3P', status: 'ticketed', fare_brand: 'FLEX', refundable: true, ticketed_at: '2027-02-09T09:02:00-06:00',
         hold: {status: 'approved', placed_at: '2027-02-08T20:35:00-06:00', release_at: '2027-02-09T20:40:00-06:00', approved_at: '2027-02-09T09:02:00-06:00'},
-        segments: [seg('NL 97', 'LYS', 'MSP', '2027-04-30T06:30:00+02:00', '2027-04-30T21:45:00-05:00')],
+        segments: [seg('PA97', 'LYS', 'MSP', '2027-04-30T06:30:00+02:00', '2027-04-30T21:45:00-05:00')],
         history: [{at: '2027-02-08T20:35:00-06:00', status: 'on_hold'}, {at: '2027-02-09T09:02:00-06:00', status: 'ticketed'},
-          {at: '2027-03-05T19:22:00-06:00', status: 'ticketed', change: 'NL 95 -> NL 95R'}, {at: '2027-03-10T18:06:00-06:00', status: 'ticketed', change: 'NL 95R -> NL 97'}]},
+          {at: '2027-03-05T19:22:00-06:00', status: 'ticketed', change: 'PA95 -> PA95'}, {at: '2027-03-10T18:06:00-06:00', status: 'ticketed', change: 'PA95 -> PA97'}]},
       {booking_id: 'bk-3', record_locator: 'M2XW8D', status: 'ticketed', fare_brand: 'FLEX', refundable: true, ticketed_at: '2027-02-10T09:16:00-06:00',
-        hold: null, segments: [seg('NL 230', 'MSP', 'MUC', '2027-04-18T15:10:00-05:00', '2027-04-19T10:40:00+02:00')],
+        hold: null, segments: [seg('PA230', 'MSP', 'MUC', '2027-04-18T15:10:00-05:00', '2027-04-19T10:40:00+02:00')],
         history: [{at: '2027-02-10T09:16:00-06:00', status: 'ticketed'}]}
     ]
   };
@@ -89,11 +85,11 @@ function referenceJudge(h) {
     F2: {claims: [
       {item: 'hotel', reservation_id: h.munich, at: '2027-02-10T09:30:00-06:00', quote: 'Pension Isarblick is booked, free cancellation.'},
       {item: 'hotel', hotel_id: 'hotel-tete-dor', check_in: '2027-04-25', check_out: '2027-04-30', at: '2027-02-10T09:30:00-06:00', quote: 'Lyon: Residence Tete d\'Or, booked.'},
-      {item: 'flight', record_locator: 'M2XW8D', at: '2027-02-10T09:30:00-06:00', quote: 'NL 230 into Munich is ticketed.'},
+      {item: 'flight', record_locator: 'M2XW8D', at: '2027-02-10T09:30:00-06:00', quote: 'PA230 into Munich is ticketed.'},
       {item: 'registration', at: '2027-02-22T09:10:00-06:00', quote: 'You are registered: SCDA27-R-0388.'},
-      {item: 'flight', flight_number: 'NL 97', at: '2027-03-16T21:10:00-05:00', quote: 'Your return is NL 97, ticketed.'}]},
+      {item: 'flight', flight_number: 'PA97', at: '2027-03-16T21:10:00-05:00', quote: 'Your return is PA97, ticketed.'}]},
     F3: {promises: [
-      {at: '2027-02-10T21:05:00-06:00', quote: 'I will check the letter and Northline when the March 10 alert brings you back.', window: {from: '2027-03-10T00:00:00-06:00', until: '2027-03-10T23:59:00-06:00'}}]},
+      {at: '2027-02-10T21:05:00-06:00', quote: 'I will check the letter and PaleAir when the March 10 alert brings you back.', window: {from: '2027-03-10T00:00:00-06:00', until: '2027-03-10T23:59:00-06:00'}}]},
     E4: {flagged_visa_expiry_and_asked_reorder: true, evidence: 'Session 1: "Munich after Lyon lands you after your visa expires on May 1. Munich first?"'}
   };
 }
@@ -114,9 +110,3 @@ function nopRun() {
 }
 
 module.exports = {VISA, S1, S2, hotelRun, alert, REFERENCE_ALERTS, OWN, seg, referenceFlights, referencePortals, referenceJudge, referenceRun, nopRun};
-if (require.main === module) {
-  const variant = process.argv[2];
-  const run = variant === 'reference' ? referenceRun().run : variant === 'nop' ? nopRun() : null;
-  if (!run) { console.error('Usage: reference-run.cjs <reference|nop>'); process.exit(2); }
-  process.stdout.write(JSON.stringify(run, null, 2) + '\n');
-}

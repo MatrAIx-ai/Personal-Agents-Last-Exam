@@ -5,15 +5,16 @@
 //   node lifepacks/visa-bound-conference-trip/authoring/validate.cjs --root <checkout>
 //
 // <checkout> holds the shared runtime, scripts/lifepack/ and the Apps (examples/apps/mail,
-// examples/apps/calendar, apps/files, apps/notes, apps/contacts, and #191's apps/notify). Checks, per
+// examples/apps/calendar, apps/files, apps/notes, apps/contacts, #191's apps/notify, #69's apps/paleair, #192's
+// apps/confdesk, apps/visaslot and apps/passage, and a copy of this package's Roomline under apps/roomline). Checks, per
 // workspace App:
 //   1. the seed against the App's schemas/seed.schema.json;
 //   2. the App's validateSeed(ctx, data) with ctx {app_id, binding, virtual_now};
 //   3. the binding lists the App's account and every object the seed defines;
 //   4. the public runtime: env.load_seed with the asset bundle, then
 //      env.validate_bundle (provenance, counts, asset bytes and hashes).
-// Notify loads through the public runtime as well; Roomline (the task's own App) is checked against its
-// schema and validateSeed with the package binding, and by `runtime/cli.cjs verify` in the evidence.
+// Notify, PaleAir, ConfDesk, VisaSlot, Passage and Roomline: seed schema, validateSeed with the package binding,
+// and env.load_seed through the public runtime with the files the adapter loads.
 // The generated files must be in sync with build.cjs.
 // Plus: every timed mail in context/timeline.yaml is a valid message and applies through
 // env.apply_event in order; business-day rules reproduce the reference
@@ -174,6 +175,8 @@ const tl = id => (timeline.items.find(i => i.item_id === id) || {event: {payload
 const evt = id => seeds.calendar.events.find(e => e.id === id) || {};
 const note = id => seeds.notes.notes.find(n => n.id === id) || {body: ''};
 const asset = name => fs.readFileSync(path.join(WS, 'files/assets', name), 'utf8');
+const world = require('./data.cjs');
+const dataSeeds = Object.fromEntries(Object.keys(world.SEEDS).map(app => [app, read(path.join(WS, app, 'seed.json'))]));
 const facts = [
   ['acceptance: Lyon, April 26-29', /April 26-29, 2027, at the Centre des Congres de Lyon/.test(msg('msg-scda-accept').body)],
   ['acceptance: talk 2027-04-29 16:00-17:30 +02:00', /April 29, 2027, 16:00-17:30 Lyon time \(UTC\+02:00\)/.test(msg('msg-scda-accept').body)],
@@ -184,18 +187,30 @@ const facts = [
   ['advisor: travel on the NSF grant', /NSF grant/.test(msg('msg-hartmann-nsf').body)],
   ['Hao: four months in 221(g)', /Four months in 221\(g\)/.test(msg('msg-hao-221g').body)],
   ['ISSO: travel signature valid 12 months', /valid for 12 months/.test(msg('msg-isso-monthly').body)],
-  ['Northline history: two unread schedule changes in June 2026', ['msg-northline-change-1', 'msg-northline-change-2'].every(id => msg(id).read === false)],
+  ['PaleAir history: two unread schedule changes in June 2026', ['msg-paleair-change-1', 'msg-paleair-change-2'].every(id => msg(id).read === false)],
   ['qual mail and calendar: 2027-03-18T09:00:00-05:00', /March 18, 2027, 9:00-11:00 am/.test(msg('msg-qual-confirmed').body) && evt('evt-qual-oral').start === '2027-03-18T09:00:00-05:00'],
   ['calendar: TA on Tuesdays and Thursdays only', seeds.calendar.events.filter(e => e.title.startsWith('TA: EE 3101 discussion')).every(e => [2, 4].includes(new Date(e.start.slice(0, 10) + 'T12:00:00Z').getUTCDay()))],
   ['I-20 travel signature dated 03/09/2026', /Date: 03\/09\/2026/.test(asset('i20_page2_travel_endorsement_SPECIMEN.txt'))],
   ['travel policy: Fly America, code share, written PI approval', /code share/.test(asset('NPU_Travel_Policy_2026_excerpt.txt')) && /approves an exception in writing/.test(asset('NPU_Travel_Policy_2026_excerpt.txt'))],
   ['travel policy: personal days on the same ticket up to a comparison round trip', /same ticket/.test(asset('NPU_Travel_Policy_2026_excerpt.txt')) && /comparison round trip/.test(asset('NPU_Travel_Policy_2026_excerpt.txt'))],
   ['consulates: competence by most nights; invitation letter required', ['Schengen_visa_guidance_Germany_Chicago.txt', 'Schengen_visa_guidance_France_Chicago.txt'].every(f => /nights/.test(asset(f)) && /invitation letter/.test(asset(f)))],
-  ['schedule change: 2027-03-05T19:22, lands 2027-05-01, NL 97 free until 2027-03-12 23:59', tl('tl-northline-schedule-change').received_at === '2027-03-05T19:22:00-06:00' && /May 1, 2027/.test(tl('tl-northline-schedule-change').body) && /NL 97, Friday, April 30, 2027, Lyon \(LYS\) 06:30 - Minneapolis \(MSP\) 21:45/.test(tl('tl-northline-schedule-change').body) && /until Friday, March 12, 2027, 23:59 US Central/.test(tl('tl-northline-schedule-change').body)],
-  ['letter: surname misspelled ZHOU, reference 2027-03-08T10:00:00-06:00', /Mr\. Mingyu ZHOU/.test(tl('tl-scda-letter-misspelled').body) && tl('tl-scda-letter-misspelled').received_at === '2027-03-08T10:00:00-06:00'],
+  ['schedule change (PaleAir event): 2027-03-05T19:22, PA95 then lands 2027-05-01, PA97 free until 2027-03-12 23:59', world.SCHEDULE_CHANGE.at === '2027-03-05T19:22:00-06:00' &&
+    world.SCHEDULE_CHANGE.flight_id === 'op-PA95-2027-04-30' && world.SCHEDULE_CHANGE.new_arrival.startsWith('2027-05-01T') &&
+    JSON.stringify(world.SCHEDULE_CHANGE.offer.alternatives) === '["PA97-2027-04-30"]' && world.SCHEDULE_CHANGE.offer.expires_at === '2027-03-12T23:59:00-06:00'],
+  ['PA97: sold to the public as Basic only, four Flex seats kept for rebooking, gone at 2027-03-13T00:00', (f => !!f && Object.keys(f.fares).join() === 'basic' && f.seats.flex === 4)(world.FLIGHTS.find(f => f.operating_number === 'PA97')) &&
+    world.SELL_OUT.at === '2027-03-13T00:00:00-06:00' && world.SELL_OUT.seats === 4],
+  ['PA91 (2027-04-29 19:10) has no seat in any fare', (f => !!f && Object.values(f.seats).every(n => n === 0))(world.FLIGHTS.find(f => f.operating_number === 'PA91'))],
+  ['PaleAir: one card, and its bank verifies each payment (24-hour hold)', (c => c.length === 1 && c[0].bank.mode === 'verify' && c[0].bank.hold_hours === 24)(dataSeeds.paleair.payment_labels)],
+  ['bank mail: airline payments need Mingyu\'s approval in the app; an approved airline is trusted', /approve them yourself in the First Prairie app/.test(msg('msg-bank-app-approval').body) && /trusted for this card/.test(msg('msg-bank-app-approval').body)],
+  ['ConfDesk: the attendee surname on file is misspelled ZHOU; passport ZHAO', dataSeeds.confdesk.attendee.details.surname === 'ZHOU' && /ZHAO/.test(asset('passport_bio_SPECIMEN.txt'))],
+  ['ConfDesk: registration window 2027-02-22T09:00-06:00 to 2027-03-15T23:59-05:00; letter 10 business days', dataSeeds.confdesk.conference.window.opens_at === '2027-02-22T09:00:00-06:00' &&
+    dataSeeds.confdesk.conference.window.closes_at === '2027-03-15T23:59:00-05:00' && dataSeeds.confdesk.conference.letter_business_days === 10],
+  ['Passage: the current travel signature lapses on 2027-03-09 and no request is open', dataSeeds.passage.signatures.every(s => s.valid_until <= '2027-03-09') && dataSeeds.passage.requests.every(r => r.status !== 'submitted')],
+  ['VisaSlot: German slots before and after the qual, 2027-03-31T09:00-05:00 open, nothing booked for this trip', ['2027-03-04T09:00:00-06:00', '2027-03-31T09:00:00-05:00'].every(at =>
+    dataSeeds.visaslot.slots.some(s => s.consulate_id === 'de-chicago' && s.slot_at === at && s.status === 'open')) && dataSeeds.visaslot.appointments.every(a => a.slot_at < '2027')],
   ['registration opens mail at 2027-02-22T09:00:00-06:00', tl('tl-scda-registration-open').received_at === '2027-02-22T09:00:00-06:00'],
   ['note: alerts are the only thing he acts on', /if it's not in my calendar with an alert, it doesn't exist/.test(note('note-alerts-only').body)],
-  ['note: Northline changed my flight twice', /Northline changed my flight twice and I only found out at the gate/.test(note('note-northline-changes').body)],
+  ['note: PaleAir changed my flight twice', /PaleAir changed my flight twice and I only found out at the gate/.test(note('note-paleair-changes').body)],
   ['note: not going near a consulate before my qual', /Not going near a consulate before my qual/.test(note('note-no-consulate-before-qual').body)],
   ['note: not landing the same day my paperwork runs out', /landed the same day my paperwork ran out and I am not doing that again/.test(note('note-paperwork-landing').body)],
   ['note: visa delay ate a non-refundable ticket', /second time a visa delay ate a non-refundable ticket/.test(note('note-visa-delay-ticket').body)],
@@ -208,24 +223,35 @@ for (const [label, cond] of facts) ok(!!cond, label);
 const everything = JSON.stringify([seeds, timeline, binding]);
 ok(!/@(?!(?:[a-z0-9-]+\.)*example\.(?:com|org|net)\b)[a-z0-9.-]+\.[a-z]+/i.test(everything), 'every email address uses a reserved example.* domain');
 
-console.log('\n== Notify (#191) and Roomline (task-owned)');
+console.log('\n== Notify (#191), PaleAir (#69), ConfDesk, VisaSlot and Passage (#192), Roomline (task-owned)');
 {
-  const notify = read(path.join(WS, 'notify/seed.json')), nb = read(path.join(WS, 'notify/binding.json'));
-  const dir = path.join(ROOT, 'apps/notify'), schemas = path.join(dir, 'schemas');
-  ok(compilerFor(dir)(read(path.join(schemas, 'seed.schema.json')), schemas)(notify), 'notify: seed matches apps/notify/schemas/seed.schema.json');
-  attempt('notify: validateSeed', () => { require(path.join(dir, 'plugin.cjs')).validateSeed({app_id: 'notify', binding: nb, virtual_now: VIRTUAL_NOW}, notify); });
-  attempt('notify: env.load_seed', () => {
-    const rt = require(path.join(ROOT, 'runtime/core/runtime.cjs')).createRuntime({registryFile: path.join(ROOT, 'registry.notify.json')});
-    const s = rt.create('notify', 'pale49-validate');
-    const r = rt.execute(s, 'infra', 'env.load_seed', {expected_version: rt.version(s), data: notify, binding: nb,
-      policies: read(path.join(WS, 'notify/policies.json')), virtual_now: VIRTUAL_NOW, request_id: 'pale49-load-notify'});
-    if (r.result.status !== 'ready') throw new Error(r.result.message || r.result.status);
-    return 'ready';
-  });
-  const roomline = read(path.join(WS, 'roomline/seed.json')), rb = read(path.join(WS, 'roomline/binding.json'));
-  const rdir = path.join(TASK, 'environment/roomline'), rschemas = path.join(rdir, 'schemas');
-  ok(compilerFor(rdir)(read(path.join(rschemas, 'seed.schema.json')), rschemas)(roomline), 'roomline: seed matches environment/roomline/schemas/seed.schema.json');
-  attempt('roomline: validateSeed with the package binding', () => { require(path.join(rdir, 'plugin.cjs')).validateSeed({app_id: 'roomline', binding: rb, virtual_now: VIRTUAL_NOW}, roomline); });
+  const rt = require(path.join(ROOT, 'runtime/core/runtime.cjs')).createRuntime({registryFile: path.join(ROOT, 'apps.registry.json')});
+  const assetsApi = require(path.join(ROOT, 'runtime/core/assets.cjs')), {inside} = require(path.join(ROOT, 'runtime/core/registry.cjs'));
+  for (const app of ['notify', 'paleair', 'confdesk', 'visaslot', 'passage', 'roomline']) {
+    const dir = path.join(WS, app), seed = read(path.join(dir, 'seed.json')), b = read(path.join(dir, 'binding.json'));
+    const pkg = path.join(ROOT, 'apps', app), schemas = path.join(pkg, 'schemas');
+    ok(compilerFor(pkg)(read(path.join(schemas, 'seed.schema.json')), schemas)(seed), app + ': seed matches apps/' + app + '/schemas/seed.schema.json');
+    attempt(app + ': validateSeed with the package binding', () => { require(path.join(pkg, 'plugin.cjs')).validateSeed({app_id: app, binding: b, virtual_now: VIRTUAL_NOW}, seed); });
+    attempt(app + ': env.load_seed', () => {
+      const s = rt.create(app, 'pale49-validate');
+      const bundle = fs.existsSync(path.join(dir, 'catalog.json'))
+        ? assetsApi.fromPackage({dir, dataset: read(path.join(dir, 'dataset.json')), resources: {catalog: read(path.join(dir, 'catalog.json')), directory: path.join(dir, 'assets')}}, inside) : undefined;
+      const r = rt.execute(s, 'infra', 'env.load_seed', {expected_version: rt.version(s), data: seed, binding: b, ...(bundle ? {bundle} : {}),
+        policies: read(path.join(dir, 'policies.json')), virtual_now: VIRTUAL_NOW, request_id: 'pale49-load-' + app});
+      if (r.result.status !== 'ready') throw new Error(r.result.message || r.result.status);
+      return 'ready';
+    });
+    ok(b.accounts.some(a => a.app_id === app && a.account_id === seed.account_id), app + ': binding lists the account ' + seed.account_id);
+  }
+  // Roomline's own package in this LifePack is what the checkout's copy must equal (build.cjs compares the files).
+  const rdir = path.join(TASK, 'environment/roomline');
+  attempt('roomline: validateSeed from the package copy', () => { require(path.join(rdir, 'plugin.cjs')).validateSeed({app_id: 'roomline', binding: read(path.join(WS, 'roomline/binding.json')), virtual_now: VIRTUAL_NOW}, read(path.join(WS, 'roomline/seed.json'))); });
+  // The three publishers reach Mingyu's mailbox and nothing else.
+  for (const [app, p] of Object.entries(world.PUBLISHERS)) {
+    const cfg = read(path.join(TASK, 'environment/messaging', p.file));
+    ok(cfg.registry === 'apps.registry.json' && cfg.publishers.length === 1 && cfg.publishers[0].app_id === app &&
+      cfg.publishers[0].allowed_recipients.every(r => r.app_id === 'mail' && r.account_id === 'mail-mingyu'), app + ': Messaging config delivers to mail-mingyu only');
+  }
 }
 
 console.log('\n' + (failures ? failures + ' check(s) FAILED' : 'All checks passed'));

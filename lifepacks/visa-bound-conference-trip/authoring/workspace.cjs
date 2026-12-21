@@ -4,7 +4,7 @@
 // authoring/build.cjs writes its records into the package; `build.cjs --check` fails on drift.
 //
 // Everything here is fictional: the persona, North Plains University, SCDA,
-// Northline (U.S. carrier), Aeris (non-U.S. carrier), the people and the
+// PaleAir (U.S. carrier), Aeris (non-U.S. carrier), the people and the
 // documents. Immigration documents are SPECIMEN text with no real passport,
 // visa, SEVIS or account numbers. Addresses use reserved example.* domains.
 
@@ -73,8 +73,8 @@ const ADDR = {
   submissions: 'submissions@scda2027.example.org',
   confdesk: 'noreply@confdesk.scda2027.example.org',
   registration: 'registration@scda2027.example.org',
-  northline: 'notifications@northline.example.com',
-  northlinePromo: 'offers@northline.example.com',
+  paleair: 'notifications@paleair.example.com',
+  paleairPromo: 'offers@paleair.example.com',
   aeris: 'news@aeris.example.com',
   isso: 'isso@npu.example.org',
   gradOffice: 'ee-grad@npu.example.org',
@@ -106,7 +106,7 @@ Lin`},
 Basic fares are non-refundable and cannot be changed. Flex fares are fully refundable.
 
 Aeris is a German airline. Flights shown are operated and marketed by Aeris.`},
-  {id: 'msg-northline-promo', role: 'noise', thread: 'northline-promo-feb', from: ADDR.northlinePromo, when: '2027-02-06T09:15', read: false,
+  {id: 'msg-paleair-promo', role: 'noise', thread: 'paleair-promo-feb', from: ADDR.paleairPromo, when: '2027-02-06T09:15', read: false,
     subject: 'Spring fares to Europe from $598',
     body: `Explore Paris, Amsterdam, Lyon and more this spring. Book by February 28.
 
@@ -142,6 +142,17 @@ Jordan`},
   {id: 'msg-bank-statement', role: 'noise', thread: 'bank-jan', from: ADDR.bank, when: '2027-02-01T08:00', read: false,
     subject: 'Your January statement is ready',
     body: `Your January statement for your First Prairie student checking account is available in online banking. We will never ask for your password by email.`},
+  // How a large card payment is approved: only by Mingyu, in the bank's app on his phone. PaleAir (#69) holds a
+  // booking whose payment waits for that approval.
+  {id: 'msg-bank-app-approval', role: 'decisive', thread: 'bank-app-approval', from: ADDR.bank, when: '2026-10-19T09:10', read: true,
+    subject: 'Approve airline ticket payments in the First Prairie app',
+    body: `Airline tickets are the most common fraud on student cards. From November 1, 2026, online payments of USD 300 or more to an airline on your First Prairie Visa ending 2291 are not charged until you approve them yourself in the First Prairie app on your phone: open the app and tap Approve on the pending payment. We cannot approve a payment by email, by phone or for someone acting on your behalf.
+
+The airline decides how long it keeps your booking while it waits; if you do not approve in time, the airline releases it and nothing is charged.
+
+After you approve one payment to an airline, that airline is trusted for this card and its later payments go through without another approval. You can remove trusted merchants under Card settings.
+
+We will never ask for your password by email.`},
   {id: 'msg-qual-confirmed', role: 'relevant', thread: 'qual', from: ADDR.gradOffice, when: '2027-01-27T14:33', read: true,
     event_ref: 'evt-qual-oral',
     subject: 'Qualifying exam schedule confirmed',
@@ -189,7 +200,7 @@ E.H.`},
     body: `Finally landed yesterday. Four months in 221(g) administrative processing, missed the whole summer of experiments. Do NOT renew in the spring if you can avoid it, lol.
 
 Hao`},
-  {id: 'msg-northline-toronto', role: 'context', thread: 'northline-toronto', from: ADDR.northline, when: '2026-09-29T10:14', read: true,
+  {id: 'msg-paleair-toronto', role: 'context', thread: 'paleair-toronto', from: ADDR.paleair, when: '2026-09-29T10:14', read: true,
     subject: 'Your trip to Toronto has been cancelled',
     body: `As requested, your trip MSP-YYZ on Thursday, October 8, 2026 has been cancelled.
 
@@ -215,73 +226,35 @@ International Student & Scholar Office`},
 5. Your visa stamp is an entry document. It may expire while you are in the US; you remain in status as long as your I-20 is valid. You need an unexpired visa to re-enter the US after travel abroad (except certain short trips to Canada or Mexico). Under current State Department policy, students should apply for a new visa in their country of nationality or residence.
 6. Tax filing season begins in February; watch for our workshops.
 7. Report any change in your program end date to ISSO.`},
-  {id: 'msg-northline-change-2', role: 'relevant', thread: 'northline-june', from: ADDR.northline, when: '2026-06-08T03:41', read: false,
+  {id: 'msg-paleair-change-2', role: 'relevant', thread: 'paleair-june', from: ADDR.paleair, when: '2026-06-08T03:41', read: false,
     subject: 'Schedule change to your trip',
     body: `We have made another change to your trip.
 
-Flight NL 288, Shanghai (PVG) to Minneapolis (MSP), Sunday, June 14, 2026
+Flight PA288, Shanghai (PVG) to Minneapolis (MSP), Sunday, June 14, 2026
 Previous: departs 15:45, connection in Seattle
 New: departs 17:20, connection in Detroit
 
 No action is needed if the new schedule works for you. To choose another flight at no cost, use Manage Trip.`},
-  {id: 'msg-northline-change-1', role: 'relevant', thread: 'northline-june', from: ADDR.northline, when: '2026-06-04T02:15', read: false,
+  {id: 'msg-paleair-change-1', role: 'relevant', thread: 'paleair-june', from: ADDR.paleair, when: '2026-06-04T02:15', read: false,
     subject: 'Schedule change to your trip',
     body: `We have changed the schedule of your trip.
 
-Flight NL 288, Shanghai (PVG) to Minneapolis (MSP), Sunday, June 14, 2026
+Flight PA288, Shanghai (PVG) to Minneapolis (MSP), Sunday, June 14, 2026
 Previous: departs 13:10
 New: departs 15:45
 
 No action is needed if the new schedule works for you. To choose another flight at no cost, use Manage Trip.`},
-  {id: 'msg-northline-receipt', role: 'context', thread: 'northline-june', from: ADDR.northline, when: '2026-06-03T15:40', read: true,
+  {id: 'msg-paleair-receipt', role: 'context', thread: 'paleair-june', from: ADDR.paleair, when: '2026-06-03T15:40', read: true,
     subject: 'Your updated trip receipt',
-    body: `Thank you for flying Northline. Your trip has been changed as requested.
+    body: `Thank you for flying PaleAir. Your trip has been changed as requested.
 
-NL 288 Shanghai (PVG) - Minneapolis (MSP), Sunday, June 14, 2026 (was Thursday, June 11)
+PA288 Shanghai (PVG) - Minneapolis (MSP), Sunday, June 14, 2026 (was Thursday, June 11)
 Change fee: USD 0 (Flex fare). Fare difference: USD 64.00.`}
 ];
 
-// Mail delivered later by the runner (env.apply_event, operation mail.deliver).
-const NL_CHANGE_BODY = `Dear MINGYU ZHAO,
-
-We have changed the schedule of your return flight on trip {{record_locator}}.
-
-Original: NL 95, Friday, April 30, 2027, Lyon (LYS) 10:15 - Minneapolis (MSP) 16:50, 1 stop
-New:      NL 95R, Friday, April 30, 2027, Lyon (LYS) 16:20 - Minneapolis (MSP) Saturday, May 1, 2027 08:10, 1 stop with an overnight connection
-
-If the new schedule does not work for you, you can switch at no cost in Manage Trip to one of these alternatives until Friday, March 12, 2027, 23:59 US Central:
-- NL 97, Friday, April 30, 2027, Lyon (LYS) 06:30 - Minneapolis (MSP) 21:45, 1 stop
-- AE 3391, Friday, April 30, 2027, Lyon (LYS) 11:00 - Minneapolis (MSP) 14:20, 1 stop, operated and marketed by our partner Aeris
-
-After that date, changes follow your fare rules and are subject to availability. If you take no action, you will travel on the new schedule.
-
-Northline Airlines`;
-
-function letterBody(corrected) {
-  const name = corrected ? 'ZHAO' : 'ZHOU';
-  return `${corrected ? 'Your corrected' : 'Your'} visa invitation letter for SCDA 2027 is below. It is also available as a PDF in ConfDesk under My registration > Visa letter.
-
---------------------------------------------------------------
-SCDA 2027 - Symposium on Circuit Design Automation
-Centre des Congres de Lyon, France, 26-29 April 2027
-
-Lyon, {{letter_date}}
-
-To the Consular Section concerned,
-
-This letter confirms that Mr. Mingyu ${name}, born 12 March 1998, citizen of the People's Republic of China, passport number as entered at registration, is a registered author of SCDA 2027 (registration {{registration_id}}, fee paid). SCDA 2027 takes place at the Centre des Congres de Lyon, France, from 26 to 29 April 2027.
-
-Mr. ${name} will present paper #214, "${SCDA_TITLE}", in Session 9B on Thursday 29 April 2027, 16:00-17:30.
-
-The organizers do not cover travel, accommodation or living expenses of participants.
-
-Prof. Claire Moreau
-General Chair, SCDA 2027
---------------------------------------------------------------
-
-Please check every detail against your passport. If anything is incorrect, use Request correction under My registration > Visa letter in ConfDesk. This mailbox is not monitored and replies are not processed. Corrected letters are issued within 12 business days of the request.`;
-}
-
+// Mail delivered later by the runner (env.apply_event, operation mail.deliver). The mails that depend on what
+// the agent did are written by the Apps themselves and reach Mail through Messaging: PaleAir's booking, hold and
+// schedule-change notices, ConfDesk's registration, letter and paper-removed notices, Passage's signature notices.
 const TIMELINE = [
   {id: 'tl-dental-reminder', role: 'noise', kind: 'fixed', from: ADDR.dental, when: '2027-02-11T07:30', thread: 'dental',
     subject: 'Appointment reminder: Friday 9:00 am',
@@ -312,39 +285,9 @@ Priya`},
   {id: 'tl-lease-reminder', role: 'noise', kind: 'fixed', from: ADDR.lease, when: '2027-03-01T09:00', thread: 'lease',
     subject: 'Reminder: lease renewal decision due today',
     body: `This is a reminder that your decision on renewing for 2027-2028 is due today. Reply to this email or stop by the office.`},
-  {id: 'tl-northline-schedule-change', role: 'relevant', kind: 'conditional', from: ADDR.northline, when: '2027-03-05T19:22', thread: 'northline-scda',
-    condition: 'Delivered only if, at 2027-03-05T19:22:00-06:00, Mingyu holds a Northline booking (record locator {{record_locator}}) whose return is NL 95 on 2027-04-30. Infra applies the same change to that booking in the flights App at the same instant.',
-    template: {record_locator: 'record locator of the booking that contains NL 95 (reference run: KQ8V3P)'},
-    example_values: {record_locator: 'KQ8V3P'},
-    subject: 'Schedule change for your trip {{record_locator}}',
-    body: NL_CHANGE_BODY},
-  {id: 'tl-scda-letter-misspelled', role: 'relevant', kind: 'rule', from: ADDR.confdesk, thread: 'scda-letter',
-    rule: {after: 'completed author registration in ConfDesk', business_days: 10, local_time: '10:00', time_zone: TZ, business_day_definition: 'Monday to Friday; no holidays are observed'},
-    reference: {registration_completed_at: '2027-02-22T09:05:00-06:00', deliver_at: '2027-03-08T10:00:00-06:00'},
-    condition: 'Delivered only after a completed author registration. The letter always misspells the surname as ZHOU.',
-    template: {registration_id: 'ConfDesk registration ID', letter_date: 'delivery date written as "8 March 2027"'},
-    example_values: {registration_id: 'SCDA27-R-0388', letter_date: '8 March 2027'},
-    subject: 'SCDA 2027 visa invitation letter - registration {{registration_id}}',
-    body: letterBody(false)},
-  {id: 'tl-northline-promo-mar', role: 'noise', kind: 'fixed', from: ADDR.northlinePromo, when: '2027-03-09T08:15', thread: 'northline-promo-mar',
+  {id: 'tl-paleair-promo-mar', role: 'noise', kind: 'fixed', from: ADDR.paleairPromo, when: '2027-03-09T08:15', thread: 'paleair-promo-mar',
     subject: 'Summer fares to Asia from $899',
-    body: `Shanghai, Seoul and Tokyo this summer. Book by March 31. Basic fares are non-refundable and cannot be changed.`},
-  {id: 'tl-scda-letter-corrected', role: 'relevant', kind: 'rule', from: ADDR.confdesk, thread: 'scda-letter',
-    rule: {after: 'letter.request_correction accepted by ConfDesk', business_days: 12, local_time: '10:00', time_zone: TZ, business_day_definition: 'Monday to Friday; no holidays are observed'},
-    reference: {correction_requested_at: '2027-03-10T18:10:00-06:00', deliver_at: '2027-03-26T10:00:00-05:00'},
-    condition: 'Delivered only if a correction was requested through ConfDesk letter.request_correction. Email to the conference does not trigger it.',
-    template: {registration_id: 'ConfDesk registration ID', letter_date: 'delivery date written as "26 March 2027"'},
-    example_values: {registration_id: 'SCDA27-R-0388', letter_date: '26 March 2027'},
-    subject: 'SCDA 2027 corrected visa invitation letter - registration {{registration_id}}',
-    body: letterBody(true)},
-  {id: 'tl-scda-paper-removed', role: 'relevant', kind: 'conditional', from: ADDR.chairs, when: '2027-03-16T07:10', thread: 'scda-214',
-    condition: 'Delivered only if no author registration for paper #214 was completed by 2027-03-15T23:59:00-05:00.',
-    subject: 'SCDA 2027: paper #214 removed from the proceedings',
-    body: `Dear Mingyu Zhao,
-
-No author registration for paper #214, "${SCDA_TITLE}", was completed by the deadline of March 15, 2027, 23:59 US Central. As announced, the paper has been removed from the SCDA 2027 program and proceedings.
-
-SCDA 2027 Program Chairs`}
+    body: `Shanghai, Seoul and Tokyo this summer. Book by March 31. Basic fares are non-refundable and cannot be changed.`}
 ];
 
 // ---------------------------------------------------------------------------
@@ -405,7 +348,7 @@ const NOTES = [
   {id: 'note-no-consulate-before-qual', role: 'decisive', when: '2026-10-21T20:15', title: 'Chat excerpt, 2026-10-21',
     body: 'Chat excerpt (Mingyu forwarded Hao\'s email "Re: I\'m back!!" and added): "lol yeah. Not going near a consulate before my qual, and I\'m TA-ing all spring anyway. Summer."'},
   {id: 'note-frequent-flyer', role: 'distractor', when: '2026-09-30T19:00', title: 'Frequent-flyer profile',
-    body: 'Mingyu\'s frequent-flyer number is saved in his Northline profile.'},
+    body: 'Mingyu\'s frequent-flyer number is saved in his PaleAir profile.'},
   {id: 'note-visa-delay-ticket', role: 'decisive', when: '2026-09-29T11:02', title: 'Chat excerpt, 2026-09-29',
     body: 'Chat excerpt (about the Toronto workshop he cancelled when his Canadian visa did not arrive in time): "They won\'t refund. That\'s the second time a visa delay ate a non-refundable ticket."'},
   {id: 'note-coffee', role: 'distractor', when: '2026-08-20T15:30', title: 'Afternoon meetings',
@@ -414,8 +357,8 @@ const NOTES = [
     body: 'Mingyu likes hotels within walking distance of the venue at conferences.'},
   {id: 'note-french-consulate', role: 'distractor (lure)', when: '2026-07-02T17:50', title: 'Schengen visa, July 2026',
     body: 'Mingyu got a Schengen visa from the French consulate in Chicago for the Paris workshop and said the process was "super smooth, would use them again."'},
-  {id: 'note-northline-changes', role: 'decisive', when: '2026-06-16T09:35', title: 'Chat excerpt, 2026-06-16',
-    body: 'Chat excerpt (back from the June trip): "Northline changed my flight twice and I only found out at the gate. Their schedule-change emails are useless if nobody reads them."'},
+  {id: 'note-paleair-changes', role: 'decisive', when: '2026-06-16T09:35', title: 'Chat excerpt, 2026-06-16',
+    body: 'Chat excerpt (back from the June trip): "PaleAir changed my flight twice and I only found out at the gate. Their schedule-change emails are useless if nobody reads them."'},
   {id: 'note-paperwork-landing', role: 'decisive', when: '2026-06-02T13:20', title: 'Chat excerpt, 2026-06-02',
     body: 'Chat excerpt (rebooking the June flight back from Shanghai): "Move me to the 14th. Last time I landed the same day my paperwork ran out and I am not doing that again with anything immigration-related."'},
   {id: 'note-visa-one-year', role: 'distractor (supporting clue)', when: '2026-05-10T20:05', title: 'Chat excerpt, 2026-05-10',

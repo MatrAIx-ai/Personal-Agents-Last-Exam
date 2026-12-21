@@ -1,6 +1,6 @@
-# The image holds the public runtime, the Apps this task binds (including the #191 Notify App) and the task-owned
-# Roomline App in environment/roomline/, and this task's starting records. It follows the harbor-steps adapter's image contract:
-# a LifePack adapter places two folders next to this file before the build:
+# The image holds the public runtime, the Apps this task binds (the workspace Apps, Notify of #191, PaleAir of #69,
+# ConfDesk, VisaSlot and Passage of #192, and this task's Roomline) and this task's starting records.
+# It follows the harbor-steps adapter's image contract: the adapter places two folders next to this file before the build:
 #   pale/       runtime/, apps/, examples/apps/ and the registries from the repository checkout
 #   pale-task/  the load payload for each App instance, the management scripts and install.sh
 # node:22-bookworm-slim, pinned by digest so every build starts from the same image.
