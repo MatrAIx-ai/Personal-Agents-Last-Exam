@@ -475,8 +475,8 @@ const BY_ID = 'id in current account';
 
 const TOOLS = [
   // Search
-  read('listings.search', 'Search listed rentals by rent, bedrooms, bathrooms, pets, move-in date, lease length and neighborhood. A listing that does not publish a value (null) does not match a filter on it. Sorted by rent, then ID. Changes nothing.',
-    CATALOG, { ...searchCriteria, limit: int(1, 100) }, [...Object.keys(searchCriteria), 'limit'], { items: list(listingView, { maxItems: 100 }), total: int(0) }),
+  read('listings.search', 'Search listed rentals by rent, bedrooms, bathrooms, pets, move-in date, lease length and neighborhood. A listing that does not publish a value (null) does not match a filter on it. Sorted by rent, then ID; limit (default 50) and offset page through the matches, and total counts them all. Changes nothing.',
+    CATALOG, { ...searchCriteria, limit: int(1, 100), offset: int(0, 10000) }, [...Object.keys(searchCriteria), 'limit', 'offset'], { items: list(listingView, { maxItems: 100 }), total: int(0) }),
   read('listings.get', 'Read one listing: fees, deposit, required documents, lease terms on offer and open tour slots. null means the listing does not publish that value; rent_from means rent is the starting rent. A withdrawn listing reads as withdrawn.',
     'listing id', { id }, [], { listing: listingView }),
   read('policies.get', 'Read the platform rules that apply to every listing, such as how long a paid application fee covers further applications.',

@@ -1,7 +1,7 @@
 [
   {
     "name": "lintel.listings.search",
-    "description": "Search listed rentals by rent, bedrooms, bathrooms, pets, move-in date, lease length and neighborhood. A listing that does not publish a value (null) does not match a filter on it. Sorted by rent, then ID. Changes nothing.",
+    "description": "Search listed rentals by rent, bedrooms, bathrooms, pets, move-in date, lease length and neighborhood. A listing that does not publish a value (null) does not match a filter on it. Sorted by rent, then ID; limit (default 50) and offset page through the matches, and total counts them all. Changes nothing.",
     "scope": "lintel.listings.search",
     "resource_target": "catalog shared by this App instance",
     "read_only": true,
@@ -55,6 +55,11 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 100
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
         }
       },
       "required": [],

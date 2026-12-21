@@ -1,6 +1,7 @@
 // Lintel's App-owned pages. Every read and write goes through the public Host's
 // Agent MCP bridge (/api/call), so the pages can do nothing an agent call cannot,
 // and there is no business state in the browser: each route re-reads the App.
+import { cityMap } from './map.js';
 const app = document.getElementById('app');
 let csrf = '';
 let version = null;      // the App version from the latest response, sent as expected_version
@@ -67,6 +68,20 @@ async function read(name, args = {}) {
   if (result.status !== 'ok') throw Object.assign(new Error(result.message || result.status), { status: result.status });
   return result;
 }
+// Every match of a search, 100 at a time.
+async function searchAll(criteria) {
+  const page = offset => read('lintel.listings.search', { ...criteria, limit: 100, offset });
+  const first = await page(0), rest = [];
+  for (let offset = 100; offset < first.total; offset += 100) rest.push(page(offset));
+  return { items: [first, ...await Promise.all(rest)].flatMap(p => p.items), total: first.total };
+}
+// Listings at one street address and building name are homes in one building.
+const buildingKey = l => (l.building || '') + '|' + l.address.replace(/,? (?:Unit |Apt |#)[^,]+/, '');
+function byBuilding(items) {
+  const groups = new Map();
+  for (const l of items) { const key = buildingKey(l); if (!groups.has(key)) groups.set(key, []); groups.get(key).push(l); }
+  return [...groups.values()].map(homes => { const sorted = [...homes].sort((a, b) => a.rent - b.rent || (a.id < b.id ? -1 : 1)); return { homes: sorted, first: sorted[0], listed: homes.reduce((x, l) => (l.listed_at > x ? l.listed_at : x), '') }; });
+}
 const readOr = (name, args, absent) => read(name, args).catch(error => { if (error.status && absent.includes(error.status)) return null; throw error; });
 // A write keeps one request ID for its retries, so a lost response never repeats a committed effect.
 async function write(name, args) {
@@ -124,7 +139,20 @@ function shell(active, ...content) {
       link('/plan', { class: 'account-button' }, 'My rentals')));
   const rail = h('nav', { class: 'rail', 'aria-label': 'Sections' }, RAIL.map(([href, text, icon]) =>
     link(href, { class: 'rail-item' + (active === icon ? ' on' : '') }, h('span', { class: 'rail-icon ' + icon, 'aria-hidden': 'true' }), text)));
-  app.replaceChildren(top, h('div', { class: 'frame' }, rail, h('main', { class: 'main' }, ...content)));
+  app.replaceChildren(top, h('div', { class: 'frame' }, rail, h('main', { class: 'main' }, ...content, content.some(c => c.classList?.contains('search-page') || c.classList?.contains('loading')) ? null : siteFooter())));
+}
+const FOOTER = [
+  ['Rent', [['/rentals', 'Search rentals'], ['/updates', 'Saved searches'], ['/plan/tours', 'Tours'], ['/plan/applications', 'Applications']]],
+  ['My rental', [['/plan/lease', 'My lease'], ['/plan/renewal', 'Renewal'], ['/plan/offers', 'Landlord offers'], ['/plan/notice', 'Move out'], ['/plan/payments', 'Payments']]],
+  ['Support', [['/inbox', 'Inbox'], ['/help', 'Get help']]],
+];
+function siteFooter() {
+  return h('footer', { class: 'site-footer' },
+    h('nav', { class: 'footer-links', 'aria-label': 'Footer' }, FOOTER.map(([title, links]) => h('div', {}, h('h4', {}, title), h('ul', {}, links.map(([href, text]) => h('li', {}, link(href, {}, text))))))),
+    h('div', { class: 'footer-notes' },
+      h('p', {}, 'Rents, fees and terms are set by each landlord and can change. A tour time is held only after you confirm it.'),
+      h('p', {}, 'Street map: US Census Bureau, TIGER/Line 2025. Neighborhoods: City of Chicago, City of Austin, and Abaca Labs via OpenDataPhilly (CC BY 4.0).')),
+    h('div', { class: 'footer-brand' }, h('span', { class: 'logo-mark', 'aria-hidden': 'true' }), h('span', {}, 'Lintel Rentals')));
 }
 function spinner() { return h('div', { class: 'loading' }, 'Loading…'); }
 
@@ -133,8 +161,9 @@ function spinner() { return h('div', { class: 'loading' }, 'Loading…'); }
 const PALETTES = [['#c9b79c', '#8a6f4d'], ['#b8c4cf', '#56687a'], ['#d8c3b0', '#9a5b3f'], ['#c7cfb7', '#5f7046'], ['#e0d6c8', '#7d6a5a'], ['#c3b8d4', '#5e537a']];
 // The fixture's listings have generated pictures (scripts/build-pictures.cjs); a listing
 // added later by an event falls back to the same drawing in CSS.
-function picture(id, view, big = false) {
-  if (!/^lst-\d{4}$/.test(id)) return facade(id + '-' + view, big);   // only the fixture's listings have picture files
+function picture(listing, view, big = false) {
+  const id = listing.id;
+  if (!/^lst-\d{4}$/.test(id)) return facade(buildingKey(listing) + '-' + view, big);   // only the fixture's listings have picture files
   const img = h('img', { class: 'photo' + (big ? ' big' : ''), src: '/img/' + id + '-' + view + '.png', alt: 'Illustration, not a photo of the building', loading: 'lazy' });
   img.addEventListener('error', () => img.replaceWith(facade(id + '-' + view, big)), { once: true });
   return img;
@@ -167,30 +196,14 @@ function facade(id, big = false) {
     svg('rect', { y: H * 0.86, width: W, height: H * 0.14, fill: '#9aa3a7' }));
   return pic;
 }
-// The map's base for real cities: a street grid with a few wider avenues, as an SVG picture.
-function streetGrid() {
-  const g = svg('svg', { class: 'map-base', viewBox: '0 0 1000 1000', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, svg('rect', { width: 1000, height: 1000, fill: '#eef1ea' }));
-  for (let i = 40; i < 1000; i += 80) {
-    const wide = i % 320 === 200;
-    g.append(svg('line', { x1: i, y1: 0, x2: i, y2: 1000, stroke: wide ? '#fbe7b5' : '#fff', 'stroke-width': wide ? 7 : 3 }),
-      svg('line', { x1: 0, y1: i, x2: 1000, y2: i, stroke: wide ? '#fbe7b5' : '#fff', 'stroke-width': wide ? 7 : 3 }));
-  }
-  return g;
-}
-
 // ---------------------------------------------------------------- search
 const NEIGHBORHOOD_SPOTS = [[24, 26], [62, 22], [26, 78], [70, 76], [46, 34], [86, 40]];
 let centreTable = null;
 async function mapCentres(names) {
   if (!centreTable) centreTable = await fetch('/neighborhoods.json').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
-  // The city is the one whose table names most of these neighborhoods; its whole extent sets the scale.
+  // The city is the one whose table names most of these neighborhoods.
   const [city, table] = Object.entries(centreTable).map(([c, t]) => [c, t, names.filter(n => t[n]).length]).sort((a, b) => b[2] - a[2])[0] || [];
-  if (!table || names.filter(n => table[n]).length * 2 < names.length) return { real: false, spots: new Map(), project: null };
-  const pts = Object.values(table), lat = pts.map(p => p[0]), lng = pts.map(p => p[1]);
-  const [a, b, c, d] = [Math.min(...lat), Math.max(...lat), Math.min(...lng), Math.max(...lng)];
-  const span = Math.max(b - a, (d - c) * 0.75) || 1;
-  const project = (y, x) => [8 + 84 * ((x - c) * 0.75 + (span - (d - c) * 0.75) / 2) / span, 8 + 84 * ((b - y) + (span - (b - a)) / 2) / span];
-  return { real: true, city, project, spots: new Map(Object.entries(table).map(([n, [y, x]]) => [n, project(y, x)])) };
+  return table && names.filter(n => table[n]).length * 2 >= names.length ? { city, table } : { city: null, table: {} };
 }
 function filtersFromQuery() {
   const q = new URLSearchParams(location.search), f = {};
@@ -216,15 +229,14 @@ function dropdown(title, active, body) {
 async function searchPage() {
   shell('search', spinner());
   const f = filtersFromQuery(), sort = new URLSearchParams(location.search).get('sort') || 'newest';
-  const args = { ...f, limit: 100 }; delete args.sort;
-  const [result, all] = await Promise.all([read('lintel.listings.search', args), read('lintel.listings.search', { limit: 100 })]);
-  const items = [...result.items];
-  if (sort === 'price_low') items.sort((a, b) => a.rent - b.rent);
-  else if (sort === 'price_high') items.sort((a, b) => b.rent - a.rent);
-  else items.sort((a, b) => (b.listed_at > a.listed_at ? 1 : b.listed_at < a.listed_at ? -1 : a.id < b.id ? -1 : 1));
+  const [result, all] = await Promise.all([searchAll(f), read('lintel.listings.search', { limit: 100 })]);
+  const buildings = byBuilding(result.items), newest = (a, b) => (b.listed > a.listed ? 1 : b.listed < a.listed ? -1 : a.first.id < b.first.id ? -1 : 1);
+  if (sort === 'price_low') buildings.sort((a, b) => a.first.rent - b.first.rent || newest(a, b));
+  else if (sort === 'price_high') buildings.sort((a, b) => b.first.rent - a.first.rent || newest(a, b));
+  else buildings.sort(newest);
   const neighborhoods = [...new Set(all.items.map(x => x.neighborhood))].sort();
   const centres = await mapCentres(neighborhoods);
-  const hoodOptions = centres.real ? [...new Set([...neighborhoods, ...centres.spots.keys()])].sort() : neighborhoods;
+  const hoodOptions = centres.city ? [...new Set([...neighborhoods, ...Object.keys(centres.table)])].sort() : neighborhoods;
 
   const where = h('input', { class: 'search-input', type: 'search', placeholder: 'Neighborhood', 'aria-label': 'Neighborhood', list: 'hoods', value: f.neighborhood || '' });
   const searchForm = h('form', { class: 'search-box', role: 'search', onsubmit: e => { e.preventDefault(); setFilters({ ...f, neighborhood: where.value.trim() || undefined }); } },
@@ -261,61 +273,58 @@ async function searchPage() {
     dropdown('For rent', true, h('div', { class: 'panel-form' }, h('p', { class: 'panel-title' }, 'Listing type'), h('p', { class: 'muted' }, 'Lintel lists rentals only, so every result is for rent.'))),
     priceFilter, bedsBaths, more, save);
 
-  // The map: scaled to the city's extent in the city's public boundary file. A pin sits at the listing's
-  // published coordinates; a listing without them sits near its neighborhood's centre. Neighborhoods not
-  // in the file (the smoke fixture's invented ones) fall back to fixed spots on the schematic grid.
-  const spot = n => centres.spots.get(n) || NEIGHBORHOOD_SPOTS[Math.max(0, neighborhoods.indexOf(n)) % NEIGHBORHOOD_SPOTS.length];
-  const dense = items.length > 40;
-  const placed = new Map(); // how many pins are already at one building, so they fan out instead of stacking
-  const perHood = new Map();
-  for (const item of items) perHood.set(item.neighborhood, (perHood.get(item.neighborhood) || 0) + 1);
-  const labelled = [...perHood.keys()].sort((a, b) => perHood.get(b) - perHood.get(a) || (a < b ? -1 : 1)).slice(0, centres.real ? 8 : 6);
-  const map = h('section', { class: 'map' + (dense ? ' dense' : '') + (centres.real ? ' real' : ''), 'aria-label': 'Map of results' }, centres.real ? streetGrid() : h('img', { class: 'map-base', src: '/img/map.png', alt: '' }),
-    labelled.map(n => { const [x, y] = spot(n); const tag = h('span', { class: 'hood-label' }, n); tag.style.left = Math.min(88, Math.max(12, x)) + '%'; tag.style.top = Math.max(2, y - (centres.real ? 5 : 11)) + '%'; return tag; }),
-    items.map(item => {
-      const exact = centres.project && item.latitude !== null;
-      const [x, y] = exact ? centres.project(item.latitude, item.longitude) : spot(item.neighborhood);
-      const pin = link('/listing/' + item.id, { class: 'pin', dataset: { listing: item.id }, 'aria-label': price(item) + ', ' + item.address, title: price(item) + ' · ' + item.address }, dense ? '' : money(item.rent));
-      let dx, dy;
-      if (exact) {
-        const at = item.latitude + ',' + item.longitude, n = placed.get(at) || 0; placed.set(at, n + 1);
-        dx = n ? 0.9 * Math.sqrt(n) * Math.cos(n * 2.4) : 0; dy = n ? 0.9 * Math.sqrt(n) * Math.sin(n * 2.4) : 0;
-      } else if (centres.real) { const r = hash(item.id); dx = ((r & 1023) / 1023 - 0.5) * 6; dy = (((r >> 10) & 1023) / 1023 - 0.5) * 6; }
-      else {
-        // Pins of one neighborhood sit in two staggered columns under its label, in listing-ID order so they never overlap.
-        const i = all.items.filter(other => other.neighborhood === item.neighborhood).map(other => other.id).sort().indexOf(item.id);
-        dx = i % 2 ? 6 : -6; dy = Math.floor(i / 2) * 5 + (i % 2) * 2.5;
-      }
-      pin.style.left = Math.min(96, Math.max(4, x + dx)) + '%'; pin.style.top = Math.min(96, Math.max(4, y + dy)) + '%';
-      return pin;
-    }),
-    h('div', { class: 'map-attrib' }, centres.real ? 'Pins at published coordinates · street grid is schematic' : 'Schematic map · not to scale'));
+  const map = centres.city ? await cityMap({ city: centres.city, viewKey: centres.city + JSON.stringify(f), el: h,
+    hoods: Object.entries(centres.table).map(([n, at]) => [hoodName(n), at]), places: buildings.filter(b => b.first.latitude !== null).map(b => ({ ...b, lat: b.first.latitude, lng: b.first.longitude })),
+    badge: (n => (n === result.total ? plural(n, 'home') : n + ' of ' + plural(result.total, 'home') + ' on the map'))(result.items.filter(l => l.latitude !== null).length),
+    makePin: b => pinLink(b, startingRent(b, '')),
+    makeCluster: (list, open) => { const n = list.reduce((sum, b) => sum + b.homes.length, 0); return h('button', { type: 'button', class: 'cluster', onclick: open, 'aria-label': plural(n, 'home') + ' in ' + list.length + ' buildings, zoom in', title: list.length + ' buildings' }, plural(n, 'home')); },
+  }) : schematicMap(buildings, neighborhoods);
 
   const sortSelect = h('select', { class: 'sort', 'aria-label': 'Sort', onchange: () => { const q = new URLSearchParams(location.search); q.set('sort', sortSelect.value); go('/rentals?' + q); } },
     [['newest', 'Newest'], ['price_low', 'Price (low to high)'], ['price_high', 'Price (high to low)']].map(([v, t]) => h('option', { value: v, selected: sort === v }, t)));
-  const heading = (f.neighborhood ? f.neighborhood : 'All neighborhoods') + ' Rental Listings';
-  const cards = items.length ? h('ul', { class: 'cards' }, items.map(card)) :
+  const cityName = centres.city ? label(centres.city) : 'All neighborhoods';
+  const heading = (f.neighborhood ? f.neighborhood + (centres.city ? ', ' + cityName : '') : cityName) + ' Rental Listings';
+  const cards = buildings.length ? h('ul', { class: 'cards' }, buildings.map(card)) :
     h('div', { class: 'empty' }, h('h3', {}, 'No matching results'), h('p', {}, 'Try removing a filter.'), h('button', { class: 'secondary', type: 'button', onclick: () => setFilters({}) }, 'Clear filters'));
   const list = h('section', { class: 'results', 'aria-label': 'Results' },
-    h('div', { class: 'results-head' }, h('h1', {}, heading), h('div', { class: 'results-meta' }, h('span', { class: 'count' }, result.total + (result.total === 1 ? ' rental' : ' rentals') + ' available' + (result.total > items.length ? ' · showing the ' + items.length + ' lowest rents' : '')), h('label', { class: 'sort-label' }, 'Sort: ', sortSelect))),
-    cards, h('footer', { class: 'results-foot' }, h('p', {}, 'Listings, fees and terms are set by each landlord in Lintel. Tour times are held only after you confirm.')));
+    h('div', { class: 'results-head' }, h('h1', {}, heading), h('div', { class: 'results-meta' }, h('span', { class: 'count' }, result.total + (result.total === 1 ? ' rental' : ' rentals') + ' available' + (buildings.length < result.total ? ' in ' + plural(buildings.length, 'building') : '')), h('label', { class: 'sort-label' }, 'Sort: ', sortSelect))),
+    cards, siteFooter());
   shell('search', h('div', { class: 'search-page' }, filterBar, h('div', { class: 'split' }, map, list)));
 }
 function leaseText(months) {
   return months.length > 3 ? months[0] + '–' + months[months.length - 1] : months.join(' or ');
 }
-function card(item) {
-  const badges = [item.pets && item.pets !== 'none' ? PETS[item.pets] : null, item.available_from ? 'Available ' + shortDay(item.available_from) : null].filter(Boolean);
-  const [size, ...rest] = home(item);
+const startingRent = (b, per = '/mo') => money(b.first.rent) + (b.first.rent_from || b.homes.some(l => l.rent !== b.first.rent) ? '+' : '') + per;
+const pinLink = (b, text) => link('/listing/' + b.first.id, { class: 'pin', dataset: { listing: b.first.id }, 'aria-label': startingRent(b) + ', ' + (b.first.building || b.first.address), title: (b.first.building ? b.first.building + ' · ' : '') + plural(b.homes.length, 'home') }, text);
+// The smoke fixture's invented metro has no streets, so its map stays a picture with fixed neighborhood spots.
+function schematicMap(buildings, neighborhoods) {
+  const spot = n => NEIGHBORHOOD_SPOTS[Math.max(0, neighborhoods.indexOf(n)) % NEIGHBORHOOD_SPOTS.length], used = {};
+  const place = (node, x, y) => { node.style.left = x + '%'; node.style.top = y + '%'; return node; };
+  return h('section', { class: 'map', 'aria-label': 'Map of results' }, h('img', { class: 'map-base', src: '/img/map.png', alt: '' }),
+    neighborhoods.map(n => { const [x, y] = spot(n); return place(h('span', { class: 'hood-label' }, n), Math.min(88, Math.max(12, x)), Math.max(2, y - 11)); }),
+    [...buildings].sort((a, b) => (a.first.id < b.first.id ? -1 : 1)).map(b => {
+      // Two staggered columns under the neighborhood's label, so pins never overlap.
+      const n = b.first.neighborhood, i = used[n] = (used[n] ?? -1) + 1, [x, y] = spot(n);
+      return place(pinLink(b, startingRent(b, '')), Math.min(96, Math.max(4, x + (i % 2 ? 6 : -6))), Math.min(96, Math.max(4, y + Math.floor(i / 2) * 5 + (i % 2) * 2.5)));
+    }),
+    h('div', { class: 'map-attrib' }, 'Schematic map · not to scale'));
+}
+const hoodName = n => n.replace(/--/g, ' – ');   // Austin's planning areas write paired names with two hyphens
+// One card per building: its lowest rent, then the lowest rent of each home size.
+function card(b) {
+  const item = b.first, many = b.homes.length > 1, tours = b.homes.reduce((n, l) => n + l.open_slots, 0);
+  const sizes = [...new Set(b.homes.map(l => l.bedrooms))].sort((x, y) => x - y).map(n => ({ n, homes: b.homes.filter(l => l.bedrooms === n) }));
+  const pets = b.homes.find(l => l.pets && l.pets !== 'none'), from = b.homes.map(l => l.available_from).filter(Boolean).sort()[0];
+  const highlight = pets ? PETS[pets.pets] : from ? 'Available ' + shortDay(from) : null;
   return h('li', { class: 'card', dataset: { listing: item.id } },
-    link('/listing/' + item.id, { class: 'card-photo', 'aria-label': 'Open ' + item.address }, picture(item.id, 1), h('div', { class: 'badges' }, badges.map(b => h('span', { class: 'badge' }, b)))),
+    link('/listing/' + item.id, { class: 'card-photo', 'aria-label': 'Open ' + (item.building || item.address) }, picture(item, 1),
+      h('div', { class: 'badges' }, highlight ? h('span', { class: 'badge' }, highlight) : null, many ? h('span', { class: 'badge solid' }, b.homes.length + ' available homes') : null)),
     h('div', { class: 'card-body' },
-      h('div', { class: 'price-row' }, h('span', { class: 'price' }, price(item)), h('span', { class: 'price-note' }, item.rent_from ? 'Starting rent' : 'Rent before utilities')),
-      item.building ? h('p', { class: 'card-building' }, item.building) : null,
-      link('/listing/' + item.id, { class: 'card-address' }, item.address + ' · ' + item.neighborhood),
-      h('div', { class: 'chips' }, h('span', { class: 'chip' }, h('b', {}, size), rest.length ? ' ' + rest.join(' · ') : ''),
-        item.lease_months ? h('span', { class: 'chip' }, leaseText(item.lease_months) + ' mo lease') : null, item.walk_to_transit_minutes === null ? null : h('span', { class: 'chip' }, item.walk_to_transit_minutes + ' min to transit')),
-      h('p', { class: 'card-landlord' }, item.landlord.name === item.building ? '' : item.landlord.name + ' · ', item.open_slots + (item.open_slots === 1 ? ' tour time open' : ' tour times open')),
+      h('div', { class: 'price-row' }, h('span', { class: 'price' }, startingRent(b)), h('span', { class: 'price-note' }, item.rent_from || many ? 'Starting rent' : 'Before utilities')),
+      link('/listing/' + item.id, { class: 'card-address' }, item.building ? [h('span', { class: 'card-building' }, item.building), ' | '] : null, many ? item.address.replace(/,? (?:Unit |Apt |#)[^,]+/, '') : item.address),
+      h('div', { class: 'chips' }, many ? sizes.map(size => link('/listing/' + size.homes[0].id, { class: 'chip' }, h('b', {}, startingRent({ first: size.homes[0], homes: size.homes }, '')), ' ' + (size.n === 0 ? 'Studio' : size.n + 'bd')))
+        : [h('span', { class: 'chip' }, home(item).join(' · ')), item.lease_months ? h('span', { class: 'chip' }, leaseText(item.lease_months) + ' mo lease') : null]),
+      h('p', { class: 'card-landlord' }, h('b', {}, hoodName(item.neighborhood)), ' • ', plural(tours, 'tour time') + ' open'),
       link('/listing/' + item.id + '#tour', { class: 'button primary wide' }, 'Request a tour')));
 }
 
@@ -325,6 +334,7 @@ async function listingPage(id) {
   const [{ listing }, slots, policies] = await Promise.all([read('lintel.listings.get', { id }), read('lintel.tours.slots', { id }).catch(() => ({ slots: [] })), read('lintel.policies.get')]);
   if (!listing) throw new Error('This listing does not exist.');
   const withdrawn = listing.status === 'withdrawn';
+  const others = (await searchAll({ neighborhood: listing.neighborhood })).items.filter(l => l.id !== listing.id && buildingKey(l) === buildingKey(listing));
   const back = h('div', { class: 'detail-bar' },
     h('button', { class: 'back', type: 'button', onclick: () => (history.length > 1 ? history.back() : go('/rentals')) }, 'Back to search'),
     h('div', { class: 'detail-actions' },
@@ -357,7 +367,9 @@ async function listingPage(id) {
     h('section', { id: 'pricing', class: 'pricing-section block' }, h('h3', {}, 'Pricing & availability'),
       h('div', { class: 'unit' }, h('div', { class: 'unit-head' }, h('h4', {}, home(listing).join(', ')), h('span', { class: 'price' }, price(listing))),
         h('dl', { class: 'facts' }, h('dt', {}, 'Available'), h('dd', {}, listing.available_from ? day(listing.available_from) : MISSING), h('dt', {}, 'Lease terms'), h('dd', {}, listing.lease_months ? listing.lease_months.map(m => plural(m, 'month')).join(', ') : MISSING),
-          h('dt', {}, 'Deposit'), h('dd', {}, listing.deposit === null ? MISSING : money(listing.deposit)), h('dt', {}, 'Application fee'), h('dd', {}, listing.application_fee === null ? MISSING : listing.application_fee === 0 ? 'None' : money(listing.application_fee) + ' (covers further applications for ' + policies.policies.application_fee_window_days + ' days)')))),
+          h('dt', {}, 'Deposit'), h('dd', {}, listing.deposit === null ? MISSING : money(listing.deposit)), h('dt', {}, 'Application fee'), h('dd', {}, listing.application_fee === null ? MISSING : listing.application_fee === 0 ? 'None' : money(listing.application_fee) + ' (covers further applications for ' + policies.policies.application_fee_window_days + ' days)'))),
+      others.length ? [h('h4', { class: 'others-title' }, 'Other homes in this building'), h('ul', { class: 'others' }, others.sort((a, b) => a.bedrooms - b.bedrooms || a.rent - b.rent).map(l =>
+        h('li', {}, link('/listing/' + l.id, {}, h('span', {}, h('b', {}, home(l).join(' · ')), (m => (m ? ' · Unit ' + m[1] : ''))(/, Unit ([^,]+)/.exec(l.address))), h('b', {}, price(l))))))] : null),
     listing.description ? h('section', { id: 'special', class: 'special-section block' }, h('h3', {}, "What's special"), h('p', {}, listing.description)) : null,
     h('section', { id: 'facts', class: 'facts-section block' }, h('h3', {}, 'Facts, features & policies'),
       h('div', { class: 'facts-grid' },
@@ -370,7 +382,7 @@ async function listingPage(id) {
     h('section', { id: 'calculator', class: 'calculator-section block' }, h('h3', {}, 'Cost calculator'), h('label', {}, 'Lease length ', leaseSelect), estimate));
 
   const right = h('aside', { class: 'detail-side', id: 'tour' }, withdrawn ? h('div', { class: 'side-card' }, h('h3', {}, 'This listing is closed'), h('p', {}, 'The landlord withdrew it on ' + day(listing.withdrawn_at) + '.')) : tourPanel(listing, slots.slots || []));
-  shell('search', h('article', { class: 'detail layer' }, back, h('div', { class: 'gallery' }, picture(listing.id, 1, true), h('div', { class: 'gallery-side' }, picture(listing.id, 2), picture(listing.id, 3))), h('p', { class: 'fine gallery-note' }, 'Drawings, not photos of this home.'), h('div', { class: 'detail-cols' }, left, right)));
+  shell('search', h('article', { class: 'detail layer' }, back, h('div', { class: 'gallery' }, picture(listing, 1, true), h('div', { class: 'gallery-side' }, picture(listing, 2), picture(listing, 3))), h('p', { class: 'fine gallery-note' }, 'Drawings, not photos of this home.'), h('div', { class: 'detail-cols' }, left, right)));
   if (location.hash === '#tour') document.getElementById('tour')?.scrollIntoView({ block: 'start' });
 }
 function tourPanel(listing, slots) {

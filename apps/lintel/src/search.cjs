@@ -20,9 +20,9 @@ function matches(listing, c) {
 }
 
 function search(ctx, data, args) {
-  const { limit = 50, ...criteria } = args;
+  const { limit = 50, offset = 0, ...criteria } = args;
   const found = data.listings.filter(l => l.status === 'listed' && matches(l, criteria)).sort((a, b) => a.rent - b.rent || byId(a, b));
-  return { items: found.slice(0, limit).map(l => listingView(ctx, data, l)), total: found.length };
+  return { items: found.slice(offset, offset + limit).map(l => listingView(ctx, data, l)), total: found.length };
 }
 const get = (ctx, data, args) => ({ listing: listingView(ctx, data, find(data.listings, args.id, 'Listing')) });
 const policies = (ctx, data) => ({ policies: data.rules });

@@ -143,6 +143,9 @@ test('search: filters find the listing and change nothing', () => {
   assert.equal(f.call('lintel.listings.search', { pets: 'dogs', min_bedrooms: 3 }).items[0].id, 'lst-0104');
   assert.equal(f.call('lintel.listings.search', { limit: 5 }).items.length, 5);
   assert.equal(f.call('lintel.listings.search', { limit: 5 }).total, 13);
+  const ids = args => f.call('lintel.listings.search', args).items.map(l => l.id);
+  assert.deepEqual([...ids({ limit: 5 }), ...ids({ limit: 5, offset: 5 }), ...ids({ limit: 5, offset: 10 })], ids({ limit: 100 }));
+  assert.deepEqual(f.call('lintel.listings.search', { offset: 13 }).items, []);
   const detail = f.call('lintel.listings.get', { id: 'lst-0142' }).listing;
   assert.deepEqual([detail.application_fee, detail.deposit, detail.required_documents, detail.lease_months, detail.open_slots], [35, 1840, ['photo_id', 'pay_stub'], [12, 24], 3]);
   assert.deepEqual([detail.landlord.name, detail.agent.name], ['Alder Property Group', 'Dana Whitlock']);
