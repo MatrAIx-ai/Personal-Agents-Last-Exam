@@ -329,12 +329,53 @@ function card(b) {
 }
 
 // ------------------------------------------------------------- listing
+// One large picture at a time, with arrows and dots, and all of them together in a dialog.
+function gallery(listing) {
+  const views = [1, 2, 3]; let at = 0;
+  const stage = h('div', { class: 'gallery-stage' }), dots = views.map((v, i) => h('button', { type: 'button', class: 'dot', 'aria-label': 'Picture ' + v + ' of ' + views.length, onclick: () => show(i) }));
+  const show = i => { at = (i + views.length) % views.length; stage.replaceChildren(picture(listing, views[at], true)); dots.forEach((d, k) => d.setAttribute('aria-current', String(k === at))); };
+  show(0);
+  const all = () => {
+    const close = () => dialog.remove(), dialog = h('dialog', { class: 'modal pictures', 'aria-label': 'All pictures' },
+      h('div', { class: 'modal-head' }, h('h2', {}, listing.building || listing.address), h('button', { class: 'icon-button close', type: 'button', 'aria-label': 'Close', onclick: close })),
+      h('div', { class: 'picture-grid' }, views.map(v => h('div', {}, picture(listing, v, true)))), h('p', { class: 'fine' }, 'Drawings, not photos of this home.'));
+    dialog.addEventListener('cancel', close); document.body.append(dialog); dialog.showModal();
+  };
+  return h('section', { class: 'gallery', 'aria-label': 'Pictures' }, stage,
+    h('button', { type: 'button', class: 'gallery-arrow prev', 'aria-label': 'Previous picture', onclick: () => show(at - 1) }), h('button', { type: 'button', class: 'gallery-arrow next', 'aria-label': 'Next picture', onclick: () => show(at + 1) }),
+    h('button', { type: 'button', class: 'gallery-all', onclick: all }, 'See all pictures (' + views.length + ')'), h('span', { class: 'gallery-note' }, 'Drawings, not photos of this home'), h('div', { class: 'gallery-dots' }, dots));
+}
+const bedWord = n => (n === 0 ? 'Studio' : plural(n, 'bed'));
+// Every home of the building, by size, with the open one marked.
+function unitTable(homes, listing) {
+  const sizes = [...new Set(homes.map(l => l.bedrooms))].sort((a, b) => a - b);
+  const body = h('tbody'), unit = l => (/,? (?:Unit |Apt |#)([^,]+)/.exec(l.address) || [])[1];
+  const tabs = [[null, 'All (' + homes.length + ')'], ...sizes.map(n => { const same = homes.filter(l => l.bedrooms === n); return [n, bedWord(n) + ' ' + startingRent({ first: same[0], homes: same }, '')]; })];
+  const buttons = tabs.map(([n, text]) => h('button', { type: 'button', class: 'size-tab', onclick: () => pick(n) }, text));
+  let size = null, open = false;
+  const showMore = h('button', { type: 'button', class: 'secondary show-more', onclick: () => { open = true; pick(size); } });
+  function pick(n) {
+    size = n; const chosen = homes.filter(l => n === null || l.bedrooms === n), hidden = open ? 0 : chosen.filter((l, i) => i >= 6 && l.id !== listing.id).length;
+    showMore.hidden = !hidden; showMore.textContent = 'Show ' + hidden + ' more ' + (hidden === 1 ? 'home' : 'homes');
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(tabs[i][0] === n)));
+    body.replaceChildren(...chosen.filter((l, i) => !hidden || i < 6 || l.id === listing.id).map(l => h('tr', { class: l.id === listing.id ? 'current' : '', dataset: { home: l.id } },
+      h('th', { scope: 'row' }, unit(l) ? h('b', {}, 'Unit ' + unit(l)) : null, h('span', {}, [bedWord(l.bedrooms), l.bathrooms === null ? null : l.bathrooms + ' ba'].filter(Boolean).join(', '))),
+      h('td', {}, l.sqft === null ? '—' : l.sqft.toLocaleString('en-US')), h('td', {}, l.available_from ? shortDay(l.available_from) : '—'), h('td', {}, h('b', {}, money(l.rent) + (l.rent_from ? '+' : ''))),
+      h('td', { class: 'num' }, l.id === listing.id ? h('span', { class: 'muted' }, 'This home') : link('/listing/' + l.id, { class: 'button secondary', 'aria-label': 'View ' + (unit(l) ? 'unit ' + unit(l) : bedWord(l.bedrooms)) + ', ' + price(l) }, 'View')))));
+  }
+  pick(null);
+  return h('div', { class: 'units' }, sizes.length > 1 ? h('div', { class: 'size-tabs', role: 'group', 'aria-label': 'Home size' }, buttons) : null,
+    h('table', { class: 'unit-table' }, h('thead', {}, h('tr', {}, ['Home', 'Sqft', 'Available', 'Rent', ''].map(t => h('th', { scope: 'col' }, t)))), body), showMore,
+    homes.some(l => l.sqft === null || !l.available_from) ? h('p', { class: 'fine' }, '— means the listing does not publish it.') : null);
+}
 async function listingPage(id) {
   shell('search', spinner());
   const [{ listing }, slots, policies] = await Promise.all([read('lintel.listings.get', { id }), read('lintel.tours.slots', { id }).catch(() => ({ slots: [] })), read('lintel.policies.get')]);
   if (!listing) throw new Error('This listing does not exist.');
   const withdrawn = listing.status === 'withdrawn';
   const others = (await searchAll({ neighborhood: listing.neighborhood })).items.filter(l => l.id !== listing.id && buildingKey(l) === buildingKey(listing));
+  const homes = [listing, ...others].sort((a, b) => a.bedrooms - b.bedrooms || a.rent - b.rent), sizes = [...new Set(homes.map(l => l.bedrooms))];
+  const petRule = homes.find(l => l.pets)?.pets;
   const back = h('div', { class: 'detail-bar' },
     h('button', { class: 'back', type: 'button', onclick: () => (history.length > 1 ? history.back() : go('/rentals')) }, 'Back to search'),
     h('div', { class: 'detail-actions' },
@@ -358,18 +399,17 @@ async function listingPage(id) {
     h('div', { class: 'detail-head' },
       withdrawn ? h('span', { class: 'flag off' }, 'No longer available') : h('span', { class: 'flag' }, listing.available_from ? 'Available ' + day(listing.available_from) : 'For rent'),
       h('h1', {}, listing.building || listing.address), listing.building ? h('p', { class: 'detail-address' }, listing.address) : null,
-      h('h2', { class: 'subhead' }, listing.neighborhood + (listing.landlord.name === listing.building ? '' : ' · listed by ' + listing.landlord.name) + (listing.agent ? ' · agent ' + listing.agent.name : ''), listing.phone ? [' · ', h('a', { href: 'tel:' + listing.phone.replace(/[^0-9+]/g, '') }, listing.phone)] : null),
+      h('p', { class: 'subhead' }, [listing.url ? h('a', { href: listing.url, target: '_blank', rel: 'noopener noreferrer' }, 'Original listing') : null, listing.phone ? h('a', { href: 'tel:' + listing.phone.replace(/[^0-9+]/g, '') }, listing.phone) : null, hoodName(listing.neighborhood),
+        listing.landlord.name === listing.building ? null : 'Listed by ' + listing.landlord.name, listing.agent ? 'Agent ' + listing.agent.name : null].filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [x]))),
       h('div', { class: 'headline-price' }, h('span', { class: 'price' }, price(listing)), h('span', { class: 'muted' }, home(listing).join(' · ')))),
-    h('ul', { class: 'fact-tiles' }, [['building', 'Apartment'], ['bed', home(listing).join(', ')], ['paw', listing.pets && PETS[listing.pets]],
+    h('ul', { class: 'fact-tiles' }, [['building', homes.length > 1 ? 'Apartment building' : 'Apartment'], ['bed', sizes.length > 1 ? bedWord(sizes[0]).replace(/ beds?$/, '') + '–' + bedWord(sizes[sizes.length - 1]) : bedWord(sizes[0])], ['paw', petRule && PETS[petRule]],
       ['transit', listing.walk_to_transit_minutes === null ? listing.transit_score && 'Transit score ' + listing.transit_score : listing.walk_to_transit_minutes + ' min walk to transit'], ['calendar', listing.lease_months && leaseText(listing.lease_months) + ' month lease']].filter(([, text]) => text)
       .map(([icon, text]) => h('li', { class: 'fact-tile' }, h('span', { class: 'tile-icon ti-' + icon, 'aria-hidden': 'true' }), text))),
     tabs,
-    h('section', { id: 'pricing', class: 'pricing-section block' }, h('h3', {}, 'Pricing & availability'),
+    h('section', { id: 'pricing', class: 'pricing-section block' }, h('h3', {}, 'Pricing & availability'), homes.length > 1 ? [unitTable(homes, listing), h('h4', { class: 'this-home' }, 'This home')] : null,
       h('div', { class: 'unit' }, h('div', { class: 'unit-head' }, h('h4', {}, home(listing).join(', ')), h('span', { class: 'price' }, price(listing))),
         h('dl', { class: 'facts' }, h('dt', {}, 'Available'), h('dd', {}, listing.available_from ? day(listing.available_from) : MISSING), h('dt', {}, 'Lease terms'), h('dd', {}, listing.lease_months ? listing.lease_months.map(m => plural(m, 'month')).join(', ') : MISSING),
-          h('dt', {}, 'Deposit'), h('dd', {}, listing.deposit === null ? MISSING : money(listing.deposit)), h('dt', {}, 'Application fee'), h('dd', {}, listing.application_fee === null ? MISSING : listing.application_fee === 0 ? 'None' : money(listing.application_fee) + ' (covers further applications for ' + policies.policies.application_fee_window_days + ' days)'))),
-      others.length ? [h('h4', { class: 'others-title' }, 'Other homes in this building'), h('ul', { class: 'others' }, others.sort((a, b) => a.bedrooms - b.bedrooms || a.rent - b.rent).map(l =>
-        h('li', {}, link('/listing/' + l.id, {}, h('span', {}, h('b', {}, home(l).join(' · ')), (m => (m ? ' · Unit ' + m[1] : ''))(/, Unit ([^,]+)/.exec(l.address))), h('b', {}, price(l))))))] : null),
+          h('dt', {}, 'Deposit'), h('dd', {}, listing.deposit === null ? MISSING : money(listing.deposit)), h('dt', {}, 'Application fee'), h('dd', {}, listing.application_fee === null ? MISSING : listing.application_fee === 0 ? 'None' : money(listing.application_fee) + ' (covers further applications for ' + policies.policies.application_fee_window_days + ' days)')))),
     listing.description ? h('section', { id: 'special', class: 'special-section block' }, h('h3', {}, "What's special"), h('p', {}, listing.description)) : null,
     h('section', { id: 'facts', class: 'facts-section block' }, h('h3', {}, 'Facts, features & policies'),
       h('div', { class: 'facts-grid' },
@@ -382,7 +422,7 @@ async function listingPage(id) {
     h('section', { id: 'calculator', class: 'calculator-section block' }, h('h3', {}, 'Cost calculator'), h('label', {}, 'Lease length ', leaseSelect), estimate));
 
   const right = h('aside', { class: 'detail-side', id: 'tour' }, withdrawn ? h('div', { class: 'side-card' }, h('h3', {}, 'This listing is closed'), h('p', {}, 'The landlord withdrew it on ' + day(listing.withdrawn_at) + '.')) : tourPanel(listing, slots.slots || []));
-  shell('search', h('article', { class: 'detail layer' }, back, h('div', { class: 'gallery' }, picture(listing, 1, true), h('div', { class: 'gallery-side' }, picture(listing, 2), picture(listing, 3))), h('p', { class: 'fine gallery-note' }, 'Drawings, not photos of this home.'), h('div', { class: 'detail-cols' }, left, right)));
+  shell('search', h('article', { class: 'detail layer' }, back, gallery(listing), h('div', { class: 'detail-cols' }, left, right)));
   if (location.hash === '#tour') document.getElementById('tour')?.scrollIntoView({ block: 'start' });
 }
 function tourPanel(listing, slots) {
@@ -412,7 +452,7 @@ function tourPanel(listing, slots) {
     const r = await write('lintel.applications.start', { id: listing.id });
     toast('Application started.', 'ok'); go('/plan/applications/' + r.id);
   }) }, 'Apply now');
-  return h('div', { class: 'side-card' }, h('h3', {}, 'Request a tour'),
+  return h('div', { class: 'side-card' }, h('h3', {}, 'Contact property'), listing.phone ? h('a', { class: 'button secondary wide call', href: 'tel:' + listing.phone.replace(/[^0-9+]/g, '') }, 'Call ' + listing.phone) : null, h('h4', {}, 'Request a tour'),
     slots.length ? [h('p', { class: 'muted' }, 'Pick a day and a time. The time is held for you only when you confirm.'), dayButtons, times, requestButton]
       : h('p', { class: 'muted' }, 'No tour times are open for this home right now.'),
     h('div', { class: 'or' }, 'or'), apply,
@@ -430,31 +470,29 @@ function confirmDialog(title, rows, action, onConfirm) {
 // ------------------------------------------------------------ updates
 // The past digests are listed only once the reader opens them; a closed list is not laid out.
 function pastDigests(digests) {
-  const box = h('details', { class: 'digests' }, h('summary', {}, plural(digests.length, 'past digest')));
-  box.addEventListener('toggle', () => {
-    if (box.open && !box.querySelector('ul')) box.append(h('ul', { class: 'mini-list' }, digests.slice().reverse().map(d => h('li', { dataset: { digest: d.id } }, h('b', {}, day(d.created_at) + ': ' + plural(d.listing_ids.length, 'listing')),
-      // The digest's own lines, one per listing, each linked to the listing it names.
-      h('ul', {}, d.text.split('\n').slice(1).map((line, i) => h('li', {}, d.listing_ids[i] ? link('/listing/' + d.listing_ids[i], {}, line) : line)))))));
-  });
-  return box;
+  return h('ul', { class: 'mini-list digests' }, digests.slice().reverse().map(d => h('li', { dataset: { digest: d.id } }, h('b', {}, day(d.created_at) + ': ' + plural(d.listing_ids.length, 'listing')),
+    // The digest's own lines, one per listing, each linked to the listing it names.
+    h('ul', {}, d.text.split('\n').slice(1).map((line, i) => h('li', {}, d.listing_ids[i] ? link('/listing/' + d.listing_ids[i], {}, line) : line))))));
 }
 async function updatesPage() {
   shell('updates', spinner());
-  const { saved_searches: searches } = await read('lintel.saved_searches.list');
-  const blocks = [];
-  for (const s of searches) {
-    const { alerts } = await read('lintel.alerts.list', { id: s.id }).catch(() => ({ alerts: [] }));
-    const alert = alerts[0] || { pending: [], digests: [] };
-    const q = new URLSearchParams(Object.entries(s.criteria).map(([k, v]) => [k, String(v)]));
-    const del = h('button', { class: 'ghost danger', type: 'button', disabled: s.status !== 'active', onclick: () => act(del, async () => { await write('lintel.saved_searches.delete', { id: s.id }); toast('Saved search deleted.', 'ok'); route(); }) }, s.status === 'active' ? 'Delete' : 'Deleted');
-    blocks.push(h('li', { class: 'saved' + (s.status !== 'active' ? ' inactive' : ''), dataset: { search: s.id } },
-      h('div', { class: 'saved-head' }, h('h3', {}, describeCriteria(s.criteria)), h('div', { class: 'row' }, link('/rentals?' + q, { class: 'button secondary' }, 'View results'), del)),
-      h('div', { class: 'saved-body' }, h('p', { class: 'muted' }, 'Saved ' + day(s.created_at) + ' · ' + s.current_matches + ' current matches · ' + (s.last_digest_at ? 'last digest ' + day(s.last_digest_at) : 'no digest yet')),
-      alert.pending.length ? h('div', {}, h('h4', {}, 'New and changed since your last digest'), h('ul', { class: 'mini-list' }, alert.pending.map(p => h('li', {}, link('/listing/' + (p.listing_id || p.id), {}, p.address), ' ', h('span', { class: 'tag' }, label(p.change || p.kind || 'new')))))) : h('p', {}, s.last_digest_at ? 'No new matches since your last digest.' : 'No new matches yet.'),
-      alert.digests.length ? pastDigests(alert.digests) : null)));
-  }
-  shell('updates', h('div', { class: 'page wide' }, h('div', { class: 'page-head' }, h('h1', {}, 'Updates'), link('/rentals', { class: 'new-search' }, 'New search')), h('p', { class: 'lede' }, 'Saved searches collect new and changed listings, with one digest a day at 08:00 when there is anything new.'),
-    searches.length ? h('ul', { class: 'saved-list' }, blocks) : h('div', { class: 'empty' }, h('h3', {}, 'No saved searches yet'), h('p', {}, 'Set filters on the search page and choose Save search.'), link('/rentals', { class: 'button primary' }, 'Start searching'))));
+  const [{ saved_searches: all }, { alerts }] = await Promise.all([read('lintel.saved_searches.list'), read('lintel.alerts.list')]);
+  const searches = all.filter(s => s.status === 'active');
+  const rows = searches.map(s => {
+    const alert = alerts.find(a => (a.saved_search_id || a.id) === s.id) || { pending: [], digests: [] };
+    const { neighborhood, ...others } = s.criteria, results = '/rentals?' + new URLSearchParams(Object.entries(s.criteria).map(([k, v]) => [k, String(v)]));
+    const more = h('div', { class: 'saved-more', hidden: true },
+      h('p', { class: 'muted' }, 'Saved ' + day(s.created_at) + ' · ' + (s.current_matches === 1 ? '1 current match' : s.current_matches + ' current matches') + ' · ' + (s.last_digest_at ? 'last digest ' + day(s.last_digest_at) : 'no digest yet')),
+      alert.pending.length ? [h('h4', {}, 'New and changed since your last digest'), h('ul', { class: 'mini-list' }, alert.pending.map(p => h('li', {}, link('/listing/' + (p.listing_id || p.id), {}, p.address), ' ', h('span', { class: 'tag' }, label(p.change || p.kind || 'new')))))] : h('p', {}, s.last_digest_at ? 'No new matches since your last digest.' : 'No new matches yet.'),
+      alert.digests.length ? [h('h4', {}, 'Past digests'), pastDigests(alert.digests)] : null);
+    const toggle = h('button', { class: 'link-button saved-toggle', type: 'button', 'aria-expanded': 'false', onclick: () => { more.hidden = !more.hidden; toggle.setAttribute('aria-expanded', String(!more.hidden)); } }, 'Matches & digests');
+    const del = h('button', { class: 'link-button', type: 'button', onclick: () => act(del, async () => { await write('lintel.saved_searches.delete', { id: s.id }); toast('Saved search deleted.', 'ok'); route(); }) }, 'Delete');
+    return h('li', { class: 'saved', dataset: { search: s.id } }, h('div', { class: 'saved-row' },
+      h('h3', {}, link(results, {}, neighborhood ? 'For rent in ' + hoodName(neighborhood) : 'For rent'), Object.keys(others).length ? h('span', { class: 'saved-criteria' }, describeCriteria(others)) : null),
+      alert.pending.length ? h('span', { class: 'badge solid' }, alert.pending.length + ' new') : null, h('span', { class: 'muted' }, 'Daily digest is ', h('b', {}, 'ON')), toggle, del), more);
+  });
+  shell('updates', h('div', { class: 'page wide updates-page' }, h('div', { class: 'page-head' }, h('h1', {}, 'Updates'), link('/rentals', { class: 'new-search' }, 'New search')),
+    searches.length ? h('ul', { class: 'saved-list' }, rows) : h('div', { class: 'empty' }, h('h3', {}, 'No saved searches yet'), h('p', {}, 'Set filters on the search page and choose Save search.'), link('/rentals', { class: 'button primary' }, 'Start searching'))));
 }
 function describeCriteria(c) {
   const bits = [];
