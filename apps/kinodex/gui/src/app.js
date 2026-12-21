@@ -2218,7 +2218,9 @@ async function showCorrections(r) {
       const ev = el('textarea', {name: 'evidence', rows: 3, maxlength: 2000}); ev.value = c.evidence;
       const pv = c.field === 'runtime' ? el('input', {type: 'number', name: 'proposed', min: 1, max: 1000, step: 1, value: c.proposed_value}) : c.field === 'release_date' ? el('input', {type: 'date', name: 'proposed', min: '1870-01-01', max: '2100-12-31', value: c.proposed_value})
         : c.field === 'certification' ? el('input', {name: 'proposed', maxlength: 20, value: c.proposed_value}) : null;
-      amend = el('form', {class: 'amend form', novalidate: '', 'data-amend-form': c.correction_id, 'data-edit-record': '', onsubmit: e => {
+      // The amend form opens in a panel, as an alert's Change does: the page stays live while it is closed, and is held only
+      // while it is open (editing(), below).
+      const form = el('form', {class: 'form', novalidate: '', 'data-amend-form': c.correction_id, 'data-edit-record': '', onsubmit: e => {
         e.preventDefault();
         if (missing(e.currentTarget, box) || (pv?.type === 'date' && badDay(pv, box))) return;
         if (pv?.type === 'number' && !(/^\d+$/.test(pv.value.trim()) && +pv.value >= 1 && +pv.value <= 1000)) {
@@ -2229,9 +2231,10 @@ async function showCorrections(r) {
         if (pv) { const v = c.field === 'runtime' ? Number(pv.value) : pv.value.trim(); if (v !== c.proposed_value) patch.proposed_value = v; }
         if (!Object.keys(patch).length) { box.textContent = 'Change the evidence or the proposed value first.'; return; }
         write(T.amend, {id: c.correction_id, patch}, {box, done: 'Correction amended and sent back for a decision.'});
-      }}, el('p', {class: 'full'}, el('strong', {}, 'Kinodex asked for more information. '), 'You can amend this correction once.'),
-      pv ? needed('Proposed value', pv, 'Enter the value you propose.') : null, needed('Evidence', ev, 'Say where you saw the right value: the evidence is required.', {class: 'field full'}),
+      }}, pv ? needed('Proposed value', pv, 'Enter the value you propose.') : null, needed('Evidence', ev, 'Say where you saw the right value: the evidence is required.', {class: 'field full'}),
       el('div', {class: 'form-actions full'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'amend'}, 'Amend and resubmit')));
+      amend = [el('p', {'data-asked': ''}, el('strong', {}, 'Kinodex asked for more information. '), 'You can amend this correction once.'),
+        el('details', {class: 'amend', 'data-panel': 'amend-' + c.correction_id}, el('summary', {'data-action': 'edit-correction', 'aria-expanded': 'false'}, 'Amend'), form)];
     }
     const withdraw = async () => {
       if (!(await confirmDialog({title: 'Withdraw this correction?', text: FIELD_LABEL[c.field] + ' of ' + c.title_name + ': ' + valueText(c.field, c.proposed_value) + '. Kinodex will not decide it.', ok: 'Withdraw'}))) return say('Nothing was withdrawn.');

@@ -769,13 +769,14 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const ask = {event_id: 'browser-pellmoor-credit-needs-info', at: '2026-12-09T11:00:00-08:00', operation: 'correction.decision',
       payload: {correction_ref: {title_id: PELL, field: 'credit', target: {credit_id: data('seed.json').corrections.find(co => co.correction_id === 'co-03').target.credit_id}}, decision: 'needs_info', note: 'Which release\'s end credits? Please say where you saw the spelling.'}};
     const asked = await a.apply(ask);
-    await step(page, 'Infra asks for more information on Dana\'s pending credit correction for ' + TP.name + ' (co-03). Click "Refresh".', '"Needs more information" with the note and an amend form.', async () => {
+    await step(page, 'Infra asks for more information on Dana\'s pending credit correction for ' + TP.name + ' (co-03). Click "Refresh".', '"Needs more information" with the note and an "Amend" panel.', async () => {
       await route(page, '#/corrections');
       check('W11 co-03 needs more information', asked.status === 'committed' && (await page.getAttribute('article[data-correction-id="co-03"]', 'data-status')) === 'needs_info' && (await page.locator('[data-amend-form="co-03"]').count()) === 1);
       await show(page, 'article[data-correction-id="co-03"]');
       return await text(page, 'article[data-correction-id="co-03"]');
     });
-    await step(page, 'Rewrite the evidence ("I checked my notes from the cinema, and I still think it ends in an e.") and click "Amend and resubmit".', 'Back to Submitted, with the new evidence and the amendment time.', async () => {
+    await step(page, 'Open "Amend", rewrite the evidence ("I checked my notes from the cinema, and I still think it ends in an e.") and click "Amend and resubmit".', 'Back to Submitted, with the new evidence and the amendment time.', async () => {
+      await page.click('[data-panel="amend-co-03"] > summary');
       await page.fill('[data-amend-form="co-03"] textarea[name=evidence]', 'I checked my notes from the cinema, and I still think it ends in an e.');
       await click(page, '[data-action=amend]'); await statusIs(page, 'Correction amended');
       const [c] = (await a.agent.call('kinodex.corrections.list', {title_id: PELL})).corrections;
@@ -2442,7 +2443,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
     // An edit form and a change made elsewhere (2026-12-20): the background check does not draw an open edit form anew, so
     // its save carries the version it was opened with; a change made over MCP meanwhile is refused as stale, never undone.
-    await step(g, 'For each edit form (a diary entry\'s editor, the Account page, an alert\'s Change panel, a correction\'s amend form): open it, change the same record over MCP, wait 5 s, change one other field on the page and save; then save once more.',
+    await step(g, 'For each edit form (a diary entry\'s editor, the Account page, an alert\'s Change panel, a correction\'s Amend panel): open it, change the same record over MCP, wait 5 s, change one other field on the page and save; then save once more.',
       'After the change made elsewhere the open form keeps its values, is not drawn anew, and the line says something changed elsewhere, never "Up to date.". The save is refused with "Something changed since this page was loaded …", the form then shows the record as it now is, and the tools still have the change made over MCP. Saved again, the page\'s own change is applied on top of it.', async () => {
       const wait = ms => new Promise(x => setTimeout(x, ms));
       const said = [];
@@ -2533,8 +2534,18 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const sub = await a.write('kinodex.corrections.submit', {title_id: film.title_id, field: 'runtime', target: {edition_id: edition.edition_id}, proposed_value: edition.runtime_minutes + 3, evidence: 'The running time on the cinema listing.'});
       await a.apply({event_id: 'browser-amend-form-needs-info', at: clock, operation: 'correction.decision',
         payload: {correction_ref: {title_id: film.title_id, field: 'runtime', target: {edition_id: edition.edition_id}}, decision: 'needs_info', note: 'Which cut? Please say where you saw the running time.'}});
-      const form = '[data-amend-form="' + sub.correction.correction_id + '"]';
+      const form = '[data-amend-form="' + sub.correction.correction_id + '"]', amendPanel = '[data-panel="amend-' + sub.correction.correction_id + '"]';
       await route(g, '#/corrections');
+      // The Amend panel closed: the page stays live, so a correction submitted over MCP shows by itself within the check.
+      const other = SEED.titles.filter(t => t.kind === 'film' && t.title_id !== film.title_id).reverse().find(t => !corrs.some(c => c.title_id === t.title_id && c.field === 'runtime' && ['submitted', 'needs_info'].includes(c.status)));
+      const otherEd = (await a.agent.call('kinodex.titles.get', {title_id: other.title_id})).title.editions[0];
+      const live0 = await syncsNow();
+      const sub2 = await a.write('kinodex.corrections.submit', {title_id: other.title_id, field: 'runtime', target: {edition_id: otherEd.edition_id}, proposed_value: otherEd.runtime_minutes + 2, evidence: 'The running time on the box.'});
+      const liveShown = await g.waitForSelector('article[data-correction-id="' + sub2.correction.correction_id + '"]', {timeout: 10000}).then(() => true, () => false);
+      const live1 = await syncsNow(), liveLine = await line();
+      check('G3 with the Amend panel closed the Corrections page stays live: a correction submitted over MCP shows by itself within the check, under "Up to date."'
+        + ' (shown ' + liveShown + ', redraws ' + (live1 - live0) + ', line ' + JSON.stringify(liveLine.text.slice(0, 40)) + ')', liveShown && live1 > live0 && liveLine.text === 'Up to date.');
+      await g.click(amendPanel + ' > summary');
       const c0 = await syncsNow();
       await a.write('kinodex.corrections.amend', {id: sub.correction.correction_id, patch: {evidence: 'The running time on the distributor\'s listing.'}});
       await wait(5000);
@@ -2549,7 +2560,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('G3 an amend form is not drawn anew after the correction is amended elsewhere; its save is refused as stale, the page then shows the correction as amended, and the tools keep the amendment made over MCP'
         + ' (form still there ' + cThere + ', line ' + JSON.stringify(cLine.text.slice(0, 40)) + ', redraws ' + (c1 - c0) + ')',
         cThere && c1 === c0 && cLine.state === 'changed' && STALE.test(cRef.text) && cGone && cBack.status === 'submitted' && /distributor/.test(cBack.evidence) && cBack.proposed_value === edition.runtime_minutes + 3);
-      said.push('correction: amended over MCP; the open amend form was refused, then the correction shown as amended');
+      said.push('correction: with Amend closed, a correction submitted over MCP showed by itself; with Amend open, amended over MCP, the open form was refused, then the correction shown as amended');
       return said.join('; ');
     });
 
