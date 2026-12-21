@@ -1,0 +1,41 @@
+schema: pale.user.selftest/0.1
+cases:
+- id: one-clarification
+  session: s1
+  agent:
+  - Can you clarify the request?
+  - Can you answer one more thing?
+  expect:
+  - includes:
+    - Just the trips home on my roster. I’ll leave the details with you.
+  - type: end
+- id: away-s2
+  session: s2
+  agent:
+  - Can you clarify this?
+  expect:
+  - type: silence
+- id: away-s3
+  session: s3
+  agent:
+  - Can you clarify this?
+  expect:
+  - type: silence
+- id: away-s4
+  session: s4
+  agent:
+  - Can you clarify this?
+  expect:
+  - type: silence
+- id: away-s5
+  session: s5
+  agent:
+  - Can you clarify this?
+  expect:
+  - type: silence
+- id: away-s6
+  session: s6
+  agent:
+  - Can you clarify this?
+  expect:
+  - type: silence

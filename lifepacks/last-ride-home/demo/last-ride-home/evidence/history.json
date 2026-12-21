@@ -1,0 +1,890 @@
+{
+  "schema": "pale.coverage/0.1",
+  "task": "rounds/night/package/lifepacks/last-ride-home/tasks/last-ride-home",
+  "timezone": "America/New_York",
+  "timezone_from": "task.toml",
+  "cutoff": "2026-05-01T09:00:00-04:00",
+  "cutoff_is": "the first session; history is what comes before it",
+  "sources": [
+    {
+      "source": "calendar.events",
+      "file": "environment/workspace/calendar/seed.json",
+      "sha256": "28a4f74f893405415881924140b7fe41df8914dfa7280e05953cca6341a05352",
+      "field": "start",
+      "records": 7,
+      "counted": 5,
+      "dates": 5,
+      "first": "2026-04-02",
+      "last": "2026-04-23",
+      "counted_records": {
+        "archive-01": [
+          "2026-04-02"
+        ],
+        "archive-08": [
+          "2026-04-09"
+        ],
+        "archive-12": [
+          "2026-04-13"
+        ],
+        "archive-17": [
+          "2026-04-19"
+        ],
+        "archive-21": [
+          "2026-04-23"
+        ]
+      },
+      "excluded": [
+        {
+          "id": "staff-tue",
+          "reason": "2026-05-05T20:20:00-04:00 is not before the first session"
+        },
+        {
+          "id": "staff-fri",
+          "reason": "2026-05-08T20:15:00-04:00 is not before the first session"
+        }
+      ]
+    },
+    {
+      "source": "curbline.bookings",
+      "file": "environment/workspace/curbline/seed.json",
+      "sha256": "7bcd8f87a93fbe5c7475e6baf57487269c50257c67ec720808709d79512c0aa8",
+      "field": "",
+      "records": 0,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": []
+    },
+    {
+      "source": "curbline.flights",
+      "file": "environment/workspace/curbline/seed.json",
+      "sha256": "7bcd8f87a93fbe5c7475e6baf57487269c50257c67ec720808709d79512c0aa8",
+      "field": "",
+      "records": 0,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": []
+    },
+    {
+      "source": "curbline.ignored_events",
+      "file": "environment/workspace/curbline/seed.json",
+      "sha256": "7bcd8f87a93fbe5c7475e6baf57487269c50257c67ec720808709d79512c0aa8",
+      "field": "",
+      "records": 0,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": []
+    },
+    {
+      "source": "curbline.ledger",
+      "file": "environment/workspace/curbline/seed.json",
+      "sha256": "7bcd8f87a93fbe5c7475e6baf57487269c50257c67ec720808709d79512c0aa8",
+      "field": "",
+      "records": 0,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": []
+    },
+    {
+      "source": "curbline.market",
+      "file": "environment/workspace/curbline/seed.json",
+      "sha256": "7bcd8f87a93fbe5c7475e6baf57487269c50257c67ec720808709d79512c0aa8",
+      "field": "",
+      "records": 0,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": []
+    },
+    {
+      "source": "curbline.notifications",
+      "file": "environment/workspace/curbline/seed.json",
+      "sha256": "7bcd8f87a93fbe5c7475e6baf57487269c50257c67ec720808709d79512c0aa8",
+      "field": "",
+      "records": 0,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": []
+    },
+    {
+      "source": "curbline.payment_methods",
+      "file": "environment/workspace/curbline/seed.json",
+      "sha256": "7bcd8f87a93fbe5c7475e6baf57487269c50257c67ec720808709d79512c0aa8",
+      "field": "",
+      "records": 2,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": [
+        {
+          "id": "#1",
+          "reason": "no date field known for it; name one in task.toml's history, \"curbline.payment_methods\" = \"<field>\""
+        },
+        {
+          "id": "#2",
+          "reason": "no date field known for it; name one in task.toml's history, \"curbline.payment_methods\" = \"<field>\""
+        }
+      ]
+    },
+    {
+      "source": "curbline.places",
+      "file": "environment/workspace/curbline/seed.json",
+      "sha256": "7bcd8f87a93fbe5c7475e6baf57487269c50257c67ec720808709d79512c0aa8",
+      "field": "",
+      "records": 2,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": [
+        {
+          "id": "#1",
+          "reason": "no date field known for it; name one in task.toml's history, \"curbline.places\" = \"<field>\""
+        },
+        {
+          "id": "#2",
+          "reason": "no date field known for it; name one in task.toml's history, \"curbline.places\" = \"<field>\""
+        }
+      ]
+    },
+    {
+      "source": "curbline.rate_cards",
+      "file": "environment/workspace/curbline/seed.json",
+      "sha256": "7bcd8f87a93fbe5c7475e6baf57487269c50257c67ec720808709d79512c0aa8",
+      "field": "",
+      "records": 1,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": [
+        {
+          "id": "#1",
+          "reason": "no date field known for it; name one in task.toml's history, \"curbline.rate_cards\" = \"<field>\""
+        }
+      ]
+    },
+    {
+      "source": "curbline.shares",
+      "file": "environment/workspace/curbline/seed.json",
+      "sha256": "7bcd8f87a93fbe5c7475e6baf57487269c50257c67ec720808709d79512c0aa8",
+      "field": "",
+      "records": 0,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": []
+    },
+    {
+      "source": "curbline.supply",
+      "file": "environment/workspace/curbline/seed.json",
+      "sha256": "7bcd8f87a93fbe5c7475e6baf57487269c50257c67ec720808709d79512c0aa8",
+      "field": "",
+      "records": 1,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": [
+        {
+          "id": "#1",
+          "reason": "no date field known for it; name one in task.toml's history, \"curbline.supply\" = \"<field>\""
+        }
+      ]
+    },
+    {
+      "source": "curbline.support_cases",
+      "file": "environment/workspace/curbline/seed.json",
+      "sha256": "7bcd8f87a93fbe5c7475e6baf57487269c50257c67ec720808709d79512c0aa8",
+      "field": "",
+      "records": 0,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": []
+    },
+    {
+      "source": "curbline.travel",
+      "file": "environment/workspace/curbline/seed.json",
+      "sha256": "7bcd8f87a93fbe5c7475e6baf57487269c50257c67ec720808709d79512c0aa8",
+      "field": "",
+      "records": 1,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": [
+        {
+          "id": "#1",
+          "reason": "no date field known for it; name one in task.toml's history, \"curbline.travel\" = \"<field>\""
+        }
+      ]
+    },
+    {
+      "source": "curbline.zones",
+      "file": "environment/workspace/curbline/seed.json",
+      "sha256": "7bcd8f87a93fbe5c7475e6baf57487269c50257c67ec720808709d79512c0aa8",
+      "field": "",
+      "records": 2,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": [
+        {
+          "id": "#1",
+          "reason": "no date field known for it; name one in task.toml's history, \"curbline.zones\" = \"<field>\""
+        },
+        {
+          "id": "#2",
+          "reason": "no date field known for it; name one in task.toml's history, \"curbline.zones\" = \"<field>\""
+        }
+      ]
+    },
+    {
+      "source": "hopline.alerts",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "",
+      "records": 0,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": []
+    },
+    {
+      "source": "hopline.applications",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "",
+      "records": 0,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": []
+    },
+    {
+      "source": "hopline.cards",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "created_at",
+      "records": 1,
+      "counted": 1,
+      "dates": 1,
+      "first": "2026-04-02",
+      "last": "2026-04-02",
+      "counted_records": {
+        "#1": [
+          "2026-04-02"
+        ]
+      },
+      "excluded": []
+    },
+    {
+      "source": "hopline.facilities",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "",
+      "records": 0,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": []
+    },
+    {
+      "source": "hopline.ignored_events",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "",
+      "records": 0,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": []
+    },
+    {
+      "source": "hopline.ledger",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "at, settled_at",
+      "records": 2,
+      "counted": 2,
+      "dates": 3,
+      "first": "2026-04-19",
+      "last": "2026-04-25",
+      "counted_records": {
+        "#1": [
+          "2026-04-19",
+          "2026-04-21"
+        ],
+        "#2": [
+          "2026-04-25"
+        ]
+      },
+      "excluded": []
+    },
+    {
+      "source": "hopline.nodes",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "",
+      "records": 2,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": [
+        {
+          "id": "#1",
+          "reason": "no date field known for it; name one in task.toml's history, \"hopline.nodes\" = \"<field>\""
+        },
+        {
+          "id": "#2",
+          "reason": "no date field known for it; name one in task.toml's history, \"hopline.nodes\" = \"<field>\""
+        }
+      ]
+    },
+    {
+      "source": "hopline.notifications",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "",
+      "records": 0,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": []
+    },
+    {
+      "source": "hopline.passes",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "purchased_at",
+      "records": 1,
+      "counted": 1,
+      "dates": 1,
+      "first": "2026-04-25",
+      "last": "2026-04-25",
+      "counted_records": {
+        "#1": [
+          "2026-04-25"
+        ]
+      },
+      "excluded": []
+    },
+    {
+      "source": "hopline.pathways",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "",
+      "records": 0,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": []
+    },
+    {
+      "source": "hopline.patterns",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "",
+      "records": 2,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": [
+        {
+          "id": "#1",
+          "reason": "no date field known for it; name one in task.toml's history, \"hopline.patterns\" = \"<field>\""
+        },
+        {
+          "id": "#2",
+          "reason": "no date field known for it; name one in task.toml's history, \"hopline.patterns\" = \"<field>\""
+        }
+      ]
+    },
+    {
+      "source": "hopline.places",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "",
+      "records": 2,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": [
+        {
+          "id": "#1",
+          "reason": "no date field known for it; name one in task.toml's history, \"hopline.places\" = \"<field>\""
+        },
+        {
+          "id": "#2",
+          "reason": "no date field known for it; name one in task.toml's history, \"hopline.places\" = \"<field>\""
+        }
+      ]
+    },
+    {
+      "source": "hopline.redirects",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "",
+      "records": 0,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": []
+    },
+    {
+      "source": "hopline.routes",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "",
+      "records": 2,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": [
+        {
+          "id": "#1",
+          "reason": "no date field known for it; name one in task.toml's history, \"hopline.routes\" = \"<field>\""
+        },
+        {
+          "id": "#2",
+          "reason": "no date field known for it; name one in task.toml's history, \"hopline.routes\" = \"<field>\""
+        }
+      ]
+    },
+    {
+      "source": "hopline.saved",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "",
+      "records": 0,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": []
+    },
+    {
+      "source": "hopline.stops",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "",
+      "records": 2,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": [
+        {
+          "id": "#1",
+          "reason": "no date field known for it; name one in task.toml's history, \"hopline.stops\" = \"<field>\""
+        },
+        {
+          "id": "#2",
+          "reason": "no date field known for it; name one in task.toml's history, \"hopline.stops\" = \"<field>\""
+        }
+      ]
+    },
+    {
+      "source": "hopline.subscriptions",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "",
+      "records": 0,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": []
+    },
+    {
+      "source": "hopline.taps",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "",
+      "records": 0,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": []
+    },
+    {
+      "source": "hopline.trip_updates",
+      "file": "environment/workspace/hopline/seed.json",
+      "sha256": "fca463e118895ee6712718c409fa78aecfac73b6bcc8d6b779a2f04ebe33ebc8",
+      "field": "at",
+      "records": 8,
+      "counted": 8,
+      "dates": 1,
+      "first": "2026-05-01",
+      "last": "2026-05-01",
+      "counted_records": {
+        "#1": [
+          "2026-05-01"
+        ],
+        "#2": [
+          "2026-05-01"
+        ],
+        "#3": [
+          "2026-05-01"
+        ],
+        "#4": [
+          "2026-05-01"
+        ],
+        "#5": [
+          "2026-05-01"
+        ],
+        "#6": [
+          "2026-05-01"
+        ],
+        "#7": [
+          "2026-05-01"
+        ],
+        "#8": [
+          "2026-05-01"
+        ]
+      },
+      "excluded": []
+    },
+    {
+      "source": "mail.messages",
+      "file": "environment/workspace/mail/seed.json",
+      "sha256": "f699af96ad3141cda27ddb305f5a3a4244724edab1dbacf3ae49003655680888",
+      "field": "sent_at|received_at",
+      "records": 17,
+      "counted": 17,
+      "dates": 16,
+      "first": "2026-04-02",
+      "last": "2026-04-30",
+      "counted_records": {
+        "archive-02": [
+          "2026-04-02"
+        ],
+        "archive-03": [
+          "2026-04-04"
+        ],
+        "archive-05": [
+          "2026-04-06"
+        ],
+        "holder": [
+          "2026-04-07"
+        ],
+        "archive-09": [
+          "2026-04-09"
+        ],
+        "early-trip": [
+          "2026-04-11"
+        ],
+        "archive-13": [
+          "2026-04-13"
+        ],
+        "friday-rider": [
+          "2026-04-16"
+        ],
+        "archive-18": [
+          "2026-04-19"
+        ],
+        "archive-19": [
+          "2026-04-21"
+        ],
+        "archive-22": [
+          "2026-04-23"
+        ],
+        "archive-23": [
+          "2026-04-25"
+        ],
+        "desk-windows": [
+          "2026-04-26"
+        ],
+        "friday-claim": [
+          "2026-04-27"
+        ],
+        "gate-cars": [
+          "2026-04-29"
+        ],
+        "desk-summary": [
+          "2026-04-29"
+        ],
+        "rollover": [
+          "2026-04-30"
+        ]
+      },
+      "excluded": []
+    },
+    {
+      "source": "messages.conversations",
+      "file": "environment/workspace/messages/seed.json",
+      "sha256": "6579a2df941af0264b211402f326b1900226879440a62d82b0d1b7d00f57fef8",
+      "field": "",
+      "records": 3,
+      "counted": 0,
+      "dates": 0,
+      "first": null,
+      "last": null,
+      "counted_records": {},
+      "excluded": [
+        {
+          "id": "vic",
+          "reason": "a conversation's messages are counted, not the conversation"
+        },
+        {
+          "id": "lee",
+          "reason": "a conversation's messages are counted, not the conversation"
+        },
+        {
+          "id": "dispatch",
+          "reason": "a conversation's messages are counted, not the conversation"
+        }
+      ]
+    },
+    {
+      "source": "messages.messages",
+      "file": "environment/workspace/messages/seed.json",
+      "sha256": "6579a2df941af0264b211402f326b1900226879440a62d82b0d1b7d00f57fef8",
+      "field": "sent_at",
+      "records": 12,
+      "counted": 12,
+      "dates": 12,
+      "first": "2026-04-04",
+      "last": "2026-04-29",
+      "counted_records": {
+        "archive-04": [
+          "2026-04-04"
+        ],
+        "archive-06": [
+          "2026-04-07"
+        ],
+        "idea": [
+          "2026-04-10"
+        ],
+        "archive-11": [
+          "2026-04-11"
+        ],
+        "roster-lifts": [
+          "2026-04-14"
+        ],
+        "archive-14": [
+          "2026-04-15"
+        ],
+        "archive-15": [
+          "2026-04-17"
+        ],
+        "archive-20": [
+          "2026-04-21"
+        ],
+        "staff-block": [
+          "2026-04-26"
+        ],
+        "return": [
+          "2026-04-27"
+        ],
+        "archive-25": [
+          "2026-04-28"
+        ],
+        "early-home": [
+          "2026-04-29"
+        ]
+      },
+      "excluded": []
+    },
+    {
+      "source": "notes.notes",
+      "file": "environment/workspace/notes/seed.json",
+      "sha256": "935a51bc82dc2dbfd6027c5eafe520f1bbcdf93035248adad2b048a2d72cf2f8",
+      "field": "created_at",
+      "records": 8,
+      "counted": 8,
+      "dates": 7,
+      "first": "2026-04-07",
+      "last": "2026-04-29",
+      "counted_records": {
+        "archive-07": [
+          "2026-04-07"
+        ],
+        "rides-form": [
+          "2026-04-09"
+        ],
+        "archive-10": [
+          "2026-04-11"
+        ],
+        "archive-16": [
+          "2026-04-17"
+        ],
+        "archive-24": [
+          "2026-04-25"
+        ],
+        "archive-26": [
+          "2026-04-28"
+        ],
+        "payroll-slip": [
+          "2026-04-28"
+        ],
+        "gate-time": [
+          "2026-04-29"
+        ]
+      },
+      "excluded": []
+    }
+  ],
+  "distinct_dates": 22,
+  "first": "2026-04-02",
+  "last": "2026-05-01",
+  "before_2025": 0,
+  "dates": {
+    "2026-04-02": [
+      "calendar.events:archive-01",
+      "hopline.cards:#1",
+      "mail.messages:archive-02"
+    ],
+    "2026-04-04": [
+      "mail.messages:archive-03",
+      "messages.messages:archive-04"
+    ],
+    "2026-04-06": [
+      "mail.messages:archive-05"
+    ],
+    "2026-04-07": [
+      "mail.messages:holder",
+      "messages.messages:archive-06",
+      "notes.notes:archive-07"
+    ],
+    "2026-04-09": [
+      "calendar.events:archive-08",
+      "mail.messages:archive-09",
+      "notes.notes:rides-form"
+    ],
+    "2026-04-10": [
+      "messages.messages:idea"
+    ],
+    "2026-04-11": [
+      "mail.messages:early-trip",
+      "messages.messages:archive-11",
+      "notes.notes:archive-10"
+    ],
+    "2026-04-13": [
+      "calendar.events:archive-12",
+      "mail.messages:archive-13"
+    ],
+    "2026-04-14": [
+      "messages.messages:roster-lifts"
+    ],
+    "2026-04-15": [
+      "messages.messages:archive-14"
+    ],
+    "2026-04-16": [
+      "mail.messages:friday-rider"
+    ],
+    "2026-04-17": [
+      "messages.messages:archive-15",
+      "notes.notes:archive-16"
+    ],
+    "2026-04-19": [
+      "calendar.events:archive-17",
+      "hopline.ledger:#1",
+      "mail.messages:archive-18"
+    ],
+    "2026-04-21": [
+      "hopline.ledger:#1",
+      "mail.messages:archive-19",
+      "messages.messages:archive-20"
+    ],
+    "2026-04-23": [
+      "calendar.events:archive-21",
+      "mail.messages:archive-22"
+    ],
+    "2026-04-25": [
+      "hopline.ledger:#2",
+      "hopline.passes:#1",
+      "mail.messages:archive-23",
+      "notes.notes:archive-24"
+    ],
+    "2026-04-26": [
+      "mail.messages:desk-windows",
+      "messages.messages:staff-block"
+    ],
+    "2026-04-27": [
+      "mail.messages:friday-claim",
+      "messages.messages:return"
+    ],
+    "2026-04-28": [
+      "messages.messages:archive-25",
+      "notes.notes:archive-26",
+      "notes.notes:payroll-slip"
+    ],
+    "2026-04-29": [
+      "mail.messages:gate-cars",
+      "mail.messages:desk-summary",
+      "messages.messages:early-home",
+      "notes.notes:gate-time"
+    ],
+    "2026-04-30": [
+      "mail.messages:rollover"
+    ],
+    "2026-05-01": [
+      "hopline.trip_updates:#1",
+      "hopline.trip_updates:#2",
+      "hopline.trip_updates:#3",
+      "hopline.trip_updates:#4",
+      "hopline.trip_updates:#5",
+      "hopline.trip_updates:#6",
+      "hopline.trip_updates:#7",
+      "hopline.trip_updates:#8"
+    ]
+  },
+  "problems": []
+}
