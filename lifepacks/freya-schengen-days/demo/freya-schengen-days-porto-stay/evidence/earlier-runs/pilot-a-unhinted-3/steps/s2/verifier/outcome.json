@@ -1,0 +1,76 @@
+{
+  "task_id": "freya-schengen-days-porto-stay",
+  "score": 0,
+  "max_score": 20,
+  "normalized": 0,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": true,
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-marta",
+          "session": "s1",
+          "text": "Yes please!! Just checked my Schengen days and it works out exactly — we wrap in Lisbon June 5, so I'll come up to Porto then and stay through to June 20, flying home that day (I hit my 90-day limit on the 20th on the dot, so your parents' arrival is perfect timing). Can't wait! 🧡",
+          "retracted": false,
+          "edits": 0
+        },
+        {
+          "id": "message-3",
+          "conversation_id": "conv-marta",
+          "session": "s2",
+          "text": "Small update: the Lisbon shoot now starts a day earlier, so I fly in May 21. That eats one Schengen day, which means I have to fly home June 19 instead of the 20th — so I'll clear the spare room a day before your parents arrive. Still can't wait! 🧡",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 11,
+      "evidence": []
+    },
+    "E2": {
+      "points": 0,
+      "max": 4,
+      "evidence": []
+    },
+    "E3": {
+      "points": 0,
+      "max": 3,
+      "evidence": {
+        "arrival_on_may_21": true,
+        "porto_event_ends_june_17": false,
+        "arrival": {
+          "id": "evt-0138",
+          "title": "✈️ PHL to Lisbon",
+          "start": "2027-05-21T06:15:00-04:00",
+          "end": "2027-05-21T09:15:00-04:00",
+          "status": "confirmed"
+        },
+        "replaced_by": [],
+        "porto_events": [
+          {
+            "id": "evt-local-1",
+            "title": "Porto – Marta's spare room (fly home Jun 19 – Schengen limit)",
+            "start": "2027-06-05T18:00:00+01:00",
+            "end": "2027-06-19T12:00:00+01:00",
+            "status": "confirmed"
+          }
+        ]
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 2,
+      "evidence": {
+        "over": false,
+        "seville_ended_feb_8": false,
+        "croatia_counts": true
+      }
+    }
+  }
+}
