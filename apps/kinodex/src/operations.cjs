@@ -212,8 +212,15 @@ function write(ctx, data, name, args) {
       diaryEntry(ctx, data, idx, entry);
       data.diary.push(entry);
       r.record(ctx, data, {action: name, ...req, object_type: 'diary_entry', object_id: entry.entry_id});
-      log(ctx, name, {entry_id: entry.entry_id, episodes: entry.episode_ids.length});
-      return {data, result: {id: entry.entry_id, entry: c.diaryView(idx, entry)}};
+      // A film logged as watched leaves the watchlist, as on Letterboxd; an episode leaves its series there.
+      const offList = idx.titles.get(entry.title_id).kind === 'film' && data.watchlist.title_ids.includes(entry.title_id);
+      if (offList) {
+        const before = copy(data.watchlist);
+        data.watchlist = {version: data.watchlist.version + 1, title_ids: data.watchlist.title_ids.filter(id => id !== entry.title_id), updated_at: now};
+        r.record(ctx, data, {action: name, ...req, object_type: 'watchlist', object_id: 'watchlist', replaced: before});
+      }
+      log(ctx, name, {entry_id: entry.entry_id, episodes: entry.episode_ids.length, removed_from_watchlist: offList});
+      return {data, result: {id: entry.entry_id, entry: c.diaryView(idx, entry), removed_from_watchlist: offList}};
     }
     case 'kinodex.diary.update': {
       const seen = idx.diary.get(args.id);
@@ -279,11 +286,14 @@ function write(ctx, data, name, args) {
       if (args.kind === 'new_season' && t.kind !== 'series') fail('invalid_arguments', 'new_season rules need a series; ' + t.name + ' is a film.');
       const rule = {alert_id: r.newId('alert', seq, all.alerts), kind: args.kind, title_id: t.title_id, offer_type: args.offer_type ?? null,
         threshold: args.threshold ?? null, expires_at: args.expires_at ?? null, status: 'active', created_at: now, updated_at: now,
-        known_seasons: args.kind === 'new_season' ? t.seasons.map(s => s.season_number) : [], trigger: null};
+        known_seasons: args.kind === 'new_season' ? t.seasons.map(s => s.season_number) : [], trigger: null,
+        region: data.account.region, currency: c.CURRENCY[data.account.region]};
       r.checkThreshold(idx, data, rule, nowMs);
       if (rule.expires_at !== null && c.instant(rule.expires_at) <= nowMs) fail('invalid_date', 'expires_at must be after the current time.');
-      if (view.alerts.some(a => a.kind === rule.kind && a.title_id === rule.title_id && c.alertStatus(a, nowMs) === 'active')) {
-        fail('duplicate_alert', 'An active ' + rule.kind + ' rule already exists for ' + t.name + '.');
+      // One active rule of a kind per title; for price rules, one per region, so a rule set in another region stays.
+      const perRegion = rule.kind === 'price_below';
+      if (view.alerts.some(a => a.kind === rule.kind && a.title_id === rule.title_id && (!perRegion || a.region === rule.region) && c.alertStatus(a, nowMs) === 'active')) {
+        fail('duplicate_alert', 'An active ' + rule.kind + ' rule already exists for ' + t.name + (perRegion ? ' in ' + rule.region : '') + '.');
       }
       r.checkAlreadyTrue(idx, data, rule, nowMs);
       r.dropLater(data, 'alerts', 'alert_id', 'created_at', a => a.kind === rule.kind && a.title_id === rule.title_id, nowMs);

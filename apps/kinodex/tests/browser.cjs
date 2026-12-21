@@ -890,9 +890,11 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return 'Status "' + await status(page) + '"';
     });
     await step(page, 'Click "+ Add to watchlist" again.', 'Saved on the current version, with no Refresh needed.', async () => {
+      // The version before this save: the independent writes above may have moved it (a film logged elsewhere leaves the watchlist).
+      const v0 = (await a.agent.call('kinodex.watchlist.get')).watchlist_version;
       await click(page, '[data-action=watchlist]'); await statusIs(page, 'Added to your watchlist');
       const w = await a.agent.call('kinodex.watchlist.get');
-      check('S1 after the stale refusal the page\'s next save commits', w.items.at(-1).title_id === MARROW && w.watchlist_version === 3);
+      check('S1 after the stale refusal the page\'s next save commits', w.items.at(-1).title_id === MARROW && w.watchlist_version === v0 + 1);
       return await status(page) + ' MCP watchlist version ' + w.watchlist_version;
     });
 
@@ -2562,6 +2564,33 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         cThere && c1 === c0 && cLine.state === 'changed' && STALE.test(cRef.text) && cGone && cBack.status === 'submitted' && /distributor/.test(cBack.evidence) && cBack.proposed_value === edition.runtime_minutes + 3);
       said.push('correction: with Amend closed, a correction submitted over MCP showed by itself; with Amend open, amended over MCP, the open form was refused, then the correction shown as amended');
       return said.join('; ');
+    });
+
+    // A price alert across a change of region (2026-12-20): it keeps the region and currency it was set in.
+    await step(g, 'Set a price alert in the US (over MCP) on a title whose UK rent is lower in number than the threshold and whose US rent is higher; on the Account page change the region to the UK and save; open Alerts.',
+      'The save fires no alert (the UK price is in pounds, the alert in dollars); Alerts lists the rule as active, worded in dollars and in US; the tools keep it active with region US and currency USD.', async () => {
+      const acc0 = (await a.agent.call('kinodex.account.get')).account;
+      const rentOf = async region => Object.fromEntries((await a.agent.call('kinodex.offers.search', {region, types: ['rent'], limit: 200})).results
+        .map(x => [x.title_id, Math.min(...x.offers.filter(o => o.type === 'rent' && o.price != null && o.availability !== 'upcoming').map(o => o.price))]));
+      const us = await rentOf('US'), uk = await rentOf('UK'), actives = (await a.agent.call('kinodex.alerts.list', {status: 'active'})).alerts;
+      const id = Object.keys(us).find(t => Number.isFinite(us[t]) && Number.isFinite(uk[t]) && uk[t] + 0.2 < us[t] && !actives.some(al => al.title_id === t && al.kind === 'price_below'));
+      const threshold = Math.round((us[id] + uk[id]) / 2 * 100) / 100;
+      const made = await a.write('kinodex.alerts.create', {kind: 'price_below', title_id: id, offer_type: 'rent', threshold});
+      await route(g, '#/account');
+      await g.selectOption('[data-services-form] select[name=region]', 'UK');
+      await g.click('[data-action=save-services]');
+      await g.waitForFunction(() => /^Saved: /.test(document.querySelector('#status').textContent) && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 20000});
+      const saved = await status(g);
+      await route(g, '#/alerts');
+      const card = await g.$eval('article[data-alert-id="' + made.id + '"]', x => ({status: x.dataset.status, text: x.innerText})).catch(() => null);
+      const back = (await a.agent.call('kinodex.alerts.list')).alerts.find(x => x.alert_id === made.id);
+      const want = '$' + threshold.toFixed(2) + ' in US';
+      check('G3 a price alert set in the US does not fire when the account moves to the UK; Alerts words it in dollars and in US (' + JSON.stringify(saved) + ')',
+        /in UK\.$/.test(saved) && !/alert.* fired/.test(saved) && card && card.status === 'active' && card.text.includes(want) && back.status === 'active' && back.region === 'US' && back.currency === 'USD');
+      const acc1 = (await a.agent.call('kinodex.account.get')).account;
+      await a.write('kinodex.services.update', {patch: {region: acc0.region}, expected_settings_version: acc1.settings_version});
+      await route(g, '#/titles');
+      return 'Rent alert below $' + threshold.toFixed(2) + ' (US rent $' + us[id].toFixed(2) + ', UK rent £' + uk[id].toFixed(2) + '): "' + saved + '"; Alerts: active, "' + want + '"';
     });
 
     // ---------- B: the busy lock: reads asked again quietly, a calm busy page, writes resent with their request ID ----------

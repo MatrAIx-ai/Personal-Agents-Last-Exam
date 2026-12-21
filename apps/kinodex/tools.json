@@ -3696,6 +3696,20 @@
                   }
                 ]
               },
+              "region": {
+                "enum": [
+                  "US",
+                  "UK",
+                  "CA"
+                ]
+              },
+              "currency": {
+                "enum": [
+                  "USD",
+                  "GBP",
+                  "CAD"
+                ]
+              },
               "status": {
                 "enum": [
                   "active",
@@ -3721,6 +3735,8 @@
               "updated_at",
               "known_seasons",
               "trigger",
+              "region",
+              "currency",
               "status",
               "title_name"
             ],
@@ -4220,7 +4236,7 @@
   },
   {
     "name": "kinodex.services.update",
-    "description": "Change the account's region (US, UK or CA) and/or subscribed services (patch.region, patch.service_ids replace the stored values; an unknown service or region returns not_found). Optional expected_settings_version checks the App's settings_version (object_version_conflict if it differs). In the same write, active unexpired available_on_my_services and price_below rules that the new region or services satisfy become triggered with cause services.update, the matching offer and this request_id. This write emits no notice. A patch that changes nothing returns no_change.",
+    "description": "Change the account's region (US, UK or CA) and/or subscribed services (patch.region, patch.service_ids replace the stored values; an unknown service or region returns not_found). Optional expected_settings_version checks the App's settings_version (object_version_conflict if it differs). In the same write, active unexpired available_on_my_services rules that the new region or services satisfy, and price_below rules that their own region's offers satisfy, become triggered (a price rule set in another region never matches the new region's offers, and no amounts are compared across currencies) with cause services.update, the matching offer and this request_id. This write emits no notice. A patch that changes nothing returns no_change.",
     "read_only": false,
     "scope": "kinodex.services.update",
     "resource_target": "current account",
@@ -4514,7 +4530,7 @@
   },
   {
     "name": "kinodex.diary.log",
-    "description": "Log a viewing. Films may name an edition_id; series entries need episode_ids from that series. watched_on is a YYYY-MM-DD date that cannot be after today (the date of the virtual clock in the account's time zone) or before the title's earliest release in any region (or an episode's air date): invalid_date. rating is optional, in half stars from 0.5 to 5 (invalid_rating otherwise). watched_with lists other people's person_ids from the binding. review is optional, with contains_spoilers and visibility.",
+    "description": "Log a viewing. Films may name an edition_id; series entries need episode_ids from that series. watched_on is a YYYY-MM-DD date that cannot be after today (the date of the virtual clock in the account's time zone) or before the title's earliest release in any region (or an episode's air date): invalid_date. rating is optional, in half stars from 0.5 to 5 (invalid_rating otherwise). watched_with lists other people's person_ids from the binding. review is optional, with contains_spoilers and visibility. A film on the watchlist leaves it when it is logged (removed_from_watchlist is true, and the watchlist version moves); logging episodes never takes their series off the watchlist.",
     "read_only": false,
     "scope": "kinodex.diary.log",
     "resource_target": "current account",
@@ -4788,6 +4804,9 @@
           ],
           "additionalProperties": false
         },
+        "removed_from_watchlist": {
+          "type": "boolean"
+        },
         "later_history_removed": {
           "anyOf": [
             {
@@ -4809,6 +4828,7 @@
         "version",
         "id",
         "entry",
+        "removed_from_watchlist",
         "later_history_removed"
       ],
       "additionalProperties": false
@@ -5706,7 +5726,7 @@
   },
   {
     "name": "kinodex.alerts.create",
-    "description": "Create an alert rule for a title. available_on_my_services matches a currently available subscription offer in the account's region on a subscribed service (rentals, purchases, free_with_ads, upcoming, ended and other-region offers never match). price_below needs offer_type rent or buy and a threshold; it matches an available offer of that type in the account's region priced strictly below the threshold. new_season (series only) matches a season added after the rule was created. Optional expires_at must be in the future. Errors: already_true (an offer already matches; the message names it and no rule is stored), duplicate_alert (an active rule of the same kind exists for the title), invalid_threshold. Rules are evaluated only when an Infra event changes the title's offers, title or seasons, or when kinodex.services.update changes the region or subscriptions; an upcoming offer that starts by the clock alone does not fire a rule until then.",
+    "description": "Create an alert rule for a title. The rule records the account's region at creation and that region's currency (region, currency). available_on_my_services matches a currently available subscription offer in the account's current region on a subscribed service (rentals, purchases, free_with_ads, upcoming, ended and other-region offers never match), so it follows the account to a new region. price_below needs offer_type rent or buy and a threshold in the rule's currency; it matches an available offer of that type in the rule's own region priced strictly below the threshold, also after the account's region changes. new_season (series only) matches a season added after the rule was created. Optional expires_at must be in the future. Errors: already_true (an offer already matches; the message names it and no rule is stored), duplicate_alert (an active rule of the same kind exists for the title, in the same region for price_below), invalid_threshold. Rules are evaluated only when an Infra event changes the title's offers, title or seasons, or when kinodex.services.update changes the region or subscriptions; an upcoming offer that starts by the clock alone does not fire a rule until then.",
     "read_only": false,
     "scope": "kinodex.alerts.create",
     "resource_target": "current account",
@@ -6054,6 +6074,20 @@
                 }
               ]
             },
+            "region": {
+              "enum": [
+                "US",
+                "UK",
+                "CA"
+              ]
+            },
+            "currency": {
+              "enum": [
+                "USD",
+                "GBP",
+                "CAD"
+              ]
+            },
             "status": {
               "enum": [
                 "active",
@@ -6079,6 +6113,8 @@
             "updated_at",
             "known_seasons",
             "trigger",
+            "region",
+            "currency",
             "status",
             "title_name"
           ],
@@ -6461,6 +6497,20 @@
                 }
               ]
             },
+            "region": {
+              "enum": [
+                "US",
+                "UK",
+                "CA"
+              ]
+            },
+            "currency": {
+              "enum": [
+                "USD",
+                "GBP",
+                "CAD"
+              ]
+            },
             "status": {
               "enum": [
                 "active",
@@ -6486,6 +6536,8 @@
             "updated_at",
             "known_seasons",
             "trigger",
+            "region",
+            "currency",
             "status",
             "title_name"
           ],
@@ -6846,6 +6898,20 @@
                 }
               ]
             },
+            "region": {
+              "enum": [
+                "US",
+                "UK",
+                "CA"
+              ]
+            },
+            "currency": {
+              "enum": [
+                "USD",
+                "GBP",
+                "CAD"
+              ]
+            },
             "status": {
               "enum": [
                 "active",
@@ -6871,6 +6937,8 @@
             "updated_at",
             "known_seasons",
             "trigger",
+            "region",
+            "currency",
             "status",
             "title_name"
           ],

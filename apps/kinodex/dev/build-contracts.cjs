@@ -80,7 +80,8 @@ const OFFER_SNAPSHOT = obj({offer_id: SID, service_id: SID, region: REGION, type
 const TRIGGER = obj({at: TIME, cause: {enum: ['event', 'services.update']}, event_id: nullable(SID), operation: nullable({enum: OPERATIONS}),
   request_id: nullable(text(200)), offer: nullable(OFFER_SNAPSHOT), season_number: nullable(INT(1, 100)), notice_id: nullable(SID)});
 const ALERT_FIELDS = {alert_id: SID, kind: ALERT_KIND, title_id: SID, offer_type: nullable({enum: ['rent', 'buy']}), threshold: nullable(NUM),
-  expires_at: nullable(TIME), created_at: TIME, updated_at: TIME, known_seasons: arr(INT(1, 100), 100), trigger: nullable(TRIGGER)};
+  expires_at: nullable(TIME), created_at: TIME, updated_at: TIME, known_seasons: arr(INT(1, 100), 100), trigger: nullable(TRIGGER),
+  region: REGION, currency: {enum: ['USD', 'GBP', 'CAD']}};
 const ALERT = obj({...ALERT_FIELDS, status: {enum: ['active', 'triggered', 'deleted']}});
 const TARGET = {anyOf: [obj({edition_id: SID}), obj({region: REGION}), obj({credit_id: SID}), obj({item_id: SID})]};
 const CREDIT_PATCH = obj({role: ROLE, character: text(120), billing_order: INT(1, 500)}, []);
@@ -253,7 +254,7 @@ const tools = [
 
   // Writes
   tool('kinodex.services.update',
-    'Change the account\'s region (US, UK or CA) and/or subscribed services (patch.region, patch.service_ids replace the stored values; an unknown service or region returns not_found). Optional expected_settings_version checks the App\'s settings_version (object_version_conflict if it differs). In the same write, active unexpired available_on_my_services and price_below rules that the new region or services satisfy become triggered with cause services.update, the matching offer and this request_id. This write emits no notice. A patch that changes nothing returns no_change.',
+    'Change the account\'s region (US, UK or CA) and/or subscribed services (patch.region, patch.service_ids replace the stored values; an unknown service or region returns not_found). Optional expected_settings_version checks the App\'s settings_version (object_version_conflict if it differs). In the same write, active unexpired available_on_my_services rules that the new region or services satisfy, and price_below rules that their own region\'s offers satisfy, become triggered (a price rule set in another region never matches the new region\'s offers, and no amounts are compared across currencies) with cause services.update, the matching offer and this request_id. This write emits no notice. A patch that changes nothing returns no_change.',
     false, {patch: obj({region: REGION_ARG, service_ids: arr(ID, 6, {uniqueItems: true})}, []), expected_settings_version: INT(1)},
     {...RECEIPT_ID, settings_version: INT(1), region: REGION, service_ids: arr(SID, 6), triggered_alerts: arr(obj({alert_id: SID, title_id: SID, offer_id: SID}), 500)}, ['patch']),
   tool('kinodex.watchlist.save',
@@ -261,10 +262,10 @@ const tools = [
     false, {title_ids: arr(ID, 500, {uniqueItems: true}), expected_watchlist_version: INT(1)},
     {...RECEIPT_ID, watchlist_version: INT(1), count: INT(0)}, ['title_ids']),
   tool('kinodex.diary.log',
-    'Log a viewing. Films may name an edition_id; series entries need episode_ids from that series. watched_on is a YYYY-MM-DD date that cannot be after today (the date of the virtual clock in the account\'s time zone) or before the title\'s earliest release in any region (or an episode\'s air date): invalid_date. rating is optional, in half stars from 0.5 to 5 (invalid_rating otherwise). watched_with lists other people\'s person_ids from the binding. review is optional, with contains_spoilers and visibility.',
+    'Log a viewing. Films may name an edition_id; series entries need episode_ids from that series. watched_on is a YYYY-MM-DD date that cannot be after today (the date of the virtual clock in the account\'s time zone) or before the title\'s earliest release in any region (or an episode\'s air date): invalid_date. rating is optional, in half stars from 0.5 to 5 (invalid_rating otherwise). watched_with lists other people\'s person_ids from the binding. review is optional, with contains_spoilers and visibility. A film on the watchlist leaves it when it is logged (removed_from_watchlist is true, and the watchlist version moves); logging episodes never takes their series off the watchlist.',
     false, {title_id: ID, episode_ids: arr(ID, 50, {uniqueItems: true}), edition_id: ID, watched_on: DATE, rewatch: BOOL,
       watched_with: arr(ID, 20, {uniqueItems: true}), rating: NUM, review: REVIEW},
-    {...RECEIPT_ID, entry: DIARY_VIEW}, ['title_id', 'watched_on']),
+    {...RECEIPT_ID, entry: DIARY_VIEW, removed_from_watchlist: BOOL}, ['title_id', 'watched_on']),
   tool('kinodex.diary.update',
     'Edit a diary entry: id plus patch with any of edition_id, watched_on, rewatch, watched_with, rating and review (null removes a rating or review). The same date and rating rules as kinodex.diary.log apply. A patch that changes nothing returns no_change.',
     false, {id: ID, patch: DIARY_PATCH}, {...RECEIPT_ID, changed_fields: arr(text(40), 10), entry: DIARY_VIEW}),
@@ -282,7 +283,7 @@ const tools = [
     'Delete a custom list.',
     false, {id: ID}, {...RECEIPT_ID, deleted: {const: true}}),
   tool('kinodex.alerts.create',
-    'Create an alert rule for a title. available_on_my_services matches a currently available subscription offer in the account\'s region on a subscribed service (rentals, purchases, free_with_ads, upcoming, ended and other-region offers never match). price_below needs offer_type rent or buy and a threshold; it matches an available offer of that type in the account\'s region priced strictly below the threshold. new_season (series only) matches a season added after the rule was created. Optional expires_at must be in the future. Errors: already_true (an offer already matches; the message names it and no rule is stored), duplicate_alert (an active rule of the same kind exists for the title), invalid_threshold. Rules are evaluated only when an Infra event changes the title\'s offers, title or seasons, or when kinodex.services.update changes the region or subscriptions; an upcoming offer that starts by the clock alone does not fire a rule until then.',
+    'Create an alert rule for a title. The rule records the account\'s region at creation and that region\'s currency (region, currency). available_on_my_services matches a currently available subscription offer in the account\'s current region on a subscribed service (rentals, purchases, free_with_ads, upcoming, ended and other-region offers never match), so it follows the account to a new region. price_below needs offer_type rent or buy and a threshold in the rule\'s currency; it matches an available offer of that type in the rule\'s own region priced strictly below the threshold, also after the account\'s region changes. new_season (series only) matches a season added after the rule was created. Optional expires_at must be in the future. Errors: already_true (an offer already matches; the message names it and no rule is stored), duplicate_alert (an active rule of the same kind exists for the title, in the same region for price_below), invalid_threshold. Rules are evaluated only when an Infra event changes the title\'s offers, title or seasons, or when kinodex.services.update changes the region or subscriptions; an upcoming offer that starts by the clock alone does not fire a rule until then.',
     false, {kind: ALERT_KIND, title_id: ID, offer_type: {enum: ['rent', 'buy']}, threshold: NUM, expires_at: TIME},
     {...RECEIPT_ID, alert: ALERT_VIEW}, ['kind', 'title_id']),
   tool('kinodex.alerts.update',

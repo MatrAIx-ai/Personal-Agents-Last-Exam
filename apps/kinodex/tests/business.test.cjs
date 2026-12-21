@@ -727,29 +727,13 @@ test('T13 fixture checks from the construction plan: scale, references, diary ra
   assert.ok(d.offers.filter(o => o.available_from >= '2026-01-01').length > 300 && d.offers.some(o => o.available_until && o.available_until.startsWith('2026-0')));
   assert.ok(d.guides.flatMap(g => g.versions.slice(1)).every(v => v.published_at >= '2026-01-01'));
   assert.ok(d.alerts.every(a => a.created_at >= '2026-01-01') && d.corrections.every(c => c.submitted_at >= '2026-01-01'));
-  // Offers never start before the title's release in their region (its first release where it has none there; many
-  // real titles have no UK or CA release); R / TV-MA titles rate a category moderate or higher.
-  const release = new Map(d.titles.flatMap(t => t.releases.map(rl => [t.title_id + '|' + rl.region, rl.date])));
-  const first = new Map(d.titles.map(t => [t.title_id, t.releases[0].date]));
-  assert.deepEqual(d.offers.filter(o => o.available_from.slice(0, 10) < (release.get(o.title_id + '|' + o.region) || first.get(o.title_id))).map(o => o.offer_id), []);
-  const mature = d.titles.filter(t => ['R', 'NC-17', 'TV-MA'].includes(t.releases.find(rl => rl.region === 'US').certification));
-  assert.ok(mature.length > 10 && mature.every(t => Object.values(d.guides.find(g => g.title_id === t.title_id).versions[0].categories)
-    .some(cat => cat.severity === 'moderate' || cat.severity === 'severe')));
-  // Every guide version, in the fixture and in the evaluation dataset, rates each category within the bounds that the
-  // title's certificate and genres set (dev/guide-bounds.cjs): the severities are synthetic, but not arbitrary.
-  const {ORDER, bounds} = require('../dev/guide-bounds.cjs');
-  const LEVEL = {G: 0, 'TV-Y': 0, 'TV-Y7': 0, 'TV-G': 0, PG: 1, 'TV-PG': 1, 'PG-13': 2, 'TV-14': 2, R: 3, 'NC-17': 3, 'TV-MA': 3};
-  for (const data of [d, require('../data/evaluation/seed.json')]) {
-    const byId = new Map(data.titles.map(t => [t.title_id, t])), outside = [];
-    for (const g of data.guides) for (const v of g.versions) {
-      const b = bounds(byId.get(g.title_id), LEVEL);
-      for (const [cat, {severity}] of Object.entries(v.categories)) {
-        const [lo, hi] = b[cat].map(x => ORDER.indexOf(x)), n = ORDER.indexOf(severity);
-        if (n < lo || n > hi) outside.push(g.title_id + ' v' + v.version + ' ' + cat + ' ' + severity + ' not in ' + b[cat].join('..'));
-      }
-    }
-    assert.deepEqual(outside, [], 'guide severities within the certificate and genre bounds');
-  }
+  // The README's catalog facts (catalogFacts, below): no offer before its title's release in its region, R / TV-MA titles
+  // rate a category moderate or higher, and every guide version, in the fixture and in the evaluation dataset, within the
+  // bounds the title's certificate and genres set (dev/guide-bounds.cjs): the severities are synthetic, but not arbitrary.
+  const facts = catalogFacts(d);
+  assert.deepEqual(facts.offersBeforeRelease, []);
+  assert.ok(facts.mature > 10); assert.deepEqual(facts.matureWithoutModerate, []);
+  for (const data of [d, require('../data/evaluation/seed.json')]) assert.deepEqual(catalogFacts(data).outsideBounds, [], 'guide severities within the certificate and genre bounds');
   // The runtime reads an MCP request as one line of at most 2 MiB (runtime/core/mcp.cjs). env.load_seed sends the seed as
   // compact JSON with the binding, policies and dataset, so each compact seed stays under 1,950,000 bytes to leave room for them.
   // (The real catalog is larger than the authored one was, so the earlier 1.5 MiB margin no longer holds.) The evaluation
@@ -1640,4 +1624,120 @@ test('an episode whose source publishes no summary has a null synopsis, never on
   const s = seed.titles.find(t => t.title_id === HL), last = Math.max(...seed.episodes.filter(e => e.title_id === HL && e.season_number === 1).map(e => e.number));
   unchanged(g, () => g.event({event_id: 'no-summary', at: PT('2026-12-02', '08:00'), operation: 'title.update', payload: {title_id: s.title_id,
     add_episodes: [{season_number: 1, episode_id: 'ep-' + HL.slice(3) + '-s1e' + (last + 1), number: last + 1, name: 'Episode ' + (last + 1), synopsis: null, air_date: '2026-12-04', runtime_minutes: 30}]}}), /./);
+});
+
+// ---- 2026-12-20: price alerts keep their region and currency; no offer before its release in a run; a logged film leaves
+// the watchlist ----------------------------------------------------------------------------
+// The README's catalog facts as T13 checks them, on any data: the delivered files, or a run's state after writes and events.
+function catalogFacts(d) {
+  const release = new Map(d.titles.flatMap(t => t.releases.map(rl => [t.title_id + '|' + rl.region, rl.date])));
+  // Its US release where a title has none in the offer's region (every title's first listed release is its US release).
+  const first = new Map(d.titles.map(t => [t.title_id, t.releases[0].date]));
+  const offersBeforeRelease = d.offers.filter(o => o.available_from.slice(0, 10) < (release.get(o.title_id + '|' + o.region) || first.get(o.title_id))).map(o => o.offer_id);
+  const mature = d.titles.filter(t => ['R', 'NC-17', 'TV-MA'].includes(t.releases.find(rl => rl.region === 'US').certification));
+  const matureWithoutModerate = mature.filter(t => !Object.values(d.guides.find(g => g.title_id === t.title_id).versions[0].categories)
+    .some(cat => cat.severity === 'moderate' || cat.severity === 'severe')).map(t => t.title_id);
+  const {ORDER, bounds} = require('../dev/guide-bounds.cjs');
+  const LEVEL = {G: 0, 'TV-Y': 0, 'TV-Y7': 0, 'TV-G': 0, PG: 1, 'TV-PG': 1, 'PG-13': 2, 'TV-14': 2, R: 3, 'NC-17': 3, 'TV-MA': 3};
+  const byId = new Map(d.titles.map(t => [t.title_id, t])), outsideBounds = [];
+  for (const g of d.guides) for (const v of g.versions) {
+    const b = bounds(byId.get(g.title_id), LEVEL);
+    for (const [cat, {severity}] of Object.entries(v.categories)) {
+      const [lo, hi] = b[cat].map(x => ORDER.indexOf(x)), n = ORDER.indexOf(severity);
+      if (n < lo || n > hi) outsideBounds.push(g.title_id + ' v' + v.version + ' ' + cat + ' ' + severity + ' not in ' + b[cat].join('..'));
+    }
+  }
+  return {offersBeforeRelease, mature: mature.length, matureWithoutModerate, outsideBounds};
+}
+const noFactBroken = (data, what) => {
+  const x = catalogFacts(data);
+  assert.deepEqual([x.offersBeforeRelease, x.matureWithoutModerate, x.outsideBounds], [[], [], []], 'The README\'s catalog facts hold in the run after ' + what);
+};
+const evaluationRun = () => fixture({seed: require('../data/evaluation/seed.json'), binding: require('../data/evaluation/binding.json'),
+  virtual_now: require('../data/evaluation/clock.json').initial_time});
+const titleNamed = (f, name) => f.data.titles.find(t => t.name === name);
+
+test('Alerts: a price rule keeps the region and currency it was set in; a change of region never fires it on another region\'s offers', () => {
+  const f = evaluationRun(), hp = titleNamed(f, 'Harry Potter and the Philosopher\'s Stone').title_id, at = f.ctx.virtual_now;
+  // US rent $3.99 and UK rent £2.99 are available now: a US rule below $3.49 is not already true.
+  const made = f.call('kinodex.alerts.create', {kind: 'price_below', title_id: hp, offer_type: 'rent', threshold: 3.49});
+  assert.deepEqual([made.alert.region, made.alert.currency, made.alert.status], ['US', 'USD', 'active']);
+  const notices = f.data.notices.length;
+  const moved = f.call('kinodex.services.update', {patch: {region: 'UK'}});
+  assert.deepEqual(moved.triggered_alerts.filter(a => a.alert_id === made.id), [], 'Moving to the UK does not fire the US rule on the UK rent at £2.99');
+  const kept = f.call('kinodex.alerts.list', {title_id: hp}).alerts.find(a => a.alert_id === made.id);
+  assert.deepEqual([kept.status, kept.region, kept.currency, kept.threshold], ['active', 'US', 'USD', 3.49]);
+  assert.equal(f.data.notices.length, notices);
+  // A UK rule for the same title can be set now: price rules are counted per region; it keeps the UK and pounds.
+  const uk = f.call('kinodex.alerts.create', {kind: 'price_below', title_id: hp, offer_type: 'rent', threshold: 2.5});
+  assert.deepEqual([uk.alert.region, uk.alert.currency], ['UK', 'GBP']);
+  assert.throws(() => f.call('kinodex.alerts.create', {kind: 'price_below', title_id: hp, offer_type: 'rent', threshold: 2.25}), code('duplicate_alert'));
+  // A US rental below $3.49 fires the US rule while the account is in the UK; its notice is in dollars.
+  f.event({event_id: 'hp-us-rent-drop', at, operation: 'offer.publish', payload: {offer_id: 'of-hp-us-rent-2-99', title_id: hp, edition_id: null,
+    service_id: 'brightreel', region: 'US', type: 'rent', price: 2.99, currency: 'USD', quality: 'HD', available_from: at, available_until: null}});
+  const fired = f.data.alerts.find(a => a.alert_id === made.id);
+  assert.deepEqual([fired.status, fired.trigger.offer.region, fired.trigger.offer.currency], ['triggered', 'US', 'USD']);
+  const note = f.data.notices.find(n => n.notice_id === fired.trigger.notice_id);
+  assert.match(note.text, /for \$2\.99 on Brightreel \(below your \$3\.49 alert\)\.$/);
+  assert.equal(f.data.alerts.find(a => a.alert_id === uk.id).status, 'active', 'The UK rule is not fired by a US offer');
+});
+
+test('Offers never start before the title\'s release in a run: offer.publish, title.update and approved release-date corrections are refused', () => {
+  const f = evaluationRun(), at = f.ctx.virtual_now;
+  noFactBroken(f.data, 'loading the evaluation dataset');
+  // offer.publish: Dune: Part Two, US release 2024-03-01, an offer from 2024-02-10.
+  const dune = titleNamed(f, 'Dune: Part Two');
+  unchanged(f, () => f.event({event_id: 'dune-early-offer', at, operation: 'offer.publish', payload: {offer_id: 'of-dune-early', title_id: dune.title_id, edition_id: null,
+    service_id: 'brightreel', region: 'US', type: 'rent', price: 5.99, currency: 'USD', quality: 'HD', available_from: '2024-02-10T00:00:00-08:00', available_until: null}}),
+    /Offer of-dune-early starts on 2024-02-10, before Dune: Part Two's release in US \(2024-03-01\)/);
+  noFactBroken(f.data, 'a refused offer.publish');
+  // An approved release-date correction moving the US release after an existing offer.
+  const firstUS = f.data.offers.filter(o => o.title_id === dune.title_id && o.region === 'US').map(o => o.available_from.slice(0, 10)).sort()[0];
+  const later = new Date(Date.parse(firstUS + 'T12:00:00Z') + 30 * 864e5).toISOString().slice(0, 10);
+  assert.ok(!f.data.diary.some(e => e.title_id === dune.title_id && e.watched_on < later), 'No diary entry stands in the way');
+  f.call('kinodex.corrections.submit', {title_id: dune.title_id, field: 'release_date', target: {region: 'US'}, proposed_value: later, evidence: 'The distributor\'s release schedule.'});
+  const decide = (id, title) => ({event_id: id, at, operation: 'correction.decision', payload: {correction_ref: {title_id: title, field: 'release_date', target: {region: 'US'}}, decision: 'approved', note: 'Checked.'}});
+  unchanged(f, () => f.event(decide('dune-release-approved', dune.title_id)), /Approving this release date would place offer of-\S+ \(from \S+\) before Dune: Part Two's release in US/);
+  noFactBroken(f.data, 'a refused release-date approval');
+  // title.update moving the US release of Indiana Jones and the Dial of Destiny to 2023-10-18.
+  const indy = titleNamed(f, 'Indiana Jones and the Dial of Destiny');
+  unchanged(f, () => f.event({event_id: 'indy-release-move', at, operation: 'title.update', payload: {title_id: indy.title_id, release_dates: [{region: 'US', date: '2023-10-18'}]}}),
+    /The new release dates would place offer of-\S+ \(from \S+\) before Indiana Jones and the Dial of Destiny's release in US \(2023-10-18\)/);
+  noFactBroken(f.data, 'a refused title.update');
+});
+
+test('Offers never start before the release in a run: a release-date correction refused for a diary entry stays refused for offers once the entry is deleted', () => {
+  const f = evaluationRun(), at = f.ctx.virtual_now, glad = titleNamed(f, 'Gladiator').title_id;
+  f.call('kinodex.corrections.submit', {title_id: glad, field: 'release_date', target: {region: 'US'}, proposed_value: '2025-01-19', evidence: 'A reissue date.'});
+  const decide = id => ({event_id: id, at, operation: 'correction.decision', payload: {correction_ref: {title_id: glad, field: 'release_date', target: {region: 'US'}}, decision: 'approved', note: 'Checked.'}});
+  unchanged(f, () => f.event(decide('gladiator-release-1')), /would place diary entries before Gladiator's release/);
+  const early = f.data.diary.filter(e => e.title_id === glad && e.watched_on < '2025-01-19');
+  assert.ok(early.length >= 1);
+  for (const e of early) f.call('kinodex.diary.delete', {id: e.entry_id});
+  noFactBroken(f.data, 'deleting the diary entry');
+  unchanged(f, () => f.event(decide('gladiator-release-2')), /Approving this release date would place offer of-\S+ \(from \S+\) before Gladiator's release in US \(2025-01-19\)/);
+  noFactBroken(f.data, 'the refused approval');
+  assert.equal(f.data.corrections.find(co => co.title_id === glad && co.field === 'release_date' && co.status === 'submitted').proposed_value, '2025-01-19', 'The correction stays open');
+});
+
+test('Watchlist and diary: a film logged as watched leaves the watchlist; an episode leaves its series there', () => {
+  const f = fixture();
+  const wl = f.call('kinodex.watchlist.get'), titles = f.data.titles;
+  const film = wl.items.map(i => titles.find(t => t.title_id === i.title_id)).find(t => t.kind === 'film');
+  const series = wl.items.map(i => titles.find(t => t.title_id === i.title_id)).find(t => t.kind === 'series' && f.data.episodes.some(e => e.title_id === t.title_id && e.air_date <= f.ctx.virtual_now.slice(0, 10)));
+  const today = f.ctx.virtual_now.slice(0, 10);
+  const logged = f.call('kinodex.diary.log', {title_id: film.title_id, watched_on: today, rating: 3.5});
+  assert.equal(logged.removed_from_watchlist, true);
+  const after = f.call('kinodex.watchlist.get');
+  assert.ok(!after.items.some(i => i.title_id === film.title_id) && after.watchlist_version === wl.watchlist_version + 1 && after.items.length === wl.items.length - 1);
+  const ep = f.data.episodes.filter(e => e.title_id === series.title_id && e.air_date <= today).sort((a, b) => a.air_date < b.air_date ? -1 : 1)[0];
+  const epLogged = f.call('kinodex.diary.log', {title_id: series.title_id, episode_ids: [ep.episode_id], watched_on: today});
+  assert.equal(epLogged.removed_from_watchlist, false);
+  const still = f.call('kinodex.watchlist.get');
+  assert.ok(still.items.some(i => i.title_id === series.title_id) && still.watchlist_version === after.watchlist_version);
+  const other = titles.find(t => t.kind === 'film' && !wl.items.some(i => i.title_id === t.title_id) && t.releases.every(rl => rl.date <= today));
+  assert.equal(f.call('kinodex.diary.log', {title_id: other.title_id, watched_on: today}).removed_from_watchlist, false);
+  // The change is in the history: the watchlist as it was before the log.
+  const row = f.data.activity.filter(a => a.object_type === 'watchlist').at(-1);
+  assert.ok(row.action === 'kinodex.diary.log' && row.replaced.title_ids.includes(film.title_id));
 });

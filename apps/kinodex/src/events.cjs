@@ -85,6 +85,8 @@ function titleUpdate(ctx, data, event) {
   if (p.release_dates && data.diary.some(e => e.title_id === t.title_id && c.viewingDates(e).some(d => d < c.earliestRelease(t)))) {
     fail('invalid_event', 'The new release dates would place diary entries before ' + t.name + '\'s release.');
   }
+  const early = p.release_dates ? c.offersBeforeRelease(idx, t)[0] : null;
+  if (early) fail('invalid_event', 'The new release dates would place offer ' + early.offer_id + ' (from ' + early.available_from.slice(0, 10) + ') before ' + t.name + '\'s release in ' + early.region + ' (' + c.offerFloor(t, early.region) + ').');
   let guideVersion = null;
   if (p.guide_version) {
     const g = idx.guides.get(t.title_id), cur = c.currentGuide(g), next = {version: p.guide_version.version, reason: p.guide_version.reason,

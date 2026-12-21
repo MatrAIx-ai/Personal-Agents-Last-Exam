@@ -714,7 +714,8 @@ const notices = [
     event_id: 'guide-' + watchGuideTitle.slice(3) + '-v2', text: 'The parental guide for ' + byId.get(watchGuideTitle).name + ' was updated to version 2.'},
 ];
 notices.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-const alertFields = (o) => ({offer_type: null, threshold: null, expires_at: null, known_seasons: [], trigger: null, ...o});
+// Each rule keeps the region it was set in, and that region's currency: Dana's account has always been in the US.
+const alertFields = (o) => ({offer_type: null, threshold: null, expires_at: null, known_seasons: [], trigger: null, ...o, region: 'US', currency: 'USD'});
 const danaAlerts = [
   alertFields({alert_id: 'al-01', kind: 'available_on_my_services', title_id: alertedTitle.title_id, status: 'triggered', created_at: Z('2026-02-10', '20:00'), updated_at: alertedAt,
     trigger: {at: alertedAt, cause: 'event', event_id: 'offer-' + alertedTitle.title_id.slice(3) + '-northcast-us', operation: 'offer.publish', request_id: null,

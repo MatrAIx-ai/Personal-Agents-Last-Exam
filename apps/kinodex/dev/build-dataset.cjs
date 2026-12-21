@@ -490,7 +490,9 @@ function delivered(o) {
   return Date.parse(morning) > Date.parse(o.available_from) ? morning : laAt(addDays(d, 1), minutes, seconds);
 }
 function alert(fields) {
-  const a = {offer_type: null, threshold: null, expires_at: null, known_seasons: [], trigger: null, alert_id: 'al-' + pad(seed.alerts.length + 1), ...fields};
+  // Each rule keeps the region it was set in and that region's currency: the account's region, which never changes in the dataset.
+  const a = {offer_type: null, threshold: null, expires_at: null, known_seasons: [], trigger: null, alert_id: 'al-' + pad(seed.alerts.length + 1), ...fields,
+    region: seed.account.region, currency: c.CURRENCY[seed.account.region]};
   a.updated_at = a.updated_at ?? a.created_at;
   seed.alerts.push(a); added.alerts.push(a.alert_id); usedForAccount.add(a.title_id);
   return a;

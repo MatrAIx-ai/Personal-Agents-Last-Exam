@@ -1454,10 +1454,12 @@ function alertForm(t, fo) {
 }
 const alertStatus = a => badge({active: 'Active', triggered: 'Triggered', expired: 'Expired', deleted: 'Deleted'}[a.status] || label(a.status),
   {active: 'info', triggered: 'ok', expired: 'warn', deleted: 'bad'}[a.status]);
+// A price rule keeps the region it was set in and its currency, and is worded in them, also after the account's region
+// changes; a "my services" rule follows the account's region.
 function alertText(a) {
-  if (a.kind === 'price_below') return 'Tell me when ' + (a.offer_type === 'buy' ? 'buying' : 'renting') + ' costs less than ' + money(a.threshold, account.region === 'UK' ? 'GBP' : account.region === 'CA' ? 'CAD' : 'USD');
+  if (a.kind === 'price_below') return 'Tell me when ' + (a.offer_type === 'buy' ? 'buying' : 'renting') + ' costs less than ' + money(a.threshold, a.currency) + ' in ' + a.region;
   if (a.kind === 'new_season') return 'Tell me when a new season is added';
-  return 'Tell me when it is included with one of my services';
+  return 'Tell me when it is included with one of my services in ' + account.region;
 }
 
 // "Add to a list" opens its dialog at once, saying "Loading your lists…" while it reads the lists (one lists.list, which
@@ -1984,7 +1986,7 @@ async function showLogForm(r, {titleId, episodeId, entryId}) {
       if (t.kind === 'series') args.episode_ids = epBoxes.map(x => x.querySelector('input')).filter(x => x.checked).map(x => x.value);
       if (r != null) args.rating = r;
       if (review) args.review = review;
-      write(T.log, args, {box, then: () => navigate(['title', id]), done: res => 'Logged ' + res.entry.title_name + (res.entry.episodes.length ? ' ' + res.entry.episodes.map(epCode).join(', ') : '') + ' on ' + day(res.entry.watched_on) + (res.entry.rewatch ? ' (rewatch)' : '') + '.'});
+      write(T.log, args, {box, then: () => navigate(['title', id]), done: res => 'Logged ' + res.entry.title_name + (res.entry.episodes.length ? ' ' + res.entry.episodes.map(epCode).join(', ') : '') + ' on ' + day(res.entry.watched_on) + (res.entry.rewatch ? ' (rewatch)' : '') + '.' + (res.removed_from_watchlist ? ' Removed from your watchlist.' : '')});
     } else {
       const patch = {};
       if (date.value !== entry.watched_on) patch.watched_on = date.value;
@@ -2184,7 +2186,7 @@ async function showAlerts(r) {
     };
     return el('article', {class: 'card corr', 'data-alert-id': a.alert_id, 'data-status': a.status, 'data-kind': a.kind},
       el('div', {class: 'meta-line'}, el('h3', {}, link(['title', a.title_id], {}, a.title_name)), alertStatus(a)),
-      el('p', {}, alertText(a) + (a.kind === 'available_on_my_services' ? ' in ' + account.region : '') + '.'),
+      el('p', {}, alertText(a) + '.'),
       el('p', {class: 'muted'}, 'Set ' + when(a.created_at) + (a.expires_at ? ' · ' + (a.status === 'expired' ? 'expired ' : 'until ') + when(a.expires_at) : '') + (a.kind === 'new_season' && a.known_seasons.length ? ' · seasons known then: ' + a.known_seasons.join(', ') : '')),
       tr ? el('div', {class: 'decision', 'data-trigger': tr.cause}, el('strong', {}, 'Triggered ' + when(tr.at)),
         el('p', {}, tr.offer ? serviceName(tr.offer.service_id) + ' · ' + label(tr.offer.type) + ' · ' + tr.offer.region + (tr.offer.price != null ? ' · ' + money(tr.offer.price, tr.offer.currency) : '') + ' · from ' + when(tr.offer.available_from)

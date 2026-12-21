@@ -30,6 +30,10 @@ function checkOffer(idx, o, code) {
   if (o.available_until !== null && c.instant(o.available_until) < c.instant(o.available_from)) {
     fail(code, 'Offer ' + o.offer_id + ': available_until precedes available_from.');
   }
+  const floor = c.offerFloor(t, o.region);
+  if (floor !== null && o.available_from.slice(0, 10) < floor) {
+    fail(code, 'Offer ' + o.offer_id + ' starts on ' + o.available_from.slice(0, 10) + ', before ' + t.name + '\'s release in ' + o.region + ' (' + floor + ').');
+  }
 }
 
 function checkRelease(t, r, code) {
@@ -189,6 +193,9 @@ function validateSeed(ctx, data) {
       fail('invalid_seed', 'Alert ' + a.alert_id + ': only price_below rules carry an offer_type and a positive threshold.');
     }
     if (a.kind === 'new_season' && t.kind !== 'series') fail('invalid_seed', 'Alert ' + a.alert_id + ': new_season rules need a series.');
+    // A rule keeps the region it was set in and that region's currency; a price rule matches offers there only.
+    if (!c.REGIONS.includes(a.region) || a.currency !== c.CURRENCY[a.region]) fail('invalid_seed', 'Alert ' + a.alert_id + ': a rule keeps the region it was set in and that region\'s currency.');
+    if (priced && a.trigger && a.trigger.offer && a.trigger.offer.region !== a.region) fail('invalid_seed', 'Alert ' + a.alert_id + ' was triggered by an offer outside its region.');
     if (a.kind !== 'new_season' && a.known_seasons.length) fail('invalid_seed', 'Alert ' + a.alert_id + ': only new_season rules record known seasons.');
     if ((a.status === 'triggered') !== (a.trigger !== null)) fail('invalid_seed', 'Alert ' + a.alert_id + ': a triggered rule, and only a triggered rule, keeps its trigger.');
     if (a.trigger) {

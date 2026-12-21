@@ -243,6 +243,13 @@ const latestFirst = (list, key) => list.map((x, i) => [x, i]).sort(([a, ia], [b,
 const latestInstantFirst = (list, key) => list.map((x, i) => [x, i]).sort(([a, ia], [b, ib]) =>
   instant(b[key]) - instant(a[key]) || ib - ia).map(([x]) => x);
 
-module.exports = {DAY, LEAVING_MS, CATEGORIES, CURRENCY, REGIONS, region, CERTIFICATIONS, ID, instant, isDate, today, validZone, halfStar, index, title, earliestRelease,
+// An offer never starts before its title's release in the offer's region, or before its US release where the title has
+// none listed there (every title has a US release). Dates compare as the offer's own calendar day, as the data files do.
+function offerFloor(t, region) {
+  const r = t.releases.find(x => x.region === region) || t.releases.find(x => x.region === 'US') || t.releases[0];
+  return r ? r.date : null;
+}
+const offersBeforeRelease = (idx, t) => (idx.offersByTitle.get(t.title_id) || []).filter(o => { const floor = offerFloor(t, o.region); return floor !== null && o.available_from.slice(0, 10) < floor; });
+module.exports = {offerFloor, offersBeforeRelease, DAY, LEAVING_MS, CATEGORIES, CURRENCY, REGIONS, region, CERTIFICATIONS, ID, instant, isDate, today, validZone, halfStar, index, title, earliestRelease,
   currentGuide, alertAsOf, correctionAsOf, diaryAsOf, viewingDates, visible, availability, isCurrent, mine, mySubscriptions, offerView, alertStatus, alertView, spoilerPerson, boundary, episodeView,
   byEpisode, guideView, summary, fold, words, matches, byName, listItem, diaryView, latestFirst, latestInstantFirst, later};

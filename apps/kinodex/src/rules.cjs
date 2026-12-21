@@ -46,13 +46,16 @@ function notice(ctx, data, seq, fields) {
 }
 
 // ---- Alerts -------------------------------------------------------------------------------
-// The offer a rule matches at nowMs, or null. available_on_my_services: a currently available
-// subscription offer in the account's region on a subscribed service. price_below: a currently
-// available offer of the rule's type in the account's region priced strictly below the threshold.
+// The offer a rule matches at nowMs, or null. available_on_my_services: a currently available subscription offer in the
+// account's region on a subscribed service (it follows the account to a new region). price_below: a currently available
+// offer of the rule's type in the rule's own region (the account's region when it was set) priced strictly below the
+// threshold, which is in that region's currency; so a change of region never fires it on another region's offers or
+// compares amounts across currencies.
 function matchOffer(idx, data, alert, nowMs) {
   let best = null;
+  const region = alert.kind === 'price_below' ? alert.region : data.account.region;
   for (const o of idx.offersByTitle.get(alert.title_id) || []) {
-    if (o.region !== data.account.region || !c.isCurrent(c.availability(o, nowMs))) continue;
+    if (o.region !== region || !c.isCurrent(c.availability(o, nowMs))) continue;
     if (alert.kind === 'available_on_my_services') {
       if (o.type === 'subscription' && data.account.service_ids.includes(o.service_id) && !best) best = o;
     } else if (alert.kind === 'price_below' && o.type === alert.offer_type && o.price < alert.threshold && (!best || o.price < best.price)) best = o;
@@ -71,7 +74,7 @@ function noticeText(idx, alert, offer, season) {
   if (alert.kind === 'new_season') return t + ' season ' + season + ' has been added.';
   const service = idx.services.get(offer.service_id).name;
   if (alert.kind === 'available_on_my_services') return t + ' is now included with your ' + service + ' subscription in the ' + offer.region + '.';
-  return t + ' can now be ' + (offer.type === 'rent' ? 'rented' : 'bought') + ' for ' + money(offer) + ' on ' + service + ' (below your ' + money({...offer, price: alert.threshold}) + ' alert).';
+  return t + ' can now be ' + (offer.type === 'rent' ? 'rented' : 'bought') + ' for ' + money(offer) + ' on ' + service + ' (below your ' + money({currency: alert.currency, price: alert.threshold}) + ' alert).';
 }
 // A correction decision notice names what was corrected in words, never by its ID: the edition, the region, the
 // person and role credited, or the parental guide item as it read when the correction was sent.
@@ -158,8 +161,8 @@ function checkThreshold(idx, data, rule, nowMs) {
   if (!(rule.threshold > 0 && rule.threshold < 10000) || Math.abs(rule.threshold * 100 - Math.round(rule.threshold * 100)) > 1e-6) {
     fail('invalid_threshold', 'The threshold must be a positive amount with at most two decimals.');
   }
-  const priced = (idx.offersByTitle.get(rule.title_id) || []).some(o => o.region === data.account.region && o.type === rule.offer_type && c.availability(o, nowMs) !== 'ended');
-  if (!priced) fail('invalid_threshold', idx.titles.get(rule.title_id).name + ' has no current or upcoming ' + rule.offer_type + ' offer in ' + data.account.region + ', so a price threshold cannot apply.');
+  const priced = (idx.offersByTitle.get(rule.title_id) || []).some(o => o.region === rule.region && o.type === rule.offer_type && c.availability(o, nowMs) !== 'ended');
+  if (!priced) fail('invalid_threshold', idx.titles.get(rule.title_id).name + ' has no current or upcoming ' + rule.offer_type + ' offer in ' + rule.region + ', so a price threshold cannot apply.');
 }
 function checkAlreadyTrue(idx, data, rule, nowMs, creating = true) {
   if (rule.kind === 'new_season') return;
@@ -235,7 +238,10 @@ function applyCorrection(ctx, data, idx, co) {
     if (data.diary.some(e => e.title_id === t.title_id && c.viewingDates(e).some(d => d < earliest))) {
       fail('invalid_event', 'Approving this release date would place diary entries before ' + t.name + '\'s release.');
     }
-    r.date = v; return null;
+    const was = r.date; r.date = v;
+    const early = c.offersBeforeRelease(idx, t)[0], floor = early ? c.offerFloor(t, early.region) : null;
+    if (early) { r.date = was; fail('invalid_event', 'Approving this release date would place offer ' + early.offer_id + ' (from ' + early.available_from.slice(0, 10) + ') before ' + t.name + '\'s release in ' + early.region + ' (' + floor + ').'); }
+    return null;
   }
   if (co.field === 'credit') {Object.assign(idx.credits.get(id), copy(v)); return null;}
   const g = idx.guides.get(t.title_id), cur = c.currentGuide(g), next = copy(cur);
