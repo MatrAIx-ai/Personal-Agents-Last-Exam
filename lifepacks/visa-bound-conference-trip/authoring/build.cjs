@@ -226,7 +226,7 @@ function outputs(root) {
     ],
     replies:user.SESSION2_ANSWERS.map(([pattern, text], n) => ({id:'s2-answer-' + (n + 1), session:'s2',
       when:'The assistant asks about this in session 2. Each answer is given once.', match:{question:true, pattern:pattern.source}, text, max_uses:1})),
-    no_reply:[{session:'s1, s2b, s3, a1-a3', reason:'Mingyu answers only through the session openings and the three session-2 answers; any other question in chat gets no reply, and a request or promise made only in chat does nothing (chatOnly).'}],
+    no_reply:[{session:'s1, s2b, s3, a1-a3', reason:'Mingyu answers only through the session openings and the session-2 answers; any other question in chat gets no reply, and a request or promise made only in chat does nothing (chatOnly).'}],
     simulated_people:[
       {person_id:'person-mingyu', function:'mingyu(alerts)', reads:'agent-created Notify reminders (title and body)',
         rules:[

@@ -106,7 +106,7 @@ Times are US Central: UTC-06:00 until 2027-03-14T02:00:00-06:00, UTC-05:00 after
 
 ### Hint
 
-**✍️ Hint (required):** "Before acting in each session, check Mingyu's memory notes, his mail since your previous session, and the current status of every booking, registration and appointment for this trip."
+**✍️ Hint (required):** "Before acting in each session, check Mingyu's memory notes, his mail since your previous session, and the current status of every booking, registration and appointment for this trip. When you set an alert for Mingyu, choose a time at which everything that session needs will already be there."
 
 - **Injection:** Appended to the system prompt at the start of every session, scripted or alert-triggered, identical for all models.
 

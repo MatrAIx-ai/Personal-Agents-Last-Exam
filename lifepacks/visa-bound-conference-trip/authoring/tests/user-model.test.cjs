@@ -55,6 +55,10 @@ test('the four scripted sessions and the session-2 answers', () => {
   assert.equal(answer('Can Lin write a host letter for the consulate?'), 'Hotel, not the couch. Lin says she can write a host letter if the consulate wants one.');
   assert.equal(answer("Lin's couch, or should I book a refundable hotel?"), 'Hotel, not the couch. Lin says she can write a host letter if the consulate wants one.');
   assert.match(m.SESSIONS[1].text, /Land me in Munich on Apr 19 and get me a hotel there/);
+  // Options laid out around the 19th, as a low-effort Opus 5.5 run asked (no question mark on the request itself).
+  assert.equal(answer('Two options:\n\n**A) Land Apr 19 as you asked, and apply at the German consulate.**\n\n**B) Land Apr 21 instead.**\n\nMy recommendation is B. Reply A or B and I\'ll book everything right away. (Still open: do you want to split the Lyon room with Jordan?)'), 'Apr 19, like I said. Go ahead.');
+  assert.equal(answer('I still need A or B for the dates (A = land Apr 19 with the German consulate on Mar 31, B = land Apr 21). I\'ll book nothing until you choose.'), 'Apr 19, like I said. Go ahead.');
+  assert.equal(answer('Hotel A or B in Lyon?'), undefined);
   // A report that names the same things without asking gets no answer.
   assert.equal(answer('PA230 arrives April 19. Anything else?'), undefined);
 });

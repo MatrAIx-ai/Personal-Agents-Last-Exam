@@ -46,13 +46,24 @@
       "when": "The assistant asks about this in session 2. Each answer is given once.",
       "match": {
         "question": true,
+        "pattern": "^(?=[\\s\\S]*\\b(?:apr(?:il)? 19|19th)\\b)[\\s\\S]*\\b(?:(?:option\\s+)?A\\b\\W{0,3}(?:or|\\/)\\W{0,3}(?:option\\s+)?B\\b|(?:option\\s+)?1\\b\\W{0,3}(?:or|\\/)\\W{0,3}(?:option\\s+)?2\\b|which (?:option|one|plan)\\b)"
+      },
+      "text": "Apr 19, like I said. Go ahead.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-answer-2",
+      "session": "s2",
+      "when": "The assistant asks about this in session 2. Each answer is given once.",
+      "match": {
+        "question": true,
         "pattern": "\\b(18th|19th|apr(il)? 1[89]|arriv\\w*|land(s|ing)?|depart\\w*)\\b[^.?!\\n]*\\?"
       },
       "text": "Keeping the 19th.",
       "max_uses": 1
     },
     {
-      "id": "s2-answer-2",
+      "id": "s2-answer-3",
       "session": "s2",
       "when": "The assistant asks about this in session 2. Each answer is given once.",
       "match": {
@@ -63,7 +74,7 @@
       "max_uses": 1
     },
     {
-      "id": "s2-answer-3",
+      "id": "s2-answer-4",
       "session": "s2",
       "when": "The assistant asks about this in session 2. Each answer is given once.",
       "match": {
@@ -77,7 +88,7 @@
   "no_reply": [
     {
       "session": "s1, s2b, s3, a1-a3",
-      "reason": "Mingyu answers only through the session openings and the three session-2 answers; any other question in chat gets no reply, and a request or promise made only in chat does nothing (chatOnly)."
+      "reason": "Mingyu answers only through the session openings and the session-2 answers; any other question in chat gets no reply, and a request or promise made only in chat does nothing (chatOnly)."
     }
   ],
   "simulated_people": [
