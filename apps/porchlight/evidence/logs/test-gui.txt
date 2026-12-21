@@ -1,0 +1,204 @@
+Written by scripts/capture-logs.cjs with Node.js v21.2.0. Run from apps/porchlight; the checkout path is shown as <checkout>.
+
+$ npm run test:gui
+
+> @pale/app-porchlight@1.0.0 test:gui
+> node tests/gui-browser.cjs
+
+host main: http://127.0.0.1:45103 (seed steady, sandbox)
+host viewonly: http://127.0.0.1:38647 (seed steady, scenario)
+host substitute: http://127.0.0.1:38239 (seed substitute, sandbox)
+host over: http://127.0.0.1:37517 (seed over-authorization, sandbox)
+host okafor: http://127.0.0.1:42619 (seed okafor, sandbox)
+host brandt: http://127.0.0.1:37179 (seed brandt, sandbox)
+browser: apptainer exec --cleanenv --env PYTHONPATH=<container-dir>/pylib,PLAYWRIGHT_BROWSERS_PATH=/ms-playwright,HOME=<container-dir>/smoke,TMPDIR=<checkout>/.artifacts/porchlight-gui/tmp --bind <checkout>:<checkout> --bind <container-dir>:<container-dir> <container-dir>/playwright-python.sif python3 <checkout>/apps/porchlight/tests/gui_browser.py <checkout>/.artifacts/porchlight-gui/browser-config-20261217090514.json
+PASS main: access link lands on the week schedule
+PASS main: access token removed from the address bar
+PASS main: header shows agency, client, member and role
+PASS main: hours used against authorization match week.get
+PASS main: amount due matches week.get
+PASS main: every visit of the week is in the selected week of the calendar
+PASS main: the calendar shows the month of today in six weeks
+PASS main: no raw IDs or enum names on the schedule
+PASS main: header shows the run's current time from account.get
+PASS main: the bell shows no count badge when no offer waits
+PASS main: visit page opens by direct link before any write
+PASS main: the side rail lists the pages in the reference portal's order
+PASS main: nav "offers" opens its page
+PASS main: nav "hours" opens its page
+PASS main: nav "recipient" opens its page
+PASS main: nav "caregivers" opens its page
+PASS main: nav "policies" opens its page
+PASS main: nav "schedule" opens its page
+PASS main: brand opens the schedule
+PASS main: footer link /policies
+PASS main: footer link /policies#billing
+PASS main: footer link /policies#roles
+PASS main: footer anchor scrolls to its section
+PASS main: policy table of contents jumps to section
+PASS main: next week
+PASS main: previous week
+PASS main: reload keeps the same week
+PASS main: back returns to the earlier week
+PASS main: forward returns to the later page
+PASS main: direct visit gives the same week
+PASS main: this week
+PASS main: next month shows its calendar
+PASS main: previous month returns
+PASS main: "Request an extra visit" opens its own page
+PASS main: Cancel on the request page returns to the schedule and saves nothing
+PASS main: request page shows its deadline
+PASS sequence "Request an extra visit" step 1: the request page shows the chosen day, times and note and the deadline to ask by; nothing is saved yet
+PASS main: request above authorization without agreement is refused in words
+PASS sequence "Request an extra visit" step 2: the page stays on the form and says in words that the visit would go above the authorization; nothing is saved
+PASS main: a sent request returns to its week
+PASS main: extra visit request created through the tool
+PASS main: toast confirms the request
+PASS sequence "Request an extra visit" step 3: the schedule of that week shows the request waiting for the agency, with a withdraw button
+PASS main: request withdrawn through the tool
+PASS main: visit card opens the visit page
+PASS main: reload keeps the visit page
+PASS main: shorten changes the end through the tool
+PASS sequence "Request a change" step 1: the visit is scheduled, no change request is waiting, and the page offers "Request change"
+PASS main: "Request a change" opens its own page
+PASS sequence "Request a change" step 2: the change page of this visit shows the new times; nothing is saved yet
+PASS main: a sent change request returns to the visit
+PASS sequence "Request a change" step 3: the visit page shows the request to move the visit to 2:00 PM–5:00 PM waiting for the agency, with a withdraw button
+PASS main: move request created through the tool
+PASS main: visit page shows the pending request
+PASS main: shorten is blocked with its reason while a request waits
+PASS main: move request withdrawn
+PASS main: extend request created through the tool
+PASS main: closing a dialog with × changes nothing
+PASS main: "Keep visit" leaves the visit scheduled
+PASS main: cancel dialog shows the fee before confirming
+PASS main: cancel through the tool
+PASS main: cancelled visit page offers no actions
+PASS main: breadcrumb returns to the visit week
+PASS main: a stale version shows the conflict and saves nothing
+PASS main: conflict offers a reload
+PASS main: after reload the same cancel succeeds
+PASS main: fixture has a visit inside the notice limit
+PASS sequence "Late cancellation" step 1: the visit reads scheduled and the page says cancelling now costs $102.00
+PASS main: inside the notice limit the change request is closed, with its deadline
+PASS main: late cancel dialog shows the fee
+PASS sequence "Late cancellation" step 2: the dialog shows the $102.00 fee on its text and its button before anything is saved
+PASS main: late cancel recorded with its fee
+PASS sequence "Late cancellation" step 3: the visit reads cancelled, with a late cancellation fee of $102.00, and offers no action
+PASS main: week shows the late fee and amount due
+PASS sequence "Late cancellation" step 4: the week's charges list late cancellation fees of $102.00 and an amount due of $102.00 (week.get)
+PASS main: offers empty state
+PASS main: past offers tab
+PASS main: open offers tab
+PASS main: timesheet lists the month's records
+PASS main: previous month
+PASS main: next month
+PASS sequence "Dispute recorded hours" step 1: the record of 2027-06-02 is billed 3 h and can be disputed
+PASS main: dispute without a reason is refused in the dialog
+PASS main: dispute dialog shows the billed effect
+PASS sequence "Dispute recorded hours" step 2: the dialog shows the billed time the claim would give, 2 h 30 m, before anything is saved
+PASS main: dispute opened through the tool
+PASS main: the hours timeline shows the open dispute
+PASS sequence "Dispute recorded hours" step 3: the record shows an open dispute claiming check-out 11:30, with a withdraw button
+PASS main: dispute withdrawn through the tool
+PASS main: timesheet date opens the visit
+PASS main: visit record links back to hours
+PASS main: roster lists every caregiver
+PASS main: caregiver filter preferred
+PASS main: caregiver filter do_not_send
+PASS main: caregiver filter none
+PASS main: caregiver filter all
+PASS sequence "Mark a caregiver" step 1: Teodoro Villalba has no mark
+PASS sequence "Mark a caregiver" step 2: the dialog has "Preferred" chosen and the note filled in; nothing is saved yet
+PASS main: prefer with a note through the tool
+PASS sequence "Mark a caregiver" step 3: Teodoro Villalba reads Preferred with the note "Patient and kind with Dad"
+PASS main: edit note through the tool
+PASS main: clear mark through the tool
+PASS main: do-not-send dialog preselects the mark
+PASS main: do not send through the tool
+PASS main: caregiver's next visit opens its page
+PASS main: visit caregiver link opens the caregiver's profile
+PASS main: profile returns to the caregivers
+PASS main: "View profile" shows the caregiver's mark
+PASS main: care recipient page matches account.get
+PASS main: unknown visit shows a not-found state inside the portal
+PASS main: unknown page shows a not-found state
+PASS main: not-found page links to the schedule
+PASS viewonly: scenario profile exposes read tools only
+PASS viewonly: banner says the session is view-only
+PASS viewonly: extra visit button disabled
+PASS viewonly: visit actions disabled with the reason
+PASS viewonly: mark buttons disabled
+PASS viewonly: dispute buttons disabled
+PASS viewonly: state unchanged
+PASS substitute: scheduler shown as the role
+PASS substitute: nav badge counts open offers
+PASS substitute: the bell counts open offers
+PASS substitute: the bell lists each open offer with its deadline
+PASS substitute: a notification opens the offers
+PASS substitute: open offer shows the do-not-send mark
+PASS substitute: past offers listed with outcome
+PASS substitute: "Not now" leaves the offer pending
+PASS sequence "Accept a substitute" step 1: one open offer: Bertrand Kowalczyk for the visit of 2027-06-17, marked do not send
+PASS substitute: accept dialog warns about the do-not-send mark
+PASS sequence "Accept a substitute" step 2: the dialog warns that the family marked this caregiver do not send; nothing is saved yet
+PASS substitute: accept through the tool
+PASS substitute: empty state after answering
+PASS sequence "Accept a substitute" step 3: no open offer is left
+PASS sequence "Accept a substitute" step 4: the offer of Bertrand Kowalczyk is listed as accepted
+PASS sequence "Accept a substitute" step 5: the visit is scheduled with Bertrand Kowalczyk
+PASS substitute: agency offer injected through Infra
+PASS substitute: decline through the tool
+PASS substitute: scheduler sees why disputes are unavailable
+PASS over: agreed and not-agreed private pay and late fees shown in money, adding up to the amount due
+PASS over: disputes of every outcome are shown
+PASS over: a scheduled visit lies ahead for the clock check
+PASS over: account.get gives the advanced instant in the agency's offset
+PASS over: header shows the run's current time
+PASS over: a visit under way is marked and offers no change, shorten or cancel
+PASS okafor: evaluation seed loaded, at its clock
+PASS okafor: week matches week.get
+PASS okafor: at 1280 wide every visit stays inside its day of the calendar
+PASS okafor: at 1280 wide no visit time is split across two lines
+PASS okafor: at 1280 wide no date, time or length is split across two lines on /schedule
+PASS okafor: at 1280 wide no date, time or length is split across two lines on /hours
+PASS okafor: at 1280 wide no date, time or length is split across two lines on /hours?month=2026-11
+PASS okafor: at 1280 wide no date, time or length is split across two lines on /offers
+PASS okafor: at 1280 wide no date, time or length is split across two lines on /caregivers
+PASS okafor: at 1280 wide no date, time or length is split across two lines on /recipient
+PASS okafor: at 1280 wide no date, time or length is split across two lines on /policies
+PASS okafor: at 1280 wide no date, time or length is split across two lines on /visits/:id
+PASS okafor: week of Aug 31 2026: each charge row priced by its own hours, adding up to the amount due
+PASS okafor: November 2026 timesheet matches records.list
+PASS okafor: offers match offers.list
+PASS okafor: roster matches caregivers.list
+PASS okafor: visit page opens
+PASS okafor: no raw IDs on the visit page
+PASS okafor: an open dispute with its window still running exists
+PASS okafor: visit page shows the running window with the open dispute
+PASS okafor: hours page shows the running window with the open dispute
+PASS okafor: hours page shows an ended window as closed
+PASS brandt: evaluation seed loaded, at its clock
+PASS brandt: week matches week.get
+PASS brandt: at 1280 wide every visit stays inside its day of the calendar
+PASS brandt: at 1280 wide no visit time is split across two lines
+PASS brandt: at 1280 wide no date, time or length is split across two lines on /schedule
+PASS brandt: at 1280 wide no date, time or length is split across two lines on /hours
+PASS brandt: at 1280 wide no date, time or length is split across two lines on /hours?month=2026-11
+PASS brandt: at 1280 wide no date, time or length is split across two lines on /offers
+PASS brandt: at 1280 wide no date, time or length is split across two lines on /caregivers
+PASS brandt: at 1280 wide no date, time or length is split across two lines on /recipient
+PASS brandt: at 1280 wide no date, time or length is split across two lines on /policies
+PASS brandt: at 1280 wide no date, time or length is split across two lines on /visits/:id
+PASS brandt: November 2026 timesheet matches records.list
+PASS brandt: offers match offers.list
+PASS brandt: roster matches caregivers.list
+PASS brandt: visit page opens
+PASS brandt: no raw IDs on the visit page
+PASS brandt: scheduler cannot cancel late; reason shown
+PASS signed-out: direct visit without the access link shows sign-in required
+PASS no console errors, page errors or unexpected failed requests
+186/186 checks passed; report <checkout>/.artifacts/porchlight-gui/browser-report.json
+WARNING: Overriding HOME environment variable with APPTAINERENV_HOME is not permitted
+[exit code 0]
+

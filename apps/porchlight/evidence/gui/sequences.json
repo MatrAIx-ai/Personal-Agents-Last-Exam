@@ -1,0 +1,199 @@
+{
+  "schema": "porchlight.gui-sequences.v1",
+  "browser": "chromium 131.0.6778.33",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "steps": [
+    {
+      "sequence": "Request an extra visit",
+      "step": 1,
+      "picture": "25-extra-1-form.png",
+      "action": "Click \"Request an extra visit\"; choose Sunday 2027-06-13, 9:00 AM to 12:00 PM, and write a note",
+      "expected": "the request page shows the chosen day, times and note and the deadline to ask by; nothing is saved yet",
+      "observed": "page: date 2027-06-13, 09:00\u201312:00, \"Ask by Sat, Jun 12 \u00b7 9:00 AM \u00b7 24 hours before the new start. New visit: 9:00 AM\u201312:00 PM (3 h).\"; tool: 0 extra visit requests waiting",
+      "passed": true
+    },
+    {
+      "sequence": "Request an extra visit",
+      "step": 2,
+      "picture": "25-extra-2-refused.png",
+      "action": "Click \"Send request\" without agreeing to private pay",
+      "expected": "the page stays on the form and says in words that the visit would go above the authorization; nothing is saved",
+      "observed": "page: \"This would put the week of Jun 7 above its authorized 20 h by 1 h, counting requests still waiting. To send it, tick the agreement below; you would pay privately for 1 h ($34.00).\"; tool: 0 extra visit requests waiting",
+      "passed": true
+    },
+    {
+      "sequence": "Request an extra visit",
+      "step": 3,
+      "picture": "25-extra-3-week.png",
+      "action": "Agree to private pay and click \"Send request\"",
+      "expected": "the schedule of that week shows the request waiting for the agency, with a withdraw button",
+      "observed": "tool: 1 waiting, start 2027-06-13T09:00, private pay agreed 60 min; withdraw button 1",
+      "passed": true
+    },
+    {
+      "sequence": "Request a change",
+      "step": 1,
+      "picture": "24-change-1-visit.png",
+      "action": "Open a scheduled visit",
+      "expected": "the visit is scheduled, no change request is waiting, and the page offers \"Request change\"",
+      "observed": "tool: status scheduled, 0 requests waiting; page: request-change button 1",
+      "passed": true
+    },
+    {
+      "sequence": "Request a change",
+      "step": 2,
+      "picture": "24-change-2-form.png",
+      "action": "Click \"Request change\"; choose 2:00 PM to 5:00 PM",
+      "expected": "the change page of this visit shows the new times; nothing is saved yet",
+      "observed": "page: 14:00\u201317:00; tool: 0 requests waiting",
+      "passed": true
+    },
+    {
+      "sequence": "Request a change",
+      "step": 3,
+      "picture": "24-change-3-visit.png",
+      "action": "Click \"Send request\"",
+      "expected": "the visit page shows the request to move the visit to 2:00 PM\u20135:00 PM waiting for the agency, with a withdraw button",
+      "observed": "tool: 1 waiting, kind move, start 14:00; page: \"Your move request Waiting for the agency Move to Mon, Jun 14 \u00b7 2:00\u20135:00 PM Asked Mon, Jun 7 \u00b7 8:00 AM. If the agency has not decided by Mon, Jun 14 \u00b7 9:00 AM, the request lapses and the visit stays as it is. Withdraw request\", withdraw button 1",
+      "passed": true
+    },
+    {
+      "sequence": "Late cancellation",
+      "step": 1,
+      "picture": "20-late-cancel-1-visit.png",
+      "action": "Open a scheduled visit inside the notice limit",
+      "expected": "the visit reads scheduled and the page says cancelling now costs $102.00",
+      "observed": "tool: status scheduled; page: \"Passed \u2014 cancelling now costs $102.00\"",
+      "passed": true
+    },
+    {
+      "sequence": "Late cancellation",
+      "step": 2,
+      "picture": "20-late-cancel-2-dialog.png",
+      "action": "Click \"Cancel visit\"",
+      "expected": "the dialog shows the $102.00 fee on its text and its button before anything is saved",
+      "observed": "dialog: \"LATE CANCELLATION FEE $102.00 Free cancellation ended Sun, Jun 6 \u00b7 9:00 AM. The fee is 3 h at $34.00 an hour.\"; button: \"Cancel and pay $102.00\"; tool: status scheduled",
+      "passed": true
+    },
+    {
+      "sequence": "Late cancellation",
+      "step": 3,
+      "picture": "20-late-cancel-3-visit.png",
+      "action": "Confirm",
+      "expected": "the visit reads cancelled, with a late cancellation fee of $102.00, and offers no action",
+      "observed": "tool: status cancelled, late True, fee $102.00; page: \"Late cancellation fee $102.00\", cancel button 0",
+      "passed": true
+    },
+    {
+      "sequence": "Late cancellation",
+      "step": 4,
+      "picture": "20-late-cancel-4-week.png",
+      "action": "Open the week",
+      "expected": "the week's charges list late cancellation fees of $102.00 and an amount due of $102.00 (week.get)",
+      "observed": "\"YOUR CHARGES THIS WEEK Private pay you agreed to $0.00 Late cancellation fees 3 h at $34.00/h $102.00 Amount due $102.00\"",
+      "passed": true
+    },
+    {
+      "sequence": "Dispute recorded hours",
+      "step": 1,
+      "picture": "22-dispute-1-hours.png",
+      "action": "Open the month's recorded hours",
+      "expected": "the record of 2027-06-02 is billed 3 h and can be disputed",
+      "observed": "row: \"Jun 2 Wed 9:00 AM\u201312:00 PM Open for review TV Teodoro Villalba Scheduled 9:00 AM\u201312:00 PM Checked in \u2013 out 9:00 AM\u201312:00 PM Billed 3 h Review window Until the end of Wed, Jun 9 Dispute\"; dispute button 1",
+      "passed": true
+    },
+    {
+      "sequence": "Dispute recorded hours",
+      "step": 2,
+      "picture": "22-dispute-2-dialog.png",
+      "action": "Click \"Dispute\", enter check-out 11:30 and a reason",
+      "expected": "the dialog shows the billed time the claim would give, 2 h 30 m, before anything is saved",
+      "observed": "dialog: \"You would be billed 2 h 30 m instead of 3 h (2 h 30 m rounded up to the quarter hour).\"; tool: dispute None",
+      "passed": true
+    },
+    {
+      "sequence": "Dispute recorded hours",
+      "step": 3,
+      "picture": "22-dispute-3-hours.png",
+      "action": "Confirm",
+      "expected": "the record shows an open dispute claiming check-out 11:30, with a withdraw button",
+      "observed": "tool: dispute open, claimed check-out 11:30; page: \"Your dispute, Mon, Jun 7 \u00b7 8:00 AM: arrived 9:00 AM, left 11:30 AM \u00b7 2 h 30 m instead of 3 h. \u201cThe caregiver left half an hour early.\u201d Waiting for the agency's decision.\"; withdraw button 1",
+      "passed": true
+    },
+    {
+      "sequence": "Mark a caregiver",
+      "step": 1,
+      "picture": "23-mark-1-roster.png",
+      "action": "Open the caregivers",
+      "expected": "Teodoro Villalba has no mark",
+      "observed": "tool: mark none; card: \"TV Teodoro Villalba No mark English \u00b7 Spanish mobility support personal care NEXT VISITS Wed, Jun 9 \u00b7 9:00 AM\u201312:00 PM \u2605 Prefer Do not send View profile\"",
+      "passed": true
+    },
+    {
+      "sequence": "Mark a caregiver",
+      "step": 2,
+      "picture": "23-mark-2-dialog.png",
+      "action": "Click \"Prefer\" on Teodoro Villalba and write a note",
+      "expected": "the dialog has \"Preferred\" chosen and the note filled in; nothing is saved yet",
+      "observed": "dialog: preferred checked True; tool: mark none",
+      "passed": true
+    },
+    {
+      "sequence": "Mark a caregiver",
+      "step": 3,
+      "picture": "23-mark-3-roster.png",
+      "action": "Confirm",
+      "expected": "Teodoro Villalba reads Preferred with the note \"Patient and kind with Dad\"",
+      "observed": "tool: mark preferred, note \"Patient and kind with Dad\"; card: \"TV Teodoro Villalba \u2605 Preferred English \u00b7 Spanish mobility support personal care \u201cPatient and kind with Dad\u201d Your note, Mon, Jun 7 \u00b7 8:00 AM NEXT VISITS Wed, Jun 9 \u00b7 9:00 AM\u201312:00 PM Do not send Edit \"",
+      "passed": true
+    },
+    {
+      "sequence": "Accept a substitute",
+      "step": 1,
+      "picture": "21-accept-1-offers.png",
+      "action": "Open the open offers",
+      "expected": "one open offer: Bertrand Kowalczyk for the visit of 2027-06-17, marked do not send",
+      "observed": "tool: 1 pending; row: \"JUN 17 Thu 8:00 AM\u201312:00 PM \u00b7 4 h BK SUBSTITUTE Bertrand Kowalczyk \u2298 Do not send TV USUALLY Teodoro Villalba You marked this caregiver \u201cDo not send\u201d: \u201cMom asked never to see him again.\u201d ANSWER BY Wed,\"",
+      "passed": true
+    },
+    {
+      "sequence": "Accept a substitute",
+      "step": 2,
+      "picture": "21-accept-2-dialog.png",
+      "action": "Click \"Accept\"",
+      "expected": "the dialog warns that the family marked this caregiver do not send; nothing is saved yet",
+      "observed": "dialog: \"You marked Bertrand Kowalczyk \u201cDo not send\u201d. Your note: \u201cMom asked never to see him again.\u201d\"; tool: offer pending",
+      "passed": true
+    },
+    {
+      "sequence": "Accept a substitute",
+      "step": 3,
+      "picture": "21-accept-3-offers.png",
+      "action": "Confirm",
+      "expected": "no open offer is left",
+      "observed": "tool: offer accepted; page: empty state 1",
+      "passed": true
+    },
+    {
+      "sequence": "Accept a substitute",
+      "step": 4,
+      "picture": "21-accept-4-past.png",
+      "action": "Open the past offers",
+      "expected": "the offer of Bertrand Kowalczyk is listed as accepted",
+      "observed": "row: \"Thu, Jun 17 \u00b7 8:00 AM\u201312:00 PM BK Bertrand Kowalczyk \u2298 Do not send Mon, Jun 14 \u00b7 9:00 AM Accepted Answered Tue, Jun 15 \u00b7 7:00 AM\"",
+      "passed": true
+    },
+    {
+      "sequence": "Accept a substitute",
+      "step": 5,
+      "picture": "21-accept-5-visit.png",
+      "action": "Open the visit",
+      "expected": "the visit is scheduled with Bertrand Kowalczyk",
+      "observed": "tool: status scheduled, caregiver Bertrand Kowalczyk; page names Bertrand Kowalczyk: True",
+      "passed": true
+    }
+  ]
+}
