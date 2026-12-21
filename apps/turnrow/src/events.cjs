@@ -115,6 +115,19 @@ function showChange(ctx, data, event) {
   const lines = [], what = {listings: 0, sales: 0, purchases: 0, claims: 0, alerts: 0};
   const listings = before.data.listings.filter(l => l.show_id === p.show_id).map(l => ({l, st: V.ownState(before, l).status}));
   const sales = before.data.sales.filter(s => s.show_id === p.show_id).map(s => ({s, st: V.saleState(before, s)}));
+  // A postponement or reschedule reopens a listing that reads closed at the cutoff (paused, then active again). One that
+  // holds an unsold seat named in an open claim is taken down instead: a seat in an open claim is never listed, since the
+  // claim's decision voids or replaces it. The notice names the show, the seats and the claim.
+  const claimedSeats = x => V.ownState(before, x.l).remaining.filter(k => k.voided_at === null && V.openClaimOf(before, k.purchase_id, k.seat_id));
+  const down = p.change === 'cancelled' ? [] : listings.filter(x => ['closed', 'paused'].includes(x.st)).map(x => ({...x, claimed: claimedSeats(x)})).filter(x => x.claimed.length);
+  for (const x of down) {
+    data.listings.find(l => l.listing_id === x.l.listing_id).delisted_at = at;
+    const claims = [...new Set(x.claimed.map(k => V.openClaimOf(before, k.purchase_id, k.seat_id).claim_id))];
+    lines.push('Your listing of ' + V.seatList(x.claimed.map(k => k.seat_id).sort(seatOrder), place) + ' for ' + show.title + ' is taken down, not reopened: '
+      + (x.claimed.length === 1 ? 'that seat waits' : 'those seats wait') + ' for the decision on claim ' + claims.join(', ') + '.');
+    what.listings++;
+  }
+  const isDown = x => down.some(y => y.l.listing_id === x.l.listing_id);
   if (p.change === 'cancelled') {
     const open = listings.filter(x => x.st === 'active' || x.st === 'paused');
     if (open.length) lines.push('Listings closed: ' + open.map(x => x.l.listing_id).join(', ') + '.');
@@ -151,13 +164,13 @@ function showChange(ctx, data, event) {
       what.alerts++;
     }
   } else if (p.change === 'postponed') {
-    const active = listings.filter(x => x.st === 'active');
+    const active = listings.filter(x => x.st === 'active' && !isDown(x));
     if (active.length) lines.push('Listings paused: ' + active.map(x => x.l.listing_id).join(', ') + '.');
     const held = sales.filter(x => x.st.payout.status === 'pending');
     if (held.length) lines.push('Payouts on hold: ' + held.map(x => x.s.sale_id + ' (' + dollars(x.st.payout.net_cents) + ')').join(', ') + '.');
-    what.listings = active.length; what.sales = held.length;
+    what.listings += active.length; what.sales = held.length;
   } else {
-    const paused = listings.filter(x => x.st === 'paused');
+    const paused = listings.filter(x => x.st === 'paused' && !isDown(x));
     if (paused.length) lines.push('Listings active again: ' + paused.map(x => x.l.listing_id).join(', ') + '.');
     const venue = V.show(before, p.show_id).venue, pays = P.paysOn(p.new_ends_at, venue.time_zone);
     const moved = sales.filter(x => ['pending', 'on_hold'].includes(x.st.payout.status));
@@ -165,7 +178,7 @@ function showChange(ctx, data, event) {
     const days = show.rules.reschedule_refund_days, purchases = before.data.purchases.filter(x => x.show_id === p.show_id && x.status !== 'refunded');
     if (days > 0 && purchases.length) lines.push('Purchases can be refunded until ' + fmt(zonedTime(t + days * 24 * HOUR, venue.time_zone)) + ': '
       + purchases.map(x => x.purchase_id).join(', ') + '.');
-    what.listings = paused.length; what.sales = moved.length;
+    what.listings += paused.length; what.sales = moved.length;
   }
   restatus(data);
   const head = p.change === 'cancelled' ? show.title + ' is cancelled.' : p.change === 'postponed' ? show.title + ' is postponed; a new date will follow.'

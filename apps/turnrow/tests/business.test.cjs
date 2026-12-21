@@ -700,6 +700,62 @@ test('A seat named in an open claim cannot be listed, and a seat listed or sold 
   assert.equal(g.call('turnrow.claims.list', {}).claims.find(c => c.claim_id === late.claim_id).refund_cents, 7418);
 });
 
+test('A listing past its cutoff that holds a seat under an open claim is taken down, not reopened, by a reschedule; the claim is decided and the seat cannot be sold; a reschedule with no claimed seat reopens its listings', () => {
+  const ticketOf = (f, bought, seat) => f.call('turnrow.wallet.list', {show_id: SJ}).tickets.find(t => t.purchase_id === bought.purchase_id && t.seat_id === seat);
+  const RESCHEDULE = {event_id: 'sj-later', at: '2026-12-12T09:00:00+01:00', operation: 'show.change',
+    payload: {show_id: SJ, change: 'rescheduled', new_starts_at: '2026-12-20T13:00:00+01:00', new_ends_at: '2026-12-20T14:55:00+01:00'}};
+  const SALE_O214 = {event_id: 'sj-sale-later', at: '2026-12-12T11:00:00+01:00', operation: 'sale.create',
+    payload: {sale_id: 'sale-sj-later', listing_ref: {seller_account_id: 'acct-ines', show_id: SJ, seats: ['O-2-14']}, quantity: 1, buyer: {label: 'Paul R.', transfer_to: 'buyer-later@market.turnrow.example'}}};
+  // List a delivered seat; past the cutoff the listing reads closed and the seat held, so it can be claimed.
+  const f = request(2), bought = buyO2(f).purchase;
+  f.event(DELIVERY);
+  const listed = f.call('turnrow.listings.create', {ticket_ids: [ticketOf(f, bought, 'O-2-14').ticket_id], price_per_ticket_cents: 6000, split_rule: 'any', delivery_method: 'mobile_transfer'}).listing;
+  f.advance('2026-12-12T08:00:00+01:00');
+  assert.deepEqual([f.call('turnrow.my_listings.list', {}).listings[0].status, ticketOf(f, bought, 'O-2-14').status], ['closed', 'held']);
+  const filed = f.call('turnrow.claims.file', {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: ['O-2-14'], preferred_remedy: 'refund', note: 'It does not scan.'}).claim;
+  // The reschedule takes that listing down instead of reopening it, and says why.
+  f.event(RESCHEDULE);
+  const after = f.call('turnrow.my_listings.list', {}).listings.find(l => l.listing_id === listed.listing_id);
+  assert.deepEqual([after.status, after.delisted_at, ticketOf(f, bought, 'O-2-14').status], ['delisted', '2026-12-12T09:00:00+01:00', 'held']);
+  const change = notices(f).find(n => n.kind === 'show_change');
+  assert.match(change.summary, new RegExp('Your listing of .* for Hertha BSC v SV Darmstadt 98 is taken down, not reopened: that seat waits for the decision on claim ' + filed.claim_id + '\\.'));
+  // The refund decision voids the seat; no sale can take it.
+  f.event({event_id: 'sj-decided', at: '2026-12-12T10:00:00+01:00', operation: 'claim.decision', payload: {claim_ref: {buyer_account_id: 'acct-ines', show_id: SJ}, decision: 'refund', note: 'Refunded.'}});
+  assert.deepEqual([f.call('turnrow.claims.list', {}).claims[0].refund_cents, ticketOf(f, bought, 'O-2-14').status], [7418, 'void']);
+  assert.throws(() => f.event(SALE_O214), {code: 'target_not_found'});
+  assert.deepEqual(f.call('turnrow.sales.list', {}).sales.filter(x => x.listing_id === listed.listing_id), []);
+  assert.deepEqual(consistency(f.data, {clock: '2026-12-12T11:00:00+01:00'}), []);
+  // With no claimed seat, the same reschedule reopens the listing as before.
+  const g = request(2), mine = buyO2(g).purchase;
+  g.event(DELIVERY);
+  const kept = g.call('turnrow.listings.create', {ticket_ids: [ticketOf(g, mine, 'O-2-14').ticket_id], price_per_ticket_cents: 6000, split_rule: 'any', delivery_method: 'mobile_transfer'}).listing;
+  g.advance('2026-12-12T08:00:00+01:00');
+  g.event(RESCHEDULE);
+  assert.deepEqual([g.call('turnrow.my_listings.list', {}).listings.find(l => l.listing_id === kept.listing_id).status, ticketOf(g, mine, 'O-2-14').status], ['active', 'listed']);
+  assert.ok(!notices(g).some(n => /taken down, not reopened/.test(n.summary)));
+});
+
+test('sale.create sells only tickets the seller still holds in the listing: a void ticket or one named in an open claim is refused as invalid_event, naming the ticket', () => {
+  // The paths that could leave such a ticket in an active listing are closed; the event handler refuses it anyway.
+  const f = request(2), bought = buyO2(f).purchase;
+  f.event(DELIVERY);
+  const ticket = f.call('turnrow.wallet.list', {show_id: SJ}).tickets.find(t => t.purchase_id === bought.purchase_id && t.seat_id === 'O-2-14');
+  f.call('turnrow.listings.create', {ticket_ids: [ticket.ticket_id], price_per_ticket_cents: 6000, split_rule: 'any', delivery_method: 'mobile_transfer'});
+  const sale = {event_id: 'sj-guard', at: '2026-12-10T11:00:00+01:00', operation: 'sale.create',
+    payload: {sale_id: 'sale-sj-guard', listing_ref: {seller_account_id: 'acct-ines', show_id: SJ, seats: ['O-2-14']}, quantity: 1, buyer: {label: 'Paul R.', transfer_to: 'buyer-guard@market.turnrow.example'}}};
+  const ctx = {app_id: 'turnrow', role: 'infra', virtual_now: f.ctx.virtual_now, binding: f.ctx.binding};
+  const voided = f.data;
+  Object.assign(voided.wallet.find(k => k.ticket_id === ticket.ticket_id), {voided_at: '2026-12-10T10:30:00+01:00', void_reason: 'refunded'});
+  assert.throws(() => plugin.applyEvent(ctx, voided, structuredClone(sale)), {code: 'invalid_event', message: new RegExp('Ticket ' + ticket.ticket_id + ' \\(O-2-14\\) in listing lst-[a-z0-9-]+ is not held by the seller: it is void \\(refunded\\)')});
+  const claimed = f.data;
+  claimed.claims.push({claim_id: 'clm-guard', purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: ['O-2-14'], preferred_remedy: 'refund', note: 'x',
+    filed_at: '2026-12-10T10:30:00+01:00', request_id: 'guard', decided_at: null, decision: null, decision_note: null, replacement_seat_ids: [], refund_cents: 0,
+    decision_event_id: null, withdrawn_at: null, closed_at: null, status: 'open'});
+  assert.throws(() => plugin.applyEvent(ctx, claimed, structuredClone(sale)), {code: 'invalid_event', message: /is not held by the seller: it is named in open claim clm-guard/});
+  // As held, the sale commits.
+  assert.deepEqual(f.event(sale), {status: 'committed', event_id: 'sj-guard'});
+});
+
 test('A purchase with an open claim cannot be refunded (withdraw the claim or wait for its decision), so no claim decision ever refunds nothing', () => {
   const f = request(2), bought = buyO2(f).purchase;
   f.event(DELIVERY);

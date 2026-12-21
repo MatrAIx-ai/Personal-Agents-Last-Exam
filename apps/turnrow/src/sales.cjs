@@ -35,6 +35,13 @@ function saleCreate(ctx, data, event) {
     fail('split_not_allowed', 'Split rule ' + o.terms.split_rule + ' does not sell ' + p.quantity + ' of ' + o.remaining.length + ' seats.');
   }
   const seats = P.allocate(o.remainingSeats, p.quantity), bySeat = new Map(o.remaining.map(k => [k.seat_id, k.ticket_id]));
+  // A sale takes only tickets the seller still holds in the listing: never a void (refunded or cancelled) ticket, one
+  // transferred or sold, or one named in an open claim, whatever path left it in an active listing.
+  for (const s of seats) {
+    const k = S.idx.tickets.get(bySeat.get(s)), st = V.ticketState(S, k), claim = V.openClaimOf(S, k.purchase_id, k.seat_id);
+    const why = k.voided_at !== null ? 'void (' + k.void_reason + ')' : st.status !== 'listed' || st.listing_id !== l.listing_id ? st.status : claim ? 'named in open claim ' + claim.claim_id : null;
+    if (why) fail('invalid_event', 'Ticket ' + k.ticket_id + ' (' + s + ') in listing ' + l.listing_id + ' is not held by the seller: it is ' + why + '.');
+  }
   const counts = cut(data, event.at, {listings: [l.listing_id]});
   const subtotal = o.price * p.quantity, fee = P.sellerFee(S.fees, subtotal), instantSale = l.delivery_method === 'instant';
   const sale = {sale_id: p.sale_id, listing_id: l.listing_id, show_id: l.show_id, ticket_ids: seats.map(s => bySeat.get(s)), quantity: p.quantity,
