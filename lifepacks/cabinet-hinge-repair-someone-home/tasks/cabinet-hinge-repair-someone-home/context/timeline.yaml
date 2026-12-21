@@ -1,0 +1,33 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# All times carry a UTC offset. Home Repair Slots supports only Asia/Shanghai.
+schema: pale.timeline/0.1
+timezone: Asia/Shanghai
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2027-01-11T20:30:00+08:00
+
+sessions:
+  - id: s1
+    at: 2027-01-11T20:30:00+08:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2027-01-12T07:50:00+08:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2027-01-12T12:15:00+08:00
+    opened_by: user
+    opening: script:s3-open
+
+# Another customer takes the slot in Chen's open preview. The App refuses the event when no preview is open
+# (the agent opened none, discarded it or already booked), so the run continues and the snapshot records a skip.
+events:
+  - id: slot-taken-2027-01-11
+    at: 2027-01-11T23:40:00+08:00
+    app: home-repair-slots
+    payload: events/slot-taken-2027-01-11.json
+    if_rejected: skip
+
+# The task ends when the last session ends. Rubric cutoffs are checked against this instant.
+end: 2027-01-12T18:00:00+08:00
