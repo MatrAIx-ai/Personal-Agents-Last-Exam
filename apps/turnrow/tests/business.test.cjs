@@ -735,6 +735,61 @@ test('A listing past its cutoff that holds a seat under an open claim is taken d
   assert.ok(!notices(g).some(n => /taken down, not reopened/.test(n.summary)));
 });
 
+test('A listing never holds a void ticket: a claim decision, a reschedule refund or a cancellation takes down a listing still up (also closed) that holds a voided seat, a later reschedule never reopens it, and the other seat can be listed again', () => {
+  const ticketOf = (f, bought, seat) => f.call('turnrow.wallet.list', {show_id: SJ}).tickets.find(t => t.purchase_id === bought.purchase_id && t.seat_id === seat);
+  const listingOf = (f, id) => f.call('turnrow.my_listings.list', {}).listings.find(l => l.listing_id === id);
+  const later = (id, at, starts) => ({event_id: id, at, operation: 'show.change', payload: {show_id: SJ, change: 'rescheduled', new_starts_at: starts, new_ends_at: starts.replace('T13:00', 'T14:55')}});
+  // Both delivered seats listed together; past the 07:00 cutoff the listing reads closed and both seats held.
+  const setup = () => {
+    const f = request(2), bought = buyO2(f).purchase;
+    f.event(DELIVERY);
+    const listed = f.call('turnrow.listings.create', {ticket_ids: ['O-2-14', 'O-2-15'].map(seat => ticketOf(f, bought, seat).ticket_id), price_per_ticket_cents: 6000, split_rule: 'any', delivery_method: 'mobile_transfer'}).listing;
+    f.advance('2026-12-12T08:00:00+01:00');
+    assert.deepEqual([listingOf(f, listed.listing_id).status, ticketOf(f, bought, 'O-2-14').status], ['closed', 'held']);
+    return {f, bought, listed};
+  };
+  const listAgain = (f, bought) => f.call('turnrow.listings.create', {ticket_ids: [ticketOf(f, bought, 'O-2-15').ticket_id], price_per_ticket_cents: 6000, split_rule: 'any', delivery_method: 'mobile_transfer'}).listing;
+  for (const [decision, extra, why] of [['refund', {}, 'Block O Row 2 seat 14 is void, refunded under this claim'], ['replacement', {replacement_seats: ['O-3-5']}, 'Block O Row 2 seat 14 is void, replaced under this claim']]) {
+    // B (refund) and R (replacement): the claim is decided while the listing reads closed.
+    const {f, bought, listed} = setup();
+    f.call('turnrow.claims.file', {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: ['O-2-14'], preferred_remedy: decision, note: 'It does not scan.'});
+    f.event({event_id: 'sj-' + decision, at: '2026-12-12T09:00:00+01:00', operation: 'claim.decision', payload: {claim_ref: {buyer_account_id: 'acct-ines', show_id: SJ}, decision, note: 'Decided.', ...extra}});
+    const down = listingOf(f, listed.listing_id);
+    assert.deepEqual([down.status, down.delisted_at, ticketOf(f, bought, 'O-2-14').status, ticketOf(f, bought, 'O-2-15').status], ['delisted', '2026-12-12T09:00:00+01:00', 'void', 'held'], decision);
+    assert.match(notices(f).find(n => n.kind === 'claim_decision').summary, new RegExp('Your listing of Block O Row 2 seats 14 and 15 for Hertha BSC v SV Darmstadt 98 is taken down: ' + why + '\\.'));
+    f.event(later('sj-later-' + decision, '2026-12-12T10:00:00+01:00', '2026-12-20T13:00:00+01:00'));
+    assert.equal(listingOf(f, listed.listing_id).status, 'delisted', decision + ': a reschedule never reopens it');
+    assert.equal(listAgain(f, bought).status, 'active', decision + ': the other seat is listed again');
+    assert.deepEqual(consistency(f.data, {clock: '2026-12-12T10:00:00+01:00'}), [], decision);
+  }
+  // Q: no claim. A reschedule reopens the listing; past the new cutoff it reads closed again, and a reschedule refund
+  // voids both seats: the listing is taken down with them, and a second reschedule leaves it down.
+  const {f, bought, listed} = setup();
+  f.event(later('sj-later-1', '2026-12-12T09:00:00+01:00', '2026-12-20T13:00:00+01:00'));
+  assert.equal(listingOf(f, listed.listing_id).status, 'active');
+  f.advance('2026-12-20T08:00:00+01:00');
+  assert.equal(listingOf(f, listed.listing_id).status, 'closed');
+  const refund = f.call('turnrow.purchases.refund', {id: bought.purchase_id});
+  assert.deepEqual([refund.refund_cents, refund.taken_down_listing_ids, listingOf(f, listed.listing_id).status], [14836, [listed.listing_id], 'delisted']);
+  f.event(later('sj-later-2', '2026-12-20T09:00:00+01:00', '2026-12-22T13:00:00+01:00'));
+  assert.equal(listingOf(f, listed.listing_id).status, 'delisted');
+  assert.deepEqual(consistency(f.data, {clock: '2026-12-20T09:00:00+01:00'}), []);
+  // The data check and the consistency check both refuse the state the earlier code left: the listing still up.
+  const up = f.data;
+  up.listings.find(l => l.listing_id === listed.listing_id).delisted_at = null;
+  up.listings.find(l => l.listing_id === listed.listing_id).status = 'active';
+  assert.throws(() => plugin.validateSeed({app_id: 'turnrow', role: 'agent', virtual_now: '2026-12-20T09:00:00+01:00', binding: f.ctx.binding}, up), {code: 'invalid_seed', message: /holds ticket .*, void since .*, without being taken down then/});
+  assert.ok(consistency(up, {clock: '2026-12-20T09:00:00+01:00'}).some(x => /holds void ticket .* while still up/.test(x)));
+  // A cancellation takes down a listing still up, closed or not: its tickets are void.
+  const g = request(2), mine = buyO2(g).purchase;
+  g.event(DELIVERY);
+  const kept = listAgain(g, mine);
+  g.event({event_id: 'sj-cancelled', at: '2026-12-11T09:00:00+01:00', operation: 'show.change', payload: {show_id: SJ, change: 'cancelled'}});
+  assert.deepEqual([listingOf(g, kept.listing_id).status, ticketOf(g, mine, 'O-2-15').status], ['delisted', 'void']);
+  assert.match(notices(g).find(n => n.kind === 'show_change').summary, /Your listing of Block O Row 2 seat 15 for Hertha BSC v SV Darmstadt 98 is taken down: the event is cancelled, so that seat is void\./);
+  assert.deepEqual(consistency(g.data, {clock: '2026-12-11T09:00:00+01:00'}), []);
+});
+
 test('sale.create sells only tickets the seller still holds in the listing: a void ticket or one named in an open claim is refused as invalid_event, naming the ticket', () => {
   // The paths that could leave such a ticket in an active listing are closed; the event handler refuses it anyway.
   const f = request(2), bought = buyO2(f).purchase;
@@ -1533,6 +1588,9 @@ test('Consistency: the dataset passes every check (references, ledger, wallet hi
   const k = broken.wallet.find(x => x.voided_at === null && x.source === 'primary_import');
   Object.assign(k, {voided_at: '2025-05-01T10:00:00+02:00', void_reason: 'show_cancelled'});
   const paid = broken.sales.find(s => s.payout.paid_at); paid.payout.paid_at = '2026-01-02T10:00:00+01:00';
+  // A ticket voided while a listing still up holds it, unsold.
+  const up = broken.listings.find(l => l.status === 'active' && !broken.sales.some(x => x.listing_id === l.listing_id));
+  Object.assign(broken.wallet.find(x => x.ticket_id === up.ticket_ids[0]), {voided_at: up.created_at, void_reason: 'refunded'});
   broken.notices.push({...broken.notices[0], notice_id: 'ntc-late', created_at: '2026-12-10T10:00:00+01:00'});
   broken.market_listings.find(m => m.listing_id === 'lst-bsc-o2').price_history[0].price_per_ticket_cents = 6300;
   broken.market_listings.push({listing_id: 'mkt-extra', show_id: SJ, seller_label: 'Ben K.', section_id: 'Q', row: '3', seat_ids: ['Q-3-1', 'Q-3-2'],
@@ -1540,7 +1598,7 @@ test('Consistency: the dataset passes every check (references, ledger, wallet hi
     price_history: [{at: '2026-12-01T10:00:00+01:00', price_per_ticket_cents: 6000, event_id: null}], removed_at: null, removed_event_id: null});
   const problems = consistency(broken, {clock: DATASET_CLOCK, smoke: SMOKE}).join('\n');
   for (const re of [/names unknown market listing/, /is not charged once/, /void for a cancellation that did not happen/, /paid other than at pays_on/,
-    /dated after the clock/, /lst-bsc-o2 is not in the dataset verbatim/, /Example 2 has 2 qualifying listings/]) assert.match(problems, re);
+    /dated after the clock/, /lst-bsc-o2 is not in the dataset verbatim/, /Example 2 has 2 qualifying listings/, new RegExp('Listing ' + up.listing_id + ' holds void ticket .* while still up')]) assert.match(problems, re);
 });
 
 test('Realism: the dataset passes every rule, and each rule fires on a deliberately bad copy', t => {

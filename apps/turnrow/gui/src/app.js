@@ -933,7 +933,7 @@ function cardBanner(kind, r) {
   const text = {
     listing: {postponed: onSale ? 'Event postponed: this listing is paused until a new date is set.' : 'Event postponed; a new date will follow.',
       rescheduled: 'Event rescheduled to ' + when(r.starts_at) + (onSale ? '; this listing stays up for the new date.' : '.'),
-      cancelled: r.status === 'closed' ? 'Event cancelled: this listing is closed.' : 'Event cancelled.'},
+      cancelled: r.status === 'closed' ? 'Event cancelled: this listing is closed.' : r.status === 'delisted' ? 'Event cancelled: this listing is taken down.' : 'Event cancelled.'},
     sale: {postponed: r.payout?.status === 'on_hold' ? 'Event postponed: the payout is on hold until a new date is set.' : 'Event postponed; a new date will follow.',
       rescheduled: 'Event rescheduled to ' + when(r.starts_at) + (r.payout?.status === 'pending' ? '; the payout follows the new date.' : '.'),
       cancelled: r.status === 'cancelled_show' ? 'Event cancelled: the sale and its payout are cancelled, with no fee.' : 'Event cancelled.'},
@@ -1194,13 +1194,14 @@ async function showSell(r) {
     return;
   }
   const held = await call(T.wallet, {show_id: id, status: ['held']});
+  // The seats, in the note below and in the form, are named by the venue's sections: read it first, also when this
+  // page is opened by its address before any page that reads the venue.
+  await venueOf(show.venue.venue_id);
   // A ticket named in an open claim waits for the claim's decision: it is not offered, and the page says why.
   const claimed = held.tickets.filter(k => k.open_claim_id), wallet = {...held, tickets: held.tickets.filter(k => !k.open_claim_id)};
   const claimNote = claimed.length ? el('p', {class: 'tr-sub', 'data-claimed': ''}, seatsText(claimed.map(k => k.seat_id)) + (claimed.length === 1 ? ' is' : ' are')
     + ' named in your open claim, so ' + (claimed.length === 1 ? 'it is' : 'they are') + ' not offered: wait for the claim\'s decision, or withdraw the claim, to list ' + (claimed.length === 1 ? 'it' : 'them') + '.') : '';
   if (!wallet.tickets.length) {paint(r, el('h2', {class: 'tr-page-title'}, 'Sell tickets'), empty('No tickets to sell', claimed.length ? 'Your tickets for ' + show.title + ' that are not listed or sold are named in your open claim.' : 'You have no tickets in your wallet for ' + show.title + ' that are not already listed or sold.', claimNote, link(['show', id], {}, 'Back to the event'))); return;}
-  // The seats are named by the venue's sections.
-  await venueOf(show.venue.venue_id);
   const rows = new Map();
   for (const k of wallet.tickets) rows.set(k.section_id + '|' + k.row, [...(rows.get(k.section_id + '|' + k.row) || []), k]);
   const cap = sec => show.face_values.find(f => f.section_id === sec)?.price_cap_per_ticket_cents ?? null;
@@ -1395,7 +1396,7 @@ async function showListings(r) {
         [el('p', {class: 'big', 'data-price': String(l.price_in_effect_cents)}, money(l.price_in_effect_cents), el('small', {}, ' per ticket')),
           line('You receive ' + money(l.payout_per_ticket_cents) + ' each after fees' + (l.price_cap_per_ticket_cents ? ' · resale cap ' + money(l.price_cap_per_ticket_cents) : ''), 'muted'),
           l.pricing === 'match_lowest' ? line('Matching the lowest in your section; your price is ' + money(l.price_per_ticket_cents) + ' and the floor ' + money(l.floor_cents) + '.', 'muted') : ''],
-        [line(DELIVERY[l.delivery_method] + ' · in hand ' + when(l.in_hand_at)), line(endLine(l), 'muted'),
+        [line(DELIVERY[l.delivery_method] + ' · in hand ' + when(l.in_hand_at)), endLine(l) ? line(endLine(l), 'muted') : '',
           line('Listed ' + when(l.created_at) + (l.price_history.length > 1 ? ' · ' + plural(l.price_history.length - 1, 'price change') : '') + (l.delisted_at ? ' · delisted ' + when(l.delisted_at) : ''), 'muted'),
           l.sale_ids.length ? el('p', {}, link(['sales'], {}, plural(l.sale_ids.length, 'sale'))) : '']],
       editable && can(T.update) ? el('div', {class: 'tr-actions'},
@@ -1408,8 +1409,11 @@ async function showListings(r) {
     }) : [empty('No listings yet', 'Sell tickets from My tickets or an event page.', link(['wallet'], {}, 'My tickets'))]));
 }
 // When the listing ends: the earlier of its own end and the show's listing cutoff (expires_effective_at), so an end
-// set after a cutoff that a reschedule moved earlier never shows; with no end of its own, when listings close.
+// set after a cutoff that a reschedule moved earlier never shows; with no end of its own, when listings close. Only a
+// listing still up has an end to come; an expired one says when it ended, and one sold, taken down or closed says none.
 function endLine(l) {
+  if (l.status === 'expired') return 'Ended ' + when(l.expires_effective_at || l.expires_at);
+  if (!['active', 'paused'].includes(l.status)) return '';
   if (!l.expires_at) return 'Stays up until it sells or listings close' + (l.listing_cutoff_at ? ' (' + when(l.listing_cutoff_at) + ')' : '');
   const ends = l.expires_effective_at || l.expires_at;
   return 'Ends ' + when(ends) + (pastCutoff(l.expires_at, l.listing_cutoff_at) ? ', when listings close' : '');
@@ -1529,7 +1533,8 @@ async function showPurchases(r) {
         can(T.refund) && p.refundable_until && !p.open_claim_id ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'refund', ...opens, 'aria-label': 'Refund the purchase of ' + seatsText(p.seat_ids) + ' for ' + p.show_title, onclick: async () => {
           const due = p.total_cents - p.refunds.reduce((n, x) => n + x.amount_cents, 0);
           if (await confirmDialog({title: 'Refund this purchase?', text: [money(due) + ' returns to ' + account.card_label + ' and the tickets become void.'], confirm: 'Refund ' + money(due), cancel: 'Keep the tickets'})) {
-            try {await write(T.refund, {id: p.purchase_id}, {done: out => 'Refunded ' + money(out.refund_cents) + ' to ' + account.card_label + '.'});} catch {/* shown */}
+            try {await write(T.refund, {id: p.purchase_id}, {done: out => 'Refunded ' + money(out.refund_cents) + ' to ' + account.card_label + '.'
+              + (out.taken_down_listing_ids?.length ? ' The tickets are void, so ' + (out.taken_down_listing_ids.length === 1 ? 'your listing of them is' : 'your listings of them are') + ' taken down.' : '')});} catch {/* shown */}
           } else say('The purchase stands.');
         }}, 'Refund') : ''));
     }) : [empty('No purchases yet', 'Tickets you buy from other fans appear here with their delivery deadline.', link(['explore'], {}, 'Explore events'))]));

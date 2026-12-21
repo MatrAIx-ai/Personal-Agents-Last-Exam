@@ -7142,7 +7142,7 @@
   },
   {
     "name": "turnrow.purchases.refund",
-    "description": "Refund a purchase inside a reschedule refund window (the show was rescheduled after the purchase was made, and its reschedule_refund_days have not passed since the change): the all-in amount of its seats not already refunded returns to the card and its tickets, replacement seats included, become void. Outside the window, not_eligible; tickets the person has listed or sold, or a purchase already refunded, invalid_state; a purchase with an open claim, claim_exists (withdraw the claim or wait for its decision).",
+    "description": "Refund a purchase inside a reschedule refund window (the show was rescheduled after the purchase was made, and its reschedule_refund_days have not passed since the change): the all-in amount of its seats not already refunded returns to the card and its tickets, replacement seats included, become void (a listing past its cutoff that still holds them is taken down with them: taken_down_listing_ids). Outside the window, not_eligible; tickets the person has listed or sold, or a purchase already refunded, invalid_state; a purchase with an open claim, claim_exists (withdraw the claim or wait for its decision).",
     "read_only": false,
     "scope": "turnrow.purchases.refund",
     "resource_target": "current account",
@@ -7506,6 +7506,15 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 10000000
+        },
+        "taken_down_listing_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "maxItems": 100,
+          "uniqueItems": true
         }
       },
       "required": [
@@ -7514,7 +7523,8 @@
         "version",
         "receipt",
         "purchase",
-        "refund_cents"
+        "refund_cents",
+        "taken_down_listing_ids"
       ],
       "additionalProperties": false
     }

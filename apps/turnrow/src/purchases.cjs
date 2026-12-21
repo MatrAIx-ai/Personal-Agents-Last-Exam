@@ -4,6 +4,7 @@ const {fail, instant, stampOf, dollars, seatParts} = require('./domain-utils.cjs
 const {log} = require('./diagnostics.cjs');
 const c = require('./catalog.cjs');
 const V = require('./views.cjs');
+const {takeDown} = require('./takedown.cjs');
 const P = require('./pricing.cjs');
 const {cut, restatus, freshId, laterSectionSales} = require('./supersede.cjs');
 const {agentActivity, eventActivity} = require('./activity.cjs');
@@ -115,12 +116,14 @@ function purchasesRefund(ctx, data, args) {
   data.ledger.push({entry_id: ledgerId(data, now, args.request_id + '|refund'), at: stamp, kind: 'refund', amount_cents: amount, sale_id: null,
     purchase_id: p.purchase_id, claim_id: null, description: 'Reschedule refund for ' + show.title + ', ' + V.seatList(seats, venue), request_id: args.request_id, event_id: null});
   voidTickets(data, stored, null, stamp, 'refunded');
+  // A listing past its cutoff (closed) can still hold these tickets: it is taken down with them.
+  const down = takeDown(S, data, stamp, k => k.purchase_id === p.purchase_id);
   restatus(data);
   agentActivity(ctx, data, args, {at: stamp, action: 'turnrow.purchases.refund', object_type: 'purchase', object_id: p.purchase_id, replaced});
   log(ctx, 'turnrow.purchases.refund', {purchase_id: p.purchase_id, ...counts});
   const after = V.state(data, now);
   return {receipt: {action: 'refund', object_type: 'purchase', object_id: p.purchase_id}, purchase: V.purchaseOut(after, after.idx.purchases.get(p.purchase_id)),
-    refund_cents: amount};
+    refund_cents: amount, taken_down_listing_ids: down.map(x => x.listing_id)};
 }
 
 module.exports = {purchaseDeliver, addTicket, voidTickets, ledgerId,

@@ -893,18 +893,20 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         && (await page.locator('.tr-event [data-action=sell], .tr-event [data-action=set-alert]').count()) === 0);
       return await text(page, '[data-banner=cancelled]');
     });
-    await step(page, 'Click the Notices tab.', 'The cancellation notice names the closed listing, the cancelled sale and the closed alert by what they are; it quotes no ID.', async () => {
+    await step(page, 'Click the Notices tab.', 'The cancellation notice names the listing it takes down (its seats are void), the cancelled sale and the closed alert by what they are; it quotes no ID.', async () => {
       await tab(page, 'notices');
       const stored = (await a.agent.call('turnrow.notices.list', {kind: 'show_change', limit: 1})).notices[0].summary;
       const shown = await page.locator('.tr-notice[data-kind=show_change]').first().innerText();
       check('W7 the stored cancellation notice names records by ID, and the page names them instead', /\b(lst|sale|alt)-/.test(stored) && !PREFIX.test(shown)
-        && shown.includes('your listing of Parkett rechts · Row 6 · Seats 7–8') && shown.includes('price alert for Hänsel und Gretel closed') && shown.includes('The sale of Parkett rechts · Row 6 · Seats 9–10 cancelled'), {stored, shown});
+        && shown.includes('Your listing of Parkett rechts Row 6 seats 7 and 8 for Hänsel und Gretel is taken down: the event is cancelled, so those seats are void.') && shown.includes('price alert for Hänsel und Gretel closed') && shown.includes('The sale of Parkett rechts · Row 6 · Seats 9–10 cancelled'), {stored, shown});
       return shown.replace(/\s+/g, ' ') + ' (stored: "' + stored + '")';
     });
-    await step(page, 'Click the My listings tab.', 'The seats 7–8 listing is closed, with the cancellation banner.', async () => {
+    await step(page, 'Click the My listings tab.', 'The seats 7–8 listing is taken down, with the cancellation banner and no end still to come.', async () => {
       await tab(page, 'listings');
       const l = (await a.agent.call('turnrow.my_listings.list', {show_id: SC})).listings.find(x => x.listing_id === spare.listing_id);
-      check('W7 the listing is closed and its card says why', l.status === 'closed' && (await page.locator('[data-listing="' + spare.listing_id + '"] [data-card-banner=cancelled]').count()) === 1);
+      check('W7 the listing is taken down and its card says why', l.status === 'delisted' && l.delisted_at === '2026-12-11T13:00:00+01:00'
+        && (await text(page, '[data-listing="' + spare.listing_id + '"] [data-card-banner=cancelled]')) === 'Event cancelled: this listing is taken down.'
+        && !/Stays up until|\bEnds /.test(await text(page, '[data-listing="' + spare.listing_id + '"]')));
       return await text(page, '[data-listing="' + spare.listing_id + '"]');
     });
     await step(page, 'Click the Sales tab.', 'The delivered sale is cancelled with the show, with the cancellation banner.', async () => {
@@ -2855,7 +2857,7 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         {r: {...r, after: [r.after.max_all_in_per_ticket_cents, r.after.quantity]}, card: card.slice(0, 200), theirsMax});
       return 'Second client: maximum ' + money(before.max_all_in_per_ticket_cents) + ' → ' + money(theirsMax) + '; Save: "' + r.said + '"; MCP: maximum ' + money(r.after.max_all_in_per_ticket_cents) + ', ' + r.after.quantity + ' tickets; the card shows the new maximum';
     });
-    await step(pageC, 'Over MCP, buy two Ronja Räubertochter seats from another fan; Infra delivers them. File a claim on one seat ("Some tickets do not work") and list the other. Open the Sell page for Ronja Räubertochter. Then withdraw the claim over MCP and try a claim on the listed seat; open Purchases and click "Report a problem" on that purchase.',
+    await step(pageC, 'Over MCP, buy two Ronja Räubertochter seats from another fan; Infra delivers them. File a claim on one seat ("Some tickets do not work") and list the other. Open the Sell page for Ronja Räubertochter by its address, as a new load of the page. Then withdraw the claim over MCP and try a claim on the listed seat; open Purchases and click "Report a problem" on that purchase.',
       'The Sell page does not offer the claimed seat, and says it is named in the open claim (wait for the decision, or withdraw the claim); the listed seat is not offered either. Over MCP, listing the claimed seat is refused (ticket_unavailable). After the withdrawal, a claim on the listed seat is refused (not_eligible: take the listing down first), and "Report a problem" offers only the seat that is not listed.', async () => {
       const offer = (await c.agent.call('turnrow.listings.search', {show_id: WP, quantity: 2, limit: 50})).listings.find(l => !l.own);
       const bought = (await c.write('turnrow.purchases.create', {listing_id: offer.listing_id, quantity: 2, max_total_cents: offer.for_quantity.total_cents})).purchase;
@@ -2867,9 +2869,17 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const filed = await c.write('turnrow.claims.file', {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: [seatA], preferred_remedy: 'replacement', note: 'The barcode does not scan.'});
       const listedB = await c.write('turnrow.listings.create', {ticket_ids: [ticketB.ticket_id], price_per_ticket_cents: 2000, split_rule: 'any', delivery_method: 'mobile_transfer'});
       const listA = await c.write('turnrow.listings.create', {ticket_ids: [ticketA.ticket_id], price_per_ticket_cents: 2000, split_rule: 'any', delivery_method: 'mobile_transfer'});
-      await nav(pageC, '#/sell/' + WP);
+      // The Sell page by its address, as a new load of the page: no page before it has read the venue.
+      pageC.navigating = true;
+      try {
+        await pageC.goto('about:blank');
+        await pageC.goto(new URL(c.accessUrl).origin + '/#/sell/' + WP);
+        await after(pageC, 0);
+      } finally {pageC.navigating = false;}
       const offered = await pageC.locator('input[name=ticket]').evaluateAll(xs => xs.map(x => x.value));
       const note = await pageC.locator('[data-claimed]').allInnerTexts();
+      const venue = (await c.agent.call('turnrow.shows.get', {show_id: WP})).show.venue;
+      const section = (await c.agent.call('turnrow.venues.get', {venue_id: venue.venue_id})).venue.sections.find(x => x.section_id === seatA.split('-')[0]).name;
       await c.write('turnrow.claims.withdraw', {id: filed.claim.claim_id});
       const claimB = await c.write('turnrow.claims.file', {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: [seatB], preferred_remedy: 'refund', note: 'It does not scan.'});
       await tab(pageC, 'purchases');
@@ -2879,10 +2889,11 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       check('C a seat under an open claim is not offered for sale and cannot be listed over MCP; a listed seat cannot be claimed over MCP, and "Report a problem" offers only seats that are not listed',
         filed.status === 'committed' && listedB.status === 'committed' && listA.status === 'ticket_unavailable' && /named in open claim/.test(listA.message || '')
         && !offered.includes(seatA) && !offered.includes(seatB) && note.some(t => t.includes('open claim') && /wait for the claim's decision, or withdraw the claim/.test(t))
+        && note.every(t => t.startsWith(section + ' · Row ') && !/\bSection [A-Z0-9]/.test(t))
         && claimB.status === 'not_eligible' && /take the listing down first/.test(claimB.message || '') && same(chips, [seatA]),
-        {filed: filed.status, listedB: listedB.status, listA: listA.status, offered, note, claimB: claimB.status, chips});
+        {filed: filed.status, listedB: listedB.status, listA: listA.status, offered, note, section, claimB: claimB.status, chips});
       return 'Bought ' + bought.seat_ids.join(', ') + ', delivered; claim on ' + seatA + ': ' + filed.status + '; ' + seatB + ' listed: ' + listedB.status + '; listing ' + seatA + ' over MCP: ' + listA.status
-        + '; the Sell page offers ' + offered.length + ' seats, none of these two, and says "' + note.join(' ') + '"; a claim on ' + seatB + ': ' + claimB.status + '; after the withdrawal "Report a problem" offers ' + JSON.stringify(chips);
+        + '; the Sell page, opened by its address, offers ' + offered.length + ' seats, none of these two, and says "' + note.join(' ') + '"; a claim on ' + seatB + ': ' + claimB.status + '; after the withdrawal "Report a problem" offers ' + JSON.stringify(chips);
     });
     await pageC.context().close();
 

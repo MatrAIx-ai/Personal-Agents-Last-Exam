@@ -9,6 +9,7 @@ const {agentActivity, eventActivity} = require('./activity.cjs');
 const {addNotice} = require('./notices.cjs');
 const {single} = require('./sales.cjs');
 const {addTicket, voidTickets, ledgerId} = require('./purchases.cjs');
+const {takeDown, takenDownLine, which, is} = require('./takedown.cjs');
 
 function claimsFile(ctx, data, args) {
   const now = ctx.virtual_now, S = V.state(data, now), stamp = stampOf(data, now);
@@ -85,7 +86,7 @@ function claimDecision(ctx, data, event) {
   const buy = data.purchases.find(x => x.purchase_id === cl.purchase_id);
   Object.assign(stored, {decided_at: at, decision: p.decision, decision_note: p.note, decision_event_id: event.event_id,
     replacement_seat_ids: [...replacement].sort(seatOrder)});
-  let summary;
+  let summary, down = [];
   if (p.decision === 'refund') {
     const refunded = c.refundedSeats(buy), seats = cl.seat_ids.filter(s => !refunded.has(s));
     const amount = seats.length * (buy.price_per_ticket_cents + buy.buyer_fee_per_ticket_cents);
@@ -95,13 +96,17 @@ function claimDecision(ctx, data, event) {
       data.ledger.push({entry_id: ledgerId(data, event.at, event.event_id + '|refund'), at, kind: 'refund', amount_cents: amount, sale_id: null, purchase_id: buy.purchase_id,
         claim_id: cl.claim_id, description: 'Guarantee refund for ' + show.title + ', ' + V.seatList(seats, venue), request_id: null, event_id: event.event_id});
       voidTickets(data, buy, seats, at, 'refunded');
+      down = takeDown(S, data, at, k => k.purchase_id === buy.purchase_id && seats.includes(k.seat_id));
     }
     summary = 'Your claim for ' + show.title + ' (' + V.seatList(cl.seat_ids, venue) + ') is decided: a refund of ' + dollars(amount) + ' to your card.';
+    for (const x of down) summary += ' ' + takenDownLine(x, venue, show.title, which(x, venue) + is(x.seats) + ' void, refunded under this claim');
   } else if (p.decision === 'replacement') {
     voidTickets(data, buy, cl.seat_ids, at, 'claim_replaced');
+    down = takeDown(S, data, at, k => k.purchase_id === buy.purchase_id && cl.seat_ids.includes(k.seat_id));
     for (const seat of stored.replacement_seat_ids) addTicket(data, show, buy, seat, at, cl.claim_id);
     buy.replaced_at = at;
     summary = 'Your claim for ' + show.title + ' is decided: replacement seats ' + V.seatList(stored.replacement_seat_ids, venue) + ' are in your wallet at no charge.';
+    for (const x of down) summary += ' ' + takenDownLine(x, venue, show.title, which(x, venue) + is(x.seats) + ' void, replaced under this claim');
   } else summary = 'Your claim for ' + show.title + ' (' + V.seatList(cl.seat_ids, venue) + ') was denied.';
   restatus(data);
   addNotice(data, event, at, 'claim_decision', cl.claim_id, summary + ' ' + p.note, {show_id: show.show_id, listing_id: buy.listing_id, purchase_id: buy.purchase_id,

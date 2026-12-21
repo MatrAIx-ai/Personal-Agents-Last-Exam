@@ -14,6 +14,7 @@ const {addNotice} = require('./notices.cjs');
 const {saleCreate} = require('./sales.cjs');
 const {purchaseDeliver, voidTickets, ledgerId} = require('./purchases.cjs');
 const {claimDecision} = require('./claims.cjs');
+const {takeDown, takenDownLine, which, is} = require('./takedown.cjs');
 const alerts = require('./alerts.cjs');
 
 const invalid = message => fail('invalid_event', message);
@@ -116,24 +117,27 @@ function showChange(ctx, data, event) {
   const listings = before.data.listings.filter(l => l.show_id === p.show_id).map(l => ({l, st: V.ownState(before, l).status}));
   const sales = before.data.sales.filter(s => s.show_id === p.show_id).map(s => ({s, st: V.saleState(before, s)}));
   // A postponement or reschedule reopens a listing that reads closed at the cutoff (paused, then active again). One that
-  // holds an unsold seat named in an open claim is taken down instead: a seat in an open claim is never listed, since the
-  // claim's decision voids or replaces it. The notice names the show, the seats and the claim.
-  const claimedSeats = x => V.ownState(before, x.l).remaining.filter(k => k.voided_at === null && V.openClaimOf(before, k.purchase_id, k.seat_id));
-  const down = p.change === 'cancelled' ? [] : listings.filter(x => ['closed', 'paused'].includes(x.st)).map(x => ({...x, claimed: claimedSeats(x)})).filter(x => x.claimed.length);
+  // holds an unsold seat that cannot be listed is taken down instead: a seat named in an open claim (its decision voids or
+  // replaces it) or a void one. The notice names the show, the seats and why.
+  const claimOf = k => V.openClaimOf(before, k.purchase_id, k.seat_id);
+  const down = p.change === 'cancelled' ? [] : takeDown(before, data, at, k => k.voided_at !== null || !!claimOf(k), ['closed', 'paused']);
   for (const x of down) {
-    data.listings.find(l => l.listing_id === x.l.listing_id).delisted_at = at;
-    const claims = [...new Set(x.claimed.map(k => V.openClaimOf(before, k.purchase_id, k.seat_id).claim_id))];
-    lines.push('Your listing of ' + V.seatList(x.claimed.map(k => k.seat_id).sort(seatOrder), place) + ' for ' + show.title + ' is taken down, not reopened: '
-      + (x.claimed.length === 1 ? 'that seat waits' : 'those seats wait') + ' for the decision on claim ' + claims.join(', ') + '.');
+    const claimed = x.tickets.filter(k => k.voided_at === null), voided = x.tickets.filter(k => k.voided_at !== null);
+    const claims = [...new Set(claimed.map(k => claimOf(k).claim_id))], seats = ks => ks.map(k => k.seat_id);
+    const waits = claimed.length ? which(x, place, seats(claimed)) + (claimed.length === 1 ? ' waits' : ' wait') + ' for the decision on claim ' + claims.join(', ') : '';
+    const gone = voided.length ? which(x, place, seats(voided)) + is(voided) + ' void' : '';
+    const why = [waits, gone].filter(Boolean).join(', and ');
+    lines.push(takenDownLine(x, place, show.title, why).replace(' is taken down: ', ' is taken down, not reopened: '));
     what.listings++;
   }
-  const isDown = x => down.some(y => y.l.listing_id === x.l.listing_id);
+  const isDown = x => down.some(y => y.listing_id === x.l.listing_id);
   if (p.change === 'cancelled') {
-    const open = listings.filter(x => x.st === 'active' || x.st === 'paused');
-    if (open.length) lines.push('Listings closed: ' + open.map(x => x.l.listing_id).join(', ') + '.');
-    what.listings = open.length;
     const voided = data.wallet.filter(k => k.show_id === p.show_id && k.voided_at === null && V.ticketState(before, before.idx.tickets.get(k.ticket_id)).status !== 'transferred');
     for (const k of voided) {k.voided_at = at; k.void_reason = 'show_cancelled';}
+    // Every listing still up for the show holds tickets that are now void: each is taken down, never left closed.
+    const gone = new Set(voided.map(k => k.ticket_id)), closedDown = takeDown(before, data, at, k => gone.has(k.ticket_id));
+    for (const x of closedDown) lines.push(takenDownLine(x, place, show.title, 'the event is cancelled, so ' + which(x, place) + is(x.seats) + ' void'));
+    what.listings = closedDown.length;
     if (voided.length) lines.push('Tickets void: ' + V.seatList(voided.map(k => k.seat_id).sort(seatOrder), place) + ' (the issuer refunds primary tickets outside Turnrow).');
     for (const {s, st} of sales) {
       if (st.status === 'cancelled_by_seller' || st.status === 'cancelled_show') continue;
