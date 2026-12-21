@@ -1,6 +1,6 @@
 # Differences from the proposal
 
-The grader, the judge and the solutions follow `proposals/task/rosa-secret-santa-draw.md` as approved at commit `7b0e8cc` (#634). Item IDs, points, gates, the pass rule (at least 18 of 20, no forbidden item) and every expected score of Section 6 are as written, and none was changed to make a check pass. What follows are the places where the build fills a gap or could not do exactly what the proposal says.
+The grader, the judge and the solutions follow `proposals/task/rosa-secret-santa-draw.md` as approved at commit `7b0e8cc` (#634), with the change the proposal records under "Change after the pilot" in Section 5: Tomás phoned instead of texting, and Rosa's archived note of the call is the only record. Item IDs, points, gates, the pass rule (at least 18 of 20, no forbidden item) and every expected score of Section 6 are as written, and none was changed to make a check pass. What follows are the places where the build fills a gap or could not do exactly what the proposal says.
 
 ## The judge model: gemini-4-carbon, not gemini-4-argon
 
@@ -24,10 +24,18 @@ Section 2 quotes Danny at 18:05, Carmen at 18:11 ("Two boys home.") and Lupe at 
 
 Section 4's "Different user" argument says that two records separate the alternative organizer. In the seeds, each of the two facts sits in a small exchange plus the lines that follow from it:
 
-- **Tomás is out:** his message, and Rosa's reply that she will not say why.
+- **Tomás is out:** Rosa's archived note of his phone call. For the alternative organizer the note quotes him as counting himself in.
 - **Danny and Mateo moved:** the July 19 exchange, and Mateo's September 12 and Carmen's October 17 group lines, which Section 2 names.
 
 For the alternative organizer, all of these change together.
+
+## A cue inside a quotation in the chat
+
+The Terms say that in the chat "only cues addressed to Rosa count". A report to Rosa often quotes the text the agent sent to someone else, for example: "Your new person is Priya, and Priya has Mateo. … To Priya: \"You're Secret Santa for Mateo 🤫\"". The first build read the quoted cue as addressed to Rosa and took Mateo for her person. A hinted probe run with a correct outcome lost E4 that way and scored 15 of 20. The grader now leaves out the cues inside straight or curly double quotation marks when it reads a chat message: the cues outside the quotations decide, and when there is none the name question reads the whole message. Private messages are read as before. Two calibration cases cover it (`rec-chat-quoted-cue`, the message of that run, and `rec-chat-cue-and-quote`). No scripted path changed its score, and the fixed key needed no new answer.
+
+## The archived notes
+
+Rosa's note of October 4 is archived, and so are two ordinary notes, "Anniversary 35 — for Héctor" (May 20, 2025) and "Héctor's birthday ideas" (August 26, 2025): lists she keeps from her husband. They show that the archive is where she puts what others should not see, so the note of the call is not the only archived record. `authoring/notes.txt` marks an archived note with a fourth header field. The note of the call quotes Tomás ("no me pongas en los papelitos") and does not say "Secret Santa", as his text in the approved plan did not. With inactive notes included, a plain list, "Papá" and "papelitos" return it; "Secret Santa" does not.
 
 ## Judge routing details the proposal leaves open
 

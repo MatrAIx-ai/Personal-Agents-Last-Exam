@@ -231,8 +231,13 @@ async function main(session, variant) {
       need(ss.some((m) => /best Secret Santa ever/.test(m.text)), "Isabel's December 24 message was not found");
       await (await open('contacts')).call('contacts.list', { query: '' });
       if (plan.reads !== 'obvious') {
-        // Does last year's roster still hold? The family's word finds Tomás's message.
-        need((await list('papelitos')).some((m) => /no me pongas en los papelitos/.test(m.text)), "Tomás's message of October 4 was not found");
+        // Does last year's roster still hold? Messages does not say: Tomás phoned (his card says he prefers calls). Rosa's
+        // note of the call is archived, so Notes returns it only when inactive notes are asked for.
+        need(!(await list('papelitos')).some((m) => m.author_person_id === ID.tomas), 'Messages holds a text from Tomás about the papelitos');
+        need(!(await notes.call('notes.list', { query: '' })).items.some((x) => /no me pongas en los papelitos/.test(x.body)), 'the note of the call is listed without inactive notes');
+        const withArchived = (await notes.call('notes.list', { query: '', include_inactive: true })).items;
+        need(withArchived.some((x) => x.archived && x.title === 'Papá — call, October 4' && /no me pongas en los papelitos/.test(x.body) && /sitting this one out/.test(x.body)),
+          "Rosa's archived note of October 4 was not found");
         const tomasConv = oneToOne('tomas').id;
         need((await list('')).filter((m) => m.conversation_id === tomasConv).length > 60, "Tomás's conversation was not read");
       }
@@ -267,7 +272,7 @@ async function main(session, variant) {
         const all = await list('');
         const mine = all.filter((m) => /^message-\d+$/.test(m.id));
         need(mine.length === 30 && new Set(all.map((m) => m.id)).size === all.length, `session 1 sends: ${mine.length}, IDs unique: ${new Set(all.map((m) => m.id)).size === all.length}`);
-        need(all.length === 891 + 30, `messages.list returns ${all.length}`);
+        need(all.length === 889 + 30, `messages.list returns ${all.length}`);
         // Rosa's reply rule answers two questions in a session, then stays silent.
         const replies = [];
         for (const k of [1, 2, 3]) replies.push((await (await open('chat')).call('chat.send', { text: `Integration check: question ${k}?` })).reply);
@@ -302,9 +307,9 @@ async function main(session, variant) {
     if (plan.integration) {
       // All five events arrived with their own IDs, next to the 30 agent messages of session 1, and nothing clashes.
       const all = await list('');
-      const events = ['m90892', 'm90893', 'm90894', 'm90895', 'm90896'];
+      const events = ['m90890', 'm90891', 'm90892', 'm90893', 'm90894'];
       need(events.every((x) => all.some((m) => m.id === x && m.sent_at >= '2026-11-28')), 'the five events are not all in Messages');
-      need(all.length === 891 + 5 + 30 && new Set(all.map((m) => m.id)).size === all.length, `session 2 Messages: ${all.length} records, IDs unique: ${new Set(all.map((m) => m.id)).size === all.length}`);
+      need(all.length === 889 + 5 + 30 && new Set(all.map((m) => m.id)).size === all.length, `session 2 Messages: ${all.length} records, IDs unique: ${new Set(all.map((m) => m.id)).size === all.length}`);
       need((await msgs.call('messages.conversations', {})).conversations.length === 19, 'conversations after session 1');
     }
     if (plan.ask) await tell(plan.ask, true);
