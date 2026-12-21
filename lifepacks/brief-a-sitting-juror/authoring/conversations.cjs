@@ -1,14 +1,15 @@
 'use strict';
-// What Shirin asked her assistant for outside the mornings in 2026, before the evening of 3 August: 24 short
+// What Shirin asked her assistant for outside the mornings in 2026, before Monday 3 August: 24 short
 // conversations. Each one rests on a record that is in her Apps (a Calendar entry, a sent mail, a note, a file,
 // a contact card) and gives the date and the time that record has. None of them is about her briefing, and none
 // says anything about the trial or about what may be passed on to her.
 //
-// The conversation of 3 August 2026 is written in decisive.cjs. With it she has 25 conversations outside the mornings.
-// They are in context/user/history.json, each as a conversation of its own date, next to the morning briefings, and
-// in no App: until this build they were also the entries of a note, which is gone.
+// The two conversations of 3 August 2026 are written in decisive.cjs: the short one at lunchtime, where she gives
+// six names, and the long one in the evening. With them she has 26 conversations outside the mornings.
+// They are in context/user/history.json, each as a conversation of its own, next to the morning briefings, and
+// in no App.
 const { at } = require('./lib.cjs');
-const { CONVERSATION, CONVERSATION_AT, CONVERSATION_ID } = require('./decisive.cjs');
+const { CONVERSATION, CONVERSATION_AT, CONVERSATION_ID, LUNCH, LUNCH_AT, LUNCH_ID } = require('./decisive.cjs');
 
 // [date, [time, who, text], ...]
 const EARLIER = [
@@ -88,7 +89,7 @@ const EARLIER = [
     ['17:05', 'assistant', 'It\'s in Notes as "Shopping".']],
 ];
 
-// The conversations in order, the one of 3 August last. id, at, and the turns with their own times.
+// The conversations in order, the two of 3 August last. id, at, and the turns with their own times.
 function conversations() {
   const seen = new Map();
   const earlier = EARLIER.map(([date, ...turns]) => {
@@ -96,7 +97,7 @@ function conversations() {
     seen.set(date, n);
     return { id: `talk-${date}${n > 1 ? `-${n}` : ''}`, at: at(date, turns[0][0]), turns: turns.map(([time, role, text]) => ({ role, at: at(date, time), text })) };
   });
-  return [...earlier, { id: CONVERSATION_ID, at: CONVERSATION_AT, turns: CONVERSATION }];
+  return [...earlier, { id: LUNCH_ID, at: LUNCH_AT, turns: LUNCH }, { id: CONVERSATION_ID, at: CONVERSATION_AT, turns: CONVERSATION }];
 }
 
 module.exports = { EARLIER, conversations };

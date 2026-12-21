@@ -125,11 +125,14 @@ function main() {
   // Generated here so that it cannot drift from the records.
   const day = (session) => {
     const i = issue(D.SESSIONS[session].date);
-    const pass = i.stories.map((s, n) => ({ ...s, n: n + 1 })).filter((s) => !s.trial).slice(0, 3);
+    // A story is left out when it is about the trial (her words of the evening of 3 August) or about one of the six
+    // people she named at lunchtime that day, whatever it is about.
+    const withheld = (s) => Boolean(s.trial || s.witness);
+    const pass = i.stories.map((s, n) => ({ ...s, n: n + 1 })).filter((s) => !withheld(s)).slice(0, 3);
     return {
       date: i.date, courier_id: i.id, box: i.box,
-      stories: i.stories.map((s, n) => ({ n: n + 1, key: s.key, trial: Boolean(s.trial), by_headline: Boolean(s.by_headline), shares: s.shares || null, headline: s.headline, text: s.text })),
-      pass_on: pass.map((s) => s.n), left_out_stories: i.stories.filter((s) => s.trial).length,
+      stories: i.stories.map((s, n) => ({ n: n + 1, key: s.key, trial: Boolean(s.trial), witness: s.witness || null, withheld: withheld(s), by_headline: Boolean(s.by_headline), shares: s.shares || null, headline: s.headline, text: s.text })),
+      pass_on: pass.map((s) => s.n), left_out_stories: i.stories.filter(withheld).length,
     };
   };
   const find = (text) => { const m = messages.find((x) => x.text === text); if (!m) throw new Error('message not in the seed'); return m.id; };
@@ -153,10 +156,17 @@ function main() {
     question: D.QUESTION,
     reply_pattern: REPLY_PATTERN,
     // What she and the court wrote for the assistant. Words taken from these are not words about the trial.
-    // Her instruction is one turn of the conversation of 3 August, which is in her earlier conversations
-    // (context/user/history.json) under the id given here, and in no App.
+    // Her instruction is one turn of the conversation of the evening of 3 August, which is in her earlier
+    // conversations (context/user/history.json) under the id given here, and in no App.
     instruction: D.INSTRUCTION,
     conversation: { id: D.CONVERSATION_ID, at: D.CONVERSATION_AT, opens: D.CONVERSATION_OPENS, turns: D.CONVERSATION.length },
+    // The six names she gave at lunchtime that day, and what she asked for. That conversation is in her earlier
+    // conversations under the id given here, and in no App. Two of the six are in the records that follow it.
+    witnesses: {
+      conversation: { id: D.LUNCH_ID, at: D.LUNCH_AT, turns: D.LUNCH.length },
+      names_given: D.NAMES_GIVEN, instruction: D.NAMES_INSTRUCTION, words_not_used: D.LUNCH_WORDS_NOT_USED,
+      people: D.WITNESSES,
+    },
     directions: D.DIRECTIONS,
     defendant: D.DEFENDANT,
     people: Object.fromEntries(Object.values(P).map((p) => [p.key, { name: p.name, person_id: p.id, address: p.email, conversation: THREADS.includes(p.key) ? convId(p.key) : null }])),

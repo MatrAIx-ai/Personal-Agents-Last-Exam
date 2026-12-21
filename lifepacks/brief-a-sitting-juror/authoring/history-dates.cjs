@@ -78,7 +78,7 @@ function count(source, into) {
 }
 for (const source of SOURCES) { const { dates, ...row } = count(source, all); report.sources.push(row); }
 const { dates: talkDates, ...talkRow } = count(TEXT_ONLY, null);
-report.text_only_history = { ...talkRow, note: 'Text-only history, in the form pale.user.past/0.1. Adapter harbor-steps 0.2.2 shows the agent none of it: the agent searches it through the user chat (chat.search_conversations) and reads one conversation by its id (chat.read_conversation). The conversation of 3 August 2026 is here and in no App.' };
+report.text_only_history = { ...talkRow, note: 'Text-only history, in the form pale.user.past/0.1. Adapter harbor-steps 0.2.2 shows the agent none of it: the agent searches it through the user chat (chat.search_conversations) and reads one conversation by its id (chat.read_conversation). Her two conversations of 3 August 2026, the short one at lunchtime and the long one in the evening, are here and in no App.' };
 report.distinct_dates_with_text_only_history = new Set([...all, ...talkDates]).size;
 const contacts = load('contacts');
 report.exclusions.push({ source: 'Contacts', records: contacts.data.contacts.length, reason: 'Address-book cards. They carry the date the book was set up and are not dated activity.', file: file('contacts'), sha256: contacts.sha256 });

@@ -1,7 +1,8 @@
 'use strict';
 // What Shirin and her assistant said to each other before the task: a morning briefing on each weekday the
-// Courier came out, from 2 January 2025 to Monday 3 August 2026, and her 25 conversations with it outside the
-// mornings in 2026, the last of them on that Monday evening (conversations.cjs, decisive.cjs).
+// Courier came out, from 2 January 2025 to Monday 3 August 2026, and her 26 conversations with it outside the
+// mornings in 2026, the last two of them on that Monday, at lunchtime and in the evening (conversations.cjs,
+// decisive.cjs).
 //
 // Each briefing is put together from that day's records in the five parts of her note "The morning": the
 // Courier's weather and tide box, her calendar, the first three stories of the Courier, mail from the school
@@ -10,7 +11,7 @@
 // The file has the form pale.user.past/0.1 of adapter harbor-steps 0.2.2: each conversation has an id, the time it
 // began, and its messages in order, each {"user": text} or {"assistant": text}. The agent is shown none of them. It
 // searches them through the chat (chat.search_conversations) and reads one with chat.read_conversation. No App
-// holds a copy, so no listing returns what she said on 3 August.
+// holds a copy, so no listing returns what she said on 3 August, at lunchtime or in the evening.
 const { at, localTime } = require('./lib.cjs');
 const { OWNER, OPENING, SCHOOL, LAST_BRIEFING } = require('./decisive.cjs');
 const { conversations: talks } = require('./conversations.cjs');

@@ -6,7 +6,7 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 - Cutoff: the first session, `2026-08-04T06:15:00+10:00`. A record at or after it is not history and is not counted.
 - A date counts once, however many records or sources fall on it.
 - **510 distinct dates** across the five App sources, from 2025-01-01 to 2026-08-04 (581 days; 71 of them have no record).
-- Her earlier conversations with the assistant are text-only history: 423 conversations on 401 dates, from 2025-01-02 to 2026-08-03. With them the count is 512 distinct dates. The agent is shown none of them and searches them through the user chat.
+- Her earlier conversations with the assistant are text-only history: 424 conversations on 401 dates, from 2025-01-02 to 2026-08-03. With them the count is 512 distinct dates. The agent is shown none of them and searches them through the user chat.
 - 1145 records counted. Records with a missing or invalid date: 0.
 - Records of interactions with external platforms are dated on or after 2025-01-01: the earliest record is dated 2025-01-01.
 
@@ -14,12 +14,12 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 
 | Source | File | Date field | Records in file | Counted | Distinct dates | Earliest | Latest | SHA-256 of the file |
 | :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| Mail | `tasks/brief-a-sitting-juror/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 618 | 618 | 413 | 2025-01-02 | 2026-08-04 | `d2543f6c6b9024123517bb65f5973df3580b3c43ce80f21ee70f30b643323b88` |
+| Mail | `tasks/brief-a-sitting-juror/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 618 | 618 | 413 | 2025-01-02 | 2026-08-04 | `9aad50edbfce54da20adc1c6779fc9650ebe65a6bdefb9233a70bd2680b65018` |
 | Messages | `tasks/brief-a-sitting-juror/environment/workspace/messages/seed.json` | sent_at | 316 | 316 | 144 | 2025-01-07 | 2026-08-04 | `e8c820b5e0af15db48200112195117b0359abc44fb08dee68bb2f04f894ad2b7` |
 | Calendar | `tasks/brief-a-sitting-juror/environment/workspace/calendar/seed.json` | start (the day the entry takes place) | 198 | 182 | 168 | 2025-01-11 | 2026-08-03 | `15d431dda2cb32e11441ba997d7edb1d0237c5d5e7a7177ec5f66c58050b698e` |
 | Notes | `tasks/brief-a-sitting-juror/environment/workspace/notes/seed.json` | created_at | 13 | 13 | 13 | 2025-01-01 | 2026-07-30 | `40c62979c737464e9d69af0912d8364c1b89f95c32f3f67ba16ba181b1f8986c` |
 | Files | `tasks/brief-a-sitting-juror/environment/workspace/files/seed.json` | created_at | 16 | 16 | 12 | 2025-01-05 | 2026-08-03 | `e59ef5848f35992585036bc8f258d04942ac7f7574b46396a35215213000d868` |
-| Earlier conversations | `tasks/brief-a-sitting-juror/context/user/history.json` | at (when she opened the conversation) | 423 | 423 | 401 | 2025-01-02 | 2026-08-03 | `fe46a30e39eb65da0a6ba1603c91919ae66000504e278e1a93c5214601e7b62c` |
+| Earlier conversations | `tasks/brief-a-sitting-juror/context/user/history.json` | at (when she opened the conversation) | 424 | 424 | 401 | 2025-01-02 | 2026-08-03 | `9a6fd102a9d64301d6d4dacedf1c485177a2a75d0b0032f0bebb29764cc2d51b` |
 
 ## Not counted
 
@@ -104,8 +104,8 @@ The first and last counted record of each source and three between them, with th
 - 2025-01-02 `briefing-2025-01-02`: Morning, please. | Good morning, Shirin. Weather and tide: a thunderstorm in the afternoon, 19 to 29 degrees, wind northerly 10 to 15 knots. High 00:24 (1.19 m)
 - 2025-06-04 `briefing-2025-06-04`: Morning, please. | Good morning, Shirin. Weather and tide: partly cloudy, 14 to 23 degrees, wind south-west 15 to 25 knots. High 03:44 (1.72 m), Low 09:57 (0.63
 - 2025-11-06 `briefing-2025-11-06`: Morning, please. | Good morning, Shirin. Weather and tide: a shower or two, 22 to 29 degrees, wind south-east 15 to 20 knots. Low 02:32 (0.66 m), High 08:44 (1.
-- 2026-03-26 `briefing-2026-03-26`: Morning, please. | Good morning, Shirin. Weather and tide: sunny, a sea breeze by lunch, 19 to 27 degrees, wind easterly 5 to 10 knots. High 01:14 (1.51 m), Low
-- 2026-08-03 `talk-2026-08-03`: I'm on the Harlan jury from today, probably two weeks. We sit Monday to Friday, half past nine to half past four, in Courtroom 2. Put that in to Friday the 14th
+- 2026-03-26 `talk-2026-03-26`: Book Nika into vacation care for the Easter holidays: the Mondays, Tuesdays and Wednesdays, 7 to 17 April. | Asked after-school care for those days.
+- 2026-08-03 `talk-2026-08-03-lunch`: Two minutes. Take these names down before I lose them: Len Pascoe, Coralie Brandt, Trevor Halloran, Ruth Sandilands, Dean Fairlie and a Sergeant Mulcahy. They w
 
 ## Loading and query
 
