@@ -1,0 +1,138 @@
+{
+ "schema_version": "pale.dataset.v1",
+ "dataset_id": "snowline-evaluation",
+ "version": "1.0.0",
+ "description": "Revised scope agreed before collection (PR #344): real anonymised catalogue records primary (pass/lesson/rental offerings and prices, lifts, trails, snow reports), guest passes/lessons/rentals synthetic, earlier snow reports filled and labelled. Seed built for virtual_now 2026-11-15T09:00:00-08:00; coverage window 2025-01-01..2026-12-31 with forward bookings into 2027.",
+ "record_source_ids": [
+  "public-pass-prices",
+  "public-lesson-prices",
+  "public-rental-prices",
+  "public-lift-status",
+  "public-snow-report",
+  "filled-from-anchor",
+  "synthetic-generator"
+ ],
+ "sources": [
+  {
+   "source_id": "public-pass-prices",
+   "kind": "collected",
+   "description": "Published 2026/27 season and day pass prices, age bands, restricted peak dates and off-sale date, collected 2026-12-14; names anonymised.",
+   "uri": "https://www.epicpass.com/pass-results/passes.aspx",
+   "license": "facts only; no text, branding or pictures redistributed",
+   "usage": "permitted",
+   "collection": {
+    "method": "public web page facts; raw pages kept locally, hashes in evidence/data/labels.json",
+    "collected_at": "2026-12-14T09:00:00-08:00"
+   },
+   "generation": null
+  },
+  {
+   "source_id": "public-lesson-prices",
+   "kind": "collected",
+   "description": "Published 2026/27 group/private lesson offerings, durations, start times and prices, collected 2026-12-14; names anonymised.",
+   "uri": "https://www.epicpass.com/experiences/epic-ascent.aspx",
+   "license": "facts only; no text, branding or pictures redistributed",
+   "usage": "permitted",
+   "collection": {
+    "method": "public web page facts; raw pages kept locally, hashes in evidence/data/labels.json",
+    "collected_at": "2026-12-14T09:00:00-08:00"
+   },
+   "generation": null
+  },
+  {
+   "source_id": "public-rental-prices",
+   "kind": "collected",
+   "description": "Published 2026/27 rental package tiers and walk-in/online daily prices, collected 2026-12-14; shop names anonymised.",
+   "uri": "https://www.epicpass.com/benefits/rentals.aspx",
+   "license": "facts only; no text, branding or pictures redistributed",
+   "usage": "permitted",
+   "collection": {
+    "method": "public web page facts; raw pages kept locally, hashes in evidence/data/labels.json",
+    "collected_at": "2026-12-14T09:00:00-08:00"
+   },
+   "generation": null
+  },
+  {
+   "source_id": "public-lift-status",
+   "kind": "collected",
+   "description": "Published lift/terrain totals and status (35 lifts, 22 open; 188 runs, 38 open; difficulty mix) on 2026-12-13, collected 2026-12-14; lift/trail names invented.",
+   "uri": "https://www.epicpass.com/",
+   "license": "facts only; no text, branding or pictures redistributed",
+   "usage": "permitted",
+   "collection": {
+    "method": "public web page facts; raw pages kept locally, hashes in evidence/data/labels.json",
+    "collected_at": "2026-12-14T09:00:00-08:00"
+   },
+   "generation": null
+  },
+  {
+   "source_id": "public-snow-report",
+   "kind": "collected",
+   "description": "Published snow report anchor 2026-12-13/14 (base 18 in, new snow 1 in, acres open), collected 2026-12-14.",
+   "uri": "https://www.epicpass.com/",
+   "license": "facts only; no text, branding or pictures redistributed",
+   "usage": "permitted",
+   "collection": {
+    "method": "public web page facts; raw pages kept locally, hashes in evidence/data/labels.json",
+    "collected_at": "2026-12-14T09:00:00-08:00"
+   },
+   "generation": null
+  },
+  {
+   "source_id": "filled-from-anchor",
+   "kind": "synthetic",
+   "description": "Earlier weekly snow reports filled in from the collected Dec 2026 anchor, labelled filled per record.",
+   "uri": null,
+   "license": "MIT",
+   "usage": "permitted",
+   "collection": null,
+   "generation": {
+    "method": "seeded-generator",
+    "tool": "scripts/generate-dataset.py",
+    "tool_version": "1.0.0",
+    "seed": 344,
+    "parameters": {}
+   }
+  },
+  {
+   "source_id": "synthetic-generator",
+   "kind": "synthetic",
+   "description": "Seeded generator for guests and their own passes/lessons/rentals (never published), warnings, documents and 60 generated pictures. Revised scope: real anonymised catalogue records are primary; guest records synthetic.",
+   "uri": null,
+   "license": "MIT",
+   "usage": "permitted",
+   "collection": null,
+   "generation": {
+    "method": "seeded-generator",
+    "tool": "scripts/generate-dataset.py",
+    "tool_version": "1.0.0",
+    "seed": 344,
+    "parameters": {
+     "guests": 40,
+     "passes": 80,
+     "lessons": 120,
+     "rentals": 90
+    }
+   }
+  }
+ ],
+ "transformations": [
+  "Resort, product, lift and trail names replaced with invented names; no links to real pages in the seed.",
+  "Seed carries 12 of 35 published lifts and 30 of 188 runs, chosen to keep the published open proportion and difficulty mix (one load capped at 2 MiB; seed is ~0.3 MB).",
+  "Prices, durations, capacities, counts and dates kept as published."
+ ],
+ "expected_counts": {
+  "records": 18,
+  "assets": 18
+ },
+ "quality_policy": {
+  "duplicate_records": "reject",
+  "duplicate_assets": "reject",
+  "missing_assets": "allow_declared"
+ },
+ "review": {
+  "status": "pending",
+  "reviewer": null,
+  "notes": "Human provenance/media review pending."
+ }
+}

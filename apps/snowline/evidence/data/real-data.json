@@ -1,0 +1,345 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "snowline",
+  "timezone": "America/Los_Angeles",
+  "product": "Epic Pass",
+  "seed_files": [
+    "dataset/seeds/resort-001.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "pass_products",
+      "path": "pass_products",
+      "id_field": "id",
+      "date_field": "observed_date",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "kind",
+        "age_band"
+      ],
+      "distribution_fields": [
+        "kind",
+        "age_band"
+      ],
+      "text_fields": [
+        "name"
+      ],
+      "text_policy": "rewritten",
+      "picture_fields": [
+        "picture"
+      ],
+      "identifying_fields": [
+        "name"
+      ]
+    },
+    {
+      "kind": "lesson_offerings",
+      "path": "lesson_offerings",
+      "id_field": "id",
+      "date_field": "observed_date",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "kind"
+      ],
+      "distribution_fields": [
+        "kind"
+      ],
+      "text_fields": [
+        "name"
+      ],
+      "text_policy": "rewritten",
+      "picture_fields": [
+        "picture"
+      ],
+      "identifying_fields": [
+        "name"
+      ]
+    },
+    {
+      "kind": "rental_offerings",
+      "path": "rental_offerings",
+      "id_field": "id",
+      "date_field": "observed_date",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "equipment",
+        "tier"
+      ],
+      "distribution_fields": [
+        "equipment"
+      ],
+      "text_fields": [
+        "name"
+      ],
+      "text_policy": "rewritten",
+      "picture_fields": [
+        "picture"
+      ],
+      "identifying_fields": [
+        "name"
+      ]
+    },
+    {
+      "kind": "lifts",
+      "path": "lifts",
+      "id_field": "id",
+      "date_field": "status_date",
+      "public": true,
+      "filters": [
+        "status",
+        "kind"
+      ],
+      "distribution_fields": [
+        "status"
+      ],
+      "text_fields": [
+        "name"
+      ],
+      "text_policy": "rewritten",
+      "picture_fields": [
+        "picture"
+      ],
+      "identifying_fields": [
+        "name"
+      ]
+    },
+    {
+      "kind": "trails",
+      "path": "trails",
+      "id_field": "id",
+      "date_field": "status_date",
+      "public": true,
+      "filters": [
+        "difficulty",
+        "status"
+      ],
+      "distribution_fields": [
+        "difficulty"
+      ],
+      "text_fields": [
+        "name"
+      ],
+      "text_policy": "rewritten",
+      "picture_fields": [
+        "picture"
+      ],
+      "identifying_fields": [
+        "name"
+      ]
+    },
+    {
+      "kind": "snow_reports",
+      "path": "snow_reports",
+      "id_field": "id",
+      "date_field": "report_date",
+      "public": true,
+      "time_sensitive": true
+    },
+    {
+      "kind": "guests",
+      "path": "guests",
+      "id_field": "id",
+      "date_field": "joined_date",
+      "public": false,
+      "reason": "invented guests; people are never collected",
+      "people_fields": [
+        "name"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "passes",
+      "path": "passes",
+      "id_field": "id",
+      "date_field": "purchase_date",
+      "public": false,
+      "reason": "a guest's own passes are never published"
+    },
+    {
+      "kind": "lessons",
+      "path": "lessons",
+      "id_field": "id",
+      "date_field": "lesson_date",
+      "public": false,
+      "reason": "a guest's own lesson bookings are never published"
+    },
+    {
+      "kind": "rentals",
+      "path": "rentals",
+      "id_field": "id",
+      "date_field": "pickup_date",
+      "public": false,
+      "reason": "a guest's own rentals are never published"
+    },
+    {
+      "kind": "warnings",
+      "path": "warnings",
+      "id_field": "id",
+      "date_field": "window_start",
+      "public": false,
+      "reason": "scenario warnings injected by Infra, not observed forecasts"
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "pass_products",
+      "records": 20,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 433,
+      "raw_list_sha256": "692c299a3aef823b0380475df6f0782530818a0e715946b28efe68211f8d1ac4",
+      "by_source": {
+        "public-pass-prices": 20
+      },
+      "by_month": {
+        "2026-12": 20
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "lesson_offerings",
+      "records": 8,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 283,
+      "raw_list_sha256": "f754592f453f0cc3288aeab2caa21f7fd41e057c035342c7caa1d9fa19b865d3",
+      "by_source": {
+        "public-lesson-prices": 8
+      },
+      "by_month": {
+        "2026-12": 8
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "rental_offerings",
+      "records": 12,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 316,
+      "raw_list_sha256": "ed12b52c6367348730cae5068c429288235325b464e357f9e493c1b18fe093b4",
+      "by_source": {
+        "public-rental-prices": 12
+      },
+      "by_month": {
+        "2026-12": 12
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "lifts",
+      "records": 12,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 289,
+      "raw_list_sha256": "a3af7b74a2ff32127e9c012f932619d45fe509cca926ad0dedfce10b14cd8a2f",
+      "by_source": {
+        "public-lift-status": 12
+      },
+      "by_month": {
+        "2026-12": 12
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "trails",
+      "records": 30,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 289,
+      "raw_list_sha256": "a3af7b74a2ff32127e9c012f932619d45fe509cca926ad0dedfce10b14cd8a2f",
+      "by_source": {
+        "public-lift-status": 30
+      },
+      "by_month": {
+        "2026-12": 30
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "snow_reports",
+      "records": 2,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 135,
+      "raw_list_sha256": "d671261e851e79a0b69794dbc0df84ffe97c906d09406c94a20c25981f0faa61",
+      "by_source": {
+        "public-snow-report": 2
+      },
+      "by_month": {
+        "2026-12": 2
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    }
+  ],
+  "selection": "Catalogue kinds are carried whole (20 pass products, 8 lesson offerings, 12 rental offerings). Lifts: 12 of 35 published, chosen across lift types keeping the published open proportion (22/35 open; seed 8/12). Trails: 30 of 188 runs keeping the published difficulty mix (12/21/27/40%) and open proportion (38/188; seed 6/30). Snow reports: both collected Dec 2026 reports plus filled weekly earlier reports. One env.load_seed is capped at 2 MiB; the seed is about 0.3 MB.",
+  "product_counts": [
+    {
+      "kind": "pass_products",
+      "query": "published season/day pass products carried, Dec 2026",
+      "count": 20,
+      "captured": "2026-12-14"
+    },
+    {
+      "kind": "lesson_offerings",
+      "query": "published lesson offerings carried, Dec 2026",
+      "count": 8,
+      "captured": "2026-12-14"
+    },
+    {
+      "kind": "rental_offerings",
+      "query": "published rental tiers carried, Dec 2026",
+      "count": 12,
+      "captured": "2026-12-14"
+    },
+    {
+      "kind": "lifts",
+      "query": "published resort lift total, 2026-12-13",
+      "count": 35,
+      "captured": "2026-12-14"
+    },
+    {
+      "kind": "trails",
+      "query": "published resort run total, 2026-12-13",
+      "count": 188,
+      "captured": "2026-12-14"
+    }
+  ],
+  "clocks": {
+    "dataset/seeds/resort-001.json": "2026-11-15T09:00:00-08:00"
+  },
+  "product_domains": [
+    "epicpass.com",
+    "vail.com",
+    "breckenridge.com"
+  ],
+  "pictures": {
+    "policy": "60 original procedurally generated mountain pictures (gui/public/pictures.json); no product photographs redistributed",
+    "licence": "MIT"
+  },
+  "note": "Revised scope agreed with the reviewer before collection: real anonymised catalogue records primary, guest records synthetic. Sources are declared once in contribution/dataset.json.",
+  "leak_scan": {
+    "run_at": "2026-12-14",
+    "terms": 75,
+    "hits": 0,
+    "covers": [
+      "name"
+    ]
+  }
+}

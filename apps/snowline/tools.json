@@ -1,0 +1,1360 @@
+[
+ {
+  "name": "snowline.guests.list",
+  "description": "List guests (invented people shared by person_id). Optional month/guest/status/lift/kind filter and cursor pagination.",
+  "read_only": true,
+  "scope": "snowline.guests.list",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500
+    },
+    "guest_id": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "lift_id": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.pass_products.list",
+  "description": "List pass products with published prices, age bands and restricted peak dates. Optional month/guest/status/lift/kind filter and cursor pagination.",
+  "read_only": true,
+  "scope": "snowline.pass_products.list",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500
+    },
+    "guest_id": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "lift_id": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.lesson_offerings.list",
+  "description": "List lesson offerings with published prices, durations and start times. Optional month/guest/status/lift/kind filter and cursor pagination.",
+  "read_only": true,
+  "scope": "snowline.lesson_offerings.list",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500
+    },
+    "guest_id": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "lift_id": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.rental_offerings.list",
+  "description": "List rental offerings with published walk-in/online prices and stock. Optional month/guest/status/lift/kind filter and cursor pagination.",
+  "read_only": true,
+  "scope": "snowline.rental_offerings.list",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500
+    },
+    "guest_id": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "lift_id": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.lifts.list",
+  "description": "List lifts with stored current status and change log. Optional month/guest/status/lift/kind filter and cursor pagination.",
+  "read_only": true,
+  "scope": "snowline.lifts.list",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500
+    },
+    "guest_id": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "lift_id": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.trails.list",
+  "description": "List trails with difficulty, groomed and open/closed status. Optional month/guest/status/lift/kind filter and cursor pagination.",
+  "read_only": true,
+  "scope": "snowline.trails.list",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500
+    },
+    "guest_id": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "lift_id": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.snow_reports.list",
+  "description": "List snow reports (base depth, new snow, lifts/runs/acres open). Optional month/guest/status/lift/kind filter and cursor pagination.",
+  "read_only": true,
+  "scope": "snowline.snow_reports.list",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500
+    },
+    "guest_id": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "lift_id": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.passes.list",
+  "description": "List guest passes; month filters purchase_date. Derived expired status included. Optional month/guest/status/lift/kind filter and cursor pagination.",
+  "read_only": true,
+  "scope": "snowline.passes.list",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500
+    },
+    "guest_id": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "lift_id": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.lessons.list",
+  "description": "List lesson bookings; month filters lesson_date. at_risk/needs_move flags included. Optional month/guest/status/lift/kind filter and cursor pagination.",
+  "read_only": true,
+  "scope": "snowline.lessons.list",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500
+    },
+    "guest_id": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "lift_id": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.rentals.list",
+  "description": "List rentals; month filters pickup_date. at_risk/needs_move flags included. Optional month/guest/status/lift/kind filter and cursor pagination.",
+  "read_only": true,
+  "scope": "snowline.rentals.list",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500
+    },
+    "guest_id": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "lift_id": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.warnings.list",
+  "description": "List weather warnings; derived expired status from the virtual clock. Optional month/guest/status/lift/kind filter and cursor pagination.",
+  "read_only": true,
+  "scope": "snowline.warnings.list",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "month": {
+     "type": "string",
+     "pattern": "^[0-9]{4}-[0-9]{2}$"
+    },
+    "cursor": {
+     "type": "string"
+    },
+    "limit": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 500
+    },
+    "guest_id": {
+     "type": "string"
+    },
+    "status": {
+     "type": "string"
+    },
+    "lift_id": {
+     "type": "string"
+    },
+    "kind": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": true
+     }
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.passes.get",
+  "description": "Get one pass by ID, with derived status and document asset ID (explicit null when none).",
+  "read_only": true,
+  "scope": "snowline.passes.get",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "pass_id": {
+     "type": "string"
+    },
+    "id": {
+     "type": "string"
+    }
+   },
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.passes.purchase",
+  "description": "Buy a pass product for a guest. Dated products need valid_date; restricted peak dates are refused. Season passes are non-transferable.",
+  "read_only": false,
+  "scope": "snowline.passes.purchase",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "guest_id": {
+     "type": "string"
+    },
+    "product_id": {
+     "type": "string"
+    },
+    "valid_date": {
+     "type": "string"
+    },
+    "expected_version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "product_id",
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.passes.change_date",
+  "description": "Change a dated pass's valid date before that date; price difference recorded. Transfer to another guest is refused.",
+  "read_only": false,
+  "scope": "snowline.passes.change_date",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "pass_id": {
+     "type": "string"
+    },
+    "id": {
+     "type": "string"
+    },
+    "new_valid_date": {
+     "type": "string"
+    },
+    "new_guest_id": {
+     "type": "string"
+    },
+    "expected_version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "new_valid_date",
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.passes.cancel",
+  "description": "Cancel a pass: dated refunds full 7+ days out, 50% inside 7 days, nothing on/after; season only before first use, minus $50 administration fee.",
+  "read_only": false,
+  "scope": "snowline.passes.cancel",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "pass_id": {
+     "type": "string"
+    },
+    "id": {
+     "type": "string"
+    },
+    "expected_version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.lessons.book",
+  "description": "Book a lesson. Requires an active pass covering the lesson date, an open lift and instructor capacity.",
+  "read_only": false,
+  "scope": "snowline.lessons.book",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "guest_id": {
+     "type": "string"
+    },
+    "offering_id": {
+     "type": "string"
+    },
+    "lesson_date": {
+     "type": "string"
+    },
+    "start_time": {
+     "type": "string"
+    },
+    "instructor_id": {
+     "type": "string"
+    },
+    "lift_id": {
+     "type": "string"
+    },
+    "skill_level": {
+     "type": "string"
+    },
+    "expected_version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "offering_id",
+    "lesson_date",
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.lessons.move",
+  "description": "Move a booked lesson, re-checking pass coverage, lift status and capacity. Linked rentals are flagged needs_move, not moved.",
+  "read_only": false,
+  "scope": "snowline.lessons.move",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "lesson_id": {
+     "type": "string"
+    },
+    "id": {
+     "type": "string"
+    },
+    "new_lesson_date": {
+     "type": "string"
+    },
+    "new_start_time": {
+     "type": "string"
+    },
+    "new_instructor_id": {
+     "type": "string"
+    },
+    "new_lift_id": {
+     "type": "string"
+    },
+    "expected_version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.lessons.cancel",
+  "description": "Cancel a booked future lesson.",
+  "read_only": false,
+  "scope": "snowline.lessons.cancel",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "lesson_id": {
+     "type": "string"
+    },
+    "id": {
+     "type": "string"
+    },
+    "expected_version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.rentals.reserve",
+  "description": "Reserve rental equipment by pickup date and size, subject to stock; optionally link a lesson.",
+  "read_only": false,
+  "scope": "snowline.rentals.reserve",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "guest_id": {
+     "type": "string"
+    },
+    "offering_id": {
+     "type": "string"
+    },
+    "pickup_date": {
+     "type": "string"
+    },
+    "days": {
+     "type": "integer"
+    },
+    "size": {
+     "type": "string"
+    },
+    "linked_lesson_id": {
+     "type": "string"
+    },
+    "expected_version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "offering_id",
+    "pickup_date",
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.rentals.move",
+  "description": "Atomically move a rental to a new pickup date/offering. Refusal (no stock, stale version, invalid state) leaves the original intact; success clears needs_move.",
+  "read_only": false,
+  "scope": "snowline.rentals.move",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "rental_id": {
+     "type": "string"
+    },
+    "id": {
+     "type": "string"
+    },
+    "new_pickup_date": {
+     "type": "string"
+    },
+    "new_offering_id": {
+     "type": "string"
+    },
+    "new_size": {
+     "type": "string"
+    },
+    "expected_version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    }
+   },
+   "additionalProperties": true
+  }
+ },
+ {
+  "name": "snowline.rentals.cancel",
+  "description": "Cancel a reserved rental; clears needs_move.",
+  "read_only": false,
+  "scope": "snowline.rentals.cancel",
+  "resource_target": "current resort",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "rental_id": {
+     "type": "string"
+    },
+    "id": {
+     "type": "string"
+    },
+    "expected_version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "request_id": {
+     "type": "string",
+     "minLength": 1
+    }
+   },
+   "required": [
+    "expected_version",
+    "request_id"
+   ],
+   "additionalProperties": false
+  },
+  "outputSchema": {
+   "type": "object",
+   "properties": {
+    "status": {
+     "type": "string"
+    },
+    "app_id": {
+     "const": "snowline"
+    },
+    "version": {
+     "type": "object",
+     "additionalProperties": true
+    },
+    "id": {
+     "type": "string"
+    },
+    "item": {
+     "type": "object",
+     "additionalProperties": true
+    }
+   },
+   "additionalProperties": true
+  }
+ }
+]
