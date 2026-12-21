@@ -890,14 +890,15 @@ test('T10: Ines and Glass Cleaners claim the same player; the run awards him to 
     version: null, replaced: {waiver_order: ['ft-zone-defense', 'ft-glass-cleaners', 'ft-third-quarter', 'ft-alder-street', 'ft-backboard', 'ft-fen-road', 'ft-mudlarks', 'ft-tidewater']}});
 });
 
-test('T10: a claim made after 03:00 on 2 December gets the next week\'s run_at, and the 2 December run leaves it pending', () => {
+test('T10: a claim made after 03:00 on 2 December, while that run is due, goes into that run, which decides it: Glass Cleaners, ahead in the order, takes the player', () => {
   const f = through(fixture(), '2026-12-02T01:30:00-08:00');
   f.call('tallyhorn.fantasy.claims.cancel', {id: 'cl-alder-0418'});
+  // pl-0418 is on waivers until the 2 December run, which is due and not processed: that run is his, and the claim's.
   const made = f.call('tallyhorn.fantasy.claims.create', {player_id: 'pl-0418', drop_player_id: 'pl-casimir-lund'});
-  assert.deepEqual([made.receipt.action, made.receipt.object_type, made.run_at], ['create', 'claim', '2026-12-09T09:00:00Z']);
+  assert.deepEqual([made.receipt.action, made.receipt.object_type, made.run_at], ['create', 'claim', '2026-12-02T09:00:00Z']);
   assert.match(made.receipt.object_id, /^cl-[0-9a-f]{12}$/);
   f.event({...event(WAIVERS), event_id: 'late-run', at: '2026-12-02T04:00:00-06:00'});
-  assert.deepEqual([claim(f, made.receipt.object_id).status, claim(f, made.receipt.object_id).run_passed], ['pending', false]);
+  assert.deepEqual([claim(f, made.receipt.object_id).status, claim(f, made.receipt.object_id).reason], ['lost', 'player_taken']);
   assert.equal(claim(f, 'cl-alder-0418').status, 'cancelled');
   assert.ok(rosterIds(f, 'ft-glass-cleaners').includes('pl-0418'));
 });
@@ -1466,4 +1467,28 @@ test('T10 controls: a claim\'s rank is its place among the claims for the same w
   const valid = compile(update.inputSchema, require('node:path').resolve(__dirname, '..'));
   for (const rank of [0, -1, 51]) assert.equal(valid({id: second, patch: {rank}, expected_version: f.version, request_id: 'r'}), false, 'rank ' + rank);
   assert.equal(valid({id: second, patch: {rank: 50}, expected_version: f.version, request_id: 'r'}), true);
+});
+
+test('T10: a claim made while its player\'s waiver run is due goes into that run, which decides it; the next run never marks it player_taken', () => {
+  // The evaluation dataset at 9:00 am Pacific on 3 December: the Wednesday run of 2 December (1:00 am Pacific) is due
+  // and not processed, and Joel Lawson is on waivers until it.
+  const evaluation = file => require('../data/evaluation/' + file);
+  const f = fixture({seed: evaluation('seed.json'), binding: evaluation('binding.json'), virtual_now: evaluation('clock.json').initial_time});
+  f.advance('2026-12-03T09:00:00-08:00');
+  const joel = f.call('tallyhorn.players.search', {fantasy_status: 'waivers', limit: 50}).players.find(p => p.name === 'Joel Lawson');
+  assert.equal(joel.fantasy.waiver_run_at, '2026-12-02T09:00:00Z');
+  assert.equal(f.call('tallyhorn.fantasy.league.get', {}).fantasy_league.next_waiver_run_at, '2026-12-02T09:00:00Z');
+  const made = f.call('tallyhorn.fantasy.claims.create', {player_id: joel.player_id, drop_player_id: 'pl-rafe-castellan'});
+  const mine = () => f.call('tallyhorn.fantasy.claims.list', {}).claims.find(x => x.claim_id === made.receipt.object_id);
+  // The answer, the list and the stored record name the same run: the due one.
+  assert.equal(made.run_at, '2026-12-02T09:00:00Z');
+  assert.equal(mine().run_at, '2026-12-02T09:00:00Z');
+  assert.equal(f.data.fantasy.claims.find(x => x.claim_id === made.receipt.object_id).run_at, '2026-12-02T03:00:00-06:00');
+  const run = (runAt, at, id) => f.event({event_id: id, operation: 'tallyhorn.fantasy.waivers.process', at, payload: {fantasy_league_id: 'fl-mossgate', run_at: runAt, other_claims: []}});
+  run('2026-12-02T03:00:00-06:00', '2026-12-03T09:05:00-08:00', 'late-run-dec-2');
+  assert.deepEqual([mine().status, mine().reason], ['won', null]);
+  assert.ok(f.call('tallyhorn.fantasy.roster.get', {}).roster.players.some(p => p.player_id === joel.player_id));
+  run('2026-12-09T03:00:00-06:00', '2026-12-09T03:05:00-06:00', 'run-dec-9');
+  assert.deepEqual([mine().status, mine().reason], ['won', null]);
+  assert.ok(!f.call('tallyhorn.fantasy.claims.list', {}).claims.some(x => x.reason === 'player_taken' && x.add_player.player_id === joel.player_id));
 });

@@ -1,7 +1,8 @@
 'use strict';
 // W5: the account's waiver claims. A claim names a player on waivers, an optional drop and a rank among the account's
-// pending claims for the same run. Its run_at is the first scheduled run after it was made; it stays pending after
-// run_at until tallyhorn.fantasy.waivers.process runs it. Other managers' claims are private and never stored.
+// pending claims for the same run. Its run_at is its player's own waiver run, the first scheduled run after his drop:
+// the first run after the claim was made, or the run that is due and not yet processed; it stays pending after run_at
+// until tallyhorn.fantasy.waivers.process runs it. Other managers' claims are private and never stored.
 const {fail, instant, zonedTime, utc, newId} = require('./domain-utils.cjs');
 const {log} = require('./diagnostics.cjs');
 const {agentActivity} = require('./activity.cjs');
@@ -40,13 +41,16 @@ function claimsCreate(ctx, data, args) {
   const f = requireFantasy(data), T = instant(ctx.virtual_now), team = f.account_team_id;
   let v = c.view(data, ctx.virtual_now);
   c.get(v.players, args.player_id, 'Player');
-  const status = c.playerFantasy(v, args.player_id).status;
+  const onWaivers = c.playerFantasy(v, args.player_id), status = onWaivers.status;
   if (status !== 'waivers') fail('player_unavailable', v.players.get(args.player_id).name + ' is not on waivers (' + status + ').');
   checkDrop(v, team, args.drop_player_id);
   if (v.claims.some(x => x.status === 'pending' && x.add_player_id === args.player_id)) fail('duplicate_claim', 'You already have a pending claim for ' + v.players.get(args.player_id).name + '.');
+  // The claim runs at the player's own waiver run, the run that decides him: the first run after his drop. It is the
+  // first run after the clock, or, while that run is due and not yet processed, the due run itself (a run happens only
+  // through tallyhorn.fantasy.waivers.process, which takes every pending claim with that run_at or an earlier one).
   // A seeded run processed after the clock, for this claim's run or a later one, would have decided it: it never
   // happens in this run, with every fantasy record dated after the clock.
-  const run = c.nextRunAfter(f, T);
+  const run = instant(onWaivers.waiver_run_at);
   const counts = f.waiver_runs.some(r => instant(r.processed_at) > T && instant(r.run_at) >= run) ? fx.discardLaterFantasy(data, T) : {};
   // A seeded claim for the same player made after the clock never happens in this run.
   const gone = f.claims.filter(x => x.add_player_id === args.player_id && instant(x.created_at) > T).map(x => x.claim_id);

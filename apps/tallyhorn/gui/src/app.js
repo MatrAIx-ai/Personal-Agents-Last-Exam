@@ -171,6 +171,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .checks input[type=checkbox]{width:auto;flex:none;margin:0}
 dialog{border:1px solid var(--th-line);border-radius:12px;max-width:440px;width:calc(100% - 32px)}
 dialog .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.drop-pick{border:1px solid var(--th-line);border-radius:8px;padding:6px 10px;margin:8px 0;max-height:260px;overflow:auto}
+.drop-pick label{gap:8px;padding:3px 0}
 .crumbs{font-size:13px;margin-bottom:6px}
 .crumbs a{color:var(--th-brand)}
 .th-strip{display:flex;align-items:stretch;gap:4px;overflow-x:auto;background:#eef2f4;color:var(--th-ink);margin:-10px -16px 10px;padding:6px 12px;border-bottom:1px solid #c7d2d9;scrollbar-width:thin}
@@ -747,13 +749,18 @@ async function write(tool, args, {done, then, box} = {}) {
 // The write is over: the header's Refresh is back, and the page is released unless a page load is still running (then
 // that load releases it when it is done).
 function finishWrite() { if (!busy) return; busy = false; refreshButton.disabled = false; release(); }
-function confirmDialog({title, text, ok, okClass = 'danger', dismiss = 'Cancel'}) {
+// A dialog may carry choices (body) with a check that runs on its OK button: when the check names what is missing, the
+// dialog stays open and says so, and nothing is sent.
+function confirmDialog({title, text, ok, okClass = 'danger', dismiss = 'Cancel', body = null, check = null}) {
   return new Promise(resolve => {
-    dialog.replaceChildren(el('form', {method: 'dialog'},
-      el('h2', {id: 'dialog-title'}, title), el('p', {}, text),
+    const why = el('p', {class: 'inline-error', role: 'alert', 'data-dialog-error': ''});
+    const form = el('form', {method: 'dialog'},
+      el('h2', {id: 'dialog-title'}, title), el('p', {}, text), body, why,
       el('div', {class: 'form-actions'},
         el('button', {type: 'submit', value: 'cancel', 'data-action': 'dialog-cancel'}, dismiss),
-        el('button', {type: 'submit', value: 'ok', class: okClass, 'data-action': 'dialog-ok'}, ok))));
+        el('button', {type: 'submit', value: 'ok', class: okClass, 'data-action': 'dialog-ok'}, ok)));
+    if (check) handle(form, 'submit', e => { if (e.submitter?.value !== 'ok') return; const missing = check(); if (missing) { e.preventDefault(); why.textContent = missing; } });
+    dialog.replaceChildren(form);
     dialog.onclose = () => resolve(dialog.returnValue === 'ok');
     dialog.returnValue = '';
     dialog.showModal();
@@ -1482,7 +1489,8 @@ async function showPlayers(r) {
     const drop = dropPick();
     return el('span', {class: 'row'}, drop, button(p.fantasy.status === 'waivers' ? 'Claim' : 'Add', {class: 'primary', 'data-action': p.fantasy.status === 'waivers' ? 'claim' : 'add'}, () =>
       write(tool, {player_id: p.player_id, ...(drop.value ? {drop_player_id: drop.value} : {})}, {box,
-        done: p.fantasy.status === 'waivers' ? 'Claim made for ' + p.name + '. It runs ' + when(p.fantasy.waiver_run_at) + '.' : p.name + ' was added to your roster.'})));
+        // The run the claim was stored for, as Tallyhorn answers it (run_at), so the message, the Claims list and the record agree.
+        done: p.fantasy.status === 'waivers' ? res => 'Claim made for ' + p.name + '. It runs ' + when(res.run_at) + '.' : p.name + ' was added to your roster.'})));
   };
   return paint(el('h2', {class: 'title'}, 'Players'), ...notes, readOnlyNote(),
     el('div', {class: 'spread'}, el('div', {class: 'tabs'}, ...[['free_agent', 'Free agents'], ['waivers', 'On waivers'], ['all', 'All players']].map(([k, t]) => link(['players', k, 1, query], {'aria-current': k === filter ? 'page' : false}, t))),
@@ -1543,7 +1551,17 @@ const gives = (list, title) => el('div', {}, el('h4', {}, title), ...list.map(p 
   p.season.hidden_games_left_out ? el('small', {class: 'hidden-score'}, '(' + plural(p.season.hidden_games_left_out, 'unseen game') + ' left out)') : null)));
 async function showTrades(r) {
   if (!account.fantasy_team) return noTeam();
-  const [{offers}, {fantasy_league: fl}] = await Promise.all([call(T.trades, {}), call(T.fantasy)]), box = errorBox();
+  // The account's roster (its size and who is locked) is read with the page, so a trade that would take it past the
+  // roster's limit offers a choice of players to drop (Accept, and the trade form), as Tallyhorn requires.
+  const [{offers}, {fantasy_league: fl}, ownRoster] = await Promise.all([call(T.trades, {}), call(T.fantasy), softPart(call(T.roster), () => null)]), box = errorBox();
+  const room = ownRoster?.roster;
+  // Players the account can drop in a trade: its own, not leaving in it, and not locked in a starting slot this week.
+  const droppable = leaving => room ? room.players.filter(p => !leaving.includes(p.player_id) && !(p.slot && p.locked)) : [];
+  const dropList = (players, name, onchange) => el('fieldset', {class: 'drop-pick', 'data-drop-pick': name}, el('legend', {}, 'Players to drop'),
+    ...players.map(p => el('label', {class: 'row'}, el('input', {type: 'checkbox', name, value: p.player_id, 'aria-label': 'Drop ' + p.name, ...(onchange ? {onchange} : {})}),
+      avatar(p, 24), el('span', {}, p.name, ' ', el('small', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation + (p.slot ? ' · ' + p.slot : ' · bench'))))));
+  const over = (gives, gets, drops = 0) => room ? room.roster_count - gives - drops + gets - room.roster_max : 0;
+  const players = n => plural(n, 'player');
   const incoming = offers.filter(o => o.direction === 'incoming' && o.status === 'pending'), outgoing = offers.filter(o => o.direction === 'outgoing' && o.status === 'pending');
   const past = offers.filter(o => o.status !== 'pending');
   // #/trades/offer/<offer> opens the page on that offer (from a notice): it is marked, its section opened and scrolled to.
@@ -1559,7 +1577,17 @@ async function showTrades(r) {
     el('div', {class: 'sides'}, gives(o.direction === 'incoming' ? o.proposer_gives : o.recipient_gives, 'You get'), gives(o.direction === 'incoming' ? o.recipient_gives : o.proposer_gives, 'You give')),
     o.status === 'pending' ? el('div', {class: 'row'},
       o.direction === 'incoming' && can(T.respond) ? [button('Accept', {class: 'primary', 'data-action': 'accept'}, async () => {
-        if (await confirmDialog({title: 'Accept the offer from ' + o.proposer.name + '?', text: 'The players change teams at once and go to the other team’s bench.', ok: 'Accept offer', okClass: 'primary'})) write(T.respond, {id: o.offer_id, patch: {response: 'accept'}}, {box, done: 'Offer accepted. The players have changed teams.'});
+        // An offer that would take the roster past its limit needs drops: the dialog lists the players who can go and
+        // stays open until enough are chosen; Tallyhorn checks the same and keeps the offer pending otherwise.
+        const leaving = o.recipient_gives.map(p => p.player_id), need = over(leaving.length, o.proposer_gives.length);
+        const choices = need > 0 ? dropList(droppable(leaving), 'accept-drop') : null;
+        const chosen = () => choices ? [...choices.querySelectorAll('input:checked')].map(i => i.value) : [];
+        const body = choices ? el('div', {}, el('p', {'data-drop-need': String(need)}, 'Your roster would have ' + (room.roster_max + need) + ' players, and the most is ' + room.roster_max + '. Choose ' + players(need) + ' to drop.'), choices) : null;
+        const check = () => need > chosen().length ? 'Choose ' + players(need - chosen().length) + (chosen().length ? ' more' : '') + ' to drop.' : null;
+        if (await confirmDialog({title: 'Accept the offer from ' + o.proposer.name + '?', text: 'The players change teams at once and go to the other team’s bench.', ok: 'Accept offer', okClass: 'primary', body, check})) {
+          const drops = chosen();
+          write(T.respond, {id: o.offer_id, patch: {response: 'accept', ...(drops.length ? {drop_player_ids: drops} : {})}}, {box, done: 'Offer accepted. The players have changed teams.'});
+        }
       }), button('Reject', {class: 'danger', 'data-action': 'reject'}, () => write(T.respond, {id: o.offer_id, patch: {response: 'reject'}}, {box, done: 'Offer rejected.'}))] : null,
       o.direction === 'outgoing' && can(T.cancelTrade) ? button('Cancel offer', {class: 'danger', 'data-action': 'cancel-offer'}, async () => {
         if (await confirmDialog({title: 'Cancel your offer?', text: 'Your offer to ' + o.recipient.name + ' will be withdrawn.', ok: 'Cancel offer'})) write(T.cancelTrade, {id: o.offer_id}, {box, done: 'Offer cancelled.'});
@@ -1584,21 +1612,43 @@ async function showTrades(r) {
       return el('div', {class: 'card scroll trade-side', 'data-trade-side': name}, el('h4', {}, title),
         el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Player'), ...['GP', 'PTS', 'REB', 'AST', 'FPTS'].map(x => el('th', {class: 'num'}, x)))), el('tbody', {}, ...rows)), sums[name]);
     };
-    const checked = name => [...proposeBox.querySelectorAll('input[name=' + name + ']:checked')].map(i => i.value);
+    const checked = name => [...proposeForm.querySelectorAll('input[name=' + name + ']:checked')].map(i => i.value);
     const byId = new Map([...mine.items, ...theirs.items].map(p => [p.player_id, p]));
+    // Getting more players than the account gives can take its roster past the limit, and the form then lists the players
+    // it can drop (not those it gives), with how many are needed, and sends the ones chosen with the offer.
+    const dropBox = el('div', {'data-propose-drops': ''}), dropNote = el('p', {}), dropKey = {value: null};
     function total() {
       for (const name of ['give', 'get']) {
         const ps = checked(name).map(id => byId.get(id)), fp = ps.reduce((s, p) => s + (p.season.fantasy_points || 0), 0);
         sums[name].textContent = ps.length ? (name === 'give' ? 'You give ' : 'You get ') + plural(ps.length, 'player') + ', ' + avg(fp) + ' fantasy points a game together.' : (name === 'give' ? 'Choose players to give.' : 'Choose players to get.');
       }
+      const give = checked('give'), need = over(give.length, checked('get').length), key = need > 0 ? need + ':' + give.join(',') : '';
+      // The list is drawn again only when it changes (the players given, or how many must go), so a tick in it keeps its focus.
+      if (key !== dropKey.value) {
+        const kept = new Set(checked('propose-drop'));
+        dropKey.value = key;
+        if (!key) dropBox.replaceChildren();
+        else {
+          const pick = dropList(droppable(give), 'propose-drop', total);
+          for (const i of pick.querySelectorAll('input')) i.checked = kept.has(i.value);
+          dropBox.replaceChildren(dropNote, pick);
+        }
+      }
+      if (key) {
+        const short = need - checked('propose-drop').length;
+        dropNote.dataset.dropNeed = String(need);
+        dropNote.textContent = 'With this trade your roster would have ' + (room.roster_max + need) + ' players, and the most is ' + room.roster_max + '. Choose ' + players(need) + ' to drop'
+          + (short > 0 ? ', or the trade cannot complete when it is accepted.' : '.');
+      }
     }
     const theirName = others.find(t => t.fantasy_team_id === to).name;
     const proposeBox = el('div', {class: 'trade-sides'}, sideTable(mine.items, 'give', 'You give: ' + account.fantasy_team.name), sideTable(theirs.items, 'get', 'You get: ' + theirName));
-    total();
-    proposeForm = el('section', {class: 'card pad', 'data-propose': ''}, el('h3', {}, 'Propose a trade'), field('Trade with', pickTeam), proposeBox,
+    const dropsChosen = () => dropKey.value ? checked('propose-drop') : [];
+    proposeForm = el('section', {class: 'card pad', 'data-propose': ''}, el('h3', {}, 'Propose a trade'), field('Trade with', pickTeam), proposeBox, dropBox,
       button('Send offer', {class: 'primary', 'data-action': 'propose'}, () => !checked('give').length && !checked('get').length
         ? (box.textContent = 'Tick at least one player to give or to get first.', box.dataset.code = 'choose_players')
-        : write(T.propose, {recipient_team_id: pickTeam.value, give_player_ids: checked('give'), get_player_ids: checked('get')}, {box, done: 'Offer sent.', then: async () => { const shown = await refresh({keepStatus: true}); if (!shown.redrawn) return shown; const h = document.querySelector('#your-offers'); h?.after(el('p', {class: 'muted', role: 'status', 'data-offer-sent': ''}, 'Offer sent.')); h?.scrollIntoView({block: 'start'}); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); } return shown;}})));
+        : write(T.propose, {recipient_team_id: pickTeam.value, give_player_ids: checked('give'), get_player_ids: checked('get'), ...(dropsChosen().length ? {drop_player_ids: dropsChosen()} : {})}, {box, done: 'Offer sent.', then: async () => { const shown = await refresh({keepStatus: true}); if (!shown.redrawn) return shown; const h = document.querySelector('#your-offers'); h?.after(el('p', {class: 'muted', role: 'status', 'data-offer-sent': ''}, 'Offer sent.')); h?.scrollIntoView({block: 'start'}); if (h) { h.tabIndex = -1; h.focus({preventScroll: true}); } return shown;}})));
+    total();
     }
   }
   return paint(el('h2', {class: 'title'}, 'Trades'), partnerOk ? null : addressNote('That fantasy team is not in your league, so the trade form shows another team.'), readOnlyNote(), box,

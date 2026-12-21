@@ -62,6 +62,7 @@ test('dataset: consistency passes for both accounts, and each check fires on a b
   broken(s => {s.fantasy.roster_moves = s.fantasy.roster_moves.filter(m => !(m.player_id === 'pl-amari-lindqvist'));}, /example event .* does not apply|on two rosters|does not hold/);
   broken(s => {s.injury_updates.push({...s.injury_updates[5], injury_update_id: 'inj-copy', event_id: 'inj-copy'});}, /duplicate injury_updates/);
   broken(s => {s.seen[0].at = '2025-01-01T00:00:00-08:00';}, /seen mark before/);
+  broken(s => {s.fantasy.claims.find(x => x.claim_id === 'cl-alder-260301-20').rank = 2;}, /claims of the .* run are ranked 2, not 1 to 1/);
 });
 
 test('dataset: realism passes for both accounts, and each rule fires on a deliberately bad copy', () => {

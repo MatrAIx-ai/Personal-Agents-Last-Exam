@@ -69,9 +69,13 @@ function pastSeason({seed, players, profiles}) {
     const run = runAfter(Date.parse(created)), add = r.pick(pool), drop = r.chance(0.8) ? r.pick(pool.filter(x => x !== add)) : null;
     const decided = status === 'cancelled' ? plus(created, r.int(300, 1900), PT) : zonedTime(run + r.int(0, 240) * 1000, CT);
     const reason = status === 'lost' ? 'player_taken' : status === 'invalid' ? (drop ? 'drop_not_on_roster' : 'roster_full') : null;
-    const id = 'cl-alder-' + day.replace(/-/g, '').slice(2) + '-' + (i + 1);
-    claims.push({claim_id: id, season_id: 'nba-2025-26', add_player_id: add, drop_player_id: drop, rank: r.chance(0.8) ? 1 : 2, created_at: created,
-      run_at: zonedTime(run, CT), status, decided_at: decided, reason, request_id: null});
+    const id = 'cl-alder-' + day.replace(/-/g, '').slice(2) + '-' + (i + 1), runAt = zonedTime(run, CT);
+    // A claim's rank is its place among the claims for the same waiver run, in the order they were made. The draw that
+    // once chose a rank here is kept (and discarded) so that every later record stays as it was.
+    r.chance(0.8);
+    const rank = 1 + claims.filter(x => x.season_id === 'nba-2025-26' && x.run_at === runAt).length;
+    claims.push({claim_id: id, season_id: 'nba-2025-26', add_player_id: add, drop_player_id: drop, rank, created_at: created,
+      run_at: runAt, status, decided_at: decided, reason, request_id: null});
     if (status !== 'cancelled') notices.push(notice({notice_id: 'nt-' + id, created_at: decided, kind: 'waiver_result', claim_id: id, player_id: add, outcome: status, reason}));
   });
   // Ines's 2025-26 trade offers: three completed, the rest rejected, failed, cancelled or left to expire.

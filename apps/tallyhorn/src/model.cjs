@@ -106,8 +106,13 @@ function validateFantasy(ctx, data, idx) {
     const name = 'Waiver claim ' + cl.claim_id;
     need(idx.seasons.has(cl.season_id) && idx.players.has(cl.add_player_id) && (cl.drop_player_id === null || idx.players.has(cl.drop_player_id)),
       name + ' references an unknown season or player.');
-    need(instant(cl.run_at) > instant(cl.created_at) && (cl.season_id !== f.season_id || instant(cl.run_at) === c.nextRunAfter(f, instant(cl.created_at))),
-      name + ' must run at the first waiver run after it was made.');
+    // A claim runs at the first waiver run after it was made, or, made while its player's run was due and not yet
+    // processed, at that due run (see tallyhorn.fantasy.claims.create).
+    const runAt = instant(cl.run_at), madeAt = instant(cl.created_at);
+    const dueWhenMade = runAt <= madeAt && c.nextRunAfter(f, runAt - 1) === runAt
+      && !f.waiver_runs.some(r => instant(r.run_at) >= runAt && instant(r.processed_at) <= madeAt);
+    need(cl.season_id !== f.season_id ? runAt > madeAt : runAt === c.nextRunAfter(f, madeAt) || dueWhenMade,
+      name + ' must run at the first waiver run after it was made, or at a run still due when it was made.');
     const decided = cl.status !== 'pending';
     need(decided === (cl.decided_at !== null) && (!decided || instant(cl.decided_at) >= instant(cl.created_at)), name + ' has inconsistent status times.');
     need(cl.status === 'lost' ? cl.reason === 'player_taken' : cl.status === 'invalid' ? ['drop_not_on_roster', 'drop_locked', 'roster_full'].includes(cl.reason)

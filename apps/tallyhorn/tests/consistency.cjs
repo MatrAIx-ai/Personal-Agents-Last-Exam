@@ -183,7 +183,15 @@ function consistency(seed, {clock, events = [], binding} = {}) {
         if (!add || add.fantasy_team_id !== a.fantasy_team_id) say('the ' + r.run_at + ' award of ' + a.player_id + ' has no roster move');
       }
     }
-    for (const x of f.claims) if (ms(x.run_at) <= ms(x.created_at)) say(x.claim_id + ' runs before it was made');
+    // A claim runs after it was made, or at a run still due when it was made (none at or after it processed by then).
+    for (const x of f.claims) {
+      if (ms(x.run_at) <= ms(x.created_at) && f.waiver_runs.some(r => ms(r.run_at) >= ms(x.run_at) && ms(r.processed_at) <= ms(x.created_at))) say(x.claim_id + ' runs before it was made');
+    }
+    // A claim's rank is its place among the claims of its waiver run: the run's pending and decided claims (a cancelled
+    // one has left it) are ranked 1 to n with no gap.
+    const runs = new Map();
+    for (const x of f.claims) if (x.status !== 'cancelled') runs.set(x.run_at, [...(runs.get(x.run_at) ?? []), x.rank]);
+    for (const [runAt, ranks] of runs) if (ranks.sort((a, b) => a - b).some((r, i) => r !== i + 1)) say('the claims of the ' + runAt + ' run are ranked ' + ranks.join(', ') + ', not 1 to ' + ranks.length);
   }
   // 8. The example events of examples/events.json apply to the dataset at its clock.
   if (events.length) {

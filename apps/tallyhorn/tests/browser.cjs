@@ -1763,7 +1763,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
     const sentRanks = [];
     rp.on('request', q => { if (new URL(q.url()).pathname === '/api/call') { const b = JSON.parse(q.postData() || '{}'); if (b.name === 'tallyhorn.fantasy.claims.update' && b.arguments.patch?.rank !== undefined) sentRanks.push(b.arguments.patch.rank); } });
     let group1 = [];
-    await step(rp, 'Infra resets the run, which holds a pending claim for the next waiver run; the assistant claims a second player for that run. The assistant drops a bench player; the clock moves past the run\'s time without the run being processed, and the assistant claims that player, which goes to the following run. Open Claims.',
+    await step(rp, 'Infra resets the run, which holds a pending claim for the next waiver run; the assistant claims a second player for that run. The clock moves past the run\'s time without the run being processed; the assistant drops a bench player and claims him, which goes to his own run, the following one. Open Claims.',
       'The pending claims show in one group per waiver run, under a heading with the run\'s date and time, each ranked from #1: never two "#1" in one list. A group\'s first claim has no Move up and its last no Move down.', async () => {
       await reset();
       const make = async (p, drop, id) => { const r = await rr.agent.call('tallyhorn.fantasy.claims.create', {player_id: p, ...(drop ? {drop_player_id: drop} : {}), expected_version: await rr.version(), request_id: id}); assert.equal(r.status, 'committed', JSON.stringify(r)); };
@@ -1772,11 +1772,13 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       const roster = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players;
       if (!claimed.size) await make(free.shift().player_id, roster[0].player_id, 'g3-run-a');
       await make(free[0].player_id, roster[1].player_id, 'g3-run-a2');
-      // A bench player dropped before the clock moves stays on waivers; claimed after the run's time, he goes to the next run.
-      const bench = roster.find(p => !p.slot && !p.locked);
+      // A claim runs at its player's own waiver run, the first after his drop: a bench player dropped once the 2 December
+      // run's time has passed (that run not processed yet) is on waivers until the 9 December run, and so is his claim.
+      // A locked bench player can be dropped; only a locked starter cannot.
+      await rr.advance('2026-12-02T11:00:00Z');
+      const bench = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players.find(p => !p.slot);
       const dropped = await rr.agent.call('tallyhorn.fantasy.roster.drop', {id: bench.player_id, expected_version: await rr.version(), request_id: 'g3-run-drop'});
       assert.equal(dropped.status, 'committed', JSON.stringify(dropped));
-      await rr.advance('2026-12-02T11:00:00Z');
       await make(bench.player_id, null, 'g3-run-b');
       await go(rp, '#/claims');
       const groups = await claimGroups(rp), order = await pendingOrder();
@@ -2069,6 +2071,54 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         && one.end.hash === '#/standings' && one.end.title !== one.was.title && two.end.hash === '#/scores' && two.end.title !== two.was.title);
       const say = (x, name) => name + ': ' + x.samples + ' samples after the click, ' + x.leaked + ' showing "' + x.was.title + '"' + (x.first ? ' (first: ' + JSON.stringify(x.first) + ')' : '') + '; ended at ' + x.end.hash + ', "' + x.end.title + '"';
       return say(one, 'Game then Standings') + '. ' + say(two, 'My Team then Scores (390 px)') + '.';
+    });
+    // A trade that would take the roster past 12 offers a choice of players to drop: in the dialog when accepting an
+    // offer, and in the trade form when proposing one; what is chosen is sent as drop_player_ids.
+    await step(rp, 'Infra resets the run and moves the clock to 9:00 am on 3 December; Glass Cleaners offers Amari Lindqvist and Corin Vale for Anton Reyes (Ines has 12 of 12). Open Trades, click Accept, then Accept offer without choosing; then tick Rafe Castellan and click Accept offer.',
+      'The dialog says the roster would have 13 players and asks for 1 to drop, listing only the bench players who are not leaving (Casimir Lund, Ezra Kallio, Hollis Brandvold, Rafe Castellan); Accept offer with none ticked keeps the dialog open with "Choose 1 player to drop." and sends nothing; with Rafe ticked the page says "Offer accepted. The players have changed teams.", and over MCP the offer is completed with Rafe dropped and 12 players on the roster.', async () => {
+      await reset();
+      await rr.advance('2026-12-03T17:00:00Z');
+      await rr.apply({event_id: 'g3-offer-two-for-one', at: '2026-12-03T17:01:00Z', operation: 'tallyhorn.fantasy.trade_offer', payload: {offer_id: 'to-glass-twofor', proposer_team_id: 'ft-glass-cleaners',
+        recipient_team_id: 'ft-alder-street', proposer_player_ids: ['pl-amari-lindqvist', 'pl-0233'], recipient_player_ids: ['pl-anton-reyes'], expires_at: '2026-12-05T17:00:00Z', note: 'Two for one?'}});
+      await go(rp, '#/trades');
+      let responds = 0;
+      const count = q => { if (new URL(q.url()).pathname === '/api/call' && q.postDataJSON().name === 'tallyhorn.fantasy.trades.respond') responds++; };
+      rp.on('request', count);
+      await rp.click('[data-offer=incoming][data-key=to-glass-twofor] [data-action=accept]');
+      const shown = await rp.evaluate(() => ({need: document.querySelector('dialog [data-drop-need]')?.textContent || '', choices: [...document.querySelectorAll('dialog [data-drop-pick] input')].map(i => i.getAttribute('aria-label'))}));
+      await rp.click('dialog [data-action=dialog-ok]');
+      await rp.waitForTimeout(400);
+      const held = await rp.evaluate(() => ({open: document.querySelector('dialog').open, why: document.querySelector('dialog [data-dialog-error]')?.textContent || ''}));
+      const sentWithout = responds;
+      await rp.check('dialog input[aria-label="Drop Rafe Castellan"]');
+      await act(rp, () => rp.click('dialog [data-action=dialog-ok]'));
+      await soft(statusIs(rp, 'Offer accepted.'));
+      rp.off('request', count);
+      const offer = (await rr.read('tallyhorn.fantasy.trades.list', {})).offers.find(o => o.offer_id === 'to-glass-twofor'), roster = (await rr.read('tallyhorn.fantasy.roster.get')).roster;
+      check('Accepting a two-for-one offer on a full roster asks in the dialog for the player to drop (only bench players not leaving), keeps the dialog open and sends nothing until one is chosen, then sends it: the offer completes over MCP with that player dropped and 12 on the roster',
+        /would have 13 players.*Choose 1 player to drop/.test(shown.need) && shown.choices.join() === 'Drop Casimir Lund,Drop Ezra Kallio,Drop Hollis Brandvold,Drop Rafe Castellan'
+        && held.open && held.why === 'Choose 1 player to drop.' && sentWithout === 0 && responds === 1 && (await text(rp, '#status')) === 'Offer accepted. The players have changed teams.'
+        && offer.status === 'completed' && offer.recipient_drops.map(x => x.name).join() === 'Rafe Castellan' && roster.roster_count === 12 && !roster.players.some(x => x.name === 'Rafe Castellan'));
+      return shown.need + ' Choices: ' + shown.choices.join(', ') + '. With none ticked: dialog ' + (held.open ? 'open' : 'closed') + ', "' + held.why + '", ' + sentWithout + ' sent. Then: ' + await text(rp, '#status') + ' Over MCP: ' + offer.status + ', dropped ' + offer.recipient_drops.map(x => x.name).join(', ') + ', roster ' + roster.roster_count + '.';
+    });
+    await step(rp, 'In Propose a trade (Glass Cleaners), give Niall Sorensen and get Luca Ferrante and Nico Barlow; tick the first player offered to drop, and click Send offer.',
+      'The form says the roster would have 13 players and asks for 1 to drop, listing the players who can go (not Niall, not a locked starter); after the tick it says only "Choose 1 player to drop." and keeps the focus on that box; "Offer sent." follows, and the outgoing offer over MCP carries that drop.', async () => {
+      await go(rp, '#/trades/ft-glass-cleaners');
+      await rp.check('[data-trade-player="Niall Sorensen"] input[name=give]');
+      await rp.check('[data-trade-player="Luca Ferrante"] input[name=get]');
+      await rp.check('[data-trade-player="Nico Barlow"] input[name=get]');
+      const offered = await rp.evaluate(() => ({need: document.querySelector('[data-propose-drops] [data-drop-need]')?.textContent || '', choices: [...document.querySelectorAll('[data-propose-drops] input')].map(i => i.getAttribute('aria-label'))}));
+      const first = offered.choices[0] || '';
+      await soft(rp.check('[data-propose-drops] input[aria-label="' + first + '"]', {timeout: 5000}));
+      const after = await rp.evaluate(() => ({need: document.querySelector('[data-propose-drops] [data-drop-need]')?.textContent || '', focus: document.activeElement?.getAttribute('aria-label') || ''}));
+      await rp.click('[data-action=propose]');
+      await soft(statusIs(rp, 'Offer sent.'));
+      const sent = (await rr.read('tallyhorn.fantasy.trades.list', {direction: 'outgoing', status: ['pending']})).offers.find(o => o.recipient.name === 'Glass Cleaners');
+      check('Proposing a one-for-two trade from a full roster offers the players who can be dropped (not the one given, no locked starter), keeps the focus on a ticked box, and sends the drop with the offer',
+        /would have 13 players.*Choose 1 player to drop, or the trade cannot complete/.test(offered.need) && offered.choices.length > 0 && !offered.choices.includes('Drop Niall Sorensen')
+        && /Choose 1 player to drop\.$/.test(after.need) && after.focus === first && (await text(rp, '#status')) === 'Offer sent.' && !!sent
+        && sent.proposer_gives.map(x => x.name).join() === 'Niall Sorensen' && sent.recipient_gives.map(x => x.name).sort().join() === 'Luca Ferrante,Nico Barlow' && sent.proposer_drops.map(x => 'Drop ' + x.name).join() === first);
+      return offered.need + ' Choices: ' + offered.choices.join(', ') + '. After the tick: ' + after.need + ' (focus on ' + after.focus + '). ' + await text(rp, '#status') + ' Over MCP: gives ' + (sent ? sent.proposer_gives.map(x => x.name).join(', ') + ', gets ' + sent.recipient_gives.map(x => x.name).join(', ') + ', drops ' + sent.proposer_drops.map(x => x.name).join(', ') : 'no offer') + '.';
     });
     await rp.close();
 

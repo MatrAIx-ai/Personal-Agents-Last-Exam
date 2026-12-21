@@ -435,7 +435,7 @@ const tools = [
     'Drop a player from the account\'s fantasy team (id is the player ID). He goes on waivers until the next run. A locked starter cannot be dropped (player_locked).' + NO_FANTASY,
     false, {id: ID}, {receipt: receipt(['drop'], 'player'), waiver_run_at: TIME}),
   tool(t + 'fantasy.claims.create',
-    'Claim a player on waivers, with an optional drop and a rank among the account\'s pending claims for the same waiver run (default last; a rank past the end is last). run_at is the first waiver run after now. A second claim for the same player returns duplicate_claim.' + NO_FANTASY,
+    'Claim a player on waivers, with an optional drop and a rank among the account\'s pending claims for the same waiver run (default last; a rank past the end is last). run_at is the player\'s own waiver run, the first run after his drop: the first run after now, or the run that is due and not yet processed. A second claim for the same player returns duplicate_claim.' + NO_FANTASY,
     false, {player_id: ID, drop_player_id: ID, rank: int(1, 50)}, {receipt: receipt(['create'], 'claim'), run_at: TIME}, ['player_id']),
   tool(t + 'fantasy.claims.update',
     'Re-rank a pending claim among the claims for the same waiver run (a rank past the end moves it last), or change its drop; otherwise not_pending.' + NO_FANTASY,

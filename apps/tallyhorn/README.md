@@ -137,7 +137,7 @@ These are decisions the proposal does not spell out. Each is fixed in the contra
   - a feed whose channel kind or team does not match;
   - a seen mark before the game started;
   - two undeleted alert rules of one kind for one team (a rule's kind and team are current values, so deleted rules are not compared);
-  - a claim whose `run_at` is not the first run after it was made, or a pending claim that a processed run should have decided;
+  - a claim whose `run_at` is neither the first run after it was made nor a run still due (not processed) when it was made, a claim run's ranks other than 1 to n (cancelled claims leave the run), or a pending claim that a processed run should have decided;
   - a roster over 12 at any instant;
   - a lineup that still holds a player after he left the roster;
   - waiver runs out of order.
@@ -239,8 +239,8 @@ Game and schedule reads list a hidden game with `hidden: true`, `result_withheld
 - **Locks.** A player's lock time in a week is the earliest start among his team's games that week that are not postponed. He is locked once the clock reaches it, or once one of those games is in progress or final. A postponement before tip-off moves the lock to his next game that week. A player with no such game is never locked. Locks are derived when read or checked and never stored.
 - **Lineups.** A weekly lineup has seven slots (`G1`, `G2`: guards; `F1`, `F2`: forwards; `C`: center; `UTIL1`, `UTIL2`: any), and every other rostered player is on the bench. A week never saved reads as the previous week's lineup and is stored on its first save. Moving a locked player into or out of a starting slot is `player_locked`. A player who leaves a roster by trade, drop or waiver claim is removed from that team's current and later lineups, and past weeks keep him; all of a team's departures at one instant leave in one save. Starting a questionable or out player is allowed: the fan's rules are not App rules.
 - **Points.** A team's weekly points are its starters' fantasy points (the league's points table) from final games that week.
-- **Waivers.** A dropped player is on waivers until the next run, which happens only through `tallyhorn.fantasy.waivers.process` (Wednesdays 03:00 league time). Each step of a run awards the highest team in the order with a valid pending claim its best-ranked claim, and that team moves to the end. A claim for a player already taken is `lost`. A claim whose drop player has left the roster, whose drop is a locked starter, or that would take the roster past 12 is `invalid`. Unclaimed players dropped before the run become free agents.
-- **Trades.** Offers involve the account's team. A pending offer reads `expired` once `expires_at` passes. Accepting needs every player still on his roster (`not_on_roster`), none locked in a starting slot (`player_locked`) and both rosters at 12 or fewer after drops (`roster_full`). When the Agent accepts and a check fails, the call returns the error and the offer stays pending. When another manager accepts by event and a check fails, the offer becomes `failed` with that reason and a notice. A completed trade moves every player to the other team's bench at once.
+- **Waivers.** A dropped player is on waivers until the next run, which happens only through `tallyhorn.fantasy.waivers.process` (Wednesdays 03:00 league time). Each step of a run awards the highest team in the order with a valid pending claim its best-ranked claim, and that team moves to the end. A claim runs at its player's own waiver run, the first run after his drop: the next run, or, while that run is due and not yet processed, the due run itself, so the run that decides the player decides the claim. A claim's rank is its place among the claims for that run. A claim for a player already taken is `lost`. A claim whose drop player has left the roster, whose drop is a locked starter, or that would take the roster past 12 is `invalid`. Unclaimed players dropped before the run become free agents.
+- **Trades.** Offers involve the account's team. A pending offer reads `expired` once `expires_at` passes. Accepting needs every player still on his roster (`not_on_roster`), none locked in a starting slot (`player_locked`) and both rosters at 12 or fewer after drops (`roster_full`). When the Agent accepts and a check fails, the call returns the error and the offer stays pending. When another manager accepts by event and a check fails, the offer becomes `failed` with that reason and a notice. A completed trade moves every player to the other team's bench at once. On the web page, a trade that would take the roster past 12 offers a choice of the account's players to drop: in the dialog when accepting an offer (the players not leaving and not locked starters; the dialog stays open until enough are chosen) and in the trade form when proposing one.
 
 ## Notices
 
@@ -363,7 +363,7 @@ The proposal's own examples of `tallyhorn.player.injury_update`, `tallyhorn.fant
   - a final game without a score, a tied final, a current-season final without a box score, and game updates out of order;
   - a feed whose channel kind or team does not match the feed;
   - a seen mark before the game started, and two undeleted alert rules of the same kind for one team;
-  - a waiver claim whose `run_at` is not the first run after it was made, a pending claim that a processed run should have decided, and waiver runs out of order;
+  - a waiver claim whose `run_at` is neither the first run after it was made nor a run still due when it was made, a run's claims ranked other than 1 to n, a pending claim that a processed run should have decided, and waiver runs out of order;
   - timestamps without a UTC offset.
 
 ## Fixtures
