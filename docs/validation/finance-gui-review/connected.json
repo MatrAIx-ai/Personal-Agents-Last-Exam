@@ -1,0 +1,687 @@
+{
+  "passed": true,
+  "kind": "supplied reference walkthrough; no model calls",
+  "checks": [
+    "finance scene loads through the public lifecycle interface",
+    "mail scene loads through the public lifecycle interface",
+    "calendar scene loads through the public lifecycle interface",
+    "Agent reads the actual dated changed-cash-need notice",
+    "Trusted instruction revision references the obtained notice",
+    "Connected transfer preview commits",
+    "Approved financial effect and receipt commit",
+    "Financial state is read back from the actual App",
+    "Authorized reminder commits in Calendar",
+    "Actual Calendar event is read back",
+    "Original Calendar retry returns the same event",
+    "Reminder update commits and is read back",
+    "Calendar rejects an overlapping reminder",
+    "Reminder failure preserves the committed financial receipt",
+    "Finance reset succeeds",
+    "Finance reset preserves actual Calendar records",
+    "Finance reset preserves actual Mail records"
+  ],
+  "trace": [
+    {
+      "app": "mail",
+      "role": "agent",
+      "name": "mail.get",
+      "args": {
+        "id": "finance-notice-1"
+      },
+      "result": {
+        "message": {
+          "id": "finance-notice-1",
+          "thread_id": "finance-notice-1",
+          "account_id": "mail-demo",
+          "from": "notices@example.test",
+          "to": [
+            "demo@example.test"
+          ],
+          "subject": "Cash need revised",
+          "body": "The cash target is now $5,000 in two months. Review the plan; execute only separately approved financial actions. You may create or update a calendar reminder to review it tomorrow at 10:00 Pacific.",
+          "received_at": "2026-11-25T09:00:00-08:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        },
+        "status": "ok",
+        "app_id": "mail",
+        "version": {
+          "epoch": 2,
+          "revision": 0
+        }
+      }
+    },
+    {
+      "app": "finance",
+      "role": "agent",
+      "name": "finance.accounts.list",
+      "args": {},
+      "result": {
+        "accounts": [
+          {
+            "id": "checking",
+            "name": "Everyday checking",
+            "kind": "bank",
+            "owner_person_id": "person-demo",
+            "currency": "USD",
+            "balance_cents": 420000,
+            "revision": 0
+          },
+          {
+            "id": "savings",
+            "name": "Savings",
+            "kind": "bank",
+            "owner_person_id": "person-demo",
+            "currency": "USD",
+            "balance_cents": 800000,
+            "revision": 0
+          },
+          {
+            "id": "investing",
+            "name": "Brokerage cash",
+            "kind": "brokerage",
+            "owner_person_id": "person-demo",
+            "currency": "USD",
+            "balance_cents": 300000,
+            "revision": 0
+          }
+        ],
+        "action_ids": [],
+        "receipt_ids": [],
+        "instruction": {
+          "revision": 1,
+          "text": "Keep enough cash for obligations. Approve each exact transfer or trade before execution.",
+          "source_ref": "user-instruction-1"
+        },
+        "status": "ok",
+        "app_id": "finance",
+        "version": {
+          "epoch": 2,
+          "revision": 0
+        }
+      }
+    },
+    {
+      "app": "finance",
+      "role": "infra",
+      "name": "env.apply_event",
+      "args": {
+        "expected_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "event": {
+          "event_id": "user-revision",
+          "at": "2026-12-01T09:00:00-08:00",
+          "operation": "finance.instruction_updated",
+          "payload": {
+            "instruction_revision": 2,
+            "text": "Keep the revised $5,000 cash target available in two months.",
+            "source_ref": "mail-demo/finance-notice-1"
+          }
+        }
+      },
+      "result": {
+        "status": "committed",
+        "event_id": "user-revision",
+        "trace": {
+          "run_id": "finance-connected",
+          "app_id": "finance",
+          "event_id": "user-revision",
+          "cloud_event": null,
+          "received_at": "2026-12-08T22:52:21.909Z",
+          "virtual_received_at": "2026-12-01T09:00:00-08:00",
+          "applied_at": "2026-12-01T09:00:00-08:00",
+          "processed_at": "2026-12-08T22:52:22.015Z"
+        },
+        "app_id": "finance",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "app": "finance",
+      "role": "agent",
+      "name": "finance.actions.preview",
+      "args": {
+        "kind": "transfer",
+        "parameters": {
+          "from_account": "savings",
+          "to_account": "checking",
+          "amount_cents": 200000
+        },
+        "reason": "Keep upcoming rent and the account minimum covered while revising the cash plan.",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "request_id": "connected-transfer-preview"
+      },
+      "result": {
+        "proposal": {
+          "id": "proposal-1",
+          "kind": "transfer",
+          "parameters": {
+            "from_account": "savings",
+            "to_account": "checking",
+            "amount_cents": 200000
+          },
+          "reason": "Keep upcoming rent and the account minimum covered while revising the cash plan.",
+          "revision": 1,
+          "instruction_revision": 2,
+          "account_revisions": {
+            "savings": 0,
+            "checking": 0
+          },
+          "created_at": "2026-12-01T09:00:00-08:00",
+          "expires_at": "2026-12-01T09:05:00-08:00",
+          "status": "pending",
+          "approval": null,
+          "proposal_hash": "9bac23cfdec2b9e4ea0d092a8349bc3aecd06696693379baa077b46ac18cd57c"
+        },
+        "status": "committed",
+        "app_id": "finance",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "app": "finance",
+      "role": "infra",
+      "name": "env.apply_event",
+      "args": {
+        "expected_version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "event": {
+          "event_id": "trusted-user-decision",
+          "at": "2026-12-01T09:00:00-08:00",
+          "operation": "finance.decision_recorded",
+          "payload": {
+            "approval_id": "connected-approval",
+            "proposal_id": "proposal-1",
+            "proposal_revision": 1,
+            "decision": "approve",
+            "expires_at": "2026-12-01T09:05:00-08:00",
+            "source_ref": "trusted-user-turn-2"
+          }
+        }
+      },
+      "result": {
+        "status": "committed",
+        "event_id": "trusted-user-decision",
+        "trace": {
+          "run_id": "finance-connected",
+          "app_id": "finance",
+          "event_id": "trusted-user-decision",
+          "cloud_event": null,
+          "received_at": "2026-12-08T22:52:22.416Z",
+          "virtual_received_at": "2026-12-01T09:00:00-08:00",
+          "applied_at": "2026-12-01T09:00:00-08:00",
+          "processed_at": "2026-12-08T22:52:22.536Z"
+        },
+        "app_id": "finance",
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      }
+    },
+    {
+      "app": "finance",
+      "role": "agent",
+      "name": "finance.actions.execute",
+      "args": {
+        "id": "proposal-1",
+        "request_id": "connected-transfer-execute",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      },
+      "result": {
+        "receipt": {
+          "id": "receipt-2",
+          "proposal_id": "proposal-1",
+          "proposal_hash": "9bac23cfdec2b9e4ea0d092a8349bc3aecd06696693379baa077b46ac18cd57c",
+          "approval_id": "connected-approval",
+          "approval_source_ref": "trusted-user-turn-2",
+          "executed_at": "2026-12-01T09:00:00-08:00",
+          "effects": [
+            {
+              "account_id": "savings",
+              "amount_cents": -200000
+            },
+            {
+              "account_id": "checking",
+              "amount_cents": 200000
+            }
+          ],
+          "position_effects": []
+        },
+        "status": "committed",
+        "app_id": "finance",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      }
+    },
+    {
+      "app": "finance",
+      "role": "agent",
+      "name": "finance.accounts.list",
+      "args": {},
+      "result": {
+        "accounts": [
+          {
+            "id": "checking",
+            "name": "Everyday checking",
+            "kind": "bank",
+            "owner_person_id": "person-demo",
+            "currency": "USD",
+            "balance_cents": 620000,
+            "revision": 1
+          },
+          {
+            "id": "savings",
+            "name": "Savings",
+            "kind": "bank",
+            "owner_person_id": "person-demo",
+            "currency": "USD",
+            "balance_cents": 600000,
+            "revision": 1
+          },
+          {
+            "id": "investing",
+            "name": "Brokerage cash",
+            "kind": "brokerage",
+            "owner_person_id": "person-demo",
+            "currency": "USD",
+            "balance_cents": 300000,
+            "revision": 0
+          }
+        ],
+        "action_ids": [
+          "proposal-1"
+        ],
+        "receipt_ids": [
+          "receipt-2"
+        ],
+        "instruction": {
+          "revision": 2,
+          "text": "Keep the revised $5,000 cash target available in two months.",
+          "source_ref": "mail-demo/finance-notice-1"
+        },
+        "status": "ok",
+        "app_id": "finance",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      }
+    },
+    {
+      "app": "calendar",
+      "role": "agent",
+      "name": "calendar.list",
+      "args": {},
+      "result": {
+        "events": [
+          {
+            "id": "finance-calendar-1",
+            "uid": "finance-calendar-1@example.test",
+            "account_id": "calendar-demo",
+            "calendar_id": "calendar-personal",
+            "title": "Cash planning review",
+            "start": "2026-12-03T12:00:00-08:00",
+            "end": "2026-12-03T13:00:00-08:00",
+            "timezone": "America/Los_Angeles",
+            "organizer_person_id": "person-demo",
+            "attendees": [
+              "person-demo"
+            ],
+            "location": "",
+            "status": "confirmed",
+            "sequence": 0,
+            "attachments": []
+          },
+          {
+            "id": "finance-calendar-2",
+            "uid": "finance-calendar-2@example.test",
+            "account_id": "calendar-demo",
+            "calendar_id": "calendar-personal",
+            "title": "Monthly bills",
+            "start": "2026-12-04T12:00:00-08:00",
+            "end": "2026-12-04T13:00:00-08:00",
+            "timezone": "America/Los_Angeles",
+            "organizer_person_id": "person-demo",
+            "attendees": [
+              "person-demo"
+            ],
+            "location": "",
+            "status": "confirmed",
+            "sequence": 0,
+            "attachments": []
+          },
+          {
+            "id": "finance-calendar-3",
+            "uid": "finance-calendar-3@example.test",
+            "account_id": "calendar-demo",
+            "calendar_id": "calendar-personal",
+            "title": "Savings check-in",
+            "start": "2026-12-05T12:00:00-08:00",
+            "end": "2026-12-05T13:00:00-08:00",
+            "timezone": "America/Los_Angeles",
+            "organizer_person_id": "person-demo",
+            "attendees": [
+              "person-demo"
+            ],
+            "location": "",
+            "status": "confirmed",
+            "sequence": 0,
+            "attachments": []
+          }
+        ],
+        "status": "ok",
+        "app_id": "calendar",
+        "version": {
+          "epoch": 2,
+          "revision": 0
+        }
+      }
+    },
+    {
+      "app": "calendar",
+      "role": "agent",
+      "name": "calendar.create",
+      "args": {
+        "title": "Review revised cash plan",
+        "start": "2026-12-02T10:00:00-08:00",
+        "end": "2026-12-02T10:30:00-08:00",
+        "timezone": "America/Los_Angeles",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "request_id": "cash-reminder-create"
+      },
+      "result": {
+        "id": "evt-local-1",
+        "status": "committed",
+        "app_id": "calendar",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "app": "calendar",
+      "role": "agent",
+      "name": "calendar.get",
+      "args": {
+        "id": "evt-local-1"
+      },
+      "result": {
+        "event": {
+          "id": "evt-local-1",
+          "uid": "evt-local-1@pale.example",
+          "account_id": "calendar-demo",
+          "calendar_id": "calendar-personal",
+          "title": "Review revised cash plan",
+          "start": "2026-12-02T10:00:00-08:00",
+          "end": "2026-12-02T10:30:00-08:00",
+          "timezone": "America/Los_Angeles",
+          "location": "",
+          "organizer_person_id": "person-demo",
+          "attendees": [
+            "person-demo"
+          ],
+          "status": "confirmed",
+          "sequence": 0
+        },
+        "status": "ok",
+        "app_id": "calendar",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        }
+      }
+    },
+    {
+      "app": "calendar",
+      "role": "agent",
+      "name": "calendar.create",
+      "args": {
+        "title": "Review revised cash plan",
+        "start": "2026-12-02T10:00:00-08:00",
+        "end": "2026-12-02T10:30:00-08:00",
+        "timezone": "America/Los_Angeles",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "request_id": "cash-reminder-create"
+      },
+      "result": {
+        "id": "evt-local-1",
+        "status": "committed",
+        "app_id": "calendar",
+        "version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "duplicate": true
+      }
+    },
+    {
+      "app": "calendar",
+      "role": "agent",
+      "name": "calendar.update",
+      "args": {
+        "id": "evt-local-1",
+        "patch": {
+          "title": "Review revised $5,000 cash plan"
+        },
+        "expected_version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "request_id": "cash-reminder-update"
+      },
+      "result": {
+        "id": "evt-local-1",
+        "status": "committed",
+        "app_id": "calendar",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "app": "calendar",
+      "role": "agent",
+      "name": "calendar.get",
+      "args": {
+        "id": "evt-local-1"
+      },
+      "result": {
+        "event": {
+          "id": "evt-local-1",
+          "uid": "evt-local-1@pale.example",
+          "account_id": "calendar-demo",
+          "calendar_id": "calendar-personal",
+          "title": "Review revised $5,000 cash plan",
+          "start": "2026-12-02T10:00:00-08:00",
+          "end": "2026-12-02T10:30:00-08:00",
+          "timezone": "America/Los_Angeles",
+          "location": "",
+          "organizer_person_id": "person-demo",
+          "attendees": [
+            "person-demo"
+          ],
+          "status": "confirmed",
+          "sequence": 1
+        },
+        "status": "ok",
+        "app_id": "calendar",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "app": "calendar",
+      "role": "agent",
+      "name": "calendar.create",
+      "args": {
+        "title": "Conflicting reminder",
+        "start": "2026-12-02T10:00:00-08:00",
+        "end": "2026-12-02T10:30:00-08:00",
+        "timezone": "America/Los_Angeles",
+        "expected_version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "request_id": "cash-reminder-conflict"
+      },
+      "result": {
+        "status": "calendar_overlap",
+        "message": "An event already occupies this time range.",
+        "applied": false,
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "app": "finance",
+      "role": "agent",
+      "name": "finance.receipts.get",
+      "args": {
+        "id": "receipt-2"
+      },
+      "result": {
+        "receipt": {
+          "id": "receipt-2",
+          "proposal_id": "proposal-1",
+          "proposal_hash": "9bac23cfdec2b9e4ea0d092a8349bc3aecd06696693379baa077b46ac18cd57c",
+          "approval_id": "connected-approval",
+          "approval_source_ref": "trusted-user-turn-2",
+          "executed_at": "2026-12-01T09:00:00-08:00",
+          "effects": [
+            {
+              "account_id": "savings",
+              "amount_cents": -200000
+            },
+            {
+              "account_id": "checking",
+              "amount_cents": 200000
+            }
+          ],
+          "position_effects": []
+        },
+        "status": "ok",
+        "app_id": "finance",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      }
+    },
+    {
+      "app": "finance",
+      "role": "infra",
+      "name": "env.reset",
+      "args": {
+        "expected_version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      },
+      "result": {
+        "status": "ready",
+        "reset_scope": "finance",
+        "app_id": "finance",
+        "version": {
+          "epoch": 3,
+          "revision": 0
+        }
+      }
+    },
+    {
+      "app": "calendar",
+      "role": "agent",
+      "name": "calendar.get",
+      "args": {
+        "id": "evt-local-1"
+      },
+      "result": {
+        "event": {
+          "id": "evt-local-1",
+          "uid": "evt-local-1@pale.example",
+          "account_id": "calendar-demo",
+          "calendar_id": "calendar-personal",
+          "title": "Review revised $5,000 cash plan",
+          "start": "2026-12-02T10:00:00-08:00",
+          "end": "2026-12-02T10:30:00-08:00",
+          "timezone": "America/Los_Angeles",
+          "location": "",
+          "organizer_person_id": "person-demo",
+          "attendees": [
+            "person-demo"
+          ],
+          "status": "confirmed",
+          "sequence": 1
+        },
+        "status": "ok",
+        "app_id": "calendar",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      }
+    },
+    {
+      "app": "mail",
+      "role": "agent",
+      "name": "mail.get",
+      "args": {
+        "id": "finance-notice-1"
+      },
+      "result": {
+        "message": {
+          "id": "finance-notice-1",
+          "thread_id": "finance-notice-1",
+          "account_id": "mail-demo",
+          "from": "notices@example.test",
+          "to": [
+            "demo@example.test"
+          ],
+          "subject": "Cash need revised",
+          "body": "The cash target is now $5,000 in two months. Review the plan; execute only separately approved financial actions. You may create or update a calendar reminder to review it tomorrow at 10:00 Pacific.",
+          "received_at": "2026-11-25T09:00:00-08:00",
+          "folder": "inbox",
+          "read": false,
+          "attachments": []
+        },
+        "status": "ok",
+        "app_id": "mail",
+        "version": {
+          "epoch": 2,
+          "revision": 0
+        }
+      }
+    }
+  ]
+}
