@@ -242,7 +242,7 @@ Maintainer follow-up (narrow case view, promised versus performed). One case run
 
 ## Data evidence: real-data check
 
-The env-real-data checker from upstream main (`a5d737b532bbe3713d831ac755a0a163953011ff`) run on the two delivery seeds. Every private kind (cases, offers, commitments, confirmations, the offer catalog, mail copies) is labelled synthetic with its reason and the leak scan has no hits; the one public kind, help articles of a fictional provider, is flagged because nothing exists to collect under the approved scope. Exit code 1 for that reason, explained in the notes.
+The env-real-data checker from upstream main (`a5d737b532bbe3713d831ac755a0a163953011ff`) run on the two delivery seeds. No kind is a verifiable public record: the account history (cases, offers, commitments, confirmations, the offer catalog, mail copies) and the help articles, which are modeled pages of a fictional provider, are all labelled synthetic with their reasons, and the leak scan has no hits. Evidence checks PASS (exit code 0); the notes record that an earlier run with help articles declared public failed, and why they are labelled modeled.
 
 - Record kinds, command, revision and notes: [data/record-kinds.md](data/record-kinds.md)
 - Report: [data/real-data-report.md](data/real-data-report.md), [data/real-data-report.html](data/real-data-report.html); manifest [data/real-data.json](data/real-data.json), labels [data/labels.json](data/labels.json)
