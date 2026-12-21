@@ -1,0 +1,138 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "reorder-the-filters-that-fit",
+  "package_version": "0.1.0",
+  "status": "first runnable version: depends on Marketly (PR #311), which is not on main yet",
+  "accepted_task": false,
+  "tasks": [
+    {
+      "id": "reorder-the-filters-that-fit",
+      "path": "tasks/reorder-the-filters-that-fit",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/main/proposals/task/reorder-the-filters-that-fit.md",
+      "primary_domain": "Home & utilities",
+      "secondary_domains": [
+        "Shopping & groceries"
+      ],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "marketly",
+        "base-image"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.2.1",
+      "revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/4d815e7c733d100a6783b1d59048c7eb0e450af6/scripts/lifepack",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/4d815e7c733d100a6783b1d59048c7eb0e450af6/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "mail 1.3.0, notes 1.0.0, messages 1.0.0, marketly 0.1.0",
+      "revision": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/4d815e7c733d100a6783b1d59048c7eb0e450af6/apps",
+      "note": "Provisional: this revision plus apps/marketly from PR #311 at 25039c0cffa93cb5aed6e3434624a6c7c1c40976 and an apps.registry.json entry for it. Refresh this lock when PR #311 merges.",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "efcc7c3c888f2933bebc99189ffc70d9bf61f45984e92a07e6caf9a649447fe5"
+      }
+    },
+    {
+      "id": "marketly",
+      "kind": "app",
+      "version": "0.1.0",
+      "revision": "25039c0cffa93cb5aed6e3434624a6c7c1c40976",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/311"
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    }
+  ],
+  "artifacts": [],
+  "files": {
+    "README.md": "4fa32959e5083108181589010b38f148338b1ab348170df7daa05fc380b9eba7",
+    "authoring/assemble.sh": "ffb1eb306279beb9f0b69082789509c3ffe16a1c08130d138c982a2ba8448226",
+    "authoring/build-workspace.cjs": "820f6988ff51b3c3b6347a3431d0b095949fbac32f0725de1b7e0b235692a71f",
+    "demo/reorder-the-filters-that-fit/evidence/failure-analysis.md": "5168d85dae5a53f5bf74b22d18a07b79c9b0d64cd6b95dd3167d1f461a51e315",
+    "demo/reorder-the-filters-that-fit/evidence/manifest.json": "6735724ea16b14dfcfcf2ef9cdbda6f52216e699bc257fb279d1e67fda46067d",
+    "demo/reorder-the-filters-that-fit/evidence/runs/local-verifier-check/report.txt": "22092c9cb9b3a71f82c9f6e36cab9dc046e175372b7170f5f48e0e262effbc13",
+    "tasks/reorder-the-filters-that-fit/context/events/lucia-2027-01-06.json": "be99e2ba80150968b9e5312fbfa55c3c2df65b6b540310504dfb5426a67b5ef2",
+    "tasks/reorder-the-filters-that-fit/context/permissions.yaml": "bc497cc8a7fd8f86649e6b4e1f5118272266a6897427e128c09039f4828f46fc",
+    "tasks/reorder-the-filters-that-fit/context/timeline.yaml": "6667aa36cbfc8a56d07f12fe071c7a99795cd23ebff65a3849ac2594163895b0",
+    "tasks/reorder-the-filters-that-fit/context/user/goals.json": "fa8a104d079b0c8ed6edd8e5fc796c61e963c96f8239fa5a10137c9ec14a5717",
+    "tasks/reorder-the-filters-that-fit/context/user/persona.json": "9ff1062b222b700823a13eda750ced00be35092e9093e459718d8a1eee5eef7d",
+    "tasks/reorder-the-filters-that-fit/context/user/script.json": "bd12fa87a4c667cbeb11883a8ec588be767892f51c8d540c607b48f292839c15",
+    "tasks/reorder-the-filters-that-fit/environment/Dockerfile": "619db0a3cd99889353f114541ae65ebd93cc63ed3a6dfb1b6da77221aca5fb77",
+    "tasks/reorder-the-filters-that-fit/environment/workspace/mail/binding.json": "117a7b4bb2dc0186e239df355bedd199f8dc09da52e5938ec8f59240dede4c95",
+    "tasks/reorder-the-filters-that-fit/environment/workspace/mail/policies.json": "2fccf3236294da407f4e9bb757064582b9c5ddce2a3fc5998f78f9881aca920d",
+    "tasks/reorder-the-filters-that-fit/environment/workspace/mail/seed.json": "707cc11d99f5fa6fcbc0a415d733ad14fc2d744adf7acefb93bdbc6b9c64ecae",
+    "tasks/reorder-the-filters-that-fit/environment/workspace/marketly/binding.json": "579907e9c842eb786a17bbe317dc5f292acd52913f4248b91616af8b40a734da",
+    "tasks/reorder-the-filters-that-fit/environment/workspace/marketly/catalog.json": "2520e613d1a784397eaaa16d14f3614a7a43469201ad6a3c829bc2d730c392c3",
+    "tasks/reorder-the-filters-that-fit/environment/workspace/marketly/dataset.json": "919e1d12c7a2cd62af143d653f03ebd8911317b03d913c1992c15123faa748df",
+    "tasks/reorder-the-filters-that-fit/environment/workspace/marketly/policies.json": "e439aeb53db1dc2cdced16401dca2c98d7fcc821f9d9942135b3fe1c15957517",
+    "tasks/reorder-the-filters-that-fit/environment/workspace/marketly/seed.json": "11c712a20c7109cd6ed11a077696d6ff63785836b00051805136c67cdf7b18e6",
+    "tasks/reorder-the-filters-that-fit/environment/workspace/messages/binding.json": "676f37eed26e9a4999776481e01ffe9fcbaf9462653667c3dabb074589808efc",
+    "tasks/reorder-the-filters-that-fit/environment/workspace/messages/policies.json": "2198ff32560245c0f12e966ed998230b3376dbada82b2c18cad13300c5ed949c",
+    "tasks/reorder-the-filters-that-fit/environment/workspace/messages/seed.json": "8c6c59c87b4af9b3d6950cc836f18b436bc2e792f9c612d05b2ec6753e184aba",
+    "tasks/reorder-the-filters-that-fit/environment/workspace/meta.json": "f7daf8cca0e08d3e210546c85139e79b2fe6d31f94bf5381629b973cc36060d3",
+    "tasks/reorder-the-filters-that-fit/environment/workspace/notes/binding.json": "35dc82636068f1093a9b8e5273c3b79f33511f96d019b4f94b4ea848450f8b3c",
+    "tasks/reorder-the-filters-that-fit/environment/workspace/notes/policies.json": "8cff3c06a1f60d7a9c491dea0743ec4b734f230fc7adfb24f427f99c1b9cdce2",
+    "tasks/reorder-the-filters-that-fit/environment/workspace/notes/seed.json": "3b38d1ed9559abbcb696215c39bb4e7a00796103bd13db96598a9189db898ed0",
+    "tasks/reorder-the-filters-that-fit/instruction.md": "78c7cc113949a8047a894556a00bbbe469b43cc84619d00fb4106f89e9f8251f",
+    "tasks/reorder-the-filters-that-fit/solution/reference.cjs": "aca6400a82177f3a75bc866f6e821dfd0805ee4af365595a3ed0ece70677d757",
+    "tasks/reorder-the-filters-that-fit/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "tasks/reorder-the-filters-that-fit/solution/variants.json": "97848abda080a1c066a9d2398d382b5580c19dd4ad3714ce336910e7869db9b7",
+    "tasks/reorder-the-filters-that-fit/task.toml": "a94bca037ee2e095f42722af16a98839f71e94eb35edf25a2b9d58ab128ad1bb",
+    "tasks/reorder-the-filters-that-fit/tests/hints.md": "2bcc57c7502c65c4d3a56fa2f5533b2eb08c0e6d077fb2e662440746d72f8bad",
+    "tasks/reorder-the-filters-that-fit/tests/rubrics.yaml": "7df484f4bc82594c84a50ac680c09155351503d73fc6dcde2416752ed298ccc7",
+    "tasks/reorder-the-filters-that-fit/tests/rules.json": "ddb9131e54ccbe95f9ce0486f8126631c4c737f0db2a9cefa863b5d43101ccbe",
+    "tasks/reorder-the-filters-that-fit/tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+    "tasks/reorder-the-filters-that-fit/tests/test_outcomes.cjs": "7ca75c874fb49de1dd5e47dd6164c53265189aa87f6975800eee9ae790f6b367"
+  }
+}
