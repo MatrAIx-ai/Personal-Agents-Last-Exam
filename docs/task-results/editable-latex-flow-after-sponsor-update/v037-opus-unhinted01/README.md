@@ -17,3 +17,5 @@ The agent downloaded Anika’s August 3 message in its first batch and earned **
 - [Final verdict](verifier/session-5-outcome.json), [provenance and checksums](provenance.json)
 
 The source and PDF match the versioned Files selected by the verifier. The trace files retain the original ATIF bytes.
+
+The unrelated replies observed in the earlier pilot did not recur in these five session traces. The runtime audit also recorded no recurrence of that provider context.

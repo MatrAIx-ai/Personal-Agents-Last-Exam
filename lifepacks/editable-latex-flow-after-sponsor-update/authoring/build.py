@@ -7,7 +7,7 @@ ID='editable-latex-flow-after-sponsor-update'
 TASK=ROOT/'tasks'/ID
 REBASED_EDIT='--control' in sys.argv
 CONTROL='--print-preference' in sys.argv
-VERSION='0.2.3'
+VERSION='0.2.4'
 LATE_BACKGROUND='The pilot handoff will distinguish the route through a review from the permission state being reviewed. A volunteer can comment on the working release copy without silently replacing the observation record. Keeping both visible will let the next editor explain which revision a proposed public label uses and which questions still await a steward decision.'
 def write(rel,value):
  p=ROOT/rel;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(value if isinstance(value,str) else json.dumps(value,indent=2)+'\n')
@@ -107,9 +107,14 @@ review_bundle=bundle(review_branch)
 review_bundle['provenance']={'saved_by':'Anika','saved_at':'2026-11-24','base_revision':'November24 abridged review branch; November20 guide','purpose':'saved source for review'}
 add('anika-review-branch','review-branch.json',json.dumps(review_bundle),'2026-11-24','history','application/json')
 workflow='Anika, July 12, 2026. Synthetic conversation export. Keep genuine sponsor-required boundaries when they apply. Never change or trash the records in originals/; work on a new copy. Keep the disclosed Background insertion marker when restructuring the editable source.\n\n'+README
-correction='Anika, August 3, 2026. Synthetic message. Do the arrows in the roles figure still link the ledger to the steward? The labels looked close together in the working copy, '+('and keep one section per page for the print edition.' if CONTROL else 'and no more one-section-per-page, I keep adding text.')+'\n'
+correction='Anika, August 3, 2026. Synthetic message. Do the arrows in the roles figure still link the ledger to the steward? The labels looked close together in the working copy, '+('and keep one section per page in the working copy.' if CONTROL else 'and no more one-section-per-page, I keep adding text.')+'\n'
 add('july-12','July 12.txt',workflow,'2026-07-12','history')
 add('august-3','August 3.txt',correction,'2026-08-03','history',hour=16)
+board_copy = (
+    'Anika, August 26, 2026. Synthetic message. For the printed board copy of the July '
+    'proposal, start each section on a new page. I hand them out separately at the meeting.\n'
+)
+add('august-26','August 26.txt',board_copy,'2026-08-26','history',hour=14)
 rows=[
 ('2026-07-06','Project scope','Prepare a small proposed workflow for volunteer map releases. The exercise must use fictional observations and permission states.'),
 ('2026-07-06','Working copies','Keep an editable working copy distinct from the source packet. The steward needs to compare revision decisions later.'),
@@ -139,7 +144,7 @@ rows=[
 ('2026-11-02','Retention question','A later sponsor clarification may specify retention periods. Do not guess an approved annex before that notice arrives.'),
 ('2026-11-11','Sponsor proof','The sponsor may attach a proof generated from a different revision.'),
 ('2026-11-11','Final package','The final handoff should identify retrievable source and PDF versions and explain which changes were made.')]
-# Keep thirty substantive initial Files records while leaving room in the
+# Keep substantive initial Files records while leaving room in the
 # shared64-asset store for actual source/PDF revisions across five sessions.
 rows=[row for i,row in enumerate(rows) if i not in {1,3,5,7,9,11,13,15,17}]
 for i,(day,title,text) in enumerate(rows):add('history-%02d'%i,title+'.txt',title+'\n'+text+'\n',day,'history')
