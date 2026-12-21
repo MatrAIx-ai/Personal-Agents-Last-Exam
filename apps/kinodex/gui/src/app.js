@@ -913,10 +913,13 @@ function focusKey(node) {
 const refocus = key => { const n = key && root.querySelector(key); if (n && !n.disabled) { n.focus({preventScroll: true}); return document.activeElement === n; } return false; };
 // What a person had open or typed on the page, kept when the same address is drawn anew: open panels (<details>), and the
 // values of form fields when the page draws itself anew (the background check, or the re-read after a stale refusal).
-// A redraw the person asked for (Refresh, Clear, Apply) shows what was read, not what was typed before.
+// A redraw the person asked for (Refresh, Clear, Apply) shows what was read, not what was typed before. The fields of an
+// edit form (form[data-edit-record]: a form filled from a stored record that saves changes to it) are never put back: a
+// redraw shows the record as it now is, so old values never stand under a newer record and version (2026-12-20).
 function keepView({fields: keepFields = false} = {}) {
   const open = [...page.querySelectorAll('details[open]')].map(d => d.dataset.panel || d.querySelector(':scope > summary')?.textContent);
-  const fields = keepFields ? [...page.querySelectorAll('input[name], select[name], textarea[name]')].map(n => ({key: focusKey(n), type: n.type, value: n.value, checked: n.checked})) : [];
+  const fields = keepFields ? [...page.querySelectorAll('input[name], select[name], textarea[name]')].filter(n => !n.closest('form[data-edit-record]'))
+    .map(n => ({key: focusKey(n), type: n.type, value: n.value, checked: n.checked})) : [];
   return () => {
     for (const d of page.querySelectorAll('details')) if (open.includes(d.dataset.panel || d.querySelector(':scope > summary')?.textContent)) d.open = true;
     for (const f of fields) {
@@ -1707,7 +1710,7 @@ async function showEdit(r, id, fieldName) {
         if (inputs.spoiler.checked !== c.spoiler) p.spoiler = inputs.spoiler.checked;
         args.proposed_value = p;
       }
-      write(T.submit, args, {box, then: () => navigate(['corrections']), done: r => 'Correction submitted: ' + FIELD_LABEL[fieldName] + ' of ' + t.name + ', ' + valueText(fieldName, r.correction.proposed_value) + '. Kinodex will decide it.'});
+      write(T.submit, args, {box, then: () => navigate(['corrections']), done: r => 'Correction submitted: ' + FIELD_LABEL[r.correction.field] + ' of ' + r.correction.title_name + ', ' + valueText(r.correction.field, r.correction.proposed_value) + '. Kinodex will decide it.'});
     }},
     field(fieldName === 'runtime' ? 'Which version' : fieldName === 'credit' ? 'Which credit' : fieldName === 'guide_item' ? 'Which item' : 'Which region', target, {class: 'field full'}), current,
     fieldName === 'runtime' ? needed('Correct runtime (minutes)', inputs.minutes, 'Enter the correct runtime in minutes.') : fieldName === 'release_date' ? needed('Correct release date', inputs.date, 'Enter the correct release date.')
@@ -1763,7 +1766,7 @@ async function showWatch(r) {
       el('p', {}, el('strong', {}, x.name + ' is not streaming on your services in ' + account.region + '.')),
       el('p', {class: 'muted'}, 'Let Kinodex tell you when you can watch it there.'),
       can(T.createAlert) ? button('🔔 Notify me', {class: 'btn primary', 'data-action': 'notify'}, () => write(T.createAlert, {kind: 'available_on_my_services', title_id: x.title_id},
-        {box, done: 'Alert set: Kinodex will tell you when ' + x.name + ' is on your services.'})) : null, box);
+        {box, done: r => 'Alert set: Kinodex will tell you when ' + r.alert.title_name + ' is on your services.'})) : null, box);
   };
   const resultEl = x => {
     const year = cat.get(x.title_id)?.year;
@@ -1981,7 +1984,7 @@ async function showLogForm(r, {titleId, episodeId, entryId}) {
       if (t.kind === 'series') args.episode_ids = epBoxes.map(x => x.querySelector('input')).filter(x => x.checked).map(x => x.value);
       if (r != null) args.rating = r;
       if (review) args.review = review;
-      write(T.log, args, {box, then: () => navigate(['title', id]), done: res => 'Logged ' + t.name + (res.entry.episodes.length ? ' ' + res.entry.episodes.map(epCode).join(', ') : '') + ' on ' + day(res.entry.watched_on) + (res.entry.rewatch ? ' (rewatch)' : '') + '.'});
+      write(T.log, args, {box, then: () => navigate(['title', id]), done: res => 'Logged ' + res.entry.title_name + (res.entry.episodes.length ? ' ' + res.entry.episodes.map(epCode).join(', ') : '') + ' on ' + day(res.entry.watched_on) + (res.entry.rewatch ? ' (rewatch)' : '') + '.'});
     } else {
       const patch = {};
       if (date.value !== entry.watched_on) patch.watched_on = date.value;
@@ -1998,7 +2001,7 @@ async function showLogForm(r, {titleId, episodeId, entryId}) {
   // watched with (where Letterboxd has tags), the rating, and Save. Kinodex keeps no tags or likes.
   const back = entry ? ['entry', entry.entry_id] : ['title', id];
   paint(r, crumbs(entry ? {text: 'Diary', path: ['diary', entry.watched_on.slice(0, 4)]} : {text: t.name, path: ['title', id]}, {text: entry ? 'Edit entry' : 'Log a watch'}),
-    el('form', {class: 'log-dialog', novalidate: '', 'aria-label': entry ? 'Edit diary entry' : 'Log a watch', 'data-log-form': id, onsubmit: submit},
+    el('form', {class: 'log-dialog', novalidate: '', 'aria-label': entry ? 'Edit diary entry' : 'Log a watch', 'data-log-form': id, ...(entry ? {'data-edit-record': ''} : {}), onsubmit: submit},
       el('div', {class: 'log-head'}, el('h2', {}, entry ? 'Edit diary entry' : 'I watched…'), link(back, {class: 'log-close', 'aria-label': 'Close without saving'}, '×')),
       el('div', {class: 'log-body'}, poster(t, 'lg'),
         el('div', {class: 'log-main'},
@@ -2164,7 +2167,7 @@ async function showAlerts(r) {
       const today = parts(as_of)?.date;
       const ex = el('input', {name: 'expires', type: 'date', value: a.expires_at ? localDate(a.expires_at) : '', ...(today ? {min: today} : {}), max: '2099-12-31'});
       edit = el('details', {class: 'amend', 'data-panel': 'alert-' + a.alert_id}, el('summary', {'data-action': 'edit-alert', 'aria-expanded': 'false'}, 'Change'),
-        el('form', {class: 'form', novalidate: '', onsubmit: e => {
+        el('form', {class: 'form', novalidate: '', 'data-edit-record': '', onsubmit: e => {
           e.preventDefault();
           if (missing(e.currentTarget, box) || (th && badPrice(th, box)) || badDay(ex, box)) return;
           const patch = {};
@@ -2215,7 +2218,7 @@ async function showCorrections(r) {
       const ev = el('textarea', {name: 'evidence', rows: 3, maxlength: 2000}); ev.value = c.evidence;
       const pv = c.field === 'runtime' ? el('input', {type: 'number', name: 'proposed', min: 1, max: 1000, step: 1, value: c.proposed_value}) : c.field === 'release_date' ? el('input', {type: 'date', name: 'proposed', min: '1870-01-01', max: '2100-12-31', value: c.proposed_value})
         : c.field === 'certification' ? el('input', {name: 'proposed', maxlength: 20, value: c.proposed_value}) : null;
-      amend = el('form', {class: 'amend form', novalidate: '', 'data-amend-form': c.correction_id, onsubmit: e => {
+      amend = el('form', {class: 'amend form', novalidate: '', 'data-amend-form': c.correction_id, 'data-edit-record': '', onsubmit: e => {
         e.preventDefault();
         if (missing(e.currentTarget, box) || (pv?.type === 'date' && badDay(pv, box))) return;
         if (pv?.type === 'number' && !(/^\d+$/.test(pv.value.trim()) && +pv.value >= 1 && +pv.value <= 1000)) {
@@ -2284,12 +2287,12 @@ async function showAccount(r) {
     let fired = [];
     write(T.updateServices, {patch, expected_settings_version: account.settings_version}, {box,
       then: async res => { fired = await Promise.all(res.triggered_alerts.map(x => call(T.title, {title_id: x.title_id}).then(y => y.title.name))); await refresh({keepStatus: true}); },
-      done: res => 'Saved: ' + res.service_ids.map(serviceName).join(', ') + ' in ' + (patch.region || account.region) + '.' + (fired.length ? ' ' + plural(fired.length, 'alert') + ' fired because of this change: ' + fired.join(', ') + '.' : '')});
+      done: res => 'Saved: ' + res.service_ids.map(serviceName).join(', ') + ' in ' + res.region + '.' + (fired.length ? ' ' + plural(fired.length, 'alert') + ' fired because of this change: ' + fired.join(', ') + '.' : '')});
   };
   paint(r, el('h2', {class: 'title-l'}, 'Account'),
     el('p', {class: 'muted', 'data-settings-version': account.settings_version}, (people.find(p => p.owner)?.name || 'Your account') + ', updated ' + when(account.updated_at)),
     readOnlyNote(),
-    el('form', {class: 'section', 'data-services-form': '', onsubmit: save},
+    el('form', {class: 'section', 'data-services-form': '', ...(can(T.updateServices) ? {'data-edit-record': ''} : {}), onsubmit: save},
       head('Your region'), el('div', {class: 'form'}, field('Where you watch', region)),
       head('Your streaming services'), el('p', {class: 'muted'}, 'Kinodex only records what you pay for elsewhere; it does not sell or start anything.'),
       el('div', {class: 'svc-grid'}, ...tiles),
@@ -2488,14 +2491,19 @@ async function openSession(token) {
 // kinodex.account.get, not asked again when the Host is busy, and never /api/tools). When anything changed elsewhere (the
 // assistant, another window, a catalog event, the clock), it draws the current page anew in place, reading only that
 // page's own data and keeping what the person has open or typed; a record deleted elsewhere then disappears. It waits
-// while a write or a page change runs, a dialog is open, a field has the focus, a form holds entries or an editor is
-// open, so it never wipes what the person is doing; the status line then says a change is waiting. It pauses while the
+// while a write or a page change runs, a dialog is open, a field has the focus, a form holds entries, an editor or an
+// edit form is open, so it never wipes what the person is doing and never puts old values under a newer record; the
+// status line then says a change is waiting, never "Up to date.". It pauses while the
 // tab is hidden. Two failed checks in a row say so on the status line (one is not shown). An expired session stops the
 // checks until the page is reloaded, and an access link the Host no longer knows (it was restarted) stops them until the
 // new link is opened.
 const POLL_MS = 3000;
 let polling = false, syncFailures = 0;
-const editing = () => { const r = route(); return (r.view === 'watchlist' && r.args[0] === 'edit') || (r.view === 'list' && (r.args[0] === 'new' || r.args[1] === 'edit')); };
+// An editor, or an open edit form (a diary entry's editor, the Account page's region and services, an alert's Change
+// panel when it is open, a correction's amend form): the check does not draw it anew, so its save carries the version it
+// was opened with and a change made elsewhere is refused as stale; the page then shows the record as it now is.
+const editing = () => { const r = route(); return (r.view === 'watchlist' && r.args[0] === 'edit') || (r.view === 'list' && (r.args[0] === 'new' || r.args[1] === 'edit'))
+  || [...page.querySelectorAll('form[data-edit-record]')].some(f => !f.closest('details:not([open])')); };
 function idle() {
   const a = document.activeElement;
   return !busy && !refreshing && !document.hidden && !dialog.open && !editing() && !page.querySelector('form[data-dirty]')

@@ -2440,6 +2440,119 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       } finally { holdWrite = 0; await g.unroute('**/api/call', handler); }
       return done.join('; ');
     });
+    // An edit form and a change made elsewhere (2026-12-20): the background check does not draw an open edit form anew, so
+    // its save carries the version it was opened with; a change made over MCP meanwhile is refused as stale, never undone.
+    await step(g, 'For each edit form (a diary entry\'s editor, the Account page, an alert\'s Change panel, a correction\'s amend form): open it, change the same record over MCP, wait 5 s, change one other field on the page and save; then save once more.',
+      'After the change made elsewhere the open form keeps its values, is not drawn anew, and the line says something changed elsewhere, never "Up to date.". The save is refused with "Something changed since this page was loaded …", the form then shows the record as it now is, and the tools still have the change made over MCP. Saved again, the page\'s own change is applied on top of it.', async () => {
+      const wait = ms => new Promise(x => setTimeout(x, ms));
+      const said = [];
+      const line = async () => ({text: await status(g), state: await g.getAttribute('#status', 'data-state')});
+      const syncsNow = () => g.getAttribute('#app', 'data-syncs').then(x => Number(x || 0));
+      // The save's outcome, whichever it is (a refusal, or words that it was saved), so a check below says what happened.
+      const refusedStale = async () => { await g.waitForFunction(() => ['message', 'error'].includes(document.querySelector('#status').dataset.state) && document.querySelector('#app').getAttribute('aria-busy') === 'false', null, {timeout: 20000}); return line(); };
+      const value = (sel, read) => g.$eval(sel, read).catch(() => null);
+      const saved = re => g.waitForFunction(src => new RegExp(src).test(document.querySelector('#status').textContent) && document.querySelector('#app').getAttribute('aria-busy') === 'false', re.source, {timeout: 20000});
+      const STALE = /^Something changed since this page was loaded .*The page now shows the current state: check it, then try again\.$|^This list or setting changed since you opened it\./;
+      const clock = (await a.agent.call('kinodex.offers.search', {limit: 1})).as_of;
+      // (1) A diary entry's editor: the rating changed over MCP, the review's visibility changed on the page.
+      const ent = (await a.agent.call('kinodex.diary.list', {limit: 500})).entries.find(e => e.review && e.rating != null && e.rating !== 2);
+      await route(g, '#/entry/' + ent.entry_id + '/edit');
+      const d0 = await syncsNow();
+      await a.write('kinodex.diary.update', {id: ent.entry_id, patch: {rating: 2}});
+      await wait(5000);
+      const dKept = await g.$eval('form[data-log-form] select[name=rating]', x => x.value), dLine = await line(), d1 = await syncsNow();
+      const vis = ['private', 'friends', 'public'].find(v => v !== ent.review.visibility);
+      await g.selectOption('form[data-log-form] select[name=visibility]', vis);
+      await g.click('[data-action=save-entry]');
+      const dRef = await refusedStale();
+      const dShown = {rating: await value('form[data-log-form] select[name=rating]', x => x.value), vis: await value('form[data-log-form] select[name=visibility]', x => x.value), line: dRef.text.slice(0, 40)};
+      const dBack = (await a.agent.call('kinodex.diary.list', {limit: 500})).entries.find(e => e.entry_id === ent.entry_id);
+      check('G3 a diary entry\'s editor is not drawn anew after a change made elsewhere; its save is refused as stale, it then shows rating 2 and the stored visibility, and the tools keep rating 2'
+        + ' (kept ' + dKept + ', line ' + JSON.stringify(dLine.text.slice(0, 40)) + ', redraws ' + (d1 - d0) + ', shown ' + JSON.stringify(dShown) + ')',
+        dKept === String(ent.rating) && d1 === d0 && dLine.state === 'changed' && STALE.test(dRef.text) && dShown.rating === '2' && dShown.vis === ent.review.visibility && dBack.rating === 2 && dBack.review.visibility === ent.review.visibility);
+      await g.selectOption('form[data-log-form] select[name=visibility]', vis);
+      await g.click('[data-action=save-entry]'); await saved(/^Diary entry saved\./);
+      const dAgain = (await a.agent.call('kinodex.diary.list', {limit: 500})).entries.find(e => e.entry_id === ent.entry_id);
+      check('G3 saved again, the entry keeps rating 2 and takes the page\'s visibility', dAgain.rating === 2 && dAgain.review.visibility === vis);
+      said.push('diary entry: rating ' + ent.rating + ' kept on the open form, refused, then 2 shown; saved again: rating 2, ' + vis);
+      // (2) The Account page: a service added over MCP, another ticked on the page.
+      const acc0 = (await a.agent.call('kinodex.account.get')).account;
+      const [X, Y] = (await a.agent.call('kinodex.services.list')).services.map(x => x.service_id).filter(id => !acc0.service_ids.includes(id));
+      await route(g, '#/account');
+      const box = id => '[data-services-form] input[name=service][value="' + id + '"]';
+      const a0 = await syncsNow();
+      await a.write('kinodex.services.update', {patch: {service_ids: [...acc0.service_ids, X]}, expected_settings_version: acc0.settings_version});
+      await wait(5000);
+      const aKept = await g.$eval(box(X), x => x.checked), aLine = await line(), a1 = await syncsNow();
+      await g.check(box(Y));
+      await g.click('[data-action=save-services]');
+      const aRef = await refusedStale();
+      const aShown = {X: await value(box(X), x => x.checked), Y: await value(box(Y), x => x.checked), line: aRef.text.slice(0, 40)};
+      const aBack = (await a.agent.call('kinodex.account.get')).account;
+      check('G3 the Account page is not drawn anew after a change made elsewhere; its save is refused as stale, it then shows the service added over MCP, and the tools keep it'
+        + ' (line ' + JSON.stringify(aLine.text.slice(0, 40)) + ', redraws ' + (a1 - a0) + ', shown ' + JSON.stringify(aShown) + ')',
+        !aKept && a1 === a0 && aLine.state === 'changed' && STALE.test(aRef.text) && aShown.X && !aShown.Y && aBack.service_ids.includes(X) && !aBack.service_ids.includes(Y));
+      await g.check(box(Y));
+      await g.click('[data-action=save-services]'); await saved(/^Saved: /);
+      const aAgain = (await a.agent.call('kinodex.account.get')).account, aWords = await status(g);
+      check('G3 saved again, the account keeps the service added over MCP and takes the page\'s; the line names the region the write returned',
+        aAgain.service_ids.includes(X) && aAgain.service_ids.includes(Y) && aWords.includes(' in ' + aAgain.region + '.'));
+      await a.write('kinodex.services.update', {patch: {service_ids: acc0.service_ids}, expected_settings_version: aAgain.settings_version});
+      said.push('account: ' + X + ' added over MCP stayed; ' + Y + ' refused, then saved on top');
+      // (3) An alert's Change panel: the price changed over MCP, the expiry on the page.
+      const actives = (await a.agent.call('kinodex.alerts.list', {status: 'active'})).alerts;
+      const rentRow = (await a.agent.call('kinodex.offers.search', {types: ['rent'], limit: 200})).results
+        .find(x => x.offers.some(o => o.type === 'rent' && o.price != null) && Math.min(...x.offers.filter(o => o.type === 'rent' && o.price != null).map(o => o.price)) > 0.6
+          && !actives.some(al => al.title_id === x.title_id && al.kind === 'price_below'));
+      const made = await a.write('kinodex.alerts.create', {kind: 'price_below', title_id: rentRow.title_id, offer_type: 'rent', threshold: 0.5});
+      const alertId = made.alert.alert_id, panel = '[data-panel="alert-' + alertId + '"]';
+      await route(g, '#/alerts');
+      await g.click(panel + ' > summary');
+      const l0 = await syncsNow();
+      await a.write('kinodex.alerts.update', {id: alertId, patch: {threshold: 0.25}});
+      await wait(5000);
+      const lKept = await g.$eval(panel + ' input[name=threshold]', x => x.value), lLine = await line(), l1 = await syncsNow();
+      const until = new Date(Date.parse(clock.slice(0, 10) + 'T12:00:00Z') + 30 * 864e5).toISOString().slice(0, 10);
+      await g.fill(panel + ' input[name=expires]', until);
+      await g.click(panel + ' [data-action=save-alert]');
+      const lRef = await refusedStale();
+      const lShown = {open: await value(panel, x => x.open), threshold: await value(panel + ' input[name=threshold]', x => x.value), expires: await value(panel + ' input[name=expires]', x => x.value), line: lRef.text.slice(0, 40)};
+      const lBack = (await a.agent.call('kinodex.alerts.list')).alerts.find(x => x.alert_id === alertId);
+      check('G3 an open alert Change panel is not drawn anew after a change made elsewhere; its save is refused as stale, it then shows the new price, and the tools keep it'
+        + ' (kept ' + lKept + ', line ' + JSON.stringify(lLine.text.slice(0, 40)) + ', redraws ' + (l1 - l0) + ', shown ' + JSON.stringify(lShown) + ')',
+        Number(lKept) === 0.5 && l1 === l0 && lLine.state === 'changed' && STALE.test(lRef.text) && lShown.open && Number(lShown.threshold) === 0.25 && lShown.expires === '' && lBack.threshold === 0.25 && lBack.expires_at === null);
+      await g.fill(panel + ' input[name=expires]', until);
+      await g.click(panel + ' [data-action=save-alert]'); await saved(/^Alert updated\./);
+      const lAgain = (await a.agent.call('kinodex.alerts.list')).alerts.find(x => x.alert_id === alertId);
+      check('G3 saved again, the alert keeps the price set over MCP and takes the page\'s expiry', lAgain.threshold === 0.25 && (lAgain.expires_at || '').slice(0, 10) === until);
+      said.push('alert: price 0.5 kept on the open panel, refused, then 0.25 shown; saved again: 0.25 until ' + until);
+      // (4) A correction's amend form: a correction asked for more information, amended over MCP, then amended on the page.
+      const corrs = (await a.agent.call('kinodex.corrections.list')).corrections;
+      const film = SEED.titles.filter(t => t.kind === 'film').reverse().find(t => !corrs.some(c => c.title_id === t.title_id && c.field === 'runtime' && ['submitted', 'needs_info'].includes(c.status)));
+      const edition = (await a.agent.call('kinodex.titles.get', {title_id: film.title_id})).title.editions[0];
+      const sub = await a.write('kinodex.corrections.submit', {title_id: film.title_id, field: 'runtime', target: {edition_id: edition.edition_id}, proposed_value: edition.runtime_minutes + 3, evidence: 'The running time on the cinema listing.'});
+      await a.apply({event_id: 'browser-amend-form-needs-info', at: clock, operation: 'correction.decision',
+        payload: {correction_ref: {title_id: film.title_id, field: 'runtime', target: {edition_id: edition.edition_id}}, decision: 'needs_info', note: 'Which cut? Please say where you saw the running time.'}});
+      const form = '[data-amend-form="' + sub.correction.correction_id + '"]';
+      await route(g, '#/corrections');
+      const c0 = await syncsNow();
+      await a.write('kinodex.corrections.amend', {id: sub.correction.correction_id, patch: {evidence: 'The running time on the distributor\'s listing.'}});
+      await wait(5000);
+      const cThere = !!(await g.$(form)), cLine = await line(), c1 = await syncsNow();
+      let cRef = {text: ''}, cGone = false;
+      if (cThere) {
+        await g.fill(form + ' input[name=proposed]', String(edition.runtime_minutes + 4));
+        await g.click(form + ' [data-action=amend]');
+        cRef = await refusedStale(); cGone = !(await g.$(form));
+      }
+      const cBack = (await a.agent.call('kinodex.corrections.list')).corrections.find(x => x.correction_id === sub.correction.correction_id);
+      check('G3 an amend form is not drawn anew after the correction is amended elsewhere; its save is refused as stale, the page then shows the correction as amended, and the tools keep the amendment made over MCP'
+        + ' (form still there ' + cThere + ', line ' + JSON.stringify(cLine.text.slice(0, 40)) + ', redraws ' + (c1 - c0) + ')',
+        cThere && c1 === c0 && cLine.state === 'changed' && STALE.test(cRef.text) && cGone && cBack.status === 'submitted' && /distributor/.test(cBack.evidence) && cBack.proposed_value === edition.runtime_minutes + 3);
+      said.push('correction: amended over MCP; the open amend form was refused, then the correction shown as amended');
+      return said.join('; ');
+    });
+
     // ---------- B: the busy lock: reads asked again quietly, a calm busy page, writes resent with their request ID ----------
     sequence('b1', 'A busy Host: reads asked again quietly, a calm page when it stays busy, refusals that are not busy', null);
     const busy403 = {status: 403, body: {error: 'Business operation not permitted'}}, lock400 = {status: 400, body: {error: '{"code":-32001,"message":"App is locked; try again"}'}};
