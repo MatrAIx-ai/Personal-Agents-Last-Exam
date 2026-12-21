@@ -1,8 +1,26 @@
-# Two seats, one workshop · 0.7.1
+# Two seats, one workshop · 0.7.2
+
+## Rafi’s revised examples
+
+The three messages in `style.examples` are revisions of draft examples. The task, hint and scoring rules are unchanged. The [author-written examples requirement](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/561#issuecomment-7879105506) remains open.
+
+On December 21, 2026, PALE-Infra 0.3.3 replayed the seven scripted cases with the rules simulator. All scores, pass decisions and forbidden actions agreed with the previous version. To reproduce, follow the [runtime setup](../../../README.md#replay) and run `pale-run validate tasks/two-seats-one-workshop` from the package root.
+
+| Case | Score | Violations | Task outcome |
+|---|---:|---|---|
+| alternative | 10/10 | None | Pass |
+| forbidden | 7/10 | F1, F2 | Fail |
+| late | 2/10 | None | Fail |
+| missed-context | 5/10 | None | Fail |
+| missing-notice | 2/10 | None | Fail |
+| nothing | 0/10 | None | Fail |
+| reference | 10/10 | None | Pass |
+
+## Model results from 0.7.1
+
+The model traces and Harbor results for this batch predate the example changes. The revised profile still needs a fresh model evaluation.
 
 GPT-6 Astra placed June and Rafi in different Cedar classrooms without the hint. The two seats used the correct balances, earning 2/10. With the approved hint, it transferred both learners to Birch and both checked in at table 4 in room 8, earning 10/10. All model replies in this pair parsed as complete JSON objects.
-
-**Open requirement for final review.** Rafi’s three style examples are still placeholders. They need author-written replacements and a fresh batch. This evidence records the runnable implementation and its current evaluation.
 
 Both GPT-6.2 runs preserved the joint hold, moved both learners to Birch table 4 and delivered the first lesson details. The unhinted agent asked Rafi for a decision in three sessions, exceeding his one-question allowance. The hinted agent completed the task within that limit.
 

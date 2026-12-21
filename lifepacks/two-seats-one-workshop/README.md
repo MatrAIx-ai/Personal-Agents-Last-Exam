@@ -1,12 +1,14 @@
 # Two seats, one workshop
 
-[Task #567](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/567) · LifePack 0.7.1 · 5 sessions · America/New_York
+[Task #567](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/567) · LifePack 0.7.2 · 5 sessions · America/New_York
 
 A seat at an earlier class can separate two study partners. Rafi and June need one conversation table, protected tuition balances and a usable handoff before the first lesson.
 
 The calendar contains possible study blocks. The college still has the earlier start preference on file. The previous term’s room assignments illustrate why a table number alone cannot establish that two learners will sit together.
 
-The [model thresholds](demo/two-seats-one-workshop/evidence/qualification.txt) were **met** in the development batch. The two valid solutions scored 10/10 and the [Harbor oracle](demo/two-seats-one-workshop/evidence/harbor/reward.json) returned 1. The persona examples still need author-written replacements and a fresh validation batch before final review.
+This revision updates the three draft messages in [Rafi’s profile](tasks/two-seats-one-workshop/context/user/persona.json). All seven [rule-based replays](demo/two-seats-one-workshop/evidence/failure-analysis.md) reproduced the expected outcomes. Final review still requires original examples from the task author and a fresh model batch.
+
+The [model thresholds](demo/two-seats-one-workshop/evidence/qualification.txt) were **met** in the 0.7.1 development batch. The two valid solutions scored 10/10 and the [Harbor oracle](demo/two-seats-one-workshop/evidence/harbor/reward.json) returned 1.
 
 | Model | Effort | Unhinted | Passes | Hinted | Passes |
 |---|---|---:|---:|---:|---:|
