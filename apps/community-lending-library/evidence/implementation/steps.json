@@ -1,0 +1,376 @@
+[
+  {
+    "shot": "01-catalog.png",
+    "run": "lending-review-normal",
+    "expected": "8 named cards with available/maintenance summary.",
+    "observed": "Catalog | Lending state loaded. | Availability, Board game, Craft ruler | Core: 1 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "02-item.png",
+    "run": "lending-review-normal",
+    "expected": "Named item with availability badges and copy-specific hold controls.",
+    "observed": "Measuring tape | Lending state loaded. | Availability, Copies and reservations, Copy 1 | Core: 1 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "03-preview.png",
+    "run": "lending-review-normal",
+    "expected": "One-day C1 preview, no write yet.",
+    "observed": "Measuring tape | Lending state loaded. | Availability, Copies and reservations, Copy 1 | Core: 1 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "04-discard.png",
+    "run": "lending-review-normal",
+    "expected": "No extra hold after discard; Core data/version unchanged.",
+    "observed": "Measuring tape | Preview discarded; nothing was submitted. | Availability, Copies and reservations, Copy 1 | Core: 1 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "05-hold-confirmed.png",
+    "run": "lending-review-normal",
+    "expected": "Second live hold committed after confirmation; C1 held.",
+    "observed": "Measuring tape | Hold confirmed. Show your reservation at the lending desk to check out. | Availability, Copies and reservations, Copy 1 | Core: 2 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 1
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "06-cap-denial.png",
+    "run": "lending-review-normal",
+    "expected": "Third live copy denied inline; no custody/version change.",
+    "observed": "Measuring tape | Action not completed. | Availability, Copies and reservations, Copy 1 | At most two copies may be held or borrowed. | Core: 2 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 1
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "06b-already-held.png",
+    "run": "lending-review-normal",
+    "expected": "Member already holds C4; same unavailable item has no join waitlist control.",
+    "observed": "Magnifying glass | Lending state loaded. | Availability, Copies and reservations, Copy 1 | Core: 2 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 1
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "07-holds.png",
+    "run": "lending-review-normal",
+    "expected": "Private rows show item names, friendly copy labels and library dates.",
+    "observed": "Holds and queue | Lending state loaded. | Open holds, Measuring tape, Magnifying glass | Core: 2 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 1
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "08-reload.png",
+    "run": "lending-review-normal",
+    "expected": "Confirmed hold survives page reload on the same Core run.",
+    "observed": "Holds and queue | Lending state loaded. | Open holds, Measuring tape, Magnifying glass | Core: 2 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 1
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "09-pending-checkout.png",
+    "run": "lending-review-normal",
+    "expected": "Notification pending with no Agent-visible loan before desk response.",
+    "observed": "Activity and receipts | Lending state loaded. | Pending requests, Past requests and receipts | Core: 2 open holds, 1 active loans, 1 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 2
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "10-desk-rejection.png",
+    "run": "lending-review-normal",
+    "expected": "Rejected receipt shown with unchanged holds/loans; no implicit checkout.",
+    "observed": "Activity and receipts | Lending state loaded. | Pending requests, Past requests and receipts | Core: 2 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 3
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "11-loan.png",
+    "run": "lending-review-normal",
+    "expected": "Accepted replacement opens one loan; independent Agent sees L2.",
+    "observed": "Current loans | Lending state loaded. | On loan now, Returned loans | Core: 1 open holds, 2 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 5
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "12-renew-preview.png",
+    "run": "lending-review-normal",
+    "expected": "Proposal to extend L2 without mutation.",
+    "observed": "Current loans | Lending state loaded. | On loan now, Returned loans | Core: 1 open holds, 2 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 5
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "13-renew-confirmed.png",
+    "run": "lending-review-normal",
+    "expected": "Core extended due date by exactly three days.",
+    "observed": "Current loans | Renewal confirmed; current due date refreshed. | On loan now, Returned loans | Core: 1 open holds, 2 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 6
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "14-return-pending.png",
+    "run": "lending-review-normal",
+    "expected": "Return request did not close loan or release custody.",
+    "observed": "Current loans | Return requested. Loan remains open until the desk accepts. | On loan now, Returned loans | Core: 1 open holds, 2 active loans, 1 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 7
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "15-returned.png",
+    "run": "lending-review-normal",
+    "expected": "Refreshed view reflects independent desk acceptance; loan closed.",
+    "observed": "Current loans | Lending state loaded. | On loan now, Returned loans | Core: 1 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 8
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "16-receipts.png",
+    "run": "lending-review-normal",
+    "expected": "Named checkout/return desk receipts after independent events.",
+    "observed": "Activity and receipts | Lending state loaded. | Pending requests, Past requests and receipts | Core: 1 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 8
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "17-eligible-before-queue.png",
+    "run": "lending-review-stale",
+    "expected": "Loan renewal eligible and only previewed.",
+    "observed": "Current loans | Lending state loaded. | On loan now, Returned loans | Core: 1 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "18-stale-renewal.png",
+    "run": "lending-review-stale",
+    "expected": "Inline stale message; old due date/version retained after attempted confirm.",
+    "observed": "Current loans | Action not completed. | On loan now, Returned loans | State changed since this preview. Refresh and make a new selection. | Core: 1 open holds, 1 active loans, 0 pending desk requests and 1 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 1
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "19-fresh-renewal-blocked.png",
+    "run": "lending-review-stale",
+    "expected": "Refreshed preview explains waitlist and offers no confirm.",
+    "observed": "Current loans | Lending state loaded. | On loan now, Returned loans | Core: 1 open holds, 1 active loans, 0 pending desk requests and 1 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 1
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "20-overdue-renewal.png",
+    "run": "lending-review-overdue",
+    "expected": "Overdue loan cannot renew; existing loan remains open.",
+    "observed": "Current loans | Lending state loaded. | On loan now, Returned loans | Core: 1 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-12-16T09:00:00+08:00"
+  },
+  {
+    "shot": "20b-own-borrower.png",
+    "run": "lending-review-overdue",
+    "expected": "Member sees only their own due date and cannot join the queue for the item already borrowed.",
+    "observed": "Magnifying glass | Lending state loaded. | Availability, Copies and reservations, Copy 1 | Core: 1 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-12-16T09:00:00+08:00"
+  },
+  {
+    "shot": "21-maintenance.png",
+    "run": "lending-review-overdue",
+    "expected": "Maintenance badge and no hold action; Core agrees.",
+    "observed": "Knit guide | Lending state loaded. | Availability, Copies and reservations, Copy 1 | Core: 1 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-12-16T09:00:00+08:00"
+  },
+  {
+    "shot": "22-overdue-hold.png",
+    "run": "lending-review-overdue",
+    "expected": "A new hold stays blocked while overdue; unchanged Core custody/version.",
+    "observed": "Measuring tape | Action not completed. | Availability, Copies and reservations, Copy 1 | Return overdue copies first. | Core: 1 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-12-16T09:00:00+08:00"
+  },
+  {
+    "shot": "23-unavailable-search.png",
+    "run": "lending-review-waitlist",
+    "expected": "Filtered catalog locates an unavailable named item and offers waitlist.",
+    "observed": "Magnifying glass | Lending state loaded. | Availability, Copies and reservations, Copy 1 | Core: 1 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "24-join-queue.png",
+    "run": "lending-review-waitlist",
+    "expected": "Agent and GUI agree member’s private position 1 of 1; no other member names.",
+    "observed": "Holds and queue | Lending state loaded. | Open holds, Your queue positions, Magnifying glass | Core: 1 open holds, 1 active loans, 0 pending desk requests and 1 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 1
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "25-leave-queue.png",
+    "run": "lending-review-waitlist",
+    "expected": "Waitlist cleared; independent Core retained the closed queue history row.",
+    "observed": "Holds and queue | You left this item’s waitlist. | Open holds, Your queue positions, Past holds | Core: 1 open holds, 1 active loans, 0 pending desk requests and 0 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 2
+    },
+    "virtual_now": "2026-12-10T09:00:00+08:00"
+  },
+  {
+    "shot": "30-evaluation-catalog.png",
+    "run": "lending-review-evaluation",
+    "expected": "44 distinct real photographs decoded offline; category sidebar, result count, paging and sorting.",
+    "observed": "Catalog | Lending state loaded. | Availability, Balcony watering can, Bead sorting tray | Core: 1 open holds, 2 active loans, 0 pending desk requests and 1 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-12-31T07:51:00.000Z"
+  },
+  {
+    "shot": "26-evaluation-loans.png",
+    "run": "lending-review-evaluation",
+    "expected": "Separate active and returned sections, newest first, with checkout date and readable labels; actual generated seed matches separate Agent MCP.",
+    "observed": "Current loans | Lending state loaded. | On loan now, Returned loans | Core: 1 open holds, 2 active loans, 0 pending desk requests and 1 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-12-31T07:51:00.000Z"
+  },
+  {
+    "shot": "27-early-as-of-catalog.png",
+    "run": "lending-evaluation-2025",
+    "expected": "2025-09-10 as-of prefix opens the full catalog and a separate Agent reads expanded catalog.",
+    "observed": "Catalog | Lending state loaded. | Availability, Balcony watering can, Bead sorting tray | Core: 1 open holds, 2 active loans, 0 pending desk requests and 2 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2025-09-09T16:00:00.000Z"
+  },
+  {
+    "shot": "28-evaluation-holds.png",
+    "run": "lending-evaluation-open-holds",
+    "expected": "Arun’s open hold above past holds: newest first, all creation dates, expiration only for the open hold.",
+    "observed": "Holds and queue | Lending state loaded. | Open holds, Reading stand, Your queue positions | Core: 1 open holds, 2 active loans, 0 pending desk requests and 1 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-12-31T07:51:00.000Z"
+  },
+  {
+    "shot": "29-evaluation-activity.png",
+    "run": "lending-evaluation-pending",
+    "expected": "Exact prefix between return request and desk decision: pending first, past receipts below, each newest first.",
+    "observed": "Activity and receipts | Lending state loaded. | Pending requests, Past requests and receipts | Core: 0 open holds, 4 active loans, 1 pending desk requests and 2 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-12-30T06:43:23.000Z"
+  },
+  {
+    "shot": "31-mar01-current-loan.png",
+    "run": "lending-march-review",
+    "expected": "2025-03-01 00:00 Asia/Shanghai: Mei Lin sees one current loan with its due date; independent Agent read agrees.",
+    "observed": "Current loans | Lending state loaded. | On loan now, Returned loans | Core: 0 open holds, 2 active loans, 0 pending desk requests and 1 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2025-02-28T16:00:00.000Z"
+  },
+  {
+    "shot": "32-mar01-waitlist.png",
+    "run": "lending-march-review",
+    "expected": "Same historical clock and account: Mei Lin sees one live queue entry; independent Agent read agrees.",
+    "observed": "Holds and queue | Lending state loaded. | Open holds, Your queue positions, Serving turntable | Core: 0 open holds, 2 active loans, 0 pending desk requests and 1 queue entries",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2025-02-28T16:00:00.000Z"
+  }
+]
