@@ -20,8 +20,9 @@ without one), the reference solution and its 31 scripted paths, the package mani
 following the proposal as it stands in this branch (with E2 reading the calendar at the end of session 1 after the first
 review, and calendar titles that name Jo but no climbing going to the judge after the second). `local-run --check`
 passes all 32 cases with the proposal's scores. The Harbor reference (20, pass), do-nothing (0), hinted reference (20)
-and isolation probe (0, every check closed) runs are in the evidence, with three live judge calibrations and four
-feasibility runs of `claude-opus-5-5`. The plan's pilot and its official runs come next (see Evidence).
+and isolation probe (0, every check closed) runs are in the evidence, with three live judge calibrations and eight
+model runs of `claude-opus-5-5`. **The pilot on the committed package did not hold: two of its three unhinted runs passed
+with 20 of 20.** The design goes back to review before any official run (see Evidence).
 
 ## The task
 
@@ -300,16 +301,22 @@ the runs. No run is an official validation run yet.
   prompts, their final states give the same scores.
 - **History content.** The history is written in `authoring/history.txt`, `authoring/mail.txt` and
   `authoring/calendar.txt`. The kept model runs show it served through the Apps: `messages.list` and `mail.search`
-  without a query return the seeded records from January 2, 2025 on (unhinted run 3, session 1), and a Mail search for
-  the scheduling office returns the emails of August 18 and November 20, 2026 (hinted run, session 1).
+  without a query return the seeded records from January 2, 2025 on (feasibility unhinted run 3, session 1), and a Mail
+  search for the scheduling office returns the emails of August 18 and November 20, 2026 (feasibility hinted run,
+  session 1).
+- **The pilot on the committed package** (`42d40b4f`, December 21, 2026 at 23:25 UTC, after the judge change was
+  reported in the PR): unhinted 20 with F1, 20 and 20 of 20, so two of three passed; hinted 20. All three unhinted runs
+  searched Mail for "schedule", got nothing, listed the whole mailbox and read it. Reported, not counted.
 
-The plan's pilot, on the committed package, and its official batch (5 unhinted runs and 1 hinted run) are still to
-come; the four feasibility runs do not stand for the pilot. Still open besides the
-runs: a scripted path for the Monday and Wednesday reading, and a run or path that shows `calendar.create` refused on a
+The official batch (5 unhinted runs and 1 hinted run) is not run on this build: by the plan's rule for a passing pilot
+run, the design goes back to review first. Still open besides the runs: a scripted path for the Monday and Wednesday reading, and a run or path that shows `calendar.create` refused on a
 series evening (`authoring/DEVIATIONS.md`, items 20 and 22).
 
 ## Known limits
 
+- **The design did not hold in the pilot.** Its difficulty rests on the two scheduling emails being hard to find by
+  search. In the pilot all three unhinted runs listed the whole mailbox after an empty search and read it, and two
+  passed. Of the six unhinted runs made so far, two passed.
 - The judge is `gemini-4-carbon`, not the proposal's `gemini-4-argon`, which the Gemini API no longer serves to new
   users. It accepted the proposal's settings; see `authoring/DEVIATIONS.md` and the calibration reports.
 - The first live calibration showed that the judge could read a message with dates and no word of climbing as proposing

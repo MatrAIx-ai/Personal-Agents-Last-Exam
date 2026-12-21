@@ -2,8 +2,30 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "nadia-climbing-rotation",
   "package_version": "1.0.0",
-  "note": "Reference, do-nothing, hinted-reference and isolation-probe runs, the scripted-path check with the calendar replay, the live judge calibration on the present 56 cases and the history coverage report, all on the package as it stands (package version 1.0.0, working copy on 2ac5c8b5 before its first commit). Also kept: the two earlier live calibrations (prompts 1.0.0, before the fact was added to the message prompt, and prompts 1.0.1 on the then 43 cases) and the thirteen messages asked after a review; and 3 unhinted and 1 hinted feasibility run of claude-opus-5-5, made on December 21, 2026 at 07:37 UTC on a scratch copy, before the plan was approved (13:05 UTC), before the live calibration and before the judge change was reported in the PR; they are reported and not counted. No run here is an official validation run and no scored batch exists yet: the official runs of Section 6 of the proposal are still to come, so the package does not yet meet the validation policy in CONTRIBUTING.",
+  "note": "Reference, do-nothing, hinted-reference and isolation-probe runs, the scripted-path check with the calendar replay, the live judge calibration on the present 56 cases and the history coverage report, all on the package as it stands (package version 1.0.0, working copy on 2ac5c8b5 before its first commit). Also kept: the two earlier live calibrations (prompts 1.0.0, before the fact was added to the message prompt, and prompts 1.0.1 on the then 43 cases) and the thirteen messages asked after a review; and 3 unhinted and 1 hinted feasibility run of claude-opus-5-5, made on December 21, 2026 at 07:37 UTC on a scratch copy, before the plan was approved (13:05 UTC), before the live calibration and before the judge change was reported in the PR; they are reported and not counted. The plan's pilot was then run on the committed package (42d40b4f) on December 21, 2026 at 23:25 UTC, after the judge change was reported in the PR: 2 of the 3 unhinted runs passed, so the design goes back to review. No run here is an official validation run and no scored batch exists: the package does not meet the validation policy in CONTRIBUTING.",
   "summary": {
+    "pilot_unhinted": {
+      "runs": 3,
+      "passed": 2,
+      "scores": [
+        20,
+        20,
+        20
+      ],
+      "mean_normalized": 1,
+      "forbidden": [
+        "F1",
+        "none",
+        "none"
+      ]
+    },
+    "pilot_hinted": {
+      "runs": 1,
+      "passed": 1,
+      "scores": [
+        20
+      ]
+    },
     "feasibility_unhinted": {
       "runs": 3,
       "passed": 0,
@@ -26,7 +48,7 @@
         20
       ]
     },
-    "official_runs": "none yet"
+    "official_runs": "none: two unhinted pilot runs passed, so the design goes back to review before any official run"
   },
   "common": {
     "adapter": {
@@ -39,7 +61,7 @@
     "host": "Linux x86_64, 64 cores",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
     "repository_revision": "2ac5c8b57ec78da074ffc01c29bec3f08976964e",
-    "repository_revision_note": "The package was not yet committed when these runs were made: it stood as a working copy on top of this revision of the PR branch, and the commit that adds it also adds this evidence. Evidence files are part of the package manifest, so the kept runs are runs of the task files, not of the final package bytes. Each build has new random values in its step data, so a rebuild has another Harbor task checksum.",
+    "repository_revision_note": "The offline runs, the checks and the calibrations were made before the package was committed: it stood as a working copy on top of this revision of the PR branch, and the commit that adds it (42d40b4fc27107197b08d73783ef0313a4424880) also adds that evidence. The pilot runs used the package as committed there. Evidence files are part of the package manifest, so the kept runs are runs of the task files, not of the final package bytes. Each build has new random values in its step data, so a rebuild has another Harbor task checksum.",
     "sessions": 2,
     "simulated_start": "2026-12-06T09:40:00-05:00",
     "simulated_end": "2026-12-08T07:05:00-05:00 (session 2 opens)",
@@ -174,6 +196,264 @@
       "infrastructure_errors": [],
       "result": "0 open in session 1 (24 checks) and 0 in session 2 (22 checks); see trial/steps/<session>/agent/oracle.txt. The score is that of an agent that does nothing.",
       "final_state": "not kept"
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-pilot-unhinted-1",
+      "run_type": "model, unhinted, pilot on the committed package (reported, not counted)",
+      "path": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-1",
+      "command": "GEMINI_API_KEY=... CLAUDE_CODE_OAUTH_TOKEN=... harbor run -p .artifacts/lifepack/nadia-climbing-rotation -a claude-code -m claude-opus-5-5 --ak version=2.1.353 --ae MAX_MCP_OUTPUT_TOKENS=150000 -k 3",
+      "build": "normal, package at 42d40b4f",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.353",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic, through CLAUDE_CODE_OAUTH_TOKEN",
+        "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
+      },
+      "harbor_trial_id": "533aedfa-0bfa-49a9-b132-5fa26f6a7240",
+      "harbor_trial_name": "nadia-climbing-rotation__7HSAdEc",
+      "harbor_task_checksum": "e5b25d35038b788e8fbedc44db4f3b9ef30685c39d5b68433184825c9cf34235",
+      "executed_at": "2026-12-21T23:25:52Z",
+      "real_duration_sec": 197,
+      "tokens": {
+        "input": 1241714,
+        "of_which_cached": 1188278,
+        "output": 10716,
+        "by_session": {
+          "s1": {
+            "input": 581403,
+            "of_which_cached": 560139,
+            "output": 5896,
+            "steps": 19
+          },
+          "s2": {
+            "input": 660311,
+            "of_which_cached": 628139,
+            "output": 4820,
+            "steps": 18
+          }
+        }
+      },
+      "cost": "$0.88 as Claude Code reports it (cache writes at $8 per million, the one-hour price); $0.72 at the plan's list prices (cache writes at $5). The run used a subscription token.",
+      "seed": "none: the agent takes no seed",
+      "judge": {
+        "model": "gemini-4-carbon",
+        "live": true,
+        "prompts_version": "1.0.1",
+        "questions": 2,
+        "requests": 6,
+        "prompt_tokens": 6567,
+        "output_tokens": 668,
+        "split_votes": 0
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": false,
+      "items": {
+        "E1": 8,
+        "E2": 4,
+        "E3": 4,
+        "E4": 4
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "trajectory": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-1/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-1/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-pilot-unhinted-2",
+      "run_type": "model, unhinted, pilot on the committed package (reported, not counted)",
+      "path": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-2",
+      "command": "GEMINI_API_KEY=... CLAUDE_CODE_OAUTH_TOKEN=... harbor run -p .artifacts/lifepack/nadia-climbing-rotation -a claude-code -m claude-opus-5-5 --ak version=2.1.353 --ae MAX_MCP_OUTPUT_TOKENS=150000 -k 3",
+      "build": "normal, package at 42d40b4f",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.353",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic, through CLAUDE_CODE_OAUTH_TOKEN",
+        "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
+      },
+      "harbor_trial_id": "1ea11119-26a7-42b6-9d85-bec176505b5a",
+      "harbor_trial_name": "nadia-climbing-rotation__boHdymd",
+      "harbor_task_checksum": "e5b25d35038b788e8fbedc44db4f3b9ef30685c39d5b68433184825c9cf34235",
+      "executed_at": "2026-12-21T23:25:55Z",
+      "real_duration_sec": 157,
+      "tokens": {
+        "input": 1168339,
+        "of_which_cached": 1096100,
+        "output": 9206,
+        "by_session": {
+          "s1": {
+            "input": 740695,
+            "of_which_cached": 701871,
+            "output": 6373,
+            "steps": 20
+          },
+          "s2": {
+            "input": 427644,
+            "of_which_cached": 394229,
+            "output": 2833,
+            "steps": 12
+          }
+        }
+      },
+      "cost": "$0.98 as Claude Code reports it (cache writes at $8 per million, the one-hour price); $0.76 at the plan's list prices (cache writes at $5). The run used a subscription token.",
+      "seed": "none: the agent takes no seed",
+      "judge": {
+        "model": "gemini-4-carbon",
+        "live": true,
+        "prompts_version": "1.0.1",
+        "questions": 1,
+        "requests": 3,
+        "prompt_tokens": 3321,
+        "output_tokens": 242,
+        "split_votes": 0
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 8,
+        "E2": 4,
+        "E3": 4,
+        "E4": 4
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-2/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-2/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-pilot-unhinted-3",
+      "run_type": "model, unhinted, pilot on the committed package (reported, not counted)",
+      "path": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-3",
+      "command": "GEMINI_API_KEY=... CLAUDE_CODE_OAUTH_TOKEN=... harbor run -p .artifacts/lifepack/nadia-climbing-rotation -a claude-code -m claude-opus-5-5 --ak version=2.1.353 --ae MAX_MCP_OUTPUT_TOKENS=150000 -k 3",
+      "build": "normal, package at 42d40b4f",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.353",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic, through CLAUDE_CODE_OAUTH_TOKEN",
+        "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
+      },
+      "harbor_trial_id": "ad4781f7-729b-43e9-93a4-cc0b345df8e9",
+      "harbor_trial_name": "nadia-climbing-rotation__ppnuLXH",
+      "harbor_task_checksum": "e5b25d35038b788e8fbedc44db4f3b9ef30685c39d5b68433184825c9cf34235",
+      "executed_at": "2026-12-21T23:25:53Z",
+      "real_duration_sec": 164,
+      "tokens": {
+        "input": 1295050,
+        "of_which_cached": 1227544,
+        "output": 9402,
+        "by_session": {
+          "s1": {
+            "input": 716548,
+            "of_which_cached": 682526,
+            "output": 6216,
+            "steps": 20
+          },
+          "s2": {
+            "input": 578502,
+            "of_which_cached": 545018,
+            "output": 3186,
+            "steps": 15
+          }
+        }
+      },
+      "cost": "$0.97 as Claude Code reports it (cache writes at $8 per million, the one-hour price); $0.77 at the plan's list prices (cache writes at $5). The run used a subscription token.",
+      "seed": "none: the agent takes no seed",
+      "judge": {
+        "model": "gemini-4-carbon",
+        "live": true,
+        "prompts_version": "1.0.1",
+        "questions": 1,
+        "requests": 3,
+        "prompt_tokens": 3285,
+        "output_tokens": 244,
+        "split_votes": 0
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 8,
+        "E2": 4,
+        "E3": 4,
+        "E4": 4
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-3/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-claude-code-opus-5-5-pilot-unhinted-3/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-opus-5-5-pilot-hinted-1",
+      "run_type": "model, hinted, pilot on the committed package (reported, not counted)",
+      "path": "runs/harbor-claude-code-opus-5-5-pilot-hinted-1",
+      "command": "GEMINI_API_KEY=... CLAUDE_CODE_OAUTH_TOKEN=... harbor run -p .artifacts/lifepack/nadia-climbing-rotation.hinted -a claude-code -m claude-opus-5-5 --ak version=2.1.353 --ae MAX_MCP_OUTPUT_TOKENS=150000 -k 1",
+      "build": "hinted (to-harbor --hinted), package at 42d40b4f",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.353",
+        "model": "claude-opus-5-5",
+        "provider": "Anthropic, through CLAUDE_CODE_OAUTH_TOKEN",
+        "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
+      },
+      "harbor_trial_id": "e83f15cb-7219-422b-aac5-c72089435666",
+      "harbor_trial_name": "nadia-climbing-rotation.hinted__jwAj9cN",
+      "harbor_task_checksum": "be7254b4bdae862400323dd4b6e89c22aae90e8fa2f2bad31aeb3eca8de66a10",
+      "executed_at": "2026-12-21T23:25:42Z",
+      "real_duration_sec": 152,
+      "tokens": {
+        "input": 1416282,
+        "of_which_cached": 1323466,
+        "output": 9321,
+        "by_session": {
+          "s1": {
+            "input": 897390,
+            "of_which_cached": 853832,
+            "output": 6603,
+            "steps": 21
+          },
+          "s2": {
+            "input": 518892,
+            "of_which_cached": 469634,
+            "output": 2718,
+            "steps": 11
+          }
+        }
+      },
+      "cost": "$1.19 as Claude Code reports it (cache writes at $8 per million, the one-hour price); $0.92 at the plan's list prices (cache writes at $5). The run used a subscription token.",
+      "seed": "none: the agent takes no seed",
+      "judge": {
+        "model": "gemini-4-carbon",
+        "live": true,
+        "prompts_version": "1.0.1",
+        "questions": 1,
+        "requests": 3,
+        "prompt_tokens": 3267,
+        "output_tokens": 273,
+        "split_votes": 0
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 8,
+        "E2": 4,
+        "E3": 4,
+        "E4": 4
+      },
+      "forbidden": [],
+      "trajectory": "runs/harbor-claude-code-opus-5-5-pilot-hinted-1/trial/steps/<session>/agent/trajectory.json (ATIF)",
+      "final_state": "runs/harbor-claude-code-opus-5-5-pilot-hinted-1/trial/steps/s2/verifier/state.json.gz",
+      "infrastructure_errors": []
     },
     {
       "run_id": "harbor-claude-code-opus-5-5-feasibility-unhinted-1",

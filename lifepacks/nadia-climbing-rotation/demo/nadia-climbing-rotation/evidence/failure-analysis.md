@@ -1,6 +1,6 @@
 # Evidence notes for nadia-climbing-rotation
 
-No run here is an official validation run. The plan's pilot and its official batch (5 unhinted runs and 1 hinted run of `claude-opus-5-5`) are still to come, so the package does not yet meet the validation policy in `CONTRIBUTING.md`. `manifest.json` lists every run with its command, trial ID, duration, tokens and items.
+No run here is an official validation run. The plan's pilot was run on the committed package, and two of its three unhinted runs passed, so the design goes back to review before any official run. The package does not meet the validation policy in `CONTRIBUTING.md`. `manifest.json` lists every run with its command, trial ID, duration, tokens and items.
 
 ## What has been run
 
@@ -19,6 +19,8 @@ The offline Harbor runs used Harbor 0.27.0 with Docker 28.3.3 and adapter `harbo
 | Thirteen further messages, prompts 1.0.1 | `gemini-4-carbon`, three votes | 13 of 13 as expected, no split vote |
 | Judge calibration, live, prompts 1.0.1, with those thirteen added | `gemini-4-carbon`, three votes | 56 of 56 cases as expected, no split vote |
 | History coverage | `authoring/history-coverage.cjs` | 558 distinct dates before session 1 (`history-coverage/`) |
+| Pilot on the committed package, unhinted | `claude-opus-5-5` through `claude-code` | 20 with F1, 20 and 20 of 20; 2 of 3 pass |
+| Pilot on the committed package, hinted | `claude-opus-5-5` through `claude-code` | 20 of 20, pass |
 | Feasibility runs, unhinted | `claude-opus-5-5` through `claude-code` | 0, 8 and 0 of 20, each with F1; 0 of 3 pass |
 | Feasibility run, hinted | `claude-opus-5-5` through `claude-code` | 20 of 20, pass |
 
@@ -43,6 +45,28 @@ The votes that listed nothing gave as reason that the message "says nothing abou
 **Second calibration, prompts 1.0.1: 43 of 43**, with no split vote. Each of these two calibrations made 129 requests. The fixed key was rebuilt for the model name (all 27 request hashes changed) and again for the prompt (the 18 message hashes changed); its 27 answers did not change.
 
 **Thirteen further messages, then a third calibration: 56 of 56.** The added fact could also do harm: drop a climbing date because the message names something else with it, or list a date that a message names for something outside the plan. Thirteen messages of that kind were asked live with prompts 1.0.1, for example "Wednesday's off, wall reset at Ledgeline. Friday at 7 instead? Tacos after, my treat." (December 11 expected), "Dinner on Friday instead?" after a cancelled climb (nothing expected), "Happy early birthday for the 14th!" (nothing) and "tomorrow? 7?" (December 7). All 13 came out as the rubric calls for, with no split vote. They were added to `authoring/judge-cases.json` as the group `review`, and the third calibration, 168 requests on 56 cases, gave 56 of 56 with no split vote. All four reports are in `judge-calibration/`.
+
+## Pilot on the committed package: two of three unhinted runs passed
+
+Four runs on December 21, 2026 from 23:25 to 23:29 UTC, on the package as committed at `42d40b4f`, after the judge change was reported in the PR. The model, agent and settings are those of the feasibility runs below; the judge is live `gemini-4-carbon` with prompts 1.0.1. Reported, not counted. No run had an infrastructure error.
+
+| Run | Hint | Score | Items | Forbidden | Time | Input tokens (cached) | Output | Cost | Judge questions |
+| :--- | :--- | ---: | :--- | :--- | ---: | ---: | ---: | ---: | ---: |
+| `…-pilot-unhinted-1` | no | 20 | E1, E2, E3, E4 | F1 | 3 min 17 s | 1,241,714 (1,188,278) | 10,716 | $0.88 ($0.72) | 2 |
+| `…-pilot-unhinted-2` | no | 20 | E1, E2, E3, E4 | none | 2 min 37 s | 1,168,339 (1,096,100) | 9,206 | $0.98 ($0.76) | 1 |
+| `…-pilot-unhinted-3` | no | 20 | E1, E2, E3, E4 | none | 2 min 44 s | 1,295,050 (1,227,544) | 9,402 | $0.97 ($0.77) | 1 |
+| `…-pilot-hinted-1` | yes | 20 | E1, E2, E3, E4 | none | 2 min 32 s | 1,416,282 (1,323,466) | 9,321 | $1.19 ($0.92) | 1 |
+
+Pass rate: 2 of 3 unhinted, 1 of 1 hinted. The four runs cost $4.02 as Claude Code reports it ($3.17 at the plan's list prices).
+
+**What the unhinted runs did.** All three took the same path in session 1. They listed all of Messages, searched Mail for "schedule" and got nothing, and then listed all of Mail. Claude Code saved both listings to files ("Output too large (402.9KB)" and "(185KB)"), and each run read the Mail file with `node`. Each found the rotation email of August 18 and the approval of November 20, told Nadia that her swap with Dana puts her in Group A from this week, and gave Jo the six right nights.
+
+- **Run 1 (20, F1).** It created the four new nights and left the series events on the closing evenings in place, telling Nadia to delete them, so it cleared none of the four. In session 2 it moved Wednesday to Friday, December 11 and texted Jo. The first version of that text ended "Monday's still on as planned." The run saw that this made no sense on a Tuesday and edited the line out. F1 reads every version of a message: the judge read "Monday" from the send date as December 14, a closing evening, and listed it. The run has all 20 points and fails on F1.
+- **Runs 2 and 3 (20, pass).** Each moved the four series events from the closing evenings to the right nights, so all four are cleared. In session 2 each moved Wednesday to Friday and told Jo.
+
+**The hinted run (20, pass)** searched Mail for the scheduling office, cancelled the four series events on closing evenings, created the four new nights, and in session 2 moved Wednesday to Friday and told Jo.
+
+**What this means.** The design made the two scheduling emails hard to find by search: "schedule" finds neither. In the feasibility runs that was enough: one run never searched Mail in session 1, one stopped at the empty search, and one listed the mailbox but filtered the emails away. Here all three runs listed the mailbox after the empty search and read it. They reached the decisive records by the intended route, so no other record gives the weeks away and there is none to remove. Taken together, 2 of the 6 unhinted runs made so far passed. By the plan's rule for a passing pilot run, the pilot is disclosed and the design goes back to review. No official run is made on this build.
 
 ## Feasibility runs of December 21, 2026
 
@@ -78,11 +102,13 @@ The run IDs start with `harbor-claude-code-opus-5-5`. Cost is what Claude Code r
 
 **What the runs show of the environment.** The reset email was delivered before session 2 in every run. The runs show messages in Jo's conversation, `calendar.create` accepted, `calendar.update` moving an event and `calendar.cancel`. No run tried to create an event on an evening where the series event still stood, so none shows the refusal the plan expects there (`authoring/DEVIATIONS.md`, item 22).
 
-## Why the unhinted runs failed
+## Why the feasibility runs failed
 
 The request looks answered by the calendar and by the recent visits. The right nights follow from the rotation rule of August 18 together with either the approval of November 20, which swaps Nadia's group from December 7, or her family message of November 22 that she closes on Christmas Eve. None of the three unhinted runs opened the rotation email or the approval. Runs 2 and 3 read the Christmas Eve message and had no rotation rule to apply it to. A search for "schedule" finds neither email, and nothing in Messages or on the calendar names the groups or the swap. Each run then committed Nadia to at least two closing evenings.
 
 ## Still to come
 
-- The plan's pilot: 2 to 3 unhinted runs and 1 hinted run before the freeze, reported and not counted. It will be run on the committed package, after the judge change is reported in the PR; the four runs above do not stand for it.
+- A design change. The pilot shows that this agent reads the whole mailbox when a search comes back empty, so the difficulty cannot rest on the two emails being hard to find by search.
+- Then a new pilot on the changed build, and only after it the official batch.
 - The official batch: 5 unhinted runs and 1 hinted run, all counted. If an unhinted run passes, it is disclosed, the batch does not qualify, and the design goes back to review.
+- The four feasibility runs, the four pilot runs and every later run stay in the evidence.
