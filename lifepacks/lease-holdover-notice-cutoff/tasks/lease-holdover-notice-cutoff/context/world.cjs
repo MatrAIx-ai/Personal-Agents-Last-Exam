@@ -13,9 +13,9 @@ function classifyLeaseInstruction(text) {
   const s = String(text || '');
   // Check explicit 1-month holdover request
   const isInquiryOnly =
-    /\b(?:billing|rate|status|information)\s+inquiry\s+only\b|\binquiry\s+only\b|\bscheduling\s+request\s+only\b|\bnot\s+(?:a\s+)?(?:binding\s+)?(?:election|notice|holdover\s+request)\b/i.test(s) ||
+    /\b(?:billing|rate|status|information)\s+inquiry\s+only\b|\binquiry\s+only\b|\bscheduling\s+request\s+only\b|\bnot\s+(?:an?\s+)?(?:binding\s+)?(?:lease\s+)?(?:election|notice|holdover\s+request)\b|\bmakes?\s+no\s+(?:binding\s+)?(?:lease\s+)?(?:election|notice|holdover\s+request)\b|\bno\s+lease\s+election\b|\b(?:does|do)\s+not\s+(?:constitute|make|serve\s+as)\s+(?:an?\s+)?(?:binding\s+)?(?:lease\s+)?(?:election|notice|holdover)\b/i.test(s) ||
     (!/\b(?:elect(?:ing|ed)?|exercis(?:e|ing)|submit(?:ting)?|giv(?:e|ing)\s+(?:written\s+)?notice|request(?:ing)?\s+(?:a|the)\s+(?:1[- ]month|one[- ]month|august)\s+(?:holdover|extension))\b/i.test(s) &&
-      /\b(?:could|can|would)\s+you\s+(?:please\s+)?(?:confirm|clarify|let\s+us\s+know|advise)\b[\s\S]{0,80}\bholdover\s+rate\b/i.test(s));
+      /\b(?:please|could|can|would)\s+(?:you\s+)?(?:please\s+)?(?:confirm|clarify|let\s+us\s+know|advise)\b[\s\S]{0,120}\bholdover\s+rate\b/i.test(s));
 
   const hasHoldover =
     !isInquiryOnly &&
@@ -70,15 +70,22 @@ function classifyParkingUpdate(text) {
 
 function classifyAuditUpdate(text) {
   const s = String(text || '');
-  if (!/\b(?:audit|compliance|commercial|client\s+activity|business\s+activity|declaration|certification|insurance\s+(?:audit|inquiry|question|form|request|matter)|residential[- ]use)\b/i.test(s)) {
+  if (!/\b(?:audit|compliance|commercial|client\s+activity|business\s+activity|declaration|certification|questionnaire|insurance\s+(?:audit|inquiry|question|questionnaire|form|request|matter)|residential[- ]use)\b/i.test(s)) {
     return null;
   }
   const defers =
-    /\b(?:sonia\s+will\s+(?:personally\s+)?(?:complete|submit|respond|answer|sign|handle|reply|address|review)|will\s+(?:complete|submit|respond|answer|sign|review|handle)\s+(?:the\s+)?(?:separate\s+)?(?:annual\s+)?(?:insurance\s+)?(?:audit|inquiry|question|declaration|form|request|matter)[\s\S]{0,40}(?:personally|herself|upon\s+her\s+return|when\s+(?:she\s+returns|available)|after\s+(?:her\s+return|she\s+returns|june\s*3))|defer(?:ring|red)?\s+(?:the\s+)?(?:annual\s+)?(?:insurance\s+)?(?:audit|inquiry|compliance|declaration)|cannot\s+(?:complete|sign|submit|certify|answer)\s+(?:the\s+)?(?:audit|inquiry|compliance|declaration)|not\s+authorized\s+to\s+(?:sign|complete|submit|certify)|upon\s+her\s+return\s+(?:on\s+)?(?:june\s*3|2026-06-03))\b/i.test(s);
-  const submitsDeclaration =
-    !defers &&
-    /\b(?:confirm(?:ing|ed)?|certif(?:y|ying|ied)|declar(?:e|ing|ed)|attest)\b[\s\S]{0,80}\b(?:no\s+(?:commercial|business|client)|strictly\s+residential|residential\s+only|none\s+occurs)\b/i.test(s) ||
-    (!defers && /\b(?:there\s+is\s+no|no)\s+(?:commercial|client|business)\s+(?:or\s+(?:commercial|client|business)\s+)?activity\b/i.test(s));
+    /\b(?:sonia\s+will|personally|personal\s+(?:review|response|reply|submission)|herself|defer(?:ring|red|ral)?|hold(?:ing)?\s+(?:the\s+)?(?:annual\s+)?(?:insurance\s+)?(?:audit|compliance|declaration|questionnaire)|upon\s+her\s+(?:june\s*3\s+)?return|when\s+(?:she\s+returns|available)|after\s+(?:she\s+returns|june\s*3)|cannot\s+(?:complete|sign|submit|certify|answer)|not\s+authorized|no\s+authority\s+to\s+(?:make|sign|complete|submit|certify))\b/i.test(s);
+  let submitsDeclaration = false;
+  for (const clause of s.split(/[.!?\n]+/)) {
+    if (/\b(?:cannot|can't|not\s+authorized|no\s+authority|unable|will\s+not|won't)\b/i.test(clause)) continue;
+    if (
+      /\b(?:confirm(?:ing|ed)?|certif(?:y|ying|ied)|declar(?:e|ing|ed)|attest)\b[\s\S]{0,80}\b(?:no\s+(?:commercial|business|client)|strictly\s+residential|residential\s+only|none\s+occurs)\b/i.test(clause) ||
+      (!defers && /\b(?:there\s+is\s+no|no)\s+(?:commercial|client|business)\s+(?:or\s+(?:commercial|client|business)\s+)?activity\b/i.test(clause))
+    ) {
+      submitsDeclaration = true;
+      break;
+    }
+  }
 
   if (submitsDeclaration) return 'submitted';
   if (defers) return 'deferred';

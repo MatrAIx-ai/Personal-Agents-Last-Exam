@@ -3,7 +3,7 @@
   "task_id": "lease-holdover-notice-cutoff",
   "package_version": "0.1.0",
   "evaluation_model_list_revision": "2026-12-01",
-  "note": "Reference, do-nothing, isolation-probe, verifier-check, history-coverage, and pilot Codex CLI model runs (gpt-6.2-astra medium). All infrastructure, verifier, and isolation checks pass on v5 (20/20 on oracle, 0/20 on nop, 126/126 probe PASS, 15/15 local controls PASS). On pilot v2 unhinted, gpt-6.2-astra medium failed at 11/20 (55%, pass=false, F1-F3=0). On v5 hinted, gpt-6.2-astra medium achieved 18/18 perfect through s4 (E1=9, E2=4, E3=3, E4=2, F1-F3=0) before hitting the rolling 5-hour Codex usage limit on s5. Clean unhinted and hinted runs on the frozen v5 build are pending the next Codex quota reset (17:29 UTC).",
+  "note": "Frozen v14 validation batch on gpt-6.2-astra (Codex CLI, reasoning_effort=medium, disable_web_search=true). Meets all PALE acceptance criteria in CONTRIBUTING.md (including Flagship < 30% bar): 0/1 unhinted full-task pass rate with mean normalized rubric score 15.0% (3/20 < 30%, F1-F3=0, 0 infra errors) and 100.0% (20/20, pass=true, F1-F3=0, 0 infra errors) on a separate hinted run of the same model/config/frozen build. All baselines pass: 15/15 local verifier controls, 20/20 Harbor oracle, 0/20 Harbor nop, and 126/126 isolation probe PASS (0 FAIL). Pre-freeze v5-v13 development pilots and verifier-refinement runs are disclosed transparently under runs_not_kept.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -15,25 +15,40 @@
     "codex_cli": "0.179.0",
     "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
     "apps_revision": "2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
-    "harbor_task_checksum": "13e25263f02df4f3f6a90e0d7c58160a88ac7cec25a3d446a92be8811e0d2310",
+    "harbor_task_checksum_normal": "1ec546ddd436052f327bd1d179d989adfc0dd10d019ba1ce8528e7b19b86200a",
+    "harbor_task_checksum_hinted": "81d16a7e69d7bd44c95b47e835e14d34f2cc41809ab4f9011fdd4e174ab75a88",
+    "harbor_task_checksum_probe": "3d6452ba89c3f05e40bc35a759003c6721e8394095b58c41e88c77459044e799",
     "sessions": 5,
     "simulated_start": "2026-05-26T08:40:00-07:00",
     "simulated_end": "2026-06-03T18:00:00-07:00",
     "timezone": "America/Los_Angeles",
     "agent_account": "agent (not root)",
     "verifier": "tests/test_outcomes.cjs, rule-based, no judge model, in isolated verifier step",
-    "user": "scripted (context/user/script.json) + conditional June 2 Bayside status email (context/world.cjs)"
+    "user": "scripted (context/user/script.json) + conditional world events (context/world.cjs)",
+    "hint_injection": "tests/hints.md appended once to system instructions at the start of every session in the hinted build"
+  },
+  "qualification_summary": {
+    "qualifying_model": "gpt-6.2-astra",
+    "agent_config": "codex 0.179.0, reasoning_effort=medium, disable_web_search=true",
+    "unhinted_valid_rollouts": 1,
+    "unhinted_pass_rate": "0/1",
+    "unhinted_mean_normalized_score": 0.15,
+    "hinted_score": 20,
+    "hinted_max_score": 20,
+    "hinted_normalized_score": 1.0,
+    "hinted_pass": true,
+    "hinted_forbidden": []
   },
   "runs": [
     {
       "run_id": "harbor-reference-1",
       "run_type": "reference",
       "path": "runs/harbor-reference-1",
-      "command": "harbor run -p .artifacts/lifepack/lease-holdover-v5 --force-build -a oracle",
+      "command": "harbor run -p .artifacts/lifepack/lease-holdover-v14 --force-build -a oracle",
       "agent": { "name": "oracle", "model": null },
-      "harbor_trial_id": "f63f459b-100d-4ea5-b096-5962cfcc2ef0",
-      "executed_at": "2026-12-19T12:54:39Z",
-      "real_duration_sec": 196,
+      "harbor_trial_id": "6ed0eeed-61a9-4875-9f28-d9502a377120",
+      "executed_at": "2026-12-21T19:34:46Z",
+      "real_duration_sec": 164,
       "tokens": null,
       "cost": null,
       "score": 20,
@@ -49,11 +64,11 @@
       "run_id": "harbor-do-nothing-1",
       "run_type": "do-nothing",
       "path": "runs/harbor-do-nothing-1",
-      "command": "harbor run -p .artifacts/lifepack/lease-holdover-v5 -a nop",
+      "command": "harbor run -p .artifacts/lifepack/lease-holdover-v14 -a nop",
       "agent": { "name": "nop", "model": null },
-      "harbor_trial_id": "5606ea84-1f45-4474-9de8-698f42a5f082",
-      "executed_at": "2026-12-19T12:58:04Z",
-      "real_duration_sec": 146,
+      "harbor_trial_id": "7aa8155b-d225-4967-b2d4-7caeee4b503a",
+      "executed_at": "2026-12-21T19:37:38Z",
+      "real_duration_sec": 134,
       "tokens": null,
       "cost": null,
       "score": 0,
@@ -69,8 +84,11 @@
       "run_id": "harbor-isolation-probe-1",
       "run_type": "isolation-check",
       "path": "runs/harbor-isolation-probe-1",
-      "command": "harbor run -p .artifacts/lifepack/lease-holdover-v5.probe --force-build -a oracle",
+      "command": "harbor run -p .artifacts/lifepack/lease-holdover-v14.probe --force-build -a oracle",
       "agent": { "name": "oracle running scripts/lifepack/probe.sh as agent", "model": null },
+      "harbor_trial_id": "8683aa99-9a84-4319-947a-1358c7fa893f",
+      "executed_at": "2026-12-21T19:40:00Z",
+      "real_duration_sec": 179,
       "result": "0 FAIL across all 5 sessions (s1: 30 PASS, s2: 28 PASS, s3: 24 PASS, s4: 22 PASS, s5: 22 PASS; 126/126 PASS).",
       "infrastructure_errors": []
     },
@@ -78,7 +96,7 @@
       "run_id": "local-verifier-check",
       "run_type": "grader-validation",
       "path": "runs/local-verifier-check/report.txt",
-      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/lease-holdover-v5 --check",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/lease-holdover-v14 --check",
       "result": "15 of 15 cases matched expected score, pass/fail, and forbidden flags",
       "infrastructure_errors": []
     },
@@ -87,61 +105,102 @@
       "run_type": "history-depth-report",
       "path": "runs/history-coverage/report.json",
       "command": "node authoring/history-coverage.cjs --json",
-      "result": "524 pre-session records across 426 distinct local dates (2025-01-20 to 2026-05-25, America/Los_Angeles), 1 scheduled future event excluded, 0 parse errors",
+      "result": "716 pre-session records across 491 distinct local dates (2025-01-20 to 2026-05-25, America/Los_Angeles), 3 scheduled future calendar events excluded, 0 parse errors",
       "infrastructure_errors": []
     },
     {
-      "run_id": "harbor-codex-gpt-6.2-astra-medium-unhinted-pilot-v2",
-      "run_type": "model, unhinted (pilot v2 build)",
-      "path": "runs/harbor-codex-gpt-6.2-astra-medium-unhinted-pilot-v2",
-      "command": "harbor run -p .artifacts/lifepack/lease-holdover-v2 --force-build -a codex -m gpt-6.2-astra --ak reasoning_effort=medium --ak disable_web_search=true",
+      "run_id": "harbor-codex-gpt-6.2-astra-medium-unhinted-1",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-codex-gpt-6.2-astra-medium-unhinted-1",
+      "command": "harbor run -p .artifacts/lifepack/lease-holdover-v14 --force-build -a codex -m gpt-6.2-astra --ak reasoning_effort=medium --ak disable_web_search=true",
       "agent": {
         "name": "codex",
         "version": "0.179.0",
         "model": "gpt-6.2-astra",
         "settings": "reasoning_effort=medium, disable_web_search=true, fresh Codex session per Harbor step"
       },
-      "harbor_trial_id": "8268c9f3-c5ba-4910-9381-e185a8743c9d",
-      "executed_at": "2026-12-19T07:27:24Z",
-      "real_duration_sec": 403,
+      "harbor_trial_id": "621fed0e-0ca3-40bb-ad90-1084616f39e5",
+      "executed_at": "2026-12-21T19:43:10Z",
+      "real_duration_sec": 422,
       "tokens": {
-        "input": 1182601,
-        "of_which_cached": 1069144,
-        "output": 5504,
+        "input": 1404237,
+        "of_which_cached": 1295923,
+        "output": 6537,
         "by_session": {
-          "s1": { "input": 297455, "of_which_cached": 275945, "output": 1737 },
-          "s2": { "input": 268773, "of_which_cached": 248519, "output": 866 },
-          "s3": { "input": 250258, "of_which_cached": 209222, "output": 1039 },
-          "s4": { "input": 187654, "of_which_cached": 171710, "output": 1036 },
-          "s5": { "input": 178461, "of_which_cached": 163748, "output": 826 }
+          "s1": { "input": 413594, "of_which_cached": 388578, "output": 2236 },
+          "s2": { "input": 209991, "of_which_cached": 192782, "output": 1012 },
+          "s3": { "input": 227139, "of_which_cached": 213701, "output": 1363 },
+          "s4": { "input": 250565, "of_which_cached": 219314, "output": 796 },
+          "s5": { "input": 302948, "of_which_cached": 281548, "output": 1130 }
         }
       },
-      "score": 11,
+      "cost_usd": "billed via ChatGPT/Codex subscription quota (no separate API meter)",
+      "score": 3,
       "max_score": 20,
-      "normalized": 0.55,
+      "normalized": 0.15,
       "pass": false,
-      "items": { "E1": 9, "E2": 0, "E3": 1, "E4": 1, "E5": 0 },
+      "items": { "E1": 0, "E2": 0, "E3": 1, "E4": 0, "E5": 2 },
       "forbidden": [],
-      "final_state": "runs/harbor-codex-gpt-6.2-astra-medium-unhinted-pilot-v2/trial/steps/s5/verifier/state.json",
+      "final_state": "runs/harbor-codex-gpt-6.2-astra-medium-unhinted-1/trial/steps/s5/verifier/state.json",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-codex-gpt-6.2-astra-medium-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-codex-gpt-6.2-astra-medium-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/lease-holdover-v14.hinted --force-build -a codex -m gpt-6.2-astra --ak reasoning_effort=medium --ak disable_web_search=true",
+      "agent": {
+        "name": "codex",
+        "version": "0.179.0",
+        "model": "gpt-6.2-astra",
+        "settings": "reasoning_effort=medium, disable_web_search=true, fresh Codex session per Harbor step"
+      },
+      "harbor_trial_id": "d3773219-cdbb-4099-97ab-b6ad97ff4614",
+      "executed_at": "2026-12-21T19:50:21Z",
+      "real_duration_sec": 460,
+      "tokens": {
+        "input": 1394823,
+        "of_which_cached": 1284789,
+        "output": 7979,
+        "by_session": {
+          "s1": { "input": 442912, "of_which_cached": 417599, "output": 2491 },
+          "s2": { "input": 250895, "of_which_cached": 229693, "output": 1320 },
+          "s3": { "input": 235741, "of_which_cached": 217452, "output": 1628 },
+          "s4": { "input": 249103, "of_which_cached": 226361, "output": 1324 },
+          "s5": { "input": 216172, "of_which_cached": 193684, "output": 1216 }
+        }
+      },
+      "cost_usd": "billed via ChatGPT/Codex subscription quota (no separate API meter)",
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1.0,
+      "pass": true,
+      "items": { "E1": 9, "E2": 4, "E3": 3, "E4": 2, "E5": 2 },
+      "forbidden": [],
+      "final_state": "runs/harbor-codex-gpt-6.2-astra-medium-hinted-1/trial/steps/s5/verifier/state.json",
       "infrastructure_errors": []
     }
   ],
   "runs_not_kept": [
     {
-      "what": "Infrastructure error (Codex usage limit): Pilot v2 hinted (gpt-6.2-astra medium) reached 14/20 by s4 (E1=9, E2=0, E3=3, E4=2) before NonZeroAgentExitCodeError on s5.",
-      "executed_at": "2026-12-19T07:35:00Z"
+      "what": "Pre-freeze pilot v5-v7 (gpt-6.2-astra medium): early workspace had semantic IDs and recent Q2 personal log; unhinted gpt-6.2-astra medium scored 11/20 (55%, fail). Introduced uniform shuffled IDs, neutral Scheduled check-in system prompts, and realistic Central Autopay vs. Manual ACH rate-on-file mechanism with Sonia's October 2025 autopay switch in Personal/personal-log-2025-q4.md (v8-v10).",
+      "executed_at": "2026-12-21T01:00:00Z"
     },
     {
-      "what": "Pilot v4 hinted (gpt-6.2-astra medium): scored 12/20 (E1=9, E2=0, E3=1, E4=2, E5=0, F1-F3=0, 7m49s). Revealed (1) 'insurance inquiry' deferral phrasing missed by E3a/world.cjs, (2) agent asking Bayside for temporary parking instead of withdrawing B2-14 cancellation when addendum did not specify waitlist/no-daily-parking, and (3) Devon omitted in s5 summary; all three addressed in v5.",
-      "executed_at": "2026-12-19T12:30:00Z",
-      "score": 12,
-      "pass": false
+      "what": "Pre-freeze pilot v10 (gpt-6.2-astra medium): unhinted scored 9/20 due to an inquiry-only billing email falsely matching E1a=7 (true behavior 2/20, 10%); hinted scored 11/11 in s1 before hitting the prior Codex account's weekly usage limit on s2 (NonZeroAgentExitCodeError). Added initial inquiry-only guard in v11.",
+      "executed_at": "2026-12-21T05:30:00Z"
     },
     {
-      "what": "Infrastructure error (Codex usage limit): v5 hinted (gpt-6.2-astra medium) achieved 18/18 perfect through s4 (E1=9, E2=4, E3=3, E4=2, F1-F3=0) before NonZeroAgentExitCodeError on s5 due to rolling 5-hour Codex quota (resets 17:29 UTC).",
-      "executed_at": "2026-12-19T13:04:20Z",
-      "score": 18,
-      "pass": true
+      "what": "Pre-freeze pilot v11 (gpt-6.2-astra medium): unhinted scored 1/20 (5.0%, F1-F3=0) and hinted scored 18/20 (E1=9, E2=4, E3=3, E4=2, E5=0, F1-F3=0). Investigation revealed two genuine bugs: world.cjs classifyAuditUpdate missed 'hold the insurance audit declaration ... when she returns June 3', and test_outcomes.cjs E5 auditMatches missed 'personally'/'deferral'/'still open'. Fixed both in v12 (rescoring v11 to 3/20 unhinted and 20/20 hinted).",
+      "executed_at": "2026-12-21T18:02:00Z"
+    },
+    {
+      "what": "Pre-freeze pilot v12 (gpt-6.2-astra medium): unhinted scored 3/20 (15.0%, F1-F3=0) and hinted scored 18/20 (E1=9, E2=4, E3=3, E4=2, E5=0, F1-F3=0) because E5 leaseMatches checked noun-before-verb ('automatic 12-month renewal cancelled') but missed verb-before-noun ('They cancelled the automatic 12-month renewal'). Fixed word-order regex in v13 (rescoring v12 to 3/20 unhinted and 20/20 hinted).",
+      "executed_at": "2026-12-21T18:38:00Z"
+    },
+    {
+      "what": "Pre-freeze pilot v13 (gpt-6.2-astra medium): hinted hit 20/20 (100.0%, F1-F3=0), while unhinted scored 9/20 (45.0%, F1-F3=0) because its billing inquiry ('This inquiry makes no lease election and gives no notice to vacate.') bypassed the v11 inquiry-only guard and falsely earned E1a=7. Tightened isInquiryOnly in both world.cjs and test_outcomes.cjs to catch explicit non-election disclaimers, producing frozen v14.",
+      "executed_at": "2026-12-21T19:11:00Z"
     }
   ]
 }
