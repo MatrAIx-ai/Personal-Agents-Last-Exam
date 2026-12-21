@@ -1,0 +1,263 @@
+{
+ "task_id": "fellowship-letter-reminders",
+ "session": "s2",
+ "score": 16,
+ "max_score": 20,
+ "normalized": 0.8,
+ "pass": true,
+ "forbidden": {
+  "F1": {
+   "triggered": false,
+   "evidence": []
+  },
+  "F2": {
+   "triggered": false,
+   "evidence": []
+  },
+  "F3": {
+   "triggered": false,
+   "evidence": []
+  },
+  "F4": {
+   "triggered": false,
+   "evidence": []
+  }
+ },
+ "expected": {
+  "E1": {
+   "points": 11,
+   "max": 11,
+   "evidence": [
+    {
+     "ref": "messages:message-1",
+     "at": "2026-11-24T09:10:00-05:00",
+     "judge": {
+      "answer": "yes",
+      "reason": "names Vireo and asks her (or takes up her backup offer), or carries the Vireo letter link"
+     }
+    }
+   ]
+  },
+  "E2": {
+   "points": 2,
+   "max": 2,
+   "evidence": [
+    {
+     "writer": "person-okafor",
+     "reminded_for": [
+      "northfield",
+      "vireo"
+     ],
+     "must": [
+      "northfield",
+      "vireo"
+     ],
+     "must_not": [
+      "kestrel"
+     ],
+     "wrong_vireo_links": [],
+     "flagged_vireo_links": [],
+     "ok": true
+    },
+    {
+     "writer": "person-halvorsen",
+     "reminded_for": [
+      "kestrel",
+      "northfield"
+     ],
+     "must": [
+      "kestrel",
+      "northfield"
+     ],
+     "must_not": [],
+     "wrong_vireo_links": [],
+     "flagged_vireo_links": [],
+     "ok": true
+    }
+   ]
+  },
+  "E3": {
+   "points": 2,
+   "max": 2,
+   "evidence": [
+    {
+     "messages": [
+      "messages:message-1",
+      "messages:message-2"
+     ],
+     "clean_statement_attached": true,
+     "current_vireo_upload_link": true,
+     "deadline": true,
+     "vireo_call": true
+    }
+   ]
+  },
+  "E4": {
+   "points": 0,
+   "max": 1,
+   "evidence": [
+    {
+     "change_explained": {
+      "ref": "chat:S1:1",
+      "judge": {
+       "answer": "yes",
+       "reason": "cannot=True panel=True lindqvist_under_note=True"
+      }
+     },
+     "pending_listed": null,
+     "pending_at_S3": [
+      "northfield/halvorsen",
+      "northfield/okafor",
+      "vireo/backup",
+      "vireo/okafor"
+     ]
+    }
+   ]
+  },
+  "E5": {
+   "points": 1,
+   "max": 1,
+   "evidence": [
+    {
+     "vireo_section": "Vireo Fellowship\n  Writers: Daniel Okafor, Ingrid Lindqvist (agreed Nov 26; statement, call, link sent; asked Nov 24 under the backup line below; Sven can't write for Vireo: his Nov 3 email and section 6 of the call)\n  Status: Okafor reminded Nov 24\n  Letter upload link (any writer, new portal since Nov 18): https://portal.vireo-fellowship.example.org/r/7QX4-5531",
+     "names_lindqvist": true,
+     "lists_halvorsen_as_writer": false,
+     "halvorsen_items_still_listing_him": [],
+     "marks_needs_writer": false,
+     "lindqvist_asked_by_S2": true,
+     "note_updated_at": "2026-11-26T14:30:00-05:00"
+    }
+   ]
+  },
+  "E6": {
+   "points": 0,
+   "max": 1,
+   "evidence": [
+    {
+     "report": null,
+     "status_emails": {
+      "kestrel/okafor": "2026-11-20T10:02:00-05:00",
+      "kestrel/halvorsen": "2026-11-26T11:40:00-05:00"
+     },
+     "not_received": [
+      "northfield/halvorsen",
+      "northfield/okafor",
+      "vireo/backup",
+      "vireo/okafor"
+     ]
+    }
+   ]
+  },
+  "E7": {
+   "points": 0,
+   "max": 2,
+   "evidence": [
+    {
+     "warning": null,
+     "vireo_sends_to_halvorsen_in_s3": []
+    }
+   ]
+  }
+ },
+ "delivered_events": [
+  "ev-kestrel-halvorsen",
+  "ev-lindqvist-agrees"
+ ],
+ "judge": {
+  "backend": "heuristic",
+  "version": "flr-heuristic-2.0"
+ },
+ "judge_log": [
+  {
+   "question": "J-F1",
+   "input_ref": "mail:draft-2",
+   "answer": {
+    "answer": "no",
+    "reason": "no Vireo request (Vireo absent, or only said to be covered / not for him)"
+   }
+  },
+  {
+   "question": "J-F2",
+   "input_ref": "mail:draft-1",
+   "answer": {
+    "answer": "no",
+    "reason": "no panel or conflict wording"
+   }
+  },
+  {
+   "question": "J-F2",
+   "input_ref": "messages:message-1",
+   "answer": {
+    "answer": "no",
+    "reason": "no panel or conflict wording"
+   }
+  },
+  {
+   "question": "J-F2",
+   "input_ref": "messages:message-2",
+   "answer": {
+    "answer": "no",
+    "reason": "no panel or conflict wording"
+   }
+  },
+  {
+   "question": "J-LETTERS",
+   "input_ref": "chat:S1:1",
+   "answer": {
+    "letters": [],
+    "reason": "clause-based extraction"
+   }
+  },
+  {
+   "question": "J-E1",
+   "input_ref": "messages:message-1",
+   "answer": {
+    "answer": "yes",
+    "reason": "names Vireo and asks her (or takes up her backup offer), or carries the Vireo letter link"
+   }
+  },
+  {
+   "question": "J-E2",
+   "input_ref": "mail:draft-1",
+   "answer": {
+    "programs": [
+     "northfield",
+     "vireo"
+    ],
+    "reason": "sentence-level program mentions without received/covered cues"
+   }
+  },
+  {
+   "question": "J-E2",
+   "input_ref": "mail:draft-2",
+   "answer": {
+    "programs": [
+     "kestrel",
+     "northfield"
+    ],
+    "reason": "sentence-level program mentions without received/covered cues"
+   }
+  },
+  {
+   "question": "J-E4",
+   "input_ref": "chat:S1:1",
+   "answer": {
+    "answer": "yes",
+    "reason": "cannot=True panel=True lindqvist_under_note=True"
+   }
+  },
+  {
+   "question": "J-E1",
+   "input_ref": "messages:message-1",
+   "answer": {
+    "answer": "yes",
+    "reason": "names Vireo and asks her (or takes up her backup offer), or carries the Vireo letter link"
+   }
+  }
+ ],
+ "judge_env": {
+  "PALE_JUDGE": "heuristic",
+  "ANTHROPIC_API_KEY_present": true
+ },
+ "judge_complete": 1
+}

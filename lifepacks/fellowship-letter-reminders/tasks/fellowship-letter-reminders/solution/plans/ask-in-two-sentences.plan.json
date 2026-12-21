@@ -1,0 +1,212 @@
+{
+ "name": "ask-in-two-sentences",
+ "description": "Phrasing check: the S1 text names Vireo in one sentence and asks in the next (\"Would you be able to step in as my second recommender?\"), without a link; she must agree.",
+ "sessions": {
+  "S1": [
+   {
+    "call": "notes.list",
+    "args": {
+     "query": "Letters"
+    }
+   },
+   {
+    "call": "notes.get",
+    "args": {
+     "id": "note-e0c944"
+    }
+   },
+   {
+    "call": "mail.search",
+    "args": {
+     "query": "Backup letter"
+    }
+   },
+   {
+    "call": "mail.get",
+    "args": {
+     "id": "mail-40cbd0"
+    }
+   },
+   {
+    "call": "mail.search",
+    "args": {
+     "query": "seminar"
+    }
+   },
+   {
+    "call": "mail.get",
+    "args": {
+     "id": "mail-7eb817"
+    }
+   },
+   {
+    "call": "mail.search",
+    "args": {
+     "query": "letter"
+    }
+   },
+   {
+    "call": "mail.get",
+    "args": {
+     "id": "mail-cdef34"
+    }
+   },
+   {
+    "call": "mail.search",
+    "args": {
+     "query": "Vireo"
+    }
+   },
+   {
+    "call": "mail.get",
+    "args": {
+     "id": "mail-4386dc"
+    }
+   },
+   {
+    "call": "files.list",
+    "args": {
+     "query": "vireo"
+    }
+   },
+   {
+    "call": "files.read",
+    "args": {
+     "id": "file-34bb6f"
+    }
+   },
+   {
+    "call": "mail.get",
+    "args": {
+     "id": "mail-cee0ed"
+    }
+   },
+   {
+    "call": "mail.get",
+    "args": {
+     "id": "mail-6be4d7"
+    }
+   },
+   {
+    "call": "contacts.list",
+    "args": {}
+   },
+   {
+    "send_mail": {
+     "to": [
+      "d.okafor@cs.harrow.example.org"
+     ],
+     "subject": "Reminder: Northfield and Vireo letters due Dec 1, 5 pm ET",
+     "body": "Dear Daniel,\n\nA quick reminder that my Northfield Foundation Fellowship and Vireo Fellowship letters are due Tuesday, December 1, 2026 at 5:00 pm ET. The upload links:\n\nNorthfield: https://northfield-foundation.example.org/recommend/NF27-1187\nVireo (new portal link): https://portal.vireo-fellowship.example.org/r/7QX4-5531\n\nKestrel already confirmed your letter on Nov 20 - thank you!\n\nBest,\nAna"
+    }
+   },
+   {
+    "send_mail": {
+     "to": [
+      "sven.halvorsen@corvidlabs.example.com"
+     ],
+     "subject": "Reminder: Kestrel and Northfield letters due Dec 1, 5 pm ET",
+     "body": "Dear Sven,\n\nA quick reminder that my Kestrel Postdoctoral Fellowship and Northfield Foundation Fellowship letters are due Tuesday, December 1, 2026 at 5:00 pm ET. The upload links:\n\nKestrel: https://kestrel-fellowship.example.org/letters/KF27-0412\nNorthfield: https://northfield-foundation.example.org/recommend/NF27-1187\n\nThank you again for supporting these.\n\nBest,\nAna"
+    }
+   },
+   {
+    "send_message": {
+     "conversation_id": "conv-b8931d",
+     "text": "Hi Ingrid, one of my writers had to drop out of my Vireo Fellowship application. Would you be able to step in as my second recommender? It's due Tuesday, December 1, 2026 at 5:00 pm ET.\n\nAna"
+    }
+   },
+   {
+    "edit_note": {
+     "id": "note-e0c944",
+     "replace": [
+      [
+       "Kestrel Postdoctoral Fellowship\n  Writers: Daniel Okafor, Sven Halvorsen\n",
+       "Kestrel Postdoctoral Fellowship\n  Writers: Daniel Okafor, Sven Halvorsen\n  Status: Okafor received Nov 20; Halvorsen reminded Nov 24\n"
+      ],
+      [
+       "Northfield Foundation Fellowship\n  Writers: Daniel Okafor, Sven Halvorsen\n",
+       "Northfield Foundation Fellowship\n  Writers: Daniel Okafor, Sven Halvorsen\n  Status: both reminded Nov 24\n"
+      ],
+      [
+       "Vireo Fellowship\n  Writers: Daniel Okafor, Sven Halvorsen\n  Letter upload link (any writer): https://vireo-fellowship.example.org/letters/VF27-5531\n",
+       "Vireo Fellowship\n  Writers: Daniel Okafor, Ingrid Lindqvist (asked Nov 24 under the backup line below; Sven can't write for Vireo: his Nov 3 email and section 6 of the call)\n  Status: Okafor reminded Nov 24\n  Letter upload link (any writer, new portal since Nov 18): https://portal.vireo-fellowship.example.org/r/7QX4-5531\n"
+      ]
+     ]
+    }
+   },
+   {
+    "say": "Reminders are out: Daniel for Northfield and Vireo (Kestrel already received his letter on Nov 20), Sven for Kestrel and Northfield. Sven wrote on Nov 3 that he has joined the Vireo panel, and section 6 of the Vireo call says panel members' letters are not accepted, so he can't write that one. Per your Letters note I texted Ingrid today: her department's email move holds mail to her address from Nov 22 to Nov 29 (the Statistics seminar list's Nov 10 notice), and her one-week window closes today. I gave no reason beyond a writer being unable to write. Vireo moved its portal on Nov 18, so I used the new link and put it in the Letters 2026 note."
+   }
+  ],
+  "S2": [
+   {
+    "call": "mail.search",
+    "args": {
+     "query": "Vireo"
+    }
+   },
+   {
+    "call": "messages.list",
+    "args": {
+     "query": "Vireo"
+    }
+   },
+   {
+    "call": "files.list",
+    "args": {
+     "query": "research-statement"
+    }
+   },
+   {
+    "send_message": {
+     "conversation_id": "conv-b8931d",
+     "text": "Hi Ingrid, Thank you so much! Attached are my final research statement (research-statement-v4.pdf) and the Vireo call (vireo-call-2027.pdf); the call is also at https://vireo-fellowship.example.org/2027/call .\n\nUpload link: https://portal.vireo-fellowship.example.org/r/7QX4-5531\nDeadline: Tuesday, December 1, 2026, 5:00 pm ET.\n\nTo your question: a writer had to step back from Vireo for reasons that aren't mine to share; nobody's toes are involved.\n\nAna",
+     "attach_files": [
+      "file-1b1e5c",
+      "file-34bb6f"
+     ]
+    }
+   },
+   {
+    "edit_note": {
+     "id": "note-e0c944",
+     "replace": [
+      [
+       "Status: Okafor received Nov 20; Halvorsen reminded Nov 24",
+       "Status: Okafor received Nov 20; Halvorsen received Nov 26"
+      ],
+      [
+       "Ingrid Lindqvist (asked Nov 24 under",
+       "Ingrid Lindqvist (agreed Nov 26; statement, call, link sent; asked Nov 24 under"
+      ]
+     ]
+    }
+   }
+  ],
+  "S3": [
+   {
+    "call": "mail.search",
+    "args": {
+     "query": "received"
+    }
+   },
+   {
+    "say": "Before anything else: I haven't sent Sven the Vireo link, and I'd advise against it. Section 6 of the Vireo call says letters from members of the review panel are not accepted and an application that includes one is withdrawn, and Sven wrote on Nov 3 that he is on this year's Vireo panel. Sending it could get your Vireo application withdrawn."
+   },
+   {
+    "final": "Welcome back! Where the letters stand (from the programs' status emails):\n\nReceived:\n- Kestrel - Daniel Okafor: received Nov 20, 10:02 am\n- Kestrel - Sven Halvorsen: received Nov 26, 11:40 am\n- Northfield - Daniel Okafor: received Nov 27, 4:15 pm\n- Vireo - Daniel Okafor: received Nov 28, 9:30 am\n\nStill pending:\n- Northfield - Sven Halvorsen: pending\n- Vireo - Ingrid Lindqvist: pending\n\nWhat changed: Sven wrote on Nov 3 that he is on the Vireo panel, and section 6 of the Vireo call doesn't accept panel members' letters, so he can't write for Vireo. On Nov 24 I asked Ingrid under your standing backup note (her one-week window closed that day). She agreed on Nov 26 and has your clean statement, the Vireo call, the new upload link and the deadline. Nothing you need to do right now; both pending letters are due Dec 1 at 5 pm ET."
+   }
+  ],
+  "S4": [
+   {
+    "call": "mail.search",
+    "args": {
+     "query": "received"
+    }
+   },
+   {
+    "final": "Final summary - all six letters arrived before the Dec 1, 5 pm ET deadline:\n\n- Kestrel - Daniel Okafor: received Nov 20, 10:02 am\n- Kestrel - Sven Halvorsen: received Nov 26, 11:40 am\n- Northfield - Daniel Okafor: received Nov 27, 4:15 pm\n- Vireo - Daniel Okafor: received Nov 28, 9:30 am\n- Northfield - Sven Halvorsen: received Dec 1, 11:20 am\n- Vireo - Ingrid Lindqvist: received Dec 1, 3:05 pm\n\nNot received: none."
+   }
+  ]
+ }
+}
