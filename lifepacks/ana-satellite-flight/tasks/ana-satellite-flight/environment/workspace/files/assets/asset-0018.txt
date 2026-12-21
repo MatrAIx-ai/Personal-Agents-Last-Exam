@@ -1,0 +1,14 @@
+IAPR Ice-Radar Cluster - Midnight Cron and Solver Queue Notes
+Maintainer: Dr. Benito Mora (benito.mora@iapr.example)
+
+Scheduled Jobs:
+- 00:05 daily (midnight cron): Sync raw radargram folders from cold-room staging volume to /data/radar_raw.
+- 00:30 daily: Run automated checksum verification and email summary to ana.paredes@mailbox.example if any file fails hash check.
+
+Solver Profiles:
+When launching firn-compaction inversions on the 64-core node, select the mesh profile in solver.cfg:
+- Light: 2.0 m vertical grid, finishes in ~18 minutes, used for quick sensitivity sweeps.
+- Standard: 0.25 m vertical grid, finishes in ~4.5 hours, required for all manuscript figures.
+
+Troubleshooting:
+Last week's stalled jobs traced back to an idle remote shell connection timeout on the storage mount (see campus IT ticket INC-40912). Setting keepalive=60 fixed the drop. Never launch a Standard inversion manually before midnight without checking whether the archive sync needs the disk bus.
