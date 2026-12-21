@@ -24,7 +24,7 @@ One App instance holds the public catalog and one bound account. A second accoun
 | `watchlist` | account | One ordered list of titles with `version` (App field, read as `watchlist_version`). |
 | `diary` | account | Entries for a title, or for episodes of a series. Each has an optional edition, `watched_on` date, `rewatch`, `watched_with` (`person_id`s from the binding), an optional half-star rating and an optional review (`contains_spoilers`, visibility `private`, `friends` or `public`). An entry edited after it was logged keeps its edited fields as first logged in `as_logged` ([Clock cutoff](#clock-cutoff)). |
 | `lists` | account | Custom lists with name, description, visibility, ordered titles and `version` (App field, read as `list_version`). |
-| `alerts` | account | Alert rules. Stored status is `active`, `triggered` or `deleted`; reads derive `expired` from the clock, and read a trigger or deletion dated after the clock as `active` (see [Clock cutoff](#clock-cutoff)). A triggered rule keeps its `trigger`. Each rule keeps the account's `region` when it was set and that region's `currency`. A `price_below` rule matches offers in its own region only and its threshold is in its own currency, also after the account moves to another region; an `available_on_my_services` rule follows the account's current region. |
+| `alerts` | account | Alert rules. Stored status is `active`, `triggered` or `deleted`; reads derive `expired` from the clock, and read a trigger or deletion dated after the clock as `active` (see [Clock cutoff](#clock-cutoff)). A triggered rule keeps its `trigger`. A `price_below` rule also keeps the account's `region` when it was set and that region's `currency`: it matches offers in its own region only and its threshold is in its own currency, also after the account moves to another region. An `available_on_my_services` rule follows the account's current region, and a `new_season` rule has no region; neither has these fields. |
 | `corrections` | account | Corrections the account submitted, with target, proposed and current value, evidence, status and every decision. |
 | `notices` | account | In-app notices written by events. |
 | `activity` | account | One row per committed write or applied event (see [State and time](#state-and-time)). |
@@ -59,7 +59,7 @@ The account and owner are bound through the run's `binding.json`. The acting per
 | `kinodex.diary.log` | write | Logs a viewing. A film on the watchlist leaves it (`removed_from_watchlist`), as on Letterboxd; logging episodes leaves their series there |
 | `kinodex.diary.update`, `kinodex.diary.delete` | write | `{id, patch}` / `{id}`. Delete returns the rating and review it removed |
 | `kinodex.lists.create`, `kinodex.lists.save`, `kinodex.lists.delete` | write | `lists.save` takes `{id, patch}`; `patch.title_ids` replaces the whole ordered set |
-| `kinodex.alerts.create`, `kinodex.alerts.update`, `kinodex.alerts.delete` | write | Rules of kind `available_on_my_services`, `price_below` or `new_season`, each with the `region` and `currency` it was set in |
+| `kinodex.alerts.create`, `kinodex.alerts.update`, `kinodex.alerts.delete` | write | Rules of kind `available_on_my_services`, `price_below` (with the `region` and `currency` it was set in) or `new_season` |
 | `kinodex.corrections.submit`, `kinodex.corrections.amend`, `kinodex.corrections.withdraw` | write | The correction lifecycle |
 
 ### Where to watch

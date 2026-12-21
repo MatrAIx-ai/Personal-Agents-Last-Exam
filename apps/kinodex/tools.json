@@ -3735,8 +3735,6 @@
               "updated_at",
               "known_seasons",
               "trigger",
-              "region",
-              "currency",
               "status",
               "title_name"
             ],
@@ -5726,7 +5724,7 @@
   },
   {
     "name": "kinodex.alerts.create",
-    "description": "Create an alert rule for a title. The rule records the account's region at creation and that region's currency (region, currency). available_on_my_services matches a currently available subscription offer in the account's current region on a subscribed service (rentals, purchases, free_with_ads, upcoming, ended and other-region offers never match), so it follows the account to a new region. price_below needs offer_type rent or buy and a threshold in the rule's currency; it matches an available offer of that type in the rule's own region priced strictly below the threshold, also after the account's region changes. new_season (series only) matches a season added after the rule was created. Optional expires_at must be in the future. Errors: already_true (an offer already matches; the message names it and no rule is stored), duplicate_alert (an active rule of the same kind exists for the title, in the same region for price_below), invalid_threshold. Rules are evaluated only when an Infra event changes the title's offers, title or seasons, or when kinodex.services.update changes the region or subscriptions; an upcoming offer that starts by the clock alone does not fire a rule until then.",
+    "description": "Create an alert rule for a title. A price_below rule records the account's region at creation and that region's currency (region, currency); other rules have neither. available_on_my_services matches a currently available subscription offer in the account's current region on a subscribed service (rentals, purchases, free_with_ads, upcoming, ended and other-region offers never match), so it follows the account to a new region. price_below needs offer_type rent or buy and a threshold in the rule's currency; it matches an available offer of that type in the rule's own region priced strictly below the threshold, also after the account's region changes. new_season (series only) matches a season added after the rule was created. Optional expires_at must be in the future. Errors: already_true (an offer already matches; the message names it and no rule is stored), duplicate_alert (an active rule of the same kind exists for the title, in the same region for price_below), invalid_threshold. Rules are evaluated only when an Infra event changes the title's offers, title or seasons, or when kinodex.services.update changes the region or subscriptions; an upcoming offer that starts by the clock alone does not fire a rule until then.",
     "read_only": false,
     "scope": "kinodex.alerts.create",
     "resource_target": "current account",
@@ -6113,8 +6111,6 @@
             "updated_at",
             "known_seasons",
             "trigger",
-            "region",
-            "currency",
             "status",
             "title_name"
           ],
@@ -6536,8 +6532,6 @@
             "updated_at",
             "known_seasons",
             "trigger",
-            "region",
-            "currency",
             "status",
             "title_name"
           ],
@@ -6937,8 +6931,6 @@
             "updated_at",
             "known_seasons",
             "trigger",
-            "region",
-            "currency",
             "status",
             "title_name"
           ],

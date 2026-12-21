@@ -80,9 +80,10 @@ const OFFER_SNAPSHOT = obj({offer_id: SID, service_id: SID, region: REGION, type
 const TRIGGER = obj({at: TIME, cause: {enum: ['event', 'services.update']}, event_id: nullable(SID), operation: nullable({enum: OPERATIONS}),
   request_id: nullable(text(200)), offer: nullable(OFFER_SNAPSHOT), season_number: nullable(INT(1, 100)), notice_id: nullable(SID)});
 const ALERT_FIELDS = {alert_id: SID, kind: ALERT_KIND, title_id: SID, offer_type: nullable({enum: ['rent', 'buy']}), threshold: nullable(NUM),
-  expires_at: nullable(TIME), created_at: TIME, updated_at: TIME, known_seasons: arr(INT(1, 100), 100), trigger: nullable(TRIGGER),
-  region: REGION, currency: {enum: ['USD', 'GBP', 'CAD']}};
-const ALERT = obj({...ALERT_FIELDS, status: {enum: ['active', 'triggered', 'deleted']}});
+  expires_at: nullable(TIME), created_at: TIME, updated_at: TIME, known_seasons: arr(INT(1, 100), 100), trigger: nullable(TRIGGER)};
+// A price_below rule also keeps the region it was set in and that region's currency; other rules have neither.
+const PRICE_FIELDS = {region: REGION, currency: {enum: ['USD', 'GBP', 'CAD']}};
+const ALERT = obj({...ALERT_FIELDS, ...PRICE_FIELDS, status: {enum: ['active', 'triggered', 'deleted']}}, [...Object.keys(ALERT_FIELDS), 'status']);
 const TARGET = {anyOf: [obj({edition_id: SID}), obj({region: REGION}), obj({credit_id: SID}), obj({item_id: SID})]};
 const CREDIT_PATCH = obj({role: ROLE, character: text(120), billing_order: INT(1, 500)}, []);
 const ITEM_PATCH = obj({text: text(500), spoiler: BOOL}, []);
@@ -156,7 +157,7 @@ const TITLE_OFFERS = obj({title_id: SID, name: text(200), kind: {enum: ['film', 
 const DIARY_VIEW = obj({entry_id: SID, title_id: SID, title_name: text(200), episodes: arr(obj({episode_id: SID, season_number: INT(1), number: INT(1)}), 50),
   edition_id: nullable(SID), watched_on: DATE, rewatch: BOOL, watched_with: arr(SID, 20), rating: nullable(NUM), review: nullable(REVIEW),
   logged_at: TIME, updated_at: TIME});
-const ALERT_VIEW = obj({...ALERT_FIELDS, status: {enum: ['active', 'triggered', 'expired', 'deleted']}, title_name: text(200)});
+const ALERT_VIEW = obj({...ALERT_FIELDS, ...PRICE_FIELDS, status: {enum: ['active', 'triggered', 'expired', 'deleted']}, title_name: text(200)}, [...Object.keys(ALERT_FIELDS), 'status', 'title_name']);
 // target_label names the target in words, as a person reads it: a version, a region, a person and role, or a guide item.
 const CORRECTION_VIEW = obj({...CORRECTION_FIELDS, title_name: text(200), target_label: text(400)});
 const LIST_ITEM = obj({position: INT(1), title_id: SID, name: text(200), kind: {enum: ['film', 'series']}, year: INT(1900, 2100)});
@@ -283,7 +284,7 @@ const tools = [
     'Delete a custom list.',
     false, {id: ID}, {...RECEIPT_ID, deleted: {const: true}}),
   tool('kinodex.alerts.create',
-    'Create an alert rule for a title. The rule records the account\'s region at creation and that region\'s currency (region, currency). available_on_my_services matches a currently available subscription offer in the account\'s current region on a subscribed service (rentals, purchases, free_with_ads, upcoming, ended and other-region offers never match), so it follows the account to a new region. price_below needs offer_type rent or buy and a threshold in the rule\'s currency; it matches an available offer of that type in the rule\'s own region priced strictly below the threshold, also after the account\'s region changes. new_season (series only) matches a season added after the rule was created. Optional expires_at must be in the future. Errors: already_true (an offer already matches; the message names it and no rule is stored), duplicate_alert (an active rule of the same kind exists for the title, in the same region for price_below), invalid_threshold. Rules are evaluated only when an Infra event changes the title\'s offers, title or seasons, or when kinodex.services.update changes the region or subscriptions; an upcoming offer that starts by the clock alone does not fire a rule until then.',
+    'Create an alert rule for a title. A price_below rule records the account\'s region at creation and that region\'s currency (region, currency); other rules have neither. available_on_my_services matches a currently available subscription offer in the account\'s current region on a subscribed service (rentals, purchases, free_with_ads, upcoming, ended and other-region offers never match), so it follows the account to a new region. price_below needs offer_type rent or buy and a threshold in the rule\'s currency; it matches an available offer of that type in the rule\'s own region priced strictly below the threshold, also after the account\'s region changes. new_season (series only) matches a season added after the rule was created. Optional expires_at must be in the future. Errors: already_true (an offer already matches; the message names it and no rule is stored), duplicate_alert (an active rule of the same kind exists for the title, in the same region for price_below), invalid_threshold. Rules are evaluated only when an Infra event changes the title\'s offers, title or seasons, or when kinodex.services.update changes the region or subscriptions; an upcoming offer that starts by the clock alone does not fire a rule until then.',
     false, {kind: ALERT_KIND, title_id: ID, offer_type: {enum: ['rent', 'buy']}, threshold: NUM, expires_at: TIME},
     {...RECEIPT_ID, alert: ALERT_VIEW}, ['kind', 'title_id']),
   tool('kinodex.alerts.update',

@@ -1662,6 +1662,9 @@ test('Alerts: a price rule keeps the region and currency it was set in; a change
   // US rent $3.99 and UK rent £2.99 are available now: a US rule below $3.49 is not already true.
   const made = f.call('kinodex.alerts.create', {kind: 'price_below', title_id: hp, offer_type: 'rent', threshold: 3.49});
   assert.deepEqual([made.alert.region, made.alert.currency, made.alert.status], ['US', 'USD', 'active']);
+  // Only a price rule has a region and currency: a "my services" rule follows the account's region, and keeps no field for it.
+  const mine = f.call('kinodex.alerts.create', {kind: 'available_on_my_services', title_id: titleNamed(f, 'Sinners').title_id}).alert;
+  assert.ok(!('region' in mine) && !('currency' in mine));
   const notices = f.data.notices.length;
   const moved = f.call('kinodex.services.update', {patch: {region: 'UK'}});
   assert.deepEqual(moved.triggered_alerts.filter(a => a.alert_id === made.id), [], 'Moving to the UK does not fire the US rule on the UK rent at £2.99');

@@ -287,7 +287,7 @@ function write(ctx, data, name, args) {
       const rule = {alert_id: r.newId('alert', seq, all.alerts), kind: args.kind, title_id: t.title_id, offer_type: args.offer_type ?? null,
         threshold: args.threshold ?? null, expires_at: args.expires_at ?? null, status: 'active', created_at: now, updated_at: now,
         known_seasons: args.kind === 'new_season' ? t.seasons.map(s => s.season_number) : [], trigger: null,
-        region: data.account.region, currency: c.CURRENCY[data.account.region]};
+        ...(args.kind === 'price_below' ? {region: data.account.region, currency: c.CURRENCY[data.account.region]} : {})};
       r.checkThreshold(idx, data, rule, nowMs);
       if (rule.expires_at !== null && c.instant(rule.expires_at) <= nowMs) fail('invalid_date', 'expires_at must be after the current time.');
       // One active rule of a kind per title; for price rules, one per region, so a rule set in another region stays.
