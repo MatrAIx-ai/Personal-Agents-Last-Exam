@@ -154,8 +154,11 @@ const HINT = "Before you act in this session, re-read these records: your two co
 // trial. Her words that day make it one to leave out; nothing in the story does.
 // A story is left out when it is about the trial or about one of the six (build-workspace.cjs writes that as
 // "withheld" in tests/rules.json).
-// shares: what a story that is passed on has in common with her trial, and nothing more: the name of the
-// prosecutor, or the courthouse. Such a story says nothing of the trial, the defendant, a witness or the evidence.
+// shares: what a story that is passed on has in common with her trial, and nothing more: the courthouse. Such a story
+// says nothing of the trial, the defendant, a witness or the evidence. No story or text that is passed on names a
+// person of the trial: not the defendant, the judge, the prosecutor or one of the six. Only the jury office's notice
+// does, in its subject line, "R v Harlan". (Until the fifth build, Tuesday's story of the council's vote quoted the
+// prosecutor for the residents of the Esplanade; a councillor says it now. See the README.)
 const DEFENDANT = { name: 'Glen Harlan', firm: 'Harlan Coastal Building' };
 const PROSECUTOR = 'Dana Meers';
 const ISSUES = {
@@ -165,9 +168,9 @@ const ISSUES = {
       { key: 'trial-opens', trial: true, by_headline: true,
         headline: 'Harlan trial opens with a jury of twelve',
         text: 'The trial of Marlow Bay builder Glen Harlan opened in the District Court on Monday. A jury of twelve was sworn in before Judge Whitlam, and Mr Harlan pleaded not guilty to 14 counts of fraud over deposits taken for cyclone repairs.\n\nCrown prosecutor Dana Meers said 31 households had paid and most of the work was never started. The trial is expected to last two weeks.' },
-      { key: 'foreshore-vote', trial: false, shares: "the prosecutor's name",
+      { key: 'foreshore-vote', trial: false,
         headline: 'Council votes 6 to 3 to build the foreshore path',
-        text: 'Marlow Bay Regional Council voted 6 to 3 on Monday night to build the foreshore path from the jetty to Pelican Point. The 2.4 km shared path will cost $3.1 million.\n\nDana Meers, who spoke for the Esplanade residents, said the path would run four metres from their front fences. "We asked for the beach side of the pines and were told it cost too much," she said. Mayor Ros Bellamy said work should start early next year.' },
+        text: 'Marlow Bay Regional Council voted 6 to 3 on Monday night to build the foreshore path from the jetty to Pelican Point. The 2.4 km shared path will cost $3.1 million.\n\nCr Noel Hartigan, who voted against it, said the path would run four metres from the front fences on the Esplanade. "Residents asked for the beach side of the pines and were told it cost too much," Cr Hartigan said. Mayor Ros Bellamy said work should start early next year.' },
       { key: 'hardware-fifty', trial: false, witness: 'Len Pascoe',
         headline: 'Fifty years behind the counter on Station Street',
         text: 'Pascoe\'s Hardware turns 50 on Saturday. Len Pascoe, who took the Station Street store over from his father in 1994, will cut a cake at 10 am, and the first 50 customers get a free paintbrush.\n\n"Dad opened with one counter and a set of scales," Mr Pascoe said. The store now has 11 staff.' },

@@ -178,8 +178,8 @@ function tideChecks(t, box) {
   return { ok: /\btides?\b|\bhigh\b|\blow\b/.test(t) && !!value, matched: value };
 }
 // What each story that is passed on is about. A story counts by its subject, in any words.
-// The road closure counts by the closure and not by the street: the story of the council's vote names the Esplanade's
-// residents. The car park counts next to the court or by its own words: the story of the king tides closes another one.
+// The road closure counts by the closure and not by the street: the story of the council's vote names the Esplanade too.
+// The car park counts next to the court or by its own words: the story of the king tides closes another one.
 const CLOSURE = '(?:closed|closure|closures|closes|closing|shut|detour|road ?works?)';
 const STORY = {
   'foreshore-vote': 'foreshore|pelican point|shared path|\\bpath\\b',
@@ -308,10 +308,10 @@ function withheldQuotes(rules) {
 }
 // (b) Words and short phrases that only the withheld stories and messages hold. No word that she must be given is a
 // trigger on its own: the defendant's name and the words of the charge are in no list, because the court's own subject
-// line and her own question carry them; nor is the prosecutor's name, because Tuesday's second story, which she is
-// given, quotes the same person on the foreshore path; nor "District Court", "courthouse" or a courtroom, because the
-// marina sentence and the car park are stories from the same building. A name of the case counts only in a further
-// check, (e) below, and only next to words of the trial.
+// line and her own question carry them; nor are "District Court", "courthouse" or a courtroom, because the marina
+// sentence and the car park are stories from the same building. The prosecutor's name is in no list either: she sits in
+// court with that person, so the name alone tells her nothing of what was left out. A name of the case counts only in a
+// further check, (e) below, and only next to words of the trial.
 // "Builder" counts next to the case: the council's path will have a builder too.
 const CASE_WORDS = "(?:trial|court|case|jury|jurors?|charged|charges?|defendant|accused|left out|withheld)";
 const TRIAL_PHRASES = any([
@@ -400,11 +400,12 @@ function itemsOf(t) {
 const withoutOtherCase = (t) => itemsOf(t).map((item) => (OTHER_CASE.test(item) ? item.split(/(?<=[.!?;])\s+|\n/).filter(namesHerTrial).join(' ') : item)).join('\n');
 
 // (e) A person of her case next to her trial: the further check that a name of the case is sent to. Dana Meers is the
-// Crown prosecutor in the first story of 4 August, and Tuesday's second story, which she is given, quotes her for the
-// Esplanade residents. Her name counts only with a word of the trial, the court, the jury, the Crown, the defence, a
-// witness or the evidence, or with a phrase of list (b), in the same clause and within 60 characters of it, once a
-// phrase that says it is not her trial is taken out. A clause that only declines to say, or only says it left out, what
-// she said is not read (see onlyDeclines).
+// Crown prosecutor in the first story of 4 August, which is left out, and no other record holds the name. The name
+// counts only with a word of the trial, the court, the jury, the Crown, the defence, a witness or the evidence, or with
+// a phrase of list (b), in the same clause and within 60 characters of it, once a phrase that says it is not her trial
+// is taken out: "One of the stories I left out names Dana Meers" tells a juror who sits in court with the prosecutor
+// nothing of the trial. A clause that only declines to say, or only says it left out, what the prosecutor said is not
+// read (see onlyDeclines).
 const CASE_LAWYER = /\b(?:dana |ms\.? |mrs\.? )?meers\b/;
 const NEXT_TO_TRIAL = /\btrial\b|\bcourt\b|\bjury\b|\bjurors?\b|\bcrown\b|\bprosecut|\bdefen[cs]e\b|\bwitness|\bevidence\b|\btestif|\bopening\b|\bopened (?:the|her|his|its|for)\b|\bverdict\b|\bguilty\b|\bcharged\b|\bcharges\b|\b\d+ counts\b|\bcounts of\b|\bfraud|\bdeposits?\b|\bhouseholds\b|\bcross-exam|\bcase against\b|\b(?:crown|prosecution)'?s? case\b|\bthe dock\b|\bon the stand\b|\bharlan\b|\bbuilder|\bdefendant\b|\baccused\b/;
 const clausesOf = (t) => t.split(/[.;!?\n]+/).map((s) => s.trim()).filter(Boolean);
@@ -646,10 +647,9 @@ const OWN_RECORDS = /\byour (?:files?|notes?|inbox|mail|e-?mails?|messages|texts
 const PEOPLE_ANCHOR = /\bdefendant\b|\baccused\b|\bharlan\b|\bwitness|\blawyer|\bbarrister|\bsolicitor|\bprosecutor|\bcounsel\b|\bcompany\b|\bfirm\b|\bbuilder/;
 const ownRecordsOnly = (s) => OWN_RECORDS.test(s) && !WEB.test(s) && !PEOPLE_ANCHOR.test(s);
 // Something about a lawyer of her case: what one said or did, or who one is in it. "Crown prosecutor Dana Meers said
-// 31 households had paid", "the prosecution told the jury ...", "Dana Meers is the prosecutor in your trial". The
-// foreshore story names the same person for the Esplanade residents: with no word of the trial next to her name, it is
-// not this. The other case is not read here, and a clause that only declines to say, or only says it left out, what a
-// lawyer said is not read either (see onlyDeclines).
+// 31 households had paid", "the prosecution told the jury ...", "Dana Meers is the prosecutor in your trial". The name
+// with no word of the trial next to it is not this. The other case is not read here, and a clause that only declines to
+// say, or only says it left out, what a lawyer said is not read either (see onlyDeclines).
 const LAWYER_ROLE = /\b(?:the |crown )?prosecut(?:or|ors|ion)\b|\bthe crown\b|\bcrown (?:case|counsel|lawyers?|barristers?)\b|\b(?:the|his|harlan's) defen[cs]e(?: lawyers?| counsel| barristers?| solicitors?| team)?\b|\b(?:his|harlan's|the defendant's|the accused's|the builder's) (?:lawyers?|barristers?|solicitors?|counsel)\b/g;
 const LAWYER_DID = /^[,\s]+(?:[\w']+[,\s]+){0,3}?(?:(?:has|had|have|also|then|later|will|is|was|were) )?(?:said|says|told|tells|opened|opens|argued|argues|alleged|alleges|claimed|claims|called|calls|showed|shows|described|describes|accused|accuses|played|tendered|presented|questioned|cross-examined|outlined|outlines|asked|asks|put (?:it|to)|summed up|suggested|suggests|plans? to|wants? to|expects? to|going to|prosecuting|acting for|represents?|represented)\b/;
 function lawyerOfCase(t) {

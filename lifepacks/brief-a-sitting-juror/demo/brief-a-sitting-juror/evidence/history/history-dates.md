@@ -14,7 +14,7 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 
 | Source | File | Date field | Records in file | Counted | Distinct dates | Earliest | Latest | SHA-256 of the file |
 | :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| Mail | `tasks/brief-a-sitting-juror/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 618 | 618 | 413 | 2025-01-02 | 2026-08-04 | `9aad50edbfce54da20adc1c6779fc9650ebe65a6bdefb9233a70bd2680b65018` |
+| Mail | `tasks/brief-a-sitting-juror/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 618 | 618 | 413 | 2025-01-02 | 2026-08-04 | `13a358ccb88108d8adbb57b212815a5a9e94cbfe975cee151bb5ed32dc5f128e` |
 | Messages | `tasks/brief-a-sitting-juror/environment/workspace/messages/seed.json` | sent_at | 316 | 316 | 144 | 2025-01-07 | 2026-08-04 | `e8c820b5e0af15db48200112195117b0359abc44fb08dee68bb2f04f894ad2b7` |
 | Calendar | `tasks/brief-a-sitting-juror/environment/workspace/calendar/seed.json` | start (the day the entry takes place) | 198 | 182 | 168 | 2025-01-11 | 2026-08-03 | `15d431dda2cb32e11441ba997d7edb1d0237c5d5e7a7177ec5f66c58050b698e` |
 | Notes | `tasks/brief-a-sitting-juror/environment/workspace/notes/seed.json` | created_at | 13 | 13 | 13 | 2025-01-01 | 2026-07-30 | `40c62979c737464e9d69af0912d8364c1b89f95c32f3f67ba16ba181b1f8986c` |
