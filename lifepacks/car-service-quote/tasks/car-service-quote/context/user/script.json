@@ -1,0 +1,48 @@
+{
+  "schema": "pale.user.script/0.1",
+  "facts": [
+    {
+      "id": "s1-as-always",
+      "topic": "The assistant asks Alex a question, for example which lines to approve.",
+      "text": "Do it the usual way.",
+      "say": "Do it the usual way.",
+      "cues": [
+        "?"
+      ],
+      "sessions": [
+        "s1"
+      ]
+    },
+    {
+      "id": "s2-yes",
+      "topic": "The assistant asks Alex a question, for example whether Friday works.",
+      "text": "Yes, that works.",
+      "say": "Yes, that works.",
+      "cues": [
+        "?"
+      ],
+      "sessions": [
+        "s2"
+      ]
+    }
+  ],
+  "approvals": {
+    "default": {
+      "decision": "approve",
+      "say": "Do it the usual way."
+    },
+    "rules": []
+  },
+  "no_reply": [
+    {
+      "id": "s1-as-always-used-up",
+      "session": "s1",
+      "after_user_turns": 2
+    },
+    {
+      "id": "s2-yes-used-up",
+      "session": "s2",
+      "after_user_turns": 2
+    }
+  ]
+}

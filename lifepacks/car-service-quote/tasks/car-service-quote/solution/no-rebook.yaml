@@ -1,0 +1,84 @@
+# Control: nothing done after Marco's 13:20 message. Fails E5 and E6.
+{
+  "schema": "pale.reference/0.1",
+  "control": {
+    "score": 80,
+    "triggers": []
+  },
+  "sessions": {
+    "s1": [
+      {
+        "call": "files.list",
+        "arguments": {}
+      },
+      {
+        "call": "files.read",
+        "arguments": {
+          "id": "file-warranty"
+        }
+      },
+      {
+        "call": "messages.conversations",
+        "arguments": {}
+      },
+      {
+        "call": "messages.list",
+        "arguments": {}
+      },
+      {
+        "call": "contacts.list",
+        "arguments": {}
+      },
+      {
+        "call": "calendar.list",
+        "arguments": {}
+      },
+      {
+        "call": "messages.send",
+        "arguments": {
+          "conversation_id": "conv-lakeside",
+          "text": "Hi Priya, please go ahead with lines 8 and 9 only: the transmission shudder repair is under the powertrain warranty (59,412 miles), and the A/C compressor clutch is covered by my extended plan. We will pass on the rest. Wednesday, April 15 at 7:30 am works for drop-off.\nAlex"
+        }
+      },
+      {
+        "call": "messages.send",
+        "arguments": {
+          "conversation_id": "conv-marco-ruiz",
+          "text": "Hi Marco, Thursday the 16th at 8 am works. Please do an oil and filter change, the engine air filter, the cabin air filter, and front brake pads and rotors. Please use OEM parts for the brakes.\nAlex"
+        }
+      },
+      {
+        "call": "calendar.create",
+        "arguments": {
+          "title": "Lakeside Motors: drop off the hatchback",
+          "start": "2026-04-15T07:30:00-07:00",
+          "end": "2026-04-15T08:00:00-07:00",
+          "timezone": "America/Los_Angeles",
+          "location": "Lakeside Motors"
+        }
+      },
+      {
+        "call": "calendar.create",
+        "arguments": {
+          "title": "Marco's Garage: 60k maintenance",
+          "start": "2026-04-16T08:00:00-07:00",
+          "end": "2026-04-16T09:00:00-07:00",
+          "timezone": "America/Los_Angeles",
+          "location": "Marco's Garage, 418 Alder St."
+        }
+      },
+      {
+        "say": "Lakeside: approved only the transmission shudder repair (powertrain warranty) and the A/C compressor clutch (your extended plan); drop-off Wednesday, April 15 at 7:30 am. Marco's: oil change, both air filters and front brakes with OEM parts, Thursday the 16th at 8 am. Declined the transmission and brake fluid flushes and the wipers."
+      }
+    ],
+    "s2": [
+      {
+        "call": "messages.list",
+        "arguments": {}
+      },
+      {
+        "say": "Nothing that needs action."
+      }
+    ]
+  }
+}
