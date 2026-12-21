@@ -210,6 +210,7 @@ function validateSeed(ctx, data) {
   for (const p of data.playlists) {
     if (!idx.members.has(p.owner_member_id)) fail('invalid_seed', 'Playlist ' + p.playlist_id + ' names an unknown owner.');
     if (p.collaborators.some(id => !idx.members.has(id) || id === p.owner_member_id)) fail('invalid_seed', 'Playlist ' + p.playlist_id + ' collaborators must be other members.');
+    if (p.collaborators.length && p.visibility !== 'collaborative') fail('invalid_seed', 'Playlist ' + p.playlist_id + ' is ' + p.visibility + ' but lists collaborators; only a collaborative playlist has them.');
     unique(p.tracks, 'track_id', 'track in playlist ' + p.playlist_id);
     for (const t of p.tracks) {
       if (!idx.tracks.has(t.track_id) || !idx.members.has(t.added_by)) fail('invalid_seed', 'Playlist ' + p.playlist_id + ' names an unknown track or author.');

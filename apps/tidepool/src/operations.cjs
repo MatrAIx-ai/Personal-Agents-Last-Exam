@@ -92,7 +92,7 @@ function read(ctx, data, name, args, now) {
         return {device_id: d.device_id, name: d.name, kind: d.kind, storage_cap_bytes: d.storage_cap_bytes, used_bytes: space.used_bytes,
           free_bytes: space.free_bytes, offline_capable: a.offlineCapable(d), auto_download: d.auto_download, last_checkin_at: d.last_checkin_at,
           // Shown in the current clock's offset, so a due time across a DST change reads as local time.
-          offline_check_due_at: inOffsetOf(due, now), offline_check_overdue: instant(now) >= instant(due)};
+          offline_check_due_at: inOffsetOf(due, now), offline_check_overdue: a.offlineOverdue(d, now)};
       })};
     case 'history.list': {
       a.own(data, args.id);
@@ -148,7 +148,9 @@ function read(ctx, data, name, args, now) {
         .map(d => {
           const s = a.downloadState(data, d, now);
           return {download_id: d.download_id, device_id: d.device_id, item_type: d.item_type, item_id: d.item_id,
-            title: c.title(idx, d.item_type, d.item_id), context_title: c.contextTitle(idx, d.item_type, d.item_id), bytes: d.bytes, source: d.source,
+            title: c.title(idx, d.item_type, d.item_id), context_title: c.contextTitle(idx, d.item_type, d.item_id),
+            album_id: d.item_type === 'album' ? d.item_id : d.item_type === 'track' ? idx.tracks.get(d.item_id).album_id : null,
+            show_id: d.item_type === 'episode' ? idx.episodes.get(d.item_id).show_id : null, bytes: d.bytes, source: d.source,
             status: s.status, status_reasons: s.reasons, requested_at: d.requested_at, completes_at: d.completes_at, auto_delete_at: d.auto_delete_at,
             removed_at: s.removed_at, played: d.item_type === 'episode' ? c.progressOf(data, me.member_id, d.item_id)?.state === 'played' : null};
         })
@@ -189,7 +191,8 @@ function read(ctx, data, name, args, now) {
     {
       const mine = newestFirst(data.notifications.filter(n => n.member_id === me.member_id), 'created_at'), from = args.offset ?? 0;
       return {total: mine.length, offset: from, notifications: mine.slice(from, from + (args.limit ?? 50))
-        .map(n => ({notice_id: n.notice_id, kind: n.kind, created_at: n.created_at, text: n.text, object_type: n.object_type, object_id: n.object_id, event_id: n.event_id}))};
+        .map(n => ({notice_id: n.notice_id, kind: n.kind, created_at: n.created_at, text: n.text, object_type: n.object_type, object_id: n.object_id, event_id: n.event_id,
+          show_id: n.object_type === 'episode' ? idx.episodes.get(n.object_id)?.show_id ?? null : null}))};
     }
     case 'plan.preview_change':
       return {quote: billing.quote(data, now, args.plan_id)};
@@ -281,6 +284,9 @@ function write(ctx, data, name, args, now) {
       const me = a.own(data, args.id), device = ownDevice(data, me, args.device_id);
       const item = c.usable(idx, args.item_type, args.item_id);
       if (!a.offlineCapable(device)) fail('unavailable', device.name + ' has no offline storage for downloads.');
+      if (a.offlineOverdue(device, now)) {
+        fail('offline_check_overdue', device.name + ' has been offline for more than ' + a.OFFLINE_DAYS + ' days (its last check-in was ' + inOffsetOf(device.last_checkin_at, now) + '). It must connect to the internet and check in before anything downloads to it.');
+      }
       if (billing.graceExpired(data, now)) fail('payment_due', 'A declined payment is past its grace period; new downloads wait until it is paid.');
       const existing = rules.activeDownload(data, device.device_id, args.item_type, args.item_id, now);
       const d = existing || rules.reserve(data, idx, device, args.item_type, item, 'manual', now);
@@ -321,7 +327,7 @@ function write(ctx, data, name, args, now) {
       const me = a.own(data, args.id);
       if (!text(args.name, 100)) fail('invalid_arguments', 'Playlist names cannot be blank.');
       const collaborators = args.collaborators ?? [];
-      rules.checkCollaborators(data, me.member_id, collaborators);
+      rules.checkCollaborators(data, me.member_id, collaborators, args.visibility);
       const trackIds = args.track_ids ?? [];
       for (const id of trackIds) c.usable(idx, 'track', id);
       const p = {playlist_id: a.newId(data, 'pl', x => data.playlists.some(y => y.playlist_id === x)), owner_member_id: me.member_id, name: args.name,
@@ -349,8 +355,11 @@ function write(ctx, data, name, args, now) {
       if (p.owner_member_id !== me.member_id) fail('forbidden', 'Only the playlist owner can change its name, visibility or collaborators.');
       const patch = args.patch, replaced = {};
       if (patch.name !== undefined && !text(patch.name, 100)) fail('invalid_arguments', 'Playlist names cannot be blank.');
-      if (patch.collaborators !== undefined) rules.checkCollaborators(data, me.member_id, patch.collaborators);
+      const visibility = patch.visibility ?? p.visibility;
+      if (patch.collaborators !== undefined) rules.checkCollaborators(data, me.member_id, patch.collaborators, visibility);
       for (const key of Object.keys(patch)) {replaced[key] = copy(p[key]); p[key] = copy(patch[key]);}
+      // Only a collaborative playlist has collaborators: made private or shared, it no longer keeps any.
+      if (visibility !== 'collaborative' && p.collaborators.length) {replaced.collaborators = replaced.collaborators ?? copy(p.collaborators); p.collaborators = [];}
       p.updated_at = now;
       return {result: {playlist_id: p.playlist_id, name: p.name, visibility: p.visibility, collaborators: [...p.collaborators], replaced},
         row: {object_type: 'playlist', object_id: p.playlist_id, member_id: me.member_id, replaced}};

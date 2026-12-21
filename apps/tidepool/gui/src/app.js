@@ -237,6 +237,9 @@ tr.flash td{background:#5ed3c31f}
 .row{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px 14px;align-items:center;padding:12px 6px;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
 .row .pos{font-weight:700;color:var(--muted);text-align:center}
+.row.art{grid-template-columns:44px minmax(0,1fr) auto}
+.row.art>.cover{width:44px;height:44px;border-radius:4px;box-shadow:none}
+.notice>.cover{width:40px;height:40px;border-radius:4px;box-shadow:none}
 .row strong{display:block;font-weight:600}
 .row .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .row .acts button{padding:5px 10px;border-radius:999px;font-size:12.5px}
@@ -415,6 +418,8 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .ep{grid-template-columns:minmax(0,1fr)}
 .ep .side{flex-direction:row;align-items:center;justify-content:flex-start}
 .row{grid-template-columns:26px minmax(0,1fr)}
+.row.art{grid-template-columns:40px minmax(0,1fr)}
+.row.art>.cover{width:40px;height:40px}
 .qrow{grid-template-columns:40px minmax(0,1fr) auto}
 .qrow .q-when{display:none}
 .plan-panel{grid-template-columns:1fr}
@@ -594,6 +599,7 @@ const MESSAGES = {
   forbidden: 'Your account can’t make this change.',
   invalid_position: 'That position is past the end of the episode.',
   storage_full: 'There isn’t enough Tidepool storage left on that device. Remove some downloads first.',
+  offline_check_overdue: 'That device has been offline for more than 30 days. Connect it to the internet so it checks in, then download. Nothing was downloaded.',
   too_many_members: 'That plan has fewer places than your family has members and open invitations.',
   already_member: 'That person is already a member of your family plan.',
   already_invited: 'That person already has an open invitation.',
@@ -847,7 +853,7 @@ function controls() {
   const on = busy || reading > 0;
   root.setAttribute('aria-busy', String(on));
   for (const b of root.querySelectorAll('[data-write]')) b.disabled = on || b.hasAttribute('data-off');
-  for (const b of root.querySelectorAll(HELD)) b.disabled = on;
+  for (const b of root.querySelectorAll(HELD)) b.disabled = on || b.hasAttribute('data-off');
   for (const x of root.querySelectorAll('form:has([data-write]) :is(input, textarea, select)')) {
     if (on && !x.disabled) { x.disabled = true; x.dataset.locked = ''; }
     else if (!on && x.hasAttribute('data-locked')) { x.disabled = false; delete x.dataset.locked; }
@@ -864,6 +870,7 @@ function explain(error, context = {}) {
   let text = error.message;
   const pos = /Position (\d+) s is beyond the episode's (\d+) s/.exec(d);
   if (error.code === 'invalid_position' && pos) text = 'That position (' + (context.typed || mmss(+pos[1])) + ') is past the end of this ' + mmss(+pos[2]) + ' episode. Nothing was changed.';
+  if (error.code === 'offline_check_overdue' && context.device) text = context.device.name + ' has been offline since ' + when(context.device.last_checkin_at, {time: false}) + ', more than 30 days. Connect it to the internet so it checks in, then download. Nothing was downloaded.';
   if (error.code === 'storage_full' && context.device) text = 'There isn’t room on ' + context.device.name + ': ' + (context.bytes ? 'this needs ' + size(context.bytes) + ' and ' : '') + size(context.device.free_bytes) + ' is free. Nothing was downloaded.';
   const plain = d && !/[a-z]+\.[a-z_]+\(|inputSchema/.test(d) && !RECORD_ID.test(d);
   if (['too_many_members', 'already_invited', 'forbidden', 'not_found', 'already_member'].includes(error.code)) text = plain ? prose(d) : text + (context.owner ? ' ' + context.owner : '');
@@ -1072,9 +1079,13 @@ function chooseDevice(devices, {title, sub, bytes, run}) {
   dialog.replaceChildren(el('div', {},
     el('button', {type: 'button', class: 'close-x', 'aria-label': 'Close', onclick: () => dialog.close()}, '×'),
     el('h2', {id: 'dialog-title'}, title), el('p', {class: 'sub'}, sub),
-    list.length ? el('div', {class: 'devices'}, ...list.map(d => el('button', {type: 'button', 'data-device': d.device_id, onclick: () => { dialog.close(); run(d); }},
+    // A device more than 30 days past its check-in takes no download (Tidepool refuses it too): it stays in the list, off,
+    // and says why.
+    list.length ? el('div', {class: 'devices'}, ...list.map(d => el('button', {type: 'button', 'data-device': d.device_id, 'data-off': d.offline_check_overdue ? '' : undefined,
+      disabled: d.offline_check_overdue ? '' : undefined, 'aria-describedby': 'dev-note-' + d.device_id, onclick: () => { if (d.offline_check_overdue) return; dialog.close(); run(d); }},
       el('strong', {}, d.name), el('span', {}, size(d.free_bytes) + ' free'),
-      el('small', {}, (bytes ? 'Needs ' + size(bytes) + ' · ' : '') + (d.offline_check_overdue ? 'Offline too long: connect it to the internet first' : 'Offline check due ' + when(d.offline_check_due_at))))))
+      el('small', {id: 'dev-note-' + d.device_id}, d.offline_check_overdue ? 'Offline since ' + when(d.last_checkin_at, {time: false}) + ': connect it to the internet so it checks in before downloading to it'
+        : (bytes ? 'Needs ' + size(bytes) + ' · ' : '') + 'Offline check due ' + when(d.offline_check_due_at)))))
       : empty('No device can hold downloads', 'Earbuds and speakers stream only.'),
     el('p', {class: 'muted section'}, 'Earbuds and speakers stream only and hold no downloads.')));
   showDialog();
@@ -1137,8 +1148,9 @@ function trackMenu(t, {playlist: pl} = {}) {
     can(T.editTracks) && lists.length ? {text: 'Add to playlist…', action: 'add-to-playlist', ico: '+', run: () => addToPlaylist(t.track_id, t.title, lists)} : null,
     can(T.editTracks) && lists.length && t.explicit && t.clean_version_id ? {text: 'Add clean version to playlist…', action: 'add-clean-to-playlist', ico: '+', run: () => addToPlaylist(t.clean_version_id, t.title + ' (clean version)', lists)} : null,
     '-',
-    canEdit && t.position > 1 ? {text: 'Move up', action: 'move-up', ico: '↑', run: () => editTracks(pl, [{op: 'move', track_id: t.track_id, position: t.position - 1}], 'Moved “' + t.title + '” to position ' + (t.position - 1) + '.')} : null,
-    canEdit && t.position < pl.tracks.length ? {text: 'Move down', action: 'move-down', ico: '↓', run: () => editTracks(pl, [{op: 'move', track_id: t.track_id, position: t.position + 1}], 'Moved “' + t.title + '” to position ' + (t.position + 1) + '.')} : null,
+    // The position said is the one Tidepool stored (the track's place in the returned list), not the one asked for.
+    canEdit && t.position > 1 ? {text: 'Move up', action: 'move-up', ico: '↑', run: () => editTracks(pl, [{op: 'move', track_id: t.track_id, position: t.position - 1}], res => 'Moved “' + t.title + '” to position ' + (res.track_ids.indexOf(t.track_id) + 1) + '.')} : null,
+    canEdit && t.position < pl.tracks.length ? {text: 'Move down', action: 'move-down', ico: '↓', run: () => editTracks(pl, [{op: 'move', track_id: t.track_id, position: t.position + 1}], res => 'Moved “' + t.title + '” to position ' + (res.track_ids.indexOf(t.track_id) + 1) + '.')} : null,
     canEdit && t.explicit && t.clean_version_id ? {text: 'Replace with clean version', action: 'replace-clean', ico: '✓', run: () => editTracks(pl,
       [{op: 'remove', track_id: t.track_id}, {op: 'add', track_id: t.clean_version_id, position: t.position}], 'Replaced “' + t.title + '” with its clean version at position ' + t.position + '.')} : null,
     canEdit ? {text: 'Remove from this playlist', action: 'remove-track', ico: '−', run: () => removeTrack(pl, t)} : null,
@@ -1322,7 +1334,7 @@ async function showPlaylist(r) {
       el('h2', {class: p.name.length > 18 ? 'long' : ''}, p.name),
       p.description ? el('p', {class: 'desc'}, p.description) : null,
       el('p', {class: 'meta', 'data-meta': ''}, avatar({member_id: p.owner_member_id, display_name: p.owner_name}), el('strong', {}, p.owner_name),
-        others.length ? [el('span', {class: 'dot'}, '·'), 'with ' + listText(others)] : null,
+        p.visibility === 'collaborative' && others.length ? [el('span', {class: 'dot'}, '·'), 'with ' + listText(others)] : null,
         el('span', {class: 'dot'}, '·'), plural(p.track_count, 'song') + (length ? ', ' + total(length) : '')))),
   el('div', {class: 'action-row'},
     p.your_role === 'owner' && can(T.playlistSettings) ? link(['playlist', id, 'settings'], {class: 'pill', 'data-action': 'edit-playlist'}, '✎ Edit details and sharing') : null,
@@ -1338,8 +1350,8 @@ async function showPlaylist(r) {
     el('form', {class: 'filters', onsubmit: e => { e.preventDefault(); ui.plSearch[id] = q.value.trim(); ui.pages['pl-find/' + id + '/' + ui.plSearch[id]] = 1; refresh(); }}, field('Search', q),
       el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-action': 'find-songs'}, 'Search'))),
     query && found.length ? el('p', {class: 'muted', 'data-found': String(findRes.total)}, plural(findRes.total, 'song') + ' found for “' + query + '”' + (findRes.total > found.length ? ', ' + found.length + ' shown' : '')) : null,
-    findNote, query && findRefused ? el('p', {class: 'inline-error', role: 'alert', 'data-code': tooLong ? 'too_long' : 'find_refused'}, findRefused + ' Nothing was added.') : query ? (found.length ? el('div', {class: 'card'}, ...found.map(t => el('div', {class: 'row', 'data-result': t.track_id},
-      el('span', {class: 'pos'}, '♪'), el('div', {}, el('strong', {}, t.explicit ? eBadge() : null, t.title), el('small', {}, (t.artist_credit || t.artist_name) + ' · ' + t.album_title + ' · ' + mmss(t.duration_s))),
+    findNote, query && findRefused ? el('p', {class: 'inline-error', role: 'alert', 'data-code': tooLong ? 'too_long' : 'find_refused'}, findRefused + ' Nothing was added.') : query ? (found.length ? el('div', {class: 'card'}, ...found.map(t => el('div', {class: 'row art', 'data-result': t.track_id},
+      cover(t.album_id, t.album_title, 'album'), el('div', {}, el('strong', {}, t.explicit ? eBadge() : null, t.title), el('small', {}, (t.artist_credit || t.artist_name) + ' · ' + t.album_title + ' · ' + mmss(t.duration_s))),
       el('div', {class: 'acts'}, inList.has(t.track_id) ? el('span', {class: 'tag clean'}, 'In playlist')
         : button('Add', {'data-action': 'add-track', 'data-add': t.track_id}, () => editTracks(p, [{op: 'add', track_id: t.track_id}], 'Added “' + t.title + '” to “' + p.name + '”.', {box})))))) : empty('No songs found', 'Try other words.')) : null,
     query && !findRefused ? showMore(findList, found.length, findRes.total, 'songs') : null, box) : null);
@@ -1352,31 +1364,42 @@ async function showPlaylistForm(id, r) {
   const name = capped(el('input', {name: 'name', required: '', value: p?.name || ''}), NAME_MAX, 'A playlist name can be at most ' + NAME_MAX + ' characters.', box);
   const desc = capped(el('textarea', {name: 'description', rows: '2'}, p?.description || ''), DESC_MAX, 'A description can be at most ' + DESC_MAX + ' characters.', box);
   const visibility = el('div', {class: 'choice', role: 'radiogroup', 'aria-label': 'Who can see it'}, ...Object.keys(VISIBILITY).map(v => el('label', {},
-    el('input', {type: 'radio', name: 'visibility', value: v, checked: (p?.visibility || 'private') === v ? '' : false}),
+    el('input', {type: 'radio', name: 'visibility', value: v, checked: (p?.visibility || 'private') === v ? '' : false, onchange: () => collabOn()}),
     el('span', {}, el('strong', {}, VISIBILITY[v]), el('small', {}, VIS_HELP[v])))));
   const owner = p ? p.owner_member_id : me.member_id;
   const family = fam.members.filter(m => m.status === 'active' && m.member_id !== owner);
   const collab = el('div', {class: 'choice', 'aria-label': 'Collaborators'}, ...family.map(m => el('label', {},
-    el('input', {type: 'checkbox', name: 'collaborators', value: m.member_id, checked: p?.collaborators.includes(m.member_id) ? '' : false}),
+    el('input', {type: 'checkbox', name: 'collaborators', value: m.member_id, checked: p?.collaborators.includes(m.member_id) ? '' : false,
+      disabled: (p?.visibility || 'private') === 'collaborative' ? undefined : ''}),
     el('span', {}, el('strong', {}, m.display_name), el('small', {}, AGE[m.age_group] + (m.explicit_filter ? ' · explicit filter on: explicit tracks are kept but skipped for them' : ''))))));
-  const form = el('form', {class: 'form', novalidate: '', onsubmit: e => {
+  // The collaborator boxes are open only while "Collaborative" is chosen (never while the page is busy).
+  const collabOn = () => {
+    const open = visibility.querySelector('input[name=visibility]:checked')?.value === 'collaborative';
+    for (const x of collab.querySelectorAll('input')) x.disabled = !open || busy || reading > 0;
+  };
+  const form = el('form', {class: 'form', 'data-form': 'playlist-settings', novalidate: '', onsubmit: e => {
     e.preventDefault();
-    const fd = new FormData(form), values = {name: fd.get('name').trim(), description: fd.get('description').trim(), visibility: fd.get('visibility'), collaborators: fd.getAll('collaborators')};
+    // Only a collaborative playlist has collaborators: for a private or shared one none are sent (Tidepool clears them).
+    const fd = new FormData(form), vis = fd.get('visibility');
+    const values = {name: fd.get('name').trim(), description: fd.get('description').trim(), visibility: vis, collaborators: vis === 'collaborative' ? fd.getAll('collaborators') : []};
     // A required field gets the page's own message, not only the browser's bubble.
     name.removeAttribute('aria-invalid');
     if (!values.name) { box.textContent = 'Give the playlist a name.'; box.dataset.code = 'required'; name.setAttribute('aria-invalid', 'true'); name.focus(); return; }
-    if (!p) return write(T.createPlaylist, {id: me.member_id, ...values}, {box, then: res => navigate(['playlist', res.playlist_id]), done: 'Created “' + values.name + '”.',
+    if (!p) return write(T.createPlaylist, {id: me.member_id, ...values, ...(values.collaborators.length ? {} : {collaborators: undefined})}, {box, then: res => navigate(['playlist', res.playlist_id]), done: res => 'Created “' + res.name + '”.',
       context: {invalid: values.name ? 'Tidepool couldn’t create that playlist: check the name and collaborators.' : 'Give the playlist a name.'}});
     const patch = {};
     for (const k of ['name', 'description', 'visibility']) if (values[k] !== (p[k] || '')) patch[k] = values[k];
     if (JSON.stringify([...values.collaborators].sort()) !== JSON.stringify([...p.collaborators].sort())) patch.collaborators = values.collaborators;
     if (!Object.keys(patch).length) { box.textContent = 'Nothing has changed.'; return; }
-    write(T.playlistSettings, {id: me.member_id, playlist_id: p.playlist_id, patch}, {box, then: () => navigate(['playlist', p.playlist_id]), done: 'Saved “' + values.name + '”.',
+    write(T.playlistSettings, {id: me.member_id, playlist_id: p.playlist_id, patch}, {box, then: () => navigate(['playlist', p.playlist_id]),
+      // Made private or shared, the playlist keeps no collaborators: Tidepool names in replaced who can no longer edit it.
+      done: res => 'Saved “' + res.name + '”.' + (res.visibility !== 'collaborative' && res.replaced?.collaborators?.length && !res.collaborators.length
+        ? ' ' + listText(res.replaced.collaborators.map(memberName)) + ' can no longer edit it.' : ''),
       context: {owner: 'Only ' + p.owner_name + ', the owner, can change it.', invalid: 'Tidepool couldn’t save that: check the name and collaborators.'}});
   }},
   field(['Name ', el('span', {class: 'req'}, '(required)')], name, {class: 'field full'}), field('Description', desc, {class: 'field full'}),
   el('fieldset', {class: 'full'}, el('span', {class: 'muted'}, 'Who can see it'), visibility),
-  el('fieldset', {class: 'full'}, el('span', {class: 'muted'}, 'Collaborators (for a collaborative playlist)'), collab),
+  el('fieldset', {class: 'full', 'data-collaborators': ''}, el('span', {class: 'muted'}, 'Collaborators (a collaborative playlist only: they can add, remove and reorder its songs)'), collab),
   el('div', {class: 'form-actions full'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': p ? 'save-playlist' : 'create-playlist-submit'}, p ? 'Save' : 'Create'),
     link(p ? ['playlist', p.playlist_id] : ['library'], {class: 'pill'}, 'Cancel')), el('div', {class: 'full'}, box));
   draw(r, el('h2', {class: 'page-title'}, p ? 'Edit details: ' + p.name : 'Create playlist'), readOnlyNote(),
@@ -1465,7 +1488,7 @@ function episodeActions(e, {q, devs, dls}) {
     can(T.removeDownload) ? mine.map(d => ({text: 'Remove download from ' + (devs.devices.find(x => x.device_id === d.device_id)?.name || d.device_id), action: 'remove-download', ico: '✕', run: () => removeDownload(d, devs.devices)})) : null,
     '-',
     can(T.setProgress) ? {text: played ? 'Mark as Unplayed' : 'Mark as Played', action: played ? 'mark-unplayed' : 'mark-played', ico: '✓',
-      run: () => write(T.setProgress, {id: me.member_id, episode_id: e.episode_id, state: played ? 'unplayed' : 'played'}, {done: '“' + e.title + '” marked as ' + (played ? 'unplayed' : 'played') + '.'})} : null,
+      run: () => write(T.setProgress, {id: me.member_id, episode_id: e.episode_id, state: played ? 'unplayed' : 'played'}, {done: res => '“' + e.title + '” marked as ' + (res.state === 'played' ? 'played' : 'unplayed') + '.'})} : null,
     {text: 'Go to episode', path: ['episode', e.episode_id], action: 'go-episode', ico: '›'}].flat());
 }
 function downloadEpisode(e, devices) {
@@ -1526,7 +1549,7 @@ async function showShow(r) {
   const days = [...new Set([...DELETE_DAYS, f?.auto_delete_days ?? null])].sort((a, b) => (a ?? 0) - (b ?? 0));
   const del = select('auto_delete_days', days.map(n => [n ?? '', n == null ? 'Never' : plural(n, 'day') + ' after playing']), f?.auto_delete_days ?? '');
   if (!editable) dl.disabled = del.disabled = true;
-  const settings = f ? el('form', {class: 'card section', 'data-follow-settings': '', onsubmit: e => {
+  const settings = f ? el('form', {class: 'card section', 'data-follow-settings': '', 'data-form': 'follow-settings', onsubmit: e => {
     e.preventDefault();
     const patch = {}, n = Number(dl.value), d = del.value === '' ? null : Number(del.value);
     if (n !== f.auto_download_count) patch.auto_download_count = n;
@@ -1549,7 +1572,7 @@ async function showShow(r) {
   el('div', {class: 'action-row'},
     f ? (can(T.unfollow) ? button('✓ Following', {class: 'pill on', 'data-action': 'unfollow', 'data-toggle': 'follow', 'data-following': 'true', ...POPUP}, async () => {
       if (await confirmDialog({title: 'Unfollow ' + s.title + '?', text: 'New episodes stop arriving and pending automatic deletions are cancelled. Episodes already downloaded stay on your devices until you remove them.', ok: 'Unfollow'}))
-        write(T.unfollow, {id: me.member_id, show_id: id}, {done: 'Unfollowed ' + s.title + '. Its downloads were kept.'});
+        write(T.unfollow, {id: me.member_id, show_id: id}, {done: res => 'Unfollowed ' + s.title + '.' + (res.downloads_kept ? ' Its ' + plural(res.downloads_kept, 'download') + ' ' + (res.downloads_kept === 1 ? 'was' : 'were') + ' kept.' : '')});
       else say('You still follow ' + s.title + '.');
     }) : el('span', {class: 'pill on', 'data-following': 'true'}, '✓ Following'))
       : can(T.follow) ? button('+ Follow', {class: 'pill', 'data-action': 'follow', 'data-toggle': 'follow', 'data-following': 'false'}, () => write(T.follow, {id: me.member_id, show_id: id}, {done: 'Following ' + s.title + '.'})) : null,
@@ -1589,7 +1612,7 @@ async function showEpisode(r) {
     el('h3', {}, state === 'played' ? '✓ Played' + (e.played_at ? ' · ' + when(e.played_at) : '') : state === 'in_progress' ? 'In progress' : 'Not started'),
     state === 'in_progress' ? el('div', {class: 'ep-state'}, bar(e.progress.position_s / e.duration_s), mmss(e.progress.position_s) + ' of ' + mmss(e.duration_s) + ' · ' + mmss(e.duration_s - e.progress.position_s) + ' left') : null,
     el('p', {class: 'muted', 'data-who': ''}, who),
-    can(T.setProgress) ? el('form', {class: 'filters', onsubmit: ev => {
+    can(T.setProgress) ? el('form', {class: 'filters', 'data-form': 'resume', onsubmit: ev => {
       ev.preventDefault();
       const s = parsePosition(input.value);
       if (s == null) { box.textContent = 'Enter a time such as 31:10, or a number of minutes.'; box.dataset.code = 'format'; return; }
@@ -1598,7 +1621,7 @@ async function showEpisode(r) {
       // refuses a position past this episode's end, and the page explains that refusal.
       if (s < 1) { box.textContent = 'Enter a time after 0:00, such as 31:10.'; box.dataset.code = 'range'; return; }
       if (s > POSITION_MAX) { box.textContent = 'That position is past the end of this ' + mmss(e.duration_s) + ' episode. Nothing was changed.'; box.dataset.code = 'range'; return; }
-      write(T.setProgress, {id: me.member_id, episode_id: id, state: 'in_progress', position_s: s}, {box, context: {typed: input.value.trim()}, done: '“' + e.title + '” set to ' + mmss(s) + ' (' + mmss(e.duration_s - s) + ' left).'});
+      write(T.setProgress, {id: me.member_id, episode_id: id, state: 'in_progress', position_s: s}, {box, context: {typed: input.value.trim()}, done: res => '“' + e.title + '” set to ' + mmss(res.position_s) + ' (' + mmss(e.duration_s - res.position_s) + ' left).'});
     }}, field(['Resume from (min:sec) ', el('span', {class: 'req'}, '(required)')], input), el('div', {class: 'form-actions'}, el('button', {type: 'submit', 'data-write': '', 'data-action': 'set-position'}, 'Set position'))) : null, box),
   el('div', {class: 'action-row'},
     pos >= 0 ? el('span', {class: 'tag you', 'data-in-queue': pos + 1}, 'In Up Next · #' + (pos + 1)) : null, ...mine.map(d => downloadBadge(d, devs.devices)),
@@ -1612,7 +1635,7 @@ async function showUpnext(r) {
   const [q, devs] = await Promise.all([call(T.upnext, {id: me.member_id}), call(T.devices, {id: me.member_id})]);
   // Each row shows its show's art and the episode's date, both in the queue read (upnext.get): no read per episode.
   const ids = queueIds(q), move = (from, to) => { const x = [...ids]; x.splice(to, 0, ...x.splice(from, 1)); return x; };
-  const moveTo = (e, from, to) => to >= 0 && to < ids.length && to !== from ? queueWith(q, move(from, to), 'Moved “' + e.title + '” to #' + (to + 1) + '.') : null;
+  const moveTo = (e, from, to) => to >= 0 && to < ids.length && to !== from ? queueWith(q, move(from, to), res => 'Moved “' + e.title + '” to #' + (res.episode_ids.indexOf(e.episode_id) + 1) + '.') : null;
   let run = 0, dragging = -1;
   // As in Pocket Casts: art, title over show, date and length, then the row menu, the row's main control (here
   // Download, as Tidepool does not play audio) and a drag handle. Drag a row, or focus its handle and use the arrow keys.
@@ -1672,8 +1695,9 @@ async function showDownloads(r) {
   const candidates = active.filter(d => d.item_type === 'episode' && d.played === true && (withFollowed || !following.has(d.context_title)));
   const shows = [...new Set(candidates.map(d => d.context_title))];
   const devName = id => devs.devices.find(x => x.device_id === id)?.name || 'another device';
-  const row = d => el('div', {class: 'row', 'data-download-id': d.download_id, 'data-status': d.status, 'data-item-id': d.item_id},
-    el('span', {class: 'pos', 'aria-hidden': 'true'}, d.item_type === 'episode' ? '◉' : d.item_type === 'album' ? '◎' : '♪'),
+  // Each row starts with its picture, as in Spotify's Downloads: an episode's show, a song's or album's album.
+  const row = d => el('div', {class: 'row art', 'data-download-id': d.download_id, 'data-status': d.status, 'data-item-id': d.item_id},
+    d.item_type === 'episode' ? cover(d.show_id, d.context_title, 'show') : cover(d.album_id, d.item_type === 'album' ? d.title : d.context_title, 'album'),
     el('div', {}, el('strong', {}, link(d.item_type === 'episode' ? ['episode', d.item_id] : d.item_type === 'album' ? ['album', d.item_id] : ['track', d.item_id], {}, d.title)),
       el('small', {}, d.context_title + ' · ' + label(d.item_type) + ' · ' + size(d.bytes) + ' · ' + (d.source === 'auto' ? 'automatic download' : 'downloaded by you') + ' ' + when(d.requested_at, {time: false})
         + (d.played ? ' · played' : '') + (d.auto_delete_at ? ' · deletes ' + when(d.auto_delete_at) : '')),
@@ -1763,7 +1787,8 @@ const NOTICE_ICON = {episode_published: '●', playlist_edited: '♫', payment_d
 function noticeRow(n) {
   const path = n.object_type === 'episode' ? ['episode', n.object_id] : n.object_type === 'playlist' ? ['playlist', n.object_id] : ['family'];
   return el('article', {class: 'notice', 'data-notice-id': n.notice_id, 'data-kind': n.kind},
-    el('span', {class: 'ico', 'aria-hidden': 'true'}, NOTICE_ICON[n.kind] || '•'),
+    n.kind === 'episode_published' && n.show_id ? cover(n.show_id, '', 'show') : n.kind === 'playlist_edited' && n.object_type === 'playlist' ? cover(n.object_id, '', 'playlist')
+      : el('span', {class: 'ico', 'aria-hidden': 'true'}, NOTICE_ICON[n.kind] || '•'),
     el('div', {}, el('p', {}, link(path, {}, prose(n.text))), el('small', {}, label(n.kind) + ' · ' + when(n.created_at))));
 }
 // As Spotify's What's New: filter chips over the feed. As Pocket Casts' New Releases: the newest episodes of the shows
@@ -1801,7 +1826,7 @@ async function removeMember(m) {
   else say(m.display_name + ' stays on the plan.');
 }
 const filterSwitch = m => el('button', {type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(m.explicit_filter), 'data-write': '', 'data-action': 'filter', 'data-member': m.member_id,
-  onclick: () => write(T.filter, {id: m.member_id, patch: {explicit_filter: !m.explicit_filter}}, {done: 'Explicit content for ' + m.display_name + ': ' + (m.explicit_filter ? 'allowed.' : 'filtered.'),
+  onclick: () => write(T.filter, {id: m.member_id, patch: {explicit_filter: !m.explicit_filter}}, {done: res => 'Explicit content for ' + m.display_name + ': ' + (res.explicit_filter ? 'filtered.' : 'allowed.'),
     context: {owner: 'Only ' + manager().display_name + ', the plan manager, can change filters.'}})}, 'Filter explicit content');
 // People the plan manager can invite, by name. Tidepool has no read of the family's contacts; members.list keeps every
 // invitation with the invitee's name, and former members can be invited back. Active members are left out; someone
@@ -1838,7 +1863,7 @@ async function showFamily(r) {
       link(['plan'], {class: 'plan-cta', 'data-action': 'change-plan'}, el('span', {class: 'ico', 'aria-hidden': 'true'}, '◇'), mgr && can(T.confirmPlan) ? 'Change plan' : 'See plans')),
     s ? el('div', {class: 'banner warn', 'data-scheduled': s.plan_id}, el('p', {}, el('strong', {}, 'Your plan changes to ' + label(s.plan_id) + ' on ' + when(s.effective_at, {time: false})),
       'Until then you keep ' + fam.plan.name + '. Invitations count against the smaller plan’s ' + plural(slots.limit_after_scheduled_change, 'place') + '.'),
-      mgr && can(T.revokePlan) ? button('Keep ' + fam.plan.name, {class: 'pill', 'data-action': 'revoke-change'}, () => write(T.revokePlan, {id: me.member_id}, {done: 'The change to ' + label(s.plan_id) + ' is cancelled. You keep ' + fam.plan.name + '.'})) : null) : null,
+      mgr && can(T.revokePlan) ? button('Keep ' + fam.plan.name, {class: 'pill', 'data-action': 'revoke-change'}, () => write(T.revokePlan, {id: me.member_id}, {done: res => 'The change to ' + label(res.revoked.plan_id) + ' is cancelled. You keep ' + label(res.plan_id) + '.'})) : null) : null,
     b.payment_due ? el('div', {class: 'banner error', 'data-payment-due': b.payment_due.invoice_id}, el('p', {}, el('strong', {}, 'Payment due: ' + money(b.payment_due.amount_cents) + ', declined ' + when(b.payment_due.declined_at)),
       b.payment_due.grace_expired ? 'The 7-day grace period ended ' + when(b.payment_due.grace_ends_at) + '. Downloads need a check-in and plan upgrades are paused until the payment goes through.'
         : 'Downloads keep working until ' + when(b.payment_due.grace_ends_at) + '. Plan upgrades are paused until the payment goes through.')) : null,
@@ -1851,12 +1876,12 @@ async function showFamily(r) {
     fam.invitations.length ? el('section', {class: 'section', 'data-section': 'invitations'}, sectionHead('Invitations'), el('div', {class: 'card'}, ...fam.invitations.map(i => el('div', {class: 'row', 'data-invitation': i.person_id},
       el('span', {class: 'pos'}, '✉'), el('div', {}, el('strong', {}, i.name || i.display_name || label(String(i.person_id).replace(/^person-/, ''))), el('small', {}, 'Invited ' + when(i.invited_at) + ' · waiting for an answer')), el('span', {class: 'tag'}, label(i.status || 'open')))))) : null,
     mgr && can(T.invite) ? el('section', {class: 'section', 'data-section': 'invite'}, sectionHead('Invite someone'),
-      people.length ? el('form', {class: 'card', onsubmit: e => {
+      people.length ? el('form', {class: 'card', 'data-form': 'invite', onsubmit: e => {
         e.preventDefault();
         const id = who.value, name = who.selectedOptions[0]?.textContent.replace(/ \(invitation open\)$/, '');
         who.removeAttribute('aria-invalid');
         if (!id) { box.textContent = 'Choose who to invite.'; box.dataset.code = 'required'; who.setAttribute('aria-invalid', 'true'); who.focus(); return; }
-        write(T.invite, {id, ...(kidFilter.checked ? {explicit_filter: true} : {})}, {box, done: 'Invitation sent to ' + name + '. It holds ' + (slots.limit === 1 ? 'the plan’s only place' : 'one of the ' + slots.limit + ' places') + ' until it is answered.'});
+        write(T.invite, {id, ...(kidFilter.checked ? {explicit_filter: true} : {})}, {box, done: res => 'Invitation sent to ' + name + '. It holds ' + (res.slots.limit === 1 ? 'the plan’s only place' : 'one of the ' + res.slots.limit + ' places') + ' until it is answered.'});
       }}, el('p', {class: 'muted'}, 'Invite someone you have invited before, or a former member. An open invitation holds a place until they accept or decline.'),
       el('div', {class: 'filters'}, field(['Person ', el('span', {class: 'req'}, '(required)')], who), el('label', {class: 'check'}, kidFilter, 'Filter explicit content for them'),
         el('div', {class: 'form-actions'}, el('button', {type: 'submit', class: 'primary', 'data-write': '', 'data-action': 'invite'}, 'Send invitation'))), box)
@@ -2033,6 +2058,13 @@ let lastUi = structuredClone(ui);
 // A failure Try again could get past (a dropped connection, the Host's own error); any other refusal would be refused
 // the same way, so its page offers Home instead.
 const transient = e => e.code === 'connection_lost' || /^http_5\d\d$/.test(e.code || '');
+// The values each edit form on the page holds, by form (data-form). A background re-read redraws a form only while nobody is
+// using it (the page is idle: no field has the focus, nothing typed); when the values it then shows differ from the ones
+// it showed, the record changed elsewhere, and the status line says so: the form shows the current values, and a save
+// from it keeps that change. A form in use is never redrawn: its save carries the version it was opened with, and a
+// change made elsewhere meanwhile is refused as stale.
+const formValues = () => new Map([...page.querySelectorAll('form[data-form]')].map(f => [f.dataset.form, JSON.stringify([...new FormData(f)])]));
+const FORM_CHANGED = 'Changed elsewhere: the form below now shows the current values. Check them before you save.';
 // Returns true when the page was drawn, false when it was not (a later refresh took over, or the read failed).
 async function refresh({keepStatus = false, quiet = false, force = false, own = false} = {}) {
   const mine = ++ticket, r = route(), moving = location.hash !== shownRoute, at = writes;
@@ -2079,6 +2111,7 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     root.dataset.view = missing ? 'not-found' : r.view;
     if (r.view !== 'search' && !quiet) { searchBox.value = ''; searchNote.hidden = true; delete searchNote.dataset.code; }
     let found = !missing;
+    const formsBefore = quiet ? formValues() : null;
     if (missing) notFoundView(missing);
     else try { await VIEWS[r.view](r); if (note && r.live()) page.prepend(el('div', {class: 'banner info', 'data-address-note': ''}, el('p', {}, note))); }
     catch (error) {
@@ -2096,6 +2129,7 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     if (!r.live()) return dropped();
     pageVersion = f.version; pollStopped = false;
     if (quiet) for (const d of page.querySelectorAll('details[data-details]')) if (sync.open.includes(d.dataset.details)) d.open = true;
+    const formChanged = quiet && found && [...formValues()].some(([k, v]) => formsBefore.has(k) && formsBefore.get(k) !== v);
     // "Up to date." only after the page has read its data; Not found claims nothing. While a write is pending (busy) its
     // "Saving…" stays and its own words, or its refusal, follow once it has finished: never "Up to date." over it.
     if (busy) { /* the write's words come next */ }
@@ -2104,6 +2138,7 @@ async function refresh({keepStatus = false, quiet = false, force = false, own = 
     // "Up to date." or "Something changed elsewhere …" over Not found; a refusal the person needs to read stays.
     else if (!found) { if (!status.dataset.error) say(''); }
     // While a write runs (busy), its own words follow this read at once, so the read says nothing in between.
+    else if (formChanged && !status.dataset.error) { say(FORM_CHANGED); status.dataset.code = 'form_changed'; status.dataset.warn = 'true'; }
     else if (status.dataset.loading || status.dataset.code === 'sync_failed' || status.dataset.code === 'changed_elsewhere') say('Up to date.');
     rendered(quiet);
     // The page just drawn has new controls: they follow the page's busy state at once.

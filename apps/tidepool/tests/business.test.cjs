@@ -297,7 +297,7 @@ test('T05 W3: Up Next is replaced as a whole list with its list version', () => 
   assert.equal(f.call('tidepool.upnext.set', {id: 'mem-priya', episode_ids: [], expected_list_version: 2}).list_version, 3);
 });
 
-test('T06 W3: downloads reserve space, complete one simulated minute later, and turn to needs_check after 30 days without a check-in', () => {
+test('T06 W3: downloads reserve space, complete one simulated minute later (checking the device in), and turn to needs_check after 30 days without a check-in', () => {
   const f = fixture({virtual_now: '2026-11-24T21:00:00-08:00'});
   const startRows = rows(f);
   const free0 = f.call('tidepool.devices.list', {id: 'mem-priya'}).devices.find(d => d.device_id === 'dev-priya-phone').free_bytes;
@@ -317,13 +317,15 @@ test('T06 W3: downloads reserve space, complete one simulated minute later, and 
   const done = consistent(f, 'mem-priya');
   assert.deepEqual([done.queued, done.downloaded, done.bytes], [0, queuedCounts.downloaded + 2, queuedCounts.bytes]);
   assert.equal(rows(f), startRows + 3, 'completion by time writes no activity row');
-  // The phone last checked in Oct. 31 at 20:00 PDT; 30 days later its downloads need a check.
-  const device = f.call('tidepool.devices.list', {id: 'mem-priya'}).devices.find(d => d.device_id === 'dev-priya-phone');
-  assert.equal(device.offline_check_due_at, '2026-11-30T19:00:00-08:00', 'shown in the clock\'s offset (the check-in was PDT)');
-  assert.equal(device.last_checkin_at, '2026-10-31T20:00:00-07:00');
-  f.advance('2026-11-30T18:59:59-08:00');
+  // The phone last checked in Oct. 31 at 20:00 PDT; a device checks in when it downloads, so the completed downloads at
+  // 21:01 are its latest check-in, and 30 days after them its downloads need a check.
+  const phone = () => f.call('tidepool.devices.list', {id: 'mem-priya'}).devices.find(d => d.device_id === 'dev-priya-phone');
+  const device = phone();
+  assert.equal(device.last_checkin_at, '2026-11-24T21:01:00-08:00', 'the completed downloads checked the phone in');
+  assert.equal(device.offline_check_due_at, '2026-12-24T21:01:00-08:00');
+  f.advance('2026-12-24T21:00:59-08:00');
   assert.equal(statuses(f)['ep-harborhours-088'], 'downloaded');
-  f.advance('2026-11-30T19:00:00-08:00');
+  f.advance('2026-12-24T21:01:00-08:00');
   const listed = f.call('tidepool.downloads.list', {id: 'mem-priya'}).downloads;
   assert.ok(listed.filter(d => d.device_id === 'dev-priya-phone').every(d => d.status === 'needs_check' && d.status_reasons.includes('offline_check_overdue')));
   assert.ok(listed.filter(d => d.device_id !== 'dev-priya-phone').every(d => d.status !== 'needs_check'));
@@ -331,10 +333,71 @@ test('T06 W3: downloads reserve space, complete one simulated minute later, and 
   assert.equal(overdue.needs_check, done.downloaded);
   assert.equal(rows(f), startRows + 3, 'the offline check writes no activity row');
   // A check-in refreshes eligibility for another 30 days.
-  f.event(event('priya-phone-checkin', {at: '2026-11-30T20:00:00-08:00'}));
+  f.event(event('priya-phone-checkin', {at: '2026-12-24T22:00:00-08:00'}));
   assert.equal(statuses(f)['ep-harborhours-088'], 'downloaded');
+  assert.equal(phone().last_checkin_at, '2026-12-24T22:00:00-08:00');
   assert.equal(rows(f), startRows + 4);
-  unchanged(f, () => f.event(event('priya-phone-checkin', {event_id: 'x', at: '2026-11-30T20:00:00-08:00'}, {device_id: 'dev-missing'})), 'invalid_event');
+  unchanged(f, () => f.event(event('priya-phone-checkin', {event_id: 'x', at: '2026-12-24T22:00:00-08:00'}, {device_id: 'dev-missing'})), 'invalid_event');
+});
+
+test('a device checks in when it plays or downloads, in a run as in the seed; nothing downloads to a device more than 30 days past its check-in, and one account plays one thing at a time', () => {
+  const f = fixture({virtual_now: '2026-12-04T09:00:00-08:00'});
+  const phone = () => f.call('tidepool.devices.list', {id: 'mem-priya'}).devices.find(d => d.device_id === 'dev-priya-phone');
+  assert.deepEqual([phone().last_checkin_at, phone().offline_check_overdue], ['2026-10-31T20:00:00-07:00', true], 'the phone last checked in Oct. 31');
+  const add = {id: 'mem-priya', device_id: 'dev-priya-phone', item_type: 'episode', item_id: 'ep-fieldnotes-113'};
+  unchanged(f, () => f.call('tidepool.downloads.add', add), 'offline_check_overdue');
+  // A session on the phone from 09:05 to 09:30 checks it in at its end.
+  f.event(event('train-fieldnotes-112-end', {event_id: 'phone-0905', at: '2026-12-04T09:30:00-08:00'},
+    {session_id: 'ls-9001', started_at: '2026-12-04T09:05:00-08:00', start_position_s: 0, end_position_s: 1500, end_reason: 'paused'}));
+  assert.deepEqual([phone().last_checkin_at, phone().offline_check_overdue], ['2026-12-04T09:30:00-08:00', false]);
+  const d = f.call('tidepool.downloads.add', add);
+  assert.equal(d.download_status, 'queued');
+  // The completed download is the phone's latest check-in, and it reads downloaded, not needs_check.
+  f.advance('2026-12-04T09:31:00-08:00');
+  assert.equal(phone().last_checkin_at, d.completes_at);
+  assert.equal(statuses(f)['ep-fieldnotes-113'], 'downloaded');
+  // A session that overlaps one already recorded under the same member is refused, as the seed never has one.
+  unchanged(f, () => f.event(event('train-fieldnotes-112-end', {event_id: 'overlap', at: '2026-12-04T09:40:00-08:00'},
+    {session_id: 'ls-9002', started_at: '2026-12-04T09:20:00-08:00', start_position_s: 0, end_position_s: 600})), 'invalid_event');
+  // An automatic download skips a device past its check-in, and the notice says so.
+  const g = fixture({virtual_now: '2026-12-01T09:00:00-08:00'});
+  g.call('tidepool.follows.update_settings', {id: 'mem-priya', show_id: 'show-fieldnotes', patch: {auto_download_count: 1}});
+  g.event(ev('fieldnotes-115-publish'));
+  const notice = g.call('tidepool.notifications.list', {id: 'mem-priya'}).notifications.find(n => n.object_id === 'ep-fieldnotes-115');
+  assert.match(notice.text, /Not downloaded to Priya's phone \(offline for more than 30 days\)\./);
+  assert.equal(notice.show_id, 'show-fieldnotes', 'an episode notice names its show (its picture)');
+  assert.equal(statuses(g)['ep-fieldnotes-115'], undefined, 'nothing was queued');
+  // The evaluation dataset's old phone, last online Jan. 3, takes no download.
+  const e = fixture({seed: evalSeed, binding: evalBinding, virtual_now: '2026-11-24T19:00:00-08:00'});
+  unchanged(e, () => e.call('tidepool.downloads.add', {id: 'mem-priya', device_id: 'dev-priya-oldphone', item_type: 'episode', item_id: 'ep-fieldnotes-112'}), 'offline_check_overdue');
+});
+
+test('only a collaborative playlist has collaborators: create refuses them on a private or shared playlist, and making one private or shared clears them', () => {
+  const f = fixture();
+  for (const visibility of ['private', 'shared']) {
+    unchanged(f, () => f.call('tidepool.playlists.create', {id: 'mem-priya', name: 'Quiet hours', visibility, collaborators: ['mem-sam']}), 'invalid_arguments');
+  }
+  assert.deepEqual(f.call('tidepool.playlists.create', {id: 'mem-priya', name: 'Quiet hours', visibility: 'collaborative', collaborators: ['mem-sam']}).collaborators, ['mem-sam']);
+  const out = f.call('tidepool.playlists.update_settings', {id: 'mem-priya', playlist_id: 'pl-family-car', patch: {visibility: 'private'}});
+  assert.deepEqual([out.visibility, out.collaborators, out.replaced.collaborators], ['private', [], ['mem-sam', 'mem-noor', 'mem-kai']], 'who can no longer edit it');
+  assert.deepEqual(f.call('tidepool.playlists.get', {id: 'mem-priya', playlist_id: 'pl-family-car'}).playlist.collaborators, []);
+  unchanged(f, () => f.call('tidepool.playlists.update_settings', {id: 'mem-priya', playlist_id: 'pl-family-car', patch: {collaborators: ['mem-sam']}}), 'invalid_arguments');
+  const back = f.call('tidepool.playlists.update_settings', {id: 'mem-priya', playlist_id: 'pl-family-car', patch: {visibility: 'collaborative', collaborators: ['mem-sam']}});
+  assert.deepEqual([back.visibility, back.collaborators], ['collaborative', ['mem-sam']]);
+  // A seed with a private playlist that lists collaborators is refused.
+  const bad = structuredClone(minimal);
+  bad.playlists.find(p => p.playlist_id === 'pl-priya-focus').collaborators = ['mem-sam'];
+  assert.throws(() => fixture({seed: bad}), error => error.code === 'invalid_seed');
+});
+
+test('downloads.list names the album or show whose picture shows each download', () => {
+  const f = fixture({virtual_now: '2026-11-24T21:00:00-08:00'});
+  const rows = f.call('tidepool.downloads.list', {id: 'mem-priya'}).downloads;
+  assert.ok(rows.some(d => d.item_type === 'episode') && rows.some(d => d.item_type !== 'episode'));
+  for (const d of rows) {
+    if (d.item_type === 'episode') assert.deepEqual([d.show_id, d.album_id], [minimal.episodes.find(e => e.episode_id === d.item_id).show_id, null], d.download_id);
+    else assert.deepEqual([d.album_id, d.show_id], [d.item_type === 'album' ? d.item_id : minimal.tracks.find(t => t.track_id === d.item_id).album_id, null], d.download_id);
+  }
 });
 
 test('T07 W3: storage_full, cancelling a queued download, removal and devices without storage', () => {
@@ -1743,7 +1806,7 @@ test('extreme values: every tool that takes a date, time, number or offset answe
   // throws anything else (a RangeError, a TypeError) is Core's internal_error, "App handler failed".
   const tools = require('../tools.json'), dir = path.resolve(__dirname, '..');
   const input = new Map(tools.map(t => [t.name, compile(t.inputSchema, dir)])), output = new Map(tools.map(t => [t.name, compile(t.outputSchema, dir)]));
-  const CODES = new Set(['invalid_arguments', 'invalid_position', 'not_found', 'forbidden', 'unavailable', 'list_version_mismatch', 'storage_full', 'payment_due', 'not_collaborator']);
+  const CODES = new Set(['invalid_arguments', 'invalid_position', 'not_found', 'forbidden', 'unavailable', 'list_version_mismatch', 'storage_full', 'payment_due', 'not_collaborator', 'offline_check_overdue']);
   const BIG = 2 ** 53, NUMBERS = [0, -1, -BIG, BIG], DATES = ['0001-01-01', '9999-12-31', '0001-01-01T00:00:00Z', '9999-12-31T23:59:59Z', '0001-01-01T00:00:00+14:00', '9999-12-31T23:59:59.999-12:00'];
   const me = 'mem-priya', v = {epoch: 1, revision: 0};
   const write = args => ({expected_version: v, request_id: 'x-1', ...args});
@@ -1804,6 +1867,10 @@ test('extreme values: every tool that takes a date, time, number or offset answe
     for (const [name, args] of READS) late.call(name, args);   // the harness checks each result against the output schema
     const fam = late.call('tidepool.family.get', {});
     assert.ok(Date.parse(fam.billing.period_end) >= Date.parse(fam.billing.period_start) && /^9999-12-31T23:59:59\.999/.test(fam.billing.period_end), now + ': the last period ends at the last instant of 9999 (' + fam.billing.period_end + ')');
+    // Nothing downloads to a device more than 30 days past its check-in: at the far end the phone checks in first, then the
+    // download's completion time (a minute past the last instant) is still answered.
+    assert.throws(() => late.call('tidepool.downloads.add', {id: me, device_id: 'dev-priya-phone', item_type: 'episode', item_id: 'ep-fieldnotes-112'}), e => e.code === 'offline_check_overdue', now);
+    late.event(event('priya-phone-checkin', {event_id: 'far-checkin', at: now}));
     late.call('tidepool.downloads.add', {id: me, device_id: 'dev-priya-phone', item_type: 'episode', item_id: 'ep-fieldnotes-112'});
   }
 });

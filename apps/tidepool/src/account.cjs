@@ -34,7 +34,7 @@ function downloadState(data, d, now) {
   if (instant(now) < instant(d.completes_at)) return {status: 'queued', reasons: [], removed_at: null};
   const reasons = [];
   const device = data.devices.find(x => x.device_id === d.device_id);
-  if (instant(now) >= instant(offlineDue(device))) reasons.push('offline_check_overdue');
+  if (offlineOverdue(device, now)) reasons.push('offline_check_overdue');
   if (billing.graceExpired(data, now)) reasons.push('payment_grace_expired');
   return {status: reasons.length ? 'needs_check' : 'downloaded', reasons, removed_at: null};
 }
@@ -47,14 +47,30 @@ function deviceSpace(data, device, now) {
 // Auto-delete is the one time-derived state whose inputs a later write can change (progress, follow
 // settings), so writes and events first record deletions that are already due. The derived view is
 // identical before and after; no activity row is written for it.
+// A device checks in when it plays or downloads: the end of its latest session and its latest completed download
+// (one that was not removed before it finished) count as check-ins, as they do in the seed's history.
+function checkedIn(data, now) {
+  const t = instant(now), last = new Map();
+  const seen = (id, at) => { if (instant(at) <= t && (!last.has(id) || instant(at) > instant(last.get(id)))) last.set(id, at); };
+  for (const s of data.sessions) seen(s.device_id, s.ended_at);
+  for (const d of data.downloads) if (!d.removed_at || instant(d.removed_at) >= instant(d.completes_at)) seen(d.device_id, d.completes_at);
+  for (const device of data.devices) {
+    const at = last.get(device.device_id);
+    if (at && instant(at) > instant(device.last_checkin_at)) device.last_checkin_at = at;
+  }
+}
 function settle(data, now) {
   for (const d of data.downloads) {
     if (!d.removed_at && d.auto_delete_at && instant(now) >= instant(d.auto_delete_at)) {
       d.removed_at = d.auto_delete_at; d.removed_reason = 'auto_delete';
     }
   }
+  checkedIn(data, now);
   return data;
 }
+// More than 30 days since its last check-in: the device must connect (check in) before anything downloads to it. Counted in
+// milliseconds, so a check-in near the last instant a timestamp can name is not read as overdue by a clamped due time.
+const offlineOverdue = (device, now) => instant(now) >= instant(device.last_checkin_at) + OFFLINE_DAYS * DAY;
 function followOf(data, memberId, showId) {
   return data.follows.find(f => f.member_id === memberId && f.show_id === showId) || null;
 }
@@ -128,5 +144,5 @@ function notice(data, n) {
     object_type: n.object_type, object_id: n.object_id, event_id: n.event_id});
 }
 
-module.exports = {OFFLINE_DAYS, caller, member, own, manager, offlineDue, offlineCapable, downloadState, occupying, usedBytes, deviceSpace,
+module.exports = {OFFLINE_DAYS, caller, member, own, manager, offlineDue, offlineOverdue, offlineCapable, downloadState, occupying, usedBytes, deviceSpace,
   settle, followOf, scheduleAutoDelete, downloadCounts, removalImpact, playlistRole, newId, activity, notice};

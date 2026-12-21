@@ -32,7 +32,14 @@ function listening(ctx, data, event) {
   if (item.availability !== 'available' || (show && show.availability !== 'available')) {
     fail('invalid_event', 'The ' + p.item_type + ' ' + p.item_id + (show && show.availability !== 'available' ? ' belongs to a removed show' : ' has been removed') + ' and cannot be played.');
   }
+  // One account plays one thing at a time, whichever device it is on: a session that overlaps one already recorded
+  // under the same member is refused, as the seed's history never has one.
+  const overlap = data.sessions.find(s => s.member_id === p.member_id && instant(s.started_at) < instant(now) && instant(session.started_at) < instant(s.ended_at));
+  if (overlap) fail('invalid_event', 'Session ' + p.session_id + ' overlaps session ' + overlap.session_id + ' (' + overlap.started_at + ' to ' + overlap.ended_at + ') under the same member.');
   data.sessions.push(session);
+  // The device checks in when it plays: the session's end is its latest check-in.
+  const device = data.devices.find(d => d.device_id === p.device_id);
+  if (instant(now) > instant(device.last_checkin_at)) device.last_checkin_at = now;
   if (p.item_type === 'track') {
     let play = data.plays.find(x => x.member_id === p.member_id && x.track_id === p.item_id);
     const replaced = {count: play ? play.count : 0};
@@ -73,6 +80,7 @@ function publish(ctx, data, event) {
         .slice(0, follow.auto_download_count).map(e => e.episode_id));
       for (const device of data.devices.filter(d => d.member_id === m.member_id && d.auto_download && a.offlineCapable(d))) {
         if (billing.graceExpired(data, now)) {parts.push('not downloaded to ' + device.name + ' (payment due)'); outcomes.push({device_id: device.device_id, outcome: 'payment_due'}); continue;}
+        if (a.offlineOverdue(device, now)) {parts.push('not downloaded to ' + device.name + ' (offline for more than ' + a.OFFLINE_DAYS + ' days)'); outcomes.push({device_id: device.device_id, outcome: 'offline_check_overdue'}); continue;}
         const release = data.downloads.filter(d => d.device_id === device.device_id && d.source === 'auto' && d.item_type === 'episode' &&
           a.occupying(data, d, now) && idx.episodes.get(d.item_id).show_id === p.show_id && !newest.has(d.item_id));
         const free = device.storage_cap_bytes - a.usedBytes(data, device.device_id, now) + release.reduce((s, d) => s + d.bytes, 0);

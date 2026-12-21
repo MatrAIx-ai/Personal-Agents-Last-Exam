@@ -31,7 +31,9 @@ function applyTrackOps(idx, p, ops, authorId, now, mode) {
   p.updated_at = now;
 }
 
-function checkCollaborators(data, ownerId, ids) {
+// Collaborators edit a collaborative playlist; a private or shared one has none (only its owner edits it).
+function checkCollaborators(data, ownerId, ids, visibility) {
+  if (ids.length && visibility !== 'collaborative') fail('invalid_arguments', 'Only a collaborative playlist has collaborators: make it collaborative, or leave collaborators out.');
   for (const id of ids) {
     const m = data.members.find(x => x.member_id === id);
     if (!m || m.status !== 'active') fail('not_found', 'Collaborator ' + id + ' is not an active family member.');

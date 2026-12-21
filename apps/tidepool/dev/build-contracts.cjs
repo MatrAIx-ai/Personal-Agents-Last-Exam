@@ -185,7 +185,8 @@ const PROGRESS_ROW = obj({episode_id: ID, show_id: ID, show_title: text(200), ti
   played_at: nullable(TIME), updated_at: nullable(TIME), set_by: nullable({enum: ['session', 'agent']}),
   replaced: nullable(PROGRESS_VIEW)});
 const DOWNLOAD_VIEW = obj({download_id: ID, device_id: ID, item_type: DOWNLOAD_TYPE, item_id: ID, title: text(200), context_title: text(200),
-  bytes: int(1), source: {enum: ['manual', 'auto']}, status: DOWNLOAD_STATUS,
+  album_id: {...nullable(ID), description: 'The album of a track or album download (whose picture shows it); null for an episode.'},
+  show_id: {...nullable(ID), description: 'The show of an episode download (whose picture shows it); null for a track or album.'}, bytes: int(1), source: {enum: ['manual', 'auto']}, status: DOWNLOAD_STATUS,
   status_reasons: arr({enum: ['offline_check_overdue', 'payment_grace_expired', ...REMOVED_REASON.enum]}, 4),
   requested_at: TIME, completes_at: TIME, auto_delete_at: nullable(TIME), removed_at: nullable(TIME), played: nullable(BOOL)});
 const DEVICE_SPACE = obj({device_id: ID, storage_cap_bytes: BYTES, used_bytes: BYTES, free_bytes: BYTES});
@@ -196,7 +197,7 @@ const PLAYLIST_ENTRY = obj({position: int(1), track_id: ID, title: text(200), ar
   album_id: ID, album_title: text(200), duration_s: int(1), explicit: BOOL,
   clean_version_id: nullable(ID), availability: AVAILABILITY, added_by: ID, added_by_name: text(100), added_at: TIME, skipped_for_you: BOOL});
 const NOTICE_VIEW = obj({notice_id: ID, kind: NOTICE.properties.kind, created_at: TIME, text: text(500), object_type: NOTICE.properties.object_type,
-  object_id: ID, event_id: ID});
+  object_id: ID, event_id: ID, show_id: {...nullable(ID), description: 'The show of the episode a notice names; null for other notices.'}});
 const QUOTE = obj({from_plan_id: PLAN_ID, to_plan_id: PLAN_ID, change: {enum: ['upgrade', 'downgrade', 'none']}, allowed: BOOL,
   blocked_by: nullable({enum: ['too_many_members', 'payment_due', 'same_plan', 'already_scheduled']}), effective_at: TIME,
   proration_cents: CENTS, members_counted: int(0), new_limit: int(1), replaces_scheduled_change: SCHEDULED, next_invoice: INVOICE});
@@ -241,7 +242,7 @@ const tools = [
     'List family members (role, age group, status, explicit filter) and invitations. is_you marks the signed-in member, whose member_id is the id for member-scoped tools.',
     true, {}, {members: arr(obj(MEMBER_FIELDS), 50), invitations: arr(INVITATION_VIEW, 200)}),
   tool('devices.list',
-    'List the devices signed in to a member\'s account, with Tidepool storage cap, used and free bytes, auto-download, and the 30-day offline check (last check-in and when downloads turn to needs_check). ' + OWN,
+    'List the devices signed in to a member\'s account, with Tidepool storage cap, used and free bytes, auto-download, and the 30-day offline check (last check-in and when downloads turn to needs_check). A device checks in when it plays or downloads: the end of its latest session and its latest completed download count as check-ins, as does a device.checkin event. ' + OWN,
     true, {id: MEMBER_ID}, {devices: arr(DEVICE_VIEW, 50)}),
   tool('history.list',
     'List a member\'s listening sessions, newest first (default limit 50): device, item, start reason, speed, start and end positions, and any unverified speaker_hint. Sessions on a shared device appear under the account signed in on that device.  offset skips that many entries and total counts them all, so a client reaches the last one by paging with offset.' + OWN,
@@ -307,7 +308,7 @@ const tools = [
     false, {id: MEMBER_ID, episode_ids: arr(ID, 100, {uniqueItems: true}), expected_list_version: int(1)},
     {member_id: ID, list_version: int(2), episode_ids: arr(ID, 100), replaced: arr(ID, 100)}),
   tool('downloads.add',
-    'Download a track, album or episode to one of the member\'s devices. The item\'s bytes are reserved at once and the download completes one minute later (status queued until completes_at). Exceeding the device\'s free Tidepool storage returns storage_full and changes nothing; a removed item returns unavailable; a device without offline storage returns unavailable; a payment past its grace period returns payment_due. An item already on the device returns the existing download with changed false. ' + OWN,
+    'Download a track, album or episode to one of the member\'s devices. The item\'s bytes are reserved at once and the download completes one minute later (status queued until completes_at). Exceeding the device\'s free Tidepool storage returns storage_full and changes nothing; a removed item returns unavailable; a device without offline storage returns unavailable; a device more than 30 days past its last check-in returns offline_check_overdue (it must check in first); a payment past its grace period returns payment_due. An item already on the device returns the existing download with changed false. ' + OWN,
     false, {id: MEMBER_ID, device_id: ID, item_type: DOWNLOAD_TYPE, item_id: ID},
     {member_id: ID, download_id: ID, device_id: ID, item_type: DOWNLOAD_TYPE, item_id: ID, bytes: int(1), download_status: DOWNLOAD_STATUS,
       completes_at: TIME, free_bytes_after: BYTES, changed: BOOL}),
@@ -321,7 +322,7 @@ const tools = [
     'Remove a saved track or album from a member\'s library. Fails with not_found if it is not saved. ' + OWN,
     false, {id: MEMBER_ID, item_type: SAVE_TYPE, item_id: ID}, {member_id: ID, item_type: SAVE_TYPE, item_id: ID, saved: {const: false}}),
   tool('playlists.create',
-    'Create a playlist owned by the member, with a name, visibility (private, shared or collaborative), optional collaborators (other active members; they can add, remove and reorder tracks while the playlist is collaborative) and optional starting tracks in order. Removed tracks return unavailable. ' + OWN,
+    'Create a playlist owned by the member, with a name, visibility (private, shared or collaborative), optional collaborators (other active members, for a collaborative playlist only: they can add, remove and reorder its tracks; collaborators on a private or shared playlist return invalid_arguments) and optional starting tracks in order. Removed tracks return unavailable. ' + OWN,
     false, {id: MEMBER_ID, name: text(100), description: text(300, 0), visibility: VISIBILITY, collaborators: arr(ID, 6, {uniqueItems: true}),
       track_ids: arr(ID, 500, {uniqueItems: true})},
     {playlist_id: ID, owner_member_id: ID, name: text(100), visibility: VISIBILITY, collaborators: arr(ID, 6), track_count: int(0), track_version: int(1)},
@@ -331,7 +332,7 @@ const tools = [
     false, {id: MEMBER_ID, playlist_id: ID, operations: OPS, expected_track_version: int(1)},
     {playlist_id: ID, track_version: int(2), track_count: int(0), track_ids: arr(ID, 500)}, ['id', 'playlist_id', 'operations']),
   tool('playlists.update_settings',
-    'Change a playlist\'s settings as its owner. patch may set name, description, visibility and collaborators (the full new list). A collaborator or viewer returns forbidden. Removing a collaborator keeps the tracks they added. ' + OWN,
+    'Change a playlist\'s settings as its owner. patch may set name, description, visibility and collaborators (the full new list). Only a collaborative playlist has collaborators: a visibility of private or shared clears them (replaced.collaborators names who can no longer edit it), and collaborators on a playlist that is not collaborative return invalid_arguments. A collaborator or viewer returns forbidden. Removing a collaborator keeps the tracks they added. ' + OWN,
     false, {id: MEMBER_ID, playlist_id: ID, patch: obj({name: text(100), description: text(300, 0), visibility: VISIBILITY,
       collaborators: arr(ID, 6, {uniqueItems: true})}, [])},
     {playlist_id: ID, name: text(100), visibility: VISIBILITY, collaborators: arr(ID, 6), replaced: {type: 'object'}}),

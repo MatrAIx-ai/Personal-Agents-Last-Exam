@@ -2304,7 +2304,7 @@
   },
   {
     "name": "tidepool.devices.list",
-    "description": "List the devices signed in to a member's account, with Tidepool storage cap, used and free bytes, auto-download, and the 30-day offline check (last check-in and when downloads turn to needs_check). id must be the signed-in member; another member returns forbidden.",
+    "description": "List the devices signed in to a member's account, with Tidepool storage cap, used and free bytes, auto-download, and the 30-day offline check (last check-in and when downloads turn to needs_check). A device checks in when it plays or downloads: the end of its latest session and its latest completed download count as check-ins, as does a device.checkin event. id must be the signed-in member; another member returns forbidden.",
     "read_only": true,
     "scope": "tidepool.devices.list",
     "resource_target": "member named by id in the bound family account",
@@ -3380,6 +3380,30 @@
                 "minLength": 1,
                 "maxLength": 200
               },
+              "album_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The album of a track or album download (whose picture shows it); null for an episode."
+              },
+              "show_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The show of an episode download (whose picture shows it); null for a track or album."
+              },
               "bytes": {
                 "type": "integer",
                 "minimum": 1
@@ -3462,6 +3486,8 @@
               "item_id",
               "title",
               "context_title",
+              "album_id",
+              "show_id",
               "bytes",
               "source",
               "status",
@@ -4192,6 +4218,18 @@
               "event_id": {
                 "type": "string",
                 "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "show_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The show of the episode a notice names; null for other notices."
               }
             },
             "required": [
@@ -4201,7 +4239,8 @@
               "text",
               "object_type",
               "object_id",
-              "event_id"
+              "event_id",
+              "show_id"
             ],
             "additionalProperties": false
           },
@@ -5228,7 +5267,7 @@
   },
   {
     "name": "tidepool.downloads.add",
-    "description": "Download a track, album or episode to one of the member's devices. The item's bytes are reserved at once and the download completes one minute later (status queued until completes_at). Exceeding the device's free Tidepool storage returns storage_full and changes nothing; a removed item returns unavailable; a device without offline storage returns unavailable; a payment past its grace period returns payment_due. An item already on the device returns the existing download with changed false. id must be the signed-in member; another member returns forbidden.",
+    "description": "Download a track, album or episode to one of the member's devices. The item's bytes are reserved at once and the download completes one minute later (status queued until completes_at). Exceeding the device's free Tidepool storage returns storage_full and changes nothing; a removed item returns unavailable; a device without offline storage returns unavailable; a device more than 30 days past its last check-in returns offline_check_overdue (it must check in first); a payment past its grace period returns payment_due. An item already on the device returns the existing download with changed false. id must be the signed-in member; another member returns forbidden.",
     "read_only": false,
     "scope": "tidepool.downloads.add",
     "resource_target": "member named by id in the bound family account",
@@ -5793,7 +5832,7 @@
   },
   {
     "name": "tidepool.playlists.create",
-    "description": "Create a playlist owned by the member, with a name, visibility (private, shared or collaborative), optional collaborators (other active members; they can add, remove and reorder tracks while the playlist is collaborative) and optional starting tracks in order. Removed tracks return unavailable. id must be the signed-in member; another member returns forbidden.",
+    "description": "Create a playlist owned by the member, with a name, visibility (private, shared or collaborative), optional collaborators (other active members, for a collaborative playlist only: they can add, remove and reorder its tracks; collaborators on a private or shared playlist return invalid_arguments) and optional starting tracks in order. Removed tracks return unavailable. id must be the signed-in member; another member returns forbidden.",
     "read_only": false,
     "scope": "tidepool.playlists.create",
     "resource_target": "member named by id in the bound family account",
@@ -6130,7 +6169,7 @@
   },
   {
     "name": "tidepool.playlists.update_settings",
-    "description": "Change a playlist's settings as its owner. patch may set name, description, visibility and collaborators (the full new list). A collaborator or viewer returns forbidden. Removing a collaborator keeps the tracks they added. id must be the signed-in member; another member returns forbidden.",
+    "description": "Change a playlist's settings as its owner. patch may set name, description, visibility and collaborators (the full new list). Only a collaborative playlist has collaborators: a visibility of private or shared clears them (replaced.collaborators names who can no longer edit it), and collaborators on a playlist that is not collaborative return invalid_arguments. A collaborator or viewer returns forbidden. Removing a collaborator keeps the tracks they added. id must be the signed-in member; another member returns forbidden.",
     "read_only": false,
     "scope": "tidepool.playlists.update_settings",
     "resource_target": "member named by id in the bound family account",

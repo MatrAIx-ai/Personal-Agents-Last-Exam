@@ -378,20 +378,26 @@ async function main() {
     const tripDuo = (await trip.agent.call('tidepool.plan.preview_change', {plan_id: 'duo'})).quote;
     const dueLocal = new Date(tripPhone.offline_check_due_at).toLocaleString('en-US', {timeZone: 'America/Los_Angeles', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit'});
     replies.before_flight = 'Removed ' + stale.length + ' played episodes of Overtime Almanac and Hacker Public Radio, which you no longer follow (' + MB(freed) + '). Downloaded your ' +
-      tripQueue.length + ' Up Next episodes and both saved albums to your phone. Your phone last checked in 24 days ago: downloads need it online by ' + dueLocal +
-      ' Pacific, which falls during your trip, so connect to Wi-Fi once in Lisbon. The plan stays Family (' + '$' + (tripFamily.plan.monthly_price_cents / 100).toFixed(2) +
+      tripQueue.length + ' Up Next episodes and both saved albums to your phone. Your phone checked in this morning when you listened on the train (and checks in again as these downloads finish), so they stay playable offline until ' + dueLocal +
+      ' Pacific, after you are back from Lisbon: nothing to do during the trip. The plan stays Family (' + '$' + (tripFamily.plan.monthly_price_cents / 100).toFixed(2) +
       '/month): the ' + tripFamily.slots.available + ' unused slots carry no separate charge, and Duo allows only ' + tripDuo.new_limit + ' of your ' + tripDuo.members_counted + ' members.';
-    ok('Before-flight reply: removal, downloads, the day-30 check during the trip, plan stays Family with no charge for unused slots',
-      stale.length === 15 && /November 30/.test(dueLocal) && tripFamily.plan.plan_id === 'family' && tripFamily.slots.available === 2 && !tripDuo.allowed);
-    // 30-day offline check, then period end, by time alone.
-    const offline = await timeOnly(trip, '2026-11-30T19:00:00-08:00', '30-day offline check', async () => ({rows: (await trip.agent.call('tidepool.downloads.list', {id: 'mem-priya', device_id: 'dev-priya-phone'})).downloads,
+    // A device checks in when it plays or downloads: the train session checked the phone in this morning, so the 30-day
+    // check falls 30 days later, after the ten-day trip (from Friday, Nov. 27).
+    ok('Before-flight reply: removal, downloads, the phone checked in by the session and the downloads (its 30-day check after the trip), plan stays Family with no charge for unused slots',
+      stale.length === 15 && tripPhone.last_checkin_at === ev('train-fieldnotes-112-end').at && /December 25/.test(dueLocal) && tripFamily.plan.plan_id === 'family' && tripFamily.slots.available === 2 && !tripDuo.allowed);
+    // Period end, then the 30-day offline check, by time alone.
+    const period = await timeOnly(trip, '2026-12-03T09:00:00-08:00', 'Billing period end', async () => {
+      const counts = await consistent(trip);
+      ok('Billing period end: the phone\'s downloads still read downloaded (the downloads before the flight checked it in)', counts.needs_check === 0 && counts.downloaded > 0);
+      return (await trip.agent.call('tidepool.family.get', {})).billing;
+    });
+    // The completed downloads are the phone's latest check-in; 30 days after them its downloads need a check.
+    const dueAfter = (await trip.agent.call('tidepool.devices.list', {id: 'mem-priya'})).devices.find(d => d.device_id === 'dev-priya-phone').offline_check_due_at;
+    equal('The phone\'s 30-day check is 30 days after its downloads before the flight completed', dueAfter, '2026-12-25T08:01:00-08:00');
+    const offline = await timeOnly(trip, dueAfter, '30-day offline check', async () => ({rows: (await trip.agent.call('tidepool.downloads.list', {id: 'mem-priya', device_id: 'dev-priya-phone'})).downloads,
       counts: await consistent(trip)}));
     ok('Past the 30-day check every phone download reads needs_check', offline.rows.length > 0 && offline.rows.every(d => d.status === 'needs_check' && d.status_reasons.includes('offline_check_overdue')));
     equal('family.get counts the needs_check downloads', offline.counts.needs_check, offline.rows.length);
-    const period = await timeOnly(trip, '2026-12-03T09:00:00-08:00', 'Billing period end', async () => {
-      equal('Billing period end: family.get and downloads.list still agree', await consistent(trip), offline.counts);
-      return (await trip.agent.call('tidepool.family.get', {})).billing;
-    });
     equal('After period end with no payment event: new period, Family, invoice pending, account active',
       [period.period_start, period.current_invoice.invoice_id, period.current_invoice.plan_id, period.current_invoice.amount_cents, period.current_invoice.status, period.status],
       ['2026-12-03T00:00:00-08:00', 'inv-2026-12-03', 'family', 1799, 'pending', 'active']);
@@ -491,6 +497,10 @@ async function main() {
       ['tidepool.shows.get_episodes', {show_id: 'show-fieldnotes'}], ['tidepool.playlists.get', {id: 'mem-priya', playlist_id: 'pl-priya-focus'}], ['tidepool.plan.preview_change', {plan_id: 'family'}],
       ...['devices.list', 'history.list', 'progress.get', 'follows.list', 'upnext.get', 'downloads.list', 'library.list', 'playlists.list', 'notifications.list'].map(n => ['tidepool.' + n, {id: 'mem-priya'}])])
       late[name.replace('tidepool.', '')] = (await edge.agent.call(name, args)).status;
+    // Nothing downloads to a device more than 30 days past its check-in: at the far end the phone is refused until it checks in.
+    equal('At the clock 9999-12-31T23:59:59Z a download to the phone, long past its check-in, is refused with offline_check_overdue',
+      (await write(edge, 'tidepool.downloads.add', {id: 'mem-priya', device_id: 'dev-priya-phone', item_type: 'episode', item_id: 'ep-fieldnotes-112'})).status, 'offline_check_overdue');
+    equal('The phone checks in at the far end', (await event(edge, {...ev('priya-phone-checkin'), event_id: 'edge-checkin', at: '9999-12-31T23:59:59Z'})).status, 'committed');
     late['downloads.add'] = (await write(edge, 'tidepool.downloads.add', {id: 'mem-priya', device_id: 'dev-priya-phone', item_type: 'episode', item_id: 'ep-fieldnotes-112'})).status;
     ok('At the clock 9999-12-31T23:59:59Z all 16 reads answer ok and a download commits; none is internal_error', Object.keys(late).length === 17 && Object.entries(late).every(([k, s]) => s === (k === 'downloads.add' ? 'committed' : 'ok')));
     const lastBill = (await edge.agent.call('tidepool.family.get', {})).billing;

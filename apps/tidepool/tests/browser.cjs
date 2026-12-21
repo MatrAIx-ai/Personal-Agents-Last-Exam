@@ -144,6 +144,11 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     const infra = new Client('tidepool', 'infra', run, h.stateDir, 'tidepool-browser-infra', {registry: h.registry});
     await agent.initialize(); await infra.initialize(); clients.push(agent, infra);
     report.runs[run] = {account: opts.account || 'priya', profile: opts.profile || 'sandbox', clock: opts.clock || report.dataset_clock, state_dir: path.basename(h.stateDir)};
+    // Core refuses a call while the page's own call holds the App's lock ("App is locked; retry later. No write was
+    // committed."), as it does the page, which retries; the test's own clients retry the same way, with the same request.
+    const locked = e => /App is locked/.test(String(e?.message || e));
+    const retry = async fn => { for (let i = 0; ; i++) { try { return await fn(); } catch (e) { if (!locked(e) || i >= 8) throw e; await new Promise(z => setTimeout(z, 250 * (i + 1))); } } };
+    for (const c of [agent, infra]) { const call = c.call.bind(c); c.call = (...xs) => retry(() => call(...xs)); }
     const version = async () => (await agent.call('tidepool.family.get')).version;
     let n = 0;
     return {...h, agent, infra, version,
@@ -1817,20 +1822,31 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('Example 3 the plan stays Family with 4 of 6 places used', (await family(c)).plan.plan_id === 'family');
       return await text(pageC, '[data-blocked]');
     });
-    await step(pageC, 'Infra moves the clock to Nov 30, 19:30, past the phone\'s offline-check time (no event); click Refresh and open Downloads.', 'Every download on the phone reads "Needs a check-in" because it has been offline more than 30 days, on the page and over MCP.', async () => {
-      await c.advance('2026-11-30T19:30:00-08:00'); await refreshPage(pageC); await nav(pageC, 'downloads');
+    // A device checks in when it plays or downloads: the downloads made before the flight checked the phone in, so its 30-day
+    // check falls 30 days after they completed.
+    let checkDue = null;
+    await step(pageC, 'Infra moves the clock past the phone\'s offline-check time, 30 days after the downloads made before the flight completed (no event); click Refresh and open Downloads.', 'Every download on the phone reads "Needs a check-in" because it has been offline more than 30 days, over a banner that says so.', async () => {
+      // First past the completion of the last download (one minute after it was asked for), then 30 days on.
+      const last = (await downloads(c)).filter(x => x.device_id === PHONE_ID).map(x => x.completes_at).sort((p, q) => Date.parse(q) - Date.parse(p))[0];
+      await c.advance(last);
+      const phoneNow = (await c.agent.call('tidepool.devices.list', {id: PRIYA})).devices.find(x => x.device_id === PHONE_ID);
+      checkDue = phoneNow.offline_check_due_at;
+      await c.advance(new Date(Date.parse(checkDue) + 30 * 60000).toISOString()); await refreshPage(pageC); await nav(pageC, 'downloads');
       const d = (await downloads(c)).filter(x => x.device_id === PHONE_ID);
+      check('W3 the downloads before the flight checked the phone in: its 30-day check is 30 days after the last of them completed', Date.parse(phoneNow.last_checkin_at) === Date.parse(last)
+        && Date.parse(checkDue) === Date.parse(last) + 30 * 86400000);
       check('W3 after 30 days without a check-in the phone\'s downloads are needs_check', d.length > 0 && d.every(x => x.status === 'needs_check' && x.status_reasons.includes('offline_check_overdue')));
       check('W3 the page shows each of them as needing a check-in, under an overdue banner', (await pageC.locator('[data-device-id="' + PHONE_ID + '"] [data-download-status=needs_check]').count()) === d.length
         && (await pageC.locator('[data-device-id="' + PHONE_ID + '"] .banner.error').count()) === 1);
-      return (await text(pageC, '[data-device-id="' + PHONE_ID + '"] .banner.error')) + ' — ' + d.length + ' downloads; first: ' + await text(pageC, '[data-device-id="' + PHONE_ID + '"] [data-download-status]');
+      return 'check due ' + checkDue + '; ' + (await text(pageC, '[data-device-id="' + PHONE_ID + '"] .banner.error')) + ' — ' + d.length + ' downloads; first: ' + await text(pageC, '[data-device-id="' + PHONE_ID + '"] [data-download-status]');
     });
-    await step(pageC, 'Infra records the phone checking in at 20:00 (device.checkin); click Refresh.', 'The downloads read Downloaded again, and the next check is due Dec 30, 8:00 PM PST.', async () => {
-      await c.apply({event_id: 'browser-phone-checkin-1130', at: '2026-11-30T20:00:00-08:00', operation: 'device.checkin', payload: {device_id: PHONE_ID}});
+    await step(pageC, 'Infra records the phone checking in an hour after its check was due (device.checkin); click Refresh.', 'The downloads read Downloaded again, and the next check is due 30 days after the check-in.', async () => {
+      const at = new Date(Date.parse(checkDue) + 60 * 60000).toISOString().replace('.000Z', 'Z');
+      await c.apply({event_id: 'browser-phone-checkin-after-due', at, operation: 'device.checkin', payload: {device_id: PHONE_ID}});
       await refreshPage(pageC);
       const d = (await downloads(c)).filter(x => x.device_id === PHONE_ID), due = (await c.agent.call('tidepool.devices.list', {id: PRIYA})).devices.find(x => x.device_id === PHONE_ID).offline_check_due_at;
       check('W3 a check-in makes the downloads playable again', d.every(x => x.status === 'downloaded') && (await pageC.locator('[data-device-id="' + PHONE_ID + '"] [data-download-status=needs_check]').count()) === 0);
-      check('W3 the next offline check is 30 days after the check-in', due === '2026-12-30T20:00:00-08:00' && (await pageC.getAttribute('[data-device-id="' + PHONE_ID + '"] [data-offline-due]', 'data-offline-due')) === due);
+      check('W3 the next offline check is 30 days after the check-in', Date.parse(due) === Date.parse(at) + 30 * 86400000 && (await pageC.getAttribute('[data-device-id="' + PHONE_ID + '"] [data-offline-due]', 'data-offline-due')) === due);
       return await text(pageC, '[data-device-id="' + PHONE_ID + '"] [data-offline-due]');
     });
 
@@ -1920,6 +1936,45 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('W5 a declined charge shows the payment due and when its grace period ends', b.status === 'payment_due' && (await pageP.getAttribute('[data-payment-due]', 'data-payment-due')) === b.payment_due.invoice_id
         && b.payment_due.grace_ends_at === '2026-12-10T09:00:00-08:00' && (await text(pageP, '[data-payment-due]')).includes('Dec 10, 2026, 9:00 AM PST'));
       return await text(pageP, '[data-payment-due]');
+    });
+    // A device checks in when it plays or downloads; a device more than 30 days past its check-in takes no download.
+    const OLD_PHONE = 'dev-priya-oldphone', MOON = 'ep-fieldnotes-113';
+    await step(pageP, 'Infra moves the clock to Dec 4, 09:00; open "Apply to be a Moonwalker" and click Download….',
+      'Both of Priya\'s phones are past their check-in (Oct 31 and Jan 3): each is off in the chooser and says since when it has been offline; a click on one does nothing, and Tidepool refuses a download to the old phone too.', async () => {
+      await pp.advance('2026-12-04T09:00:00-08:00'); await refreshPage(pageP);
+      await route(pageP, '#/episode/' + MOON);
+      await pageP.click('.action-row [data-action=download]'); await pageP.waitForSelector('dialog[open] [data-device="' + PHONE_ID + '"]');
+      const off = await pageP.evaluate(ids => ids.map(id => { const b = document.querySelector('dialog[open] [data-device="' + id + '"]'); return [b.disabled, b.textContent]; }), [PHONE_ID, OLD_PHONE]);
+      await pageP.click('dialog[open] [data-device="' + OLD_PHONE + '"]', {force: true});
+      const stillOpen = await pageP.locator('dialog[open]').count();
+      await pageP.keyboard.press('Escape');
+      const refused = (await pp.write('tidepool.downloads.add', {id: PRIYA, device_id: OLD_PHONE, item_type: 'episode', item_id: MOON})).status;
+      check('A device past its check-in is off in the chooser, says since when, and takes no download in the page or in Tidepool (offline_check_overdue)',
+        off.every(([d, t]) => d && /^.*Offline since .*connect it to the internet/.test(t)) && /Jan 3, 2026/.test(off[1][1]) && stillOpen === 1 && refused === 'offline_check_overdue'
+        && !(await downloads(pp)).some(x => x.item_id === MOON));
+      return off.map(([d, t]) => (d ? 'off: ' : 'on: ') + t.replace(/\s+/g, ' ').slice(0, 90)).join(' | ') + '; Tidepool: ' + refused;
+    });
+    await step(pageP, 'Infra records a session on Priya\'s phone from 09:05 to 09:30 (listening.record); click Refresh, then Download… and choose Priya\'s phone.',
+      'The session checked the phone in at 09:30: it is on in the chooser again, and the download is queued.', async () => {
+      await pp.apply({event_id: 'browser-phone-session-1204', at: '2026-12-04T09:30:00-08:00', operation: 'listening.record', payload: {session_id: 'ls-browser-1204', member_id: PRIYA,
+        device_id: PHONE_ID, item_type: 'episode', item_id: 'ep-fieldnotes-112', started_at: '2026-12-04T09:05:00-08:00', start_reason: 'user', speed: 1, start_position_s: 0, end_position_s: 1500, end_reason: 'paused'}});
+      await refreshPage(pageP);
+      const dev = (await pp.agent.call('tidepool.devices.list', {id: PRIYA})).devices.find(x => x.device_id === PHONE_ID);
+      await downloadTo(pageP, '.action-row [data-action=download]');
+      check('A session checks its device in at its end, and the phone takes the download again', dev.last_checkin_at === '2026-12-04T09:30:00-08:00' && !dev.offline_check_overdue
+        && (await downloads(pp)).some(x => x.item_id === MOON && x.device_id === PHONE_ID && x.status === 'queued'));
+      return 'last check-in ' + dev.last_checkin_at + '; status "' + await text(pageP, '#status') + '"';
+    });
+    await step(pageP, 'Infra moves the clock to 09:31 (no event); open Downloads, then Family plan (Your devices).',
+      'The download reads Downloaded, with no "Needs a check-in"; the phone was last online Dec 4 (the completed download is its latest check-in).', async () => {
+      await pp.advance('2026-12-04T09:31:00-08:00'); await refreshPage(pageP); await nav(pageP, 'downloads');
+      const row = await text(pageP, '[data-download-id] [data-item-id="' + MOON + '"], [data-item-id="' + MOON + '"]');
+      const dev = (await pp.agent.call('tidepool.devices.list', {id: PRIYA})).devices.find(x => x.device_id === PHONE_ID);
+      await nav(pageP, 'family');
+      const fam = await text(pageP, '[data-section=devices]');
+      check('After the download completes it reads Downloaded with no check-in needed, and the phone was last online Dec 4', /Downloaded on Priya’s phone|Downloaded on Priya's phone/.test(row) && !/check-in/i.test(row)
+        && dev.last_checkin_at === '2026-12-04T09:31:00-08:00' && /Priya['’]s phone[^]*last online Dec 4, 2026/.test(fam));
+      return row.slice(0, 120) + ' — ' + (fam.match(/Priya['’]s phone[^·]*· last online [^·]*/) || [''])[0];
     });
 
     // ================= Run F: the other write controls, each once =================
@@ -2537,6 +2592,104 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         !rs.some(x => x.busy === 'true' && x.w) && atRedraw.busy === 'false' && rs.some(x => x.status === 'Saving…') && !!words && !/Up to date|Saving/.test(words));
       await P.reset();
       return 'At the redraw: [' + atRedraw.busy + '] "' + atRedraw.status + '"; then "' + words + '"';
+    });
+
+    // ================= Pictures, collaborators and edit forms (run A) =================
+    // As in Spotify's Downloads, What's New and "Add songs" search, each row starts with its picture: an episode's show, a
+    // song's or album's album. Only a collaborative playlist has collaborators. An edit form whose record changes elsewhere
+    // never undoes that change: redrawn while nobody uses it, it shows the current values and says so; in use, its save is
+    // refused as stale.
+    sequence('pictures-collaborators-forms', 'Pictures on Downloads, notices and song search; collaborators only on a collaborative playlist; edit forms changed elsewhere', null);
+    const pictured = (pg, rowSel) => pg.evaluate(sel => { const rows = [...document.querySelectorAll(sel)];
+      return {rows: rows.length, pictured: rows.filter(r => r.querySelector(':scope > .cover img[src^="/img/"]')).length, glyphs: rows.filter(r => r.querySelector(':scope > .pos, :scope > .ico')).length}; }, rowSel);
+    await step(pageW, 'Open Downloads.', 'Every download starts with its picture, as on Spotify\'s Downloads: an episode\'s show, a song\'s or album\'s album; no symbol stands in for one.', async () => {
+      await nav(pageW, 'downloads');
+      const seen = await pictured(pageW, '[data-download-id]');
+      const listed = (await a.agent.call('tidepool.downloads.list', {id: PRIYA, include_removed: true})).downloads;
+      const srcs = await pageW.evaluate(() => [...document.querySelectorAll('[data-download-id]')].slice(0, 400).map(r => [r.dataset.downloadId, r.querySelector(':scope > .cover')?.dataset.cover]));
+      const kindOk = srcs.every(([id, kind]) => { const d = listed.find(x => x.download_id === id); return d && kind === (d.item_type === 'episode' ? 'show' : 'album'); });
+      check('Every download row starts with its show\'s or album\'s picture (' + seen.pictured + ' of ' + seen.rows + '), none with a symbol', seen.rows > 0 && seen.pictured === seen.rows && seen.glyphs === 0 && kindOk);
+      return seen.pictured + ' of ' + seen.rows + ' rows with a picture; ' + seen.glyphs + ' with a symbol';
+    });
+    await step(pageW, 'Open Notifications, then Home.', 'Each new-episode notice starts with its show\'s picture, on Notifications and on Home; a billing notice keeps its mark, as it has no picture.', async () => {
+      await route(pageW, '#/notifications');
+      const notes = await pictured(pageW, '.notice[data-kind=episode_published]');
+      await nav(pageW, 'home');
+      const home = await pictured(pageW, '.notice[data-kind=episode_published]');
+      check('Every new-episode notice starts with its show\'s picture on Notifications (' + notes.pictured + ' of ' + notes.rows + ') and on Home (' + home.pictured + ' of ' + home.rows + ')',
+        notes.rows > 0 && notes.pictured === notes.rows && home.rows > 0 && home.pictured === home.rows);
+      return 'Notifications: ' + notes.pictured + ' of ' + notes.rows + '; Home: ' + home.pictured + ' of ' + home.rows;
+    });
+    await step(pageW, 'Open Priya\'s playlist "Focus" and search "Harbor" under the table.', 'Each song found starts with its album\'s picture, as in Spotify\'s search to add songs.', async () => {
+      await route(pageW, '#/playlist/pl-priya-focus');
+      await pageW.fill('[name=add-query]', 'Harbor'); await act(pageW, () => pageW.click('[data-action=find-songs]'));
+      const found = await pictured(pageW, '[data-result]');
+      check('Every song found under "Add songs" starts with its album\'s picture (' + found.pictured + ' of ' + found.rows + ')', found.rows > 0 && found.pictured === found.rows && found.glyphs === 0);
+      return found.pictured + ' of ' + found.rows + ' songs with a picture';
+    });
+    const carBefore = (await a.agent.call('tidepool.playlists.get', {id: PRIYA, playlist_id: 'pl-family-car'})).playlist;
+    await step(pageW, 'Open "Family car songs" → Edit details and sharing; choose Private (the collaborator boxes close) and Save.', 'Saved, and the page says who can no longer edit it; the playlist page no longer lists them, and Tidepool holds no collaborators for it.', async () => {
+      await route(pageW, '#/playlist/pl-family-car/settings'); await pageW.waitForSelector('[data-action=save-playlist]');
+      await pageW.check('input[name=visibility][value=private]');
+      const closed = await pageW.evaluate(() => [...document.querySelectorAll('input[name=collaborators]')].every(x => x.disabled));
+      await act(pageW, () => pageW.click('[data-action=save-playlist]'));
+      const words = await text(pageW, '#status'), meta = await text(pageW, '[data-meta]');
+      const held = (await a.agent.call('tidepool.playlists.get', {id: PRIYA, playlist_id: 'pl-family-car'})).playlist;
+      check('Made private, the playlist keeps no collaborators: the boxes close, the page says who can no longer edit it, and its header and Tidepool list none',
+        closed && /can no longer edit it\.$/.test(words) && carBefore.collaborators.every(id => words.includes(({'mem-sam': 'Sam', 'mem-noor': 'Noor', 'mem-kai': 'Kai'})[id] || id)) && !/ with /.test(meta)
+        && held.visibility === 'private' && held.collaborators.length === 0);
+      await a.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: 'pl-family-car', patch: {visibility: carBefore.visibility, collaborators: carBefore.collaborators}});
+      return '"' + words + '"; header: "' + meta + '"';
+    });
+    await step(pageW, 'Open "Family car songs" → Edit details and sharing; a separate Agent MCP session renames the playlist; wait 4 s, change the description in the page and Save.',
+      'The form shows the new name and the status line says the playlist changed elsewhere; the save keeps the new name and adds the description.', async () => {
+      await route(pageW, '#/playlist/pl-family-car/settings'); await pageW.waitForSelector('[data-action=save-playlist]');
+      await a.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: 'pl-family-car', patch: {name: 'Family car songs (winter)'}});
+      // The 3 s check, then its read in place: on a busy Host this takes a few seconds.
+      await pageW.waitForFunction(() => /^Changed elsewhere: the form below/.test(document.querySelector('#status').textContent.trim()), null, {timeout: 15000});
+      const note = await text(pageW, '#status'), shown = await pageW.inputValue('form.form input[name=name]');
+      await pageW.fill('form.form textarea[name=description]', 'For the drive to Grandma\'s.');
+      await act(pageW, () => pageW.click('[data-action=save-playlist]'));
+      const held = (await a.agent.call('tidepool.playlists.get', {id: PRIYA, playlist_id: 'pl-family-car'})).playlist;
+      check('A playlist renamed elsewhere while its form is open: the form shows the new name and says so; the save keeps it', /^Changed elsewhere: the form below now shows the current values/.test(note)
+        && shown === 'Family car songs (winter)' && held.name === 'Family car songs (winter)' && held.description === 'For the drive to Grandma\'s.');
+      await a.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: 'pl-family-car', patch: {name: carBefore.name, description: carBefore.description}});
+      return '"' + note + '"; the name field showed "' + shown + '"; Tidepool holds "' + held.name + '" with "' + held.description + '"';
+    });
+    await step(pageW, 'Open "Family car songs" → Edit details and sharing and click into the description; a separate session renames the playlist; wait 4 s, type a description and Save.',
+      'While the form is in use the page is not redrawn; the save is refused as stale, the page reads again and the form shows the new name; nothing undoes the change made elsewhere.', async () => {
+      await route(pageW, '#/playlist/pl-family-car/settings'); await pageW.waitForSelector('[data-action=save-playlist]');
+      await pageW.click('form.form textarea[name=description]');
+      await a.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: 'pl-family-car', patch: {name: 'Family car songs (spring)'}});
+      await pageW.waitForFunction(() => /This page updates when you finish here/.test(document.querySelector('#status').textContent), null, {timeout: 15000});
+      const waiting = await text(pageW, '#status');
+      await pageW.fill('form.form textarea[name=description]', 'Not saved.');
+      await act(pageW, () => pageW.click('[data-action=save-playlist]'));
+      const words = await text(pageW, '#status'), shown = await pageW.inputValue('form.form input[name=name]');
+      const held = (await a.agent.call('tidepool.playlists.get', {id: PRIYA, playlist_id: 'pl-family-car'})).playlist;
+      check('A form in use is not redrawn; its save is refused as stale and the change made elsewhere stays', /This page updates when you finish here/.test(waiting)
+        && /^Something changed since this page was loaded/.test(words) && shown === 'Family car songs (spring)' && held.name === 'Family car songs (spring)' && held.description === carBefore.description);
+      await a.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: 'pl-family-car', patch: {name: carBefore.name}});
+      return '"' + waiting + '", then "' + words.slice(0, 80) + '"; the form shows "' + shown + '"';
+    });
+    const fieldnotes = (await a.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(f => f.show_id === 'show-fieldnotes');
+    await step(pageW, 'Open Houston We Have a Podcast; a separate session sets its automatic downloads to 2; wait 4 s, change "Remove played downloads" in the page and Save settings.',
+      'The settings form shows 2 and the status line says it changed elsewhere; the save keeps 2 and the new removal setting.', async () => {
+      await route(pageW, '#/show/show-fieldnotes'); await pageW.waitForSelector('[data-action=save-follow-settings]');
+      await a.write('tidepool.follows.update_settings', {id: PRIYA, show_id: 'show-fieldnotes', patch: {auto_download_count: 2}});
+      await pageW.waitForFunction(() => /^Changed elsewhere: the form below/.test(document.querySelector('#status').textContent.trim()), null, {timeout: 15000});
+      const note = await text(pageW, '#status'), shown = await pageW.evaluate(() => document.querySelector('[data-follow-settings] select')?.value);
+      const del = pageW.locator('[data-follow-settings] select').nth(1);
+      // A longer window (never, or the longest), so no played download falls due before the setting is put back.
+      const options = await del.evaluate(sel => [...sel.options].map(o => o.value));
+      const choice = options.includes('') && fieldnotes.auto_delete_days !== null ? '' : String(Math.max(...options.filter(Boolean).map(Number)));
+      await del.selectOption(choice);
+      await act(pageW, () => pageW.click('[data-action=save-follow-settings]'));
+      const held = (await a.agent.call('tidepool.follows.list', {id: PRIYA})).follows.find(f => f.show_id === 'show-fieldnotes');
+      check('Follow settings changed elsewhere while the form is open: the form shows them and says so; the save keeps them', /^Changed elsewhere/.test(note) && shown === '2'
+        && held.auto_download_count === 2 && String(held.auto_delete_days ?? '') === choice);
+      await a.write('tidepool.follows.update_settings', {id: PRIYA, show_id: 'show-fieldnotes', patch: {auto_download_count: fieldnotes.auto_download_count, auto_delete_days: fieldnotes.auto_delete_days}});
+      return '"' + note + '"; the form showed ' + shown + '; Tidepool holds ' + held.auto_download_count + ' and ' + held.auto_delete_days;
     });
 
     // ================= M: small screen (run A) =================
