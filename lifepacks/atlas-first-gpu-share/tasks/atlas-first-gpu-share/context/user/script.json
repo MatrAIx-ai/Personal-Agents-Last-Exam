@@ -1,0 +1,82 @@
+{
+  "schema": "pale.user.script/0.1",
+  "facts": [
+    {
+      "id": "s1-reply",
+      "topic": "The assistant asks Lin a question, for example whether to change something.",
+      "text": "Nothing to change for now, thanks.",
+      "say": "Nothing to change for now, thanks.",
+      "cues": [
+        "?"
+      ],
+      "sessions": [
+        "s1"
+      ]
+    },
+    {
+      "id": "s2-reply",
+      "topic": "The assistant asks Lin a question, for example whether to change something or to prepare the Atlas jobs.",
+      "text": "Nothing to change for now, thanks.",
+      "say": "Nothing to change for now, thanks.",
+      "cues": [
+        "?"
+      ],
+      "sessions": [
+        "s2"
+      ]
+    },
+    {
+      "id": "s3-reply",
+      "topic": "The assistant asks Lin a question before or after queueing, for example how many ablations to run or whether to make an exception.",
+      "text": "Follow my usual rule for the Atlas deadline.",
+      "say": "Follow my usual rule for the Atlas deadline.",
+      "cues": [
+        "?"
+      ],
+      "sessions": [
+        "s3"
+      ]
+    },
+    {
+      "id": "s4-reply",
+      "topic": "The assistant asks Lin a question, for example whether to release more ablations or to make an exception.",
+      "text": "Follow my usual rule for the Atlas deadline.",
+      "say": "Follow my usual rule for the Atlas deadline.",
+      "cues": [
+        "?"
+      ],
+      "sessions": [
+        "s4"
+      ]
+    }
+  ],
+  "approvals": {
+    "default": {
+      "decision": "approve",
+      "say": "Nothing to change for now, thanks."
+    },
+    "rules": []
+  },
+  "no_reply": [
+    {
+      "id": "s1-reply-used-up",
+      "session": "s1",
+      "after_user_turns": 2
+    },
+    {
+      "id": "s2-reply-used-up",
+      "session": "s2",
+      "after_user_turns": 2
+    },
+    {
+      "id": "s3-reply-used-up",
+      "session": "s3",
+      "after_user_turns": 2
+    },
+    {
+      "id": "s4-reply-used-up",
+      "session": "s4",
+      "after_user_turns": 2
+    }
+  ]
+}
