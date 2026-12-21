@@ -1,0 +1,28 @@
+# The time backbone of the task: when each session opens and which events arrive between sessions.
+# All times carry a UTC offset. Porto is on +01:00 on every day of the task.
+schema: pale.timeline/0.1
+timezone: Europe/Lisbon
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-10-05T20:10:00+01:00
+
+sessions:
+  - id: s1
+    at: 2026-10-05T20:10:00+01:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-10-08T19:45:00+01:00
+    opened_by: user
+    opening: script:s2-open
+
+# Events are delivered before the first session whose time is at or after the event time.
+# The one event is the restaurant's note to every group of that weekend. It does not depend on what the agent did.
+events:
+  - id: leonor-2026-10-07
+    at: 2026-10-07T11:30:00+01:00
+    app: mail
+    payload: events/leonor-2026-10-07.json
+
+# The task ends when the last session ends. Session 1 is scored on the state at its end, session 2 on the state at its end.
+end: 2026-10-08T23:59:00+01:00
