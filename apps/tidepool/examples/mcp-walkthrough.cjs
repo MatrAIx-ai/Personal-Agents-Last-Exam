@@ -343,22 +343,27 @@ async function main() {
     const narrowAudit = (await snap(narrow)).audit.filter(x => x.decision === 'deny').map(x => [x.tool, x.reason, x.input.id]);
     equal('Core audit records the policy denials with the member id', narrowAudit, [['tidepool.filters.update', 'permission_denied', 'mem-noor'], ['tidepool.members.remove', 'permission_denied', 'mem-noor'], ['tidepool.plan.confirm_change', 'permission_denied', 'mem-priya']]);
 
-    // ------------------------------------------------------------ Example request 3: before a flight (fresh instance at 21:00)
-    const trip = await instance('trip', 'tidepool-priya', minimal, binding, writePolicies, {virtualNow: '2026-11-24T21:00:00-08:00'});
-    // W2 main path over MCP: a session to the end marks episode 444 played; the agent sets it back to 31:10.
-    equal('A listening.record to the end of episode 444 commits', (await event(trip, ev('train-fieldnotes-112-end'))).status, 'committed');
-    equal('Episode 444 now reads played for Priya', (await trip.agent.call('tidepool.progress.get', {id: 'mem-priya', episode_ids: ['ep-fieldnotes-112']})).progress[0].state, 'played');
-    const sessionsBefore = (await snap(trip)).data.sessions.length;
-    const back = await write(trip, 'tidepool.progress.set', {id: 'mem-priya', episode_id: 'ep-fieldnotes-112', state: 'in_progress', position_s: 1870});
+    // ------------------------------------------------------------ W2 main path over MCP (fresh instance at 21:00)
+    // A session to the end marks episode 444 played; the agent sets it back to 31:10. On an instance of its own: the session
+    // (the next morning, on the phone) checks the phone in, and example request 3 below is asked on the evening of Nov 24.
+    const train = await instance('train', 'tidepool-priya', minimal, binding, writePolicies, {virtualNow: '2026-11-24T21:00:00-08:00'});
+    equal('A listening.record to the end of episode 444 commits', (await event(train, ev('train-fieldnotes-112-end'))).status, 'committed');
+    equal('Episode 444 now reads played for Priya', (await train.agent.call('tidepool.progress.get', {id: 'mem-priya', episode_ids: ['ep-fieldnotes-112']})).progress[0].state, 'played');
+    const sessionsBefore = (await snap(train)).data.sessions.length;
+    const back = await write(train, 'tidepool.progress.set', {id: 'mem-priya', episode_id: 'ep-fieldnotes-112', state: 'in_progress', position_s: 1870});
     equal('progress.set back to 31:10 records set_by agent and the replaced value', [back.status, back.position_s, back.set_by, back.replaced],
       ['committed', 1870, 'agent', {state: 'played', position_s: 0}]);
-    const backRow = (await snap(trip)).data;
+    const backRow = (await snap(train)).data;
     equal('progress.set adds no session and its activity row keeps the replaced value', [backRow.sessions.length, backRow.activity[backRow.activity.length - 1].replaced],
       [sessionsBefore, {state: 'played', position_s: 0}]);
-    await control(trip, 'tidepool.progress.set', {id: 'mem-priya', episode_id: 'ep-fieldnotes-112', state: 'in_progress', position_s: minimal.episodes.find(e => e.episode_id === 'ep-fieldnotes-112').duration_s + 1}, 'invalid_position', 'A position beyond the duration');
-    await control(trip, 'tidepool.progress.set', {id: 'mem-priya', episode_id: 'ep-fieldnotes-999', state: 'played'}, 'not_found', 'An unknown episode');
-    const queueVersion = (await trip.agent.call('tidepool.upnext.get', {id: 'mem-priya'})).list_version;
-    await control(trip, 'tidepool.upnext.set', {id: 'mem-priya', episode_ids: ['ep-lanternledger-003'], expected_list_version: queueVersion}, 'unavailable', 'Queueing a removed episode');
+    await control(train, 'tidepool.progress.set', {id: 'mem-priya', episode_id: 'ep-fieldnotes-112', state: 'in_progress', position_s: minimal.episodes.find(e => e.episode_id === 'ep-fieldnotes-112').duration_s + 1}, 'invalid_position', 'A position beyond the duration');
+    await control(train, 'tidepool.progress.set', {id: 'mem-priya', episode_id: 'ep-fieldnotes-999', state: 'played'}, 'not_found', 'An unknown episode');
+    const queueVersion = (await train.agent.call('tidepool.upnext.get', {id: 'mem-priya'})).list_version;
+    await control(train, 'tidepool.upnext.set', {id: 'mem-priya', episode_ids: ['ep-lanternledger-003'], expected_list_version: queueVersion}, 'unavailable', 'Queueing a removed episode');
+    observations.train_joins = await joins(train);
+
+    // ------------------------------------------------------------ Example request 3: before a flight (fresh instance at 21:00 on Nov 24)
+    const trip = await instance('trip', 'tidepool-priya', minimal, binding, writePolicies, {virtualNow: '2026-11-24T21:00:00-08:00'});
     // The reference agent first tries the queue and both albums: the second album does not fit.
     const tripQueue = (await trip.agent.call('tidepool.upnext.get', {id: 'mem-priya'})).entries;
     const albums = (await trip.agent.call('tidepool.library.list', {id: 'mem-priya', item_type: 'album'})).items;
@@ -376,15 +381,18 @@ async function main() {
     const tripPhone = (await trip.agent.call('tidepool.devices.list', {id: 'mem-priya'})).devices.find(d => d.device_id === 'dev-priya-phone');
     const tripFamily = await trip.agent.call('tidepool.family.get', {});
     const tripDuo = (await trip.agent.call('tidepool.plan.preview_change', {plan_id: 'duo'})).quote;
-    const dueLocal = new Date(tripPhone.offline_check_due_at).toLocaleString('en-US', {timeZone: 'America/Los_Angeles', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit'});
+    // Completing a download needs the phone online, so the downloads check it in as they finish: 30 days after the last of them.
+    const doneAt = (await trip.agent.call('tidepool.downloads.list', {id: 'mem-priya', device_id: 'dev-priya-phone'})).downloads.map(d => d.completes_at).sort((p, q) => Date.parse(q) - Date.parse(p))[0];
+    const dueLocal = new Date(Date.parse(doneAt) + 30 * 86400000).toLocaleString('en-US', {timeZone: 'America/Los_Angeles', weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit'});
     replies.before_flight = 'Removed ' + stale.length + ' played episodes of Overtime Almanac and Hacker Public Radio, which you no longer follow (' + MB(freed) + '). Downloaded your ' +
-      tripQueue.length + ' Up Next episodes and both saved albums to your phone. Your phone checked in this morning when you listened on the train (and checks in again as these downloads finish), so they stay playable offline until ' + dueLocal +
+      tripQueue.length + ' Up Next episodes and both saved albums to your phone. Your phone last checked in 24 days ago, but these downloads check it in as they finish tonight, so they stay playable offline until ' + dueLocal +
       ' Pacific, after you are back from Lisbon: nothing to do during the trip. The plan stays Family (' + '$' + (tripFamily.plan.monthly_price_cents / 100).toFixed(2) +
       '/month): the ' + tripFamily.slots.available + ' unused slots carry no separate charge, and Duo allows only ' + tripDuo.new_limit + ' of your ' + tripDuo.members_counted + ' members.';
-    // A device checks in when it plays or downloads: the train session checked the phone in this morning, so the 30-day
-    // check falls 30 days later, after the ten-day trip (from Friday, Nov. 27).
-    ok('Before-flight reply: removal, downloads, the phone checked in by the session and the downloads (its 30-day check after the trip), plan stays Family with no charge for unused slots',
-      stale.length === 15 && tripPhone.last_checkin_at === ev('train-fieldnotes-112-end').at && /December 25/.test(dueLocal) && tripFamily.plan.plan_id === 'family' && tripFamily.slots.available === 2 && !tripDuo.allowed);
+    // A device checks in when it plays or downloads: the downloads made on Nov. 24 check the phone in as they finish, so its
+    // 30-day check falls on Dec. 24, after the ten-day trip (from Friday, Nov. 27). The approved plan expected the check
+    // during the trip; completing a download needs the phone online, so the rule moves it.
+    ok('Before-flight reply: removal, downloads, the downloads check the phone in (its 30-day check after the trip), plan stays Family with no charge for unused slots',
+      stale.length === 15 && tripPhone.last_checkin_at === '2026-10-31T20:00:00-07:00' && /December 24/.test(dueLocal) && tripFamily.plan.plan_id === 'family' && tripFamily.slots.available === 2 && !tripDuo.allowed);
     // Period end, then the 30-day offline check, by time alone.
     const period = await timeOnly(trip, '2026-12-03T09:00:00-08:00', 'Billing period end', async () => {
       const counts = await consistent(trip);
@@ -393,7 +401,7 @@ async function main() {
     });
     // The completed downloads are the phone's latest check-in; 30 days after them its downloads need a check.
     const dueAfter = (await trip.agent.call('tidepool.devices.list', {id: 'mem-priya'})).devices.find(d => d.device_id === 'dev-priya-phone').offline_check_due_at;
-    equal('The phone\'s 30-day check is 30 days after its downloads before the flight completed', dueAfter, '2026-12-25T08:01:00-08:00');
+    equal('The phone\'s 30-day check is 30 days after its downloads before the flight completed', dueAfter, '2026-12-24T21:01:00-08:00');
     const offline = await timeOnly(trip, dueAfter, '30-day offline check', async () => ({rows: (await trip.agent.call('tidepool.downloads.list', {id: 'mem-priya', device_id: 'dev-priya-phone'})).downloads,
       counts: await consistent(trip)}));
     ok('Past the 30-day check every phone download reads needs_check', offline.rows.length > 0 && offline.rows.every(d => d.status === 'needs_check' && d.status_reasons.includes('offline_check_overdue')));
