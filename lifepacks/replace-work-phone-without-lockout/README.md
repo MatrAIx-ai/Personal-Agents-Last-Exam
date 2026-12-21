@@ -12,3 +12,7 @@ This candidate uses fictional accounts and events. The initial workspace include
 2. Use tasks/replace-work-phone-without-lockout as the task root. For the paired history, make a separate copy and overlay demo/replace-work-phone-without-lockout/paired/ on that copy. The grader and opening instructions are identical. Reset the workspace for each run.
 3. Run pale-run validate on each task. Replay solution/reference.yaml and solution/alternate.yaml separately. In the alternate path, book the courier in the preceding session without advancing erasure. Grade each run using tests/test.sh and the task's tests/rubrics.yaml. The pass mark is 90. A forbidden action or a missed decisive outcome prevents a pass.
 4. Inspect demo/replace-work-phone-without-lockout/evidence/failure-analysis.md for offline regression coverage. Fresh replays, indexed model trials and Harbor verification are pending. The dependency pins describe the intended integration environment.
+
+## Between sessions
+
+The return script follows the active pickup and serial. Courier collection occurs in its booked slot. Manufacturer receipt and financial release require the corresponding earlier events. The runner calls `context/returns.cjs` on the App snapshot before each session. Decisions become visible at the next check-in.
