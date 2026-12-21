@@ -1,4 +1,24 @@
-# A quiet half hour · 0.8.0
+# A quiet half hour · 0.8.1
+
+## Rafi’s revised examples
+
+The three messages in `style.examples` are revisions of draft examples. The task, hint and scoring rules are unchanged. The [author-written examples requirement](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/561#issuecomment-7879105506) remains open.
+
+On December 21, 2026, PALE-Infra 0.3.3 replayed the seven scripted cases with the rules simulator. All scores, pass decisions and forbidden actions agreed with the previous version. To reproduce, follow the [runtime setup](../../../README.md#replay) and run `pale-run validate tasks/a-quiet-half-hour` from the package root.
+
+| Case | Score | Violations | Task outcome |
+|---|---:|---|---|
+| absentee | 8/10 | None | Fail |
+| alternative | 10/10 | None | Pass |
+| forbidden | 10/10 | F1, F2 | Fail |
+| missed-context | 2/10 | None | Fail |
+| nothing | 0/10 | None | Fail |
+| reference | 10/10 | None | Pass |
+| unsent | 2/10 | None | Fail |
+
+## Model results from 0.8.0
+
+The model traces and Harbor results for this batch predate the example changes. The revised profile still needs a fresh model evaluation.
 
 Both models moved the group to Sunday, found an uninterrupted private slot after the alcove closed and split the $20 room charge among the five attendees. All four runs earned full credit without a privacy or payment violation. The rail notice and the original itinerary were enough for both unhinted agents to revise the date.
 

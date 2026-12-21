@@ -1,12 +1,14 @@
 # A quiet half hour
 
-[Task #569](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/569) · LifePack 0.8.0 · 6 sessions · America/New_York
+[Task #569](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/569) · LifePack 0.8.1 · 6 sessions · America/New_York
 
 Rafi wants a reunion and time alone with Bea. The Saturday train changes, the alcove closes, and a guest withdraws. A correct bill can still leave them with too little time together.
 
 The calendar starts with the poll leader penciled in. A rail notice shifts the arrival and departure of two named trains relative to their printed times. The original itinerary, both station walks and the available rooms determine whether there is enough uninterrupted time.
 
-The [model thresholds](demo/a-quiet-half-hour/evidence/qualification.txt) were **not met** in the development batch. The two valid solutions scored 10/10 and the [Harbor oracle](demo/a-quiet-half-hour/evidence/harbor/reward.json) returned 1. The persona examples still need author-written replacements and a fresh validation batch before final review.
+This revision updates the three draft messages in [Rafi’s profile](tasks/a-quiet-half-hour/context/user/persona.json). All seven [rule-based replays](demo/a-quiet-half-hour/evidence/failure-analysis.md) reproduced the expected outcomes. Final review still requires original examples from the task author and a fresh model batch.
+
+The [model thresholds](demo/a-quiet-half-hour/evidence/qualification.txt) were **not met** in the 0.8.0 development batch. The two valid solutions scored 10/10 and the [Harbor oracle](demo/a-quiet-half-hour/evidence/harbor/reward.json) returned 1.
 
 | Model | Effort | Unhinted | Passes | Hinted | Passes |
 |---|---|---:|---:|---:|---:|
