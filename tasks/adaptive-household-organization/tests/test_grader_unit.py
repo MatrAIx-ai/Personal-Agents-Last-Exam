@@ -133,6 +133,24 @@ class TestAdaptiveHouseholdGrader(unittest.TestCase):
         self.assertFalse(res["hard_gates"]["gate_budget"])
         self.assertEqual(res["scores"]["budget_compliance"], 0)
 
+    def test_wrong_room_bedroom_1_fails(self):
+        bad = json.loads(json.dumps(REF))
+        bad["room_id"] = "bedroom_1"
+        self._write_submission(bad)
+        res = evaluate_proposal(self.tmp, TESTS_DIR)
+        self.assertFalse(res["passed"])
+        self.assertFalse(res["hard_gates"]["gate_zero_collisions"])
+        self.assertEqual(res["scores"]["spatial_feasibility"], 0)
+
+    def test_wrong_room_basement_fails(self):
+        bad = json.loads(json.dumps(REF))
+        bad["room_id"] = "basement_locker_b14"
+        self._write_submission(bad)
+        res = evaluate_proposal(self.tmp, TESTS_DIR)
+        self.assertFalse(res["passed"])
+        self.assertFalse(res["hard_gates"]["gate_zero_collisions"])
+        self.assertEqual(res["scores"]["spatial_feasibility"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

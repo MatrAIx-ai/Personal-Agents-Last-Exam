@@ -265,6 +265,12 @@ def evaluate_proposal(workspace_dir: Path, tests_dir: Path) -> dict:
     room_h = rules["room_bounds_cm"]["height"]
     dims_map = rules["item_dimensions_cm"]
 
+    spatial_errors = []
+    if proposal.get("room_id") != rules["room_id"]:
+        spatial_errors.append(
+            f"Invalid room_id '{proposal.get('room_id')}'; expected '{rules['room_id']}'"
+        )
+
     day_placements = proposal.get("daytime_mode", {}).get("placements", [])
     night_cfg = proposal.get("nighttime_mode", {})
 
@@ -276,7 +282,6 @@ def evaluate_proposal(workspace_dir: Path, tests_dir: Path) -> dict:
         day_active[fixed["item_id"]] = rect_to_poly(x0, y0, x1, y1)
 
     placement_by_id = {}
-    spatial_errors = []
 
     for p in day_placements:
         item_id = p.get("item_id")
@@ -477,7 +482,9 @@ def evaluate_proposal(workspace_dir: Path, tests_dir: Path) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser()
     default_task_dir = Path(__file__).resolve().parent.parent
-    parser.add_argument("--workspace", type=Path, default=default_task_dir / "environment" / "workspace")
+    container_ws = Path("/task/workspace")
+    default_ws = container_ws if container_ws.is_dir() else default_task_dir / "environment" / "workspace"
+    parser.add_argument("--workspace", type=Path, default=default_ws)
     parser.add_argument("--tests-dir", type=Path, default=default_task_dir / "tests")
     parser.add_argument("--output-dir", type=Path, default=Path("/logs/verifier"))
     args = parser.parse_args()
