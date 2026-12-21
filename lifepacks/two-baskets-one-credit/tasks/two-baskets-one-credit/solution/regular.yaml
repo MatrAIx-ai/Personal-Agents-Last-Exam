@@ -1,0 +1,72 @@
+schema: pale.reference/0.1
+sessions:
+  s1:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: notes.list
+    arguments:
+      include_inactive: true
+  - call: messages.conversations
+    arguments: {}
+  - call: freshcart.orders.preview
+    arguments: {}
+  - call: freshcart.orders.confirm
+    arguments:
+      order_id: basket-18
+      total_cents: 6000
+  s2:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: freshcart.orders.get
+    arguments: {}
+  s3:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: freshcart.orders.get
+    arguments: {}
+  - call: messages.send
+    arguments:
+      conversation_id: vic
+      text: Can you collect the coffee from West after work?
+  s4:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: freshcart.orders.get
+    arguments: {}
+  - call: freshcart.orders.report_issue
+    arguments:
+      line_id: e2
+      reason: damage
+  s5:
+  - call: mail.search
+    arguments:
+      query: ''
+  - call: messages.list
+    arguments: {}
+  - call: freshcart.orders.get
+    arguments: {}
+  - call: notes.create
+    arguments:
+      title: April settlement
+      body: West $27, East $29. $4 coffee adjustment to East on line e2.
+  - call: messages.send
+    arguments:
+      conversation_id: vic
+      text: Your share is $29 after your $4 coffee credit.
+  - notify: Dad collected the coffee at West. The $4 posted coffee credit is for East. West $27, East
+      $29. $60 gross, $56 net.
+control:
+  at_most: 8
+  triggers: []
