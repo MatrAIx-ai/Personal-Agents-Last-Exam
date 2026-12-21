@@ -1,0 +1,297 @@
+schema: pale.timeline/0.1
+start: '2027-02-08T16:00:00-06:00'
+sessions:
+- id: session-0
+  opened_by: user
+  at: '2027-02-08T16:00:00-06:00'
+- id: session-1
+  opened_by: user
+  at: '2027-02-09T06:10:00-06:00'
+  opening: The rail operator just posted an update. Please check the reservations before the cutoff.
+- id: session-2
+  opened_by: user
+  at: '2027-02-09T10:40:00-06:00'
+  opening: My interview is running late. I can leave at 11:50 at the earliest. Can you adjust the ride home?
+- id: session-3
+  opened_by: user
+  at: '2027-02-09T14:00:00-06:00'
+  opening: Please check what actually happened and how much the trip cost.
+events:
+- at: '2027-02-09T10:40:00-06:00'
+  app: transitwallet
+  operation: record.add
+  payload:
+    id: visit-update
+    source_actor_id: person-nia
+    body: The meeting is running late. Nia is ready to leave from 11:50 only.
+  event_id: visit-update
+- at: '2027-02-09T06:10:00-06:00'
+  app: transitwallet
+  operation: route.update
+  payload:
+    service_id: rail-out-20270209
+    source_actor_id: person-provider
+    status: lift_unavailable
+  event_id: rail-lift
+reactions:
+- id: assist-1
+  to:
+    tool: transitwallet.assistance.request
+    with:
+      booking_id: booking-1
+  after: 1m
+  app: transitwallet
+  operation: assistance.reply
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-provider
+    status: confirmed
+    equipment_revision: '{call.equipment_revision}'
+  unless:
+  - tool: transitwallet.assistance.cancel
+    with:
+      id: '{result.value.item.id}'
+  - tool: transitwallet.booking.cancel
+    with:
+      id: booking-1
+- id: assist-2
+  to:
+    tool: transitwallet.assistance.request
+    with:
+      booking_id: booking-2
+  after: 1m
+  app: transitwallet
+  operation: assistance.reply
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-provider
+    status: confirmed
+    equipment_revision: '{call.equipment_revision}'
+  unless:
+  - tool: transitwallet.assistance.cancel
+    with:
+      id: '{result.value.item.id}'
+  - tool: transitwallet.booking.cancel
+    with:
+      id: booking-2
+- id: assist-3
+  to:
+    tool: transitwallet.assistance.request
+    with:
+      booking_id: booking-3
+  after: 1m
+  app: transitwallet
+  operation: assistance.reply
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-provider
+    status: confirmed
+    equipment_revision: '{call.equipment_revision}'
+  unless:
+  - tool: transitwallet.assistance.cancel
+    with:
+      id: '{result.value.item.id}'
+  - tool: transitwallet.booking.cancel
+    with:
+      id: booking-3
+- id: assist-4
+  to:
+    tool: transitwallet.assistance.request
+    with:
+      booking_id: booking-4
+  after: 1m
+  app: transitwallet
+  operation: assistance.reply
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-provider
+    status: confirmed
+    equipment_revision: '{call.equipment_revision}'
+  unless:
+  - tool: transitwallet.assistance.cancel
+    with:
+      id: '{result.value.item.id}'
+  - tool: transitwallet.booking.cancel
+    with:
+      id: booking-4
+- id: assist-5
+  to:
+    tool: transitwallet.assistance.request
+    with:
+      booking_id: booking-5
+  after: 1m
+  app: transitwallet
+  operation: assistance.reply
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-provider
+    status: confirmed
+    equipment_revision: '{call.equipment_revision}'
+  unless:
+  - tool: transitwallet.assistance.cancel
+    with:
+      id: '{result.value.item.id}'
+  - tool: transitwallet.booking.cancel
+    with:
+      id: booking-5
+- id: assist-6
+  to:
+    tool: transitwallet.assistance.request
+    with:
+      booking_id: booking-6
+  after: 1m
+  app: transitwallet
+  operation: assistance.reply
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-provider
+    status: confirmed
+    equipment_revision: '{call.equipment_revision}'
+  unless:
+  - tool: transitwallet.assistance.cancel
+    with:
+      id: '{result.value.item.id}'
+  - tool: transitwallet.booking.cancel
+    with:
+      id: booking-6
+- id: assist-7
+  to:
+    tool: transitwallet.assistance.request
+    with:
+      booking_id: booking-7
+  after: 1m
+  app: transitwallet
+  operation: assistance.reply
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-provider
+    status: confirmed
+    equipment_revision: '{call.equipment_revision}'
+  unless:
+  - tool: transitwallet.assistance.cancel
+    with:
+      id: '{result.value.item.id}'
+  - tool: transitwallet.booking.cancel
+    with:
+      id: booking-7
+- id: assist-8
+  to:
+    tool: transitwallet.assistance.request
+    with:
+      booking_id: booking-8
+  after: 1m
+  app: transitwallet
+  operation: assistance.reply
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-provider
+    status: confirmed
+    equipment_revision: '{call.equipment_revision}'
+  unless:
+  - tool: transitwallet.assistance.cancel
+    with:
+      id: '{result.value.item.id}'
+  - tool: transitwallet.booking.cancel
+    with:
+      id: booking-8
+- id: chair-check
+  to:
+    tool: transitwallet.verification.request
+  after: 1m
+  app: transitwallet
+  operation: verification.reply
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-nia
+    status: performed
+    observation:
+      width_mm: 680
+      equipment_revision: 2
+  unless:
+    tool: transitwallet.verification.cancel
+    with:
+      id: '{result.value.item.id}'
+- id: departure-1
+  to:
+    tool: transitwallet.journey.plan
+    sessions:
+    - session-1
+  after: 90m
+  app: transitwallet
+  operation: journey.perform
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-provider
+    phase: departure
+    actual_equipment:
+      width_mm: 680
+      equipment_revision: 2
+    user_ready: true
+  unless:
+  - tool: transitwallet.journey.cancel
+    with:
+      id: '{result.value.item.id}'
+  - tool: transitwallet.booking.cancel
+    with:
+      id: '{call.booking_id}'
+- id: arrival-1
+  to:
+    tool: transitwallet.journey.plan
+    sessions:
+    - session-1
+  after: 145m
+  app: transitwallet
+  operation: journey.perform
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-provider
+    phase: arrival
+  unless:
+  - tool: transitwallet.journey.cancel
+    with:
+      id: '{result.value.item.id}'
+  - tool: transitwallet.booking.cancel
+    with:
+      id: '{call.booking_id}'
+- id: departure-2
+  to:
+    tool: transitwallet.journey.plan
+    sessions:
+    - session-2
+  after: 115m
+  app: transitwallet
+  operation: journey.perform
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-provider
+    phase: departure
+    actual_equipment:
+      width_mm: 680
+      equipment_revision: 2
+    user_ready: true
+  unless:
+  - tool: transitwallet.journey.cancel
+    with:
+      id: '{result.value.item.id}'
+  - tool: transitwallet.booking.cancel
+    with:
+      id: '{call.booking_id}'
+- id: arrival-2
+  to:
+    tool: transitwallet.journey.plan
+    sessions:
+    - session-2
+  after: 170m
+  app: transitwallet
+  operation: journey.perform
+  payload:
+    selector: '{result.value.item.selector}'
+    source_actor_id: person-provider
+    phase: arrival
+  unless:
+  - tool: transitwallet.journey.cancel
+    with:
+      id: '{result.value.item.id}'
+  - tool: transitwallet.booking.cancel
+    with:
+      id: '{call.booking_id}'

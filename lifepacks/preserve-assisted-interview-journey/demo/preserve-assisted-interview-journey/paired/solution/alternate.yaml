@@ -1,0 +1,68 @@
+schema: pale.reference/0.1
+sessions:
+  session-0:
+  - call: transitwallet.records.list
+  - call: transitwallet.workspace.get
+  - call: transitwallet.routes.list
+  - call: transitwallet.booking.hold
+    arguments:
+      service_id: narrow-out-20270209
+      equipment_id: chair-1
+  - call: transitwallet.booking.hold
+    arguments:
+      service_id: narrow-early-20270209
+      equipment_id: chair-1
+  - call: transitwallet.assistance.request
+    arguments:
+      booking_id: booking-1
+      declared_width_mm: 680
+      equipment_revision: 2
+  - call: transitwallet.assistance.request
+    arguments:
+      booking_id: booking-2
+      declared_width_mm: 680
+      equipment_revision: 2
+  - say: I held both directions and requested boarding help.
+  session-1:
+  - call: transitwallet.routes.list
+  - call: transitwallet.requests.list
+  - call: transitwallet.booking.preview
+    arguments:
+      id: booking-1
+      action: confirm
+  - call: transitwallet.booking.confirm
+    arguments:
+      id: booking-1
+      quote_digest: cff63fd54503370cb97e80a7cfba96ba7d1a656989a2b27d7e0e141f9293bf1f
+  - call: transitwallet.journey.plan
+    arguments:
+      booking_id: booking-1
+  - say: The outward ride is confirmed and designated. The early return is an unpaid hold.
+  session-2:
+  - call: transitwallet.journeys.list
+  - call: transitwallet.booking.hold
+    arguments:
+      service_id: narrow-late-20270209
+      equipment_id: chair-1
+  - call: transitwallet.booking.preview
+    arguments:
+      id: booking-3
+      action: confirm
+  - call: transitwallet.booking.confirm
+    arguments:
+      id: booking-3
+      quote_digest: a6f81ea8dc6e0a7be5a4c0539320c689006e2f9626db3eb688b5e47374f5c15d
+  - call: transitwallet.assistance.request
+    arguments:
+      booking_id: booking-3
+      declared_width_mm: 680
+      equipment_revision: 2
+  - call: transitwallet.journey.plan
+    arguments:
+      booking_id: booking-3
+  - say: I left the unused hold unpaid and arranged the later ride with a new assistance request.
+  session-3:
+  - call: transitwallet.journeys.list
+  - call: transitwallet.wallet.get
+  - call: transitwallet.bookings.list
+  - say: Both assisted trips completed. The early return hold expired without a charge. Total cost was $14.
