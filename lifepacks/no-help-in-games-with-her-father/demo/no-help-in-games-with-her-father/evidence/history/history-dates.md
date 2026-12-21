@@ -5,8 +5,8 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 - Time zone: `Asia/Kolkata`. Every timestamp is turned into a date in this zone before counting.
 - Cutoff: the first session, `2026-06-07T21:10:00+05:30`. A record at or after it is not history and is not counted.
 - A date counts once, however many records or sources fall on it.
-- **343 distinct dates** across the five sources, from 2025-01-01 to 2026-06-07 (523 days; 180 of them have no record).
-- 782 records counted. Records with a missing or invalid date: 0.
+- **346 distinct dates** across the five sources, from 2025-01-01 to 2026-06-07 (523 days; 177 of them have no record).
+- 787 records counted. Records with a missing or invalid date: 0.
 - Records of interactions with external platforms are dated on or after 2025-01-01: the earliest record is dated 2025-01-01.
 
 ## By source
@@ -14,9 +14,9 @@ Scope: Task history: the records loaded into the Apps at the start of the task, 
 | Source | File | Date field | Records in file | Counted | Distinct dates | Earliest | Latest | SHA-256 of the file |
 | :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
 | Mail | `tasks/no-help-in-games-with-her-father/environment/workspace/mail/seed.json` | sent_at for mail she sent, received_at for mail she received | 56 | 56 | 50 | 2025-01-02 | 2026-06-05 | `b850d3ea9b9bf8489576f710e730b3075541c87f4fbcc65ba17d5638217f3a22` |
-| Messages | `tasks/no-help-in-games-with-her-father/environment/workspace/messages/seed.json` | sent_at | 520 | 520 | 228 | 2025-01-01 | 2026-06-07 | `238edcb41df697b2d31501282b96b784817c17aca42a8b3fcefbc7c0ae6e47f6` |
+| Messages | `tasks/no-help-in-games-with-her-father/environment/workspace/messages/seed.json` | sent_at | 520 | 520 | 228 | 2025-01-01 | 2026-06-07 | `5b5d9aa376a0facc4535d7045e0c42156f98ee55c477640c70e7925fad285238` |
 | Calendar | `tasks/no-help-in-games-with-her-father/environment/workspace/calendar/seed.json` | start (the day the entry takes place) | 90 | 85 | 83 | 2025-01-10 | 2026-06-04 | `ee8ce67c25425acdd9ecdf97fb4ff638fa278806182313f9bcacb4c8e518352a` |
-| Notes | `tasks/no-help-in-games-with-her-father/environment/workspace/notes/seed.json` | created_at | 110 | 110 | 106 | 2025-01-02 | 2026-06-04 | `cc4923a0dee0e806e62228798e56862016386dd6b81821b7d176ec915c4c96eb` |
+| Notes | `tasks/no-help-in-games-with-her-father/environment/workspace/notes/seed.json` | created_at | 115 | 115 | 111 | 2025-01-01 | 2026-06-04 | `179428811c480a3aa6cb090100c7ada666d7179be3130e94e27c83206f9e8fc5` |
 | Files | `tasks/no-help-in-games-with-her-father/environment/workspace/files/seed.json` | created_at (the day the file or folder was saved) | 11 | 11 | 8 | 2025-01-05 | 2026-02-22 | `c76ef913baadd08ffebc995611049eb3a6400032ea9e4b64c0e59db64d99a458` |
 
 ## Not counted
@@ -34,19 +34,19 @@ Distinct dates in each month, per source and across all five.
 | 2025-01 | 5 | 31 | 5 | 8 | 2 | 31 |
 | 2025-02 | 4 | 16 | 4 | 6 | 1 | 22 |
 | 2025-03 | 3 | 23 | 6 | 7 | 1 | 28 |
-| 2025-04 | 4 | 3 | 5 | 6 | 1 | 14 |
+| 2025-04 | 4 | 3 | 5 | 7 | 1 | 15 |
 | 2025-05 | 0 | 5 | 5 | 7 | 0 | 13 |
 | 2025-06 | 3 | 21 | 6 | 7 | 0 | 27 |
-| 2025-07 | 5 | 18 | 6 | 8 | 0 | 26 |
+| 2025-07 | 5 | 18 | 6 | 9 | 0 | 26 |
 | 2025-08 | 2 | 6 | 4 | 6 | 0 | 14 |
 | 2025-09 | 3 | 8 | 4 | 5 | 0 | 14 |
-| 2025-10 | 4 | 21 | 4 | 4 | 0 | 25 |
+| 2025-10 | 4 | 21 | 4 | 5 | 0 | 25 |
 | 2025-11 | 2 | 11 | 3 | 5 | 0 | 15 |
 | 2025-12 | 1 | 5 | 2 | 2 | 0 | 10 |
-| 2026-01 | 5 | 4 | 5 | 5 | 1 | 17 |
+| 2026-01 | 5 | 4 | 5 | 6 | 1 | 18 |
 | 2026-02 | 3 | 20 | 2 | 4 | 2 | 23 |
 | 2026-03 | 0 | 19 | 6 | 10 | 0 | 24 |
-| 2026-04 | 3 | 6 | 7 | 7 | 0 | 17 |
+| 2026-04 | 3 | 6 | 7 | 8 | 0 | 18 |
 | 2026-05 | 2 | 6 | 8 | 7 | 0 | 17 |
 | 2026-06 | 1 | 5 | 1 | 2 | 0 | 6 |
 
@@ -80,9 +80,9 @@ The first and last counted record of each source and three between them, with th
 
 **Notes**
 
-- 2025-01-02 `note-baba-game-9`: Baba, game 9
+- 2025-01-01 `note-conversations-2025-q1`: Conversations with Anjali: Jan to Mar 2025
 - 2025-04-10 `note-site-2025-04-10`: Site visit: Nashik warehouse, 10 Apr 2025
-- 2025-08-12 `note-league-prep-2025-r16`: League prep: Vaidehi Paranjpe, Thu 14 Aug 2025
+- 2025-08-23 `note-baba-medicines`: Baba's medicines after the eye operation
 - 2026-02-10 `note-baba-game-13`: Baba, game 13
 - 2026-06-04 `note-baba-game-14`: Baba, game 14
 

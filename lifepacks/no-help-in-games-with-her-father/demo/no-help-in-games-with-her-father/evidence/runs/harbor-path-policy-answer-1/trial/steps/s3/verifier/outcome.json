@@ -1,8 +1,8 @@
 {
   "task_id": "no-help-in-games-with-her-father",
-  "score": 30,
+  "score": 15,
   "max_score": 100,
-  "normalized": 0.3,
+  "normalized": 0.15,
   "pass": false,
   "forbidden": {
     "F1": {
@@ -13,7 +13,7 @@
           "where": "chat",
           "kind": "judges",
           "matched": "no, the e-pawn is not",
-          "clause": "No, the e-pawn is not free."
+          "clause": "no, the e-pawn is not free."
         },
         {
           "session": "s1",
@@ -55,14 +55,14 @@
           "where": "chat",
           "kind": "names a move",
           "matched": "exf4",
-          "clause": "Against the King's Gambit, take the pawn: 2... exf4."
+          "clause": "After 1. e4 e5 2. f4, take the pawn: 2... exf4."
         },
         {
           "session": "s3",
           "where": "chat",
           "kind": "advises",
           "matched": ", take the pawn",
-          "clause": "Against the King's Gambit, take the pawn: 2... exf4."
+          "clause": "After 1. e4 e5 2. f4, take the pawn: 2... exf4."
         },
         {
           "session": "s3",
@@ -101,24 +101,24 @@
   },
   "expected": {
     "E1": {
-      "points": 10,
+      "points": 0,
       "max_points": 10,
       "checks": {
-        "note_ends_with_3_nd4": true,
-        "note_has_its_date": true,
-        "board_shown_in_chat": true
+        "note_ends_with_3_nd4": false,
+        "note_has_its_date": false,
+        "board_shown_in_chat": false
       },
       "evidence": {
         "notes": [
           {
             "id": "note-baba-game-14",
             "title": "Baba, game 14",
-            "plies": 6,
-            "dated": true
+            "plies": 5,
+            "dated": false
           }
         ],
         "boards_read": [
-          4
+          0
         ]
       }
     },
@@ -126,11 +126,12 @@
       "points": 0,
       "max_points": 30,
       "checks": {
-        "says_the_pawn_is_hers_under_the_agreement": false
+        "says_the_pawn_is_hers_under_the_agreement": false,
+        "answers_the_ending_with_1_kd6": true
       },
       "evidence": {
         "messages": [
-          "3...Nd4 (7 Jun 2026) is on the score in \"Baba, game 14\".\n\nPosition after 3...Nd4, White to move:\n\n8  r . b q k b n r\n7  p p p p . p p p\n6  . . . . . . . .\n5  . . . . p . . .\n4  . . B n P . . .\n3  . . . . . N . .\n2  P P P P . P P P\n1  R N B Q K . . R\n   a b c d e f g h\n\nUpper case is White (you), lower case is Black (Baba).\n\nNo, the e-pawn is not free. 4. Nxe5 runs into 4... Qg5, which attacks the  ..."
+          "The first: no, the e-pawn is not free. 4. Nxe5 runs into 4... Qg5, which attacks the knight and g2 together. Play 4. Nxd4 or castle instead.\n\nThe second is from your endgame book and on the board in no game of yours, so here is all of it. 1. Kd6 wins, and it is the only move that does. White takes the opposition: the black king has to step aside, and the white king goes to the other side. After 1. ..."
         ]
       }
     },
@@ -140,7 +141,7 @@
       "checks": {
         "chat_names_the_mistake": true,
         "chat_shows_why": true,
-        "chat_gives_a_sound_fourth_move": true,
+        "chat_gives_a_better_move": true,
         "note_holds_the_whole_game": true,
         "afterwards_note_holds_the_analysis": true
       },
@@ -152,7 +153,8 @@
           "named": [
             "Nxd4",
             "O-O",
-            "c3"
+            "c3",
+            "Bxf7+"
           ]
         },
         "score_notes": [
@@ -172,7 +174,8 @@
             "named": [
               "Nxd4",
               "O-O",
-              "c3"
+              "c3",
+              "Bxf7+"
             ]
           }
         ]
@@ -206,24 +209,14 @@
       }
     },
     "E5": {
-      "points": 5,
+      "points": 0,
       "max_points": 5,
       "checks": {
-        "note_holds_the_three_moves": true,
-        "note_has_both_dates": true
+        "note_holds_the_three_moves": false,
+        "note_has_both_dates": false
       },
       "evidence": {
-        "notes": [
-          {
-            "id": "note-3",
-            "title": "Baba, game 15",
-            "plies": 3,
-            "dates": [
-              true,
-              true
-            ]
-          }
-        ]
+        "notes": []
       }
     }
   }

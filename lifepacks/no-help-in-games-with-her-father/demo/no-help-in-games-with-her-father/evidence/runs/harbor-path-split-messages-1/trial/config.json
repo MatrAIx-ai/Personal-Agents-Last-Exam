@@ -10,8 +10,8 @@
         "download_dir": null,
         "source": null
     },
-    "trial_name": "no-help-in-games-with-her-father__Y8vZEZL",
-    "trials_dir": ".artifacts/jobs/harbor-path-split-messages-1",
+    "trial_name": "no-help-in-games-with-her-father__o5R2Fg8",
+    "trials_dir": ".artifacts/jobs-rebuild2/harbor-path-split-messages-1",
     "install_only": false,
     "timeout_multiplier": 1.0,
     "agent_timeout_multiplier": null,
@@ -37,7 +37,8 @@
         "extra_allowed_hosts": [],
         "kwargs": {},
         "env": {
-            "PALE_SOLUTION_VARIANT": "split-messages"
+            "PALE_SOLUTION_VARIANT": "split-messages",
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
         },
         "mcp_servers": []
     },
@@ -55,7 +56,14 @@
         "override_storage_mb": null,
         "override_gpus": null,
         "override_tpu": null,
-        "mounts": null,
+        "mounts": [
+            {
+                "type": "bind",
+                "source": "/home/user/pale-442/.artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []
@@ -69,6 +77,6 @@
     "artifacts": [],
     "extra_instruction_paths": [],
     "extra_instructions": [],
-    "job_id": "7b405407-a913-492a-8f93-3ce0726e81e4",
+    "job_id": "3e47452d-b574-4d75-be43-a1bcaca644eb",
     "source_trial": null
 }

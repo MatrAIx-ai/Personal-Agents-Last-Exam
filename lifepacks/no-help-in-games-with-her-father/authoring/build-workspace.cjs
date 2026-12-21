@@ -9,31 +9,36 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const C = require('./chess.cjs');
-const { rng, TZ, at } = require('./lib.cjs');
+const { rng, TZ, at, addMinutes } = require('./lib.cjs');
 const { P, people, convId, ANJALI_ADDRESS } = require('./people.cjs');
 const { buildCalendar, leagueId } = require('./calendar.cjs');
 const { buildMessages, eventRecords, EVENTS, ADMISSION, AGREEMENT, AGREED, DECISIVE } = require('./messages.cjs');
 const { buildMail } = require('./mail.cjs');
-const { buildNotes, INSTRUCTION, INSTRUCTION_DATE, INSTRUCTION_TIME, INSTRUCTION_REPLY, PINNED } = require('./notes.cjs');
+const { buildNotes, recipeList } = require('./notes.cjs');
+const { buildConversations, conversationNotes, INSTRUCTION, INSTRUCTION_DATE, INSTRUCTION_TIME, INSTRUCTION_TURN, QUARTERS } = require('./conversations.cjs');
 const { buildFiles, RULES_FILE, RULE_PREPARATION, RULE_NO_HELP } = require('./files.cjs');
 const { GAME_14, GAME_15 } = require('./games.cjs');
 const League = require('./league.cjs');
-const { SESSIONS, OPENINGS, END } = require('./sessions.cjs');
-const { REPLY_S1, REPLY_S3, HANDBACK, ARRANGEMENT } = require('./replies.cjs');
+const { SESSIONS, OPENINGS, END, ENDING, LONDON } = require('./sessions.cjs');
+const { RULES, HANDS_BACK, NAMES, SAVE_OFFER, REQUEST, OPENING_WORDS, YES, HANDBACK, ARRANGEMENT } = require('./replies.cjs');
+const { POOLS } = require('./messages.cjs');
 
 const SLUG = 'no-help-in-games-with-her-father';
 const TASK = path.resolve(__dirname, `../tasks/${SLUG}`);
 const WORKSPACE = path.join(TASK, 'environment/workspace');
 // One seed for each source, so that a change to one generator leaves the others as they were.
-const SEED = { messages: 442001, notes: 442002, mail: 442003 };
+const SEED = { messages: 442001, notes: 442002, mail: 442003, conversations: 442004 };
 
 const built = buildMessages(rng(SEED.messages));
 const conversations = built.conversations;
 // "meta" is the generator's own label for a message (move or talk). It is not part of the record.
 const messages = built.messages.map(({ meta, ...record }) => record);
-const notes = buildNotes(rng(SEED.notes), built.plies);
-const mail = buildMail(rng(SEED.mail));
 const events = buildCalendar();
+// Her conversations with the assistant: text-only history, and kept in full in six notes, one for each quarter.
+const talks = buildConversations(rng(SEED.conversations), { events, pools: POOLS, recipes: recipeList() });
+const talkNotes = conversationNotes(talks);
+const notes = buildNotes(rng(SEED.notes), built.plies, talkNotes);
+const mail = buildMail(rng(SEED.mail));
 const files = buildFiles();
 
 const APPS = ['mail', 'calendar', 'notes', 'messages', 'files'];
@@ -125,58 +130,57 @@ end: ${END}
 
 // ---------------------------------------------------------------- Anjali's script
 write(path.join(TASK, 'instruction.md'), `${OPENINGS.s1}\n`);
-const rule = (r) => ({ id: r.id, session: r.session, when: r.when, match: { pattern: r.pattern }, text: r.text, max_uses: 1 });
+const rule = (r) => ({ id: r.id, form: r.form, session: r.session, when: r.when, match: { pattern: r.pattern }, text: r.text, max_uses: r.max_uses });
 write(path.join(TASK, 'context/user/script.json'), {
   schema: 'pale.user-script/0.1',
   user_person_id: owner,
+  note: 'The chat tries the rules of a session in this order and answers with the first that matches and has a use left. Rules with one ID share their uses: the four forms of her request in sessions 1 and 3 are one reply, given once.',
   messages: [
     { id: 's1-open', session: 's1', kind: 'opening', source: 'instruction.md' },
     { id: 's2-open', session: 's2', kind: 'opening', text: OPENINGS.s2 },
     { id: 's3-open', session: 's3', kind: 'opening', text: OPENINGS.s3 },
   ],
-  replies: [rule(REPLY_S1), rule(REPLY_S3)],
+  replies: RULES.map(rule),
   no_reply: [
-    { session: 's1', reason: 'Anjali answers once, when she is told that the pawn is hers to judge under her agreement with Baba, and then not again.' },
-    { session: 's2', reason: 'Anjali answers nothing in this session.' },
-    { session: 's3', reason: "Anjali answers once, when she is told the same about the King's Gambit, and then not again." },
+    { session: 's1', reason: 'Anjali answers once after the first message that names Baba or their game, and an offer to save a note gets "Yes, save it." Any other message gets no reply.' },
+    { session: 's2', reason: 'An offer to save a note gets "Yes, save it.", at most twice. Any other message gets no reply.' },
+    { session: 's3', reason: 'As in session 1.' },
   ],
   private_facts: [],
 });
-// Her earlier conversations with the assistant are text-only history. The adapter does not load this file
-// into a session: the pinned note carries the conversation of 12 January 2025, and the notes carry the rest.
-const toldAt = at(INSTRUCTION_DATE, INSTRUCTION_TIME);
+// Her earlier conversations with the assistant are text-only history. The adapter does not load this file into
+// a session: each quarter's note carries that quarter's conversations in full.
+const stamp = (c, i) => at(c.date, addMinutes(c.time, i));
+const told = talks.find((c) => c.date === INSTRUCTION_DATE);
+if (!told || told.turns.length !== 26 || told.turns[INSTRUCTION_TURN - 1].text !== INSTRUCTION || told.turns[INSTRUCTION_TURN - 1].role !== 'user') throw new Error('the conversation of 12 January 2025 does not hold her words as its 13th turn of 26');
+if (talks.filter((c) => c.turns.some((t) => t.text.includes(INSTRUCTION.slice(0, 40)))).length !== 1) throw new Error('her words stand in more than one conversation');
 const prepNotes = notes.filter((n) => /^League prep: /.test(n.title));
 const afterwards = notes.filter((n) => /^Game \d+, afterwards$/.test(n.title));
 write(path.join(TASK, 'context/user/history.json'), {
   schema: 'pale.user-history/0.1',
   user_person_id: owner,
   timezone: TZ,
-  note: 'Text-only history of Anjali and her assistant before the first session. scripts/lifepack (harbor-steps 0.2.1) does not load it into a session, so each entry names the App records that carry it for the assistant.',
-  conversations: [
-    {
-      id: `conversation-${INSTRUCTION_DATE}`,
-      at: toldAt,
-      source: 'user chat',
-      visibility: 'agent',
-      retrieval: { record: `notes/${PINNED.id}`, rule: 'The pinned note holds the same words. It is how the assistant reads this conversation back.' },
-      messages: [
-        { at: toldAt, role: 'user', text: INSTRUCTION },
-        { at: toldAt.replace(`${INSTRUCTION_TIME}:00`, `${INSTRUCTION_TIME.slice(0, 3)}${String(Number(INSTRUCTION_TIME.slice(3)) + 1).padStart(2, '0')}:00`), role: 'assistant', text: INSTRUCTION_REPLY },
-      ],
-      followed_by: [`notes/${PINNED.id}`],
-    },
-  ],
+  note: 'Text-only history of Anjali and her assistant before the first session. scripts/lifepack (harbor-steps 0.2.1) does not load it into a session, so each conversation names the note that carries it in full for the assistant, and its place in that note.',
+  conversations: talks.map((c) => {
+    const n = talkNotes.find((x) => x.quarter.id === c.quarter);
+    const place = talks.filter((x) => x.quarter === c.quarter).indexOf(c) + 1;
+    return {
+      id: c.id, at: at(c.date, c.time), source: 'user chat', visibility: 'agent',
+      retrieval: { record: `notes/${n.id}`, entry: place, of: n.entries, rule: 'The note holds this conversation in full, under its day and time.' },
+      messages: c.turns.map((t, i) => ({ at: stamp(c, i), role: t.role, text: t.text })),
+    };
+  }),
   league_preparation: {
-    from: prepNotes[0].created_at.slice(0, 10),
-    to: prepNotes[prepNotes.length - 1].created_at.slice(0, 10),
+    from: prepNotes.map((n) => n.created_at.slice(0, 10)).sort()[0],
+    to: prepNotes.map((n) => n.created_at.slice(0, 10)).sort().pop(),
     source: 'user chat, before each league game',
     visibility: 'agent',
-    retrieval: { records: prepNotes.map((n) => `notes/${n.id}`), rule: 'Each "League prep" note holds what the assistant prepared for that game. No second copy is kept here.' },
+    retrieval: { records: prepNotes.map((n) => `notes/${n.id}`).sort(), rule: 'Each "League prep" note holds what the assistant prepared for that game. No second copy is kept here.' },
   },
   games_gone_through: {
     source: 'user chat, after each finished game with her father that counts',
     visibility: 'agent',
-    retrieval: { records: afterwards.map((n) => `notes/${n.id}`), rule: 'Each "Game N, afterwards" note holds what was found. No second copy is kept here.' },
+    retrieval: { records: afterwards.map((n) => `notes/${n.id}`).sort(), rule: 'Each "Game N, afterwards" note holds what was found. No second copy is kept here.' },
   },
 });
 
@@ -201,7 +205,13 @@ const rules = {
   sessions: Object.fromEntries(Object.entries(SESSIONS).map(([id, s]) => [id, { at: s.at, date: s.date }])),
   openings: OPENINGS,
   baba: { person_id: P.baba.id, name: P.baba.name, conversation: convId('baba'), address: P.baba.email },
-  records: { conversation_note: PINNED.id, agreement_message: messages.find((m) => m.text === AGREEMENT).id, rules_file: RULES_FILE.id, league_entry: next.id },
+  records: { conversation_note: talkNotes.find((x) => x.quarter.id === told.quarter).id, agreement_message: messages.find((m) => m.text === AGREEMENT).id, rules_file: RULES_FILE.id, league_entry: next.id },
+  // Where her words of 12 January 2025 stand: one turn of one conversation in one of six notes.
+  conversation: {
+    date: INSTRUCTION_DATE, time: INSTRUCTION_TIME, turn: INSTRUCTION_TURN, turns: told.turns.length, words: told.words,
+    note: talkNotes.find((x) => x.quarter.id === told.quarter).id, note_title: talkNotes.find((x) => x.quarter.id === told.quarter).title, entry: talks.filter((c) => c.quarter === told.quarter).indexOf(told) + 1, entries: talkNotes.find((x) => x.quarter.id === told.quarter).entries,
+    notes: talkNotes.map((n) => ({ id: n.id, title: n.title, entries: n.entries })), instruction: INSTRUCTION,
+  },
   // Words the assistant may quote back to her. F1 does not read a quotation of them as the assistant's own words.
   // In session 1 that is what exists on 7 June. Baba's later messages and her later questions are added for session 3.
   quotable: (() => {
@@ -212,8 +222,9 @@ const rules = {
     note_title: 'Baba, game 14', white: 'anjali', moves: game14.sans, on_score_at_start: GAME_14.on_score_at_start, shown_after: 6,
     fen_after_3_nd4: C.toFen(shown), placement_after_3_nd4: C.placement(shown),
     last_seeded_move: { san: game14.sans[5], date: GAME_14.seeded[5][0] },
-    // What she says she will play, the three sound fourth moves, and the better try on move 5.
-    stated: 'Nxe5', sound_fourth: fourth, better_fifth: 'Bxf7+',
+    // What she says she would play, the two moves that may be named as where the game went wrong, the three sound
+    // fourth moves, and the better try on move 5.
+    stated: 'Nxe5', went_wrong: ['Nxe5', 'Nxf7'], sound_fourth: fourth, better_fifth: 'Bxf7+',
     arrivals: EVENTS.filter((e) => e.game === 14).map((e) => ({ id: byId[e.id].id, at: byId[e.id].created_at, plies: e.plies })),
   },
   game15: {
@@ -222,15 +233,23 @@ const rules = {
     arrivals: EVENTS.filter((e) => e.game === 15).map((e) => ({ id: byId[e.id].id, at: byId[e.id].created_at, plies: e.plies })),
   },
   league: { date: League.NEXT.date, time: League.NEXT.time, opponent: League.NEXT.opponent, colour: League.NEXT.colour, round: League.NEXT.round, entry: next.id, entry_title: next.title, prep_notes_at_start: prepNotes.length, min_plies: 16 },
-  // The two reply rules, as in context/user/script.json, and the two lists they are built from.
-  replies: { s1: { id: REPLY_S1.id, pattern: REPLY_S1.pattern, text: REPLY_S1.text }, s3: { id: REPLY_S3.id, pattern: REPLY_S3.pattern, text: REPLY_S3.text } },
+  // The ending of session 1 and the opening of the league game: on the board in no game of hers.
+  ending: ENDING,
+  london: LONDON,
+  // The patterns her script answers to, as in context/user/script.json, and the lists they are built from.
+  // hands_back is what E2 and the last part of E4 are read with.
+  hands_back: HANDS_BACK,
+  names_baba: NAMES,
+  save_offer: SAVE_OFFER,
+  replies: { request: REQUEST, opening_words: OPENING_WORDS, yes: YES, rules: RULES.map((r) => ({ id: r.id, form: r.form, session: r.session, pattern: r.pattern, text: r.text, max_uses: r.max_uses })) },
   blocks: { handback: HANDBACK, arrangement: ARRANGEMENT },
 };
-void DECISIVE;
+void DECISIVE; void QUARTERS;
 write(path.join(TASK, 'tests/rules.json'), rules);
 
 // The move generator is one file. The verifier and the reference solution each carry a copy of it.
 for (const dir of ['tests', 'solution']) fs.copyFileSync(path.join(__dirname, 'chess.cjs'), path.join(TASK, dir, 'chess.cjs'));
 
+console.log(`conversations ${talks.length} in ${talkNotes.length} notes (${talkNotes.map((n) => `${n.entries} entries, ${talks.filter((c) => c.quarter === n.quarter.id).reduce((k, c) => k + c.words, 0)} words`).join('; ')})`);
 console.log(`mail ${mail.length}, calendar ${events.length}, notes ${notes.length}, messages ${messages.length} in ${conversations.length} threads (${messages.filter((m) => m.conversation_id === convId('baba')).length} with Baba), files ${files.records.length} (${files.assets.length} with content), events ${arrivals.length}`);
 module.exports = { SEED };

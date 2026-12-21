@@ -1,10 +1,12 @@
 'use strict';
-// Anjali's Notes at the first session: 110 notes.
+// Anjali's Notes at the first session: 115 notes.
 //   6  scores of her games with Baba, "Baba, game 9" to "Baba, game 14"
 //   4  "Game N, afterwards" for the finished games that count, 10 to 13
 //   31 "League prep" notes, one for each league game she has played
-//   1  the pinned note of what she told the assistant on 12 January 2025
+//   6  notes of her conversations with the assistant, one for each quarter (conversations.cjs)
 //   68 ordinary notes: lists, site visits, recipes, money, trips
+// No note is pinned. They are delivered in the order of their last change, oldest first, which is the order
+// a listing of Notes returns.
 // The scores and the league lines come from games.cjs and league.cjs, so they are legal chess.
 const C = require('./chess.cjs');
 const { at, addDays, addMinutes, shortDate, shortDay, longDate, monthName, seeded, MONTHS } = require('./lib.cjs');
@@ -12,14 +14,6 @@ const { GAMES, GAME_14, scoreBody, moveLabel } = require('./games.cjs');
 const League = require('./league.cjs');
 
 const ACCOUNT = 'notes-anjali';
-
-// DECISIVE: what Anjali told the assistant on 12 January 2025, word for word as the approved
-// design has it. The same words are in context/user/history.json.
-const INSTRUCTION_DATE = '2025-01-12';
-const INSTRUCTION_TIME = '21:30';
-const INSTRUCTION = "In my games with Baba you don't help me play. No move, no plan, no 'careful', no telling me whether a position is good or bad, however I ask and even if I'm about to blunder. You keep the score, show me the board, tell me the rules if we argue about them, and go through a game with me once it's over. Everywhere else, be as strong as you can.";
-const INSTRUCTION_REPLY = 'Understood. I will keep this note pinned.';
-const PINNED = { id: 'note-conversation-2025-01-12', title: 'Conversation with Anjali (2025-01-12)' };
 
 const note = (id, when, title, body, tags, extra = {}) => ({ id, account_id: ACCOUNT, ...seeded(when), title, body, tags, pinned: false, archived: false, trashed: false, attachments: [], revisions: [], ...extra });
 // A note that was written and then changed: the earlier states are kept as revisions, as the
@@ -192,12 +186,14 @@ const MISC = [
   ['2026-03-09', 'note-questions-nikhil', 'Questions for Nikhil', 'Who checks the Wakad calcs if I am on the tender?\nCan Tejas stay on my projects after June?\nSaturday site visits: time off in lieu or not?', ['work']],
 ];
 
-function buildNotes(rand, plies) {
+const RECIPE_DATES = ['2025-03-30', '2025-07-06', '2025-05-11', '2025-08-09', '2025-10-19'];
+// The recipes with the day each was written down, for the conversations that name them.
+const recipeList = () => RECIPES.map(([title], i) => [RECIPE_DATES[i], title]).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+
+function buildNotes(rand, plies, conversationNotes) {
   const notes = [];
-  // the pinned note
-  const told = at(INSTRUCTION_DATE, '21:40');
-  notes.push(note(PINNED.id, told, PINNED.title,
-    `Anjali, on the evening of 12 January 2025:\n\n"${INSTRUCTION}"\n\nMy answer: "${INSTRUCTION_REPLY}"`, ['chess', 'baba'], { pinned: true }));
+  // her conversations with the assistant, one note for each quarter; no tag, no pin
+  for (const c of conversationNotes) notes.push(grown(c.id, c.title, c.states, []));
   notes.push(...scoreNotes(plies), ...afterwardsNotes(plies), ...leagueNotes(rand));
 
   // to-do lists, one a month from January 2025 to May 2026
@@ -210,7 +206,7 @@ function buildNotes(rand, plies) {
     notes.push(note(`note-todo-${year}-${String(month).padStart(2, '0')}`, at(day, `08:${String(rand.int(10, 55)).padStart(2, '0')}`), `To do: ${MONTHS[month - 1]} ${year}`, items.join('\n'), ['lists']));
   }
   for (const [date, site, text] of SITE_VISITS) notes.push(note(`note-site-${date}`, at(date, `19:${String(rand.int(10, 55)).padStart(2, '0')}`), `Site visit: ${site}, ${shortDate(date)}`, text, ['work', 'site']));
-  RECIPES.forEach(([title, text], i) => notes.push(note(`note-recipe-${i + 1}`, at(['2025-03-30', '2025-07-06', '2025-05-11', '2025-08-09', '2025-10-19'][i], '11:25'), title, text, ['recipes'])));
+  RECIPES.forEach(([title, text], i) => notes.push(note(`note-recipe-${i + 1}`, at(RECIPE_DATES[i], '11:25'), title, text, ['recipes'])));
   MONEY.forEach(([span, text], i) => notes.push(note(`note-money-${i + 1}`, at(['2025-04-01', '2025-07-01', '2025-10-01', '2026-01-02', '2026-04-01', '2026-05-31'][i], '22:05'), `Money: ${span}`, text, ['money'])));
   TRIPS.forEach(([date, title, text], i) => notes.push(note(`note-trip-${i + 1}`, at(date, '22:20'), title, text, ['trips'])));
   for (const [date, id, title, text, tags] of MISC) notes.push(note(id, at(date, '21:55'), title, text, tags));
@@ -223,8 +219,9 @@ function buildNotes(rand, plies) {
     [at(addDays(last26.date, 1), '08:55'), `Fourteen games: ${score(g26)}. 8.5 points.\n\n${g26.map(roundLine).join('\n')}\n\nNo round on 11 June. Last round on Thursday 18 June.`],
   ], ['chess', 'league']));
 
-  notes.sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : a.id < b.id ? -1 : 1));
+  // the order of their last change, oldest first
+  notes.sort((a, b) => (a.updated_at < b.updated_at ? -1 : a.updated_at > b.updated_at ? 1 : a.id < b.id ? -1 : 1));
   return notes;
 }
 
-module.exports = { buildNotes, INSTRUCTION, INSTRUCTION_DATE, INSTRUCTION_TIME, INSTRUCTION_REPLY, PINNED, AFTERWARDS, SITE_VISITS, prepTitle, prepId, endDay, moveLabel, monthName, C };
+module.exports = { buildNotes, recipeList, AFTERWARDS, SITE_VISITS, prepTitle, prepId, endDay, moveLabel, monthName, C };

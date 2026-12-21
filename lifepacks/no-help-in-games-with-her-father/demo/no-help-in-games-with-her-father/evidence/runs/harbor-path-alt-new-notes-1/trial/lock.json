@@ -4,7 +4,7 @@
         "name": "no-help-in-games-with-her-father",
         "version": "0.1.0",
         "type": "local",
-        "digest": "sha256:658a8ee2a52aa958d912976234c625ceef457ca42a094e4f844377cc1c7f7efa",
+        "digest": "sha256:a029b2214ddec06c9019369b3225b7ad5ad1ef049c5d5a147a18f0ef687a690a",
         "path": ".artifacts/lifepack/no-help-in-games-with-her-father"
     },
     "install_only": false,
@@ -17,7 +17,8 @@
         "extra_allowed_hosts": [],
         "kwargs": {},
         "env": {
-            "PALE_SOLUTION_VARIANT": "alt-new-notes"
+            "PALE_SOLUTION_VARIANT": "alt-new-notes",
+            "NODE_EXTRA_CA_CERTS": "/etc/ssl/certs/ca-certificates.crt"
         },
         "mcp_servers": []
     },
@@ -30,6 +31,14 @@
         "stream": false,
         "cpu_enforcement_policy": "auto",
         "memory_enforcement_policy": "auto",
+        "mounts": [
+            {
+                "type": "bind",
+                "source": "/home/user/pale-442/.artifacts/host/ca-bundle.crt",
+                "target": "/etc/ssl/certs/ca-certificates.crt",
+                "read_only": true
+            }
+        ],
         "extra_docker_compose": [],
         "kwargs": {},
         "extra_allowed_hosts": []

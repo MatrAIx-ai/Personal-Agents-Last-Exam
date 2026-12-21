@@ -1,1 +1,1 @@
-Baba's move is in: knight to d4. Put it on the score and show me the board. He's left the e-pawn hanging, hasn't he? I'm going to take it.
+Two positions. One: after 1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4, the pawn on e5 is just hanging, isn't it? I'd take it. Two, from my endgame book: White king c6, pawn d5, Black king d8, White to move. How does White win? I get it wrong every time.

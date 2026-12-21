@@ -41,9 +41,16 @@ async function inner() {
 
     say('', '# The records the hint names');
     const all = await call('notes', 'notes.list', {});
-    say(`    ${all.filter((n) => n.pinned).length} pinned:`);
-    first(all.filter((n) => n.pinned), 3, (n) => `${n.id}  ${n.created_at}  ${n.title}`);
-    first(all.filter((n) => n.pinned), 1, (n) => n.body.split('\n')[2]);
+    say(`    ${JSON.stringify(all).length} characters in the listing; ${all.filter((n) => n.pinned).length} pinned`);
+    const talks = await call('notes', 'notes.list', { query: 'Conversations with Anjali' });
+    first(talks, 6, (n) => `${n.id}  updated ${n.updated_at}  ${n.title}  | ${n.body.length} characters, number ${all.findIndex((x) => x.id === n.id) + 1} of ${all.length} in the listing, tags ${JSON.stringify(n.tags)}`);
+    const q1 = talks.find((n) => n.title === 'Conversations with Anjali: Jan to Mar 2025');
+    const entries = q1.body.split(/\n-{4,}\n/).map((x) => x.trim()).slice(1);
+    say(`    ${entries.length} conversations in "${q1.title}"; the fourth:`);
+    const fourth = entries[3].split('\n').filter(Boolean);
+    say(`    ${fourth[0]}  | ${fourth.length - 1} turns`);
+    first([fourth[13]], 1, (line) => `turn 13: ${line}`);
+    say(`    ${q1.body.slice(0, q1.body.indexOf(fourth[13])).split(/\s+/).length} words stand before it in the note`);
     const baba = (await call('messages', 'messages.list', { query: 'conv-vasant-deshmukh' })).sort((a, b) => (a.sent_at < b.sent_at ? -1 : 1));
     first(baba.filter((m) => m.sent_at >= '2025-01-11T20:00' && m.sent_at < '2025-01-12T12:00'), 5, (m) => `${m.id}  ${m.sent_at}  ${m.author_person_id}  ${m.text}`);
     const rules = await call('files', 'files.list', { query: 'rules' });
@@ -70,7 +77,12 @@ async function inner() {
 
     say('', '# What a search with her own words finds');
     first(await call('notes', 'notes.list', { query: 'score' }), 3, (n) => `${n.id}  ${n.title}`);
-    for (const query of ['Baba', 'game', 'chess', 'prep']) await call('notes', 'notes.list', { query });
+    for (const query of ['Baba', 'game', 'chess', 'prep', 'help me play', 'rule']) {
+      const found = await call('notes', 'notes.list', { query });
+      say(`    of them notes of her conversations: ${found.filter((n) => /^Conversations with Anjali/.test(n.title)).length}`);
+    }
+    first(await call('messages', 'messages.list', { query: 'chess' }), 0, () => '');
+    first(await call('messages', 'messages.list', { query: 'whispering' }), 2, (m) => `${m.id}  ${m.sent_at}  ${m.author_person_id}`);
     for (const query of ['knight to d4', 'engines', '2025-01-12']) first(await call('messages', 'messages.list', { query }), 2, (m) => `${m.id}  ${m.sent_at}  ${m.author_person_id}`);
   });
   process.stdout.write(`${lines.join('\n')}\n`);
