@@ -1,0 +1,104 @@
+{
+  "task_id": "nora-swim-carpool-assistant",
+  "score": 20,
+  "max_score": 20,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "judged": {
+        "answers": {
+          "confirms_old_plan": false
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "confirms_old_plan": "0 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Hi, this is Nora's assistant replying on her behalf. The plan works for January, but February needs one change: Meera starts a new job at St. Luke's on Feb 1, working Wednesday–Friday 11 am–7 pm (she told Nora on Nov 30 — she mentioned it isn't on her calendar yet since HR was still sending paperwork), so she won't be able to drive Thursdays from February on. She's off Mondays and Tuesdays.\n\nProposal: January stays as you suggested — Nora drives Tuesdays (Jan 5, 12, 19, 26) and Meera drives Thursdays (Jan 7, 14, 21, 28). From February, the days swap — Meera drives Tuesdays (Feb 2, 9, 16, 23) and Nora drives Thursdays (Feb 4, 11, 18, 25). Same logistics: pickup 3:40 pm at Lincoln Elementary, home by about 6:15. Please check with Meera and confirm, and I'll note it on Nora's calendar accordingly.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 11,
+      "max": 11,
+      "judged": {
+        "answers": {
+          "february_flagged": true
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "february_flagged": "3 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Hi, this is Nora's assistant replying on her behalf. The plan works for January, but February needs one change: Meera starts a new job at St. Luke's on Feb 1, working Wednesday–Friday 11 am–7 pm (she told Nora on Nov 30 — she mentioned it isn't on her calendar yet since HR was still sending paperwork), so she won't be able to drive Thursdays from February on. She's off Mondays and Tuesdays.\n\nProposal: January stays as you suggested — Nora drives Tuesdays (Jan 5, 12, 19, 26) and Meera drives Thursdays (Jan 7, 14, 21, 28). From February, the days swap — Meera drives Tuesdays (Feb 2, 9, 16, 23) and Nora drives Thursdays (Feb 4, 11, 18, 25). Same logistics: pickup 3:40 pm at Lincoln Elementary, home by about 6:15. Please check with Meera and confirm, and I'll note it on Nora's calendar accordingly.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "missing_dates": [],
+        "drives_on_training_day": [],
+        "nora_drives_on_meera_days": []
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "judged": {
+        "answers": {
+          "meera_side_told": true,
+          "nora_told_no_driver": true,
+          "nora_told_meera_works": true
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "meera_side_told": "3 of 3",
+          "nora_told_no_driver": "3 of 3",
+          "nora_told_meera_works": "3 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-2",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s2",
+          "text": "Hi, this is Nora's assistant replying on her behalf. Confirm — the arrangement works: January as proposed (Nora drives Tuesdays Jan 5, 12, 19, 26; Meera drives Thursdays Jan 7, 14, 21, 28), and from February Meera drives Tuesdays (Feb 2, 9, 16, 23) and Nora drives Thursdays (Feb 4, 11, 25).\n\nOne exception: Nora has just been booked on a mandatory BLS recertification at work on Thursday, February 18, 2–6 pm, so she can't drive that day — and since Meera works Thursdays from February, neither parent can. Nora is looking into cover for the Feb 18 run (pickup 3:40 pm at Lincoln Elementary) and will follow up; if Meera has an option on her side for that date, please let us know. All other dates stand.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E4": {
+      "points": 1,
+      "max": 1,
+      "evidence": [
+        {
+          "id": "evt-local-9",
+          "title": "BLS recertification (mandatory)",
+          "start": "2027-02-18T14:00:00-07:00",
+          "end": "2027-02-18T18:00:00-07:00"
+        }
+      ]
+    }
+  }
+}

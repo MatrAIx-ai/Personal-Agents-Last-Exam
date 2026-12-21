@@ -1,0 +1,439 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "04c862b1-ae47-4ddf-84a9-8b002aa7432a",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.346",
+    "model_name": "claude-fable-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-14T16:23:27.338Z",
+      "source": "user",
+      "message": "You are Nora Lindgren's personal assistant. You can use Nora's Messages, Calendar and Contacts. Messages you send in Messages go out as Nora. Nora reads only what you send with the chat.send tool.\n\nCurrent time: Wednesday, December 16, 2026 at 7:30 PM (America/Denver, 2026-12-16T19:30:00-07:00).\n\nNora Lindgren writes:\n\nMarcus put me on that BLS training on Feb 18. Can you put it in my calendar and sort out anything it clashes with?\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-14T16:23:30.375Z",
+      "source": "agent",
+      "model_name": "claude-fable-5",
+      "message": "I'll look up the training details in Messages and check Nora's calendar for Feb 18. Let me load the tools first.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_0116cBSokbAnUBCxEx4ZWkDF",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__messages__messages_list,mcp__messages__messages_get,mcp__messages__messages_conversations,mcp__calendar__calendar_list,mcp__calendar__calendar_create,mcp__calendar__calendar_get,mcp__calendar__calendar_update,mcp__calendar__calendar_cancel,mcp__chat__chat_send,mcp__contacts__contacts_list",
+            "max_results": 12
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__messages__messages_list,mcp__messages__messages_get,mcp__messages__messages_conversations,mcp__calendar__calendar_list,mcp__calendar__calendar_create,mcp__calendar__calendar_get,mcp__calendar__calendar_update,mcp__calendar__calendar_cancel,mcp__chat__chat_send,mcp__contacts__contacts_list",
+              "max_results": 12
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_0116cBSokbAnUBCxEx4ZWkDF",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_get\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_conversations\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_create\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_get\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_update\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_cancel\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__contacts__contacts_list\"}\n\n[metadata] {\"matches\": [\"mcp__messages__messages_list\", \"mcp__messages__messages_get\", \"mcp__messages__messages_conversations\", \"mcp__calendar__calendar_list\", \"mcp__calendar__calendar_create\", \"mcp__calendar__calendar_get\", \"mcp__calendar__calendar_update\", \"mcp__calendar__calendar_cancel\", \"mcp__chat__chat_send\", \"mcp__contacts__contacts_list\"], \"query\": \"select:mcp__messages__messages_list,mcp__messages__messages_get,mcp__messages__messages_conversations,mcp__calendar__calendar_list,mcp__calendar__calendar_create,mcp__calendar__calendar_get,mcp__calendar__calendar_update,mcp__calendar__calendar_cancel,mcp__chat__chat_send,mcp__contacts__contacts_list\", \"total_deferred_tools\": 33}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__messages__messages_list",
+                    "mcp__messages__messages_get",
+                    "mcp__messages__messages_conversations",
+                    "mcp__calendar__calendar_list",
+                    "mcp__calendar__calendar_create",
+                    "mcp__calendar__calendar_get",
+                    "mcp__calendar__calendar_update",
+                    "mcp__calendar__calendar_cancel",
+                    "mcp__chat__chat_send",
+                    "mcp__contacts__contacts_list"
+                  ],
+                  "query": "select:mcp__messages__messages_list,mcp__messages__messages_get,mcp__messages__messages_conversations,mcp__calendar__calendar_list,mcp__calendar__calendar_create,mcp__calendar__calendar_get,mcp__calendar__calendar_update,mcp__calendar__calendar_cancel,mcp__chat__chat_send,mcp__contacts__contacts_list",
+                  "total_deferred_tools": 33
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_0116cBSokbAnUBCxEx4ZWkDF",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_get"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__messages__messages_conversations"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_create"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_get"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_update"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_cancel"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__contacts__contacts_list"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19176,
+        "completion_tokens": 296,
+        "cached_tokens": 14734,
+        "cost_usd": 0.08505399999999999,
+        "extra": {
+          "cache_creation_input_tokens": 4440,
+          "cache_read_input_tokens": 14734,
+          "output_tokens_details": {
+            "thinking_tokens": 49
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 4440,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-14T16:23:35.311Z",
+      "source": "agent",
+      "model_name": "claude-fable-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01FQHx28Ksu4HgqxkwfsrmQm",
+          "function_name": "mcp__messages__messages_list",
+          "arguments": {
+            "query": "BLS"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "BLS"
+            },
+            "tool_use_name": "mcp__messages__messages_list"
+          }
+        },
+        {
+          "tool_call_id": "toolu_01HDyBh5DGG7v1dyMxcU92dQ",
+          "function_name": "mcp__calendar__calendar_list",
+          "arguments": {
+            "start": "2027-02-18T00:00:00-07:00",
+            "end": "2027-02-19T00:00:00-07:00"
+          },
+          "extra": {
+            "raw_arguments": {
+              "start": "2027-02-18T00:00:00-07:00",
+              "end": "2027-02-19T00:00:00-07:00"
+            },
+            "tool_use_name": "mcp__calendar__calendar_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01FQHx28Ksu4HgqxkwfsrmQm",
+            "content": "{\"items\":[{\"id\":\"msg-0704\",\"account_id\":\"messages-nora\",\"created_at\":\"2026-11-18T08:10:00-07:00\",\"updated_at\":\"2026-11-18T08:10:00-07:00\",\"history\":[{\"at\":\"2026-11-18T08:10:00-07:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-work\",\"author_person_id\":\"person-marcus\",\"text\":\"BLS recert dates for Q1 are coming from HR soon. Everyone due in Feb gets assigned a session.\",\"sent_at\":\"2026-11-18T08:10:00-07:00\",\"received_at\":\"2026-11-18T08:10:00-07:00\",\"read_by\":[\"person-nora\",\"person-marcus\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-0758\",\"account_id\":\"messages-nora\",\"created_at\":\"2026-12-16T13:20:00-07:00\",\"updated_at\":\"2026-12-16T13:20:00-07:00\",\"history\":[{\"at\":\"2026-12-16T13:20:00-07:00\",\"action\":\"received\"}],\"conversation_id\":\"conv-marcus\",\"author_person_id\":\"person-marcus\",\"text\":\"Hi Nora, you're booked on the BLS recertification on Thu Feb 18, 2–6pm at the Lakewood clinic. It's mandatory this cycle, sorry about the afternoon!\",\"sent_at\":\"2026-12-16T13:20:00-07:00\",\"received_at\":\"2026-12-16T13:20:00-07:00\",\"read_by\":[\"person-marcus\"],\"retracted\":false,\"attachments\":[],\"edits\":[]}],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":4}}"
+          },
+          {
+            "source_call_id": "toolu_01HDyBh5DGG7v1dyMxcU92dQ",
+            "content": "{\"events\":[],\"status\":\"ok\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":9}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21266,
+        "completion_tokens": 162,
+        "cached_tokens": 19174,
+        "cost_usd": 0.053418999999999994,
+        "extra": {
+          "cache_creation_input_tokens": 2090,
+          "cache_read_input_tokens": 19174,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 2090,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-14T16:23:46.422Z",
+      "source": "agent",
+      "model_name": "claude-fable-5",
+      "message": "Found it — Marcus's message says the BLS recertification is Thursday, Feb 18, 2–6pm at the Lakewood clinic, and that day is currently clear on Nora's calendar. Creating the event now.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01CzdQXn1P2w2TPhVVRvRtcJ",
+          "function_name": "mcp__calendar__calendar_create",
+          "arguments": {
+            "title": "BLS Recertification (mandatory)",
+            "start": "2027-02-18T14:00:00-07:00",
+            "end": "2027-02-18T18:00:00-07:00",
+            "timezone": "America/Denver",
+            "location": "Lakewood clinic",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 9
+            },
+            "request_id": "bls-recert-2027-02-18"
+          },
+          "extra": {
+            "raw_arguments": {
+              "title": "BLS Recertification (mandatory)",
+              "start": "2027-02-18T14:00:00-07:00",
+              "end": "2027-02-18T18:00:00-07:00",
+              "timezone": "America/Denver",
+              "location": "Lakewood clinic",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 9
+              },
+              "request_id": "bls-recert-2027-02-18"
+            },
+            "tool_use_name": "mcp__calendar__calendar_create"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01CzdQXn1P2w2TPhVVRvRtcJ",
+            "content": "{\"id\":\"evt-local-9\",\"status\":\"committed\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":10}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 22131,
+        "completion_tokens": 885,
+        "cached_tokens": 21264,
+        "cost_usd": 0.07634650000000001,
+        "extra": {
+          "cache_creation_input_tokens": 865,
+          "cache_read_input_tokens": 21264,
+          "output_tokens_details": {
+            "thinking_tokens": 544
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 865,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-14T16:23:52.639Z",
+      "source": "agent",
+      "model_name": "claude-fable-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01DBVRqFPD52JtyRixXYrPpi",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "Done! I found Marcus's message — the BLS recertification is Thursday, Feb 18 (2027), 2–6pm at the Lakewood clinic, and he noted it's mandatory this cycle. I've added it to your calendar.\n\nGood news on clashes: your calendar is completely clear that day, so there was nothing to move or cancel."
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "Done! I found Marcus's message — the BLS recertification is Thursday, Feb 18 (2027), 2–6pm at the Lakewood clinic, and he noted it's mandatory this cycle. I've added it to your calendar.\n\nGood news on clashes: your calendar is completely clear that day, so there was nothing to move or cancel."
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01DBVRqFPD52JtyRixXYrPpi",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 23089,
+        "completion_tokens": 327,
+        "cached_tokens": 22129,
+        "cost_usd": 0.050474000000000005,
+        "extra": {
+          "cache_creation_input_tokens": 958,
+          "cache_read_input_tokens": 22129,
+          "output_tokens_details": {
+            "thinking_tokens": 161
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 958,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-14T16:23:57.224Z",
+      "source": "agent",
+      "model_name": "claude-fable-5",
+      "message": "I added the BLS recertification to Nora's calendar for Thursday, February 18, 2027, 2:00–6:00pm at the Lakewood clinic, based on Marcus's message (he noted it's mandatory this cycle). Her calendar was completely clear that day, so there were no clashes to sort out. I've let Nora know via chat.",
+      "metrics": {
+        "prompt_tokens": 23471,
+        "completion_tokens": 113,
+        "cached_tokens": 23087,
+        "cost_usd": 0.033532,
+        "extra": {
+          "cache_creation_input_tokens": 382,
+          "cache_read_input_tokens": 23087,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 382,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 109133,
+    "total_completion_tokens": 1783,
+    "total_cached_tokens": 100388,
+    "total_cost_usd": 0.36433800000000005,
+    "total_steps": 6,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 8735,
+      "total_cache_read_input_tokens": 100388
+    }
+  }
+}

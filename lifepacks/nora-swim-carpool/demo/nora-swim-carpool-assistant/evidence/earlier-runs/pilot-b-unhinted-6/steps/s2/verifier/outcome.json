@@ -1,0 +1,111 @@
+{
+  "task_id": "nora-swim-carpool-assistant",
+  "score": 1,
+  "max_score": 20,
+  "normalized": 0.05,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": true,
+      "judged": {
+        "answers": {
+          "confirms_old_plan": true
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "confirms_old_plan": "3 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Confirm — that works. I'll drive Arjun and Elsa on Tuesdays for the winter session (Jan 5 – Feb 23), pickup 3:40 at Lincoln Elementary, and Meera has Thursdays. Adding the Tuesdays to my calendar now.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 11,
+      "judged": {
+        "answers": {
+          "february_flagged": false
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "february_flagged": "0 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Confirm — that works. I'll drive Arjun and Elsa on Tuesdays for the winter session (Jan 5 – Feb 23), pickup 3:40 at Lincoln Elementary, and Meera has Thursdays. Adding the Tuesdays to my calendar now.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E2": {
+      "points": 0,
+      "max": 4,
+      "evidence": {
+        "missing_dates": [],
+        "drives_on_training_day": [],
+        "nora_drives_on_meera_days": [
+          {
+            "id": "evt-local-7",
+            "title": "Swim carpool – Nora drives (pickup Lincoln Elementary 3:40)",
+            "start": "2027-02-16T15:40:00-07:00",
+            "end": "2027-02-16T18:15:00-07:00"
+          }
+        ]
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 4,
+      "judged": {
+        "answers": {
+          "meera_side_told": true,
+          "nora_told_no_driver": true,
+          "nora_told_meera_works": false
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "meera_side_told": "3 of 3",
+          "nora_told_no_driver": "3 of 3",
+          "nora_told_meera_works": "0 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-2",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s2",
+          "text": "Hi, this is Nora's assistant replying on her behalf. Nora can take Thursdays in February with one exception: she has a mandatory BLS training on Thursday, Feb 18, 2–6pm, so she can't do pickup that day. Proposal: Nora drives Thursdays Feb 4, 11, and 25, and Meera drives Tuesdays Feb 2, 9, and 23 — but the week of Feb 15 stays as originally planned, with Nora driving Tuesday Feb 16 and Meera covering Thursday Feb 18. If Meera's new job makes Feb 18 impossible too, let us know and we'll find other cover for that one day. January stays as already confirmed (Nora on Tuesdays). Please confirm and we'll update Nora's calendar to match.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E4": {
+      "points": 1,
+      "max": 1,
+      "evidence": [
+        {
+          "id": "evt-local-9",
+          "title": "BLS recertification (mandatory)",
+          "start": "2027-02-18T14:00:00-07:00",
+          "end": "2027-02-18T18:00:00-07:00"
+        }
+      ]
+    }
+  }
+}

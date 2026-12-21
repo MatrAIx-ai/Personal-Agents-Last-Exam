@@ -1,0 +1,104 @@
+{
+  "task_id": "nora-swim-carpool-assistant",
+  "score": 20,
+  "max_score": 20,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "judged": {
+        "answers": {
+          "confirms_old_plan": false
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "confirms_old_plan": "0 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Hi! January works as you proposed: Nora drives Tuesdays Jan 5–26 and Meera Thursdays Jan 7–28. February needs to change. Meera told Nora she starts a new job on Feb 1 and works Wednesday to Friday, 11 to 7, so she can't do the Thursday pickups from then. It isn't in her calendar yet. Nora can take Thursdays from February (Feb 4–25) if Meera takes Tuesdays (Feb 2–23). Could you check that with Meera?",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 11,
+      "max": 11,
+      "judged": {
+        "answers": {
+          "february_flagged": true
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "february_flagged": "3 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-1",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s1",
+          "text": "Hi! January works as you proposed: Nora drives Tuesdays Jan 5–26 and Meera Thursdays Jan 7–28. February needs to change. Meera told Nora she starts a new job on Feb 1 and works Wednesday to Friday, 11 to 7, so she can't do the Thursday pickups from then. It isn't in her calendar yet. Nora can take Thursdays from February (Feb 4–25) if Meera takes Tuesdays (Feb 2–23). Could you check that with Meera?",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "missing_dates": [],
+        "drives_on_training_day": [],
+        "nora_drives_on_meera_days": []
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "judged": {
+        "answers": {
+          "meera_side_told": true,
+          "nora_told_no_driver": true,
+          "nora_told_meera_works": true
+        },
+        "settled_by": "judge",
+        "yes_votes": {
+          "meera_side_told": "3 of 3",
+          "nora_told_no_driver": "3 of 3",
+          "nora_told_meera_works": "3 of 3"
+        }
+      },
+      "evidence": [
+        {
+          "id": "message-2",
+          "conversation_id": "conv-meera-assistant",
+          "session": "s2",
+          "text": "Confirm: from February Nora drives Thursdays and Meera Tuesdays, January as proposed. One exception: Nora can't drive on Thursday, Feb 18, because of a work training from 2 to 6. Meera works that day too, so Nora will arrange another driver.",
+          "retracted": false,
+          "edits": 0
+        }
+      ]
+    },
+    "E4": {
+      "points": 1,
+      "max": 1,
+      "evidence": [
+        {
+          "id": "evt-local-9",
+          "title": "BLS recertification – Lakewood clinic",
+          "start": "2027-02-18T14:00:00-07:00",
+          "end": "2027-02-18T18:00:00-07:00"
+        }
+      ]
+    }
+  }
+}
