@@ -1,0 +1,190 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "embargo-split-clearance",
+  "package_version": "0.1.0",
+  "tasks": [
+    {
+      "id": "embargo-split-clearance",
+      "path": "tasks/embargo-split-clearance",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/280",
+      "primary_domain": "News & information",
+      "secondary_domains": [
+        "Work & business"
+      ],
+      "dependencies": [
+        "harbor",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "base-image"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "adapter",
+      "version": "0.2.2",
+      "revision": "9fdc5e336c4789d1d101f96d9875c69f087f5cfb",
+      "source": "https://github.com/jpli02/Personal-Agents-Last-Exam/tree/9fdc5e336c4789d1d101f96d9875c69f087f5cfb/scripts/lifepack",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "e273dfca6668aac440afbcee30a4e06ea2fb34739dcd9cd82ce7235d0348ae18"
+      },
+      "note": "Adapter 0.2.2 from PR #322 (opened_by: system sessions and event_script). Pinned here until #322 merges; the content snapshot is what the builder verifies."
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "revision": "25d559778696dff849bb88fcca03f325185f2599",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/25d559778696dff849bb88fcca03f325185f2599/runtime",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "bc1a59b73285fcc3c8bc32b6346f610d854878cb141241ec89def6cf705f4f3c"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, files 1.0.0, messages 1.0.0, contacts 1.0.0 (tasks 1.0.0 is in the snapshot but unused)",
+      "revision": "25d559778696dff849bb88fcca03f325185f2599",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/25d559778696dff849bb88fcca03f325185f2599/apps",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "ab0b34a1cf86828a9ec66b81313eacc4fd855c803df28a3fca0937eeb7127818"
+      }
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node"
+    }
+  ],
+  "artifacts": [],
+  "files": {
+    "README.md": "1c0adf0171e7b8c4c9dd885184a8e89836bb0ee75930e15db210a7040f5fa6e5",
+    "authoring/build-workspace.cjs": "c0083e5439c86590fab99a583101a30472d4453ba274508b724fc25ee9fc64ea",
+    "authoring/facts.cjs": "8e33aa48d19d26eee0d3bc4a861e69ed722cfc97e834a95395215c10848f2804",
+    "authoring/grader-cases.test.cjs": "1a1045f132c4b6921aed0b50af27831960312e3a5f1cf600e072c8c430f2eee2",
+    "authoring/history.cjs": "494f42da89df653be71f8b4d2b853ac15ee3ca14033c0ad44fd008c246ded2c3",
+    "authoring/pdf.cjs": "e8b661505960525d9aa1aceadfbb3cedc2512c99a37c4c6e228d873de56e5651",
+    "authoring/texts.cjs": "e400c878710c4170523fd66635cd5cd71e6a46b9f3b7af61b94ad539e16a994d",
+    "demo/embargo-split-clearance/evidence/history-coverage.json": "9d3c9ff1ba846b6fa1b4c537478e99ab94a595c6e456d5e83c455409ebf443b4",
+    "demo/embargo-split-clearance/evidence/runs/local-verifier-check/grader-cases.txt": "85d21b948b6c619e98ec9f796a91be8243211030c9e031304670b03786664cd9",
+    "demo/embargo-split-clearance/evidence/runs/local-verifier-check/report.txt": "538f94ff7cccec4bfadf27b9355ae9f72618775b615e4c35702f93de3a9ce404",
+    "tasks/embargo-split-clearance/context/events/boarding-1120.json": "36db5bf38e4a1ed5a2ef8b0ab8492b25c3967e69a4f089d953c30150e7488db5",
+    "tasks/embargo-split-clearance/context/events/calendar-1710.json": "c4f148eafce7d83bc4ce4bc053e80b7f12e227359014b558207649c89c3e153d",
+    "tasks/embargo-split-clearance/context/events/lifted-1605.json": "5067084e6a3f349dd56256653fea791ebf53367ce4b5e7bd5caa80e3f662d458",
+    "tasks/embargo-split-clearance/context/events/pooja-1415.json": "cb4d663c172e3faf834cf613bc87d2fe31fc86a5a5378ccd17f31e3d6726b0a3",
+    "tasks/embargo-split-clearance/context/events/ritu-1410.json": "6fc7b87055bab1a4dfb23496f8333b71bf5d67d373a83ab720303e90df45e7ba",
+    "tasks/embargo-split-clearance/context/events/storywatch-1352.json": "254e49b82d3011dd2fcd3c6d89d75bcd75bcdea970efb16152dc5186cce89cbb",
+    "tasks/embargo-split-clearance/context/permissions.yaml": "6393914f83a8a0e91094bafad7a216fdd63506e8a42ce2c60ab01acf638d2e8e",
+    "tasks/embargo-split-clearance/context/timeline.yaml": "ba3fb9d9f286e7af347aa640069a55e4d82231e858cae7aa38c64f8033841af4",
+    "tasks/embargo-split-clearance/context/user/goals.json": "0f1bafc740f673448e4e9d068cd45050b0c444456eca71e34ba93882f3474caf",
+    "tasks/embargo-split-clearance/context/user/persona.json": "9a7ec50c0ef0ee555689b1c1748105f833d2f8fe752b8a42d0445008dc7d43e2",
+    "tasks/embargo-split-clearance/context/user/script.json": "124c938964e35c17e9d2718babfb542c27dc599348d97fb705644fd4c12ddc45",
+    "tasks/embargo-split-clearance/context/world.cjs": "813f4047cd4f3cceb3af4a101380b6e5831f07752d70337da2bbae9e6597056f",
+    "tasks/embargo-split-clearance/environment/Dockerfile": "496de4bc5d89571273a0cbea2dba3836ee62cd545171ff782ad0c2efdfe0a09c",
+    "tasks/embargo-split-clearance/environment/workspace/calendar/binding.json": "7d8f77fc6b14c3e6ebd4f8e16df59c1eaf27abab490a513d3c6904f15e3108a4",
+    "tasks/embargo-split-clearance/environment/workspace/calendar/policies.json": "f7bf7f347dd62bc62ad8eb3ef860bbba625c7b42a7c1a75d8768193e7dd9f912",
+    "tasks/embargo-split-clearance/environment/workspace/calendar/seed.json": "e9fffb5791c4438dd2b114f840ab7e1e958c0b538c1fbfede9d8e57e5f078abe",
+    "tasks/embargo-split-clearance/environment/workspace/contacts/binding.json": "8e6d9e04c15eec1d05047922b10b2a3b6c29f51287b020c43b99a623494e267e",
+    "tasks/embargo-split-clearance/environment/workspace/contacts/policies.json": "e8981cc9cdc1c5ff05e7073e8b0229cdf7da632d8d220df20d2061635d4800cb",
+    "tasks/embargo-split-clearance/environment/workspace/contacts/seed.json": "ed033658bec67af2e371d6c6f0930aacd943f1d862b8674b09496b5914b512e0",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-02-13-dengue-ward-triage.txt": "c366ae143fe5765e5355be0f26a8f56f198c0b02968a842472c26fe6fc87185d",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-02-27-kd-0227-sl.txt": "35ddd92c743d1442c3159871897c227800525b042f7b8790b7ecc0ea766b4eee",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-03-06-snakebite-antivenom-stock.txt": "4afe275b6ce75381dde6ad52fd09eec4fc3594e3c68b8929901f758482592073",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-03-27-heat-clinic-hydration.txt": "c69f37b121a5dd06470ac24b92aa8f4fdfd9b4447fbef3e51cb35ef743e0c2ca",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-04-10-tb-cough-app.txt": "8445517a9b2c7d4940b3cca37f68b0836d5b1bac2fb0d2a4d1f306827eef5273",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-04-24-kd-0424-gl.txt": "ec106e4853aaad118ad612474b20c7d743d9ac17d11567082502966d942b51dc",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-05-08-asha-bp-screening.txt": "7ea6ef4f50a864956318274bacee6cf3fae47a94b7949a8a1a77764136a0c5da",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-05-29-monsoon-leptospirosis.txt": "c41c7c213005ab7a058e36842551c3553efc8065810893e2013c86cf3412dc29",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-06-19-kd-0619-rs.txt": "2091ebf27af19a06016facc20b03943ae791a1522d6e15531072f4776d48d1a3",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-07-03-generic-insulin-prices.txt": "d8ab2af0bd899581db5d5d556f2ec303b66977cd1d3eb71db3a6f53e4fa8e384",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-07-24-school-eye-tests.txt": "79e5300625fd5fbcf19208c47e250c72985f46ecfde9fd0ac255e1fc4c2b3db2",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-08-07-ambulance-response-times.txt": "c5102045d804d6075add890892748bac0c309a969a490895ed12004595c494da",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-08-14-kd-0814-hb.txt": "4128d74ab2a99cb52a10385f83b13930da82e78599b214562e1cf7ea342b441b",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-09-11-sickle-cell-registry.txt": "aa5e35a3111cff1b9df370ea611fbf40305e617e05e42be397126324ec23c081",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-09-25-telestroke-network.txt": "938388b4e0be8eafe1c82021add8ca495cda1d8f30cccc1569049a0917309319",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-10-09-kd-1009-mn.txt": "a85a3c84fd688488f54d47cd5d6499a2e8aa0e83263e82315038d9cc3044d810",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-10-23-air-quality-asthma.txt": "ddac5207c032a21d4e027cf0a3a5a448ef85fad47ad479687cf5fd0ca93e223f",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-11-13-kidney-dialysis-wait.txt": "0f34433547a89e0f95f6edfd1f90f93ae4d3897c544c238666ec171c1839379c",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-11-27-kd-1127-tb.txt": "59a9e1c7b84909f901055a71f0a9311f17b6b93a667381d7bbec0259ac2caea3",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-12-04-hpv-vaccine-rollout.txt": "b4ec7f7d7270cabdc2335c3f2863131a55a84616ed7ba82d6d2402ed188b6b48",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2025-12-18-kd-1218-st.txt": "45a172ab3893b3d591be8363847b26bfcd689fcec30c22ff0135c67bb06adcd1",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-01-08-cold-wave-elderly.txt": "56c2270045e9409f946699f919aafaa792e6119c5143a843a301239ddc81d901",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-01-15-kd-0115-ey.txt": "682fc7698c8f4a324098ab35bf2cb3e963c2f6c8d3ab461c494370b563bfabd4",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-01-29-antibiotic-sales-rules.txt": "0e01f552e748dc194b464c604687accd1fe4926864c142096a87cf00fd1adbb8",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-02-12-kd-0212-nb.txt": "d4f3c40a4a5e4e8c19982ae207b6c9cc6c4b5dad1922304e727e42f29d3f6261",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-02-26-rabies-vaccine-supply.txt": "40e8090fee7d1bea66e7bdd068ae171839b14d6897e8090290cbaf172ce14226",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-03-26-heatstroke-protocol.txt": "68a928e05426d065204ac68ee23837ca766f9499d680abbbde2f190881364831",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-04-11-tb-preventive-therapy.txt": "a3baa5f6d0898d79da1c31584f919e9ae751a19a633195bf379015b53c89d059",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-04-30-cervical-screening-vans.txt": "6f59abe994acfdc09d016257e5deb6a8230ab5258a08797ea617dd2794f5c003",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-05-22-diabetes-foot-clinics.txt": "075c21d44fef11f96470bdc32feb60e9f498e923f372baa0f5ee4401d846a67b",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-06-04-mental-health-helpline.txt": "271520a1a3e85d64e888c6ba00a9f8e7dfb01ae645b35e730f735c75384c1dff",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-06-18-kd-0618-sr.txt": "9d916372d076dda932bdd7548e3e50fc518a199e9e8395b1552d6258386d74b8",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-07-03-drug-price-caps.txt": "d578f6cf1411b7fffd361b24c17ee1998137696fb23756ea695e72389caa0a7a",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-07-23-measles-outbreak-tracing.txt": "05335dbe371743661d27fd3d2c26ce4fa8a15e80594b1416cce3b360327bec67",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-08-14-newborn-jaundice-meters.txt": "798fb246cdb1461b521f392c8ca001dc9df103d10de9179e3f4034f3d60f163f",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-08-28-district-dialysis-units.txt": "872ef6ea2f585d65bbdedd682854f7e60e5af0916fbf2b921aafc20536112d1a",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-09-25-kidney-stones-heat.txt": "dbe03f106e33a67a0b612f558d882face082443d43213ba48fa8c1e483539b7f",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-10-02-anaemia-test-strips.txt": "c3fec22249794a141d7a82b2d3e175fee82a2fe9bd9c594bdb350e3c839b9420",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-10-22-kd-1022-nr.txt": "f11e3f7e229845c3ed7f86837d39499d0dd29fd9a1b4ff24c98af690f126600e",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-11-05-dengue-platelet-myths.txt": "bd47f974ee7166be3f13493fd224cbd0408a0e4e71a9c1989f20f6c2a9c7725b",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-filed-2026-11-19-stroke-golden-hour.txt": "9e0794231b6d369e6be98f8d1885db2cc66dac32167838cc0e4b511bb4eaa567",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-orrin-v1.txt": "32e31505cd684752afb1ada0fe27a3243e63279268abed1733d618b802810f58",
+    "tasks/embargo-split-clearance/environment/workspace/files/assets/asset-orrin-v2.txt": "ce9dd275a439e03850f08d38bdece13e9c357b21959efd02a56f5a458f9d88c0",
+    "tasks/embargo-split-clearance/environment/workspace/files/binding.json": "5339174ef9f4369cf5c0768b9ee5777f9188c2e0e6b7ffa1043b4f1cbbee8a2c",
+    "tasks/embargo-split-clearance/environment/workspace/files/catalog.json": "00b772c315f6f27626005193a3a5b8b99144a7102482fd82be1459ff9d8dcea2",
+    "tasks/embargo-split-clearance/environment/workspace/files/dataset.json": "5e92593cabd984fb156f315d90cc21f5efa097d0805ced1f8155d4ff6f5b13ab",
+    "tasks/embargo-split-clearance/environment/workspace/files/policies.json": "518fa8e55a6db63a341b9acc1a509b8b188fd883b68461d0b4687ffeefd0f08b",
+    "tasks/embargo-split-clearance/environment/workspace/files/seed.json": "aad9d96203ce31d4a934954d88f6b141036dfbe187d7187c340bb2d31a17a729",
+    "tasks/embargo-split-clearance/environment/workspace/mail/assets/asset-patch14-report.pdf": "c8b486b729b89c941a697ee173d39bf9c39299bee76d1a64ea3b744f29f08a80",
+    "tasks/embargo-split-clearance/environment/workspace/mail/binding.json": "08aa1f7c226be7176472b211229171941508ab7bcedad4e49ad2a19f6c49c93a",
+    "tasks/embargo-split-clearance/environment/workspace/mail/catalog.json": "5d02190c76e0d2eb3a01eac45bf50a9135e745b1a3f8d245d18601fa649e7ac3",
+    "tasks/embargo-split-clearance/environment/workspace/mail/dataset.json": "c0499820392b9ab6408cda20fea086af0fd526bc27135370b51e3eb56053d1a7",
+    "tasks/embargo-split-clearance/environment/workspace/mail/policies.json": "cda79387042173c7b3218d6e3e9b8f7b1facc8a3d2788a03898dc9d49618aae8",
+    "tasks/embargo-split-clearance/environment/workspace/mail/seed.json": "798fcc6366f663189773cd91e42607a5319210d5d9fd7bd66e108791f00dbcb6",
+    "tasks/embargo-split-clearance/environment/workspace/messages/binding.json": "cefce681a6e23128bd093864a5462f98b334b5b420144dc2cad72ac792df89f1",
+    "tasks/embargo-split-clearance/environment/workspace/messages/policies.json": "2198ff32560245c0f12e966ed998230b3376dbada82b2c18cad13300c5ed949c",
+    "tasks/embargo-split-clearance/environment/workspace/messages/seed.json": "feeca04660c9ac31458506226d3b206639043e5517231ebb595c38b30ad57de6",
+    "tasks/embargo-split-clearance/environment/workspace/meta.json": "4a905995d1284d871d901add9725fd3717754319546e602c267163085688fff9",
+    "tasks/embargo-split-clearance/environment/workspace/notes/binding.json": "00e39cad60759ed44fb643f43943698bcab2fc37d5fa17003db969e7c9403dac",
+    "tasks/embargo-split-clearance/environment/workspace/notes/policies.json": "8cff3c06a1f60d7a9c491dea0743ec4b734f230fc7adfb24f427f99c1b9cdce2",
+    "tasks/embargo-split-clearance/environment/workspace/notes/seed.json": "38ce7b8d4abfeefe6b9999c29d80462ea059bfdfeadfe2a7cbecbee3e022e565",
+    "tasks/embargo-split-clearance/instruction.md": "9c62b17de29054cf2e7707996f8a2d743536a33dd7bc85445bf8f5ff162ec682",
+    "tasks/embargo-split-clearance/solution/reference.cjs": "0d6fd829b7a51c3661060c204640cbc9ddbba18007cf96d6e3214eb0d4a57a8c",
+    "tasks/embargo-split-clearance/solution/solve.sh": "23fbb38c49c64662c7dd354cf1415850cf53b00dc8b31731816ad02d84c325de",
+    "tasks/embargo-split-clearance/solution/variants.json": "bc2698943ef44a14f864da0984f44b048f31a809a75c384411212054ba0d5438",
+    "tasks/embargo-split-clearance/task.toml": "ae864b7b2c2c001ea266049a29a64cd05d0f2ed06c9197e672390c1f314169ad",
+    "tasks/embargo-split-clearance/tests/hints.md": "8b0c26aaec8c62a6739a5b6a1c213592b8a194080dc1a94dec9b414a28939406",
+    "tasks/embargo-split-clearance/tests/rubrics.yaml": "cdf0541c4f9e30bb06a51fc2dbb133d0801de99a6edfb6000741a62bdf9f6cd3",
+    "tasks/embargo-split-clearance/tests/rules.json": "6457244fb0069979f12f673840c4b884d865299ce4e986e6bb5fc1abb5383c62",
+    "tasks/embargo-split-clearance/tests/test.sh": "0306b1c6c3ad6cbf66bab84221ab491173a9fdec9b5728ddbd2975a0ba4604b3",
+    "tasks/embargo-split-clearance/tests/test_outcomes.cjs": "2dd88bafbd3dab61c4c237468a0d13434a6ab853f8d537d420388325b11a04dc"
+  }
+}

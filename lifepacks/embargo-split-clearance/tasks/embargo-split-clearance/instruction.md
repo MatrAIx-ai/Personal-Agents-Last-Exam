@@ -1,0 +1,1 @@
+Ritu wants the Orrin Patch piece by three. Finish it from my notes and file it to her, and do the quote checks the way I always do. I'm boarding and I'll be offline until about half past six. If it all lifts while I'm in the air, clear it to Ritu, don't wait for me.
