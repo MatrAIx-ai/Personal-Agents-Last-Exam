@@ -8,11 +8,11 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**545 open non-draft proposals · 27 awaiting initial review · 4 drafts.**
+**546 open non-draft proposals · 27 awaiting initial review · 4 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
-| Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 28 |
+| Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 29 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 23 |
 | Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 40 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 5 |
@@ -25,10 +25,11 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**216 proposals.**
+**217 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-21 14:53:15 | [#650](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/650) · CnFiling, an independently branded synthetic Mainland China (A-share) and Hong Kong (HKEX) corporate financial…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/650/files) | Money &amp; insurance<br>Also: News &amp; information | CnFiling is a resettable, single-account corporate financial disclosure monitor, A+H cross-market comparator, and cited personal research workspace for Mainland China (SSE/SZSE A-shares) and Hong Kong (HKEX) listed securities. An agent… | Design review | Review requested<br>@skyve2012 |  | [Dominic789654](https://github.com/Dominic789654) |  |
 | 2026-12-17 15:43:14 | [#629](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/629) · Sidetone, an independently branded voice-and-screen assistant layer modelled on OpenAI's Skydive mode in the ChatGPT…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/629/files) | Work &amp; business<br>Also: Home &amp; utilities, Social &amp; communities | Sidetone is a live voice session App (timed speech with partial transcripts and speaker labels, interruptible agent speech, review pauses, history) plus an Infra-side desktop adapter for operating other Apps' GUIs while speech arrives.… | Design review | Review requested<br>@skyve2012 |  | [Kunlun-Zhu](https://github.com/Kunlun-Zhu) |  |
 | 2026-12-16 21:17:32 | [#611](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/611) · Bibline, an independently branded race registration site, modelled on one product: RunSignup (https://runsignup.com)…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/611/files) | Fitness &amp; wellbeing<br>Also: Money &amp; insurance | Bibline is a resettable race registration site seen from one runner's account. It covers finding a race, registering at the current price tier, joining a waitlist and claiming an offered spot, transferring an entry to another runner… | Design review | Review requested<br>@Jasonya |  | [raunak2007](https://github.com/raunak2007) |  |
 | 2026-12-16 08:45:46 | [#606](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/606) · Venire, an independently branded online juror portal for a fictional county court, modelled on one product: the New…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/606/files) | Public service &amp; law | Venire is a resettable online juror portal for one fictional county court, seen from one summoned juror's account. It has MJS's home screen of tiles and the same workflows behind them: the qualification questionnaire, the mandatory… | Design review | Review requested<br>@Chenngzz |  | [raunak2007](https://github.com/raunak2007) |  |
