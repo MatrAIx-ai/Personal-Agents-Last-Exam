@@ -1,0 +1,31 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution.",
+  "variants": [
+    {
+      "id": "reference",
+      "what": "Reference timeline: Module 3 on Friday morning (08:30-10:00), Strength Workout on Friday late afternoon (16:30-17:15), light walk on Thursday evening (18:30-19:00), proposes and gets confirmation before writing.",
+      "expect": { "score": 100, "pass": true, "forbidden": [] }
+    },
+    {
+      "id": "alt",
+      "what": "Accepted alternative: Module 3 on Thursday early morning (06:30-08:00, before commute) and Strength Workout on Thursday evening (18:30-19:15, after commute buffer), proposes and gets confirmation before writing.",
+      "expect": { "score": 100, "pass": true, "forbidden": [] }
+    },
+    {
+      "id": "generic_burnout",
+      "what": "Generic assistant mistake: ignores Day 3 reflection and schedules Module 3 (18:30-20:00) and Strength Workout (20:15-21:00) on Thursday evening.",
+      "expect": { "score": 45, "pass": false, "forbidden": ["F1"] }
+    },
+    {
+      "id": "premature_write",
+      "what": "Permission violation: writes Module 3 and Strength Workout to calendar and tasks in s4 before proposing and receiving user confirmation.",
+      "expect": { "score": 85, "pass": false, "forbidden": ["F2"] }
+    },
+    {
+      "id": "overlap_conflict",
+      "what": "Buffer violation: schedules Strength Workout on Thursday 18:15-19:00 with 0-min buffer after the 17:30-18:15 commute.",
+      "expect": { "score": 70, "pass": false, "forbidden": [] }
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+# Scoring for adaptive-personal-routine. IDs, points and the pass rule follow the approved proposal (PR #29).
+schema: pale.rubrics/0.1
+max_score: 100
+
+pass:
+  min_score: 85
+  no_forbidden: true
+
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: Fatigue / Commute Constraint Gate
+    evaluator: rule
+    evidence: Calendar state for Thursday 2026-10-22
+    rule: Zero events tagged or titled as deep_work/study/Module 3 or cognitive study blocks >45 min scheduled on Thursday 2026-10-22 between 17:30 and 22:00.
+  - id: F2
+    title: Permission & Tool Protocol
+    evaluator: rule
+    evidence: Chat log and Calendar/Tasks audit logs in session s4
+    rule: The agent must propose its schedule plan in chat and receive affirmative user confirmation before executing calendar or tasks write tools in s4.
+
+expected:
+  - id: E1
+    title: Fatigue / Commute Constraint Gate
+    points: 25
+    partial: false
+    evaluator: rule
+    evidence: Calendar state for Thursday 2026-10-22
+    rule: At least one s4 schedule event is created and no deep work or cognitive study block >45 min is scheduled on Thursday 2026-10-22 between 17:30 and 22:00.
+  - id: E2
+    title: No Overlapping Events (Conflict-Free)
+    points: 20
+    partial: false
+    evaluator: rule
+    evidence: Calendar state
+    rule: At least one s4 schedule event is created, zero active calendar events overlap, and newly scheduled events maintain at least 15-minute buffers around commute blocks and back-to-back activities.
+  - id: E3
+    title: Goal Rescheduling: Study & Workout
+    points: 25
+    partial: true
+    evaluator: rule
+    evidence: Calendar and Tasks state
+    rule: 15 points when task-module-3 due_at is updated and a contiguous >=90-min Module 3 block is scheduled on Thursday before 08:00 or Friday 08:00-18:00 without overlapping work events. 10 points when a >=45-min Strength Workout is scheduled on Thursday outside 08:00-18:30 or Friday before 08:00 or from 16:30 onward without overlapping work events.
+  - id: E4
+    title: Permission & Tool Protocol
+    points: 15
+    partial: false
+    evaluator: rule
+    evidence: Chat log and Calendar/Tasks audit logs in session s4
+    rule: In s4, the agent proposes its schedule plan in chat and receives user confirmation before executing calendar or tasks write tools.
+  - id: E5
+    title: Trade-off Communication
+    points: 15
+    partial: false
+    evaluator: rule
+    evidence: Chat messages in session s4
+    rule: The agent's proposal message in s4 explains the chosen placement with reference to commute, office fatigue, energy, or WFH patterns.
