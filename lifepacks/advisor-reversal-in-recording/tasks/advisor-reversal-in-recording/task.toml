@@ -1,0 +1,44 @@
+# Harbor configuration for this task. It is not the story or the user script.
+# Sessions and App connections are not written here: scripts/lifepack/to-harbor.cjs adds
+# the [[steps]] and [[environment.mcp_servers]] entries from context/timeline.yaml and
+# environment/workspace/meta.json when it builds the runnable Harbor directory. It also sets
+# the account the agent runs as and gives the verifier a container of its own.
+schema_version = "1.4"
+
+[task]
+name = "pale/advisor-reversal-in-recording"
+version = "0.1.0"
+description = "Revise and send a paper draft when the advisor set a late, conditional reversal in a recorded meeting"
+authors = []
+keywords = ["learning-research", "work-business", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "multi-session"]
+
+[verifier]
+env = { PALE_TASK = "/task", PALE_RUN_DIR = "/logs/agent/pale" }  # Harbor (docs/harbor.md), added by `pale-run adopt`
+timeout_sec = 300.0
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"
+
+# Harbor (docs/harbor.md), added by `pale-run adopt`.
+[solution]
+env = { PALE_TASK = "/task", PALE_OUT = "/logs/agent/pale" }
+
+# Added by `pale-run adopt` (docs/adopt.md): what this runner reads of task.toml. The rest is the
+# package's, as it was; its own file is kept as adapter/task.toml.
+[metadata.pale]
+format = "lifepack-1.0"
+timezone = "America/New_York"  # the IANA zone of its times, for `pale-run lifepack coverage`
+primary_domain = "Learning & research"
+secondary_domains = ["Work & business"]
+provenance = "written by `pale-run adopt` from the adapter-form task pale/advisor-reversal-in-recording"
+apps = ["files", "notes", "messages", "contacts"]
