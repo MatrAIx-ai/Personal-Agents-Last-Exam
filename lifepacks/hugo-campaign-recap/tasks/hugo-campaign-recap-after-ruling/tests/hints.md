@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Hugo's session notes for sessions 22 and 23; his most recent recap in the 'Saltmarsh Ledger 🎲' group; every message in that group since that recap; his direct conversation with Dmitri Volkov since November 30, 2026; and his most recent message to you.
