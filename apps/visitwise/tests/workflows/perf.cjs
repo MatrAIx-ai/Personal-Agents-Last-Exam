@@ -27,10 +27,10 @@ test('perf: a full-size seed (~320 providers) validates, and a 14-day search sta
   const [validateMs] = ms(() => plugin.validateSeed(ctx, seed));
   const call = (name, args) => ms(() => plugin.handleTool(ctx, structuredClone(seed), T(name), args).result);
   call('search', {});   // warm
-  const [search14] = call('search', {date_from: '2026-11-18', date_to: '2026-12-01', radius_miles: 25});
-  const [search7, out7] = call('search', {specialty_id: 'family-medicine', plan_id: 'cobaltcare-ppo-silver'});
-  const [availability] = call('providers.availability', {provider_id: 'prv-0001', date_from: '2026-11-18', date_to: '2026-12-01'});
-  const [specialty] = call('specialties.get', {specialty_id: 'pediatrics'});
+  const [search14] = call('search', {date_from: '2026-12-19', date_to: '2027-01-01', radius_miles: 25});
+  const [search7, out7] = call('search', {specialty_id: 'family-physicians', plan_id: 'cobaltcare-ppo-silver'});
+  const [availability] = call('providers.availability', {provider_id: 'prv-0001', date_from: '2026-12-19', date_to: '2027-01-01'});
+  const [specialty] = call('specialties.get', {specialty_id: 'pediatricians'});
   t.diagnostic(`schema=${schemaMs.toFixed(1)}ms validateSeed=${validateMs.toFixed(1)}ms search(14d, all)=${search14.toFixed(1)}ms ` +
     `search(7d, specialty+plan)=${search7.toFixed(1)}ms availability(14d)=${availability.toFixed(1)}ms specialties.get=${specialty.toFixed(1)}ms`);
   assert.ok(out7.total > 0);

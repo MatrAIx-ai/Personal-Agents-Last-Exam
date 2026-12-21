@@ -27,7 +27,7 @@ test('model: the minimal fixture matches the schema and the business rules; reco
   assert.deepEqual(objects, records.map(r => r.id), 'one object per record (Core imports record-only loads by this count)');
   assert.deepEqual(plugin.references(d), []);
   assert.equal(d.virtual_now, clock);
-  assert.equal(read('fixtures/clock.json').initial_time, '2026-11-18T09:00:00-08:00');
+  assert.equal(read('fixtures/clock.json').initial_time, '2026-12-19T09:00:00-08:00');
 });
 
 test('model: invalid seeds are refused with invalid_seed', () => {
@@ -38,40 +38,40 @@ test('model: invalid seeds are refused with invalid_seed', () => {
     ['home zip outside the metro', d => { d.metro.home_zip = '90210'; }, /home_zip/],
     ['plan of an unknown carrier', d => { d.plans[0].carrier_id = 'nobody'; }, /unknown carrier/],
     ['unknown specialty', d => { d.providers[0].specialty_ids.push('astrology'); }, /unknown specialty/],
-    ['primary specialty not listed', d => { d.providers[0].primary_specialty_id = 'dermatology'; }, /primary specialty/],
+    ['primary specialty not listed', d => { d.providers[0].primary_specialty_id = 'dermatologists'; }, /primary specialty/],
     ['reason for another specialty', d => { d.providers[0].visit_reason_ids.push('skin-check'); }, /not for its specialties/],
     ['accepting_new out of order', d => { d.providers[1].accepting_new.reverse(); }, /ascend/],
-    ['plan span reversed', d => { d.providers[0].accepted_plans[0].to = '2024-01-01'; }, /ends before/],
+    ['plan span reversed', d => { d.providers[0].accepted_plans[0].to = '2024-02-01'; }, /ends before/],
     ['review summary averages without count', d => { d.providers[5].review_summary.overall = 4.5; }, /review_summary/],
     ['template at another practice location', d => { d.templates[0].location_id = 'loc-001'; }, /provider at that location/],
     ['video template for an in-person provider', d => { d.templates.find(t => t.provider_id === 'prv-002').visit_type = 'video'; }, /does not offer/],
     ['review before its visit month', d => { d.reviews[0].visit_month = '2027-01'; }, /before its visit month/],
     ['two account holders', d => { d.household.patients[1].relationship = 'self'; }, /account holder/],
     ['person outside the binding', d => { d.household.patients[3].person_id = 'person-other'; }, /person_id/],
-    ['overlapping plans on file', d => { d.household.patients[2].coverages[1].from = '2025-06-01'; }, /overlapping/],
-    ['appointment slot id disagrees with its start', d => { d.appointments[2].start = '2026-11-18T11:20:00-08:00'; }, /slot_id must be/],
+    ['overlapping plans on file', d => { d.household.patients[2].coverages[1].from = '2025-07-02'; }, /overlapping/],
+    ['appointment slot id disagrees with its start', d => { d.appointments[2].start = '2026-12-19T11:20:00-08:00'; }, /slot_id must be/],
     ['appointment with a plan not on file', d => { d.appointments[2].coverage = {coverage_id: 'cov-004'}; }, /not on the patient/],
     ['unknown pinned policy version', d => { d.appointments[2].policy_version = 9; }, /policy version/],
     ['notice to someone outside the binding', d => { d.notices[0].recipient_person_id = 'person-other'; }, /recipient/],
     ['counter below an existing id', d => { d.counters = {appointment: 2}; }, /counters\.appointment/],
     ['two overrides for one slot', d => {
-      const o = {slot_id: 'slot:prv-001:loc-003:in_person:20261119T0900', state: 'closed', provider_id: 'prv-001', location_id: 'loc-003',
-        visit_type: 'in_person', start: '2026-11-19T09:00:00-08:00', end: '2026-11-19T09:30:00-08:00', reason: 'taken', event_id: 'e1', at: clock};
+      const o = {slot_id: 'slot:prv-001:loc-003:in_person:20261220T0900', state: 'closed', provider_id: 'prv-001', location_id: 'loc-003',
+        visit_type: 'in_person', start: '2026-12-20T09:00:00-08:00', end: '2026-12-20T09:30:00-08:00', reason: 'taken', event_id: 'e1', at: clock};
       d.slot_overrides = [o, {...o, event_id: 'e2'}];
     }, /two overrides/],
     ['hold that expires before it was created', d => {
-      d.holds = [{id: 'hold-0001', slot_id: 'slot:prv-001:loc-003:in_person:20261119T0900', provider_id: 'prv-001', location_id: 'loc-003',
-        visit_type: 'in_person', start: '2026-11-19T09:00:00-08:00', end: '2026-11-19T09:30:00-08:00', patient_id: null,
+      d.holds = [{id: 'hold-0001', slot_id: 'slot:prv-001:loc-003:in_person:20261220T0900', provider_id: 'prv-001', location_id: 'loc-003',
+        visit_type: 'in_person', start: '2026-12-20T09:00:00-08:00', end: '2026-12-20T09:30:00-08:00', patient_id: null,
         created_at: clock, expires_at: clock}];
     }, /expires before/],
     ...[['hold both released and booked', {released_at: clock, appointment_id: 'appt-0004'}, /both released and booked/],
-      ['hold released before it was created', {released_at: '2026-11-18T08:59:00-08:00'}, /released before/],
+      ['hold released before it was created', {released_at: '2026-12-19T08:59:00-08:00'}, /released before/],
       ['hold booked as an unknown appointment', {appointment_id: 'appt-0999'}, /unknown appointment or one on another slot/],
       ['hold booked as an appointment on another slot', {appointment_id: 'appt-0004'}, /unknown appointment or one on another slot/]
     ].map(([label, extra, message]) => [label, d => {
-      d.holds = [{id: 'hold-0001', slot_id: 'slot:prv-001:loc-003:in_person:20261119T0900', provider_id: 'prv-001', location_id: 'loc-003',
-        visit_type: 'in_person', start: '2026-11-19T09:00:00-08:00', end: '2026-11-19T09:30:00-08:00', patient_id: null,
-        created_at: clock, expires_at: '2026-11-18T09:10:00-08:00', ...extra}];
+      d.holds = [{id: 'hold-0001', slot_id: 'slot:prv-001:loc-003:in_person:20261220T0900', provider_id: 'prv-001', location_id: 'loc-003',
+        visit_type: 'in_person', start: '2026-12-20T09:00:00-08:00', end: '2026-12-20T09:30:00-08:00', patient_id: null,
+        created_at: clock, expires_at: '2026-12-19T09:10:00-08:00', ...extra}];
     }, message])
   ];
   for (const [label, change, message] of cases) {
@@ -84,7 +84,8 @@ test('model: invalid seeds are refused with invalid_seed', () => {
   assert.throws(() => plugin.validateSeed({...ctx, binding: {...binding, people: binding.people.slice(1)}}, seed()), e => e.code === 'invalid_seed');
   // Shapes the schema refuses.
   for (const change of [d => { d.metro.time_zone = 'America/New_York'; }, d => { d.extra = 1; }, d => { d.templates[0].slot_minutes = 25; },
-    d => { d.practices[0].phone = '(310) 555-1234'; }, d => { d.schema = 'visitwise.seed.v2'; }]) {
+    d => { d.practices[0].phone = '310-555-1234'; }, d => { d.schema = 'visitwise.seed.v3'; }, d => { d.providers[0].photo = {src: 'https://x/y.webp',
+      width: 160, height: 160, bytes: 3000, sha256: 'a'.repeat(64)}; }, d => { d.reviews[0].ratings.overall = null; }]) {
     const d = seed();
     change(d);
     assert.equal(seedValid(d), false);
@@ -144,18 +145,18 @@ test('package data: specialties, visit reasons and ZIP centroids used by the fix
 
 // Representative arguments for every read tool.
 const READS = [
-  ['search', {}], ['search', {specialty_id: 'pediatrics', patient_id: MIA, sort: 'distance'}], ['search', {query: 'derm', radius_miles: 50}],
+  ['search', {}], ['search', {specialty_id: 'pediatricians', patient_id: MIA, sort: 'distance'}], ['search', {query: 'derm', radius_miles: 50}],
   ['providers.get', {provider_id: 'prv-003', patient_id: MIA}], ['providers.availability', {provider_id: 'prv-004'}],
   ['practices.get', {practice_id: 'prac-002'}], ['plans.list', {}], ['household.get', {}], ['appointments.list', {when: 'all'}],
   ['appointments.get', {appointment_id: 'appt-0004'}], ['reviews.list', {provider_id: 'prv-001', sort: 'lowest'}], ['notices.list', {}],
-  ['notices.outbound', {notice_id: 'ntc-0001'}], ['specialties.list', {}], ['specialties.get', {specialty_id: 'family-medicine'}],
+  ['notices.outbound', {notice_id: 'ntc-0001'}], ['specialties.list', {}], ['specialties.get', {specialty_id: 'family-physicians'}],
   ['holds.get', {hold_id: 'hold-0001'}]
 ];
 const deepFreeze = o => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); for (const v of Object.values(o)) deepFreeze(v); } return o; };
 
 test('read-only invariance: every read tool leaves the data byte-identical, even with a live hold', () => {
   const f = fixture();
-  f.call(T('slots.hold'), {slot_id: openSlot(f, 'prv-003', '2026-11-20').slot_id, patient_id: MIA});
+  f.call(T('slots.hold'), {slot_id: openSlot(f, 'prv-003', '2026-12-21').slot_id, patient_id: MIA});
   const covered = new Set(READS.map(([name]) => name));
   for (const t of require('../../tools.json').filter(t => t.read_only)) assert.ok(covered.has(t.name.slice(10)), 'covered: ' + t.name);
   for (const [name, args] of READS) {
@@ -173,9 +174,9 @@ test('read-only invariance: every read tool leaves the data byte-identical, even
 
 test('diagnostics: ctx.log receives ids and counters only, and never changes a result', () => {
   const f = fixture();
-  holdAndBook(f, openSlot(f, 'prv-003', '2026-11-20').slot_id, {patient_id: MIA, visit_reason_id: 'child-rash',
+  holdAndBook(f, openSlot(f, 'prv-003', '2026-12-21').slot_id, {patient_id: MIA, visit_reason_id: 'child-rash',
     intake_answers: {...INTAKE.cfmChild, 'q-cfm-meds': 'Inhaler'}});
-  f.call(T('search'), {specialty_id: 'pediatrics', patient_id: MIA});
+  f.call(T('search'), {specialty_id: 'pediatricians', patient_id: MIA});
   f.call(T('saved.add'), {provider_id: 'prv-003'});
   const logs = f.logs;
   assert.ok(logs.length >= 4);

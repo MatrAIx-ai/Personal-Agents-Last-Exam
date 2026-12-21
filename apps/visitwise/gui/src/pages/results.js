@@ -3,16 +3,15 @@
 // (one visitwise.search call feeds both). Every filter, sort, page and date change rewrites the URL and re-reads.
 import {h, icon, link} from '../dom.js';
 import {read} from '../bridge.js';
-import {avatar} from '../avatar.js';
+import {portrait, offersVideo} from '../avatar.js';
 import {createMap} from '../map.js';
 import {searchBar, searchHref, pickPlan} from '../searchbar.js';
 import {menu} from '../shell.js';
-import {catalog, starsLine, networkLine, factLine, dayGrid, providerHref, addressText, reasonsFor, specialtyById, factItems, refusalPage} from '../parts.js';
+import {catalog, starsOf, networkLine, factLine, dayGrid, providerHref, addressText, reasonsFor, specialtyById, factItems, refusalPage, pager} from '../parts.js';
 import {addDays, rangeText, rangeWords, miles, count, localDate, dateShort, nextText, isDate} from '../format.js';
 import {SORTS, RADII, languageName, SLICE_FOR_METRO, errorText, planText} from '../meta.js';
 
 export const GRID_DAYS = 13;   // two rows of day cells: 7, then 6 and "More"
-const LANGS = ['Spanish', 'Mandarin', 'Cantonese', 'Korean', 'Tagalog', 'Vietnamese', 'Persian', 'Armenian', 'Russian', 'Japanese', 'Hebrew', 'Arabic', 'Hindi', 'French'];
 
 // The search state of a query string, and the visitwise.search arguments for it.
 export function stateOf(q) {
@@ -114,8 +113,9 @@ function radioList(name, options, value, onPick) {
     h('input', {type: 'radio', name, value: v, checked: String(value) === String(v), onchange: () => onPick(v)}), h('span', {}, label))));
 }
 
-// The row of filter chips under the header.
-export function filterRow(st, cat, {go, today = ''}) {
+// The row of filter chips under the header. `languages` is the search's language_options: each spoken language with
+// how many clinicians the same search lists without a language filter, so every option offered finds someone.
+export function filterRow(st, cat, {go, today = '', languages = []}) {
   const set = patch => go({...st, page: 1, ...patch});
   const spec = specialtyById(cat, st.specialty);
   const reasons = reasonsFor(cat, st.specialty).slice(0, 30);
@@ -145,8 +145,12 @@ export function filterRow(st, cat, {go, today = ''}) {
     [['', 'Either'], ['in_person', 'In person'], ['video', 'Video visit']], st.type, v => { close(); set({type: v}); }));
   const moreOn = !!(st.lang || st.gender || st.new);
   const more = chipMenu('More filters' + (moreOn ? ' (' + [st.lang, st.gender, st.new].filter(Boolean).length + ')' : ''), moreOn, close => {
-    const lang = h('select', {class: 'select', 'aria-label': 'Language'}, h('option', {value: ''}, 'Any language'), LANGS.map(c => h('option', {value: c}, languageName(c))));
-    lang.value = st.lang;
+    const offered = languages.filter(o => o && o.language);
+    const current = st.lang && !offered.some(o => o.language.toLowerCase() === st.lang.toLowerCase()) ? st.lang : '';
+    const lang = h('select', {class: 'select', 'aria-label': 'Language'}, h('option', {value: ''}, 'Any language'),
+      offered.map(o => h('option', {value: o.language}, o.language + ' (' + o.provider_count + ')')),
+      current ? h('option', {value: current}, languageName(current) + ' (none in this search)') : null);
+    lang.value = (offered.find(o => o.language.toLowerCase() === st.lang.toLowerCase()) || {language: st.lang}).language;
     const gender = h('select', {class: 'select', 'aria-label': 'Clinician gender'}, [['', 'Any gender'], ['female', 'Female'], ['male', 'Male']].map(([v, l]) => h('option', {value: v}, l)));
     gender.value = st.gender;
     const np = h('input', {type: 'checkbox', checked: st.new});
@@ -183,16 +187,18 @@ function providerRow(r, {st, today, backQuery, map, planLabel}) {
     : h('div', {class: 'day-grid'}, link(href, {class: 'day-cell day-cell-next'}, nextText(r.next_open && r.next_open.start, today)));
   const row = h('article', {class: 'prow', dataset: {provider: p.id}},
     h('div', {class: 'prow-info'},
-      h('div', {class: 'prow-head'}, avatar(p.avatar_seed || p.id, p.gender, {size: 96}),
+      h('div', {class: 'prow-head'}, portrait(p, {size: 96, video: offersVideo(p)}),
         h('div', {}, h('span', {class: 'prow-index', 'aria-hidden': 'true'}, String(r.pin && r.pin.index || '')),
           link(href, {class: 'prow-name'}, p.display_name), h('div', {class: 'prow-spec'}, p.primary_specialty.label))),
       h('div', {class: 'prow-meta'},
-        h('div', {class: 'meta-line'}, starsLine(p.rating, p.review_count)),
+        h('div', {class: 'meta-line'}, starsOf(p)),
         h('div', {class: 'meta-line'}, icon('pin', 'icon-sm'), h('span', {}, miles(r.distance_miles), h('span', {class: 'dot-sep'}), addressText(r.location))),
         r.next_open && r.next_open.visit_type === 'video' ? h('div', {class: 'meta-line'}, icon('video', 'icon-sm'), h('span', {}, 'Video visits')) : null,
         networkLine(r.in_network, planLabel)),
       factItems(facts)),
-    grid);
+    grid,
+    // A narrow window shows no day grid (as the reference's phone layout), but one button to the first open time.
+    r.next_open ? link(dayHref(localDate(r.next_open.start)), {class: 'btn btn-outline btn-block row-next'}, nextText(r.next_open.start, today)) : null);
   row.addEventListener('mouseenter', () => map && map.highlight(p.id, true));
   row.addEventListener('mouseleave', () => map && map.highlight(p.id, false));
   return row;
@@ -251,13 +257,9 @@ export function resultsView(data, st, {go, backQuery}) {
     }));
   }
   const pages = result.page_count || 1;
-  const pager = pages > 1 ? h('nav', {class: 'pager', 'aria-label': 'Result pages'},
-    h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Previous page', disabled: st.page <= 1, onclick: () => go({...st, page: st.page - 1})}, icon('chevron-left')),
-    Array.from({length: pages}, (_, i) => i + 1).filter(n => n === 1 || n === pages || Math.abs(n - st.page) <= 2).map(n =>
-      h('button', {type: 'button', class: 'pager-num' + (n === st.page ? ' is-on' : ''), 'aria-current': n === st.page ? 'page' : null, onclick: () => go({...st, page: n})}, String(n))),
-    h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Next page', disabled: st.page >= pages, onclick: () => go({...st, page: st.page + 1})}, icon('chevron-right'))) : null;
-  const node = h('div', {class: 'results-page'}, filterRow(st, cat, {go, today}),
-    h('div', {class: 'results'}, h('section', {class: 'results-list', 'aria-label': 'Providers'}, head, band, list, pager),
+  const pagerNav = pager(Math.min(st.page, pages), pages, {onGo: n => go({...st, page: n})});
+  const node = h('div', {class: 'results-page'}, filterRow(st, cat, {go, today, languages: result.language_options || []}),
+    h('div', {class: 'results'}, h('section', {class: 'results-list', 'aria-label': 'Providers'}, head, band, list, pagerNav),
       h('aside', {class: 'map-col', 'aria-label': 'Map'}, map.el)));
   return {node, map, today, labels};
 }

@@ -1,240 +1,283 @@
 #!/usr/bin/env node
 'use strict';
-// Leak check: no real clinician name, NPI or other CMS identifier, practice (facility) name, street address or
-// phone number from the local CMS parse may appear in the files given. Build time only; Node built-ins only.
+// Leak check, v2. Clinicians' names, practices, street addresses, map points and practice phones are public
+// business facts and are kept as published (env-real-data rule 7), so they are not searched for. What must not reach
+// the package is what is private now:
 //
-//   node tools/leak-check.cjs --parsed <raw/cms/parsed.jsonl> [--report <file>] [--places <zcta.json>] [--show] <file or folder>...
+//   household   the household is invented (people_fields: people invented). Its people must not be real people:
+//               no household full name may be a clinician's name (CMS Los Angeles County rows, Zocdoc listings),
+//               and no household "First L." may be a reviewer label shown on a saved page. Household names must
+//               not appear in public records (providers, practices, locations, reviews, carriers, plans). Every
+//               phone number in a private record or in fixtures/binding.json is a reserved 555-0100..0199 number
+//               (or repeats a practice's or location's published phone in the same seed, a public reference),
+//               every email address is on a reserved domain (example.com/.net/.org, .example, .test, .invalid), and
+//               no public record of a seed carries a 555-01xx number (the smoke fixture fixtures/minimal.json is
+//               wholly fictional and is checked only for household names).
+//   raw-text    review text and the About text are rewritten (text_policy rewritten, rule 10). No run of 8 words of
+//               a saved review, About text, card bio or card review snippet may appear in the package when most of
+//               the run is ordinary prose (at least 4 of its words written in lower case on the page; a run that
+//               is mostly a name, such as "the Tufts University School of Medicine PA Program", is a published
+//               fact). A saved text of 4 to 7 words may not appear whole.
+//   session     the pages were saved from the author's own browser session. No session or page-instance value from
+//               the saved pages may appear: query values of key, apikey, *token, session*, sid, visitor*, anon*,
+//               uid, user*, client_id and device* parameters in the pages' URLs (8+ characters), Google API keys
+//               (AIza...), JSON web tokens and cookie headers. Nor may the local machine: the account name, the home
+//               folder, the raw folder or the checkout path. <raw>/visitwise-work/session-terms.json
+//               ({"terms": [...]}, local only) adds terms, e.g. the author's own name and email.
 //
-// Terms come from raw/cms/parsed.jsonl (Los Angeles County rows, written by tools/build-cms.cjs):
-//   name      first + last, first + middle + last, first + middle initial + last (each word at least 2 letters)
-//   surname   a last name of 5+ letters that at most 2 clinicians nationally carry (a common surname is not a
-//             leak), matched only when written with a capital, as a name is ("streams" in prose is a word)
-//   id        NPI, individual and group PAC IDs, enrollment IDs
-//   phone     the 10-digit practice phone
-//   practice  the facility name as published, and without its legal suffix (Inc, LLC, A Medical Corp ...) when
-//             what is left is not only generic words ("Family Medicine Inc" is matched only in full)
-//   address   street line with its house number, street suffixes and directions folded (Boulevard = Blvd)
-// A term that is exactly a Census place name (city or neighbourhood in data/zcta.json, or --places <json>) is
-// skipped, e.g. the core of "Beverly Hills Inc"; the full name is still matched.
-// Text is compared word by word after folding case, accents and punctuation, so "Dr. Ana  O'Neil-Ruiz" and
-// "ana oneil ruiz" are the same words. JSON files are walked value by value (keys are not data); other text
-// files line by line. A hit prints the file, the JSON path or line, the kind and a masked term (--show prints
-// the term itself; never paste that output anywhere public). Exit 1 if anything is found.
+//   node tools/leak-check.cjs [--raw <raw>] [--report <file>] [--show] [<file or folder>...]
+//
+// Defaults: the raw folder next to the checkout (tools/cms-index.cjs DEFAULT_RAW), and the whole package as the
+// target (node_modules and .git skipped; text files only). Parsed records come from <raw>/visitwise-work/zocdoc
+// (npm run zocdoc:parse) and <raw>/visitwise-work/cms-index.json; the saved pages are the files pages.jsonl names.
+// JSON files are walked value by value (keys are not data), other text files line by line. A hit prints the file,
+// the JSON path or line, the rule and a masked term (--show prints the term itself on stdout; the report never
+// does, and never paste --show output anywhere public). Exit 1 if anything is found. Node built-ins only.
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const TEXT_EXT = new Set(['.json', '.jsonl', '.js', '.cjs', '.mjs', '.md', '.txt', '.html', '.htm', '.csv', '.svg', '.css', '.xml', '.yml', '.yaml']);
+const APP_DIR = path.join(__dirname, '..');
+const CMS = require('./cms-index.cjs');
+
+const TEXT_EXT = new Set(['.json', '.jsonl', '.js', '.cjs', '.mjs', '.md', '.txt', '.html', '.htm', '.csv', '.svg', '.css', '.xml', '.yml', '.yaml', '.sh', '.py']);
 const SKIP_DIRS = new Set(['node_modules', '.git']);
-const MAX_WORDS = 12;
+const RUN = 8, MIN_PROSE = 4, SHORT_MIN = 4;
+const PUBLIC_KINDS = ['carriers', 'plans', 'practices', 'locations', 'providers', 'reviews'];
+const PRIVATE_KINDS = ['household', 'appointments', 'fees', 'notices', 'holds', 'slot_overrides'];
+const SESSION_PARAM = /^(key|apikey|api_key|access_token|token|[a-z_]*_token|session[a-z_]*|sid|visitor[a-z_]*|anon[a-z_]*|uid|user[a-z_]*|client_id|device[a-z_]*)$/i;
+const RESERVED_MAIL = /@(?:[a-z0-9-]+\.)*(?:example\.(?:com|net|org)|[a-z0-9-]+\.(?:example|test|invalid|localhost))$/i;
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
+// US phone numbers written in the usual ways: (310) 555-0123, 310-555-0123, 310.555.0123, +1 310 555 0123.
+const PHONE = /(?:\+?1[\s.-]?)?\(?\b(\d{3})\)?[\s.-]?(\d{3})[\s.-](\d{4})\b/g;
+const reserved = (exch, line) => exch === '555' && Number(line) >= 100 && Number(line) <= 199;
 
-// Legal forms, and the words that come with them in a legal tail ("a medical corporation", "md inc").
-const FORMS = new Set(['inc', 'incorporated', 'llc', 'llp', 'lp', 'pc', 'apc', 'pllc', 'plc', 'corp', 'corporation', 'co',
-  'company', 'ltd', 'limited', 'psc', 'sc']);
-const LEGAL = new Set([...FORMS, 'a', 'professional', 'prof', 'medical', 'dental', 'optometric', 'podiatric', 'chiropractic',
-  'psychological', 'nursing', 'md', 'mds', 'dds', 'od', 'dpm', 'dc', 'phd', 'psyd']);
-// Language and nationality words that a few clinicians also carry as a surname ("Armenian"). Alone they are the
-// App's language filter labels, not a name; a full name with them is still matched by the name rule.
-const NOT_SURNAMES = new Set(['spanish', 'mandarin', 'cantonese', 'korean', 'tagalog', 'vietnamese', 'persian', 'farsi',
-  'armenian', 'russian', 'japanese', 'hebrew', 'arabic', 'hindi', 'french', 'english', 'german', 'italian', 'portuguese',
-  'punjabi', 'thai', 'urdu', 'gujarati', 'bengali', 'ukrainian', 'polish', 'greek', 'turkish', 'chinese', 'filipino']);
-// A legal tail is a run of these words at the end of a name, e.g. "a medical corporation", "md inc", "a professional corp".
-const GENERIC = new Set(['the', 'of', 'and', 'a', 'an', 'in', 'for', 'at', 'on', 'by', 'to', 'de', 'del', 'la', 'los', 'las', 'el',
-  'medical', 'medicine', 'group', 'groups', 'center', 'centers', 'centre', 'clinic', 'clinics', 'health', 'healthcare', 'care',
-  'associates', 'assoc', 'association', 'services', 'service', 'physicians', 'physician', 'doctors', 'doctor', 'partners', 'practice',
-  'practices', 'family', 'pediatrics', 'pediatric', 'internal', 'surgery', 'surgical', 'surgeons', 'surgeon', 'orthopedic',
-  'orthopedics', 'orthopaedic', 'orthopaedics', 'dental', 'dentistry', 'dentists', 'eye', 'eyes', 'vision', 'optometry',
-  'optometric', 'therapy', 'therapies', 'physical', 'rehab', 'rehabilitation', 'wellness', 'institute', 'hospital', 'hospitals',
-  'foundation', 'network', 'specialists', 'specialty', 'specialties', 'primary', 'urgent', 'community', 'management', 'women',
-  'womens', 'children', 'childrens', 'mental', 'behavioral', 'counseling', 'psychology', 'psychiatry', 'psychiatric', 'neurology',
-  'cardiology', 'dermatology', 'skin', 'heart', 'spine', 'sports', 'pain', 'foot', 'ankle', 'podiatry', 'chiropractic', 'allergy',
-  'asthma', 'ent', 'ear', 'nose', 'throat', 'sleep', 'diabetes', 'endocrinology', 'gastroenterology', 'digestive', 'urology',
-  'kidney', 'lung', 'pulmonary', 'rheumatology', 'arthritis', 'cancer', 'oncology', 'imaging', 'radiology', 'laboratory', 'lab',
-  'pharmacy', 'home', 'hospice', 'senior', 'university', 'college', 'school', 'department', 'dept', 'county', 'city', 'state',
-  'california', 'southern', 'socal', 'west', 'westside', 'los', 'angeles', 'american', 'national', 'united', 'pacific', 'general',
-  'office', 'offices', 'professional', 'prof', 'integrated', 'integrative', 'comprehensive', 'advanced', 'premier', 'quality',
-  'complete', 'total', 'new', 'life', 'living', 'body', 'mind', 'healing', 'recovery', 'treatment', 'consultants', 'consulting',
-  'solutions', 'systems', 'partners', 'alliance', 'plus', 'first', 'best', 'better', 'my', 'your', 'our', 'center', 'inc', 'llc',
-  'pc', 'apc', 'corp', 'corporation', 'company', 'co', 'ltd', 'md', 'dds', 'od', 'dpm', 'dc', 'phd', 'psyd', 'np', 'pa', 'lcsw',
-  'mft', 'lmft', 'psc', 'pllc', 'llp', 'lp', 'smile', 'smiles', 'dentist', 'teeth', 'tooth', 'optical', 'optometrists', 'nurse',
-  'nurses', 'practitioner', 'practitioners', 'therapist', 'therapists', 'counselor', 'counselors', 'social', 'work', 'worker']);
-const ADDR = new Map(Object.entries({street: 'st', str: 'st', avenue: 'ave', av: 'ave', boulevard: 'blvd', blv: 'blvd', drive: 'dr',
-  road: 'rd', place: 'pl', lane: 'ln', court: 'ct', parkway: 'pkwy', highway: 'hwy', terrace: 'ter', circle: 'cir', square: 'sq',
-  plaza: 'plz', way: 'way', north: 'n', south: 's', east: 'e', west: 'w', suite: 'ste', floor: 'fl', building: 'bldg'}));
-const UNIT = new Set(['ste', 'suite', 'unit', 'fl', 'floor', 'rm', 'room', 'bldg', 'building', 'apt', 'no', 'num']);
-
-// Words with their case kept (a rare surname counts only when written like a name, with a capital).
+// Words with their case kept; folded words for matching.
 function caseWords(s) {
-  const f = String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/&/g, ' and ').replace(/['\u2019`]/g, '').replace(/[^A-Za-z0-9]+/g, ' ').trim();
+  const f = String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019`]/g, '').replace(/[^A-Za-z0-9]+/g, ' ').trim();
   return f ? f.split(' ') : [];
 }
 const fold = s => caseWords(s).join(' ').toLowerCase();
-const words = s => { const f = fold(s); return f ? f.split(' ') : []; };
-const addrWords = s => words(s).map(w => ADDR.get(w) || w);
-
-function stripLegal(ws) {
-  let end = ws.length;
-  while (end > 0 && LEGAL.has(ws[end - 1])) end--;
-  return ws.slice(end).some(w => FORMS.has(w)) ? ws.slice(0, end) : ws;
-}
+const sha = s => crypto.createHash('sha256').update(s).digest('hex');
+const readJsonl = f => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split('\n').filter(l => l.trim()).map(l => JSON.parse(l)) : []);
 
 // ---- terms -----------------------------------------------------------------------------------------------
 
-function loadTerms(parsedFile, placeNames) {
-  const plain = new Map(), addr = new Map(), common = new Set();
-  const counts = {name: 0, surname: 0, id: 0, phone: 0, practice: 0, address: 0, skipped_place_names: 0};
-  const places = new Set((placeNames || []).map(fold).filter(Boolean));
-  const add = (map, kind, ws) => {
-    if (!ws.length || ws.length > MAX_WORDS) return;
-    const k = ws.join(' ');
-    // A term that is exactly a Census place name ("Beverly Hills" for "Beverly Hills Inc") says nothing about a
-    // real practice or person; the full name is still matched.
-    if (places.has(k)) { counts.skipped_place_names++; return; }
-    if (!map.has(k)) { map.set(k, kind); counts[kind]++; }
-  };
-  const addPractice = name => {
-    if (!name) return;
-    const ws = words(name);
-    if (!ws.length) return;
-    const core = stripLegal(ws);
-    const distinctive = core.some(w => !GENERIC.has(w) && w.length >= 3 && !/^\d+$/.test(w));
-    const legalTail = core.length < ws.length;
-    const oneWordOk = w => w.length >= 4 && !common.has(w);
-    if ((distinctive || legalTail) && (ws.length >= 2 ? true : oneWordOk(ws[0]))) add(plain, 'practice', ws);
-    if (distinctive && core.length && (core.length >= 2 || oneWordOk(core[0]))) add(plain, 'practice', core);
-  };
-  const addAddress = line => {
-    if (!line) return;
-    const ws = addrWords(line);
-    if (ws.length >= 2 && /^\d+[a-z]?$/.test(ws[0]) && !UNIT.has(ws[1])) {
-      // House number and street; drop a trailing unit ("ste 200") so "123 Main St Ste 4" still matches "123 Main St".
-      const u = ws.findIndex((w, i) => i > 1 && UNIT.has(w));
-      const street = u > 0 ? ws.slice(0, u) : ws;
-      // At least a number, a street word of 3+ letters and one more word ("1 N" alone is not an address).
-      if (street.length >= 3 && street.slice(1).some(w => /[a-z]{3,}/.test(w))) add(addr, 'address', street);
-    }
-  };
-  const text = fs.readFileSync(parsedFile, 'utf8');
-  const sha256 = crypto.createHash('sha256').update(text).digest('hex');
-  const rows = text.split('\n').filter(l => l.trim()).map(l => JSON.parse(l));
-  // A one-word practice name that is also a common surname or first name ("Smith DDS Inc") is matched only in full.
-  for (const r of rows) if (r.kind === 'providers') {
-    const f = r.fields || {};
-    if (f.last_name_national_npis > 2) for (const w of words(f.last_name)) common.add(w);
-    for (const w of words(f.first_name)) common.add(w);
+// Raw expression: every saved review, About text, card bio and card review snippet.
+function rawTexts(zocdocDir) {
+  const out = [];
+  const clean = t => String(t || '').replace(/\s*show (?:more|less)\s*$/i, '').replace(/\.\.\.$|\u2026$/, '').trim();
+  for (const p of readJsonl(path.join(zocdocDir, 'profiles.jsonl'))) {
+    if (p.about) out.push({kind: 'about', text: clean(p.about)});
+    for (const r of p.reviews || []) if (r.text) out.push({kind: 'review', text: clean(r.text)});
   }
-  for (const r of rows) {
-    const f = r.fields || {};
-    if (r.kind === 'providers') {
-      const first = words(f.first_name), last = words(f.last_name), middle = words(f.middle_name);
-      if (first.length && last.length && first.every(w => w.length >= 2) && last.join('').length >= 2) {
-        add(plain, 'name', [...first, ...last]);
-        if (middle.length) {
-          add(plain, 'name', [...first, ...middle, ...last]);
-          add(plain, 'name', [...first, middle[0][0], ...last]);
-        }
-      }
-      if (last.length && last.join('').length >= 5 && f.last_name_national_npis > 0 && f.last_name_national_npis <= 2 &&
-        !NOT_SURNAMES.has(last.join(' '))) add(plain, 'surname', last);
-      for (const id of [f.npi, f.ind_pac_id, f.org_pac_id, ...(f.ind_enrl_ids || [])]) if (id) add(plain, 'id', words(id));
-      if (f.phone && /^\d{10}$/.test(f.phone)) add(plain, 'phone', [f.phone]);
-      addPractice(f.practice_name);
-      addAddress(f.address_line_1);
-      addAddress(f.address_line_2);
-    } else if (r.kind === 'practices') {
-      addPractice(f.practice_name);
-      if (f.org_pac_id) add(plain, 'id', words(f.org_pac_id));
-    } else if (r.kind === 'locations') {
-      addAddress(f.address_line_1);
-      addAddress(f.address_line_2);
-      for (const p of f.phones || []) if (/^\d{10}$/.test(p)) add(plain, 'phone', [p]);
+  for (const l of readJsonl(path.join(zocdocDir, 'listings.jsonl'))) {
+    if (l.bio_snippet) out.push({kind: 'card bio', text: clean(l.bio_snippet)});
+    if (l.review_snippet) out.push({kind: 'card review', text: clean(typeof l.review_snippet === 'string' ? l.review_snippet : l.review_snippet.text)});
+  }
+  const seen = new Set();
+  return out.filter(t => t.text && !seen.has(t.text) && seen.add(t.text));
+}
+function textTerms(texts) {
+  const runs = new Map(), whole = new Map();
+  for (const t of texts) {
+    const cw = caseWords(t.text), lw = cw.map(w => w.toLowerCase());
+    if (lw.length >= SHORT_MIN && lw.length < RUN) { whole.set(lw.join(' '), t.kind); continue; }
+    for (let i = 0; i + RUN <= lw.length; i++) {
+      const prose = cw.slice(i, i + RUN).filter(w => /^[a-z]/.test(w)).length;
+      if (prose >= MIN_PROSE) runs.set(lw.slice(i, i + RUN).join(' '), t.kind);
     }
   }
-  return {plain, addr, counts, sha256};
+  return {runs, whole};
 }
 
-// ---- scanning --------------------------------------------------------------------------------------------
-
-function scanString(s, terms, onHit) {
-  const orig = caseWords(s);
-  if (!orig.length) return;
-  const p = orig.map(w => w.toLowerCase());
-  const a = p.map(w => ADDR.get(w) || w);
-  for (let i = 0; i < p.length; i++) {
-    let k = '', ka = '';
-    for (let n = 1; n <= MAX_WORDS && i + n <= p.length; n++) {
-      k = n === 1 ? p[i] : k + ' ' + p[i + n - 1];
-      ka = n === 1 ? a[i] : ka + ' ' + a[i + n - 1];
-      const hit = terms.plain.get(k);
-      if (hit && (hit !== 'surname' || /^[A-Z]/.test(orig[i]))) onHit(hit, k);
-      const ah = terms.addr.get(ka);
-      if (ah) onHit(ah, ka);
-    }
-    // Phone numbers written in groups: 310 555 0123, (310) 555-0123.
-    if (/^\d{3}$/.test(p[i]) && /^\d{3}$/.test(p[i + 1] || '') && /^\d{4}$/.test(p[i + 2] || '')) {
-      const ph = p[i] + p[i + 1] + p[i + 2];
-      if (terms.plain.get(ph)) onHit(terms.plain.get(ph), ph);
-    }
+// Session and page-instance values in the saved pages' URLs.
+function sessionTerms(raw, pages) {
+  const {readMhtml} = require('./zocdoc-mhtml.cjs');
+  const terms = new Map();
+  const add = (v, kind) => { if (v && v.length >= 8 && !terms.has(v)) terms.set(v, kind); };
+  const fromUrl = u => {
+    let x;
+    try { x = new URL(u.replace(/&amp;/g, '&')); } catch { return; }
+    for (const [k, v] of x.searchParams) if (SESSION_PARAM.test(k)) add(v, 'session parameter ' + k);
+  };
+  let files = 0;
+  for (const p of pages) {
+    const file = path.join(raw, p.file);
+    if (!fs.existsSync(file)) continue;
+    const m = readMhtml(file);
+    files++;
+    fromUrl(m.snapshotLocation || '');
+    for (const part of m.parts) if (part.location) fromUrl(part.location);
+    const html = m.html();
+    for (const u of html.match(/https?:\/\/[^"'\s<>()]+/g) || []) fromUrl(u);
+    for (const k of html.match(/AIza[0-9A-Za-z_-]{35}/g) || []) add(k, 'API key');
   }
+  // The local machine.
+  const me = os.userInfo().username;
+  if (me && me.length >= 3) terms.set(me, 'local account name');
+  for (const d of [os.homedir(), path.resolve(raw), path.resolve(APP_DIR, '..', '..')]) if (d && d.length > 1) terms.set(d, 'local path');
+  const extra = path.join(raw, 'visitwise-work', 'session-terms.json');
+  if (fs.existsSync(extra)) for (const t of JSON.parse(fs.readFileSync(extra, 'utf8')).terms || []) if (String(t).length >= 3) terms.set(String(t), 'local session term');
+  return {terms, files};
 }
+
+// Real people: clinicians (CMS rows and Zocdoc cards) and reviewer labels.
+function realPeople(raw, zocdocDir) {
+  const names = new Set(), reviewers = new Set();
+  let cms = 0;
+  const idx = path.join(raw, 'visitwise-work', 'cms-index.json');
+  if (fs.existsSync(idx)) for (const c of CMS.load(raw).byNpi.values()) {
+    cms++;
+    const first = fold(c.first_name), last = fold(c.last_name);
+    if (first && last) { names.add(first + ' ' + last); if (c.middle_name) names.add(first + ' ' + fold(c.middle_name) + ' ' + last); }
+  }
+  for (const l of readJsonl(path.join(zocdocDir, 'listings.jsonl'))) {
+    const n = l.name || {};
+    if (n.person && n.first && n.last) names.add(fold(n.first) + ' ' + fold(n.last));
+  }
+  for (const p of readJsonl(path.join(zocdocDir, 'profiles.jsonl'))) for (const r of p.reviews || []) if (r.author_label) reviewers.add(fold(r.author_label));
+  return {names, reviewers, cms};
+}
+
+// The household's people, from every seed and the binding.
+function householdPeople(seeds, binding) {
+  const people = new Map();
+  for (const {data} of seeds) for (const p of (data.household && data.household.patients) || []) {
+    if (p.first_name && p.last_name) people.set(fold(p.first_name + ' ' + p.last_name), {first: p.first_name, last: p.last_name});
+  }
+  for (const p of (binding && binding.people) || []) {
+    const ws = String(p.name || '').trim().split(/\s+/);
+    if (ws.length >= 2) people.set(fold(p.name), {first: ws[0], last: ws[ws.length - 1]});
+  }
+  return people;
+}
+
+// ---- checks ----------------------------------------------------------------------------------------------
 
 function walkJson(v, at, visit) {
   if (typeof v === 'string' || typeof v === 'number') visit(String(v), at);
   else if (Array.isArray(v)) v.forEach((x, i) => walkJson(x, `${at}[${i}]`, visit));
   else if (v && typeof v === 'object') for (const k of Object.keys(v)) walkJson(v[k], /^[A-Za-z_$][\w$]*$/.test(k) ? `${at}.${k}` : `${at}[${JSON.stringify(k)}]`, visit);
 }
-
 function listFiles(p, out) {
+  if (!fs.existsSync(p)) return out;
   const st = fs.statSync(p);
-  if (st.isDirectory()) {
-    for (const e of fs.readdirSync(p).sort()) if (!SKIP_DIRS.has(e)) listFiles(path.join(p, e), out);
-  } else if (st.isFile() && TEXT_EXT.has(path.extname(p).toLowerCase())) out.push(p);
+  if (st.isDirectory()) { for (const e of fs.readdirSync(p).sort()) if (!SKIP_DIRS.has(e)) listFiles(path.join(p, e), out); }
+  else if (st.isFile() && TEXT_EXT.has(path.extname(p).toLowerCase())) out.push(p);
   return out;
 }
 
-const mask = t => t.split(' ').map(w => (/^\d+$/.test(w) ? w.slice(0, 2) + '#'.repeat(Math.max(0, w.length - 2)) : w[0] + '*'.repeat(w.length - 1))).join(' ');
-
-function scanFiles(files, terms) {
-  const hits = [];
-  for (const file of files) {
-    const text = fs.readFileSync(file, 'utf8');
-    const push = where => (kind, term) => hits.push({file, where, kind, term, masked: mask(term)});
-    let json = null;
-    if (file.endsWith('.json')) { try { json = JSON.parse(text); } catch { json = null; } }
-    if (json !== null) walkJson(json, '$', (s, at) => scanString(s, terms, push(at)));
-    else if (file.endsWith('.jsonl')) text.split('\n').forEach((l, i) => { if (l.trim()) walkJson(JSON.parse(l), `line ${i + 1}`, (s, at) => scanString(s, terms, push(at))); });
-    else text.split('\n').forEach((l, i) => scanString(l, terms, push(`line ${i + 1}`)));
+function scanText(s, T, onHit) {
+  const lw = caseWords(s).map(w => w.toLowerCase());
+  if (lw.length >= RUN) for (let i = 0; i + RUN <= lw.length; i++) {
+    const k = lw.slice(i, i + RUN).join(' ');
+    if (T.text.runs.has(k)) { onHit('raw-text', k, T.text.runs.get(k)); i += RUN - 1; }
   }
-  return hits;
+  if (lw.length >= SHORT_MIN) {
+    const all = ' ' + lw.join(' ') + ' ';
+    for (const [k, kind] of T.text.whole) if (all.includes(' ' + k + ' ')) onHit('raw-text', k, kind);
+  }
+  for (const [t, kind] of T.session.terms) if (s.includes(t)) onHit('session', t, kind);
+  for (const k of s.match(/AIza[0-9A-Za-z_-]{35}/g) || []) onHit('session', k, 'API key');
+  for (const k of s.match(/eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+/g) || []) onHit('session', k, 'JSON web token');
+  if (/^\s*(?:set-)?cookie\s*:/im.test(s)) onHit('session', 'cookie header', 'cookie header');
 }
+
+// Contacts in private records: reserved numbers and domains only. Public records: no reserved number.
+// A private record may repeat a practice's or location's published phone of the same seed (public_references).
+function scanContacts(s, isPrivate, onHit, publicPhones = new Set()) {
+  for (const m of s.matchAll(PHONE)) {
+    const ok = reserved(m[2], m[3]) || (isPrivate && publicPhones.has(m[1] + m[2] + m[3]));
+    if (isPrivate && !ok) onHit('household', m[0], 'private phone not 555-0100..0199');
+    if (!isPrivate && ok) onHit('household', m[0], 'reserved 555 number in a public record');
+  }
+  if (isPrivate) for (const e of s.match(EMAIL) || []) if (!RESERVED_MAIL.test(e)) onHit('household', e, 'private email not on a reserved domain');
+}
+
+function checkSeeds(seeds, binding, T, push) {
+  const people = householdPeople(seeds, binding);
+  // The household's people are not real people.
+  for (const [k, p] of people) {
+    if (T.real.names.has(k)) push('(household)', k, 'household', k, 'household name is a real clinician\'s name');
+    const label = fold(p.first + ' ' + p.last[0]);
+    if (T.real.reviewers.has(label)) push('(household)', k, 'household', label, 'household "First L." is a reviewer label on a saved page');
+  }
+  const names = [...people.keys()];
+  for (const {file, data} of seeds) {
+    for (const kind of PUBLIC_KINDS) walkJson(data[kind] || [], '$.' + kind, (s, at) => {
+      const f = ' ' + fold(s) + ' ';
+      for (const n of names) if (f.includes(' ' + n + ' ')) push(file, at, 'household', n, 'household name in a public record');
+      // The smoke fixture is wholly fictional (its practices use 555 numbers on purpose); the seeds hold real ones.
+      if (file !== 'fixtures/minimal.json') scanContacts(s, false, (rule, term, why) => push(file, at, rule, term, why));
+    });
+    const phones = new Set([...(data.practices || []), ...(data.locations || [])].map(r => String(r.phone || '').replace(/\D/g, '').slice(-10)).filter(p => p.length === 10));
+    for (const kind of PRIVATE_KINDS) walkJson(data[kind] || (kind === 'household' ? {} : []), '$.' + kind, (s, at) =>
+      scanContacts(s, true, (rule, term, why) => push(file, at, rule, term, why), phones));
+  }
+  if (binding) walkJson(binding, '$', (s, at) => scanContacts(s, true, (rule, term, why) => push('fixtures/binding.json', at, rule, term, why)));
+  return people.size;
+}
+
+function loadTerms(raw) {
+  const zocdocDir = path.join(raw, 'visitwise-work', 'zocdoc');
+  const pages = readJsonl(path.join(zocdocDir, 'pages.jsonl'));
+  const texts = rawTexts(zocdocDir);
+  const text = textTerms(texts);
+  const session = sessionTerms(raw, pages);
+  const real = realPeople(raw, zocdocDir);
+  return {text, session, real, counts: {saved_pages: session.files, raw_texts: texts.length, text_runs: text.runs.size, short_texts: text.whole.size,
+    session_terms: session.terms.size, real_clinician_names: real.names.size, reviewer_labels: real.reviewers.size}};
+}
+
+function run({raw = CMS.DEFAULT_RAW, targets = [APP_DIR]} = {}) {
+  const T = loadTerms(raw);
+  const files = targets.flatMap(t => listFiles(path.resolve(t), []));
+  const hits = [];
+  const rel = f => path.relative(APP_DIR, f) || f;
+  const push = (file, where, rule, term, why) => hits.push({file, where, rule, term, why});
+  for (const file of files) {
+    const textIn = fs.readFileSync(file, 'utf8');
+    const on = where => (rule, term, why) => push(rel(file), where, rule, term, why);
+    let json = null;
+    if (file.endsWith('.json')) { try { json = JSON.parse(textIn); } catch { json = null; } }
+    if (json !== null) walkJson(json, '$', (s, at) => scanText(s, T, on(at)));
+    else textIn.split('\n').forEach((l, i) => scanText(l, T, on('line ' + (i + 1))));
+  }
+  const seedFiles = files.filter(f => /^seeds\/seed-\d+\.json$/.test(rel(f)) || rel(f) === 'fixtures/minimal.json');
+  const seeds = seedFiles.map(f => ({file: rel(f), data: JSON.parse(fs.readFileSync(f, 'utf8'))}));
+  const bindingFile = path.join(APP_DIR, 'fixtures', 'binding.json');
+  const binding = fs.existsSync(bindingFile) ? JSON.parse(fs.readFileSync(bindingFile, 'utf8')) : null;
+  const household = checkSeeds(seeds, binding, T, push);
+  T.counts.household_people = household;
+  return {terms: T, files: files.map(rel), hits};
+}
+
+// A masked term shows no character of the term: its length and a hash prefix only.
+const mask = t => '*'.repeat(Math.min(t.length, 8)) + ' (' + t.length + ' chars, sha256 ' + sha(t).slice(0, 8) + ')';
 
 function main() {
   const args = process.argv.slice(2);
   const take = name => { const i = args.indexOf(name); if (i < 0) return null; const v = args[i + 1]; args.splice(i, 2); return v; };
-  const parsed = take('--parsed'), report = take('--report');
-  const placesFile = take('--places') || path.join(__dirname, '..', 'data', 'zcta.json');
+  const raw = path.resolve(take('--raw') || CMS.DEFAULT_RAW), report = take('--report');
   const show = args.includes('--show');
   const targets = args.filter(a => a !== '--show');
-  if (!parsed || !targets.length) { process.stderr.write('usage: leak-check.cjs --parsed <raw/cms/parsed.jsonl> [--report <file>] [--places <zcta.json>] [--show] <file or folder>...\n'); process.exit(2); }
-  const zc = fs.existsSync(placesFile) ? JSON.parse(fs.readFileSync(placesFile, 'utf8')).zctas || [] : [];
-  const terms = loadTerms(parsed, zc.flatMap(z => [z.city, z.neighborhood]).filter(Boolean));
-  const files = targets.flatMap(t => listFiles(path.resolve(t), []));
-  const hits = scanFiles(files, terms);
-  const rel = f => path.relative(process.cwd(), f) || f;
+  const r = run({raw, targets: targets.length ? targets : [APP_DIR]});
+  const byRule = {};
+  for (const h of r.hits) byRule[h.rule] = (byRule[h.rule] || 0) + 1;
   const out = masked => [
-    'Visitwise leak check (tools/leak-check.cjs)',
-    `terms from parsed.jsonl sha256 ${terms.sha256}: ` + Object.entries(terms.counts).map(([k, v]) => `${k} ${v}`).join(', '),
-    `files scanned: ${files.length}`,
-    ...files.map(f => `  ${rel(f)}  sha256 ${crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex')}`),
-    `hits: ${hits.length}`,
-    ...hits.slice(0, 200).map(h => `  ${rel(h.file)} ${h.where}: ${h.kind} "${masked ? h.masked : h.term}"`),
-    ...(hits.length > 200 ? [`  ... ${hits.length - 200} more`] : [])
+    'Visitwise leak check v2 (tools/leak-check.cjs): household, raw-text, session',
+    'terms: ' + Object.entries(r.terms.counts).map(([k, v]) => k.replace(/_/g, ' ') + ' ' + v).join(', '),
+    'files scanned: ' + r.files.length,
+    'hits: ' + r.hits.length + (r.hits.length ? ' (' + Object.entries(byRule).map(([k, v]) => k + ' ' + v).join(', ') + ')' : ''),
+    ...r.hits.slice(0, 200).map(h => `  ${h.file} ${h.where}: ${h.rule} (${h.why}) "${masked ? mask(h.term) : h.term}"`),
+    ...(r.hits.length > 200 ? [`  ... ${r.hits.length - 200} more`] : [])
   ];
   process.stdout.write(out(!show).join('\n') + '\n');
   if (report) fs.writeFileSync(report, out(true).join('\n') + '\n'); // the report never shows a term
-  process.exit(hits.length ? 1 : 0);
+  process.exit(r.hits.length ? 1 : 0);
 }
 
 if (require.main === module) main();
-module.exports = {fold, words, loadTerms, scanString};
+module.exports = {run, loadTerms, scanText, checkSeeds, fold, caseWords, rawTexts, textTerms};

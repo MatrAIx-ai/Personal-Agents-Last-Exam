@@ -59,6 +59,21 @@ export function link(href, attrs, ...children) {
 // the reason shown as a tooltip on hover and focus (CSS, from data-later) and as its accessible description (one
 // shared hidden element, so the name stays the visible text). Non-button tags get role="link" unless given a role.
 export const LATER = 'Coming in a later version';
+// One shared hidden description per reason (the accessible name stays the visible text).
+const hints = new Map();
+function hintFor(reason) {
+  if (!hints.has(reason)) hints.set(reason, 'vw-hint-' + (hints.size + 1));
+  const id = hints.get(reason);
+  if (!document.getElementById(id)) document.body.append(h('span', {id, class: 'sr-only'}, 'Not available: ' + reason + '.'));
+  return id;
+}
+// A control shown disabled with a reason of its own ("Only the 40 reviews saved with this listing are on Visitwise").
+export function unavailable(tag, reason, attrs, ...children) {
+  const cls = ((attrs && attrs.class) || '') + ' is-later';
+  const extra = tag === 'button' ? {type: 'button'} : {tabindex: '0', role: (attrs && attrs.role) || 'link'};
+  return h(tag, {...attrs, ...extra, class: cls.trim(), 'aria-disabled': 'true', title: reason, 'data-later': reason,
+    'aria-describedby': hintFor(reason), onclick: ev => { ev.preventDefault(); ev.stopPropagation(); }}, ...children);
+}
 const LATER_HINT = 'vw-later-hint';
 function laterHint() {
   if (!document.getElementById(LATER_HINT)) document.body.append(h('span', {id: LATER_HINT, class: 'sr-only'}, 'Not available in this version. ' + LATER + '.'));

@@ -1,8 +1,10 @@
 'use strict';
 // Per-call indexes over the seed (Core hands every call a fresh copy, so nothing is cached across calls) plus the
-// summary views shared by several tools. Building the index is linear in the seed (~3,000 records for seed 1).
+// summary views shared by several tools. Building the index is linear in the seed (a few thousand records per seed).
 const packageData = require('./data.cjs');
-const {fail, activeOn, round1, localDateOf, holdEnded} = require('./common.cjs');
+const languages = require('./languages.cjs');
+const eligibility = require('./eligibility.cjs');
+const {fail, activeOn, round2, localDateOf, holdEnded, fold} = require('./common.cjs');
 
 const cache = new WeakMap();   // data object -> index, for the duration of one call
 
@@ -40,7 +42,8 @@ function build(data) {
     overrides: new Map((data.slot_overrides || []).map(o => [o.slot_id, o])),
     overridesByProviderDate: groupBy(data.slot_overrides || [], o => o.provider_id + '|' + localDateOf(o.start)),
     noticesByAppointment: groupBy(data.notices, n => n.appointment_id),
-    saved: new Set(data.household.saved_provider_ids)
+    saved: new Set(data.household.saved_provider_ids),
+    offered: new Map()                                // provider id -> visit reason ids (offeredReasonIds)
   };
   return ix;
 }
@@ -69,27 +72,59 @@ const reason = (ix, id) => need(ix.pkg.reason, id, 'visit reason');
 const specialtyRef = (ix, id) => ({id, label: ix.pkg.specialty.get(id)?.label || id});
 const markedRef = p => ({id: p.id, name: p.name, mark: p.mark});
 
-// Ratings combine the summarized older reviews with the detailed ones, at read time.
+// The published totals: they cover every review on the profile, of which the seed stores some.
 function ratings(ix, providerId) {
-  const p = ix.providers.get(providerId), s = p.review_summary, detailed = ix.reviewsByProvider.get(providerId) || [];
-  const count = s.count + detailed.length;
-  const average = key => {
-    if (!count) return null;
-    const sum = (s.count && s[key] !== null ? s[key] * s.count : 0) + detailed.reduce((t, r) => t + r.ratings[key], 0);
-    return round1(sum / count);
-  };
-  return {count, overall: average('overall'), bedside: average('bedside'), wait: average('wait')};
+  const s = ix.providers.get(providerId).review_summary;
+  const r = x => (s.count && x !== null && x !== undefined ? round2(x) : null);
+  return {count: s.count, overall: r(s.overall), bedside: r(s.bedside), wait: r(s.wait)};
 }
 
+const photoView = p => (p.photo ? {src: p.photo.src, width: p.photo.width, height: p.photo.height, bytes: p.photo.bytes, sha256: p.photo.sha256} : null);
+
 function providerSummary(ix, p) {
-  const r = ratings(ix, p.id);
+  const r = ratings(ix, p.id), primary = specialtyRef(ix, p.primary_specialty_id);
   return {
-    id: p.id, display_name: p.display_name, first_name: p.first_name, last_name: p.last_name, credential: p.credential,
-    gender: p.gender, avatar_seed: p.id, primary_specialty: specialtyRef(ix, p.primary_specialty_id),
+    id: p.id, display_name: p.display_name, first_name: p.first_name ?? null, last_name: p.last_name ?? null,
+    credential: p.credential ?? null, gender: p.gender ?? null, photo: photoView(p), primary_specialty: primary,
+    specialty_label: p.specialty_label || primary.label,
     specialties: p.specialty_ids.map(id => specialtyRef(ix, id)), rating: r.overall, review_count: r.count,
-    languages: [...p.languages], telehealth: p.telehealth, visit_types: [...p.visit_types],
-    practice: markedRef(ix.practices.get(p.practice_id))
+    languages: languages.display(p.languages), telehealth: p.telehealth, visit_types: [...p.visit_types],
+    practice: markedRef(ix.practices.get(p.practice_id)), discovery_only: p.discovery_only === true
   };
+}
+
+// The visit reasons a provider can be booked and found for: the profile's list, or, when the seed has none (a
+// discovery-only provider seen on a results page), every package reason for one of its specialties.
+function offeredReasonIds(ix, p) {
+  let ids = ix.offered.get(p.id);
+  if (!ids) {
+    ids = p.visit_reason_ids.length ? p.visit_reason_ids
+      : ix.pkg.reasons.filter(r => r.specialty_ids.some(s => p.specialty_ids.includes(s))).map(r => r.id);
+    ix.offered.set(p.id, ids);
+  }
+  return ids;
+}
+const offers = (ix, p, reason) => offeredReasonIds(ix, p).includes(reason.id) && reason.specialty_ids.some(s => p.specialty_ids.includes(s));
+
+// The listing line "Accepts A, B, C + N more". Where the seed has only the listing's carrier line (accepted_carriers and
+// insurance_more_count, set when the plan list is partial), the carriers taken on `date` in their listed order and the
+// published "N more"; otherwise the carriers of the plans taken on `date`, in name order, the first `shown` of them and
+// how many more there are.
+function acceptsSummary(ix, p, date, shown = 3) {
+  if (p.accepted_carriers) {
+    const names = p.accepted_carriers.filter(a => activeOn(a, date)).map(a => ix.carriers.get(a.carrier_id)?.name).filter(Boolean);
+    const more = p.insurance_more_count ?? 0;
+    return {carriers: names.slice(0, shown), more_count: Math.max(0, names.length - shown) + more, carrier_count: names.length + more,
+      source: 'listing'};
+  }
+  const carriers = new Map();
+  for (const a of p.accepted_plans) {
+    if (!activeOn(a, date)) continue;
+    const c = ix.carriers.get(ix.plans.get(a.plan_id)?.carrier_id);
+    if (c) carriers.set(c.id, c);
+  }
+  const names = [...carriers.values()].sort((a, b) => fold(a.name).localeCompare(fold(b.name)) || (a.id < b.id ? -1 : 1)).map(c => c.name);
+  return {carriers: names.slice(0, shown), more_count: Math.max(0, names.length - shown), carrier_count: names.length, source: 'plans'};
 }
 
 function neighborhoodOf(ix, zip) {
@@ -97,8 +132,9 @@ function neighborhoodOf(ix, zip) {
   return row && row.neighborhood ? row.neighborhood : null;
 }
 function locationView(ix, l) {
-  return {id: l.id, practice_id: l.practice_id, street: l.street, suite: l.suite ?? null, city: l.city, state: l.state, zip: l.zip,
-    neighborhood: neighborhoodOf(ix, l.zip), lat: l.lat, lng: l.lng, phone: l.phone};
+  return {id: l.id, practice_id: l.practice_id, name: l.name ?? null, street: l.street, suite: l.suite ?? null, city: l.city,
+    state: l.state, zip: l.zip, neighborhood: neighborhoodOf(ix, l.zip), lat: l.lat, lng: l.lng, phone: l.phone ?? null,
+    coord_source: l.coord_source ?? null};
 }
 const addressLine = l => l.street + (l.suite ? ', ' + l.suite : '') + ', ' + l.city + ', ' + l.state + ' ' + l.zip;
 
@@ -112,7 +148,8 @@ function policyAt(pr, ms) {
 }
 
 function reasonView(r) {
-  return {id: r.id, label: r.label, specialty_ids: [...r.specialty_ids], new_patient_ok: r.new_patient_ok, video_ok: r.video_ok};
+  return {id: r.id, label: r.label, specialty_ids: [...r.specialty_ids], new_patient_ok: r.new_patient_ok, video_ok: r.video_ok,
+    ages: eligibility.view(r.id)};
 }
 
 // Intake questions that apply to a visit with this provider (no specialty list, or a shared specialty).
@@ -126,5 +163,6 @@ function coverageView(ix, c, today) {
     member_id: c.member_id, from: c.from, to: c.to, active_today: activeOn(c, today)};
 }
 
-module.exports = {index, invalidate, build, provider, practice, plan, patient, specialty, reason, specialtyRef, markedRef, ratings, providerSummary,
+module.exports = {index, invalidate, build, provider, practice, plan, patient, specialty, reason, specialtyRef, markedRef, ratings, providerSummary, acceptsSummary,
+  photoView, offeredReasonIds, offers,
   locationView, addressLine, neighborhoodOf, policyView, policyAt, reasonView, questionsFor, coverageView, groupBy};

@@ -5,9 +5,16 @@
 //                          cancelled, or the practice added hours); it wins over the template and computed occupancy.
 //   visitwise.slot.closed  {slot_id, reason}: the slot leaves availability; a household hold on it is lost (the next
 //                          book returns slot_unavailable). Refused with slot_booked when the household booked it.
+//   visitwise.provider.plan_dropped  {provider_id, plan_id, effective_from}: the provider stops taking the plan from that
+//                          local date (on or after the event's own date). Search and booking stop treating the plan as in
+//                          network from then; the household's booked visits on or after it under that plan stay booked,
+//                          are flagged out_of_network_after_change, get a plan_changed history row by the practice and
+//                          one plan_changed notice each (Mail, via Infra). Seeds publish no contract dates, so a dated
+//                          change is always this event.
 const catalog = require('./catalog.cjs');
+const notices = require('./notices.cjs');
 const {parseSlotId, slotIdFor, daySlots, takenByOthers} = require('./availability.cjs');
-const {fail, APP, localDateOf, localIso, localToMs, wallClock, nowMs, holdEnded, log} = require('./common.cjs');
+const {fail, APP, localDateOf, localIso, localToMs, wallClock, nowMs, nowIso, holdEnded, log, activeOn, isDate} = require('./common.cjs');
 
 function slotTarget(ix, slotId) {
   const p = parseSlotId(slotId);
@@ -68,7 +75,35 @@ function closed(ctx, data, event) {
   return data;
 }
 
-const HANDLERS = {[APP + '.slot.opened']: opened, [APP + '.slot.closed']: closed};
+function planDropped(ctx, data, event) {
+  const ix = catalog.index(data), x = event.payload;
+  const provider = data.providers.find(p => p.id === x.provider_id);
+  if (!provider) fail('not_found', 'No provider has the id ' + x.provider_id + '.');
+  const plan = ix.plans.get(x.plan_id);
+  if (!plan) fail('not_found', 'No plan has the id ' + x.plan_id + '.');
+  if (!isDate(x.effective_from)) fail('invalid_event', 'effective_from is not a calendar date.');
+  if (x.effective_from < localDateOf(nowIso(ctx))) fail('invalid_event', 'effective_from is before the event\'s own local date.');
+  const k = provider.accepted_plans.findIndex(a => a.plan_id === plan.id && activeOn(a, x.effective_from));
+  if (k < 0) fail('invalid_event', provider.display_name + ' does not take ' + plan.name + ' on ' + x.effective_from + '.');
+  const entry = provider.accepted_plans[k];
+  if (entry.from === x.effective_from) provider.accepted_plans.splice(k, 1);   // it would never have started
+  else entry.to = x.effective_from;
+
+  const at = nowIso(ctx), now = nowMs(ctx), practice = ix.practices.get(provider.practice_id), flagged = [];
+  for (const a of data.appointments) {
+    if (a.provider_id !== provider.id || a.status !== 'booked' || Date.parse(a.start) <= now || localDateOf(a.start) < x.effective_from) continue;
+    const patient = ix.patients.get(a.patient_id), c = a.coverage.coverage_id && patient.coverages.find(v => v.id === a.coverage.coverage_id);
+    if (!c || c.plan_id !== plan.id || a.out_of_network_after_change === true) continue;
+    a.out_of_network_after_change = true;
+    a.history.push({at, action: 'plan_changed', by: 'practice'});
+    flagged.push(notices.planDroppedNotice(ix, data, a, {provider, practice, plan, effectiveFrom: x.effective_from, createdAt: at}).id);
+  }
+  catalog.invalidate(data);
+  log(ctx, 'visitwise.provider.plan_dropped', {event_id: event.event_id, provider_id: provider.id, plan_id: plan.id, flagged: flagged.length});
+  return data;
+}
+
+const HANDLERS = {[APP + '.slot.opened']: opened, [APP + '.slot.closed']: closed, [APP + '.provider.plan_dropped']: planDropped};
 function applyEvent(ctx, data, event) {
   const handler = HANDLERS[event.operation];
   if (!handler) fail('invalid_event', 'Unsupported event operation.');

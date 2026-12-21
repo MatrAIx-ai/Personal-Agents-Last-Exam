@@ -13,11 +13,11 @@ const times = list => list.map(s => s.start.slice(11, 16));
 test('availability: a seven-day grid in local time with open, held and booked slots', () => {
   const f = fixture();
   const grid = f.call(T('providers.availability'), {provider_id: 'prv-001'});
-  assert.equal(grid.date_from, '2026-11-18');
-  assert.equal(grid.date_to, '2026-11-24');
+  assert.equal(grid.date_from, '2026-12-19');
+  assert.equal(grid.date_to, '2026-12-25');
   assert.equal(grid.time_zone, 'America/Los_Angeles');
-  assert.deepEqual(grid.days.map(d => d.weekday), [3, 4, 5, 6, 7, 1, 2]);
-  // Template tpl-001 is Tue/Thu/Sat 09:00-12:00 and 13:00-16:00 at 30 minutes; tpl-002 is Monday video 16:00-18:00 at 20.
+  assert.deepEqual(grid.days.map(d => d.weekday), [6, 7, 1, 2, 3, 4, 5]);
+  // Template tpl-001 is Tue/Fri/Sun 09:00-12:00 and 13:00-16:00 at 30 minutes; tpl-002 is Thursday video 16:00-18:00 at 20.
   assert.deepEqual(grid.days.map(d => d.slots.length), [0, 12, 0, 6, 0, 6, 12]);
   const all = grid.days.flatMap(d => d.slots);
   assert.ok(all.every(s => ['open', 'held', 'booked'].includes(s.state)));
@@ -34,29 +34,29 @@ test('availability: a seven-day grid in local time with open, held and booked sl
 
 test('availability: closed exceptions (whole day, some hours) and extra hours', () => {
   const f = fixture();
-  assert.deepEqual(slots(f, 'prv-001', '2026-11-26'), [], 'exc-001: closed for the holiday');
-  assert.deepEqual(times(slots(f, 'prv-001', '2026-11-21')), ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30'], 'exc-002: afternoon closed');
-  assert.deepEqual(times(slots(f, 'prv-003', '2026-11-23')).slice(-2), ['17:00', '17:30'], 'exc-003: an extra evening hour');
-  assert.deepEqual(slots(f, 'prv-007', '2026-11-24'), [], 'exc-005: vacation at the only location');
+  assert.deepEqual(slots(f, 'prv-001', '2026-12-27'), [], 'exc-001: closed for the holiday');
+  assert.deepEqual(times(slots(f, 'prv-001', '2026-12-22')), ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30'], 'exc-002: afternoon closed');
+  assert.deepEqual(times(slots(f, 'prv-003', '2026-12-24')).slice(-2), ['17:00', '17:30'], 'exc-003: an extra evening hour');
+  assert.deepEqual(slots(f, 'prv-007', '2026-12-25'), [], 'exc-005: vacation at the only location');
 });
 
 test('availability: household bookings read booked; slots that have started do not exist', () => {
   const f = fixture();
   // Hui's appt-0003 with Dr. Raman is at 11:00 today.
-  assert.equal(stateOf(f, 'slot:prv-004:loc-001:in_person:20261118T1100'), 'booked');
-  assert.equal(times(slots(f, 'prv-004', '2026-11-18'))[0], '09:20', 'at 09:00 the 09:00 slot has started');
-  f.advance('2026-11-18T11:05:00-08:00');
-  assert.ok(times(slots(f, 'prv-004', '2026-11-18')).every(t => t > '11:05'));
-  assert.equal(stateOf(f, 'slot:prv-004:loc-001:in_person:20261118T1100'), 'absent');
+  assert.equal(stateOf(f, 'slot:prv-004:loc-001:in_person:20261219T1100'), 'booked');
+  assert.equal(times(slots(f, 'prv-004', '2026-12-19'))[0], '09:20', 'at 09:00 the 09:00 slot has started');
+  f.advance('2026-12-19T11:05:00-08:00');
+  assert.ok(times(slots(f, 'prv-004', '2026-12-19')).every(t => t > '11:05'));
+  assert.equal(stateOf(f, 'slot:prv-004:loc-001:in_person:20261219T1100'), 'absent');
 });
 
 test('availability: a household hold reads held, and open again 12 minutes later (expiry at read time)', () => {
   const f = fixture();
-  const slot = openSlot(f, 'prv-003', '2026-11-20');
+  const slot = openSlot(f, 'prv-003', '2026-12-21');
   const {hold} = f.call(T('slots.hold'), {slot_id: slot.slot_id, patient_id: MIA});
   assert.equal(hold.hold_ttl_minutes, 10);
-  assert.equal(hold.created_at, '2026-11-18T09:00:00-08:00');
-  assert.equal(hold.expires_at, '2026-11-18T09:10:00-08:00');
+  assert.equal(hold.created_at, '2026-12-19T09:00:00-08:00');
+  assert.equal(hold.expires_at, '2026-12-19T09:10:00-08:00');
   assert.equal(stateOf(f, slot.slot_id), 'held');
   f.minutes(9);
   assert.equal(stateOf(f, slot.slot_id), 'held', 'still held at 9 minutes');
@@ -68,41 +68,41 @@ test('availability: a household hold reads held, and open again 12 minutes later
 test('availability: a household hold or booking also blocks overlapping slots of the same provider', () => {
   const seed = base();
   // No other patients' bookings for Dr. Raman, and an extra 30-minute block at loc-002 that overlaps her 20-minute
-  // slots at loc-001 on Tuesday 2026-11-24.
+  // slots at loc-001 on Friday 2026-12-25.
   seed.providers.find(p => p.id === 'prv-004').fill_rate = 0;
-  seed.exceptions.push({id: 'exc-900', provider_id: 'prv-004', location_id: 'loc-002', date: '2026-11-24', kind: 'extra',
+  seed.exceptions.push({id: 'exc-900', provider_id: 'prv-004', location_id: 'loc-002', date: '2026-12-25', kind: 'extra',
     visit_type: 'in_person', slot_minutes: 30, blocks: [{start: '08:00', end: '09:00'}], reason: 'extra_clinic'});
   const f = fixture({seed});
-  assert.ok(slots(f, 'prv-004', '2026-11-24').every(s => s.state === 'open'));
-  f.call(T('slots.hold'), {slot_id: 'slot:prv-004:loc-001:in_person:20261124T0820', patient_id: HUI});
-  assert.equal(stateOf(f, 'slot:prv-004:loc-001:in_person:20261124T0820'), 'held');
-  assert.equal(stateOf(f, 'slot:prv-004:loc-002:in_person:20261124T0800'), 'held', '08:00-08:30 overlaps the held 08:20-08:40');
-  assert.equal(stateOf(f, 'slot:prv-004:loc-002:in_person:20261124T0830'), 'held', '08:30-09:00 overlaps it too');
-  assert.equal(stateOf(f, 'slot:prv-004:loc-001:in_person:20261124T0800'), 'open', '08:00-08:20 ends when the hold starts');
-  assert.equal(stateOf(f, 'slot:prv-004:loc-001:in_person:20261124T0840'), 'open');
+  assert.ok(slots(f, 'prv-004', '2026-12-25').every(s => s.state === 'open'));
+  f.call(T('slots.hold'), {slot_id: 'slot:prv-004:loc-001:in_person:20261225T0820', patient_id: HUI});
+  assert.equal(stateOf(f, 'slot:prv-004:loc-001:in_person:20261225T0820'), 'held');
+  assert.equal(stateOf(f, 'slot:prv-004:loc-002:in_person:20261225T0800'), 'held', '08:00-08:30 overlaps the held 08:20-08:40');
+  assert.equal(stateOf(f, 'slot:prv-004:loc-002:in_person:20261225T0830'), 'held', '08:30-09:00 overlaps it too');
+  assert.equal(stateOf(f, 'slot:prv-004:loc-001:in_person:20261225T0800'), 'open', '08:00-08:20 ends when the hold starts');
+  assert.equal(stateOf(f, 'slot:prv-004:loc-001:in_person:20261225T0840'), 'open');
   // An overlapping slot cannot be held while the first hold lives.
-  refuses(f, () => f.call(T('slots.hold'), {slot_id: 'slot:prv-004:loc-002:in_person:20261124T0800'}), 'slot_unavailable');
+  refuses(f, () => f.call(T('slots.hold'), {slot_id: 'slot:prv-004:loc-002:in_person:20261225T0800'}), 'slot_unavailable');
   // A booked household visit blocks the same way (appt-0003 is 11:00-11:20 today).
-  seed.exceptions.push({id: 'exc-901', provider_id: 'prv-004', location_id: 'loc-002', date: '2026-11-18', kind: 'extra',
+  seed.exceptions.push({id: 'exc-901', provider_id: 'prv-004', location_id: 'loc-002', date: '2026-12-19', kind: 'extra',
     visit_type: 'in_person', slot_minutes: 30, blocks: [{start: '10:30', end: '11:30'}], reason: 'extra_clinic'});
   const g = fixture({seed});
-  assert.equal(stateOf(g, 'slot:prv-004:loc-002:in_person:20261118T1030'), 'open');
-  assert.equal(stateOf(g, 'slot:prv-004:loc-002:in_person:20261118T1100'), 'booked');
+  assert.equal(stateOf(g, 'slot:prv-004:loc-002:in_person:20261219T1030'), 'open');
+  assert.equal(stateOf(g, 'slot:prv-004:loc-002:in_person:20261219T1100'), 'booked');
 });
 
 test('availability: not_found and invalid_date_range write nothing', () => {
   const f = fixture();
   refuses(f, () => f.call(T('providers.availability'), {provider_id: 'prv-999'}), 'not_found');
   refuses(f, () => f.call(T('providers.availability'), {provider_id: 'prv-001', location_id: 'loc-001'}), 'not_found');
-  refuses(f, () => f.call(T('providers.availability'), {provider_id: 'prv-001', date_from: '2026-11-18', date_to: '2026-12-02'}), 'invalid_date_range');
-  refuses(f, () => f.call(T('providers.availability'), {provider_id: 'prv-001', date_from: '2026-11-18', date_to: '2026-11-17'}), 'invalid_date_range');
+  refuses(f, () => f.call(T('providers.availability'), {provider_id: 'prv-001', date_from: '2026-12-19', date_to: '2027-01-02'}), 'invalid_date_range');
+  refuses(f, () => f.call(T('providers.availability'), {provider_id: 'prv-001', date_from: '2026-12-19', date_to: '2026-12-18'}), 'invalid_date_range');
   refuses(f, () => f.call(T('providers.get'), {provider_id: 'prv-999'}), 'not_found');
-  assert.equal(f.call(T('providers.availability'), {provider_id: 'prv-001', date_from: '2026-11-18', date_to: '2026-12-01'}).days.length, 14);
+  assert.equal(f.call(T('providers.availability'), {provider_id: 'prv-001', date_from: '2026-12-19', date_to: '2027-01-01'}).days.length, 14);
 });
 
 test('availability: computed occupancy is deterministic and fills near dates more', () => {
   const a = fixture(), b = fixture();
-  const grid = f => f.call(T('providers.availability'), {provider_id: 'prv-003', date_from: '2026-11-18', date_to: '2026-12-01'});
+  const grid = f => f.call(T('providers.availability'), {provider_id: 'prv-003', date_from: '2026-12-19', date_to: '2027-01-01'});
   assert.deepEqual(grid(a), grid(b));
   assert.deepEqual(grid(a), grid(a), 'the same read twice');
   assert.equal(availability.leadFactor(0), 1);
@@ -124,8 +124,9 @@ test('availability: DST days (spring forward skips 02:00-02:59, fall back uses t
   const seed = base();
   const herrera = seed.providers.find(p => p.id === 'prv-005');
   herrera.fill_rate = 0;   // every slot reads open, so the grid shows the whole template
+  for (const t of seed.templates) if (t.provider_id === 'prv-005') t.weekdays = t.weekdays.filter(w => w !== 7);   // no Sunday hours of her own
   seed.templates.push({id: 'tpl-900', provider_id: 'prv-005', location_id: 'loc-002', visit_type: 'in_person', weekdays: [7],
-    blocks: [{start: '00:00', end: '04:00'}], slot_minutes: 30, from: '2025-01-01', to: null});
+    blocks: [{start: '00:00', end: '04:00'}], slot_minutes: 30, from: '2025-02-01', to: null});
   const f = fixture({seed});
   const day = date => slots(f, 'prv-005', date);
   const spring = day('2027-03-14');
@@ -157,7 +158,7 @@ test('availability: DST days (spring forward skips 02:00-02:59, fall back uses t
   assert.equal(common.fixedOffset('2027-03-14'), null);
   assert.equal(common.fixedOffset('2027-11-07'), null);
   assert.equal(common.spokenTime('2027-03-15T07:00:00-07:00'), 'Mon, Mar 15, 2027 at 7:00 AM');
-  assert.equal(common.spokenTime('2026-11-19T14:30:00-08:00'), 'Thu, Nov 19, 2026 at 2:30 PM');
+  assert.equal(common.spokenTime('2026-12-20T14:30:00-08:00'), 'Sun, Dec 20, 2026 at 2:30 PM');
 });
 
 test('profile: provider, practice and plans', () => {
@@ -167,7 +168,7 @@ test('profile: provider, practice and plans', () => {
   assert.equal(p.patient_status, 'returning');
   assert.equal(p.practice.policy.version, 2, 'the policy in effect today');
   const plans = p.accepted_plans.map(a => [a.plan_id, a.from, a.to, a.active_today]);
-  assert.deepEqual(plans.sort(), [['cobaltcare-ppo-silver', '2025-01-01', '2026-12-01', true], ['sunmesa-hmo-bronze', '2026-01-01', null, true]]);
+  assert.deepEqual(plans.sort(), [['cobaltcare-ppo-silver', '2025-02-01', '2027-01-01', true], ['sunmesa-hmo-bronze', '2026-02-01', null, true]]);
   assert.ok(p.visit_reasons.some(r => r.id === 'well-child-checkup'));
   assert.equal(p.saved, false);
   assert.equal(f.call(T('providers.get'), {provider_id: 'prv-001'}).saved, true);
@@ -191,7 +192,8 @@ test('profile: the practice size band passes through providers.get and practices
   assert.deepEqual(bands('prac-001'), ['2-5', '2-5', '2-5', '2-5', '2-5'], 'Cedarline and its four providers');
   assert.deepEqual(new Set(bands('prac-002')), new Set(['6-20']));
   assert.deepEqual(new Set(bands('prac-003')), new Set([null]), 'absent in the seed reads null');
-  assert.deepEqual(Object.keys(f.call(T('practices.get'), {practice_id: 'prac-001'}).practice), ['id', 'name', 'mark', 'phone', 'size_band']);
+  assert.deepEqual(Object.keys(f.call(T('practices.get'), {practice_id: 'prac-001'}).practice), ['id', 'name', 'mark', 'phone', 'size_band',
+    'cms_group_name', 'org_pac_id']);
   // Every band is accepted; anything else (an exact count, null, another spelling) is refused by the seed schema.
   for (const band of ['1', '2-5', '6-20', '21-100', '100+']) {
     const seed = structuredClone(require('../../fixtures/minimal.json'));

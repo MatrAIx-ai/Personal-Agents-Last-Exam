@@ -4,12 +4,12 @@
 // specialty's visit reasons (visitwise.specialties.get plus visitwise.search).
 import {h, icon, link} from '../dom.js';
 import {read} from '../bridge.js';
-import {avatar} from '../avatar.js';
+import {portrait, offersVideo} from '../avatar.js';
 import {carrierLogo} from '../marks.js';
 import {createMap} from '../map.js';
 import {searchBar, searchHref, pickPlan} from '../searchbar.js';
-import {catalog, starsLine, providerHref, addressText, factLine, dayGrid, dateRange, factItems} from '../parts.js';
-import {count, miles, nextText, numericDate, addDays} from '../format.js';
+import {catalog, starsOf, providerHref, addressText, factLine, dayGrid, dateRange, factItems, pager} from '../parts.js';
+import {count, miles, numericDate, addDays, dateShort, nextText, localDate} from '../format.js';
 import {SLICE_FOR_METRO} from '../meta.js';
 import {setSpecialties} from '../shell.js';
 import {searchRefusal} from './results.js';
@@ -40,6 +40,15 @@ export async function specialtiesPage(ctx) {
   return {title: 'Specialties', frame: 'site', route: 'specialties', nav: 'specialties', cls: 'page-specialties', node: h('div', {}, hero, az)};
 }
 
+// The carriers a row's clinician takes: "Accepts Aetna, Blue Shield of California, Cigna + 12 more", the first
+// three by name and a link to the profile's full plan list for the rest (visitwise.search's accepts).
+export function acceptsLine(acc, moreHref) {
+  if (!acc || !acc.carrier_count) return h('div', {class: 'meta-line accepts-line'}, icon('shield-ok', 'icon-sm'), h('span', {}, 'No plans listed: self-pay visits'));
+  return h('div', {class: 'meta-line accepts-line'}, icon('shield-ok', 'icon-sm'),
+    h('span', {class: 'accepts-text'}, 'Accepts ' + acc.carriers.join(', '),
+      acc.more_count ? [' + ', link(moreHref, {class: 'ulink'}, acc.more_count + ' more')] : null));
+}
+
 function srow(r, {today, back, map, planId, patientId}) {
   const p = r.provider;
   const extra = {back, ...(planId ? {plan: planId} : {}), ...(patientId ? {patient: patientId} : {}), ...(r.location ? {loc: r.location.id} : {})};
@@ -48,21 +57,26 @@ function srow(r, {today, back, map, planId, patientId}) {
   const from = (r.days && r.days[0] && r.days[0].date) || today;
   const week = dateRange(from, addDays(from, WEEK - 1)).map(d => days.get(d) || {date: d, open_count: 0});
   const open = week.some(d => d.open_count);
+  // No open time this week: one button to the first open time after it (search's next_available, include_later).
+  const later = r.next_available;
+  const nextHref = later ? providerHref(p.id, {...extra, loc: later.location_id || extra.loc, from: later.date, day: later.date}) : href;
   const grid = open
     ? dayGrid(week, {cls: 'day-grid-4', hrefFor: d => providerHref(p.id, {...extra, day: d}), more: {href, label: 'More', aria: 'More times for ' + p.display_name}})
-    : h('div', {class: 'day-grid day-grid-4'}, link(href, {class: 'day-cell day-cell-next'}, r.next_open ? nextText(r.next_open.start, today) : 'No openings in two weeks'));
+    : h('div', {class: 'srow-next'}, link(nextHref, {class: 'btn btn-accent next-btn'}, later ? 'Next available ' + dateShort(later.date) : 'No open times in the next 90 days'));
   const row = h('article', {class: 'srow', dataset: {id: p.id}},
-    avatar(p.avatar_seed || p.id, p.gender, {size: 120}),
-    h('div', {},
+    portrait(p, {size: 120, video: offersVideo(p)}),
+    h('div', {class: 'srow-info'},
       link(href, {class: 'srow-name'}, p.display_name),
-      h('p', {class: 'prow-spec'}, p.primary_specialty.label + (p.telehealth ? ' (also by video)' : '')),
+      h('p', {class: 'prow-spec'}, (p.specialty_label || p.primary_specialty.label) + ((p.visit_types || []).includes('video') ? ' (also by video)' : '')),
       h('div', {class: 'srow-lines'},
-        starsLine(p.rating, p.review_count, {reviewsHref: href + '#reviews'}),
+        starsOf(p, {reviewsHref: href + '#reviews'}),
         r.location ? h('div', {class: 'meta-line'}, icon('pin', 'icon-sm'), h('span', {}, miles(r.distance_miles), h('span', {class: 'dot-sep'}), addressText(r.location))) : null,
         r.in_network !== null && r.in_network !== undefined ? h('div', {class: 'meta-line'}, icon(r.in_network ? 'shield-ok' : 'shield-off', 'icon-sm'),
-          h('span', {}, r.in_network ? 'In network for your plan' : 'Not in network for your plan')) : null,
+          h('span', {}, r.in_network ? 'In network for your plan' : 'Not in network for your plan')) : acceptsLine(r.accepts, href + '#plans'),
         factItems(factLine(p, {accepting: r.accepting_new, status: r.patient_status})))),
-    grid);
+    grid,
+    // A narrow window shows the week as one button to the first open time (the "Next available" button already is one).
+    open && r.next_open ? link(providerHref(p.id, {...extra, day: localDate(r.next_open.start)}), {class: 'btn btn-outline btn-block row-next'}, nextText(r.next_open.start, today)) : null);
   row.addEventListener('mouseenter', () => map && map.highlight(p.id, true));
   row.addEventListener('mouseleave', () => map && map.highlight(p.id, false));
   return row;
@@ -82,7 +96,7 @@ export async function specialtyPage(ctx) {
     [info, found] = await Promise.all([
       read('specialties.get', {specialty_id: id}),
       read('search', {specialty_id: id, ...(zip ? {zip} : {}), ...(planId ? {plan_id: planId} : {}), ...(patientId ? {patient_id: patientId} : {}),
-        ...(today ? {date_from: today, date_to: addDays(today, WEEK - 1)} : {}), ...(Number(q.get('page')) > 1 ? {page: Number(q.get('page'))} : {})})
+        ...(today ? {date_from: today, date_to: addDays(today, WEEK - 1)} : {}), include_later: true, ...(Number(q.get('page')) > 1 ? {page: Number(q.get('page'))} : {})})
     ]);
   } catch (e) {
     // An unknown plan or patient in the link: say which, with this list without it. An unknown specialty is the
@@ -127,9 +141,8 @@ export async function specialtyPage(ctx) {
     onPinClick: pid => { const r = results.find(x => x.provider.id === pid);
       navigate(providerHref(pid, {back: backQuery, ...(planId ? {plan: planId} : {}), ...(patientId ? {patient: patientId} : {}), ...(r && r.location ? {loc: r.location.id} : {})})); }});
   const rows = h('div', {class: 'srows'}, results.map(r => srow(r, {today, back: backQuery, map, planId, patientId})));
-  const pager = found.page_count > 1 ? h('nav', {class: 'pager', 'aria-label': 'Pages'},
-    Array.from({length: found.page_count}, (_, i) => i + 1).map(n => link('/specialties/' + encodeURIComponent(id) + '?' + new URLSearchParams({...(planId ? {plan: planId} : {}), ...(patientId ? {patient: patientId} : {}), ...(n > 1 ? {page: n} : {})}).toString(),
-      {class: 'pager-num' + (n === found.page ? ' is-on' : ''), 'aria-current': n === found.page ? 'page' : null}, String(n)))) : null;
+  const pageHref = n => { const qs = new URLSearchParams({...(planId ? {plan: planId} : {}), ...(patientId ? {patient: patientId} : {}), ...(n > 1 ? {page: n} : {})}).toString(); return '/specialties/' + encodeURIComponent(id) + (qs ? '?' + qs : ''); };
+  const pagerNav = pager(found.page || 1, found.page_count || 1, {hrefOf: pageHref, label: 'Result pages'});
   const listing = h('section', {class: 'city-section'},
     h('div', {class: 'city-count'}, h('h2', {class: 'city-count-title'}, count(info.total, s.label.toLowerCase(), plural.toLowerCase()) + ' in ' + metro),
       h('p', {class: 'city-count-sub'}, 'Listed clinicians with the open times their practices publish on Visitwise.'),
@@ -137,7 +150,7 @@ export async function specialtyPage(ctx) {
     h('div', {class: 'city-layout'},
       h('div', {}, h('div', {class: 'city-list-head'}, h('h3', {class: 'city-list-title'}, 'Near ' + ((found.filters_applied.labels && found.filters_applied.labels.place) || zip)),
         h('span', {class: 'city-updated'}, today ? 'Open times as of ' + numericDate(today) : '')),
-      results.length ? rows : h('p', {class: 'empty'}, 'No ' + plural.toLowerCase() + ' are listed near this ZIP yet.'), pager),
+      results.length ? rows : h('p', {class: 'empty'}, 'No ' + plural.toLowerCase() + ' are listed near this ZIP yet.'), pagerNav),
       map.el));
 
   const cities = info.by_city || [];

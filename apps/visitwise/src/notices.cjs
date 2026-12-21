@@ -37,6 +37,26 @@ function bookingNotice(ix, ctx, data, appointment, createdAt) {
   return record;
 }
 
+// A provider's plan change (visitwise.provider.plan_dropped) for one booked visit on or after the change.
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
+  'November', 'December'];
+const spokenDate = d => MONTH_NAMES[+d.slice(5, 7) - 1] + ' ' + Number(d.slice(8, 10)) + ', ' + d.slice(0, 4);
+function planDroppedNotice(ix, data, appointment, {provider, practice, plan, effectiveFrom, createdAt}) {
+  const patient = ix.patients.get(appointment.patient_id);
+  const who = patient.person_id === data.household.account_holder_person_id ? 'Your' : patient.first_name + '\'s';
+  const record = {
+    id: nextId(data, 'notice'), kind: 'plan_changed', recipient_person_id: recipientFor(data, patient),
+    appointment_id: appointment.id, title: provider.display_name + ' no longer takes ' + plan.name,
+    body: practice.name + ' says ' + provider.display_name + ' stops taking ' + plan.name + ' from ' + spokenDate(effectiveFrom) +
+      '. ' + who + ' visit on ' + spokenTime(appointment.start) + ' PT is still booked, but the plan will not cover it as in ' +
+      'network. Open Visitwise to keep it, cancel it or book a provider who takes the plan.',
+    created_at: createdAt, mail_event_id: null
+  };
+  record.mail_event_id = mailEventId(record);
+  data.notices.push(record);
+  return record;
+}
+
 function list(ctx, data, args) {
   if (args.appointment_id && !data.appointments.some(a => a.id === args.appointment_id)) fail('not_found', 'No appointment has the id ' + args.appointment_id + '.');
   const rows = data.notices.filter(n => !args.appointment_id || n.appointment_id === args.appointment_id)
@@ -65,4 +85,4 @@ function outbound(ctx, data, args) {
   return {notice_id: n.id, message: message(data, n)};
 }
 
-module.exports = {bookingNotice, list, outbound, message, recipientFor, mailEventId, DEEP_LINK_ROUTE};
+module.exports = {bookingNotice, planDroppedNotice, spokenDate, list, outbound, message, recipientFor, mailEventId, DEEP_LINK_ROUTE};

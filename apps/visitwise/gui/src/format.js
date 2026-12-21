@@ -78,7 +78,8 @@ export function nextText(iso, today) {
 }
 
 // Numbers.
-export const rating = x => (x === null || x === undefined || Number.isNaN(Number(x))) ? '–' : Number(x).toFixed(1);
+// A score as listings show it, with two decimals ("4.72", "5.00").
+export const rating = x => (x === null || x === undefined || Number.isNaN(Number(x))) ? '–' : Number(x).toFixed(2);
 export const miles = x => (x === null || x === undefined) ? '' : (Number(x) < 10 ? Number(x).toFixed(1) : String(Math.round(Number(x)))) + ' mi';
 export const count = (n, one, many) => Number(n).toLocaleString('en-US') + ' ' + (Number(n) === 1 ? one : (many || one + 's'));
 export function money(cents) {

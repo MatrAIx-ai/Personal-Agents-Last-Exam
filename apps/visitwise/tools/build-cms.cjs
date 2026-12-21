@@ -9,17 +9,18 @@
 // local salt file (created once, kept with the raw data, never committed).
 //
 //   node tools/build-cms.cjs --cms <raw/cms> --work <raw/visitwise-work>
-//       writes <cms>/parsed.jsonl, <work>/providers.deid.jsonl, <work>/counts.json and data/specialties.json
+//       writes <cms>/parsed.jsonl, <work>/providers.deid.jsonl, <work>/counts.json and <work>/specialties.v1.json
 //   node tools/build-cms.cjs --cms <raw/cms> --work <raw/visitwise-work> --check
 //       rebuilds into a temporary folder and compares every output with the existing files (exit 1 on a diff)
 //   --no-archives  (development only) skip the archived releases; release months then show only the current one
 //   --quiet        leave out the specialty table
 //
 // Inputs besides the CMS files: data/zcta.json (Los Angeles County ZCTAs) and data/slices.json, both written
-// by tools/build-geo.cjs from Census files, and data/visit-reasons.json (hand-written, our wording).
+// by tools/build-geo.cjs from Census files, and the v1 visit reasons (tools/v1-package-data.json, our wording).
 //
-// What leaves the raw folder: only data/specialties.json, which holds our own wording and the CMS pri_spec
-// values it maps. providers.deid.jsonl and counts.json stay in the raw folder; providers.deid.jsonl carries no
+// v2: nothing leaves the raw folder. The v2 seeds read cms/parsed.jsonl (tools/cms-index.cjs); data/specialties.json
+// is Zocdoc's list, written by tools/build-seeds.cjs, so the v1 specialty list and its slice counts go to
+// <work>/specialties.v1.json. providers.deid.jsonl and counts.json stay in the raw folder; providers.deid.jsonl carries no
 // name, NPI, PAC ID, enrollment ID, medical school, group name, street or phone, and its keys are HMAC-SHA-256
 // values under the local salt, so they cannot be recomputed from the public file.
 const fs = require('node:fs');
@@ -33,8 +34,8 @@ const APP_DIR = path.join(__dirname, '..');
 const DATA = {
   zcta: path.join(APP_DIR, 'data/zcta.json'),
   slices: path.join(APP_DIR, 'data/slices.json'),
-  reasons: path.join(APP_DIR, 'data/visit-reasons.json'),
-  specialties: 'data/specialties.json'
+  reasons: path.join(APP_DIR, 'tools/v1-package-data.json'),
+  specialties: 'work/specialties.v1.json'
 };
 const COLLECTED_AT = '2026-12-18';
 const MIN_PER_SLICE = 5;

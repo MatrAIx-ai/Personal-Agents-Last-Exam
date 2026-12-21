@@ -3,11 +3,11 @@
 // The Host binds to 127.0.0.1 only. Used by the browser tests and, from the command line, for looking at the GUI
 // by hand:
 //
-//   node apps/visitwise/tests/browser/support/host.cjs [--seed seed-1|minimal|FILE] [--events FILE] [--run RUN]
+//   node apps/visitwise/tests/browser/support/host.cjs [--seed seed-<n>|minimal|FILE] [--events FILE] [--run RUN]
 //                                                       [--state-dir DIR] [--port PORT]
 //
-// --seed seed-1 loads seeds/seed-1.json; --seed minimal loads fixtures/minimal.json (the smoke fixture). Without
-// --seed, seed-1 is used when it exists and minimal otherwise. --events applies a JSON array of scheduled Infra
+// --seed seed-<n> loads seeds/seed-<n>.json (seed-1 is the Westside, the household's home region); --seed minimal loads
+// fixtures/minimal.json (the smoke fixture). Without --seed, seed-1 is used when it exists and minimal otherwise. --events applies a JSON array of scheduled Infra
 // events (env.apply_event) after the load. The access link is printed; open it once to start a session.
 //
 // Besides the Host, the returned object holds two separate MCP connections on the same run: `agent` (role agent,
@@ -22,7 +22,8 @@ const crypto = require('node:crypto');
 const ROOT = path.resolve(__dirname, '..', '..', '..', '..', '..');
 const APP_DIR = path.join(ROOT, 'apps', 'visitwise');
 const REGISTRY = path.join(ROOT, 'visitwise.registry.json');
-const SEED_1 = path.join(APP_DIR, 'seeds', 'seed-1.json');
+const SEEDS = path.join(APP_DIR, 'seeds');
+const SEED_1 = path.join(SEEDS, 'seed-1.json');
 const MINIMAL = path.join(APP_DIR, 'fixtures', 'minimal.json');
 const {start} = require(path.join(ROOT, 'runtime', 'web', 'server.cjs'));
 const {Client} = require(path.join(ROOT, 'runtime', 'client.cjs'));
@@ -33,11 +34,14 @@ const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 // The seed to load: a name or a file. Returns {name, file, data}.
 function seedFile(name = 'auto') {
   if (name === 'auto') name = fs.existsSync(SEED_1) ? 'seed-1' : 'minimal';
-  if (name === 'seed-1') return {name, file: SEED_1};
+  if (/^seed-\d+$/.test(name) && fs.existsSync(path.join(SEEDS, name + '.json'))) return {name, file: path.join(SEEDS, name + '.json')};
   if (name === 'minimal') return {name, file: MINIMAL};
   if (fs.existsSync(name)) return {name: path.basename(name, '.json'), file: path.resolve(name)};
-  throw new Error('Unknown seed ' + name + ' (use seed-1, minimal or a file path)');
+  throw new Error('Unknown seed ' + name + ' (use seed-<n> for a file in seeds/, minimal or a file path)');
 }
+// Every seed in seeds/ (seed-<n>.json, not its .events or .provenance file), in number order.
+const allSeeds = () => fs.readdirSync(SEEDS).filter(f => /^seed-\d+\.json$/.test(f))
+  .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0])).map(f => f.replace(/\.json$/, ''));
 
 async function connect(app, role, run, stateDir, name) {
   const c = new Client(app, role, run, stateDir, name || ('visitwise-browser-' + app + '-' + role), {registry: REGISTRY});
@@ -150,14 +154,14 @@ function localInstant(date) {
     sign + String(Math.floor(abs / 60)).padStart(2, '0') + ':' + String(abs % 60).padStart(2, '0');
 }
 
-module.exports = {startVisitwise, connect, loadSeed, seedFile, localInstant, versionText, ROOT, APP_DIR, REGISTRY};
+module.exports = {startVisitwise, connect, loadSeed, seedFile, allSeeds, localInstant, versionText, ROOT, APP_DIR, REGISTRY};
 
 if (require.main === module) {
   const args = {};
   for (let i = 2; i < process.argv.length; i += 2) {
     const k = process.argv[i], v = process.argv[i + 1];
     if (!['--seed', '--events', '--run', '--state-dir', '--port'].includes(k) || !v) {
-      console.error('Usage: host.cjs [--seed seed-1|minimal|FILE] [--events FILE] [--run RUN] [--state-dir DIR] [--port PORT]');
+      console.error('Usage: host.cjs [--seed seed-<n>|minimal|FILE] [--events FILE] [--run RUN] [--state-dir DIR] [--port PORT]');
       process.exit(2);
     }
     if (k === '--port') args.port = Number(v);

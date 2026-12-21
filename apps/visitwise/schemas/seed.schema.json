@@ -2,11 +2,13 @@
   "type": "object",
   "properties": {
     "schema": {
-      "const": "visitwise.seed.v1"
+      "const": "visitwise.seed.v2",
+      "description": "Seed shape v2: the catalog as published on Zocdoc listing pages, with synthetic hours and household."
     },
     "seed_id": {
       "type": "string",
-      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+      "description": "seed-<n>, the file name."
     },
     "account_id": {
       "type": "string",
@@ -105,6 +107,22 @@
           "minItems": 1,
           "maxItems": 400,
           "description": "The slice's ZIP/ZCTA centroids. Search falls back to data/zcta.json for other LA County ZIPs."
+        },
+        "region_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$",
+          "description": "The county region this seed covers (data/regions.json; v2)."
+        },
+        "cities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "maxItems": 300,
+          "uniqueItems": true,
+          "description": "The region's cities, A to Z (v2)."
         }
       },
       "required": [
@@ -130,6 +148,18 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 120
+          },
+          "zocdoc_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{1,12}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Zocdoc's own id for the record, or null."
           },
           "mark": {
             "type": "object",
@@ -189,16 +219,37 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 160
+            "maxLength": 200
+          },
+          "zocdoc_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{1,12}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Zocdoc's own id for the record, or null."
           },
           "type": {
-            "enum": [
-              "PPO",
-              "HMO",
-              "EPO",
-              "POS",
-              "Medicare Advantage",
-              "Medi-Cal"
+            "anyOf": [
+              {
+                "enum": [
+                  "PPO",
+                  "HMO",
+                  "EPO",
+                  "POS",
+                  "Medicare",
+                  "Medicaid",
+                  "Medicare Advantage",
+                  "Medi-Cal"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ]
           }
         },
@@ -225,7 +276,7 @@
           "name": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 160
+            "maxLength": 200
           },
           "mark": {
             "type": "object",
@@ -265,13 +316,45 @@
               "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             },
             "minItems": 1,
-            "maxItems": 50,
+            "maxItems": 200,
             "uniqueItems": true
           },
           "phone": {
-            "type": "string",
-            "pattern": "^\\(\\d{3}\\) 555-01\\d{2}$",
-            "description": "Fictional number in the 555-0100..555-0199 range."
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\(\\d{3}\\) \\d{3}-\\d{4}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A published business phone, e.g. (310) 828-4200; null when none is published."
+          },
+          "cms_group_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The CMS group the practice's clinicians bill under, as published (v2)."
+          },
+          "org_pac_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{10}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The CMS group's PAC id (v2)."
           },
           "policy_versions": {
             "type": "array",
@@ -446,15 +529,28 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
           },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The office's title as published (v2)."
+          },
           "street": {
             "type": "string",
             "minLength": 1,
             "maxLength": 160
           },
           "suite": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 40
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "city": {
             "type": "string",
@@ -479,9 +575,23 @@
             "maximum": 180
           },
           "phone": {
-            "type": "string",
-            "pattern": "^\\(\\d{3}\\) 555-01\\d{2}$",
-            "description": "Fictional number in the 555-0100..555-0199 range."
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\(\\d{3}\\) \\d{3}-\\d{4}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A published business phone, e.g. (310) 828-4200; null when none is published."
+          },
+          "coord_source": {
+            "enum": [
+              "zocdoc",
+              "census-geocoder"
+            ],
+            "description": "Where lat/lng come from: the published map marker or the Census Geocoder (v2)."
           },
           "provenance": {
             "type": "object",
@@ -541,15 +651,71 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
           },
-          "first_name": {
+          "zocdoc_slug": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 80
+            "maxLength": 200,
+            "description": "The profile's URL slug (v2)."
+          },
+          "npi": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{10}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "v2"
+          },
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "middle_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "last_name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 80
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "suffix": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "display_name": {
             "type": "string",
@@ -557,15 +723,40 @@
             "maxLength": 200
           },
           "credential": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 20
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "credentials": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "maxItems": 20,
+            "uniqueItems": true,
+            "description": "Every credential as shown (v2)."
           },
           "gender": {
-            "enum": [
-              "female",
-              "male",
-              "unspecified"
+            "anyOf": [
+              {
+                "enum": [
+                  "female",
+                  "male",
+                  "unspecified"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "specialty_ids": {
@@ -575,23 +766,18 @@
               "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             },
             "minItems": 1,
-            "maxItems": 5,
+            "maxItems": 12,
             "uniqueItems": true
           },
           "primary_specialty_id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
           },
-          "grad_year_band": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^\\d{4}-\\d{4}$"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "specialty_label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "The label shown under the name, which can be finer than the specialty (v2)."
           },
           "telehealth": {
             "type": "boolean"
@@ -613,16 +799,65 @@
             "items": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 40
+              "maxLength": 60
             },
-            "minItems": 1,
-            "maxItems": 12,
+            "maxItems": 30,
             "uniqueItems": true
           },
           "bio": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 3000
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 3000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "src": {
+                    "type": "string",
+                    "pattern": "^/photos/[a-z0-9-]{1,40}\\.webp$"
+                  },
+                  "width": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4000
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4000
+                  },
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "src",
+                  "width",
+                  "height",
+                  "bytes",
+                  "sha256"
+                ],
+                "additionalProperties": false,
+                "description": "The provider's published portrait: a static GUI file the Web Host serves at src."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "practice_id": {
             "type": "string",
@@ -644,9 +879,18 @@
               "type": "string",
               "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             },
-            "minItems": 1,
-            "maxItems": 120,
+            "maxItems": 400,
             "uniqueItems": true
+          },
+          "popular_visit_reason_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "maxItems": 50,
+            "uniqueItems": true,
+            "description": "The profile's \"Popular visit reasons\" (v2)."
           },
           "accepting_new": {
             "type": "array",
@@ -654,8 +898,15 @@
               "type": "object",
               "properties": {
                 "from": {
-                  "type": "string",
-                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "accepting": {
                   "type": "boolean"
@@ -669,7 +920,7 @@
             },
             "minItems": 1,
             "maxItems": 50,
-            "description": "Dated changes in ascending `from` order; the latest at or before a date applies."
+            "description": "Dated changes in ascending `from` order; the latest at or before a date applies. from null: as of collection, before every dated entry."
           },
           "accepted_plans": {
             "type": "array",
@@ -681,8 +932,15 @@
                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                 },
                 "from": {
-                  "type": "string",
-                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "to": {
                   "anyOf": [
@@ -703,8 +961,62 @@
               ],
               "additionalProperties": false
             },
+            "maxItems": 3000,
+            "description": "In network on a visit date d when from <= d < to; null from or to is open-ended (Zocdoc publishes no dates)."
+          },
+          "accepted_carriers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "carrier_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "from": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "to": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "carrier_id",
+                "from",
+                "to"
+              ],
+              "additionalProperties": false
+            },
             "maxItems": 200,
-            "description": "In network on a visit date d when from <= d < to (to null = open-ended)."
+            "description": "The listing's \"Accepts A, B, C\" carriers in their listed order, set only where the plan list is partial (a provider seen on a results page); the \"Accepts\" line then comes from here instead of the plans. Network checks stay plan-level."
+          },
+          "insurance_more_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The listing's \"+ N more\" (carriers), with accepted_carriers."
           },
           "fill_rate": {
             "type": "number",
@@ -712,8 +1024,15 @@
             "maximum": 1
           },
           "listed_since": {
-            "type": "string",
-            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "review_summary": {
             "type": "object",
@@ -766,7 +1085,62 @@
               "wait"
             ],
             "additionalProperties": false,
-            "description": "Reviews that are not stored in detail (older history). Shown counts and averages combine this summary with the detailed reviews."
+            "description": "v2: the published totals (all reviews, of which seeds store some in detail); bedside and wait are null where none is published. v1: reviews not stored in detail, which reads combine with the detailed ones."
+          },
+          "highlights": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "maxItems": 20,
+            "uniqueItems": true,
+            "description": "Badge labels as shown (v2)."
+          },
+          "board_certifications": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "maxItems": 30,
+            "uniqueItems": true
+          },
+          "hospital_affiliations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "maxItems": 30,
+            "uniqueItems": true
+          },
+          "education": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "maxItems": 30,
+            "uniqueItems": true
+          },
+          "awards": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "maxItems": 30,
+            "uniqueItems": true
+          },
+          "discovery_only": {
+            "type": "boolean",
+            "description": "Seen only on a results page: no reasons, reviews or full plan list (v2)."
           },
           "provenance": {
             "type": "object",
@@ -811,7 +1185,6 @@
           "gender",
           "specialty_ids",
           "primary_specialty_id",
-          "grad_year_band",
           "telehealth",
           "visit_types",
           "languages",
@@ -1201,15 +1574,30 @@
           "author_label": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 80
+            "maxLength": 80,
+            "description": "The reviewer exactly as shown (\"Verified patient\", \"Maya S.\")."
           },
-          "visit_month": {
-            "type": "string",
-            "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+          "verified": {
+            "type": "boolean",
+            "description": "\"Verified patient\" is shown."
           },
           "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The published date; null where the page shows only a range (\"More than 1 year ago\")."
+          },
+          "date_label": {
             "type": "string",
-            "format": "date-time"
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "The date as shown (\"September 29, 2026\", \"More than 1 year ago\")."
           },
           "ratings": {
             "type": "object",
@@ -1220,14 +1608,28 @@
                 "maximum": 5
               },
               "bedside": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 5
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "wait": {
-                "type": "integer",
-                "minimum": 1,
-                "maximum": 5
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -1243,9 +1645,16 @@
             "maxLength": 3000
           },
           "visit_type": {
-            "enum": [
-              "in_person",
-              "video"
+            "anyOf": [
+              {
+                "enum": [
+                  "in_person",
+                  "video"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "provenance": {
@@ -1286,8 +1695,9 @@
           "id",
           "provider_id",
           "author_label",
-          "visit_month",
+          "verified",
           "submitted_at",
+          "date_label",
           "ratings",
           "text"
         ],
@@ -1961,6 +2371,6 @@
   "additionalProperties": false,
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:pale:visitwise:seed:1",
-  "title": "Visitwise seed / business data v1",
-  "description": "One metro slice and one household account. Catalogue records (carriers, plans, practices, locations, providers, templates, exceptions, reviews) are followed by the account's household and run records. Specialties and visit reasons are package data (data/specialties.json, data/visit-reasons.json); seeds refer to their ids. holds, slot_overrides and counters are run state and may be omitted (empty)."
+  "title": "Visitwise seed / business data (v1 and v2)",
+  "description": "One part of the Los Angeles County catalog (seed-1 ... seed-N each hold a different set of providers, each file under the 2 MiB load limit) and one household account. Catalogue records (carriers, plans, practices, locations, providers, templates, exceptions, reviews) are followed by the account's household and run records. Specialties and visit reasons are package data (data/specialties.json, data/visit-reasons.json); seeds refer to their ids. holds, slot_overrides and counters are run state and may be omitted (empty)."
 }

@@ -4,8 +4,9 @@ Source: **U.S. Census Bureau**, TIGER/Line® Shapefiles 2026, 2026 Gazetteer Fil
 Tabulation Area relationship files. Files, dates and SHA-256 values are listed in [PROVENANCE.md](PROVENANCE.md).
 
 Visitwise uses these files for `data/zcta.json` (ZCTA internal points, land area and Census place names),
-`data/slices.json` and the base map in `gui/src/geo/la-westside.js` (county land, area water, ZCTA outlines, primary
-and secondary roads, place labels). The geometry was clipped and simplified by `tools/build-geo.cjs`; it is not the
+`data/slices.json` and the base maps in `gui/src/geo/la-westside.js` (the v1 Westside slice: county land, area water,
+ZCTA outlines, primary and secondary roads, place labels) and `gui/src/geo/la-county.js` (all of Los Angeles County
+for the v2 seeds: county land, area water, primary and secondary roads, place labels). The geometry was clipped and simplified by `tools/build-geo.cjs`; it is not the
 Census Bureau's original geometry.
 
 **TIGER/Line® is a registered trademark of the U.S. Census Bureau.** Visitwise is not a Census Bureau product and is

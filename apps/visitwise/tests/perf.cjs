@@ -34,12 +34,12 @@ const call = (name, args) => {
   const pool = Array.from({length: runs + 1}, () => JSON.parse(text));
   return () => plugin.handleTool(ctx, pool.pop(), 'visitwise.' + name, args);
 };
-measure('search 14 days, no filters, 25 mi', call('search', {date_from: '2026-11-18', date_to: '2026-12-01', radius_miles: 25}));
-measure('search 14 days, family medicine + plan', call('search', {specialty_id: 'family-medicine', plan_id: 'cobaltcare-ppo-silver', date_from: '2026-11-18', date_to: '2026-12-01'}));
+measure('search 14 days, no filters, 25 mi', call('search', {date_from: '2026-12-19', date_to: '2027-01-01', radius_miles: 25}));
+measure('search 14 days, family medicine + plan', call('search', {specialty_id: 'family-physicians', plan_id: 'cobaltcare-ppo-silver', date_from: '2026-12-19', date_to: '2027-01-01'}));
 measure('search 7 days, default filters', call('search', {}));
-measure('providers.availability 14 days', call('providers.availability', {provider_id: 'prv-0001', date_from: '2026-11-18', date_to: '2026-12-01'}));
+measure('providers.availability 14 days', call('providers.availability', {provider_id: 'prv-0001', date_from: '2026-12-19', date_to: '2027-01-01'}));
 measure('providers.get', call('providers.get', {provider_id: 'prv-0001'}));
-measure('specialties.get', call('specialties.get', {specialty_id: 'pediatrics'}));
+measure('specialties.get', call('specialties.get', {specialty_id: 'pediatricians'}));
 measure('reviews.list', call('reviews.list', {provider_id: 'prv-0001'}));
 const full = rows.find(r => r.label.startsWith('JSON')).median_ms + rows.find(r => r.label === 'seed schema').median_ms +
   rows.find(r => r.label === 'validateSeed').median_ms + rows.find(r => r.label.startsWith('search 14 days, no')).median_ms;

@@ -8,6 +8,8 @@
 // has up to 5 members, otherwise the first, the middle and the last. Each action must get a response (the address,
 // the page, a dialog, a form value or a call changes), must not fail, and must log no console error.
 // Controls that are out of scope for v1 (aria-disabled, "Coming in a later version") must do nothing.
+// Two pages are swept again at a phone's width (390 x 844), for the header and footer controls only a narrow window
+// shows (the menu button the header's links fold into).
 //
 // accessibility(ctx, report) checks every page for one h1, an accessible name on every control (from the
 // accessibility tree, as Playwright computes it), a visible focus indicator on the first tab stops, the document
@@ -15,11 +17,12 @@
 // evidence/sequences/control-sweep/report.md.
 const fs = require('node:fs');
 const path = require('node:path');
-const {idle, visit, mark, callsSince, EVIDENCE} = require('./browser.cjs');
+const {idle, visit, mark, callsSince, EVIDENCE, VIEWPORT} = require('./browser.cjs');
 
 const ROLES = ['link', 'button', 'combobox', 'textbox', 'searchbox', 'checkbox', 'radio', 'switch', 'option', 'menuitem', 'tab', 'slider', 'spinbutton'];
 const REPEATING = new Set(['article', 'listitem', 'list', 'img', 'listbox', 'menu', 'radiogroup']);
 const OUT = () => path.join(EVIDENCE, 'control-sweep');
+const PHONE = {width: 390, height: 844};
 const ACTION_TIMEOUT = 15000;
 
 // In the page: every visible control of one role, with a short name, its family and its state. The family is the
@@ -224,7 +227,7 @@ async function sweepPage(p, spec, ctx, rows, failed) {
     }
   };
   await go(base);
-  const top = (await enumerate(p)).filter(x => !x.inert);
+  const top = (await enumerate(p)).filter(x => !x.inert && (!spec.only || spec.only(x)));
   const inertCount = (await enumerate(p)).filter(x => x.inert).length;
   const order = top.filter(sampled).sort((a, b) => (spec.isolate && spec.isolate.some(r => r.test(a.name)) ? 1 : 0) - (spec.isolate && spec.isolate.some(r => r.test(b.name)) ? 1 : 0));
   const families = new Set(top.map(x => x.key)).size;
@@ -322,13 +325,14 @@ async function sweepPage(p, spec, ctx, rows, failed) {
 }
 
 async function sweep(ctx) {
+  const PED = ctx.PED;
   ctx.done = new Set();
   ctx.addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
   await ctx.fresh();
   const H = ctx.H();
   const p = await ctx.newPage();
   const zip = H.home_zip;
-  const ped = await ctx.ok('search', {specialty_id: 'pediatrics', zip});
+  const ped = await ctx.ok('search', {specialty_id: PED, zip});
   let prov = ped.results[0], best = -1;
   for (const r of ped.results) {
     const g = await ctx.ok('providers.get', {provider_id: r.provider.id});
@@ -365,29 +369,36 @@ async function sweep(ctx) {
   const fixed = s => async () => s;
   const specs = [
     {label: 'Home', open: fixed('/')},
-    {label: 'Results', open: fixed('/search?specialty=pediatrics&zip=' + zip)},
+    {label: 'Results', open: fixed('/search?specialty=' + PED + '&zip=' + zip)},
     {label: 'Results with a plan, page 2 where there is one', open: fixed('/search?zip=' + zip + '&plan=' + encodeURIComponent(ctx.coverageOn(ctx.holder(), ctx.TODAY).plan_id) + '&patient=' + encodeURIComponent(ctx.holder().id) + (ped.page_count > 1 ? '&page=2' : ''))},
-    {label: 'Results, no match', open: fixed('/search?specialty=pediatrics&zip=' + zip + '&q=zzzz-no-such-name')},
-    {label: 'Provider profile', open: fixed('/doctor/' + encodeURIComponent(prov.provider.id) + '?back=' + encodeURIComponent('specialty=pediatrics&zip=' + zip))},
+    {label: 'Results, no match', open: fixed('/search?specialty=' + PED + '&zip=' + zip + '&q=zzzz-no-such-name')},
+    {label: 'Provider profile', open: fixed('/doctor/' + encodeURIComponent(prov.provider.id) + '?back=' + encodeURIComponent('specialty=' + PED + '&zip=' + zip))},
     {label: 'Specialties', open: fixed('/specialties')},
-    {label: 'Specialty', open: fixed('/specialties/pediatrics')},
+    {label: 'Specialty', open: fixed('/specialties/' + PED)},
     {label: 'Booking', open: bookSetup, setup: bookSetup, prepare: bookPrepare, isolate: [/^Book this visit$/, /^Let this time go$/]},
     {label: 'Appointments, upcoming', open: fixed('/appointments')},
     {label: 'Appointments, past', open: fixed('/appointments?tab=past')},
     {label: 'Appointments, saved clinicians', open: fixed('/appointments?tab=saved')},
     {label: 'Appointment', open: fixed('/appointments/' + encodeURIComponent(appts[0].id))},
     {label: 'Not found (clinician)', open: fixed('/doctor/prv-does-not-exist')},
-    {label: 'Not found (path)', open: fixed('/no-such-page')}
+    {label: 'Not found (path)', open: fixed('/no-such-page')},
+    // At a phone's width the header's links fold into one menu button, on the site frame and on the app frame. The
+    // page bodies behave as at full width (the phone-width test checks their layout), so only the header and footer
+    // are swept here, and of those only what the wide pages do not show.
+    {label: 'Home (phone, 390 px): header and footer', open: fixed('/'), viewport: PHONE, only: shared},
+    {label: 'Results (phone, 390 px): header and footer', open: fixed('/search?specialty=' + PED + '&zip=' + zip), viewport: PHONE, only: shared}
   ];
   const rows = [], failed = [], timing = [];
   // VISITWISE_SWEEP_ONLY=<regex> sweeps only the pages whose label matches (for debugging; the suite sweeps all).
   const only = process.env.VISITWISE_SWEEP_ONLY ? new RegExp(process.env.VISITWISE_SWEEP_ONLY) : null;
   for (const spec of specs.filter(sp => !only || only.test(sp.label))) {
     const t0 = Date.now();
+    await p.setViewportSize(spec.viewport || VIEWPORT);
     await sweepPage(p, spec, ctx, rows, failed);
     timing.push({page: spec.label, seconds: Math.round((Date.now() - t0) / 100) / 10, ...spec.counts});
     writeReport({rows, failed, timing}, null);         // so far; a long sweep can be followed in report.md
   }
+  await p.setViewportSize(VIEWPORT);
   await p.close();
   const report = {rows, failed, timing, specs: specs.map(s => s.label)};
   writeReport(report, null);
@@ -455,17 +466,18 @@ async function tabTo(p, test, what, max = 160) {
 }
 
 async function accessibility(ctx, sweepReport) {
+  const PED = ctx.PED;
   await ctx.fresh();
   const H = ctx.H();
   const p = await ctx.newPage();
   const failed = [], pagesOut = [], findings = [];
-  const ped = await ctx.ok('search', {specialty_id: 'pediatrics', zip: H.home_zip});
+  const ped = await ctx.ok('search', {specialty_id: PED, zip: H.home_zip});
   const appts = (await ctx.ok('appointments.list', {when: 'upcoming'})).appointments;
   const b = await ctx.bookable({after: 2});
   const hold = await ctx.holdOnProfile(p, {provider: b.x.provider.id, location: b.x.location.id, patient: b.me, plan: ctx.coverageOn(b.me, ctx.TODAY).plan_id, reason: b.reason.id, slot: b.s.slot});
   const bookPath = new URL(p.url()).pathname + new URL(p.url()).search;
-  const routes = [['Home', '/'], ['Results', '/search?specialty=pediatrics&zip=' + H.home_zip], ['Provider profile', '/doctor/' + encodeURIComponent(ped.results[0].provider.id)],
-    ['Specialties', '/specialties'], ['Specialty', '/specialties/pediatrics'], ['Booking', bookPath], ['Appointments', '/appointments'],
+  const routes = [['Home', '/'], ['Results', '/search?specialty=' + PED + '&zip=' + H.home_zip], ['Provider profile', '/doctor/' + encodeURIComponent(ped.results[0].provider.id)],
+    ['Specialties', '/specialties'], ['Specialty', '/specialties/' + PED], ['Booking', bookPath], ['Appointments', '/appointments'],
     ['Saved clinicians', '/appointments?tab=saved'], ['Appointment', '/appointments/' + encodeURIComponent(appts[0].id)], ['Not found', '/doctor/prv-does-not-exist']];
   const NAMED = /^\s*- (button|link|combobox|textbox|searchbox|checkbox|radio|switch|menuitem|option|tab|slider|spinbutton)\b(?! ")/;
   for (const [label, route] of routes) {
@@ -494,7 +506,7 @@ async function accessibility(ctx, sweepReport) {
 
   // The map's pins are buttons in result order, and assistive technology and Tab follow the DOM order, so pointing at a
   // result row (which lights up its pin) must not reorder them.
-  await visit(p, ctx.host.url, '/search?specialty=pediatrics&zip=' + H.home_zip);
+  await visit(p, ctx.host.url, '/search?specialty=' + PED + '&zip=' + H.home_zip);
   const pinOrder = () => p.getByRole('complementary', {name: 'Map'}).getByRole('button', {name: /^\d+\. /})
     .evaluateAll(els => els.map(e => parseInt(e.getAttribute('aria-label'), 10)));
   const rowsOf = p.getByRole('region', {name: 'Providers'}).getByRole('article');
@@ -579,7 +591,7 @@ function writeReport(sweepReport, a11y) {
   const esc = s => String(s === undefined ? '' : s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
   const lines = ['# Control sweep and accessibility', '',
     'Written by `apps/visitwise/tests/browser/gui.test.cjs` (with `support/sweep.cjs`) against the PALE Web Host. The run was loaded from `' +
-      (process.env.VISITWISE_SEED_LABEL || 'the seed') + '`; the viewport is 1600×1000; the browser is Chromium (Playwright 1.56.1).', '',
+      (process.env.VISITWISE_SEED_LABEL || 'the seed') + '`; the viewport is 1600×1000, and 390×844 for the pages marked “phone”; the browser is Chromium (Playwright 1.56.1).', '',
     '- **What is exercised**: every visible control of each page, found with `getByRole`. Links and buttons are clicked, a select gets another option, ' +
       'a text field is typed in, and checkboxes and radios are clicked. A control that opens a menu, a popover or a dialog is opened again for each control ' +
       'inside it (“Inside” column).',
@@ -615,7 +627,7 @@ function writeReport(sweepReport, a11y) {
     for (const s of a11y.keyboard.steps) lines.push('| ' + esc(s.step) + ' | ' + (s.presses ? s.presses : '0 (the previous Tab had already moved focus there)') + ' |');
     lines.push('', 'Result: ' + (a11y.keyboard.readback || 'not booked') + '.', '', '| After | Focus |', '|---|---|');
     for (const k of a11y.keyboard.kept) lines.push('| ' + esc(k.after) + ' | ' + esc(k.focus) + ' |');
-    if (a11y.mapOrder) lines.push('', '### Map pins in reading order', '', 'Results for pediatrics near the home ZIP: the order of the pin buttons in the map, as assistive technology ' +
+    if (a11y.mapOrder) lines.push('', '### Map pins in reading order', '', 'Results for pediatricians near the home ZIP: the order of the pin buttons in the map, as assistive technology ' +
       'and Tab meet them, before and after the pointer rests on result row ' + a11y.mapOrder.row + ' and leaves.', '', '| When | Pin order |', '|---|---|',
       '| Page loaded | ' + a11y.mapOrder.before.join(', ') + ' |', '| After pointing at row ' + a11y.mapOrder.row + ' | ' + a11y.mapOrder.after.join(', ') + ' |');
     lines.push('', '**Accessibility failures: ' + a11y.failed.length + '.**' + (a11y.failed.length ? ' ' + a11y.failed.map(f => esc(f.page) + ': ' + esc(f.problem)).join('; ') : ''));

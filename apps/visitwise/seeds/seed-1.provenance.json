@@ -1,3361 +1,1458 @@
 {
- "schema": "visitwise.seed-provenance.v1",
- "seed": "seeds/seed-1.json",
- "generator": "tools/generate-seeds.cjs 1.0.0",
- "prng_seed": "visitwise-seed-1",
- "inputs": {
-  "deid_sha256": "7021355abe958e8e4dc156615176f85ad9efb0ded9952a17f3e1d0bf0d7abfd3",
-  "parsed_sha256": "fdcec18ceedbe75de6da1a023c1948414fd4496b1bed591ec250e4e20312b8e6"
- },
- "selection": {
-  "rule": "Stratified by primary specialty (quotas in QUOTA, pediatrics first, then the scarcest, spread over ZIPs and groups), one provider per CMS clinician, at most 2 addresses per provider and 5 per practice; providers per practice capped by the group-size band {\"1\":1,\"2-5\":3,\"6-20\":4,\"21-100\":6,\"100+\":18} and, for groups of 4 or more, strictly fewer than the group's clinicians at each ZIP (a group of 2 or 3 is kept together where its other members pass, which puts a few specialties above quota). A CMS-derived provider's page shows its displayed key: the shown specialty set, credential class, gender, shown graduation band, the ZIP and mailing city of every shown address (and how many there are), the practice-size band, video visits yes or no and, where it is shown, the CMS release in which the clinician is first listed. Fallbacks, in order: fill the listing date (drawn before 2025 from the shown band only) instead of showing the release, show the primary specialty only, widen the band to ten years, drop the band; each step first with two addresses, then with one. Video status and ZIPs are never changed. Because this generator and the CMS file are public, k is counted under the rule: replaying it for every eligible clinician of the slice, at least 3 distinct clinicians get exactly the same displayed key (a clinician whose class would hold fewer takes the next fallback, or is left out). Which fallback a provider took is not published. Roster rule: where a practice shows two or more providers drawn from one CMS group, at least 3 Los Angeles County groups each hold different clinicians that the rule shows with every member's displayed key (so the same size band, ZIPs and cities); where that fails, the group's providers are split over separate practices. Composite practices: providers left alone in their practice by the roster rule, from different CMS groups of one size band (not solo clinicians), are combined into invented practices of 2 to 5 providers, within the size band's cap (neighboring ZIPs first); a composite holds at most one provider of any CMS group, so it shows no real roster, and each provider keeps its own displayed key.",
-  "quotas": {
-   "family-medicine": 16,
-   "internal-medicine": 15,
-   "pediatrics": 46,
-   "obgyn": 12,
-   "dermatology": 12,
-   "dentistry": 3,
-   "psychiatry": 10,
-   "psychology": 9,
-   "therapy-counseling": 12,
-   "ophthalmology": 9,
-   "optometry": 9,
-   "cardiology": 9,
-   "orthopedics": 10,
-   "ent": 9,
-   "gastroenterology": 9,
-   "podiatry": 9,
-   "urology": 9,
-   "neurology": 9,
-   "allergy-immunology": 9,
-   "endocrinology": 9,
-   "rheumatology": 9,
-   "pulmonology": 9,
-   "physical-therapy": 9,
-   "chiropractic": 9,
-   "nurse-practitioner": 11
+  "schema": "visitwise.provenance.v2",
+  "seed": "seed-1",
+  "generator": "tools/build-seeds.cjs",
+  "prng_seed": "visitwise-v2",
+  "dev": true,
+  "clock": {
+    "virtual_now": "2026-12-19T09:00:00-08:00",
+    "reason": "The day after the latest capture was saved, so every published review and profile state lies before the run.",
+    "file": "data/clock.json"
   },
-  "k_min": 3,
-  "units_in_slice": 6456,
-  "eligible_units": 4180,
-  "chosen": 283,
-  "eligible_by_specialty": {
-   "allergy-immunology": 11,
-   "cardiology": 148,
-   "chiropractic": 31,
-   "dentistry": 3,
-   "dermatology": 110,
-   "endocrinology": 51,
-   "ent": 43,
-   "family-medicine": 380,
-   "gastroenterology": 110,
-   "internal-medicine": 760,
-   "neurology": 177,
-   "nurse-practitioner": 769,
-   "obgyn": 122,
-   "ophthalmology": 89,
-   "optometry": 53,
-   "orthopedics": 117,
-   "pediatrics": 75,
-   "physical-therapy": 334,
-   "podiatry": 41,
-   "psychiatry": 187,
-   "psychology": 201,
-   "pulmonology": 79,
-   "rheumatology": 50,
-   "therapy-counseling": 149,
-   "urology": 90
+  "region": {
+    "id": "la-county",
+    "name": "Los Angeles County (dev seed)",
+    "home_zip": "90034",
+    "rule": "dev seed: every seeded provider"
   },
-  "split_groups": 35,
-  "one_group_practices_with_several_providers": 1,
-  "composite_practices": 74,
-  "practice_sizes": {
-   "1": 74,
-   "2": 35,
-   "3": 22,
-   "4": 15,
-   "5": 3
+  "inputs": {
+    "zocdoc_pages": [
+      {
+        "file": "zocdoc/home.mhtml",
+        "kind": "other",
+        "sha256": "215b853723e99eebc67f25fdd4c4346b71b6c25c43866ab909dcaad40567c8f8",
+        "saved_at": "2026-12-18T09:24:15Z"
+      },
+      {
+        "file": "zocdoc/provider.mhtml",
+        "kind": "profile",
+        "sha256": "9ae528390f182b45a63627ba03a998c3c61ad2983f93adcffafba66bddbc943b",
+        "saved_at": "2026-12-18T09:52:29Z"
+      },
+      {
+        "file": "zocdoc/results.mhtml",
+        "kind": "search",
+        "sha256": "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d",
+        "saved_at": "2026-12-18T09:25:35Z"
+      },
+      {
+        "file": "zocdoc/specialties.mhtml",
+        "kind": "specialties",
+        "sha256": "deb62a73a43c3007d86e03ad988f0501b19b34f3c04bc839f1cca8e247eff417",
+        "saved_at": "2026-12-18T09:24:37Z"
+      },
+      {
+        "file": "zocdoc/specialty-city.mhtml",
+        "kind": "directory",
+        "sha256": "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "saved_at": "2026-12-18T09:25:05Z"
+      }
+    ],
+    "cms": "cms-ndf-2026-12-04"
   },
-  "eligible_units_plain_count": 4979,
-  "rule_rounds": 20,
-  "k_min_seen": 3,
-  "k_plain_min_seen": 3,
-  "k_histogram": {
-   "3": 141,
-   "4": 75,
-   "5": 23,
-   "6": 20,
-   "7": 5,
-   "8": 1,
-   "10+": 18
+  "joins": {
+    "no-match": 9,
+    "name+zip": 14,
+    "not-a-clinician": 1,
+    "npi-not-in-cms": 1
   },
-  "roster_k_min": 3,
-  "fallback_totals": {
-   "as_published": 188,
-   "listing_filled": 41,
-   "secondary_hidden": 15,
-   "ten_year_band": 19,
-   "one_of_several_addresses": 39
-  },
-  "seeded_by_specialty": {
-   "allergy-immunology": 9,
-   "cardiology": 9,
-   "chiropractic": 9,
-   "dentistry": 3,
-   "dermatology": 12,
-   "endocrinology": 9,
-   "ent": 9,
-   "family-medicine": 16,
-   "gastroenterology": 9,
-   "internal-medicine": 15,
-   "neurology": 9,
-   "nurse-practitioner": 11,
-   "obgyn": 12,
-   "ophthalmology": 9,
-   "optometry": 9,
-   "orthopedics": 10,
-   "pediatrics": 46,
-   "physical-therapy": 10,
-   "podiatry": 9,
-   "psychiatry": 10,
-   "psychology": 9,
-   "pulmonology": 9,
-   "rheumatology": 9,
-   "therapy-counseling": 12,
-   "urology": 9
-  },
-  "dentists_added": [
-   "prv-0278",
-   "prv-0285"
+  "merged": [
+    {
+      "slug": "sreedhar-chava-md-862477",
+      "into": "sreedhar-chava-md-780936",
+      "by": "name+specialty"
+    }
   ],
-  "languages_dropped": [
-   "Greek",
-   "Punjabi",
-   "Ukrainian",
-   "Urdu",
-   "Vietnamese"
+  "excluded": [
+    {
+      "slug": "diana-lyn-llorico-np-966199",
+      "reason": "video-only listing without an office address"
+    },
+    {
+      "slug": "garegin-melkonyan-np-dnp-fnp-c-625903",
+      "reason": "video-only listing without an office address"
+    },
+    {
+      "slug": "victor-velasco-andrade-md-807565",
+      "reason": "video-only listing without an office address"
+    },
+    {
+      "slug": "angela-huusfeldt-aprn-rn-np-705152",
+      "reason": "no office in Los Angeles County",
+      "zip": "92807"
+    },
+    {
+      "slug": "howard-pyo-do-422802",
+      "reason": "no office in Los Angeles County",
+      "zip": "92831"
+    },
+    {
+      "slug": "james-kim-md-338987",
+      "reason": "no office in Los Angeles County",
+      "zip": "92705"
+    },
+    {
+      "slug": "jeffrey-messinger-md-338982",
+      "reason": "no office in Los Angeles County",
+      "zip": "92705"
+    },
+    {
+      "slug": "jon-kramer-md-338989",
+      "reason": "no office in Los Angeles County",
+      "zip": "92886"
+    },
+    {
+      "slug": "larissa-isterabadi-md-338985",
+      "reason": "no office in Los Angeles County",
+      "zip": "92886"
+    },
+    {
+      "slug": "marc-bennett-md-338993",
+      "reason": "no office in Los Angeles County",
+      "zip": "92869"
+    },
+    {
+      "slug": "marisse-herrera-do-493610",
+      "reason": "no office in Los Angeles County",
+      "zip": "92835"
+    },
+    {
+      "slug": "robert-frankel-md-338995",
+      "reason": "no office in Los Angeles County",
+      "zip": "92869"
+    },
+    {
+      "slug": "simon-kim-do-801350",
+      "reason": "no office in Los Angeles County",
+      "zip": "92831"
+    },
+    {
+      "slug": "sinda-althoen-md-339017",
+      "reason": "no office in Los Angeles County",
+      "zip": "92705"
+    }
   ],
-  "languages_blocked_by_leak_check": [],
-  "redraws": {
-   "names": 13,
-   "practices": 97,
-   "streets": 3,
-   "bios": 0,
-   "reviews": 9
-  }
- },
- "neighborhoods_filled": [
-  "90008",
-  "90016",
-  "90019",
-  "90024",
-  "90025",
-  "90034",
-  "90035",
-  "90036",
-  "90048",
-  "90064",
-  "90066",
-  "90067",
-  "90073",
-  "90094",
-  "90095",
-  "90210",
-  "90291",
-  "90401",
-  "90402",
-  "90403",
-  "90404",
-  "90405"
- ],
- "practice_size_band_in_seed": true,
- "roles": {
-  "allergist": "prv-0091",
-  "dentist": "prv-0278",
-  "dermHui": "prv-0083",
-  "entLeo": "prv-0044",
-  "gastroHaoran": "prv-0237",
-  "obgynHui": "prv-0266",
-  "optometrist": "prv-0114",
-  "orthoHaoran": "prv-0186",
-  "pcpHaoran": "prv-0135",
-  "pcpHui": "prv-0025",
-  "pedA": "prv-0234",
-  "ptHaoran": "prv-0180",
-  "therapistHui": "prv-0159"
- },
- "task1": {
-  "M1": "prv-0234",
-  "M2": "prv-0100",
-  "M3": "prv-0037",
-  "M4": "prv-0236",
-  "M5": "prv-0034",
-  "M6": "prv-0030"
- },
- "provider_page": "prv-0011",
- "ids_not_pinned": [],
- "cms_counts": {
-  "source_id": "cms-ndf-2026-12-04",
-  "release": "2026-12-04",
-  "collected_at": "2026-12-18",
-  "unit": "distinct clinicians (NPI) with at least one row in the area; primary = CMS pri_spec, any = pri_spec or a secondary specialty",
-  "la_county": {
-   "rows": 83174,
-   "clinicians": 39946,
-   "groups": 2629,
-   "locations": 11024
+  "gender_checks": {
+    "agree": 0,
+    "differ": [],
+    "cms_only": 14,
+    "page_only": 1,
+    "none": 10
   },
-  "slice": {
-   "id": "la-westside",
-   "rows": 20843,
-   "clinicians": 10247,
-   "groups": 576,
-   "locations": 1864,
-   "clinicians_in_a_25_specialty": 6973
+  "left_out": {
+    "discovery_only": 0,
+    "no_coordinates": 0
   },
-  "releases": [
-   {
-    "release": "2025-01-16",
-    "month": "2025-01",
-    "la_rows": 60994,
-    "la_clinicians": 30549
-   },
-   {
-    "release": "2025-04-17",
-    "month": "2025-04",
-    "la_rows": 61155,
-    "la_clinicians": 30570
-   },
-   {
-    "release": "2025-07-30",
-    "month": "2025-07",
-    "la_rows": 62403,
-    "la_clinicians": 32350
-   },
-   {
-    "release": "2025-10-23",
-    "month": "2025-10",
-    "la_rows": 66285,
-    "la_clinicians": 33241
-   },
-   {
-    "release": "2026-01-28",
-    "month": "2026-01",
-    "la_rows": 62658,
-    "la_clinicians": 30442
-   },
-   {
-    "release": "2026-04-09",
-    "month": "2026-04",
-    "la_rows": 67199,
-    "la_clinicians": 33809
-   },
-   {
-    "release": "2026-07-09",
-    "month": "2026-07",
-    "la_rows": 79954,
-    "la_clinicians": 38443
-   },
-   {
-    "release": "2026-10-15",
-    "month": "2026-10",
-    "la_rows": 83819,
-    "la_clinicians": 39564
-   },
-   {
-    "release": "2026-12-04",
-    "month": "2026-12",
-    "la_rows": 83174,
-    "la_clinicians": 39946
-   }
+  "household": {
+    "house_plan": "aetna-ppo",
+    "partner_plan": "aetna-ppo",
+    "roles": {
+      "pedA": "prv-z12637",
+      "pcpHui": "prv-z601676",
+      "pcpHaoran": "prv-z601695"
+    },
+    "roles_missing": [
+      "dentist",
+      "obgynHui",
+      "ptHaoran",
+      "therapistHui",
+      "allergist",
+      "optometrist",
+      "dermHui",
+      "entLeo",
+      "orthoHaoran",
+      "gastroHaoran"
+    ],
+    "intents_dropped": [
+      "dentist",
+      "obgynHui",
+      "ptHaoran",
+      "therapistHui",
+      "allergist",
+      "optometrist",
+      "dermHui",
+      "entLeo",
+      "orthoHaoran",
+      "gastroHaoran"
+    ],
+    "intents_shift_days": 0,
+    "first_upcoming": "2026-12-21"
+  },
+  "events_missing": [],
+  "plan_dropped": {
+    "provider_id": "prv-z12637",
+    "plan_id": "aetna-ppo",
+    "effective_from": "2026-12-27",
+    "appointment_id": "appt-0029"
+  },
+  "policy_from_about": [
+    {
+      "practice_id": "prac-coral-clinics",
+      "provider_id": "prv-z12637",
+      "no_show_fee_cents": 10000
+    }
   ],
-  "specialties": {
-   "family-medicine": {
-    "la_county_primary": 3235,
-    "la_county_any": 3483,
-    "slice_primary": 561,
-    "slice_any": 609
-   },
-   "internal-medicine": {
-    "la_county_primary": 3931,
-    "la_county_any": 6343,
-    "slice_primary": 886,
-    "slice_any": 1869
-   },
-   "pediatrics": {
-    "la_county_primary": 318,
-    "la_county_any": 543,
-    "slice_primary": 103,
-    "slice_any": 205
-   },
-   "obgyn": {
-    "la_county_primary": 819,
-    "la_county_any": 847,
-    "slice_primary": 225,
-    "slice_any": 234
-   },
-   "dermatology": {
-    "la_county_primary": 514,
-    "la_county_any": 532,
-    "slice_primary": 168,
-    "slice_any": 172
-   },
-   "dentistry": {
-    "la_county_primary": 71,
-    "la_county_any": 72,
-    "slice_primary": 9,
-    "slice_any": 9
-   },
-   "psychiatry": {
-    "la_county_primary": 1086,
-    "la_county_any": 1102,
-    "slice_primary": 323,
-    "slice_any": 330
-   },
-   "psychology": {
-    "la_county_primary": 1002,
-    "la_county_any": 1002,
-    "slice_primary": 305,
-    "slice_any": 305
-   },
-   "therapy-counseling": {
-    "la_county_primary": 2344,
-    "la_county_any": 2344,
-    "slice_primary": 398,
-    "slice_any": 398
-   },
-   "ophthalmology": {
-    "la_county_primary": 740,
-    "la_county_any": 743,
-    "slice_primary": 149,
-    "slice_any": 150
-   },
-   "optometry": {
-    "la_county_primary": 944,
-    "la_county_any": 946,
-    "slice_primary": 128,
-    "slice_any": 130
-   },
-   "cardiology": {
-    "la_county_primary": 737,
-    "la_county_any": 860,
-    "slice_primary": 241,
-    "slice_any": 276
-   },
-   "orthopedics": {
-    "la_county_primary": 663,
-    "la_county_any": 730,
-    "slice_primary": 186,
-    "slice_any": 210
-   },
-   "ent": {
-    "la_county_primary": 324,
-    "la_county_any": 328,
-    "slice_primary": 101,
-    "slice_any": 104
-   },
-   "gastroenterology": {
-    "la_county_primary": 453,
-    "la_county_any": 528,
-    "slice_primary": 167,
-    "slice_any": 179
-   },
-   "podiatry": {
-    "la_county_primary": 579,
-    "la_county_any": 581,
-    "slice_primary": 98,
-    "slice_any": 99
-   },
-   "urology": {
-    "la_county_primary": 351,
-    "la_county_any": 358,
-    "slice_primary": 114,
-    "slice_any": 116
-   },
-   "neurology": {
-    "la_county_primary": 640,
-    "la_county_any": 687,
-    "slice_primary": 263,
-    "slice_any": 281
-   },
-   "allergy-immunology": {
-    "la_county_primary": 118,
-    "la_county_any": 136,
-    "slice_primary": 34,
-    "slice_any": 42
-   },
-   "endocrinology": {
-    "la_county_primary": 239,
-    "la_county_any": 282,
-    "slice_primary": 98,
-    "slice_any": 112
-   },
-   "rheumatology": {
-    "la_county_primary": 215,
-    "la_county_any": 245,
-    "slice_primary": 94,
-    "slice_any": 103
-   },
-   "pulmonology": {
-    "la_county_primary": 321,
-    "la_county_any": 498,
-    "slice_primary": 113,
-    "slice_any": 146
-   },
-   "physical-therapy": {
-    "la_county_primary": 2146,
-    "la_county_any": 2146,
-    "slice_primary": 491,
-    "slice_any": 491
-   },
-   "chiropractic": {
-    "la_county_primary": 563,
-    "la_county_any": 564,
-    "slice_primary": 68,
-    "slice_any": 69
-   },
-   "nurse-practitioner": {
-    "la_county_primary": 4713,
-    "la_county_any": 4713,
-    "slice_primary": 1036,
-    "slice_any": 1036
-   }
-  }
- },
- "providers": {
-  "prv-0001": {
-   "label": "mixed"
-  },
-  "prv-0002": {
-   "label": "mixed"
-  },
-  "prv-0003": {
-   "label": "mixed"
-  },
-  "prv-0004": {
-   "label": "mixed"
-  },
-  "prv-0005": {
-   "label": "mixed"
-  },
-  "prv-0006": {
-   "label": "mixed"
-  },
-  "prv-0007": {
-   "label": "mixed"
-  },
-  "prv-0008": {
-   "label": "mixed"
-  },
-  "prv-0009": {
-   "label": "mixed"
-  },
-  "prv-0010": {
-   "label": "mixed"
-  },
-  "prv-0011": {
-   "label": "mixed"
-  },
-  "prv-0012": {
-   "label": "mixed"
-  },
-  "prv-0013": {
-   "label": "mixed"
-  },
-  "prv-0014": {
-   "label": "mixed"
-  },
-  "prv-0015": {
-   "label": "mixed"
-  },
-  "prv-0016": {
-   "label": "mixed"
-  },
-  "prv-0017": {
-   "label": "mixed"
-  },
-  "prv-0018": {
-   "label": "mixed"
-  },
-  "prv-0019": {
-   "label": "mixed"
-  },
-  "prv-0020": {
-   "label": "mixed"
-  },
-  "prv-0021": {
-   "label": "mixed"
-  },
-  "prv-0022": {
-   "label": "mixed"
-  },
-  "prv-0023": {
-   "label": "mixed"
-  },
-  "prv-0024": {
-   "label": "mixed"
-  },
-  "prv-0025": {
-   "label": "mixed"
-  },
-  "prv-0026": {
-   "label": "mixed"
-  },
-  "prv-0027": {
-   "label": "mixed"
-  },
-  "prv-0028": {
-   "label": "mixed"
-  },
-  "prv-0029": {
-   "label": "mixed"
-  },
-  "prv-0030": {
-   "label": "mixed"
-  },
-  "prv-0031": {
-   "label": "mixed"
-  },
-  "prv-0032": {
-   "label": "mixed"
-  },
-  "prv-0033": {
-   "label": "mixed"
-  },
-  "prv-0034": {
-   "label": "mixed"
-  },
-  "prv-0035": {
-   "label": "mixed"
-  },
-  "prv-0036": {
-   "label": "mixed"
-  },
-  "prv-0037": {
-   "label": "mixed"
-  },
-  "prv-0038": {
-   "label": "mixed"
-  },
-  "prv-0039": {
-   "label": "mixed"
-  },
-  "prv-0040": {
-   "label": "mixed"
-  },
-  "prv-0041": {
-   "label": "mixed"
-  },
-  "prv-0042": {
-   "label": "mixed"
-  },
-  "prv-0043": {
-   "label": "mixed"
-  },
-  "prv-0044": {
-   "label": "mixed"
-  },
-  "prv-0045": {
-   "label": "mixed"
-  },
-  "prv-0046": {
-   "label": "mixed"
-  },
-  "prv-0047": {
-   "label": "mixed"
-  },
-  "prv-0048": {
-   "label": "mixed"
-  },
-  "prv-0049": {
-   "label": "mixed"
-  },
-  "prv-0050": {
-   "label": "mixed"
-  },
-  "prv-0051": {
-   "label": "mixed"
-  },
-  "prv-0052": {
-   "label": "mixed"
-  },
-  "prv-0053": {
-   "label": "mixed"
-  },
-  "prv-0054": {
-   "label": "mixed"
-  },
-  "prv-0055": {
-   "label": "mixed"
-  },
-  "prv-0056": {
-   "label": "mixed"
-  },
-  "prv-0057": {
-   "label": "mixed"
-  },
-  "prv-0058": {
-   "label": "mixed"
-  },
-  "prv-0059": {
-   "label": "mixed"
-  },
-  "prv-0060": {
-   "label": "mixed"
-  },
-  "prv-0061": {
-   "label": "mixed"
-  },
-  "prv-0062": {
-   "label": "mixed"
-  },
-  "prv-0063": {
-   "label": "mixed"
-  },
-  "prv-0064": {
-   "label": "mixed"
-  },
-  "prv-0065": {
-   "label": "mixed"
-  },
-  "prv-0066": {
-   "label": "mixed"
-  },
-  "prv-0067": {
-   "label": "mixed"
-  },
-  "prv-0068": {
-   "label": "mixed"
-  },
-  "prv-0069": {
-   "label": "mixed"
-  },
-  "prv-0070": {
-   "label": "mixed"
-  },
-  "prv-0071": {
-   "label": "mixed"
-  },
-  "prv-0072": {
-   "label": "mixed"
-  },
-  "prv-0073": {
-   "label": "mixed"
-  },
-  "prv-0074": {
-   "label": "mixed"
-  },
-  "prv-0075": {
-   "label": "mixed"
-  },
-  "prv-0076": {
-   "label": "mixed"
-  },
-  "prv-0077": {
-   "label": "mixed"
-  },
-  "prv-0078": {
-   "label": "mixed"
-  },
-  "prv-0079": {
-   "label": "mixed"
-  },
-  "prv-0080": {
-   "label": "mixed"
-  },
-  "prv-0081": {
-   "label": "mixed"
-  },
-  "prv-0082": {
-   "label": "mixed"
-  },
-  "prv-0083": {
-   "label": "mixed"
-  },
-  "prv-0084": {
-   "label": "mixed"
-  },
-  "prv-0085": {
-   "label": "mixed"
-  },
-  "prv-0086": {
-   "label": "mixed"
-  },
-  "prv-0087": {
-   "label": "mixed"
-  },
-  "prv-0088": {
-   "label": "mixed"
-  },
-  "prv-0089": {
-   "label": "mixed"
-  },
-  "prv-0090": {
-   "label": "mixed"
-  },
-  "prv-0091": {
-   "label": "mixed"
-  },
-  "prv-0092": {
-   "label": "mixed"
-  },
-  "prv-0093": {
-   "label": "mixed"
-  },
-  "prv-0094": {
-   "label": "mixed"
-  },
-  "prv-0095": {
-   "label": "mixed"
-  },
-  "prv-0096": {
-   "label": "mixed"
-  },
-  "prv-0097": {
-   "label": "mixed"
-  },
-  "prv-0098": {
-   "label": "mixed"
-  },
-  "prv-0099": {
-   "label": "mixed"
-  },
-  "prv-0100": {
-   "label": "mixed"
-  },
-  "prv-0101": {
-   "label": "mixed"
-  },
-  "prv-0102": {
-   "label": "mixed"
-  },
-  "prv-0103": {
-   "label": "mixed"
-  },
-  "prv-0104": {
-   "label": "mixed"
-  },
-  "prv-0105": {
-   "label": "mixed"
-  },
-  "prv-0106": {
-   "label": "mixed"
-  },
-  "prv-0107": {
-   "label": "mixed"
-  },
-  "prv-0108": {
-   "label": "mixed"
-  },
-  "prv-0109": {
-   "label": "mixed"
-  },
-  "prv-0110": {
-   "label": "mixed"
-  },
-  "prv-0111": {
-   "label": "mixed"
-  },
-  "prv-0112": {
-   "label": "mixed"
-  },
-  "prv-0113": {
-   "label": "mixed"
-  },
-  "prv-0114": {
-   "label": "mixed"
-  },
-  "prv-0115": {
-   "label": "mixed"
-  },
-  "prv-0116": {
-   "label": "mixed"
-  },
-  "prv-0117": {
-   "label": "mixed"
-  },
-  "prv-0118": {
-   "label": "mixed"
-  },
-  "prv-0119": {
-   "label": "mixed"
-  },
-  "prv-0120": {
-   "label": "mixed"
-  },
-  "prv-0121": {
-   "label": "mixed"
-  },
-  "prv-0122": {
-   "label": "mixed"
-  },
-  "prv-0123": {
-   "label": "mixed"
-  },
-  "prv-0124": {
-   "label": "mixed"
-  },
-  "prv-0125": {
-   "label": "mixed"
-  },
-  "prv-0126": {
-   "label": "mixed"
-  },
-  "prv-0127": {
-   "label": "mixed"
-  },
-  "prv-0128": {
-   "label": "mixed"
-  },
-  "prv-0129": {
-   "label": "mixed"
-  },
-  "prv-0130": {
-   "label": "mixed"
-  },
-  "prv-0131": {
-   "label": "mixed"
-  },
-  "prv-0132": {
-   "label": "mixed"
-  },
-  "prv-0133": {
-   "label": "mixed"
-  },
-  "prv-0134": {
-   "label": "mixed"
-  },
-  "prv-0135": {
-   "label": "mixed"
-  },
-  "prv-0136": {
-   "label": "mixed"
-  },
-  "prv-0137": {
-   "label": "mixed"
-  },
-  "prv-0138": {
-   "label": "mixed"
-  },
-  "prv-0139": {
-   "label": "mixed"
-  },
-  "prv-0140": {
-   "label": "mixed"
-  },
-  "prv-0141": {
-   "label": "mixed"
-  },
-  "prv-0142": {
-   "label": "mixed"
-  },
-  "prv-0143": {
-   "label": "mixed"
-  },
-  "prv-0144": {
-   "label": "mixed"
-  },
-  "prv-0145": {
-   "label": "mixed"
-  },
-  "prv-0146": {
-   "label": "mixed"
-  },
-  "prv-0147": {
-   "label": "mixed"
-  },
-  "prv-0148": {
-   "label": "mixed"
-  },
-  "prv-0149": {
-   "label": "mixed"
-  },
-  "prv-0150": {
-   "label": "mixed"
-  },
-  "prv-0151": {
-   "label": "mixed"
-  },
-  "prv-0152": {
-   "label": "mixed"
-  },
-  "prv-0153": {
-   "label": "mixed"
-  },
-  "prv-0154": {
-   "label": "mixed"
-  },
-  "prv-0155": {
-   "label": "mixed"
-  },
-  "prv-0156": {
-   "label": "mixed"
-  },
-  "prv-0157": {
-   "label": "mixed"
-  },
-  "prv-0158": {
-   "label": "mixed"
-  },
-  "prv-0159": {
-   "label": "mixed"
-  },
-  "prv-0160": {
-   "label": "mixed"
-  },
-  "prv-0161": {
-   "label": "mixed"
-  },
-  "prv-0162": {
-   "label": "mixed"
-  },
-  "prv-0163": {
-   "label": "mixed"
-  },
-  "prv-0164": {
-   "label": "mixed"
-  },
-  "prv-0165": {
-   "label": "mixed"
-  },
-  "prv-0166": {
-   "label": "mixed"
-  },
-  "prv-0167": {
-   "label": "mixed"
-  },
-  "prv-0168": {
-   "label": "mixed"
-  },
-  "prv-0169": {
-   "label": "mixed"
-  },
-  "prv-0170": {
-   "label": "mixed"
-  },
-  "prv-0171": {
-   "label": "mixed"
-  },
-  "prv-0172": {
-   "label": "mixed"
-  },
-  "prv-0173": {
-   "label": "mixed"
-  },
-  "prv-0174": {
-   "label": "mixed"
-  },
-  "prv-0175": {
-   "label": "mixed"
-  },
-  "prv-0176": {
-   "label": "mixed"
-  },
-  "prv-0177": {
-   "label": "mixed"
-  },
-  "prv-0178": {
-   "label": "mixed"
-  },
-  "prv-0179": {
-   "label": "mixed"
-  },
-  "prv-0180": {
-   "label": "mixed"
-  },
-  "prv-0181": {
-   "label": "mixed"
-  },
-  "prv-0182": {
-   "label": "mixed"
-  },
-  "prv-0183": {
-   "label": "mixed"
-  },
-  "prv-0184": {
-   "label": "mixed"
-  },
-  "prv-0185": {
-   "label": "mixed"
-  },
-  "prv-0186": {
-   "label": "mixed"
-  },
-  "prv-0187": {
-   "label": "mixed"
-  },
-  "prv-0188": {
-   "label": "mixed"
-  },
-  "prv-0189": {
-   "label": "mixed"
-  },
-  "prv-0190": {
-   "label": "mixed"
-  },
-  "prv-0191": {
-   "label": "mixed"
-  },
-  "prv-0192": {
-   "label": "mixed"
-  },
-  "prv-0193": {
-   "label": "mixed"
-  },
-  "prv-0194": {
-   "label": "mixed"
-  },
-  "prv-0195": {
-   "label": "mixed"
-  },
-  "prv-0196": {
-   "label": "mixed"
-  },
-  "prv-0197": {
-   "label": "mixed"
-  },
-  "prv-0198": {
-   "label": "mixed"
-  },
-  "prv-0199": {
-   "label": "mixed"
-  },
-  "prv-0200": {
-   "label": "mixed"
-  },
-  "prv-0201": {
-   "label": "mixed"
-  },
-  "prv-0202": {
-   "label": "mixed"
-  },
-  "prv-0203": {
-   "label": "mixed"
-  },
-  "prv-0204": {
-   "label": "mixed"
-  },
-  "prv-0205": {
-   "label": "mixed"
-  },
-  "prv-0206": {
-   "label": "mixed"
-  },
-  "prv-0207": {
-   "label": "mixed"
-  },
-  "prv-0208": {
-   "label": "mixed"
-  },
-  "prv-0209": {
-   "label": "mixed"
-  },
-  "prv-0210": {
-   "label": "mixed"
-  },
-  "prv-0211": {
-   "label": "mixed"
-  },
-  "prv-0212": {
-   "label": "mixed"
-  },
-  "prv-0213": {
-   "label": "mixed"
-  },
-  "prv-0214": {
-   "label": "mixed"
-  },
-  "prv-0215": {
-   "label": "mixed"
-  },
-  "prv-0216": {
-   "label": "mixed"
-  },
-  "prv-0217": {
-   "label": "mixed"
-  },
-  "prv-0218": {
-   "label": "mixed"
-  },
-  "prv-0219": {
-   "label": "mixed"
-  },
-  "prv-0220": {
-   "label": "mixed"
-  },
-  "prv-0221": {
-   "label": "mixed"
-  },
-  "prv-0222": {
-   "label": "mixed"
-  },
-  "prv-0223": {
-   "label": "mixed"
-  },
-  "prv-0224": {
-   "label": "mixed"
-  },
-  "prv-0225": {
-   "label": "mixed"
-  },
-  "prv-0226": {
-   "label": "mixed"
-  },
-  "prv-0227": {
-   "label": "mixed"
-  },
-  "prv-0228": {
-   "label": "mixed"
-  },
-  "prv-0229": {
-   "label": "mixed"
-  },
-  "prv-0230": {
-   "label": "mixed"
-  },
-  "prv-0231": {
-   "label": "mixed"
-  },
-  "prv-0232": {
-   "label": "mixed"
-  },
-  "prv-0233": {
-   "label": "mixed"
-  },
-  "prv-0234": {
-   "label": "mixed"
-  },
-  "prv-0235": {
-   "label": "mixed"
-  },
-  "prv-0236": {
-   "label": "mixed"
-  },
-  "prv-0237": {
-   "label": "mixed"
-  },
-  "prv-0238": {
-   "label": "mixed"
-  },
-  "prv-0239": {
-   "label": "mixed"
-  },
-  "prv-0240": {
-   "label": "mixed"
-  },
-  "prv-0241": {
-   "label": "mixed"
-  },
-  "prv-0242": {
-   "label": "mixed"
-  },
-  "prv-0243": {
-   "label": "mixed"
-  },
-  "prv-0244": {
-   "label": "mixed"
-  },
-  "prv-0245": {
-   "label": "mixed"
-  },
-  "prv-0246": {
-   "label": "mixed"
-  },
-  "prv-0247": {
-   "label": "mixed"
-  },
-  "prv-0248": {
-   "label": "mixed"
-  },
-  "prv-0249": {
-   "label": "mixed"
-  },
-  "prv-0250": {
-   "label": "mixed"
-  },
-  "prv-0251": {
-   "label": "mixed"
-  },
-  "prv-0252": {
-   "label": "mixed"
-  },
-  "prv-0253": {
-   "label": "mixed"
-  },
-  "prv-0254": {
-   "label": "mixed"
-  },
-  "prv-0255": {
-   "label": "mixed"
-  },
-  "prv-0256": {
-   "label": "mixed"
-  },
-  "prv-0257": {
-   "label": "mixed"
-  },
-  "prv-0258": {
-   "label": "mixed"
-  },
-  "prv-0259": {
-   "label": "mixed"
-  },
-  "prv-0260": {
-   "label": "mixed"
-  },
-  "prv-0261": {
-   "label": "mixed"
-  },
-  "prv-0262": {
-   "label": "mixed"
-  },
-  "prv-0263": {
-   "label": "mixed"
-  },
-  "prv-0264": {
-   "label": "mixed"
-  },
-  "prv-0265": {
-   "label": "mixed"
-  },
-  "prv-0266": {
-   "label": "mixed"
-  },
-  "prv-0267": {
-   "label": "mixed"
-  },
-  "prv-0268": {
-   "label": "mixed"
-  },
-  "prv-0269": {
-   "label": "mixed"
-  },
-  "prv-0270": {
-   "label": "mixed"
-  },
-  "prv-0271": {
-   "label": "mixed"
-  },
-  "prv-0272": {
-   "label": "mixed"
-  },
-  "prv-0273": {
-   "label": "mixed"
-  },
-  "prv-0274": {
-   "label": "mixed"
-  },
-  "prv-0275": {
-   "label": "mixed"
-  },
-  "prv-0276": {
-   "label": "mixed"
-  },
-  "prv-0277": {
-   "label": "mixed"
-  },
-  "prv-0278": {
-   "label": "synthetic",
-   "reason": "invented dentist: CMS lists 9 dentists in the slice and too few pass k >= 3"
-  },
-  "prv-0279": {
-   "label": "mixed"
-  },
-  "prv-0280": {
-   "label": "mixed"
-  },
-  "prv-0281": {
-   "label": "mixed"
-  },
-  "prv-0282": {
-   "label": "mixed"
-  },
-  "prv-0283": {
-   "label": "mixed"
-  },
-  "prv-0284": {
-   "label": "mixed"
-  },
-  "prv-0285": {
-   "label": "synthetic",
-   "reason": "invented dentist: CMS lists 9 dentists in the slice and too few pass k >= 3"
-  }
- },
- "practices": {
-  "prac-001": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-002": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1
-  },
-  "prac-003": {
-   "label": "synthetic",
-   "size_band": "6-20",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-004": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 4,
-   "composite": true
-  },
-  "prac-005": {
-   "label": "synthetic",
-   "size_band": "6-20",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-006": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-007": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-008": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-009": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-010": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-011": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-012": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-013": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1
-  },
-  "prac-014": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-015": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-016": {
-   "label": "synthetic",
-   "size_band": "6-20",
-   "seeded_providers": 4,
-   "composite": true
-  },
-  "prac-017": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-018": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-019": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1
-  },
-  "prac-020": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-021": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 5,
-   "composite": true
-  },
-  "prac-022": {
-   "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1
-  },
-  "prac-023": {
-   "label": "synthetic",
-   "size_band": "6-20",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-024": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1
-  },
-  "prac-025": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 4,
-   "composite": true
-  },
-  "prac-026": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 4,
-   "composite": true
-  },
-  "prac-027": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 4,
-   "composite": true
-  },
-  "prac-028": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 4,
-   "composite": true
-  },
-  "prac-029": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 4,
-   "composite": true
-  },
-  "prac-030": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-031": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-032": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-033": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-034": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-035": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-036": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-037": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 4,
-   "composite": true
-  },
-  "prac-038": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-039": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-040": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-041": {
-   "label": "synthetic",
-   "size_band": "6-20",
-   "seeded_providers": 4,
-   "composite": true
-  },
-  "prac-042": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-043": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-044": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-045": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-046": {
-   "label": "synthetic",
-   "size_band": "2-5",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-047": {
-   "label": "mixed",
-   "size_band": "2-5",
-   "seeded_providers": 2,
-   "roster_k": 3
-  },
-  "prac-048": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-049": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-050": {
-   "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1
-  },
-  "prac-051": {
-   "label": "mixed",
-   "size_band": "6-20",
-   "seeded_providers": 1
-  },
-  "prac-052": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-053": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-054": {
-   "label": "synthetic",
-   "size_band": "6-20",
-   "seeded_providers": 4,
-   "composite": true
-  },
-  "prac-055": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1
-  },
-  "prac-056": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 4,
-   "composite": true
-  },
-  "prac-057": {
-   "label": "synthetic",
-   "size_band": "6-20",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-058": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-059": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 5,
-   "composite": true
-  },
-  "prac-060": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-061": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 4,
-   "composite": true
-  },
-  "prac-062": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 4,
-   "composite": true
-  },
-  "prac-063": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-064": {
-   "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1
-  },
-  "prac-065": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-066": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-067": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-068": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-069": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-070": {
-   "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1
-  },
-  "prac-071": {
-   "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1
-  },
-  "prac-072": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-073": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-074": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-075": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-076": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-077": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-078": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-079": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1
-  },
-  "prac-080": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-081": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 4,
-   "composite": true
-  },
-  "prac-082": {
-   "label": "mixed",
-   "size_band": "6-20",
-   "seeded_providers": 1
-  },
-  "prac-083": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-084": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-085": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-086": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-087": {
-   "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1
-  },
-  "prac-088": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-089": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-090": {
-   "label": "mixed",
-   "size_band": "2-5",
-   "seeded_providers": 1
-  },
-  "prac-091": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-092": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-093": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-094": {
-   "label": "synthetic",
-   "size_band": "6-20",
-   "seeded_providers": 3,
-   "composite": true
-  },
-  "prac-095": {
-   "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1
-  },
-  "prac-096": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-097": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1
-  },
-  "prac-098": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-099": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 5,
-   "composite": true
-  },
-  "prac-100": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 4,
-   "composite": true
-  },
-  "prac-101": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1
-  },
-  "prac-102": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1
-  },
-  "prac-103": {
-   "label": "synthetic",
-   "size_band": "2-5",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-104": {
-   "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1
-  },
-  "prac-105": {
-   "label": "synthetic",
-   "size_band": "6-20",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-106": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1
-  },
-  "prac-107": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-108": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-109": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-110": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1
-  },
-  "prac-111": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1
-  },
-  "prac-112": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-113": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1
-  },
-  "prac-114": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-115": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-116": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-117": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-118": {
-   "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1
-  },
-  "prac-119": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-120": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1
-  },
-  "prac-121": {
-   "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1
-  },
-  "prac-122": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-123": {
-   "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1
-  },
-  "prac-124": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-125": {
-   "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1
-  },
-  "prac-126": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-127": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-128": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1
-  },
-  "prac-129": {
-   "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1
-  },
-  "prac-130": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-131": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-132": {
-   "label": "mixed",
-   "size_band": "100+",
-   "seeded_providers": 1
-  },
-  "prac-133": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-134": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-135": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-136": {
-   "label": "mixed",
-   "size_band": "6-20",
-   "seeded_providers": 1
-  },
-  "prac-137": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-138": {
-   "label": "synthetic",
-   "size_band": "21-100",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-139": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-140": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-141": {
-   "label": "mixed",
-   "size_band": "21-100",
-   "seeded_providers": 1
-  },
-  "prac-142": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-143": {
-   "label": "synthetic",
-   "size_band": "100+",
-   "seeded_providers": 2,
-   "composite": true
-  },
-  "prac-144": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-145": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-146": {
-   "label": "mixed",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-147": {
-   "label": "mixed",
-   "size_band": "6-20",
-   "seeded_providers": 1
-  },
-  "prac-148": {
-   "label": "synthetic",
-   "size_band": "1",
-   "seeded_providers": 1
-  },
-  "prac-149": {
-   "label": "synthetic",
-   "size_band": "1",
-   "seeded_providers": 1
-  }
- },
- "locations": {
-  "loc-0001": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0002": {
-   "label": "mixed"
-  },
-  "loc-0003": {
-   "label": "mixed"
-  },
-  "loc-0004": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0005": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0006": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0007": {
-   "label": "mixed"
-  },
-  "loc-0008": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0009": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0010": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0011": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0012": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0013": {
-   "label": "mixed"
-  },
-  "loc-0014": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0015": {
-   "label": "mixed"
-  },
-  "loc-0016": {
-   "label": "mixed"
-  },
-  "loc-0017": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0018": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0019": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0020": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0021": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0022": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0023": {
-   "label": "mixed"
-  },
-  "loc-0024": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0025": {
-   "label": "mixed"
-  },
-  "loc-0026": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0027": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0028": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0029": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0030": {
-   "label": "mixed"
-  },
-  "loc-0031": {
-   "label": "mixed"
-  },
-  "loc-0032": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0033": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0034": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0035": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0036": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0037": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0038": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0039": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0040": {
-   "label": "mixed"
-  },
-  "loc-0041": {
-   "label": "mixed"
-  },
-  "loc-0042": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0043": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0044": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0045": {
-   "label": "mixed"
-  },
-  "loc-0046": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0047": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0048": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0049": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0050": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0051": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0052": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0053": {
-   "label": "mixed"
-  },
-  "loc-0054": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0055": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0056": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0057": {
-   "label": "mixed"
-  },
-  "loc-0058": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0059": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0060": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0061": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0062": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0063": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0064": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0065": {
-   "label": "mixed"
-  },
-  "loc-0066": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0067": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0068": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0069": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0070": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0071": {
-   "label": "mixed"
-  },
-  "loc-0072": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0073": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0074": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0075": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0076": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0077": {
-   "label": "mixed"
-  },
-  "loc-0078": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0079": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0080": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0081": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0082": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0083": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0084": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0085": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0086": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0087": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0088": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0089": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0090": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0091": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0092": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0093": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0094": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0095": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0096": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0097": {
-   "label": "mixed"
-  },
-  "loc-0098": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0099": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0100": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0101": {
-   "label": "mixed"
-  },
-  "loc-0102": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0103": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0104": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0105": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0106": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0107": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0108": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0109": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0110": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0111": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0112": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0113": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0114": {
-   "label": "mixed"
-  },
-  "loc-0115": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0116": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0117": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0118": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0119": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0120": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0121": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0122": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0123": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0124": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0125": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0126": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0127": {
-   "label": "mixed"
-  },
-  "loc-0128": {
-   "label": "mixed"
-  },
-  "loc-0129": {
-   "label": "mixed"
-  },
-  "loc-0130": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0131": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0132": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0133": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0134": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0135": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0136": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0137": {
-   "label": "mixed"
-  },
-  "loc-0138": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0139": {
-   "label": "mixed"
-  },
-  "loc-0140": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0141": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0142": {
-   "label": "mixed"
-  },
-  "loc-0143": {
-   "label": "mixed"
-  },
-  "loc-0144": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0145": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0146": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0147": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0148": {
-   "label": "mixed"
-  },
-  "loc-0149": {
-   "label": "mixed"
-  },
-  "loc-0150": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0151": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0152": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0153": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0154": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0155": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0156": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0157": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0158": {
-   "label": "mixed"
-  },
-  "loc-0159": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0160": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0161": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0162": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0163": {
-   "label": "mixed"
-  },
-  "loc-0164": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0165": {
-   "label": "mixed"
-  },
-  "loc-0166": {
-   "label": "mixed"
-  },
-  "loc-0167": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0168": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0169": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0170": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0171": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0172": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0173": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0174": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0175": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0176": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0177": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0178": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0179": {
-   "label": "mixed"
-  },
-  "loc-0180": {
-   "label": "mixed"
-  },
-  "loc-0181": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0182": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0183": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0184": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0185": {
-   "label": "mixed"
-  },
-  "loc-0186": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0187": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0188": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0189": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0190": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0191": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0192": {
-   "label": "mixed"
-  },
-  "loc-0193": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0194": {
-   "label": "mixed"
-  },
-  "loc-0195": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0196": {
-   "label": "mixed"
-  },
-  "loc-0197": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0198": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0199": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0200": {
-   "label": "mixed"
-  },
-  "loc-0201": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0202": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0203": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0204": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0205": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0206": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0207": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0208": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0209": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0210": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0211": {
-   "label": "mixed"
-  },
-  "loc-0212": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0213": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0214": {
-   "label": "mixed"
-  },
-  "loc-0215": {
-   "label": "mixed"
-  },
-  "loc-0216": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0217": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0218": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0219": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0220": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0221": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0222": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0223": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0224": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0225": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0226": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0227": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0228": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0229": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0230": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0231": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0232": {
-   "label": "mixed"
-  },
-  "loc-0233": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0234": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0235": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0236": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0237": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0238": {
-   "label": "mixed"
-  },
-  "loc-0239": {
-   "label": "mixed"
-  },
-  "loc-0240": {
-   "label": "mixed"
-  },
-  "loc-0241": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0242": {
-   "label": "mixed"
-  },
-  "loc-0243": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0244": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0245": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0246": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0247": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0248": {
-   "label": "mixed"
-  },
-  "loc-0249": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0250": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0251": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0252": {
-   "label": "mixed"
-  },
-  "loc-0253": {
-   "label": "mixed"
-  },
-  "loc-0254": {
-   "label": "mixed"
-  },
-  "loc-0255": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0256": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0257": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0258": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0259": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0260": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0261": {
-   "label": "mixed"
-  },
-  "loc-0262": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0263": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0264": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0265": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0266": {
-   "label": "mixed"
-  },
-  "loc-0267": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0268": {
-   "label": "mixed"
-  },
-  "loc-0269": {
-   "label": "mixed"
-  },
-  "loc-0270": {
-   "label": "mixed"
-  },
-  "loc-0271": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0272": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0273": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0274": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0275": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0276": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0277": {
-   "label": "mixed"
-  },
-  "loc-0278": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0279": {
-   "label": "mixed"
-  },
-  "loc-0280": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0281": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0282": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0283": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0284": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0285": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0286": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0287": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0288": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0289": {
-   "label": "mixed"
-  },
-  "loc-0290": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0291": {
-   "label": "mixed"
-  },
-  "loc-0292": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0293": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0294": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0295": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0296": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0297": {
-   "label": "mixed",
-   "campus_street": true
-  },
-  "loc-0298": {
-   "label": "mixed"
-  },
-  "loc-0299": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0300": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0301": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0302": {
-   "label": "mixed"
-  },
-  "loc-0303": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0304": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0305": {
-   "label": "mixed"
-  },
-  "loc-0306": {
-   "label": "mixed",
-   "composite_practice": true
-  },
-  "loc-0307": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0308": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0309": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0310": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0311": {
-   "label": "mixed"
-  },
-  "loc-0312": {
-   "label": "mixed"
-  },
-  "loc-0313": {
-   "label": "mixed",
-   "composite_practice": true,
-   "campus_street": true
-  },
-  "loc-0314": {
-   "label": "synthetic"
-  },
-  "loc-0315": {
-   "label": "synthetic"
-  }
- }
+  "reviews": {
+    "on_pages": 50,
+    "stored": 50,
+    "without_a_published_day": 16,
+    "without_rewrite": 0
+  },
+  "practices": {
+    "prac-alice-abrahamian-md-faap": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-alice-musher-pa-c": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-care-now-medical-group-pc-los-angeles": {
+      "name_basis": "facility",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-comprehensive-community-health-centers-inc": {
+      "name_basis": "cms",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-coral-clinics": {
+      "name_basis": "zocdoc",
+      "zocdoc_practice_id": "5148",
+      "sources": [
+        "9ae528390f182b45a63627ba03a998c3c61ad2983f93adcffafba66bddbc943b"
+      ]
+    },
+    "prac-daniel-maghen-md": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-elevate-health-group-a-medical-corporation": {
+      "name_basis": "cms",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-erlyn-soriano-np": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-family-care-specialists-medical-corporation": {
+      "name_basis": "cms",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-kofi-adade-boafo-md": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-natalie-marino-md": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-reut-pagi-md": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-sahar-raheel-md": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-sreedhar-chava-md": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "prac-yousef-mehrabi-md": {
+      "name_basis": "clinician",
+      "zocdoc_practice_id": null,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    }
+  },
+  "locations": {
+    "loc-ajmiiejpgg": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-bhagifhdgi": {
+      "coord_source": "zocdoc",
+      "phone_source": "zocdoc",
+      "in_la_county": true,
+      "sources": [
+        "9ae528390f182b45a63627ba03a998c3c61ad2983f93adcffafba66bddbc943b"
+      ]
+    },
+    "loc-dghbcpbckp": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-dhgpadmjlb": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-eeijmknlmi": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-fnpbbfjggd": {
+      "coord_source": "zocdoc",
+      "phone_source": "cms",
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-fpnoagmbom": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-ghdkiabpml": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-gmmmdpdpdc": {
+      "coord_source": "zocdoc",
+      "phone_source": "cms",
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-hkfcbmidim": {
+      "coord_source": "zocdoc",
+      "phone_source": "cms",
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-icmiaklhfn": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-jahniimpnc": {
+      "coord_source": "zocdoc",
+      "phone_source": "cms",
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-jmklfpijdm": {
+      "coord_source": "zocdoc",
+      "phone_source": "cms",
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-kfboolmagb": {
+      "coord_source": "zocdoc",
+      "phone_source": "cms",
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-olmoadcmjg": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-pbljipicmc": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    },
+    "loc-pengkokilc": {
+      "coord_source": "zocdoc",
+      "phone_source": "zocdoc",
+      "in_la_county": true,
+      "sources": [
+        "9ae528390f182b45a63627ba03a998c3c61ad2983f93adcffafba66bddbc943b"
+      ]
+    },
+    "loc-pfpmdhcmmp": {
+      "coord_source": "zocdoc",
+      "phone_source": null,
+      "in_la_county": true,
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ]
+    }
+  },
+  "providers": {
+    "prv-z12637": {
+      "sources": [
+        "9ae528390f182b45a63627ba03a998c3c61ad2983f93adcffafba66bddbc943b",
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "method": "npi-not-in-cms"
+      },
+      "discovery_only": false,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna",
+          "medicare",
+          "unitedhealthcare"
+        ],
+        "more_count_shown": 200,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.95,
+        "calibrated": true,
+        "days": 22
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "profile",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Parisa-Khorsandi-MD-12637-zoom.jpg",
+        "sha256": "daed0772ce8481b63d85d21e8d7f329ff6b76382e4d7bf2fe8e15ce1259d917d"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z142001": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "method": "no-match"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 6,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.76,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Alice-Abrahamian-MD-FAAP-142001-circle_medium__v1__.png",
+        "sha256": "bf296fce1926da529650be61f354fd3d81aa99f3e79e3af8d7b10229fe6c5296"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z340286": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "method": "no-match"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 9,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.46,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Reut-Pagi-MD-340286-circle_medium__v1__.png",
+        "sha256": "82f5287e38c8f72f1f14afbceb2fc5adce295d6c3ccdead8edd82337d1d6a49d"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z462768": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "method": "no-match"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 36,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.68,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Natalie-Marino-MD-462768-circle_medium__v1__.png",
+        "sha256": "4d38b42334847607cbd492fbf252adc340fe6cc4d07c1b420621b4e13a24112c"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z492234": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1992200315",
+        "pri_spec": "INTERNAL MEDICINE",
+        "method": "name+zip",
+        "cross_check": "internists"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 4,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.71,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Hayk-Papukhyan-MD-492234-circle_medium__v1__.png",
+        "sha256": "0c3d7b9aee8e148694afaf97ff39a78a7c8fdfc69cc046626e768979ea1870d6"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z601668": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1558515742",
+        "pri_spec": "PHYSICIAN ASSISTANT",
+        "method": "name+zip",
+        "cross_check": "physician-assistants"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 22,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.75,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Justin-Uchida-PA-601668-circle_medium__v1__.png",
+        "sha256": "cf24bf997b0936cc526efede95440457a14a3c9dce34ccb464d2616396774fac"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z601671": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1487215372",
+        "pri_spec": "FAMILY PRACTICE",
+        "method": "name+zip",
+        "cross_check": "family-physicians"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 22,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.65,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Jessica-G-Haugen-DO-601671-circle_medium__v1__.png",
+        "sha256": "9d6dd10d658c6d5d3f9ed1ccb8d4b86b450fa3e5c3137059ebd41d091b8a2ff4"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z601672": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1851344949",
+        "pri_spec": "FAMILY PRACTICE",
+        "method": "name+zip",
+        "cross_check": "family-physicians"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 22,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.78,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Daniel-C-Maldonado-MD-601672-circle_medium__v1__.png",
+        "sha256": "8168baa927a6c0e9c37d85913644043e960649fd0077d43c9f3e94e476a92e0e"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z601676": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "npi": "1770106478",
+        "pri_spec": "FAMILY PRACTICE",
+        "method": "name+zip",
+        "cross_check": "family-physicians"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 22,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.95,
+        "calibrated": true,
+        "days": 10
+      },
+      "bio": null,
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Daniel-J-Lee-DO-601676-circle_medium__v1__.png",
+        "sha256": "268b2768c5d9cf377eaf41a5c7c194f218eb6b61c961789019e5ed7a97317694"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z601686": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1205888922",
+        "pri_spec": "FAMILY PRACTICE",
+        "method": "name+zip",
+        "cross_check": "family-physicians"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 22,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.54,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Maria-Cynthia-S-Lopez-MD-601686-circle_medium__v1__.png",
+        "sha256": "f4a03a9b8b31524d0ae03f04c433aaa57290ffb8cd24ee171f040b0242786b4c"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z601687": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1699302455",
+        "pri_spec": "FAMILY PRACTICE",
+        "method": "name+zip",
+        "cross_check": "family-physicians"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 22,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.6,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": null,
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Manuel-A-Cruz-MD-601687-circle_medium__v1__.png",
+        "sha256": "6c53ef6dfc63781094418378c3c858aa2b22398bd3dc23ff5e69e47672e1ac51"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z601693": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1619287869",
+        "pri_spec": "PHYSICIAN ASSISTANT",
+        "method": "name+zip",
+        "cross_check": "physician-assistants"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "bluecross-blueshield",
+          "unitedhealthcare"
+        ],
+        "more_count_shown": 19,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.95,
+        "calibrated": true,
+        "days": 4
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Patricia-E-Chamul-PA-PA-C-601693-circle_medium__v1__.png",
+        "sha256": "67e088e2ee7d26c290d2ad667c3b17a5d7f5215ff72417b69db034f8646c29c5"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z601695": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "npi": "1427374321",
+        "pri_spec": "FAMILY PRACTICE",
+        "method": "name+zip",
+        "cross_check": "family-physicians"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 22,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.73,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Nisha-J-Agrawal-MD-601695-circle_medium__v1__.png",
+        "sha256": "f3a06e08fc107daef66c5a24fe8e81f490ec82aedf2ab32ead75d19bf62943c4"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z601708": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "npi": "1942730791",
+        "pri_spec": "FAMILY PRACTICE",
+        "method": "name+zip",
+        "cross_check": "family-physicians"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 22,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.57,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Yeri-Park-MD-601708-circle_medium__v1__.png",
+        "sha256": "dc5a01a366a0f4fa8b0a76007aeed61360b0806d895690847b2c2145951fcb8a"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z740118": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "method": "no-match"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 2,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.85,
+        "calibrated": true,
+        "days": 13
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Daniel-Maghen-MD-740118-circle_medium__v1__.png",
+        "sha256": "703e23a35d2aab7dc587344e00bed3009ea8cca5a761c3563693ca187b06b127"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z760786": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "method": "no-match"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "bluecross-blueshield",
+          "cigna",
+          "medicare"
+        ],
+        "more_count_shown": 33,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.65,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Yousef-Mehrabi-MD-760786-circle_medium__v1__.png",
+        "sha256": "fa45747ae70f4f5dc1d8c595ae1be433b92dde413a0299fdfadd61e679c22687"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z780936": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "npi": "1255515383",
+        "pri_spec": "FAMILY PRACTICE",
+        "method": "name+zip",
+        "cross_check": "family-physicians"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 6,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.43,
+        "calibrated": true,
+        "days": 13
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Sreedhar-Chava-MD-780936-circle_medium__v2__.png",
+        "sha256": "1dccf597b363e82815ba02fda2de9eb4ec0387b7ce1d835af2004225b61ed35b"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z787585": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "method": "not-a-clinician"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [],
+        "more_count_shown": null,
+        "carrier_line_in_seed": false
+      },
+      "fill_rate": {
+        "fill": 0.61,
+        "calibrated": true,
+        "days": 6
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Care-Now-Medical-Group-PC-Los-Angeles-787585-circle_medium__v1__.png",
+        "sha256": "4988ee0e3e67b1c408419832bd629862279b48ed91f0e2f21d01492b0d40958a"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z803516": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1891801833",
+        "pri_spec": "PHYSICIAN ASSISTANT",
+        "method": "name+zip",
+        "cross_check": "physician-assistants"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 11,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.64,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Luis-Castro-PA-803516-circle_medium__v1__.png",
+        "sha256": "569ac8531f4a79f1e3a60a573c957faae890bfe0025a757cabf46e9b52ac54e4"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z803524": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1174419097",
+        "pri_spec": "NURSE PRACTITIONER",
+        "method": "name+zip",
+        "cross_check": "nurse-practitioners"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 11,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.76,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Anna-Ohanyan-NP-803524-circle_medium__v1__.png",
+        "sha256": "0c9bf8b89f220cc8b05fbf242eb7c6b924ada3fb0a06c749cf32c14b86749457"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    },
+    "prv-z820137": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "method": "no-match"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 11,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.76,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Kofi-Adade-Boafo-MD-820137-circle_medium__v1__.png",
+        "sha256": "4a0c0453f8e918a3a5a9e90e080d70c0fcda1d488d89c00d1c3b7a430523c110"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z823413": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "method": "no-match"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 9,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.95,
+        "calibrated": true,
+        "days": 14
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Alice-Musher-PA-C-823413-circle_medium__v2__.png",
+        "sha256": "78b04b52fc62de312dc4cc242fac13a962e3669e87b289caeae84dbb64c56880"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z829825": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200",
+        "4a2f6e2599bd16fdfc42ac8843ccbccea9dd379fa6eb5f98e7ee776779070e6d"
+      ],
+      "cms": {
+        "method": "no-match"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [
+          "aetna-ppo"
+        ],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 4,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.51,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Sahar-Raheel-MD-829825-circle_medium__v1__.png",
+        "sha256": "532283be8f1c460afdd4fd2b873512c44d1fc431171024d878ae9fd8c4b40b42"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z841674": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "method": "no-match"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "bluecross-blueshield",
+          "cigna",
+          "medicare"
+        ],
+        "more_count_shown": 33,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.59,
+        "calibrated": true,
+        "days": 4
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Erlyn-Soriano-NP-841674-circle_medium__v1__.png",
+        "sha256": "d1e3e69aca1405af29ea9f9bfb2fcc12f99a9a33591f657656d146e2c61c040f"
+      },
+      "fields_not_from_zocdoc": [
+        "bio"
+      ]
+    },
+    "prv-z860566": {
+      "sources": [
+        "920921199ac19edbd192a356917bc714f155c5db30c59887c4ac25793a167200"
+      ],
+      "cms": {
+        "npi": "1104511880",
+        "pri_spec": "INTERNAL MEDICINE",
+        "method": "name+zip",
+        "cross_check": "internists"
+      },
+      "discovery_only": true,
+      "plans": {
+        "complete": false,
+        "partial": true,
+        "plans_listed": [],
+        "carriers_shown": [
+          "aetna",
+          "bluecross-blueshield",
+          "cigna"
+        ],
+        "more_count_shown": 3,
+        "carrier_line_in_seed": true
+      },
+      "fill_rate": {
+        "fill": 0.43,
+        "calibrated": false,
+        "days": 0
+      },
+      "bio": "rewritten",
+      "photo": {
+        "role": "listing",
+        "source_url": "https://d1k13df5m14swc.cloudfront.net/photos/Dr-Zohrab-Keshishian-MD-860566-circle_medium__v2__.png",
+        "sha256": "a0cbfd52f7c87913e4e4c8031196115e604c98cba712c386a23e596bc329c9d7"
+      },
+      "fields_not_from_zocdoc": [
+        "gender",
+        "bio",
+        "npi",
+        "listed_since"
+      ]
+    }
+  },
+  "rewrite_check": {
+    "max_shared_run": 4,
+    "checked": {
+      "bio": 23,
+      "text": 50
+    },
+    "longest_shared_run": {
+      "bio": 4,
+      "text": 3
+    }
+  },
+  "base_map": {
+    "module": "gui/src/geo/la-county.js",
+    "offices": 18,
+    "on_land": 18
+  },
+  "bytes": 365095
 }

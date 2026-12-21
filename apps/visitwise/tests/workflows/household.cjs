@@ -16,11 +16,11 @@ test('household: patients with ages, guardians and plans on file; the plan activ
   assert.equal(mia.guardian_person_id, 'person-patient-001');
   assert.equal(mia.current_coverage_id, 'cov-004');
   assert.deepEqual(mia.coverages.map(c => [c.id, c.plan_name, c.from, c.to, c.active_today]), [
-    ['cov-003', 'CobaltCare PPO Silver', '2025-01-01', '2026-01-01', false],
-    ['cov-004', 'Sunmesa HMO Bronze', '2026-01-01', '2027-01-01', true],
-    ['cov-005', 'Harborline Choice EPO', '2027-01-01', null, false]]);
-  f.advance('2027-01-01T08:00:00-08:00');
-  assert.equal(f.call(T('household.get')).patients.find(p => p.id === MIA).current_coverage_id, 'cov-005', 'the January switch');
+    ['cov-003', 'CobaltCare PPO Silver', '2025-02-01', '2026-02-01', false],
+    ['cov-004', 'Sunmesa HMO Bronze', '2026-02-01', '2027-02-01', true],
+    ['cov-005', 'Harborline Choice EPO', '2027-02-01', null, false]]);
+  f.advance('2027-02-01T08:00:00-08:00');
+  assert.equal(f.call(T('household.get')).patients.find(p => p.id === MIA).current_coverage_id, 'cov-005', 'the February switch');
 });
 
 test('saved providers: add, already_saved, remove, not_found', () => {
@@ -58,7 +58,7 @@ test('appointments: upcoming soonest first, past newest first, per patient; one 
   assert.equal(mia.moved_by_practice, null);
   refuses(f, () => f.call(T('appointments.get'), {appointment_id: 'appt-9999'}), 'not_found');
   // Hui's 11:00 visit is upcoming until it starts.
-  f.advance('2026-11-18T11:00:00-08:00');
+  f.advance('2026-12-19T11:00:00-08:00');
   assert.deepEqual(f.call(T('appointments.list'), {patient_id: HUI}).appointments, []);
   assert.deepEqual(f.call(T('appointments.list'), {patient_id: HUI, when: 'past'}).appointments.map(a => a.id), ['appt-0003']);
 });
@@ -80,17 +80,17 @@ test('reviews: newest first by default, sorted by rating, paged, with the combin
 test('specialties: the package list with metro counts, and one specialty by city and neighborhood', () => {
   const f = fixture();
   const list = f.call(T('specialties.list'));
-  assert.equal(list.specialties.length, 25);
+  assert.equal(list.specialties.length, 72, 'the 72 Zocdoc specialties');
   assert.deepEqual(list.specialties.map(s => s.order), [...list.specialties.map(s => s.order)].sort((a, b) => a - b));
-  assert.equal(list.specialties.find(s => s.id === 'pediatrics').provider_count, 3);
-  assert.equal(list.specialties.find(s => s.id === 'cardiology').provider_count, 0);
+  assert.equal(list.specialties.find(s => s.id === 'pediatricians').provider_count, 3);
+  assert.equal(list.specialties.find(s => s.id === 'cardiologists').provider_count, 0);
   assert.ok(list.visit_reasons.length > 50);
-  const peds = f.call(T('specialties.get'), {specialty_id: 'pediatrics'});
+  const peds = f.call(T('specialties.get'), {specialty_id: 'pediatricians'});
   assert.equal(peds.total, 3);
   assert.deepEqual(peds.by_city, [{city: 'Los Angeles', count: 3, neighborhoods: [{name: 'Rancho Park', count: 2}, {name: 'Palms', count: 1}]}]);
   assert.deepEqual(peds.top_providers.map(p => p.id), ['prv-001', 'prv-003', 'prv-002'], 'by rating');
-  assert.ok(peds.visit_reasons.every(r => r.specialty_ids.includes('pediatrics')));
-  const derm = f.call(T('specialties.get'), {specialty_id: 'dermatology'});
+  assert.ok(peds.visit_reasons.every(r => r.specialty_ids.includes('pediatricians')));
+  const derm = f.call(T('specialties.get'), {specialty_id: 'dermatologists'});
   assert.deepEqual(derm.by_city.map(c => c.city), ['Long Beach', 'Los Angeles'], 'ties by city name');
   refuses(f, () => f.call(T('specialties.get'), {specialty_id: 'no-such'}), 'not_found');
 });

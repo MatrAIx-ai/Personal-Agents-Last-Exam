@@ -17,12 +17,12 @@
 // checks again. Choosing the patient, or Reload, reads the App again.
 import {h, icon, link, denied} from '../dom.js';
 import {read, allowed} from '../bridge.js';
-import {avatar} from '../avatar.js';
+import {portrait} from '../avatar.js';
 import {practiceMark} from '../marks.js';
 import {inline, writer} from '../dialog.js';
 import {addressText} from '../parts.js';
-import {dateLong, time, instant, localDate, money, plural, addDays, age as ageOf} from '../format.js';
-import {ERRORS, slotIdsIn, relationshipLabel, visitTypeLabel, planType, planText} from '../meta.js';
+import {dateLong, dateMedium, time, instant, localDate, money, plural, addDays, age as ageOf} from '../format.js';
+import {ERRORS, slotIdsIn, relationshipLabel, visitTypeLabel, planType, planText, eligibleText} from '../meta.js';
 import {navigate} from '../router.js';
 import {slotLabel} from './provider.js';
 
@@ -102,8 +102,8 @@ export async function bookPage(ctx) {
   const reasonId = reasons.some(r => r.id === q.get('reason')) ? q.get('reason') : '';
   const reason = reasons.find(r => r.id === reasonId);
   const covs = (patient && patient.coverages) || [];
-  const activeOn = c => c.from <= visitDate && (!c.to || visitDate < c.to);
-  const inNet = planId => (prov.accepted_plans || []).some(a => a.plan_id === planId && a.from <= visitDate && (!a.to || visitDate < a.to));
+  const activeOn = c => (!c.from || c.from <= visitDate) && (!c.to || visitDate < c.to);
+  const inNet = planId => (prov.accepted_plans || []).some(a => a.plan_id === planId && (!a.from || a.from <= visitDate) && (!a.to || visitDate < a.to));
   const selfPay = q.get('pay') === 'self';
   let covId = covs.some(c => c.id === q.get('cov')) ? q.get('cov') : '';
   if (!covId && !selfPay) {
@@ -198,6 +198,9 @@ export async function bookPage(ctx) {
             ? 'This reason is only for patients the practice has seen before, and this patient would be new. Choose another reason.'
             : ERRORS.invalid_visit_reason);
         return true;
+      case 'patient_not_eligible':
+        u.error(e, null, null, eligibleText(msg, dateMedium));
+        return true;
       case 'not_accepting_new_patients':
         u.error(e, null, row(backBtn()), 'This clinician is not taking new patients on ' + dateLong(visitDate) + ', and ' + (patient ? patient.first_name : 'this patient')
           + ' has not been seen at ' + prov.practice.name + ' before. Choose another patient, or another clinician.');
@@ -254,9 +257,15 @@ export async function bookPage(ctx) {
     h('input', {type: 'radio', name, value, checked, disabled: !!disabled, onchange: onPick}),
     h('span', {class: 'choice-text'}, h('span', {class: 'choice-label'}, label), sub ? h('span', {class: 'choice-sub'}, sub) : null));
 
+  // A long list of reasons (a listing can name nearly 200) shows the first ones and the chosen one, then "Show all".
+  const reasonRadio = r => radio('reason', r.id, r.id === reasonId, r.label,
+    [r.video_ok ? 'In person or video' : 'In person', r.new_patient_ok ? '' : 'Returning patients', r.ages && r.ages.label ? 'For ' + r.ages.label : ''].filter(Boolean).join(' · '), () => set({reason: r.id}, {local: true}));
+  const firstReasons = reasons.length > 14 ? reasons.filter((r, i) => i < 10 || r.id === reasonId) : reasons;
+  const reasonList = h('div', {class: 'choice-list'}, firstReasons.map(reasonRadio));
+  const reasonMore = firstReasons.length < reasons.length ? h('button', {type: 'button', class: 'link-btn', onclick: ev => {
+    reasonList.replaceChildren(...reasons.map(reasonRadio)); ev.currentTarget.remove(); }}, 'Show all ' + reasons.length + ' reasons') : null;
   const s1 = step(1, 'reason', 'Reason for the visit', reason && reason.label,
-    reasons.length ? h('div', {class: 'choice-list'}, reasons.map(r => radio('reason', r.id, r.id === reasonId, r.label,
-      [r.video_ok ? 'In person or video' : 'In person', r.new_patient_ok ? '' : 'Returning patients'].filter(Boolean).join(' · '), () => set({reason: r.id}, {local: true}))))
+    reasons.length ? h('div', {}, reasonList, reasonMore)
       : h('p', {class: 'muted'}, 'No visit reason fits this time for this patient.'));
   const s2 = step(2, 'patient', 'Who the visit is for', patient && patient.first_name + ' ' + patient.last_name,
     [h('div', {class: 'choice-list'}, patients.map(x => radio('patient', x.id, x.id === patientId, x.first_name + ' ' + x.last_name + (x.relationship === 'self' ? ' (you)' : ''),
@@ -382,7 +391,7 @@ export async function bookPage(ctx) {
           openAgain && allowed('slots.hold') ? h('button', {type: 'button', class: 'btn btn-small btn-outline', onclick: () => reHold(slotId)}, 'Hold it again') : null,
           pickAnother);
   const summary = h('aside', {class: 'summary-card', 'aria-label': 'Visit summary'},
-    h('div', {class: 'summary-head'}, avatar(p.avatar_seed || p.id, p.gender, {size: 72}),
+    h('div', {class: 'summary-head'}, portrait(p, {size: 72}),
       h('div', {}, link('/doctor/' + encodeURIComponent(p.id), {class: 'pcard-name'}, p.display_name), h('p', {class: 'pcard-spec'}, p.primary_specialty.label))),
     h('div', {class: 'summary-lines'},
       h('div', {class: 'summary-line'}, icon('calendar', 'icon'), h('div', {}, h('p', {class: 'summary-strong'}, dateLong(visitDate)),

@@ -1,26 +1,31 @@
 # Visitwise package data: provenance
 
-Everything in `data/` and `gui/src/geo/` is built from U.S. Government open data by two build-time tools, or written
-by hand in our own words. Nothing here is fetched at run time. Credits and the terms relied on are in
+Everything in `data/` and `gui/src/geo/` is built by build-time tools from U.S. Government open data and from the
+Zocdoc pages saved in the author's own browser session (the specialty and visit-reason lists), or written in our own
+words. Nothing here is fetched at run time. Credits and the terms relied on are in
 [NOTICE-cms.md](NOTICE-cms.md) and [NOTICE-census.md](NOTICE-census.md).
 
 | File | Built by | From |
 | :--- | :--- | :--- |
-| `specialties.json` | `tools/build-cms.cjs` | The 25 specialties, our wording, each mapped to CMS `pri_spec` values; `new_patient_reasons` taken from `visit-reasons.json`. The build fails if any specialty has fewer than 5 CMS clinicians in a slice. |
-| `visit-reasons.json` | by hand | 98 visit reasons in our own wording, each with its specialties, `new_patient_ok` and `video_ok`. |
+| `specialties.json` | `tools/build-seeds.cjs` | v2: Zocdoc's 72 specialties as its specialty directory lists them, each mapped to the CMS `pri_spec` values that correspond (`tools/specialty-map.cjs`) and to its v1 id. |
+| `visit-reasons.json` | `tools/build-seeds.cjs` | v2: 272 visit reasons, the ones the saved profiles list (Zocdoc's labels) and the v1 reasons (`tools/v1-package-data.json`) for specialties no saved profile covers, each with its specialties, `new_patient_ok` and `video_ok`. |
+| `regions.json` | `tools/build-seeds.cjs` | v2: the 8 county regions the seeds are split by, each with its home ZIP and ZIPs. |
+| `clock.json` | by hand, moved by `tools/build-seeds.cjs --set-clock` | The package's one clock (`virtual_now`): 09:00 on the day after the latest capture. |
 | `zcta.json` | `tools/build-geo.cjs` | The 295 Los Angeles County ZCTAs: Gazetteer internal point, land area, Census place name. |
 | `slices.json` | `tools/build-geo.cjs` | The metro slices (v1: `la-westside`): ZIPs, home ZIP, centre, bounding box. |
 | `gui/src/geo/la-westside.js` | `tools/build-geo.cjs` | Base map: county land, area water, ZCTA outlines, route-numbered roads, place labels (211 KB). |
+| `gui/src/geo/la-county.js` | `tools/build-geo.cjs` | v2 base map of all of Los Angeles County's mainland: county land, area water, route-numbered roads, place labels; no ZIP outlines; about 40 m simplification (161 KB). Every office of every seed lies on its land (`tools/build-seeds.cjs` checks). |
 | `PROVENANCE.md`, `NOTICE-*.md` | by hand | |
 
 Rebuild and check (from `apps/visitwise/`; the raw folders stay on the contributor's machine and are never committed):
 
 ```sh
-node tools/build-geo.cjs --census <raw>/census                                 # zcta.json, slices.json, geo module
-node tools/build-cms.cjs --cms <raw>/cms --work <raw>/visitwise-work            # specialties.json + local files
+node tools/build-geo.cjs --census <raw>/census                                 # zcta.json, slices.json, geo modules
+node tools/build-cms.cjs --cms <raw>/cms --work <raw>/visitwise-work            # the local CMS files (cms/parsed.jsonl)
 node tools/build-geo.cjs --census <raw>/census --check                         # rebuild in a temp folder, compare
 node tools/build-cms.cjs --cms <raw>/cms --work <raw>/visitwise-work --check
-node tools/leak-check.cjs --parsed <raw>/cms/parsed.jsonl data gui/src/geo seeds   # exit 1 on any hit
+node tools/build-seeds.cjs --dev --single --check                              # seeds, specialties, reasons, regions, photos
+node tools/leak-check.cjs                                                     # exit 1 on any hit
 ```
 
 Both build tools check every input against the SHA-256 recorded in the tool before reading it, sort every output and

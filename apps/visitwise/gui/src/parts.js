@@ -4,7 +4,7 @@ import {h, icon, link, denied} from './dom.js';
 import {read, readCatalog, allowed} from './bridge.js';
 import {writer, inline, toast} from './dialog.js';
 import {dowShort, monDay, rating, count, addDays, listComma} from './format.js';
-import {languageName} from './meta.js';
+import {languageName, dataSource} from './meta.js';
 
 // Specialties with visit reasons, and carriers with plans: package catalogue, re-read once per Core epoch.
 export async function catalog() {
@@ -13,11 +13,14 @@ export async function catalog() {
 }
 
 // The star score and how many ratings it averages (review_count: every rating, with or without a written review).
-export function starsLine(r, n, {reviewsHref, cls = ''} = {}) {
-  if (!n) return h('span', {class: 'stars muted ' + cls}, 'No ratings yet');
+// A listing's count is its published number of reviews (seed shape v2); the synthetic catalogue counts ratings.
+export function starsLine(r, n, {reviewsHref, cls = '', word = 'rating'} = {}) {
+  if (!n) return h('span', {class: 'stars muted ' + cls}, word === 'review' ? 'No reviews yet' : 'No ratings yet');
   return h('span', {class: 'stars ' + cls}, icon('star', 'icon-sm'), h('span', {class: 'rating-num'}, rating(r)),
-    h('span', {class: 'dot-sep'}), reviewsHref ? link(reviewsHref, {class: 'ulink'}, count(n, 'rating')) : h('span', {}, count(n, 'rating')));
+    h('span', {class: 'dot-sep'}), reviewsHref ? link(reviewsHref, {class: 'ulink'}, count(n, word)) : h('span', {}, count(n, word)));
 }
+export const countWord = () => (dataSource() === 'listing' ? 'review' : 'rating');
+export const starsOf = (p, opts = {}) => starsLine(p.rating, p.review_count, {...opts, word: countWord(p)});
 
 // Five stars drawn for a score (whole and half stars).
 export function starRow(score, cls = 'star-row') {
@@ -103,6 +106,30 @@ export function dateRange(from, to) {
   const out = [];
   for (let d = from; d <= to && out.length < 31; d = addDays(d, 1)) out.push(d);
   return out;
+}
+
+// Page numbers with gap marks, the way long result lists number their pages: the first and last page, the current
+// one and its neighbors, and the first (or last) three near either end: page 1 of 5 is "1 2 3 … 5".
+export function pageNumbers(page, pages) {
+  const keep = new Set([1, pages, page - 1, page, page + 1]);
+  if (page <= 2) [2, 3].forEach(n => keep.add(n));
+  if (page >= pages - 1) [pages - 1, pages - 2].forEach(n => keep.add(n));
+  const nums = [...keep].filter(n => n >= 1 && n <= pages).sort((a, b) => a - b);
+  const out = [];
+  nums.forEach((n, i) => { if (i && n - nums[i - 1] > 1) out.push('gap'); out.push(n); });
+  return out;
+}
+// The pager under a list: previous, the numbers with gap marks, next. hrefOf(n) makes links; onGo(n) makes buttons.
+export function pager(page, pages, {hrefOf, onGo, label = 'Result pages', cls = ''} = {}) {
+  if (!(pages > 1)) return null;
+  const control = (n, attrs, ...kids) => hrefOf ? link(hrefOf(n), attrs, ...kids) : h('button', {...attrs, type: 'button', onclick: () => onGo(n)}, ...kids);
+  const step = (n, aria, ic, off) => off ? h('button', {type: 'button', class: 'icon-btn', 'aria-label': aria, disabled: true}, icon(ic))
+    : control(n, {class: 'icon-btn', 'aria-label': aria}, icon(ic));
+  return h('nav', {class: 'pager ' + cls, 'aria-label': label},
+    step(page - 1, 'Previous page', 'chevron-left', page <= 1),
+    pageNumbers(page, pages).map(n => n === 'gap' ? h('span', {class: 'pager-gap', 'aria-hidden': 'true'}, '…')
+      : control(n, {class: 'pager-num' + (n === page ? ' is-on' : ''), 'aria-current': n === page ? 'page' : null, 'aria-label': 'Page ' + n}, String(n))),
+    step(page + 1, 'Next page', 'chevron-right', page >= pages));
 }
 
 // The save heart: visitwise.saved.add / saved.remove with the version observed when the page rendered.

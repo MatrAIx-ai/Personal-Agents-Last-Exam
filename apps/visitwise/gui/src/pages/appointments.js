@@ -5,12 +5,12 @@
 // Cancel and reschedule are M2 and are shown disabled with the reason.
 import {h, icon, link, later} from '../dom.js';
 import {read} from '../bridge.js';
-import {avatar} from '../avatar.js';
+import {portrait} from '../avatar.js';
 import {practiceMark} from '../marks.js';
 import {createMap} from '../map.js';
-import {addressText, saveButton, starsLine, providerHref} from '../parts.js';
+import {addressText, saveButton, starsOf, providerHref} from '../parts.js';
 import {dateLong, time, instant, instantLong, localDate, money, plural, dowShort, monDay} from '../format.js';
-import {statusLabel, visitTypeLabel, HISTORY_ACTIONS, actorLabel, relationshipLabel, SLICE_FOR_METRO, planText} from '../meta.js';
+import {statusLabel, visitTypeLabel, historyText, relationshipLabel, SLICE_FOR_METRO, planText} from '../meta.js';
 
 const TABS = [['upcoming', 'Upcoming'], ['past', 'Past'], ['saved', 'Saved clinicians']];
 
@@ -25,7 +25,7 @@ function apRow(a) {
   return h('article', {class: 'ap-row', dataset: {id: a.id}},
     h('div', {class: 'ap-date', 'aria-hidden': 'true'}, h('span', {class: 'ap-dow'}, dowShort(day)), h('span', {class: 'ap-day'}, String(Number(day.slice(8)))),
       h('span', {class: 'ap-mon'}, monDay(day).split(' ')[0] + ' ' + day.slice(0, 4))),
-    h('div', {class: 'ap-main'}, avatar(a.provider.avatar_seed || a.provider.id, a.provider.gender, {size: 56}),
+    h('div', {class: 'ap-main'}, portrait(a.provider, {size: 56}),
       h('div', {}, link(href, {class: 'ap-who'}, a.visit_reason.label + ' with ' + a.provider.display_name),
         h('p', {class: 'ap-sub'}, dateLong(day) + ' at ' + time(a.start) + ' · ' + visitTypeLabel(a.visit_type)),
         h('p', {class: 'ap-sub'}, 'For ' + a.patient.first_name + ' · ' + (a.patient_status === 'returning' ? 'returning patient' : 'new patient')))),
@@ -44,9 +44,9 @@ export async function appointmentsPage(ctx) {
   if (tab === 'saved') {
     const saved = household.saved_providers || [];
     body = saved.length ? h('div', {class: 'saved-grid'}, saved.map(p => h('article', {class: 'pcard saved-card'},
-      h('div', {class: 'pcard-top'}, avatar(p.avatar_seed || p.id, p.gender, {size: 80}),
+      h('div', {class: 'pcard-top'}, portrait(p, {size: 80}),
         h('div', {}, link(providerHref(p.id), {class: 'pcard-name'}, p.display_name), h('p', {class: 'pcard-spec'}, p.primary_specialty.label),
-          h('div', {class: 'pcard-rating'}, starsLine(p.rating, p.review_count))),
+          h('div', {class: 'pcard-rating'}, starsOf(p))),
         saveButton(p.id, true, {name: p.display_name, onChange: () => ctx.refresh()})),
       p.practice ? h('p', {class: 'pcard-place'}, practiceMark(p.practice.mark, {size: 20}), p.practice.name) : null,
       link(providerHref(p.id), {class: 'btn btn-primary btn-block'}, 'See open times'))))
@@ -92,6 +92,7 @@ export async function appointmentPage(ctx) {
         h('dt', {}, 'Patient'), h('dd', {}, a.patient.first_name + ' ' + a.patient.last_name + ' (' + (a.patient_status === 'returning' ? 'returning' : 'new') + ' patient)'),
         h('dt', {}, 'Payment'), h('dd', {}, a.coverage.kind === 'self_pay' ? 'Self-pay' : planText(a.coverage.carrier_name, a.coverage.plan_name) + ' · Member ' + a.coverage.member_id),
         h('dt', {}, 'Status'), h('dd', {}, chip(a.status)),
+        a.out_of_network_after_change ? [h('dt', {}, 'Network'), h('dd', {}, 'The practice stopped taking this plan after the visit was booked. The visit stays booked.')] : null,
         h('dt', {}, 'Booked'), h('dd', {}, instantLong(a.booked_at))),
       a.upcoming ? h('div', {class: 'btn-row'}, later('button', {class: 'btn btn-outline', type: 'button'}, 'Reschedule'), later('button', {class: 'btn btn-outline', type: 'button'}, 'Cancel visit')) : null),
     h('section', {class: 'ap-card'}, h('h2', {class: 'ap-card-title'}, 'Answers sent to the practice'),
@@ -99,14 +100,14 @@ export async function appointmentPage(ctx) {
         : h('p', {class: 'muted'}, 'No questions were answered for this visit.')),
     h('section', {class: 'ap-card'}, h('h2', {class: 'ap-card-title'}, 'History'),
       h('ol', {class: 'history'}, (a.history || []).map(x => h('li', {class: 'history-item'}, h('span', {class: 'muted'}, instant(x.at)),
-        h('span', {}, (HISTORY_ACTIONS[x.action] || x.action) + ' by ' + actorLabel(x.by, household)))))),
+        h('span', {}, historyText(x, household, a.practice.name)))))),
     h('section', {class: 'ap-card'}, h('h2', {class: 'ap-card-title'}, 'Messages about this visit'),
       (notices.notices || []).length ? (notices.notices || []).map(n => h('article', {class: 'notice'},
         h('p', {class: 'notice-head'}, h('strong', {}, n.title), h('span', {class: 'muted'}, ' · ' + instant(n.created_at))),
         h('p', {class: 'notice-body'}, n.body))) : h('p', {class: 'muted'}, 'No messages yet.')));
   const right = h('aside', {},
     h('section', {class: 'ap-card'},
-      h('div', {class: 'summary-head'}, avatar(a.provider.avatar_seed || a.provider.id, a.provider.gender, {size: 72}),
+      h('div', {class: 'summary-head'}, portrait(a.provider, {size: 72}),
         h('div', {}, link(providerHref(a.provider.id), {class: 'pcard-name'}, a.provider.display_name), h('p', {class: 'pcard-spec'}, a.provider.primary_specialty.label))),
       map ? h('div', {class: 'ap-map-wrap'}, map.el) : null,
       h('p', {class: 'loc-practice'}, practiceMark(a.practice.mark, {size: 28}), a.practice.name),

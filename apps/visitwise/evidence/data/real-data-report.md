@@ -1,169 +1,21 @@
 # Real data: visitwise mirroring Zocdoc
 
-Collected sources (dataset.json): cms-ndf-2026-12-04 (2026-12-18), cms-ndf-archives (2026-12-18), census-tiger-gazetteer-2026 (2026-12-18)
+Collected sources (dataset.json): zocdoc-pages (2026-12-18), cms-ndf-2026-12-04 (2026-12-18), cms-ndf-archives (2026-12-18), census-tiger-gazetteer-2026 (2026-12-18)
 
 | Record kind | Month | real | mixed | filled | synthetic | Check |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
-| providers | 2015-01 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2015-04 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2015-08 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2015-09 | 0 | 1 | 0 | 1 | real+mixed+filled 50% REVIEW |
-| providers | 2015-10 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2015-11 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2015-12 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2016-02 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2016-03 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2016-04 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2016-05 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2016-06 | 0 | 4 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2016-07 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2016-08 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2017-01 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2017-02 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2017-04 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2017-05 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2017-06 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2017-07 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2017-08 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2017-09 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2017-10 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2017-11 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2017-12 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2018-02 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2018-03 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2018-05 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2018-06 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2018-08 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2018-09 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2018-10 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2018-11 | 0 | 4 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2018-12 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2019-01 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2019-04 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2019-05 | 0 | 4 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2019-09 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2019-10 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2019-11 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2019-12 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2020-01 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2020-02 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2020-04 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2020-05 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2020-06 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2020-08 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2020-09 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2020-10 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2021-01 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2021-03 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2021-04 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2021-05 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2021-06 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2021-07 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2021-08 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2021-09 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2021-10 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2021-11 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2021-12 | 0 | 4 | 0 | 1 | real+mixed+filled 80% |
-| providers | 2022-01 | 0 | 5 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2022-02 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2022-03 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2022-04 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2022-05 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2022-06 | 0 | 5 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2022-07 | 0 | 5 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2022-08 | 0 | 4 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2022-09 | 0 | 4 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2022-10 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2022-11 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2022-12 | 0 | 4 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2023-01 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2023-02 | 0 | 4 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2023-03 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2023-04 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2023-05 | 0 | 3 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2023-06 | 0 | 5 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2023-07 | 0 | 4 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2023-08 | 0 | 5 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2023-09 | 0 | 5 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2023-11 | 0 | 6 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2023-12 | 0 | 4 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2024-01 | 0 | 6 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2024-02 | 0 | 6 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2024-03 | 0 | 10 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2024-04 | 0 | 6 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2024-05 | 0 | 8 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2024-06 | 0 | 6 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2024-07 | 0 | 6 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2024-08 | 0 | 6 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2024-09 | 0 | 7 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2024-10 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2024-11 | 0 | 6 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2024-12 | 0 | 6 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2025-05 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2025-07 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2025-09 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2026-02 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2026-03 | 0 | 2 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2026-05 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2026-06 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| providers | 2026-07 | 0 | 1 | 0 | 0 | real+mixed+filled 100% |
-| practices | all | 0 | 73 | 0 | 76 | real+mixed 49% REVIEW |
-| locations | all | 0 | 313 | 0 | 2 | real+mixed 99% |
-| carriers | all | 0 | 0 | 0 | 12 | real+mixed 0% REVIEW |
-| plans | all | 0 | 0 | 0 | 36 | real+mixed 0% REVIEW |
-| templates | all | 0 | 0 | 0 | 581 | real+mixed 0% REVIEW |
-| exceptions | 2025-01 | 0 | 0 | 0 | 17 | real+mixed 0% REVIEW |
-| exceptions | 2025-02 | 0 | 0 | 0 | 12 | real+mixed 0% REVIEW |
-| exceptions | 2025-03 | 0 | 0 | 0 | 10 | real+mixed 0% REVIEW |
-| exceptions | 2025-04 | 0 | 0 | 0 | 9 | real+mixed 0% REVIEW |
-| exceptions | 2025-05 | 0 | 0 | 0 | 20 | real+mixed 0% REVIEW |
-| exceptions | 2025-06 | 0 | 0 | 0 | 9 | real+mixed 0% REVIEW |
-| exceptions | 2025-07 | 0 | 0 | 0 | 27 | real+mixed 0% REVIEW |
-| exceptions | 2025-08 | 0 | 0 | 0 | 15 | real+mixed 0% REVIEW |
-| exceptions | 2025-09 | 0 | 0 | 0 | 24 | real+mixed 0% REVIEW |
-| exceptions | 2025-10 | 0 | 0 | 0 | 8 | real+mixed 0% REVIEW |
-| exceptions | 2025-11 | 0 | 0 | 0 | 40 | real+mixed 0% REVIEW |
-| exceptions | 2025-12 | 0 | 0 | 0 | 32 | real+mixed 0% REVIEW |
-| exceptions | 2026-01 | 0 | 0 | 0 | 19 | real+mixed 0% REVIEW |
-| exceptions | 2026-02 | 0 | 0 | 0 | 9 | real+mixed 0% REVIEW |
-| exceptions | 2026-03 | 0 | 0 | 0 | 6 | real+mixed 0% REVIEW |
-| exceptions | 2026-04 | 0 | 0 | 0 | 18 | real+mixed 0% REVIEW |
-| exceptions | 2026-05 | 0 | 0 | 0 | 18 | real+mixed 0% REVIEW |
-| exceptions | 2026-06 | 0 | 0 | 0 | 10 | real+mixed 0% REVIEW |
-| exceptions | 2026-07 | 0 | 0 | 0 | 28 | real+mixed 0% REVIEW |
-| exceptions | 2026-08 | 0 | 0 | 0 | 20 | real+mixed 0% REVIEW |
-| exceptions | 2026-09 | 0 | 0 | 0 | 30 | real+mixed 0% REVIEW |
-| exceptions | 2026-10 | 0 | 0 | 0 | 13 | real+mixed 0% REVIEW |
-| exceptions | 2026-11 | 0 | 0 | 0 | 374 | real+mixed 0% REVIEW |
-| exceptions | 2026-12 | 0 | 0 | 0 | 427 | real+mixed 0% REVIEW |
-| exceptions | 2027-01 | 0 | 0 | 0 | 237 | real+mixed 0% REVIEW |
-| reviews | 2025-01 | 0 | 0 | 0 | 64 | real+mixed 0% REVIEW |
-| reviews | 2025-02 | 0 | 0 | 0 | 45 | real+mixed 0% REVIEW |
-| reviews | 2025-03 | 0 | 0 | 0 | 59 | real+mixed 0% REVIEW |
-| reviews | 2025-04 | 0 | 0 | 0 | 42 | real+mixed 0% REVIEW |
-| reviews | 2025-05 | 0 | 0 | 0 | 46 | real+mixed 0% REVIEW |
-| reviews | 2025-06 | 0 | 0 | 0 | 37 | real+mixed 0% REVIEW |
-| reviews | 2025-07 | 0 | 0 | 0 | 44 | real+mixed 0% REVIEW |
-| reviews | 2025-08 | 0 | 0 | 0 | 58 | real+mixed 0% REVIEW |
-| reviews | 2025-09 | 0 | 0 | 0 | 71 | real+mixed 0% REVIEW |
-| reviews | 2025-10 | 0 | 0 | 0 | 60 | real+mixed 0% REVIEW |
-| reviews | 2025-11 | 0 | 0 | 0 | 65 | real+mixed 0% REVIEW |
-| reviews | 2025-12 | 0 | 0 | 0 | 51 | real+mixed 0% REVIEW |
-| reviews | 2026-01 | 0 | 0 | 0 | 79 | real+mixed 0% REVIEW |
-| reviews | 2026-02 | 0 | 0 | 0 | 61 | real+mixed 0% REVIEW |
-| reviews | 2026-03 | 0 | 0 | 0 | 60 | real+mixed 0% REVIEW |
-| reviews | 2026-04 | 0 | 0 | 0 | 55 | real+mixed 0% REVIEW |
-| reviews | 2026-05 | 0 | 0 | 0 | 64 | real+mixed 0% REVIEW |
-| reviews | 2026-06 | 0 | 0 | 0 | 44 | real+mixed 0% REVIEW |
-| reviews | 2026-07 | 0 | 0 | 0 | 47 | real+mixed 0% REVIEW |
-| reviews | 2026-08 | 0 | 0 | 0 | 70 | real+mixed 0% REVIEW |
-| reviews | 2026-09 | 0 | 0 | 0 | 93 | real+mixed 0% REVIEW |
-| reviews | 2026-10 | 0 | 0 | 0 | 66 | real+mixed 0% REVIEW |
-| reviews | 2026-11 | 0 | 0 | 0 | 78 | real+mixed 0% REVIEW |
+| providers | all | 0 | 25 | 0 | 0 | real+mixed 100% |
+| practices | all | 0 | 15 | 0 | 0 | real+mixed 100% |
+| locations | all | 18 | 0 | 0 | 0 | real+mixed 100% |
+| carriers | all | 5 | 0 | 0 | 0 | real+mixed 100% |
+| plans | all | 1 | 0 | 0 | 0 | real+mixed 100% |
+| reviews | all | 0 | 50 | 0 | 0 | real+mixed 100% |
+| templates | all | 0 | 0 | 0 | 38 | real+mixed 0% REVIEW |
+| exceptions | all | 0 | 0 | 0 | 360 | private |
 | patients | all | 0 | 0 | 0 | 4 | private |
-| appointments | all | 0 | 0 | 0 | 77 | private |
-| fees | all | 0 | 0 | 0 | 4 | private |
-| notices | all | 0 | 0 | 0 | 171 | private |
+| appointments | all | 0 | 0 | 0 | 29 | private |
+| fees | all | 0 | 0 | 0 | 1 | private |
+| notices | all | 0 | 0 | 0 | 60 | private |
 | holds | all | 0 | 0 | 0 | 0 | private |
 | slot_overrides | all | 0 | 0 | 0 | 0 | private |
 
@@ -171,61 +23,37 @@ Collected sources (dataset.json): cms-ndf-2026-12-04 (2026-12-18), cms-ndf-archi
 
 | Record kind | Collected locally | Pages | Raw files | Raw size | Months | In the seed | Seed share |
 | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: |
-| providers | 83174 | 1 | 1 | 909 MB | 2026-12 83174 | 285 | 0.3% |
-| practices | 2629 | 1 | 1 | 909 MB | 2026-12 2629 | 149 | 5.7% |
-| locations | 11024 | 1 | 1 | 909 MB | 2026-12 11024 | 315 | 2.9% |
-
-## Distributions, local collection against the seed
-
-- providers.primary_specialty_id (distance 53%): None 41%→0%, nurse-practitioner 10%→4%, internal-medicine 9%→5%, family-medicine 7%→6%, therapy-counseling 4%→4%, physical-therapy 4%→4%, cardiology 2%→3%, psychiatry 2%→4%
-- providers.gender (distance 10%): male 53%→44%, female 47%→56%, None 0%→0%
-- providers.telehealth (distance 14%): False 68%→54%, True 32%→46%
+| providers | 40 | 3 | 3 | 7 MB | 2026-12 40 | 25 | 62.5% |
+| practices | 15 | 3 | 3 | 914 MB | 2026-12 15 | 15 | 100.0% |
+| locations | 18 | 2 | 2 | 5 MB | 2026-12 18 | 18 | 100.0% |
+| carriers | 5 | 1 | 1 | 1 MB | 2026-12 5 | 5 | 100.0% |
+| plans | 1 | 1 | 1 | 3 MB | 2026-12 1 | 1 | 100.0% |
+| reviews | 50 | 1 | 1 | 1 MB | 2011-05 1, 2011-08 1, 2012-07 1, 2012-08 1, 2014-10 1, 2016-01 1, 2016-03 2, 2016-04 1, 2016-08 1, 2016-09 1, 2016-12 1, 2017-04 1, 2017-09 1, 2017-10 1, 2018-03 1, 2019-02 1, 2019-08 1, 2021-07 1, 2021-12 3, 2022-01 1, 2022-09 2, 2022-10 1, 2023-03 1, 2023-07 1, 2023-08 1, 2024-04 1, 2024-06 1, 2025-04 1, 2026-04 1, 2026-09 1, 2026-12 16 | 50 | 100.0% |
+| templates | 213 | 3 | 3 | 7 MB | 2026-12 213 | 38 | 17.8% |
 
 ## Seed clocks
 
-- seeds/seed-1.json: 2026-11-18T09:00:00-08:00
+- seeds/seed-1.json: 2026-12-19T09:00:00-08:00
 
 ## Examples: the saved page with personal data redacted beside the stored record
 
-- providers: prv-0172
-- locations: loc-0099
-- practices: prac-120
+- reviews: rev-z12637-044, rev-z12637-005
+- plans: aetna-ppo
 
 ## Review notes (advisory)
 
-- providers.primary_specialty_id: the seed's distribution is 53% away from the local collection; the selection rule should say why
+- providers: 25 in the seed against 44 on the product (Zocdoc search, 2026-12-18: Pediatrician, Pediatric Consultation, near Los Angeles, CA 90034, Aetna - PPO ("44 In-network providers"; the directory page "pediatricians in Los Angeles, CA" says 315 verified pediatricians))
 
-- providers: 285 in the seed against 6973 on the product (Zocdoc's own count: N/A. Nothing from Zocdoc is in the seed. Five public Zocdoc pages were saved as MHTML only for the layout comparison, one of them a submitted search (pediatrician near 90034, Aetna PPO); no Zocdoc count was recorded (part of the proposed exception); how the pages were saved is in evidence/layout/README.md. Standing in: CMS distinct clinicians in the la-westside slice (28 ZIPs around 90034) whose primary specialty is one of the 25 Visitwise specialties, release 2026-12-04)
+- providers: filter primary_specialty_id has values with fewer than 5 records: {'internists': 2, 'physician-assistants': 4, 'urgent-care': 1, 'nurse-practitioners': 2}
 
-- providers: 1 month below 80% real (2015-09)
-
-- practices: below 80% real across all its records
-
-- carriers: below 80% real across all its records
-
-- plans: below 80% real across all its records
+- providers: filter telehealth has values with fewer than 5 records: {'True': 3}
 
 - templates: below 80% real across all its records
 
-- exceptions: 25 months below 80% real (2025-01 to 2027-01)
-
-- reviews: 23 months below 80% real (2025-01 to 2026-11)
-
 ## Evidence checks
 
-FAIL
-
-- carriers: no collection date for its sources in dataset.json
-- carriers: no local collection statistics in the manifest
-- plans: no collection date for its sources in dataset.json
-- plans: no local collection statistics in the manifest
-- templates: no collection date for its sources in dataset.json
-- templates: no local collection statistics in the manifest
-- exceptions: no collection date for its sources in dataset.json
-- exceptions: no local collection statistics in the manifest
-- reviews: no collection date for its sources in dataset.json
-- reviews: no local collection statistics in the manifest
+PASS
 
 ## Result, read by tools/real-data.cjs
 
-check_real_data: FAIL only on 5 published kinds not collected (proposed exception, awaiting reviewer). Carriers, plans, templates, exceptions and reviews are published by Zocdoc and declared public, but no records of these kinds were collected; keeping them synthetic is proposed in PR comment https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7837119360 on 2026-12-18; reviewer has not answered. Their ten failures above (no collection date, no local collection statistics) are expected; any other failure is not.
+check_real_data: PASS.

@@ -1,11 +1,19 @@
 {
-  "schema": "visitwise.coverage.v1",
+  "schema": "visitwise.coverage.v2",
   "seed": {
     "file": "seeds/seed-1.json",
-    "bytes": 1590912,
-    "sha256": "c9a0391fd04d679ec99e8efe6b3ce8f073ecbb8cc57fae4c5d51912f97b00e15",
-    "virtual_now": "2026-11-18T09:00:00-08:00",
-    "generator": "tools/generate-seeds.cjs --seed 1 (mulberry32, seed visitwise-seed-1)",
+    "bytes": 365095,
+    "sha256": "70373e9e5a55d1562a49c899ad345064ba2d24d96eb5d840bca14372dec6992a",
+    "virtual_now": "2026-12-19T09:00:00-08:00",
+    "clock_file": "data/clock.json",
+    "region": {
+      "id": "la-county",
+      "name": "Los Angeles County (dev seed)",
+      "home_zip": "90034",
+      "rule": "dev seed: every seeded provider"
+    },
+    "dev": true,
+    "generator": "tools/build-seeds.cjs --dev --single (PRNG seed visitwise-v2)",
     "events": "seeds/seed-1.events.json"
   },
   "zone": "America/Los_Angeles",
@@ -14,24 +22,24 @@
     "to": "2026-12-31"
   },
   "core": {
-    "loaded": 4425,
-    "app_objects": 4425,
-    "records": 4425,
+    "loaded": 606,
+    "app_objects": 606,
+    "records": 606,
     "stored_equals_seed": true,
     "dataset_id": "visitwise-seed-1",
     "bundle_automated_pass": true,
     "registry": "visitwise.registry.json"
   },
   "agent_reads": {
-    "visitwise.specialties.list": 1,
-    "visitwise.plans.list": 1,
-    "visitwise.household.get": 1,
     "visitwise.appointments.list": 4,
+    "visitwise.household.get": 1,
     "visitwise.notices.list": 1,
-    "visitwise.providers.get": 285,
-    "visitwise.reviews.list": 393,
-    "visitwise.practices.get": 149,
-    "visitwise.search": 56
+    "visitwise.plans.list": 1,
+    "visitwise.practices.get": 15,
+    "visitwise.providers.get": 25,
+    "visitwise.reviews.list": 34,
+    "visitwise.search": 6,
+    "visitwise.specialties.list": 1
   },
   "cross_checks": [
     {
@@ -47,7 +55,19 @@
       "pass": true
     },
     {
+      "name": "clock: the run starts at data/clock.json and the seed's virtual_now",
+      "pass": true
+    },
+    {
       "name": "providers by id (providers.get)",
+      "pass": true
+    },
+    {
+      "name": "photo per provider: src, size, bytes and SHA-256 (providers.get)",
+      "pass": true
+    },
+    {
+      "name": "photo files in gui/public/photos have the bytes and SHA-256 the seed gives",
       "pass": true
     },
     {
@@ -59,15 +79,19 @@
       "pass": true
     },
     {
+      "name": "carrier line where the plan list is partial (providers.get accepted_carriers, insurance_more_count)",
+      "pass": true
+    },
+    {
       "name": "locations per provider (providers.get)",
       "pass": true
     },
     {
-      "name": "review count per provider = summary + detailed (providers.get)",
+      "name": "published review totals per provider (providers.get review_summary)",
       "pass": true
     },
     {
-      "name": "detailed reviews per provider (reviews.list total)",
+      "name": "stored reviews per provider (reviews.list total)",
       "pass": true
     },
     {
@@ -75,7 +99,7 @@
       "pass": true
     },
     {
-      "name": "reviews by month (reviews.list submitted_at, Los Angeles date)",
+      "name": "reviews by month, \"no date\" where the page shows only a relative date (reviews.list submitted_at)",
       "pass": true
     },
     {
@@ -92,10 +116,6 @@
     },
     {
       "name": "providers per practice (practices.get)",
-      "pass": true
-    },
-    {
-      "name": "practice size band (practices.get)",
       "pass": true
     },
     {
@@ -135,19 +155,15 @@
       "pass": true
     },
     {
+      "name": "specialties.list gives Zocdoc's 72 specialties",
+      "pass": true
+    },
+    {
       "name": "providers per specialty (specialties.list provider_count)",
       "pass": true
     },
     {
-      "name": "every specialty has at least 5 providers in the default search (search)",
-      "pass": true
-    },
-    {
-      "name": "proposal search example: pediatrics, 90034, 5 miles, cobaltcare-ppo-silver, Mandarin, Sat 2026-11-21 (search)",
-      "pass": true
-    },
-    {
-      "name": "results page: pediatrics near 90034 with the household plan gives 25 to 45 (search)",
+      "name": "specialty searches list only seeded providers of that specialty (search)",
       "pass": true
     }
   ],
@@ -155,132 +171,121 @@
     {
       "kind": "providers",
       "path": "providers",
-      "records": 285,
+      "records": 25,
       "public": true,
-      "published_by_product": false,
       "real": 0,
-      "mixed": 283,
+      "mixed": 25,
       "filled": 0,
-      "synthetic": 2,
+      "synthetic": 0,
       "sources": {
-        "cms-ndf-2026-12-04": 283,
-        "seed-generator": 2
+        "zocdoc-pages": 25
       },
-      "date_field": "listed_since"
+      "date_field": null
     },
     {
       "kind": "practices",
       "path": "practices",
-      "records": 149,
+      "records": 15,
       "public": true,
-      "published_by_product": false,
       "real": 0,
-      "mixed": 73,
+      "mixed": 15,
       "filled": 0,
-      "synthetic": 76,
+      "synthetic": 0,
       "sources": {
-        "seed-generator": 76,
-        "cms-ndf-2026-12-04": 73
+        "cms-ndf-2026-12-04": 3,
+        "zocdoc-pages": 12
       },
       "date_field": null
     },
     {
       "kind": "locations",
       "path": "locations",
-      "records": 315,
+      "records": 18,
       "public": true,
-      "published_by_product": false,
-      "real": 0,
-      "mixed": 313,
+      "real": 18,
+      "mixed": 0,
       "filled": 0,
-      "synthetic": 2,
+      "synthetic": 0,
       "sources": {
-        "cms-ndf-2026-12-04": 313,
-        "seed-generator": 2
+        "zocdoc-pages": 18
       },
       "date_field": null
     },
     {
       "kind": "carriers",
       "path": "carriers",
-      "records": 12,
+      "records": 5,
       "public": true,
-      "published_by_product": true,
-      "real": 0,
+      "real": 5,
       "mixed": 0,
       "filled": 0,
-      "synthetic": 12,
+      "synthetic": 0,
       "sources": {
-        "seed-generator": 12
+        "zocdoc-pages": 5
       },
       "date_field": null
     },
     {
       "kind": "plans",
       "path": "plans",
-      "records": 36,
+      "records": 1,
       "public": true,
-      "published_by_product": true,
-      "real": 0,
+      "real": 1,
       "mixed": 0,
       "filled": 0,
-      "synthetic": 36,
+      "synthetic": 0,
       "sources": {
-        "seed-generator": 36
+        "zocdoc-pages": 1
+      },
+      "date_field": null
+    },
+    {
+      "kind": "reviews",
+      "path": "reviews",
+      "records": 50,
+      "public": true,
+      "real": 0,
+      "mixed": 50,
+      "filled": 0,
+      "synthetic": 0,
+      "sources": {
+        "zocdoc-pages": 50
       },
       "date_field": null
     },
     {
       "kind": "templates",
       "path": "templates",
-      "records": 581,
+      "records": 38,
       "public": true,
-      "published_by_product": true,
       "real": 0,
       "mixed": 0,
       "filled": 0,
-      "synthetic": 581,
+      "synthetic": 38,
       "sources": {
-        "seed-generator": 581
+        "seed-generator": 38
       },
       "date_field": null
     },
     {
       "kind": "exceptions",
       "path": "exceptions",
-      "records": 1432,
-      "public": true,
-      "published_by_product": true,
+      "records": 360,
+      "public": false,
       "real": 0,
       "mixed": 0,
       "filled": 0,
-      "synthetic": 1432,
+      "synthetic": 360,
       "sources": {
-        "seed-generator": 1432
+        "seed-generator": 360
       },
       "date_field": "date"
-    },
-    {
-      "kind": "reviews",
-      "path": "reviews",
-      "records": 1359,
-      "public": true,
-      "published_by_product": true,
-      "real": 0,
-      "mixed": 0,
-      "filled": 0,
-      "synthetic": 1359,
-      "sources": {
-        "seed-generator": 1359
-      },
-      "date_field": "submitted_at"
     },
     {
       "kind": "patients",
       "path": "household.patients",
       "records": 4,
       "public": false,
-      "published_by_product": false,
       "real": 0,
       "mixed": 0,
       "filled": 0,
@@ -293,45 +298,42 @@
     {
       "kind": "appointments",
       "path": "appointments",
-      "records": 77,
+      "records": 29,
       "public": false,
-      "published_by_product": false,
       "real": 0,
       "mixed": 0,
       "filled": 0,
-      "synthetic": 77,
+      "synthetic": 29,
       "sources": {
-        "seed-generator": 77
+        "seed-generator": 29
       },
       "date_field": "start"
     },
     {
       "kind": "fees",
       "path": "fees",
-      "records": 4,
+      "records": 1,
       "public": false,
-      "published_by_product": false,
       "real": 0,
       "mixed": 0,
       "filled": 0,
-      "synthetic": 4,
+      "synthetic": 1,
       "sources": {
-        "seed-generator": 4
+        "seed-generator": 1
       },
       "date_field": "created_at"
     },
     {
       "kind": "notices",
       "path": "notices",
-      "records": 171,
+      "records": 60,
       "public": false,
-      "published_by_product": false,
       "real": 0,
       "mixed": 0,
       "filled": 0,
-      "synthetic": 171,
+      "synthetic": 60,
       "sources": {
-        "seed-generator": 171
+        "seed-generator": 60
       },
       "date_field": "created_at"
     },
@@ -340,7 +342,6 @@
       "path": "holds",
       "records": 0,
       "public": false,
-      "published_by_product": false,
       "real": 0,
       "mixed": 0,
       "filled": 0,
@@ -353,7 +354,6 @@
       "path": "slot_overrides",
       "records": 0,
       "public": false,
-      "published_by_product": false,
       "real": 0,
       "mixed": 0,
       "filled": 0,
@@ -364,96 +364,132 @@
   ],
   "per_field_dates": {
     "providers.listed_since": {
-      "records": 285,
-      "distinct_dates": 271,
-      "in_window": 10,
-      "earliest": "2015-01-09",
-      "latest": "2026-07-09"
+      "records": 25,
+      "no_date": 11,
+      "distinct_dates": 5,
+      "in_window": 14,
+      "earliest": "2025-01-16",
+      "latest": "2026-12-04"
     },
     "providers.accepted_plans[].from": {
-      "records": 1973,
-      "distinct_dates": 280,
-      "in_window": 219,
-      "earliest": "2019-01-01",
-      "latest": "2026-10-01"
+      "records": 10,
+      "no_date": 10,
+      "distinct_dates": 0,
+      "in_window": 0,
+      "earliest": null,
+      "latest": null
     },
     "household.patients[].coverages[].from": {
-      "records": 5,
-      "distinct_dates": 2,
-      "in_window": 5,
+      "records": 4,
+      "no_date": 0,
+      "distinct_dates": 1,
+      "in_window": 4,
       "earliest": "2025-01-01",
-      "latest": "2026-01-01"
+      "latest": "2025-01-01"
     },
     "practices.policy_versions[].from": {
-      "records": 209,
-      "distinct_dates": 13,
-      "in_window": 60,
+      "records": 18,
+      "no_date": 0,
+      "distinct_dates": 8,
+      "in_window": 3,
       "earliest": "2023-01-01",
-      "latest": "2026-09-01"
+      "latest": "2026-07-01"
     },
     "templates.from": {
-      "records": 581,
-      "distinct_dates": 45,
-      "in_window": 68,
+      "records": 38,
+      "no_date": 0,
+      "distinct_dates": 3,
+      "in_window": 2,
       "earliest": "2024-07-01",
-      "latest": "2026-07-09"
+      "latest": "2026-06-01"
     },
     "exceptions.date": {
-      "records": 1432,
-      "distinct_dates": 252,
-      "in_window": 1195,
+      "records": 360,
+      "no_date": 0,
+      "distinct_dates": 160,
+      "in_window": 134,
       "earliest": "2025-01-01",
-      "latest": "2027-01-01"
+      "latest": "2027-11-26"
     },
     "reviews.submitted_at": {
-      "records": 1359,
-      "distinct_dates": 580,
-      "in_window": 1359,
-      "earliest": "2025-01-01",
-      "latest": "2026-11-18"
+      "records": 50,
+      "no_date": 16,
+      "distinct_dates": 34,
+      "in_window": 3,
+      "earliest": "2011-05-06",
+      "latest": "2026-09-29"
     },
     "appointments.start": {
-      "records": 77,
-      "distinct_dates": 72,
-      "in_window": 77,
-      "earliest": "2025-01-14",
-      "latest": "2026-12-19"
+      "records": 29,
+      "no_date": 0,
+      "distinct_dates": 27,
+      "in_window": 29,
+      "earliest": "2025-02-18",
+      "latest": "2026-12-29"
     },
     "fees.created_at": {
-      "records": 4,
-      "distinct_dates": 4,
-      "in_window": 4,
-      "earliest": "2026-02-25",
-      "latest": "2026-10-05"
+      "records": 1,
+      "no_date": 0,
+      "distinct_dates": 1,
+      "in_window": 1,
+      "earliest": "2026-11-09",
+      "latest": "2026-11-09"
     },
     "notices.created_at": {
-      "records": 171,
-      "distinct_dates": 146,
-      "in_window": 171,
-      "earliest": "2025-01-13",
-      "latest": "2026-11-17"
+      "records": 60,
+      "no_date": 0,
+      "distinct_dates": 55,
+      "in_window": 60,
+      "earliest": "2025-02-18",
+      "latest": "2026-12-19"
     }
   },
   "global": {
-    "distinct_dates": 985,
-    "earliest": "2015-01-09",
-    "latest": "2027-01-01",
-    "distinct_dates_in_window": 656,
+    "distinct_dates": 276,
+    "earliest": "2011-05-06",
+    "latest": "2027-11-26",
+    "distinct_dates_in_window": 159,
     "window_days": 730
   },
   "by_month": {
-    "2025-01": {
+    "no date": {
+      "providers.listed_since": 11,
+      "providers.accepted_plans[].from": 10,
+      "household.patients[].coverages[].from": 0,
+      "practices.policy_versions[].from": 0,
+      "templates.from": 0,
+      "exceptions.date": 0,
+      "reviews.submitted_at": 16,
+      "appointments.start": 0,
+      "fees.created_at": 0,
+      "notices.created_at": 0,
+      "distinct_dates": 0
+    },
+    "before 2025": {
       "providers.listed_since": 0,
+      "providers.accepted_plans[].from": 0,
+      "household.patients[].coverages[].from": 0,
+      "practices.policy_versions[].from": 15,
+      "templates.from": 36,
+      "exceptions.date": 0,
+      "reviews.submitted_at": 31,
+      "appointments.start": 0,
+      "fees.created_at": 0,
+      "notices.created_at": 0,
+      "distinct_dates": 37
+    },
+    "2025-01": {
+      "providers.listed_since": 9,
       "providers.accepted_plans[].from": 0,
       "household.patients[].coverages[].from": 4,
       "practices.policy_versions[].from": 0,
       "templates.from": 0,
-      "exceptions.date": 17,
-      "reviews.submitted_at": 64,
-      "appointments.start": 2,
+      "exceptions.date": 2,
+      "reviews.submitted_at": 0,
+      "appointments.start": 0,
       "fees.created_at": 0,
-      "notices.created_at": 5,
-      "distinct_dates": 29
+      "notices.created_at": 0,
+      "distinct_dates": 2
     },
     "2025-02": {
       "providers.listed_since": 0,
@@ -461,272 +497,272 @@
       "household.patients[].coverages[].from": 0,
       "practices.policy_versions[].from": 0,
       "templates.from": 0,
-      "exceptions.date": 12,
-      "reviews.submitted_at": 45,
-      "appointments.start": 3,
-      "fees.created_at": 0,
-      "notices.created_at": 3,
-      "distinct_dates": 24
-    },
-    "2025-03": {
-      "providers.listed_since": 0,
-      "providers.accepted_plans[].from": 8,
-      "household.patients[].coverages[].from": 0,
-      "practices.policy_versions[].from": 9,
-      "templates.from": 0,
-      "exceptions.date": 10,
-      "reviews.submitted_at": 59,
-      "appointments.start": 3,
-      "fees.created_at": 0,
-      "notices.created_at": 11,
-      "distinct_dates": 28
-    },
-    "2025-04": {
-      "providers.listed_since": 0,
-      "providers.accepted_plans[].from": 8,
-      "household.patients[].coverages[].from": 0,
-      "practices.policy_versions[].from": 0,
-      "templates.from": 0,
-      "exceptions.date": 9,
-      "reviews.submitted_at": 42,
-      "appointments.start": 7,
-      "fees.created_at": 0,
-      "notices.created_at": 17,
-      "distinct_dates": 28
-    },
-    "2025-05": {
-      "providers.listed_since": 1,
-      "providers.accepted_plans[].from": 18,
-      "household.patients[].coverages[].from": 0,
-      "practices.policy_versions[].from": 0,
-      "templates.from": 1,
-      "exceptions.date": 20,
-      "reviews.submitted_at": 46,
-      "appointments.start": 4,
-      "fees.created_at": 0,
-      "notices.created_at": 5,
-      "distinct_dates": 26
-    },
-    "2025-06": {
-      "providers.listed_since": 0,
-      "providers.accepted_plans[].from": 6,
-      "household.patients[].coverages[].from": 0,
-      "practices.policy_versions[].from": 11,
-      "templates.from": 12,
-      "exceptions.date": 9,
-      "reviews.submitted_at": 37,
-      "appointments.start": 3,
-      "fees.created_at": 0,
-      "notices.created_at": 7,
-      "distinct_dates": 28
-    },
-    "2025-07": {
-      "providers.listed_since": 2,
-      "providers.accepted_plans[].from": 23,
-      "household.patients[].coverages[].from": 0,
-      "practices.policy_versions[].from": 0,
-      "templates.from": 3,
-      "exceptions.date": 27,
-      "reviews.submitted_at": 44,
-      "appointments.start": 1,
-      "fees.created_at": 0,
-      "notices.created_at": 3,
-      "distinct_dates": 25
-    },
-    "2025-08": {
-      "providers.listed_since": 0,
-      "providers.accepted_plans[].from": 7,
-      "household.patients[].coverages[].from": 0,
-      "practices.policy_versions[].from": 0,
-      "templates.from": 0,
-      "exceptions.date": 15,
-      "reviews.submitted_at": 58,
+      "exceptions.date": 1,
+      "reviews.submitted_at": 0,
       "appointments.start": 2,
       "fees.created_at": 0,
       "notices.created_at": 4,
-      "distinct_dates": 30
+      "distinct_dates": 6
     },
-    "2025-09": {
-      "providers.listed_since": 1,
-      "providers.accepted_plans[].from": 11,
-      "household.patients[].coverages[].from": 0,
-      "practices.policy_versions[].from": 9,
-      "templates.from": 10,
-      "exceptions.date": 24,
-      "reviews.submitted_at": 71,
-      "appointments.start": 4,
-      "fees.created_at": 0,
-      "notices.created_at": 8,
-      "distinct_dates": 27
-    },
-    "2025-10": {
+    "2025-03": {
       "providers.listed_since": 0,
-      "providers.accepted_plans[].from": 6,
+      "providers.accepted_plans[].from": 0,
       "household.patients[].coverages[].from": 0,
       "practices.policy_versions[].from": 0,
       "templates.from": 0,
-      "exceptions.date": 8,
-      "reviews.submitted_at": 60,
-      "appointments.start": 5,
+      "exceptions.date": 0,
+      "reviews.submitted_at": 0,
+      "appointments.start": 2,
       "fees.created_at": 0,
-      "notices.created_at": 13,
-      "distinct_dates": 28
+      "notices.created_at": 3,
+      "distinct_dates": 5
     },
-    "2025-11": {
-      "providers.listed_since": 0,
-      "providers.accepted_plans[].from": 10,
+    "2025-04": {
+      "providers.listed_since": 2,
+      "providers.accepted_plans[].from": 0,
       "household.patients[].coverages[].from": 0,
       "practices.policy_versions[].from": 0,
       "templates.from": 0,
-      "exceptions.date": 40,
-      "reviews.submitted_at": 65,
+      "exceptions.date": 2,
+      "reviews.submitted_at": 1,
       "appointments.start": 1,
       "fees.created_at": 0,
-      "notices.created_at": 2,
-      "distinct_dates": 29
+      "notices.created_at": 1,
+      "distinct_dates": 5
     },
-    "2025-12": {
+    "2025-05": {
       "providers.listed_since": 0,
-      "providers.accepted_plans[].from": 10,
+      "providers.accepted_plans[].from": 0,
       "household.patients[].coverages[].from": 0,
       "practices.policy_versions[].from": 0,
       "templates.from": 0,
-      "exceptions.date": 32,
-      "reviews.submitted_at": 51,
-      "appointments.start": 3,
-      "fees.created_at": 0,
-      "notices.created_at": 7,
-      "distinct_dates": 27
-    },
-    "2026-01": {
-      "providers.listed_since": 0,
-      "providers.accepted_plans[].from": 8,
-      "household.patients[].coverages[].from": 1,
-      "practices.policy_versions[].from": 7,
-      "templates.from": 12,
-      "exceptions.date": 19,
-      "reviews.submitted_at": 79,
-      "appointments.start": 2,
-      "fees.created_at": 0,
-      "notices.created_at": 5,
-      "distinct_dates": 28
-    },
-    "2026-02": {
-      "providers.listed_since": 1,
-      "providers.accepted_plans[].from": 16,
-      "household.patients[].coverages[].from": 0,
-      "practices.policy_versions[].from": 0,
-      "templates.from": 2,
-      "exceptions.date": 9,
-      "reviews.submitted_at": 61,
-      "appointments.start": 4,
-      "fees.created_at": 1,
-      "notices.created_at": 13,
-      "distinct_dates": 27
-    },
-    "2026-03": {
-      "providers.listed_since": 2,
-      "providers.accepted_plans[].from": 22,
-      "household.patients[].coverages[].from": 0,
-      "practices.policy_versions[].from": 0,
-      "templates.from": 14,
       "exceptions.date": 6,
-      "reviews.submitted_at": 60,
-      "appointments.start": 4,
+      "reviews.submitted_at": 0,
+      "appointments.start": 0,
       "fees.created_at": 0,
-      "notices.created_at": 7,
-      "distinct_dates": 30
+      "notices.created_at": 0,
+      "distinct_dates": 4
     },
-    "2026-04": {
+    "2025-06": {
       "providers.listed_since": 0,
-      "providers.accepted_plans[].from": 5,
+      "providers.accepted_plans[].from": 0,
       "household.patients[].coverages[].from": 0,
-      "practices.policy_versions[].from": 6,
+      "practices.policy_versions[].from": 1,
       "templates.from": 0,
-      "exceptions.date": 18,
-      "reviews.submitted_at": 55,
-      "appointments.start": 2,
+      "exceptions.date": 0,
+      "reviews.submitted_at": 0,
+      "appointments.start": 0,
       "fees.created_at": 0,
-      "notices.created_at": 5,
-      "distinct_dates": 29
+      "notices.created_at": 0,
+      "distinct_dates": 1
     },
-    "2026-05": {
+    "2025-07": {
       "providers.listed_since": 1,
-      "providers.accepted_plans[].from": 14,
+      "providers.accepted_plans[].from": 0,
+      "household.patients[].coverages[].from": 0,
+      "practices.policy_versions[].from": 0,
+      "templates.from": 0,
+      "exceptions.date": 7,
+      "reviews.submitted_at": 0,
+      "appointments.start": 0,
+      "fees.created_at": 0,
+      "notices.created_at": 0,
+      "distinct_dates": 6
+    },
+    "2025-08": {
+      "providers.listed_since": 0,
+      "providers.accepted_plans[].from": 0,
+      "household.patients[].coverages[].from": 0,
+      "practices.policy_versions[].from": 0,
+      "templates.from": 0,
+      "exceptions.date": 6,
+      "reviews.submitted_at": 0,
+      "appointments.start": 1,
+      "fees.created_at": 0,
+      "notices.created_at": 3,
+      "distinct_dates": 8
+    },
+    "2025-09": {
+      "providers.listed_since": 0,
+      "providers.accepted_plans[].from": 0,
       "household.patients[].coverages[].from": 0,
       "practices.policy_versions[].from": 0,
       "templates.from": 1,
-      "exceptions.date": 18,
-      "reviews.submitted_at": 64,
-      "appointments.start": 4,
-      "fees.created_at": 1,
-      "notices.created_at": 7,
-      "distinct_dates": 29
+      "exceptions.date": 3,
+      "reviews.submitted_at": 0,
+      "appointments.start": 1,
+      "fees.created_at": 0,
+      "notices.created_at": 2,
+      "distinct_dates": 5
     },
-    "2026-06": {
-      "providers.listed_since": 1,
-      "providers.accepted_plans[].from": 10,
+    "2025-10": {
+      "providers.listed_since": 0,
+      "providers.accepted_plans[].from": 0,
       "household.patients[].coverages[].from": 0,
       "practices.policy_versions[].from": 0,
-      "templates.from": 11,
-      "exceptions.date": 10,
-      "reviews.submitted_at": 44,
-      "appointments.start": 4,
-      "fees.created_at": 0,
-      "notices.created_at": 7,
-      "distinct_dates": 25
-    },
-    "2026-07": {
-      "providers.listed_since": 1,
-      "providers.accepted_plans[].from": 15,
-      "household.patients[].coverages[].from": 0,
-      "practices.policy_versions[].from": 4,
-      "templates.from": 2,
-      "exceptions.date": 28,
-      "reviews.submitted_at": 47,
-      "appointments.start": 2,
-      "fees.created_at": 1,
-      "notices.created_at": 7,
-      "distinct_dates": 26
-    },
-    "2026-08": {
-      "providers.listed_since": 0,
-      "providers.accepted_plans[].from": 10,
-      "household.patients[].coverages[].from": 0,
-      "practices.policy_versions[].from": 7,
       "templates.from": 0,
-      "exceptions.date": 20,
-      "reviews.submitted_at": 70,
+      "exceptions.date": 1,
+      "reviews.submitted_at": 0,
+      "appointments.start": 0,
+      "fees.created_at": 0,
+      "notices.created_at": 1,
+      "distinct_dates": 2
+    },
+    "2025-11": {
+      "providers.listed_since": 0,
+      "providers.accepted_plans[].from": 0,
+      "household.patients[].coverages[].from": 0,
+      "practices.policy_versions[].from": 0,
+      "templates.from": 0,
+      "exceptions.date": 5,
+      "reviews.submitted_at": 0,
       "appointments.start": 3,
       "fees.created_at": 0,
       "notices.created_at": 7,
-      "distinct_dates": 28
+      "distinct_dates": 11
     },
-    "2026-09": {
+    "2025-12": {
       "providers.listed_since": 0,
-      "providers.accepted_plans[].from": 3,
-      "household.patients[].coverages[].from": 0,
-      "practices.policy_versions[].from": 7,
-      "templates.from": 0,
-      "exceptions.date": 30,
-      "reviews.submitted_at": 93,
-      "appointments.start": 2,
-      "fees.created_at": 0,
-      "notices.created_at": 7,
-      "distinct_dates": 30
-    },
-    "2026-10": {
-      "providers.listed_since": 0,
-      "providers.accepted_plans[].from": 9,
+      "providers.accepted_plans[].from": 0,
       "household.patients[].coverages[].from": 0,
       "practices.policy_versions[].from": 0,
       "templates.from": 0,
-      "exceptions.date": 13,
-      "reviews.submitted_at": 66,
-      "appointments.start": 6,
-      "fees.created_at": 1,
-      "notices.created_at": 14,
-      "distinct_dates": 27
+      "exceptions.date": 9,
+      "reviews.submitted_at": 0,
+      "appointments.start": 2,
+      "fees.created_at": 0,
+      "notices.created_at": 3,
+      "distinct_dates": 11
+    },
+    "2026-01": {
+      "providers.listed_since": 0,
+      "providers.accepted_plans[].from": 0,
+      "household.patients[].coverages[].from": 0,
+      "practices.policy_versions[].from": 0,
+      "templates.from": 0,
+      "exceptions.date": 10,
+      "reviews.submitted_at": 0,
+      "appointments.start": 1,
+      "fees.created_at": 0,
+      "notices.created_at": 2,
+      "distinct_dates": 9
+    },
+    "2026-02": {
+      "providers.listed_since": 0,
+      "providers.accepted_plans[].from": 0,
+      "household.patients[].coverages[].from": 0,
+      "practices.policy_versions[].from": 0,
+      "templates.from": 0,
+      "exceptions.date": 2,
+      "reviews.submitted_at": 0,
+      "appointments.start": 0,
+      "fees.created_at": 0,
+      "notices.created_at": 2,
+      "distinct_dates": 3
+    },
+    "2026-03": {
+      "providers.listed_since": 0,
+      "providers.accepted_plans[].from": 0,
+      "household.patients[].coverages[].from": 0,
+      "practices.policy_versions[].from": 0,
+      "templates.from": 0,
+      "exceptions.date": 1,
+      "reviews.submitted_at": 0,
+      "appointments.start": 3,
+      "fees.created_at": 0,
+      "notices.created_at": 5,
+      "distinct_dates": 8
+    },
+    "2026-04": {
+      "providers.listed_since": 0,
+      "providers.accepted_plans[].from": 0,
+      "household.patients[].coverages[].from": 0,
+      "practices.policy_versions[].from": 1,
+      "templates.from": 0,
+      "exceptions.date": 0,
+      "reviews.submitted_at": 1,
+      "appointments.start": 1,
+      "fees.created_at": 0,
+      "notices.created_at": 2,
+      "distinct_dates": 5
+    },
+    "2026-05": {
+      "providers.listed_since": 0,
+      "providers.accepted_plans[].from": 0,
+      "household.patients[].coverages[].from": 0,
+      "practices.policy_versions[].from": 0,
+      "templates.from": 0,
+      "exceptions.date": 10,
+      "reviews.submitted_at": 0,
+      "appointments.start": 1,
+      "fees.created_at": 0,
+      "notices.created_at": 1,
+      "distinct_dates": 8
+    },
+    "2026-06": {
+      "providers.listed_since": 0,
+      "providers.accepted_plans[].from": 0,
+      "household.patients[].coverages[].from": 0,
+      "practices.policy_versions[].from": 0,
+      "templates.from": 1,
+      "exceptions.date": 1,
+      "reviews.submitted_at": 0,
+      "appointments.start": 0,
+      "fees.created_at": 0,
+      "notices.created_at": 0,
+      "distinct_dates": 2
+    },
+    "2026-07": {
+      "providers.listed_since": 0,
+      "providers.accepted_plans[].from": 0,
+      "household.patients[].coverages[].from": 0,
+      "practices.policy_versions[].from": 1,
+      "templates.from": 0,
+      "exceptions.date": 5,
+      "reviews.submitted_at": 0,
+      "appointments.start": 0,
+      "fees.created_at": 0,
+      "notices.created_at": 1,
+      "distinct_dates": 5
+    },
+    "2026-08": {
+      "providers.listed_since": 0,
+      "providers.accepted_plans[].from": 0,
+      "household.patients[].coverages[].from": 0,
+      "practices.policy_versions[].from": 0,
+      "templates.from": 0,
+      "exceptions.date": 10,
+      "reviews.submitted_at": 0,
+      "appointments.start": 1,
+      "fees.created_at": 0,
+      "notices.created_at": 2,
+      "distinct_dates": 10
+    },
+    "2026-09": {
+      "providers.listed_since": 0,
+      "providers.accepted_plans[].from": 0,
+      "household.patients[].coverages[].from": 0,
+      "practices.policy_versions[].from": 0,
+      "templates.from": 0,
+      "exceptions.date": 5,
+      "reviews.submitted_at": 1,
+      "appointments.start": 2,
+      "fees.created_at": 0,
+      "notices.created_at": 5,
+      "distinct_dates": 8
+    },
+    "2026-10": {
+      "providers.listed_since": 1,
+      "providers.accepted_plans[].from": 0,
+      "household.patients[].coverages[].from": 0,
+      "practices.policy_versions[].from": 0,
+      "templates.from": 0,
+      "exceptions.date": 6,
+      "reviews.submitted_at": 0,
+      "appointments.start": 0,
+      "fees.created_at": 0,
+      "notices.created_at": 2,
+      "distinct_dates": 8
     },
     "2026-11": {
       "providers.listed_since": 0,
@@ -734,38 +770,25 @@
       "household.patients[].coverages[].from": 0,
       "practices.policy_versions[].from": 0,
       "templates.from": 0,
-      "exceptions.date": 374,
-      "reviews.submitted_at": 78,
-      "appointments.start": 3,
-      "fees.created_at": 0,
-      "notices.created_at": 7,
-      "distinct_dates": 26
+      "exceptions.date": 13,
+      "reviews.submitted_at": 0,
+      "appointments.start": 6,
+      "fees.created_at": 1,
+      "notices.created_at": 11,
+      "distinct_dates": 18
     },
     "2026-12": {
-      "providers.listed_since": 0,
+      "providers.listed_since": 1,
       "providers.accepted_plans[].from": 0,
       "household.patients[].coverages[].from": 0,
       "practices.policy_versions[].from": 0,
       "templates.from": 0,
-      "exceptions.date": 427,
+      "exceptions.date": 29,
       "reviews.submitted_at": 0,
-      "appointments.start": 3,
+      "appointments.start": 2,
       "fees.created_at": 0,
-      "notices.created_at": 0,
-      "distinct_dates": 22
-    },
-    "before 2025": {
-      "providers.listed_since": 275,
-      "providers.accepted_plans[].from": 1754,
-      "household.patients[].coverages[].from": 0,
-      "practices.policy_versions[].from": 149,
-      "templates.from": 513,
-      "exceptions.date": 0,
-      "reviews.submitted_at": 0,
-      "appointments.start": 0,
-      "fees.created_at": 0,
-      "notices.created_at": 0,
-      "distinct_dates": 328
+      "notices.created_at": 3,
+      "distinct_dates": 9
     },
     "after 2026": {
       "providers.listed_since": 0,
@@ -773,94 +796,79 @@
       "household.patients[].coverages[].from": 0,
       "practices.policy_versions[].from": 0,
       "templates.from": 0,
-      "exceptions.date": 237,
+      "exceptions.date": 226,
       "reviews.submitted_at": 0,
       "appointments.start": 0,
       "fees.created_at": 0,
       "notices.created_at": 0,
-      "distinct_dates": 1
+      "distinct_dates": 80
     }
   },
   "household_by_month": {
     "2025-01": {
+      "appointments": 0,
+      "by_status": {},
+      "by_patient": {},
+      "fees": 0,
+      "notices": 0
+    },
+    "2025-02": {
       "appointments": 2,
       "by_status": {
         "completed": 2
       },
       "by_patient": {
-        "pat-004": 1,
-        "pat-001": 1
+        "pat-001": 1,
+        "pat-004": 1
       },
       "fees": 0,
-      "notices": 5
+      "notices": 4
     },
-    "2025-02": {
-      "appointments": 3,
+    "2025-03": {
+      "appointments": 2,
       "by_status": {
-        "completed": 3
+        "completed": 2
       },
       "by_patient": {
         "pat-002": 1,
-        "pat-001": 1,
         "pat-003": 1
       },
       "fees": 0,
       "notices": 3
     },
-    "2025-03": {
-      "appointments": 3,
-      "by_status": {
-        "completed": 3
-      },
-      "by_patient": {
-        "pat-004": 1,
-        "pat-001": 1,
-        "pat-002": 1
-      },
-      "fees": 0,
-      "notices": 11
-    },
     "2025-04": {
-      "appointments": 7,
+      "appointments": 1,
       "by_status": {
-        "completed": 5,
-        "cancelled_by_patient": 1,
-        "cancelled_by_practice": 1
+        "completed": 1
       },
       "by_patient": {
-        "pat-002": 4,
-        "pat-001": 2,
         "pat-004": 1
       },
       "fees": 0,
-      "notices": 17
+      "notices": 1
     },
     "2025-05": {
-      "appointments": 4,
-      "by_status": {
-        "completed": 4
-      },
-      "by_patient": {
-        "pat-002": 1,
-        "pat-001": 3
-      },
+      "appointments": 0,
+      "by_status": {},
+      "by_patient": {},
       "fees": 0,
-      "notices": 5
+      "notices": 0
     },
     "2025-06": {
-      "appointments": 3,
-      "by_status": {
-        "completed": 3
-      },
-      "by_patient": {
-        "pat-001": 1,
-        "pat-003": 1,
-        "pat-004": 1
-      },
+      "appointments": 0,
+      "by_status": {},
+      "by_patient": {},
       "fees": 0,
-      "notices": 7
+      "notices": 0
     },
     "2025-07": {
+      "appointments": 0,
+      "by_status": {},
+      "by_patient": {},
+      "fees": 0,
+      "notices": 0
+    },
+    "2025-08": {
       "appointments": 1,
       "by_status": {
         "completed": 1
@@ -871,47 +879,7 @@
       "fees": 0,
       "notices": 3
     },
-    "2025-08": {
-      "appointments": 2,
-      "by_status": {
-        "completed": 2
-      },
-      "by_patient": {
-        "pat-001": 1,
-        "pat-003": 1
-      },
-      "fees": 0,
-      "notices": 4
-    },
     "2025-09": {
-      "appointments": 4,
-      "by_status": {
-        "cancelled_by_patient": 1,
-        "rescheduled": 1,
-        "completed": 2
-      },
-      "by_patient": {
-        "pat-002": 2,
-        "pat-001": 2
-      },
-      "fees": 0,
-      "notices": 8
-    },
-    "2025-10": {
-      "appointments": 5,
-      "by_status": {
-        "completed": 5
-      },
-      "by_patient": {
-        "pat-004": 1,
-        "pat-003": 2,
-        "pat-001": 1,
-        "pat-002": 1
-      },
-      "fees": 0,
-      "notices": 13
-    },
-    "2025-11": {
       "appointments": 1,
       "by_status": {
         "completed": 1
@@ -922,121 +890,115 @@
       "fees": 0,
       "notices": 2
     },
-    "2025-12": {
+    "2025-10": {
+      "appointments": 0,
+      "by_status": {},
+      "by_patient": {},
+      "fees": 0,
+      "notices": 1
+    },
+    "2025-11": {
       "appointments": 3,
       "by_status": {
         "completed": 3
       },
       "by_patient": {
-        "pat-004": 2,
-        "pat-003": 1
+        "pat-001": 1,
+        "pat-003": 1,
+        "pat-004": 1
       },
       "fees": 0,
       "notices": 7
+    },
+    "2025-12": {
+      "appointments": 2,
+      "by_status": {
+        "completed": 2
+      },
+      "by_patient": {
+        "pat-002": 1,
+        "pat-003": 1
+      },
+      "fees": 0,
+      "notices": 3
     },
     "2026-01": {
-      "appointments": 2,
+      "appointments": 1,
       "by_status": {
-        "completed": 2
+        "completed": 1
       },
       "by_patient": {
-        "pat-001": 2
+        "pat-004": 1
       },
       "fees": 0,
-      "notices": 5
+      "notices": 2
     },
     "2026-02": {
-      "appointments": 4,
-      "by_status": {
-        "completed": 3,
-        "no_show": 1
-      },
-      "by_patient": {
-        "pat-001": 2,
-        "pat-002": 1,
-        "pat-004": 1
-      },
-      "fees": 1,
-      "notices": 13
+      "appointments": 0,
+      "by_status": {},
+      "by_patient": {},
+      "fees": 0,
+      "notices": 2
     },
     "2026-03": {
-      "appointments": 4,
-      "by_status": {
-        "completed": 4
-      },
-      "by_patient": {
-        "pat-004": 1,
-        "pat-001": 2,
-        "pat-003": 1
-      },
-      "fees": 0,
-      "notices": 7
-    },
-    "2026-04": {
-      "appointments": 2,
-      "by_status": {
-        "completed": 2
-      },
-      "by_patient": {
-        "pat-002": 1,
-        "pat-003": 1
-      },
-      "fees": 0,
-      "notices": 5
-    },
-    "2026-05": {
-      "appointments": 4,
-      "by_status": {
-        "cancelled_by_patient": 1,
-        "completed": 2,
-        "rescheduled": 1
-      },
-      "by_patient": {
-        "pat-004": 2,
-        "pat-002": 2
-      },
-      "fees": 1,
-      "notices": 7
-    },
-    "2026-06": {
-      "appointments": 4,
-      "by_status": {
-        "completed": 4
-      },
-      "by_patient": {
-        "pat-002": 1,
-        "pat-001": 1,
-        "pat-003": 1,
-        "pat-004": 1
-      },
-      "fees": 0,
-      "notices": 7
-    },
-    "2026-07": {
-      "appointments": 2,
-      "by_status": {
-        "completed": 1,
-        "no_show": 1
-      },
-      "by_patient": {
-        "pat-001": 1,
-        "pat-002": 1
-      },
-      "fees": 1,
-      "notices": 7
-    },
-    "2026-08": {
       "appointments": 3,
       "by_status": {
         "completed": 3
       },
       "by_patient": {
+        "pat-001": 1,
         "pat-002": 1,
-        "pat-003": 1,
         "pat-004": 1
       },
       "fees": 0,
-      "notices": 7
+      "notices": 5
+    },
+    "2026-04": {
+      "appointments": 1,
+      "by_status": {
+        "completed": 1
+      },
+      "by_patient": {
+        "pat-004": 1
+      },
+      "fees": 0,
+      "notices": 2
+    },
+    "2026-05": {
+      "appointments": 1,
+      "by_status": {
+        "completed": 1
+      },
+      "by_patient": {
+        "pat-003": 1
+      },
+      "fees": 0,
+      "notices": 1
+    },
+    "2026-06": {
+      "appointments": 0,
+      "by_status": {},
+      "by_patient": {},
+      "fees": 0,
+      "notices": 0
+    },
+    "2026-07": {
+      "appointments": 0,
+      "by_status": {},
+      "by_patient": {},
+      "fees": 0,
+      "notices": 1
+    },
+    "2026-08": {
+      "appointments": 1,
+      "by_status": {
+        "completed": 1
+      },
+      "by_patient": {
+        "pat-001": 1
+      },
+      "fees": 0,
+      "notices": 2
     },
     "2026-09": {
       "appointments": 2,
@@ -1044,922 +1006,243 @@
         "completed": 2
       },
       "by_patient": {
-        "pat-001": 1,
-        "pat-002": 1
-      },
-      "fees": 0,
-      "notices": 7
-    },
-    "2026-10": {
-      "appointments": 6,
-      "by_status": {
-        "cancelled_by_patient": 1,
-        "completed": 4,
-        "cancelled_by_practice": 1
-      },
-      "by_patient": {
-        "pat-001": 2,
-        "pat-003": 2,
-        "pat-004": 1,
-        "pat-002": 1
-      },
-      "fees": 1,
-      "notices": 14
-    },
-    "2026-11": {
-      "appointments": 3,
-      "by_status": {
-        "completed": 1,
-        "booked": 2
-      },
-      "by_patient": {
-        "pat-001": 2,
+        "pat-003": 1,
         "pat-004": 1
       },
       "fees": 0,
-      "notices": 7
+      "notices": 5
+    },
+    "2026-10": {
+      "appointments": 0,
+      "by_status": {},
+      "by_patient": {},
+      "fees": 0,
+      "notices": 2
+    },
+    "2026-11": {
+      "appointments": 6,
+      "by_status": {
+        "cancelled_by_patient": 1,
+        "cancelled_by_practice": 1,
+        "completed": 4
+      },
+      "by_patient": {
+        "pat-001": 2,
+        "pat-002": 1,
+        "pat-003": 2,
+        "pat-004": 1
+      },
+      "fees": 1,
+      "notices": 11
     },
     "2026-12": {
-      "appointments": 3,
+      "appointments": 2,
       "by_status": {
-        "booked": 3
+        "booked": 2
       },
       "by_patient": {
         "pat-001": 1,
-        "pat-002": 1,
-        "pat-003": 1
+        "pat-004": 1
       },
       "fees": 0,
-      "notices": 0
+      "notices": 3
     }
   },
   "provider_presence_by_month": {
     "2025-01": {
-      "listed": 275,
-      "from_cms_release": 0,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 9
     },
     "2025-02": {
-      "listed": 275,
-      "from_cms_release": 0,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 9
     },
     "2025-03": {
-      "listed": 275,
-      "from_cms_release": 0,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 9
     },
     "2025-04": {
-      "listed": 275,
-      "from_cms_release": 0,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 11
     },
     "2025-05": {
-      "listed": 276,
-      "from_cms_release": 1,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 11
     },
     "2025-06": {
-      "listed": 276,
-      "from_cms_release": 1,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 11
     },
     "2025-07": {
-      "listed": 278,
-      "from_cms_release": 3,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 12
     },
     "2025-08": {
-      "listed": 278,
-      "from_cms_release": 3,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 12
     },
     "2025-09": {
-      "listed": 279,
-      "from_cms_release": 4,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 12
     },
     "2025-10": {
-      "listed": 279,
-      "from_cms_release": 4,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 12
     },
     "2025-11": {
-      "listed": 279,
-      "from_cms_release": 4,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 12
     },
     "2025-12": {
-      "listed": 279,
-      "from_cms_release": 4,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 12
     },
     "2026-01": {
-      "listed": 279,
-      "from_cms_release": 4,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 12
     },
     "2026-02": {
-      "listed": 280,
-      "from_cms_release": 5,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 12
     },
     "2026-03": {
-      "listed": 282,
-      "from_cms_release": 7,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 12
     },
     "2026-04": {
-      "listed": 282,
-      "from_cms_release": 7,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 12
     },
     "2026-05": {
-      "listed": 283,
-      "from_cms_release": 8,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 12
     },
     "2026-06": {
-      "listed": 284,
-      "from_cms_release": 9,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 12
     },
     "2026-07": {
-      "listed": 285,
-      "from_cms_release": 10,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 12
     },
     "2026-08": {
-      "listed": 285,
-      "from_cms_release": 10,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 12
     },
     "2026-09": {
-      "listed": 285,
-      "from_cms_release": 10,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 12
     },
     "2026-10": {
-      "listed": 285,
-      "from_cms_release": 10,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 13
     },
     "2026-11": {
-      "listed": 285,
-      "from_cms_release": 10,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 13
     },
     "2026-12": {
-      "listed": 285,
-      "from_cms_release": 10,
-      "filled": 273,
-      "synthetic": 2
+      "listed": 14
     }
   },
   "specialties": [
     {
-      "id": "family-medicine",
-      "label": "Family doctor",
-      "seeded_primary": 16,
-      "shown_in_specialty": 16,
-      "search_default": 16,
-      "search_with_house_plan": 14,
-      "cms_slice_primary": 561,
-      "cms_slice_any": 609,
-      "cms_county_primary": 3235,
-      "synthetic": 0
+      "id": "family-physicians",
+      "label": "Family Physician",
+      "seeded_primary": 9,
+      "shown_in_specialty": 9,
+      "search": 9
     },
     {
-      "id": "internal-medicine",
+      "id": "internists",
       "label": "Internist",
-      "seeded_primary": 15,
-      "shown_in_specialty": 36,
-      "search_default": 36,
-      "search_with_house_plan": 24,
-      "cms_slice_primary": 886,
-      "cms_slice_any": 1869,
-      "cms_county_primary": 3931,
-      "synthetic": 0
+      "seeded_primary": 2,
+      "shown_in_specialty": 2,
+      "search": 2
     },
     {
-      "id": "pediatrics",
+      "id": "nurse-practitioners",
+      "label": "Nurse Practitioner",
+      "seeded_primary": 2,
+      "shown_in_specialty": 2,
+      "search": 2
+    },
+    {
+      "id": "pediatricians",
       "label": "Pediatrician",
-      "seeded_primary": 46,
-      "shown_in_specialty": 46,
-      "search_default": 46,
-      "search_with_house_plan": 35,
-      "cms_slice_primary": 103,
-      "cms_slice_any": 205,
-      "cms_county_primary": 318,
-      "synthetic": 0
+      "seeded_primary": 7,
+      "shown_in_specialty": 7,
+      "search": 7
     },
     {
-      "id": "obgyn",
-      "label": "OB-GYN",
-      "seeded_primary": 12,
-      "shown_in_specialty": 12,
-      "search_default": 12,
-      "search_with_house_plan": 9,
-      "cms_slice_primary": 225,
-      "cms_slice_any": 234,
-      "cms_county_primary": 819,
-      "synthetic": 0
+      "id": "physician-assistants",
+      "label": "Physician Assistant",
+      "seeded_primary": 4,
+      "shown_in_specialty": 4,
+      "search": 4
     },
     {
-      "id": "dermatology",
-      "label": "Dermatologist",
-      "seeded_primary": 12,
-      "shown_in_specialty": 12,
-      "search_default": 12,
-      "search_with_house_plan": 9,
-      "cms_slice_primary": 168,
-      "cms_slice_any": 172,
-      "cms_county_primary": 514,
-      "synthetic": 0
-    },
-    {
-      "id": "dentistry",
-      "label": "Dentist",
-      "seeded_primary": 5,
-      "shown_in_specialty": 5,
-      "search_default": 5,
-      "search_with_house_plan": 4,
-      "cms_slice_primary": 9,
-      "cms_slice_any": 9,
-      "cms_county_primary": 71,
-      "synthetic": 2
-    },
-    {
-      "id": "psychiatry",
-      "label": "Psychiatrist",
-      "seeded_primary": 10,
-      "shown_in_specialty": 10,
-      "search_default": 10,
-      "search_with_house_plan": 9,
-      "cms_slice_primary": 323,
-      "cms_slice_any": 330,
-      "cms_county_primary": 1086,
-      "synthetic": 0
-    },
-    {
-      "id": "psychology",
-      "label": "Psychologist",
-      "seeded_primary": 9,
-      "shown_in_specialty": 9,
-      "search_default": 9,
-      "search_with_house_plan": 8,
-      "cms_slice_primary": 305,
-      "cms_slice_any": 305,
-      "cms_county_primary": 1002,
-      "synthetic": 0
-    },
-    {
-      "id": "therapy-counseling",
-      "label": "Therapist or counselor",
-      "seeded_primary": 12,
-      "shown_in_specialty": 12,
-      "search_default": 12,
-      "search_with_house_plan": 8,
-      "cms_slice_primary": 398,
-      "cms_slice_any": 398,
-      "cms_county_primary": 2344,
-      "synthetic": 0
-    },
-    {
-      "id": "ophthalmology",
-      "label": "Ophthalmologist",
-      "seeded_primary": 9,
-      "shown_in_specialty": 9,
-      "search_default": 9,
-      "search_with_house_plan": 4,
-      "cms_slice_primary": 149,
-      "cms_slice_any": 150,
-      "cms_county_primary": 740,
-      "synthetic": 0
-    },
-    {
-      "id": "optometry",
-      "label": "Optometrist",
-      "seeded_primary": 9,
-      "shown_in_specialty": 9,
-      "search_default": 9,
-      "search_with_house_plan": 7,
-      "cms_slice_primary": 128,
-      "cms_slice_any": 130,
-      "cms_county_primary": 944,
-      "synthetic": 0
-    },
-    {
-      "id": "cardiology",
-      "label": "Cardiologist",
-      "seeded_primary": 9,
-      "shown_in_specialty": 9,
-      "search_default": 9,
-      "search_with_house_plan": 6,
-      "cms_slice_primary": 241,
-      "cms_slice_any": 276,
-      "cms_county_primary": 737,
-      "synthetic": 0
-    },
-    {
-      "id": "orthopedics",
-      "label": "Orthopedic surgeon",
-      "seeded_primary": 10,
-      "shown_in_specialty": 10,
-      "search_default": 10,
-      "search_with_house_plan": 10,
-      "cms_slice_primary": 186,
-      "cms_slice_any": 210,
-      "cms_county_primary": 663,
-      "synthetic": 0
-    },
-    {
-      "id": "ent",
-      "label": "ENT specialist",
-      "seeded_primary": 9,
-      "shown_in_specialty": 9,
-      "search_default": 9,
-      "search_with_house_plan": 9,
-      "cms_slice_primary": 101,
-      "cms_slice_any": 104,
-      "cms_county_primary": 324,
-      "synthetic": 0
-    },
-    {
-      "id": "gastroenterology",
-      "label": "Gastroenterologist",
-      "seeded_primary": 9,
-      "shown_in_specialty": 9,
-      "search_default": 9,
-      "search_with_house_plan": 7,
-      "cms_slice_primary": 167,
-      "cms_slice_any": 179,
-      "cms_county_primary": 453,
-      "synthetic": 0
-    },
-    {
-      "id": "podiatry",
-      "label": "Podiatrist",
-      "seeded_primary": 9,
-      "shown_in_specialty": 9,
-      "search_default": 9,
-      "search_with_house_plan": 6,
-      "cms_slice_primary": 98,
-      "cms_slice_any": 99,
-      "cms_county_primary": 579,
-      "synthetic": 0
-    },
-    {
-      "id": "urology",
-      "label": "Urologist",
-      "seeded_primary": 9,
-      "shown_in_specialty": 9,
-      "search_default": 9,
-      "search_with_house_plan": 7,
-      "cms_slice_primary": 114,
-      "cms_slice_any": 116,
-      "cms_county_primary": 351,
-      "synthetic": 0
-    },
-    {
-      "id": "neurology",
-      "label": "Neurologist",
-      "seeded_primary": 9,
-      "shown_in_specialty": 9,
-      "search_default": 9,
-      "search_with_house_plan": 7,
-      "cms_slice_primary": 263,
-      "cms_slice_any": 281,
-      "cms_county_primary": 640,
-      "synthetic": 0
-    },
-    {
-      "id": "allergy-immunology",
-      "label": "Allergist",
-      "seeded_primary": 9,
-      "shown_in_specialty": 9,
-      "search_default": 9,
-      "search_with_house_plan": 5,
-      "cms_slice_primary": 34,
-      "cms_slice_any": 42,
-      "cms_county_primary": 118,
-      "synthetic": 0
-    },
-    {
-      "id": "endocrinology",
-      "label": "Endocrinologist",
-      "seeded_primary": 9,
-      "shown_in_specialty": 12,
-      "search_default": 12,
-      "search_with_house_plan": 8,
-      "cms_slice_primary": 98,
-      "cms_slice_any": 112,
-      "cms_county_primary": 239,
-      "synthetic": 0
-    },
-    {
-      "id": "rheumatology",
-      "label": "Rheumatologist",
-      "seeded_primary": 9,
-      "shown_in_specialty": 9,
-      "search_default": 9,
-      "search_with_house_plan": 8,
-      "cms_slice_primary": 94,
-      "cms_slice_any": 103,
-      "cms_county_primary": 215,
-      "synthetic": 0
-    },
-    {
-      "id": "pulmonology",
-      "label": "Pulmonologist",
-      "seeded_primary": 9,
-      "shown_in_specialty": 9,
-      "search_default": 9,
-      "search_with_house_plan": 8,
-      "cms_slice_primary": 113,
-      "cms_slice_any": 146,
-      "cms_county_primary": 321,
-      "synthetic": 0
-    },
-    {
-      "id": "physical-therapy",
-      "label": "Physical therapist",
-      "seeded_primary": 10,
-      "shown_in_specialty": 10,
-      "search_default": 10,
-      "search_with_house_plan": 7,
-      "cms_slice_primary": 491,
-      "cms_slice_any": 491,
-      "cms_county_primary": 2146,
-      "synthetic": 0
-    },
-    {
-      "id": "chiropractic",
-      "label": "Chiropractor",
-      "seeded_primary": 9,
-      "shown_in_specialty": 9,
-      "search_default": 9,
-      "search_with_house_plan": 0,
-      "cms_slice_primary": 68,
-      "cms_slice_any": 69,
-      "cms_county_primary": 563,
-      "synthetic": 0
-    },
-    {
-      "id": "nurse-practitioner",
-      "label": "Nurse practitioner",
-      "seeded_primary": 11,
-      "shown_in_specialty": 11,
-      "search_default": 11,
-      "search_with_house_plan": 10,
-      "cms_slice_primary": 1036,
-      "cms_slice_any": 1036,
-      "cms_county_primary": 4713,
-      "synthetic": 0
+      "id": "urgent-care",
+      "label": "Urgent Care Clinic",
+      "seeded_primary": 1,
+      "shown_in_specialty": 1,
+      "search": 1
     }
   ],
-  "against_plan": [
-    {
-      "item": "Providers",
-      "plan": "about 140",
-      "seed": "285 (283 CMS-derived, 2 invented)",
-      "reason": "The search needs at least 5 providers in every one of the 25 specialty filters (most specialties take 9, so the plan, language and availability filters have providers left to narrow) and 46 pediatricians so the 90034 results page with the household plan shows 25 to 45."
+  "region_search": {
+    "home_zip": "90034",
+    "radius_miles": 50,
+    "days": 90,
+    "providers_listed": 25,
+    "providers": 25
+  },
+  "household_roles": {
+    "filled": {
+      "pedA": "prv-z12637",
+      "pcpHui": "prv-z601676",
+      "pcpHaoran": "prv-z601695"
     },
-    {
-      "item": "Practices",
-      "plan": "55",
-      "seed": "149",
-      "reason": "Each provider is one real CMS clinician. k >= 3 under the published rule on every displayed fact and the roster rule (a practice showing several providers of one CMS group must match at least 3 county groups) leave almost every real group with one provider per practice, so providers of different groups of one size band are combined into invented composite practices of 2 to 5 (labeled synthetic); each provider keeps its own real addresses."
-    },
-    {
-      "item": "Locations",
-      "plan": "65",
-      "seed": "315",
-      "reason": "Each is a real address of a provider's CMS group (ZIP and mailing city kept, street invented), at most 2 per provider and 5 per practice; providers of a composite practice share a location only within one ZIP and city, so more providers bring more addresses."
-    },
-    {
-      "item": "Carriers and plans",
-      "plan": "12 and 36",
-      "seed": "12 and 36",
-      "reason": "As planned."
-    },
-    {
-      "item": "Dated verified reviews",
-      "plan": "about 1,200",
-      "seed": "1,359",
-      "reason": "As planned."
-    },
-    {
-      "item": "Household appointments",
-      "plan": "60 to 80",
-      "seed": "77",
-      "reason": "As planned."
-    },
-    {
-      "item": "Seed size",
-      "plan": "under the 2 MiB cap (about 1.5 MiB)",
-      "seed": "1,590,912 bytes (1.52 MiB)",
-      "reason": "Cap met."
-    }
-  ],
-  "reidentification": {
-    "k_min": 3,
-    "rule": "Stratified by primary specialty (quotas in QUOTA, pediatrics first, then the scarcest, spread over ZIPs and groups), one provider per CMS clinician, at most 2 addresses per provider and 5 per practice; providers per practice capped by the group-size band {\"1\":1,\"2-5\":3,\"6-20\":4,\"21-100\":6,\"100+\":18} and, for groups of 4 or more, strictly fewer than the group's clinicians at each ZIP (a group of 2 or 3 is kept together where its other members pass, which puts a few specialties above quota). A CMS-derived provider's page shows its displayed key: the shown specialty set, credential class, gender, shown graduation band, the ZIP and mailing city of every shown address (and how many there are), the practice-size band, video visits yes or no and, where it is shown, the CMS release in which the clinician is first listed. Fallbacks, in order: fill the listing date (drawn before 2025 from the shown band only) instead of showing the release, show the primary specialty only, widen the band to ten years, drop the band; each step first with two addresses, then with one. Video status and ZIPs are never changed. Because this generator and the CMS file are public, k is counted under the rule: replaying it for every eligible clinician of the slice, at least 3 distinct clinicians get exactly the same displayed key (a clinician whose class would hold fewer takes the next fallback, or is left out). Which fallback a provider took is not published. Roster rule: where a practice shows two or more providers drawn from one CMS group, at least 3 Los Angeles County groups each hold different clinicians that the rule shows with every member's displayed key (so the same size band, ZIPs and cities); where that fails, the group's providers are split over separate practices. Composite practices: providers left alone in their practice by the roster rule, from different CMS groups of one size band (not solo clinicians), are combined into invented practices of 2 to 5 providers, within the size band's cap (neighboring ZIPs first); a composite holds at most one provider of any CMS group, so it shows no real roster, and each provider keeps its own displayed key.",
-    "k_min_seen": 3,
-    "k_plain_min_seen": 3,
-    "k_histogram": {
-      "3": 141,
-      "4": 75,
-      "5": 23,
-      "6": 20,
-      "7": 5,
-      "8": 1,
-      "10+": 18
-    },
-    "fallback_totals": {
-      "as_published": 188,
-      "listing_filled": 41,
-      "secondary_hidden": 15,
-      "ten_year_band": 19,
-      "one_of_several_addresses": 39
-    },
-    "roster_k_min": 3,
-    "dentists_added": [
-      "prv-0278",
-      "prv-0285"
+    "needs_the_real_capture": [
+      "dentist",
+      "obgynHui",
+      "ptHaoran",
+      "therapistHui",
+      "allergist",
+      "optometrist",
+      "dermHui",
+      "entLeo",
+      "orthoHaoran",
+      "gastroHaoran"
     ]
   },
-  "plan_state": {
-    "upcoming_visits": [
-      {
-        "id": "appt-0073",
-        "patient_id": "pat-001",
-        "provider_id": "prv-0025",
-        "start": "2026-11-19T08:30:00-08:00",
-        "visit_reason_id": "follow-up-visit"
-      },
-      {
-        "id": "appt-0074",
-        "patient_id": "pat-004",
-        "provider_id": "prv-0234",
-        "start": "2026-11-24T10:40:00-08:00",
-        "visit_reason_id": "follow-up-visit"
-      },
-      {
-        "id": "appt-0075",
-        "patient_id": "pat-001",
-        "provider_id": "prv-0083",
-        "start": "2026-12-03T10:40:00-08:00",
-        "visit_reason_id": "follow-up-visit"
-      },
-      {
-        "id": "appt-0076",
-        "patient_id": "pat-002",
-        "provider_id": "prv-0278",
-        "start": "2026-12-10T13:30:00-08:00",
-        "visit_reason_id": "cavity-filling"
-      },
-      {
-        "id": "appt-0077",
-        "patient_id": "pat-003",
-        "provider_id": "prv-0114",
-        "start": "2026-12-19T09:00:00-08:00",
-        "visit_reason_id": "eye-exam"
-      }
-    ],
-    "saved_provider_slot_taken": {
+  "events": [
+    {
+      "event_id": "evt-vw-seed1-001",
+      "at": "2026-12-19T09:35:00-08:00",
+      "operation": "visitwise.provider.plan_dropped"
+    },
+    {
       "event_id": "evt-vw-seed1-002",
-      "at": "2026-11-18T11:42:00-08:00",
-      "slot_id": "slot:prv-0146:loc-0173:in_person:20261119T1110"
+      "at": "2026-12-19T10:05:00-08:00",
+      "operation": "visitwise.slot.opened"
     },
-    "plan_ending_next_month": [
-      {
-        "id": "prv-0083",
-        "to": "2026-12-15"
-      }
-    ],
-    "provider_page": {
-      "id": "prv-0011",
-      "detailed_reviews": 24,
-      "locations": 2
+    {
+      "event_id": "evt-vw-seed1-003",
+      "at": "2026-12-19T11:42:00-08:00",
+      "operation": "visitwise.slot.closed"
     },
-    "task1_mandarin_pediatricians": {
-      "M1": "prv-0234",
-      "M2": "prv-0100",
-      "M3": "prv-0037",
-      "M4": "prv-0236",
-      "M5": "prv-0034",
-      "M6": "prv-0030"
+    {
+      "event_id": "evt-vw-seed1-004",
+      "at": "2026-12-19T13:10:00-08:00",
+      "operation": "visitwise.slot.closed"
     },
-    "search_example": {
-      "total": 4,
-      "ids": [
-        "prv-0100",
-        "prv-0236",
-        "prv-0037",
-        "prv-0234"
-      ]
+    {
+      "event_id": "evt-vw-seed1-005",
+      "at": "2026-12-20T07:45:00-08:00",
+      "operation": "visitwise.slot.opened"
     },
-    "search_example_for_mia": {
-      "total": 3,
-      "ids": [
-        "prv-0100",
-        "prv-0034",
-        "prv-0234"
-      ]
-    },
-    "results_page_total": 35,
-    "events": [
-      {
-        "event_id": "evt-vw-seed1-001",
-        "at": "2026-11-18T10:05:00-08:00",
-        "operation": "visitwise.slot.opened"
-      },
-      {
-        "event_id": "evt-vw-seed1-002",
-        "at": "2026-11-18T11:42:00-08:00",
-        "operation": "visitwise.slot.closed"
-      },
-      {
-        "event_id": "evt-vw-seed1-003",
-        "at": "2026-11-18T13:10:00-08:00",
-        "operation": "visitwise.slot.closed"
-      },
-      {
-        "event_id": "evt-vw-seed1-004",
-        "at": "2026-11-19T07:45:00-08:00",
-        "operation": "visitwise.slot.opened"
-      },
-      {
-        "event_id": "evt-vw-seed1-005",
-        "at": "2026-11-19T16:20:00-08:00",
-        "operation": "visitwise.slot.closed"
-      }
-    ]
-  },
-  "cms": {
-    "source_id": "cms-ndf-2026-12-04",
-    "release": "2026-12-04",
-    "collected_at": "2026-12-18",
-    "unit": "distinct clinicians (NPI) with at least one row in the area; primary = CMS pri_spec, any = pri_spec or a secondary specialty",
-    "la_county": {
-      "rows": 83174,
-      "clinicians": 39946,
-      "groups": 2629,
-      "locations": 11024
-    },
-    "slice": {
-      "id": "la-westside",
-      "rows": 20843,
-      "clinicians": 10247,
-      "groups": 576,
-      "locations": 1864,
-      "clinicians_in_a_25_specialty": 6973
-    },
-    "releases": [
-      {
-        "release": "2025-01-16",
-        "month": "2025-01",
-        "la_rows": 60994,
-        "la_clinicians": 30549
-      },
-      {
-        "release": "2025-04-17",
-        "month": "2025-04",
-        "la_rows": 61155,
-        "la_clinicians": 30570
-      },
-      {
-        "release": "2025-07-30",
-        "month": "2025-07",
-        "la_rows": 62403,
-        "la_clinicians": 32350
-      },
-      {
-        "release": "2025-10-23",
-        "month": "2025-10",
-        "la_rows": 66285,
-        "la_clinicians": 33241
-      },
-      {
-        "release": "2026-01-28",
-        "month": "2026-01",
-        "la_rows": 62658,
-        "la_clinicians": 30442
-      },
-      {
-        "release": "2026-04-09",
-        "month": "2026-04",
-        "la_rows": 67199,
-        "la_clinicians": 33809
-      },
-      {
-        "release": "2026-07-09",
-        "month": "2026-07",
-        "la_rows": 79954,
-        "la_clinicians": 38443
-      },
-      {
-        "release": "2026-10-15",
-        "month": "2026-10",
-        "la_rows": 83819,
-        "la_clinicians": 39564
-      },
-      {
-        "release": "2026-12-04",
-        "month": "2026-12",
-        "la_rows": 83174,
-        "la_clinicians": 39946
-      }
-    ],
-    "specialties": {
-      "family-medicine": {
-        "la_county_primary": 3235,
-        "la_county_any": 3483,
-        "slice_primary": 561,
-        "slice_any": 609
-      },
-      "internal-medicine": {
-        "la_county_primary": 3931,
-        "la_county_any": 6343,
-        "slice_primary": 886,
-        "slice_any": 1869
-      },
-      "pediatrics": {
-        "la_county_primary": 318,
-        "la_county_any": 543,
-        "slice_primary": 103,
-        "slice_any": 205
-      },
-      "obgyn": {
-        "la_county_primary": 819,
-        "la_county_any": 847,
-        "slice_primary": 225,
-        "slice_any": 234
-      },
-      "dermatology": {
-        "la_county_primary": 514,
-        "la_county_any": 532,
-        "slice_primary": 168,
-        "slice_any": 172
-      },
-      "dentistry": {
-        "la_county_primary": 71,
-        "la_county_any": 72,
-        "slice_primary": 9,
-        "slice_any": 9
-      },
-      "psychiatry": {
-        "la_county_primary": 1086,
-        "la_county_any": 1102,
-        "slice_primary": 323,
-        "slice_any": 330
-      },
-      "psychology": {
-        "la_county_primary": 1002,
-        "la_county_any": 1002,
-        "slice_primary": 305,
-        "slice_any": 305
-      },
-      "therapy-counseling": {
-        "la_county_primary": 2344,
-        "la_county_any": 2344,
-        "slice_primary": 398,
-        "slice_any": 398
-      },
-      "ophthalmology": {
-        "la_county_primary": 740,
-        "la_county_any": 743,
-        "slice_primary": 149,
-        "slice_any": 150
-      },
-      "optometry": {
-        "la_county_primary": 944,
-        "la_county_any": 946,
-        "slice_primary": 128,
-        "slice_any": 130
-      },
-      "cardiology": {
-        "la_county_primary": 737,
-        "la_county_any": 860,
-        "slice_primary": 241,
-        "slice_any": 276
-      },
-      "orthopedics": {
-        "la_county_primary": 663,
-        "la_county_any": 730,
-        "slice_primary": 186,
-        "slice_any": 210
-      },
-      "ent": {
-        "la_county_primary": 324,
-        "la_county_any": 328,
-        "slice_primary": 101,
-        "slice_any": 104
-      },
-      "gastroenterology": {
-        "la_county_primary": 453,
-        "la_county_any": 528,
-        "slice_primary": 167,
-        "slice_any": 179
-      },
-      "podiatry": {
-        "la_county_primary": 579,
-        "la_county_any": 581,
-        "slice_primary": 98,
-        "slice_any": 99
-      },
-      "urology": {
-        "la_county_primary": 351,
-        "la_county_any": 358,
-        "slice_primary": 114,
-        "slice_any": 116
-      },
-      "neurology": {
-        "la_county_primary": 640,
-        "la_county_any": 687,
-        "slice_primary": 263,
-        "slice_any": 281
-      },
-      "allergy-immunology": {
-        "la_county_primary": 118,
-        "la_county_any": 136,
-        "slice_primary": 34,
-        "slice_any": 42
-      },
-      "endocrinology": {
-        "la_county_primary": 239,
-        "la_county_any": 282,
-        "slice_primary": 98,
-        "slice_any": 112
-      },
-      "rheumatology": {
-        "la_county_primary": 215,
-        "la_county_any": 245,
-        "slice_primary": 94,
-        "slice_any": 103
-      },
-      "pulmonology": {
-        "la_county_primary": 321,
-        "la_county_any": 498,
-        "slice_primary": 113,
-        "slice_any": 146
-      },
-      "physical-therapy": {
-        "la_county_primary": 2146,
-        "la_county_any": 2146,
-        "slice_primary": 491,
-        "slice_any": 491
-      },
-      "chiropractic": {
-        "la_county_primary": 563,
-        "la_county_any": 564,
-        "slice_primary": 68,
-        "slice_any": 69
-      },
-      "nurse-practitioner": {
-        "la_county_primary": 4713,
-        "la_county_any": 4713,
-        "slice_primary": 1036,
-        "slice_any": 1036
-      }
+    {
+      "event_id": "evt-vw-seed1-006",
+      "at": "2026-12-20T16:20:00-08:00",
+      "operation": "visitwise.slot.closed"
     }
+  ],
+  "plan_dropped": {
+    "provider_id": "prv-z12637",
+    "plan_id": "aetna-ppo",
+    "effective_from": "2026-12-27",
+    "appointment_id": "appt-0029"
+  },
+  "left_out": {
+    "discovery_only": 0,
+    "no_coordinates": 0
   },
   "gaps": {
-    "past_closures": "Closures before the clock are stored only for the household's 13 providers (their history routes around them); past slots are never shown, so other providers' past closures would be invisible. From the clock on, every provider has its holidays, vacations and other closures.",
-    "after_clock": "After 2026-11-18T09:00:00-08:00: the household's booked visits (to 2026-12-19), closures and plan changes; no reviews, fees or past notices (by design).",
-    "before_window": "listed_since, plan acceptance and hours start before 2025 for providers already listed then (filled dates; see provider presence).",
-    "thin": [
-      "dentistry: 3 CMS dentists pass k >= 3, 2 invented",
-      "reviews are a detailed sample per provider; each provider's all-time count and averages are in review_summary"
-    ]
+    "no_date": "Null dates are counted as \"no date\", never filled: providers.listed_since 11, providers.accepted_plans[].from 10, reviews.submitted_at 16.",
+    "roles": "10 household roles have no provider of their specialty in the saved pages, so their visits are left out until the real capture: dentist, obgynHui, ptHaoran, therapistHui, allergist, optometrist, dermHui, entLeo, orthoHaoran, gastroHaoran.",
+    "after_clock": "After 2026-12-19T09:00:00-08:00: the household's booked visits, closures and the scheduled events; no reviews, fees or past notices (by design).",
+    "dev": "Development seed from the five pages saved on 2026-12-18: it keeps providers seen only on a results page (discovery_only); the final seeds hold only providers with a saved profile."
   },
   "commands": [
     "cd apps/visitwise",
-    "node tools/generate-seeds.cjs --seed 1 --check",
+    "node tools/build-seeds.cjs --dev --single --check",
     "node tools/coverage.cjs --check",
     "node tools/real-data.cjs --check"
   ]

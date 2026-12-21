@@ -75,8 +75,10 @@ function ageOn(birthDate, onDate) {
   const [by, bm, bd] = birthDate.split('-').map(Number), [y, m, d] = onDate.split('-').map(Number);
   return y - by - (m < bm || (m === bm && d < bd) ? 1 : 0);
 }
-// Dated records [from, to): active on d when from <= d and (to is null or d < to).
-const activeOn = (record, d) => record.from <= d && (record.to === null || record.to === undefined || d < record.to);
+// Dated records [from, to): active on d when from <= d and (to is null or d < to). A null from (v2 seeds: no published
+// start) is open-ended too.
+const activeOn = (record, d) => (record.from === null || record.from === undefined || record.from <= d) &&
+  (record.to === null || record.to === undefined || d < record.to);
 const minutesOf = hhmm => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 const HHMM = Array.from({length: 1440}, (_, m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'));
 const hhmmOf = minutes => HHMM[minutes] ?? String(Math.floor(minutes / 60)).padStart(2, '0') + ':' + String(minutes % 60).padStart(2, '0');

@@ -1,8 +1,8 @@
 {
-  "schema": "visitwise.seed.v1",
+  "schema": "visitwise.seed.v2",
   "seed_id": "minimal",
   "account_id": "acct-patient-001",
-  "virtual_now": "2026-11-18T09:00:00-08:00",
+  "virtual_now": "2026-12-19T09:00:00-08:00",
   "metro": {
     "id": "la-westside",
     "name": "Westside, Los Angeles",
@@ -55,6 +55,11 @@
         "lat": 33.75012,
         "lng": -118.20334
       }
+    ],
+    "region_id": "westside",
+    "cities": [
+      "Culver City",
+      "Los Angeles"
     ]
   },
   "carriers": [
@@ -65,7 +70,8 @@
         "initials": "CC",
         "shape": "circle",
         "hue": 212
-      }
+      },
+      "zocdoc_id": null
     },
     {
       "id": "harborline",
@@ -74,7 +80,8 @@
         "initials": "HL",
         "shape": "shield",
         "hue": 168
-      }
+      },
+      "zocdoc_id": null
     },
     {
       "id": "sunmesa",
@@ -83,7 +90,8 @@
         "initials": "SM",
         "shape": "hexagon",
         "hue": 32
-      }
+      },
+      "zocdoc_id": null
     }
   ],
   "plans": [
@@ -91,31 +99,36 @@
       "id": "cobaltcare-ppo-silver",
       "carrier_id": "cobaltcare",
       "name": "CobaltCare PPO Silver",
-      "type": "PPO"
+      "type": "PPO",
+      "zocdoc_id": null
     },
     {
       "id": "cobaltcare-hmo-gold",
       "carrier_id": "cobaltcare",
       "name": "CobaltCare HMO Gold",
-      "type": "HMO"
+      "type": "HMO",
+      "zocdoc_id": null
     },
     {
       "id": "harborline-epo",
       "carrier_id": "harborline",
       "name": "Harborline Choice EPO",
-      "type": "EPO"
+      "type": "EPO",
+      "zocdoc_id": null
     },
     {
       "id": "sunmesa-hmo-bronze",
       "carrier_id": "sunmesa",
       "name": "Sunmesa HMO Bronze",
-      "type": "HMO"
+      "type": "HMO",
+      "zocdoc_id": null
     },
     {
       "id": "sunmesa-medi-cal",
       "carrier_id": "sunmesa",
       "name": "Sunmesa Medi-Cal",
-      "type": "Medi-Cal"
+      "type": "Medi-Cal",
+      "zocdoc_id": null
     }
   ],
   "practices": [
@@ -135,7 +148,7 @@
       "policy_versions": [
         {
           "version": 1,
-          "from": "2025-01-01T00:00:00-08:00",
+          "from": "2025-02-01T00:00:00-08:00",
           "cancel_window_hours": 24,
           "late_cancel_fee_cents": 2500,
           "no_show_fee_cents": 4000,
@@ -143,7 +156,7 @@
         },
         {
           "version": 2,
-          "from": "2026-06-01T00:00:00-07:00",
+          "from": "2026-07-02T00:00:00-07:00",
           "cancel_window_hours": 24,
           "late_cancel_fee_cents": 5000,
           "no_show_fee_cents": 5000,
@@ -169,11 +182,13 @@
           "kind": "yes_no",
           "required": true,
           "specialty_ids": [
-            "pediatrics"
+            "pediatricians"
           ]
         }
       ],
-      "size_band": "2-5"
+      "size_band": "2-5",
+      "cms_group_name": null,
+      "org_pac_id": null
     },
     {
       "id": "prac-002",
@@ -190,7 +205,7 @@
       "policy_versions": [
         {
           "version": 1,
-          "from": "2025-01-01T00:00:00-08:00",
+          "from": "2025-02-01T00:00:00-08:00",
           "cancel_window_hours": 48,
           "late_cancel_fee_cents": 7500,
           "no_show_fee_cents": 7500,
@@ -223,7 +238,9 @@
           "required": false
         }
       ],
-      "size_band": "6-20"
+      "size_band": "6-20",
+      "cms_group_name": null,
+      "org_pac_id": null
     },
     {
       "id": "prac-003",
@@ -241,7 +258,7 @@
       "policy_versions": [
         {
           "version": 1,
-          "from": "2025-03-01T00:00:00-08:00",
+          "from": "2025-04-01T00:00:00-07:00",
           "cancel_window_hours": 24,
           "late_cancel_fee_cents": 4000,
           "no_show_fee_cents": 6000,
@@ -261,10 +278,12 @@
           "kind": "text",
           "required": false,
           "specialty_ids": [
-            "dermatology"
+            "dermatologists"
           ]
         }
-      ]
+      ],
+      "cms_group_name": null,
+      "org_pac_id": null
     }
   ],
   "locations": [
@@ -278,7 +297,9 @@
       "zip": "90034",
       "lat": 34.0287,
       "lng": -118.4031,
-      "phone": "(310) 555-0141"
+      "phone": "(310) 555-0141",
+      "name": "Cedarline Family Medicine",
+      "coord_source": "census-geocoder"
     },
     {
       "id": "loc-002",
@@ -289,7 +310,9 @@
       "zip": "90066",
       "lat": 34.0026,
       "lng": -118.4318,
-      "phone": "(310) 555-0142"
+      "phone": "(310) 555-0142",
+      "name": "Cedarline Family Medicine",
+      "coord_source": "census-geocoder"
     },
     {
       "id": "loc-003",
@@ -301,7 +324,9 @@
       "zip": "90064",
       "lat": 34.0362,
       "lng": -118.4245,
-      "phone": "(310) 555-0151"
+      "phone": "(310) 555-0151",
+      "name": "Juniper Kids Pediatrics",
+      "coord_source": "census-geocoder"
     },
     {
       "id": "loc-004",
@@ -313,7 +338,9 @@
       "zip": "90025",
       "lat": 34.0446,
       "lng": -118.4473,
-      "phone": "(310) 555-0161"
+      "phone": "(310) 555-0161",
+      "name": "Brightwater Dermatology",
+      "coord_source": "census-geocoder"
     },
     {
       "id": "loc-005",
@@ -324,39 +351,40 @@
       "zip": "90802",
       "lat": 33.7685,
       "lng": -118.1912,
-      "phone": "(562) 555-0162"
+      "phone": "(562) 555-0162",
+      "name": "Brightwater Dermatology",
+      "coord_source": "census-geocoder"
     }
   ],
   "providers": [
     {
-      "grad_year_band": "2005-2009",
+      "id": "prv-001",
+      "first_name": "Lena",
+      "middle_name": null,
+      "last_name": "Zhou",
+      "suffix": null,
+      "display_name": "Dr. Lena Zhou",
+      "credential": "MD",
+      "credentials": [
+        "MD"
+      ],
+      "gender": "female",
+      "npi": null,
+      "photo": null,
+      "specialty_ids": [
+        "pediatricians"
+      ],
+      "primary_specialty_id": "pediatricians",
       "telehealth": true,
       "visit_types": [
         "in_person",
         "video"
       ],
-      "accepting_new": [
-        {
-          "from": "2025-01-01",
-          "accepting": true
-        }
-      ],
-      "listed_since": "2025-01-01",
-      "id": "prv-001",
-      "first_name": "Lena",
-      "last_name": "Zhou",
-      "display_name": "Dr. Lena Zhou",
-      "credential": "MD",
-      "gender": "female",
-      "specialty_ids": [
-        "pediatrics"
-      ],
-      "primary_specialty_id": "pediatrics",
       "languages": [
         "English",
         "Mandarin"
       ],
-      "bio": "Dr. Zhou looks after children from newborns to teens and keeps Saturday mornings open for school-age patients. She grew up speaking Mandarin at home and explains care plans in both languages.",
+      "bio": "Dr. Zhou looks after children from newborns to teens and keeps Sunday mornings open for school-age patients. She grew up speaking Mandarin at home and explains care plans in both languages.",
       "practice_id": "prac-002",
       "location_ids": [
         "loc-003"
@@ -369,62 +397,71 @@
         "follow-up-visit",
         "child-rash"
       ],
+      "popular_visit_reason_ids": [],
+      "accepting_new": [
+        {
+          "from": "2025-02-01",
+          "accepting": true
+        }
+      ],
       "accepted_plans": [
         {
           "plan_id": "cobaltcare-ppo-silver",
-          "from": "2025-01-01",
+          "from": "2025-02-01",
           "to": null
         },
         {
           "plan_id": "sunmesa-hmo-bronze",
-          "from": "2025-01-01",
+          "from": "2025-02-01",
           "to": null
         },
         {
           "plan_id": "harborline-epo",
-          "from": "2025-01-01",
-          "to": "2026-10-01"
+          "from": "2025-02-01",
+          "to": "2026-11-01"
         }
       ],
       "fill_rate": 0.55,
+      "listed_since": "2025-02-01",
       "review_summary": {
-        "count": 46,
+        "count": 49,
         "overall": 4.8,
         "bedside": 4.9,
         "wait": 4.4
       },
+      "highlights": [],
+      "board_certifications": [],
+      "hospital_affiliations": [],
+      "education": [],
+      "awards": [],
+      "discovery_only": false,
       "provenance": {
         "label": "synthetic",
         "source_id": "fixture-authored"
       }
     },
     {
-      "grad_year_band": "1995-1999",
+      "id": "prv-002",
+      "first_name": "Marcus",
+      "middle_name": null,
+      "last_name": "Feld",
+      "suffix": null,
+      "display_name": "Dr. Marcus Feld",
+      "credential": "MD",
+      "credentials": [
+        "MD"
+      ],
+      "gender": "male",
+      "npi": null,
+      "photo": null,
+      "specialty_ids": [
+        "pediatricians"
+      ],
+      "primary_specialty_id": "pediatricians",
       "telehealth": false,
       "visit_types": [
         "in_person"
       ],
-      "accepting_new": [
-        {
-          "from": "2025-01-01",
-          "accepting": true
-        },
-        {
-          "from": "2026-09-01",
-          "accepting": false
-        }
-      ],
-      "listed_since": "2025-01-01",
-      "id": "prv-002",
-      "first_name": "Marcus",
-      "last_name": "Feld",
-      "display_name": "Dr. Marcus Feld",
-      "credential": "MD",
-      "gender": "male",
-      "specialty_ids": [
-        "pediatrics"
-      ],
-      "primary_specialty_id": "pediatrics",
       "languages": [
         "English",
         "Spanish"
@@ -442,49 +479,66 @@
         "follow-up-visit",
         "asthma"
       ],
+      "popular_visit_reason_ids": [],
+      "accepting_new": [
+        {
+          "from": "2025-02-01",
+          "accepting": true
+        },
+        {
+          "from": "2026-10-02",
+          "accepting": false
+        }
+      ],
       "accepted_plans": [
         {
           "plan_id": "cobaltcare-ppo-silver",
-          "from": "2025-01-01",
+          "from": "2025-02-01",
           "to": null
         },
         {
           "plan_id": "harborline-epo",
-          "from": "2025-01-01",
+          "from": "2025-02-01",
           "to": null
         }
       ],
       "fill_rate": 0.5,
+      "listed_since": "2025-02-01",
       "review_summary": {
-        "count": 31,
+        "count": 32,
         "overall": 4.6,
         "bedside": 4.7,
         "wait": 4.3
-      }
+      },
+      "highlights": [],
+      "board_certifications": [],
+      "hospital_affiliations": [],
+      "education": [],
+      "awards": [],
+      "discovery_only": false
     },
     {
-      "grad_year_band": "2010-2014",
+      "id": "prv-003",
+      "first_name": "Wenqi",
+      "middle_name": null,
+      "last_name": "Tsao",
+      "suffix": null,
+      "display_name": "Dr. Wenqi Tsao",
+      "credential": "DO",
+      "credentials": [
+        "DO"
+      ],
+      "gender": "female",
+      "npi": null,
+      "photo": null,
+      "specialty_ids": [
+        "pediatricians"
+      ],
+      "primary_specialty_id": "pediatricians",
       "telehealth": false,
       "visit_types": [
         "in_person"
       ],
-      "accepting_new": [
-        {
-          "from": "2025-01-01",
-          "accepting": true
-        }
-      ],
-      "listed_since": "2025-01-01",
-      "id": "prv-003",
-      "first_name": "Wenqi",
-      "last_name": "Tsao",
-      "display_name": "Dr. Wenqi Tsao",
-      "credential": "DO",
-      "gender": "female",
-      "specialty_ids": [
-        "pediatrics"
-      ],
-      "primary_specialty_id": "pediatrics",
       "languages": [
         "English",
         "Mandarin",
@@ -502,50 +556,63 @@
         "follow-up-visit",
         "child-rash"
       ],
+      "popular_visit_reason_ids": [],
+      "accepting_new": [
+        {
+          "from": "2025-02-01",
+          "accepting": true
+        }
+      ],
       "accepted_plans": [
         {
           "plan_id": "cobaltcare-ppo-silver",
-          "from": "2025-01-01",
-          "to": "2026-12-01"
+          "from": "2025-02-01",
+          "to": "2027-01-01"
         },
         {
           "plan_id": "sunmesa-hmo-bronze",
-          "from": "2026-01-01",
+          "from": "2026-02-01",
           "to": null
         }
       ],
       "fill_rate": 0.4,
+      "listed_since": "2025-02-01",
       "review_summary": {
-        "count": 18,
+        "count": 19,
         "overall": 4.7,
         "bedside": 4.8,
         "wait": 4.5
-      }
+      },
+      "highlights": [],
+      "board_certifications": [],
+      "hospital_affiliations": [],
+      "education": [],
+      "awards": [],
+      "discovery_only": false
     },
     {
-      "grad_year_band": "2000-2004",
+      "id": "prv-004",
+      "first_name": "Priya",
+      "middle_name": null,
+      "last_name": "Raman",
+      "suffix": null,
+      "display_name": "Dr. Priya Raman",
+      "credential": "MD",
+      "credentials": [
+        "MD"
+      ],
+      "gender": "female",
+      "npi": null,
+      "photo": null,
+      "specialty_ids": [
+        "family-physicians"
+      ],
+      "primary_specialty_id": "family-physicians",
       "telehealth": true,
       "visit_types": [
         "in_person",
         "video"
       ],
-      "accepting_new": [
-        {
-          "from": "2025-01-01",
-          "accepting": true
-        }
-      ],
-      "listed_since": "2025-01-01",
-      "id": "prv-004",
-      "first_name": "Priya",
-      "last_name": "Raman",
-      "display_name": "Dr. Priya Raman",
-      "credential": "MD",
-      "gender": "female",
-      "specialty_ids": [
-        "family-medicine"
-      ],
-      "primary_specialty_id": "family-medicine",
       "languages": [
         "English",
         "Hindi",
@@ -564,54 +631,67 @@
         "prescription-refill",
         "flu-shot"
       ],
+      "popular_visit_reason_ids": [],
+      "accepting_new": [
+        {
+          "from": "2025-02-01",
+          "accepting": true
+        }
+      ],
       "accepted_plans": [
         {
           "plan_id": "cobaltcare-ppo-silver",
-          "from": "2025-01-01",
+          "from": "2025-02-01",
           "to": null
         },
         {
           "plan_id": "cobaltcare-hmo-gold",
-          "from": "2025-01-01",
+          "from": "2025-02-01",
           "to": null
         },
         {
           "plan_id": "harborline-epo",
-          "from": "2025-07-01",
+          "from": "2025-08-01",
           "to": null
         }
       ],
       "fill_rate": 0.6,
+      "listed_since": "2025-02-01",
       "review_summary": {
-        "count": 62,
+        "count": 64,
         "overall": 4.5,
         "bedside": 4.6,
         "wait": 4.1
-      }
+      },
+      "highlights": [],
+      "board_certifications": [],
+      "hospital_affiliations": [],
+      "education": [],
+      "awards": [],
+      "discovery_only": false
     },
     {
-      "grad_year_band": "2010-2014",
+      "id": "prv-005",
+      "first_name": "Tomas",
+      "middle_name": null,
+      "last_name": "Herrera",
+      "suffix": null,
+      "display_name": "Dr. Tomas Herrera",
+      "credential": "MD",
+      "credentials": [
+        "MD"
+      ],
+      "gender": "male",
+      "npi": null,
+      "photo": null,
+      "specialty_ids": [
+        "family-physicians"
+      ],
+      "primary_specialty_id": "family-physicians",
       "telehealth": false,
       "visit_types": [
         "in_person"
       ],
-      "accepting_new": [
-        {
-          "from": "2025-01-01",
-          "accepting": true
-        }
-      ],
-      "listed_since": "2025-01-01",
-      "id": "prv-005",
-      "first_name": "Tomas",
-      "last_name": "Herrera",
-      "display_name": "Dr. Tomas Herrera",
-      "credential": "MD",
-      "gender": "male",
-      "specialty_ids": [
-        "family-medicine"
-      ],
-      "primary_specialty_id": "family-medicine",
       "languages": [
         "English",
         "Spanish"
@@ -628,54 +708,67 @@
         "prescription-refill",
         "school-sports-physical"
       ],
+      "popular_visit_reason_ids": [],
+      "accepting_new": [
+        {
+          "from": "2025-02-01",
+          "accepting": true
+        }
+      ],
       "accepted_plans": [
         {
           "plan_id": "sunmesa-medi-cal",
-          "from": "2025-01-01",
+          "from": "2025-02-01",
           "to": null
         },
         {
           "plan_id": "sunmesa-hmo-bronze",
-          "from": "2025-01-01",
+          "from": "2025-02-01",
           "to": null
         },
         {
           "plan_id": "cobaltcare-ppo-silver",
-          "from": "2025-01-01",
+          "from": "2025-02-01",
           "to": null
         }
       ],
       "fill_rate": 0.8,
+      "listed_since": "2025-02-01",
       "review_summary": {
-        "count": 27,
+        "count": 28,
         "overall": 4.4,
         "bedside": 4.6,
         "wait": 3.9
-      }
+      },
+      "highlights": [],
+      "board_certifications": [],
+      "hospital_affiliations": [],
+      "education": [],
+      "awards": [],
+      "discovery_only": false
     },
     {
-      "grad_year_band": "2015-2019",
+      "id": "prv-006",
+      "first_name": "Grace",
+      "middle_name": null,
+      "last_name": "Okafor",
+      "suffix": null,
+      "display_name": "Grace Okafor, NP",
+      "credential": "NP",
+      "credentials": [
+        "NP"
+      ],
+      "gender": "female",
+      "npi": null,
+      "photo": null,
+      "specialty_ids": [
+        "family-physicians"
+      ],
+      "primary_specialty_id": "family-physicians",
       "telehealth": true,
       "visit_types": [
         "video"
       ],
-      "accepting_new": [
-        {
-          "from": "2025-06-01",
-          "accepting": true
-        }
-      ],
-      "listed_since": "2025-06-01",
-      "id": "prv-006",
-      "first_name": "Grace",
-      "last_name": "Okafor",
-      "display_name": "Grace Okafor, NP",
-      "credential": "NP",
-      "gender": "female",
-      "specialty_ids": [
-        "family-medicine"
-      ],
-      "primary_specialty_id": "family-medicine",
       "languages": [
         "English"
       ],
@@ -689,44 +782,57 @@
         "follow-up-visit",
         "prescription-refill"
       ],
+      "popular_visit_reason_ids": [],
+      "accepting_new": [
+        {
+          "from": "2025-07-02",
+          "accepting": true
+        }
+      ],
       "accepted_plans": [
         {
           "plan_id": "cobaltcare-ppo-silver",
-          "from": "2025-06-01",
+          "from": "2025-07-02",
           "to": null
         }
       ],
       "fill_rate": 0.3,
+      "listed_since": "2025-07-02",
       "review_summary": {
         "count": 0,
         "overall": null,
         "bedside": null,
         "wait": null
-      }
+      },
+      "highlights": [],
+      "board_certifications": [],
+      "hospital_affiliations": [],
+      "education": [],
+      "awards": [],
+      "discovery_only": false
     },
     {
-      "grad_year_band": "2005-2009",
+      "id": "prv-007",
+      "first_name": "Hana",
+      "middle_name": null,
+      "last_name": "Sato",
+      "suffix": null,
+      "display_name": "Dr. Hana Sato",
+      "credential": "MD",
+      "credentials": [
+        "MD"
+      ],
+      "gender": "female",
+      "npi": null,
+      "photo": null,
+      "specialty_ids": [
+        "dermatologists"
+      ],
+      "primary_specialty_id": "dermatologists",
       "telehealth": false,
       "visit_types": [
         "in_person"
       ],
-      "accepting_new": [
-        {
-          "from": "2025-01-01",
-          "accepting": true
-        }
-      ],
-      "listed_since": "2025-03-01",
-      "id": "prv-007",
-      "first_name": "Hana",
-      "last_name": "Sato",
-      "display_name": "Dr. Hana Sato",
-      "credential": "MD",
-      "gender": "female",
-      "specialty_ids": [
-        "dermatology"
-      ],
-      "primary_specialty_id": "dermatology",
       "languages": [
         "English",
         "Japanese"
@@ -743,53 +849,62 @@
         "changing-mole",
         "follow-up-visit"
       ],
+      "popular_visit_reason_ids": [],
+      "accepting_new": [
+        {
+          "from": "2025-02-01",
+          "accepting": true
+        }
+      ],
       "accepted_plans": [
         {
           "plan_id": "cobaltcare-ppo-silver",
-          "from": "2025-03-01",
+          "from": "2025-04-01",
           "to": null
         },
         {
           "plan_id": "harborline-epo",
-          "from": "2025-03-01",
+          "from": "2025-04-01",
           "to": null
         }
       ],
       "fill_rate": 0.65,
+      "listed_since": "2025-04-01",
       "review_summary": {
-        "count": 39,
+        "count": 40,
         "overall": 4.9,
         "bedside": 4.9,
         "wait": 4.7
-      }
+      },
+      "highlights": [],
+      "board_certifications": [],
+      "hospital_affiliations": [],
+      "education": [],
+      "awards": [],
+      "discovery_only": false
     },
     {
-      "grad_year_band": "1990-1994",
+      "id": "prv-008",
+      "first_name": "Ruben",
+      "middle_name": null,
+      "last_name": "Halvorsen",
+      "suffix": null,
+      "display_name": "Dr. Ruben Halvorsen",
+      "credential": "MD",
+      "credentials": [
+        "MD"
+      ],
+      "gender": "male",
+      "npi": null,
+      "photo": null,
+      "specialty_ids": [
+        "dermatologists"
+      ],
+      "primary_specialty_id": "dermatologists",
       "telehealth": false,
       "visit_types": [
         "in_person"
       ],
-      "accepting_new": [
-        {
-          "from": "2025-03-01",
-          "accepting": true
-        },
-        {
-          "from": "2026-12-01",
-          "accepting": false
-        }
-      ],
-      "listed_since": "2025-03-01",
-      "id": "prv-008",
-      "first_name": "Ruben",
-      "last_name": "Halvorsen",
-      "display_name": "Dr. Ruben Halvorsen",
-      "credential": "MD",
-      "gender": "male",
-      "specialty_ids": [
-        "dermatology"
-      ],
-      "primary_specialty_id": "dermatology",
       "languages": [
         "English",
         "Hebrew"
@@ -804,20 +919,38 @@
         "rash",
         "follow-up-visit"
       ],
+      "popular_visit_reason_ids": [],
+      "accepting_new": [
+        {
+          "from": "2025-04-01",
+          "accepting": true
+        },
+        {
+          "from": "2027-01-01",
+          "accepting": false
+        }
+      ],
       "accepted_plans": [
         {
           "plan_id": "cobaltcare-ppo-silver",
-          "from": "2025-03-01",
+          "from": "2025-04-01",
           "to": null
         }
       ],
       "fill_rate": 0.35,
+      "listed_since": "2025-04-01",
       "review_summary": {
-        "count": 12,
+        "count": 13,
         "overall": 4.3,
         "bedside": 4.5,
         "wait": 4.2
-      }
+      },
+      "highlights": [],
+      "board_certifications": [],
+      "hospital_affiliations": [],
+      "education": [],
+      "awards": [],
+      "discovery_only": false
     }
   ],
   "templates": [
@@ -828,8 +961,8 @@
       "visit_type": "in_person",
       "weekdays": [
         2,
-        4,
-        6
+        5,
+        7
       ],
       "blocks": [
         {
@@ -842,7 +975,7 @@
         }
       ],
       "slot_minutes": 30,
-      "from": "2025-01-01",
+      "from": "2025-02-01",
       "to": null
     },
     {
@@ -851,7 +984,7 @@
       "location_id": "loc-003",
       "visit_type": "video",
       "weekdays": [
-        1
+        4
       ],
       "blocks": [
         {
@@ -860,7 +993,7 @@
         }
       ],
       "slot_minutes": 20,
-      "from": "2025-01-01",
+      "from": "2025-02-01",
       "to": null
     },
     {
@@ -870,10 +1003,10 @@
       "visit_type": "in_person",
       "weekdays": [
         1,
-        2,
-        3,
         4,
-        5
+        5,
+        6,
+        7
       ],
       "blocks": [
         {
@@ -882,7 +1015,7 @@
         }
       ],
       "slot_minutes": 30,
-      "from": "2025-01-01",
+      "from": "2025-02-01",
       "to": null
     },
     {
@@ -892,8 +1025,8 @@
       "visit_type": "in_person",
       "weekdays": [
         1,
-        3,
-        5
+        4,
+        6
       ],
       "blocks": [
         {
@@ -906,7 +1039,7 @@
         }
       ],
       "slot_minutes": 30,
-      "from": "2025-01-01",
+      "from": "2025-02-01",
       "to": null
     },
     {
@@ -915,9 +1048,9 @@
       "location_id": "loc-001",
       "visit_type": "in_person",
       "weekdays": [
-        1,
-        2,
-        3
+        4,
+        5,
+        6
       ],
       "blocks": [
         {
@@ -926,7 +1059,7 @@
         }
       ],
       "slot_minutes": 20,
-      "from": "2025-01-01",
+      "from": "2025-02-01",
       "to": null
     },
     {
@@ -935,8 +1068,8 @@
       "location_id": "loc-002",
       "visit_type": "in_person",
       "weekdays": [
-        4,
-        5
+        1,
+        7
       ],
       "blocks": [
         {
@@ -945,7 +1078,7 @@
         }
       ],
       "slot_minutes": 20,
-      "from": "2025-01-01",
+      "from": "2025-02-01",
       "to": null
     },
     {
@@ -954,7 +1087,7 @@
       "location_id": "loc-001",
       "visit_type": "video",
       "weekdays": [
-        2
+        5
       ],
       "blocks": [
         {
@@ -963,7 +1096,7 @@
         }
       ],
       "slot_minutes": 15,
-      "from": "2025-01-01",
+      "from": "2025-02-01",
       "to": null
     },
     {
@@ -974,10 +1107,10 @@
       "weekdays": [
         1,
         2,
-        3,
         4,
         5,
-        6
+        6,
+        7
       ],
       "blocks": [
         {
@@ -986,7 +1119,7 @@
         }
       ],
       "slot_minutes": 15,
-      "from": "2025-01-01",
+      "from": "2025-02-01",
       "to": null
     },
     {
@@ -996,10 +1129,10 @@
       "visit_type": "video",
       "weekdays": [
         1,
-        2,
-        3,
         4,
-        5
+        5,
+        6,
+        7
       ],
       "blocks": [
         {
@@ -1008,7 +1141,7 @@
         }
       ],
       "slot_minutes": 15,
-      "from": "2025-01-01",
+      "from": "2025-02-01",
       "to": null
     },
     {
@@ -1017,9 +1150,9 @@
       "location_id": "loc-004",
       "visit_type": "in_person",
       "weekdays": [
-        2,
-        3,
-        4
+        5,
+        6,
+        7
       ],
       "blocks": [
         {
@@ -1028,7 +1161,7 @@
         }
       ],
       "slot_minutes": 30,
-      "from": "2025-01-01",
+      "from": "2025-02-01",
       "to": null
     },
     {
@@ -1037,8 +1170,8 @@
       "location_id": "loc-005",
       "visit_type": "in_person",
       "weekdays": [
-        1,
-        3
+        4,
+        6
       ],
       "blocks": [
         {
@@ -1047,7 +1180,7 @@
         }
       ],
       "slot_minutes": 30,
-      "from": "2025-01-01",
+      "from": "2025-02-01",
       "to": null
     }
   ],
@@ -1056,7 +1189,7 @@
       "id": "exc-001",
       "provider_id": "prv-001",
       "location_id": null,
-      "date": "2026-11-26",
+      "date": "2026-12-27",
       "kind": "closed",
       "reason": "holiday"
     },
@@ -1064,7 +1197,7 @@
       "id": "exc-002",
       "provider_id": "prv-001",
       "location_id": "loc-003",
-      "date": "2026-11-21",
+      "date": "2026-12-22",
       "kind": "closed",
       "blocks": [
         {
@@ -1078,7 +1211,7 @@
       "id": "exc-003",
       "provider_id": "prv-003",
       "location_id": "loc-001",
-      "date": "2026-11-23",
+      "date": "2026-12-24",
       "kind": "extra",
       "visit_type": "in_person",
       "slot_minutes": 30,
@@ -1094,7 +1227,7 @@
       "id": "exc-004",
       "provider_id": "prv-004",
       "location_id": null,
-      "date": "2026-11-27",
+      "date": "2026-12-28",
       "kind": "closed",
       "reason": "holiday"
     },
@@ -1102,7 +1235,7 @@
       "id": "exc-005",
       "provider_id": "prv-007",
       "location_id": "loc-004",
-      "date": "2026-11-24",
+      "date": "2026-12-25",
       "kind": "closed",
       "reason": "vacation"
     }
@@ -1112,8 +1245,9 @@
       "id": "rev-0001",
       "provider_id": "prv-001",
       "author_label": "Verified patient",
-      "visit_month": "2026-10",
-      "submitted_at": "2026-10-14T20:11:00-07:00",
+      "verified": true,
+      "submitted_at": "2026-11-14",
+      "date_label": "November 14, 2026",
       "ratings": {
         "overall": 5,
         "bedside": 5,
@@ -1125,8 +1259,9 @@
       "id": "rev-0002",
       "provider_id": "prv-001",
       "author_label": "Verified patient",
-      "visit_month": "2026-08",
-      "submitted_at": "2026-08-30T09:02:00-07:00",
+      "verified": true,
+      "submitted_at": "2026-09-30",
+      "date_label": "September 30, 2026",
       "ratings": {
         "overall": 5,
         "bedside": 5,
@@ -1138,8 +1273,9 @@
       "id": "rev-0003",
       "provider_id": "prv-001",
       "author_label": "Verified patient",
-      "visit_month": "2026-03",
-      "submitted_at": "2026-03-19T18:40:00-07:00",
+      "verified": true,
+      "submitted_at": "2026-04-19",
+      "date_label": "April 19, 2026",
       "ratings": {
         "overall": 4,
         "bedside": 5,
@@ -1151,8 +1287,9 @@
       "id": "rev-0004",
       "provider_id": "prv-002",
       "author_label": "Verified patient",
-      "visit_month": "2026-07",
-      "submitted_at": "2026-07-08T12:15:00-07:00",
+      "verified": true,
+      "submitted_at": "2026-08-08",
+      "date_label": "August 8, 2026",
       "ratings": {
         "overall": 4,
         "bedside": 4,
@@ -1164,8 +1301,9 @@
       "id": "rev-0005",
       "provider_id": "prv-003",
       "author_label": "Verified patient",
-      "visit_month": "2026-09",
-      "submitted_at": "2026-09-22T21:05:00-07:00",
+      "verified": true,
+      "submitted_at": "2026-10-23",
+      "date_label": "October 23, 2026",
       "ratings": {
         "overall": 5,
         "bedside": 5,
@@ -1177,8 +1315,9 @@
       "id": "rev-0006",
       "provider_id": "prv-004",
       "author_label": "Verified patient",
-      "visit_month": "2026-10",
-      "submitted_at": "2026-10-03T16:20:00-07:00",
+      "verified": true,
+      "submitted_at": "2026-11-03",
+      "date_label": "November 3, 2026",
       "ratings": {
         "overall": 5,
         "bedside": 4,
@@ -1190,8 +1329,9 @@
       "id": "rev-0007",
       "provider_id": "prv-004",
       "author_label": "Verified patient",
-      "visit_month": "2025-12",
-      "submitted_at": "2025-12-18T10:44:00-08:00",
+      "verified": true,
+      "submitted_at": "2026-01-18",
+      "date_label": "January 18, 2026",
       "ratings": {
         "overall": 3,
         "bedside": 4,
@@ -1203,8 +1343,9 @@
       "id": "rev-0008",
       "provider_id": "prv-005",
       "author_label": "Verified patient",
-      "visit_month": "2026-06",
-      "submitted_at": "2026-06-11T08:30:00-07:00",
+      "verified": true,
+      "submitted_at": "2026-07-12",
+      "date_label": "July 12, 2026",
       "ratings": {
         "overall": 4,
         "bedside": 4,
@@ -1216,8 +1357,9 @@
       "id": "rev-0009",
       "provider_id": "prv-007",
       "author_label": "Verified patient",
-      "visit_month": "2026-11",
-      "submitted_at": "2026-11-10T19:00:00-08:00",
+      "verified": true,
+      "submitted_at": "2026-12-11",
+      "date_label": "December 11, 2026",
       "ratings": {
         "overall": 5,
         "bedside": 5,
@@ -1229,8 +1371,9 @@
       "id": "rev-0010",
       "provider_id": "prv-008",
       "author_label": "Verified patient",
-      "visit_month": "2026-04",
-      "submitted_at": "2026-04-27T13:10:00-07:00",
+      "verified": true,
+      "submitted_at": "2026-05-28",
+      "date_label": "May 28, 2026",
       "ratings": {
         "overall": 4,
         "bedside": 5,
@@ -1247,7 +1390,7 @@
         "person_id": "person-patient-001",
         "first_name": "Hui",
         "last_name": "Lin",
-        "birth_date": "1988-04-09",
+        "birth_date": "1988-05-10",
         "sex": "female",
         "relationship": "self",
         "guardian_person_id": null,
@@ -1256,7 +1399,7 @@
             "id": "cov-001",
             "plan_id": "cobaltcare-ppo-silver",
             "member_id": "CCS-4417-0921",
-            "from": "2025-01-01",
+            "from": "2025-02-01",
             "to": null
           }
         ]
@@ -1266,7 +1409,7 @@
         "person_id": "person-patient-002",
         "first_name": "Haoran",
         "last_name": "Lin",
-        "birth_date": "1986-10-27",
+        "birth_date": "1986-11-27",
         "sex": "male",
         "relationship": "partner",
         "guardian_person_id": null,
@@ -1275,7 +1418,7 @@
             "id": "cov-002",
             "plan_id": "cobaltcare-ppo-silver",
             "member_id": "CCS-4417-0922",
-            "from": "2025-01-01",
+            "from": "2025-02-01",
             "to": null
           }
         ]
@@ -1285,7 +1428,7 @@
         "person_id": "person-patient-003",
         "first_name": "Mia",
         "last_name": "Lin",
-        "birth_date": "2017-05-12",
+        "birth_date": "2017-06-12",
         "sex": "female",
         "relationship": "child",
         "guardian_person_id": "person-patient-001",
@@ -1294,21 +1437,21 @@
             "id": "cov-003",
             "plan_id": "cobaltcare-ppo-silver",
             "member_id": "CCS-4417-0923",
-            "from": "2025-01-01",
-            "to": "2026-01-01"
+            "from": "2025-02-01",
+            "to": "2026-02-01"
           },
           {
             "id": "cov-004",
             "plan_id": "sunmesa-hmo-bronze",
             "member_id": "SMB-88120-03",
-            "from": "2026-01-01",
-            "to": "2027-01-01"
+            "from": "2026-02-01",
+            "to": "2027-02-01"
           },
           {
             "id": "cov-005",
             "plan_id": "harborline-epo",
             "member_id": "HLE-2027-5531",
-            "from": "2027-01-01",
+            "from": "2027-02-01",
             "to": null
           }
         ]
@@ -1318,7 +1461,7 @@
         "person_id": "person-patient-004",
         "first_name": "Leo",
         "last_name": "Lin",
-        "birth_date": "2020-09-03",
+        "birth_date": "2020-10-04",
         "sex": "male",
         "relationship": "child",
         "guardian_person_id": "person-patient-001",
@@ -1327,7 +1470,7 @@
             "id": "cov-006",
             "plan_id": "cobaltcare-ppo-silver",
             "member_id": "CCS-4417-0924",
-            "from": "2025-01-01",
+            "from": "2025-02-01",
             "to": null
           }
         ]
@@ -1348,9 +1491,9 @@
       "patient_id": "pat-004",
       "provider_id": "prv-001",
       "location_id": "loc-003",
-      "slot_id": "slot:prv-001:loc-003:in_person:20260512T1000",
-      "start": "2026-05-12T10:00:00-07:00",
-      "end": "2026-05-12T10:30:00-07:00",
+      "slot_id": "slot:prv-001:loc-003:in_person:20260612T1000",
+      "start": "2026-06-12T10:00:00-07:00",
+      "end": "2026-06-12T10:30:00-07:00",
       "visit_type": "in_person",
       "visit_reason_id": "well-child-checkup",
       "coverage": {
@@ -1359,15 +1502,15 @@
       "patient_status": "new",
       "status": "completed",
       "policy_version": 1,
-      "booked_at": "2026-04-28T20:15:00-07:00",
+      "booked_at": "2026-05-29T20:15:00-07:00",
       "history": [
         {
-          "at": "2026-04-28T20:15:00-07:00",
+          "at": "2026-05-29T20:15:00-07:00",
           "action": "booked",
           "by": "person-patient-001"
         },
         {
-          "at": "2026-05-12T10:30:00-07:00",
+          "at": "2026-06-12T10:30:00-07:00",
           "action": "completed",
           "by": "prac-002"
         }
@@ -1382,9 +1525,9 @@
       "patient_id": "pat-003",
       "provider_id": "prv-003",
       "location_id": "loc-001",
-      "slot_id": "slot:prv-003:loc-001:in_person:20250820T0930",
-      "start": "2025-08-20T09:30:00-07:00",
-      "end": "2025-08-20T10:00:00-07:00",
+      "slot_id": "slot:prv-003:loc-001:in_person:20250920T0930",
+      "start": "2025-09-20T09:30:00-07:00",
+      "end": "2025-09-20T10:00:00-07:00",
       "visit_type": "in_person",
       "visit_reason_id": "school-sports-physical",
       "coverage": {
@@ -1393,15 +1536,15 @@
       "patient_status": "new",
       "status": "completed",
       "policy_version": 1,
-      "booked_at": "2025-08-05T21:30:00-07:00",
+      "booked_at": "2025-09-05T21:30:00-07:00",
       "history": [
         {
-          "at": "2025-08-05T21:30:00-07:00",
+          "at": "2025-09-05T21:30:00-07:00",
           "action": "booked",
           "by": "person-patient-001"
         },
         {
-          "at": "2025-08-20T10:00:00-07:00",
+          "at": "2025-09-20T10:00:00-07:00",
           "action": "completed",
           "by": "prac-001"
         }
@@ -1415,9 +1558,9 @@
       "patient_id": "pat-001",
       "provider_id": "prv-004",
       "location_id": "loc-001",
-      "slot_id": "slot:prv-004:loc-001:in_person:20261118T1100",
-      "start": "2026-11-18T11:00:00-08:00",
-      "end": "2026-11-18T11:20:00-08:00",
+      "slot_id": "slot:prv-004:loc-001:in_person:20261219T1100",
+      "start": "2026-12-19T11:00:00-08:00",
+      "end": "2026-12-19T11:20:00-08:00",
       "visit_type": "in_person",
       "visit_reason_id": "annual-physical",
       "coverage": {
@@ -1426,10 +1569,10 @@
       "patient_status": "new",
       "status": "booked",
       "policy_version": 2,
-      "booked_at": "2026-11-09T19:40:00-08:00",
+      "booked_at": "2026-12-10T19:40:00-08:00",
       "history": [
         {
-          "at": "2026-11-09T19:40:00-08:00",
+          "at": "2026-12-10T19:40:00-08:00",
           "action": "booked",
           "by": "person-patient-001"
         }
@@ -1444,9 +1587,9 @@
       "patient_id": "pat-003",
       "provider_id": "prv-003",
       "location_id": "loc-001",
-      "slot_id": "slot:prv-003:loc-001:in_person:20261125T1000",
-      "start": "2026-11-25T10:00:00-08:00",
-      "end": "2026-11-25T10:30:00-08:00",
+      "slot_id": "slot:prv-003:loc-001:in_person:20261226T1000",
+      "start": "2026-12-26T10:00:00-08:00",
+      "end": "2026-12-26T10:30:00-08:00",
       "visit_type": "in_person",
       "visit_reason_id": "follow-up-visit",
       "coverage": {
@@ -1455,10 +1598,10 @@
       "patient_status": "returning",
       "status": "booked",
       "policy_version": 2,
-      "booked_at": "2026-11-12T08:05:00-08:00",
+      "booked_at": "2026-12-13T08:05:00-08:00",
       "history": [
         {
-          "at": "2026-11-12T08:05:00-08:00",
+          "at": "2026-12-13T08:05:00-08:00",
           "action": "booked",
           "by": "person-patient-001"
         }
@@ -1473,9 +1616,9 @@
       "patient_id": "pat-002",
       "provider_id": "prv-005",
       "location_id": "loc-002",
-      "slot_id": "slot:prv-005:loc-002:in_person:20260310T0915",
-      "start": "2026-03-10T09:15:00-07:00",
-      "end": "2026-03-10T09:30:00-07:00",
+      "slot_id": "slot:prv-005:loc-002:in_person:20260410T0915",
+      "start": "2026-04-10T09:15:00-07:00",
+      "end": "2026-04-10T09:30:00-07:00",
       "visit_type": "in_person",
       "visit_reason_id": "sick-visit",
       "coverage": {
@@ -1484,16 +1627,16 @@
       "patient_status": "new",
       "status": "cancelled_by_patient",
       "policy_version": 1,
-      "booked_at": "2026-03-06T07:50:00-08:00",
-      "cancelled_at": "2026-03-08T18:00:00-07:00",
+      "booked_at": "2026-04-06T07:50:00-07:00",
+      "cancelled_at": "2026-04-08T18:00:00-07:00",
       "history": [
         {
-          "at": "2026-03-06T07:50:00-08:00",
+          "at": "2026-04-06T07:50:00-07:00",
           "action": "booked",
           "by": "person-patient-001"
         },
         {
-          "at": "2026-03-08T18:00:00-07:00",
+          "at": "2026-04-08T18:00:00-07:00",
           "action": "cancelled_by_patient",
           "by": "person-patient-001"
         }
@@ -1507,9 +1650,9 @@
       "patient_id": "pat-002",
       "provider_id": "prv-004",
       "location_id": "loc-001",
-      "slot_id": "slot:prv-004:loc-001:in_person:20251104T0900",
-      "start": "2025-11-04T09:00:00-08:00",
-      "end": "2025-11-04T09:20:00-08:00",
+      "slot_id": "slot:prv-004:loc-001:in_person:20251205T0900",
+      "start": "2025-12-05T09:00:00-08:00",
+      "end": "2025-12-05T09:20:00-08:00",
       "visit_type": "in_person",
       "visit_reason_id": "annual-physical",
       "coverage": {
@@ -1518,15 +1661,15 @@
       "patient_status": "new",
       "status": "no_show",
       "policy_version": 1,
-      "booked_at": "2025-10-20T12:00:00-07:00",
+      "booked_at": "2025-11-20T12:00:00-08:00",
       "history": [
         {
-          "at": "2025-10-20T12:00:00-07:00",
+          "at": "2025-11-20T12:00:00-08:00",
           "action": "booked",
           "by": "person-patient-001"
         },
         {
-          "at": "2025-11-04T09:30:00-08:00",
+          "at": "2025-12-05T09:30:00-08:00",
           "action": "no_show",
           "by": "prac-001"
         }
@@ -1541,7 +1684,7 @@
       "amount_cents": 4000,
       "status": "recorded",
       "policy_version": 1,
-      "created_at": "2025-11-04T09:30:00-08:00"
+      "created_at": "2025-12-05T09:30:00-08:00"
     }
   ],
   "notices": [
@@ -1551,9 +1694,9 @@
       "recipient_person_id": "person-patient-001",
       "appointment_id": "appt-0003",
       "title": "Visit booked with Dr. Priya Raman",
-      "body": "Your visit with Dr. Priya Raman at Cedarline Family Medicine is booked for Wed, Nov 18, 2026 at 11:00 AM PT, at 3265 Bluegate Blvd, Suite 210, Los Angeles, CA 90034. Open Visitwise to see the visit details and the practice's cancellation policy.",
-      "created_at": "2026-11-09T19:40:00-08:00",
-      "mail_event_id": "evt-vw-ntc-0001-041cb292"
+      "body": "Your visit with Dr. Priya Raman at Cedarline Family Medicine is booked for Sat, Dec 19, 2026 at 11:00 AM PT, at 3265 Bluegate Blvd, Suite 210, Los Angeles, CA 90034. Open Visitwise to see the visit details and the practice's cancellation policy.",
+      "created_at": "2026-12-10T19:40:00-08:00",
+      "mail_event_id": "evt-vw-ntc-0001-3aa34e83"
     },
     {
       "id": "ntc-0002",
@@ -1561,9 +1704,9 @@
       "recipient_person_id": "person-patient-001",
       "appointment_id": "appt-0004",
       "title": "Visit booked with Dr. Wenqi Tsao",
-      "body": "Mia's visit with Dr. Wenqi Tsao at Cedarline Family Medicine is booked for Wed, Nov 25, 2026 at 10:00 AM PT, at 3265 Bluegate Blvd, Suite 210, Los Angeles, CA 90034. Open Visitwise to see the visit details and the practice's cancellation policy.",
-      "created_at": "2026-11-12T08:05:00-08:00",
-      "mail_event_id": "evt-vw-ntc-0002-b1f20e2d"
+      "body": "Mia's visit with Dr. Wenqi Tsao at Cedarline Family Medicine is booked for Sat, Dec 26, 2026 at 10:00 AM PT, at 3265 Bluegate Blvd, Suite 210, Los Angeles, CA 90034. Open Visitwise to see the visit details and the practice's cancellation policy.",
+      "created_at": "2026-12-13T08:05:00-08:00",
+      "mail_event_id": "evt-vw-ntc-0002-f338f3e9"
     }
   ],
   "holds": [],

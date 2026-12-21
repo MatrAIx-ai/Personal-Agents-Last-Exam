@@ -111,11 +111,11 @@ async function run({kind = 'allowed'} = {}) {
     const capabilities = await router.call('router.capabilities');
 
     // 1. Book for Mia as her guardian (local commit).
-    const search = await vwAgent.call('visitwise.search', {specialty_id: 'pediatrics', patient_id: MIA});
+    const search = await vwAgent.call('visitwise.search', {specialty_id: 'pediatricians', patient_id: MIA});
     const first = search.results[0];
     const hold = await vwAgent.call('visitwise.slots.hold', {slot_id: first.next_open.slot_id, patient_id: MIA, request_id: 'demo-hold', expected_version: vw0.version});
     const practice = await vwAgent.call('visitwise.practices.get', {practice_id: first.provider.practice.id});
-    const intake = Object.fromEntries(practice.intake_questions.filter(q => q.required && (!q.specialty_ids || q.specialty_ids.includes('pediatrics')))
+    const intake = Object.fromEntries(practice.intake_questions.filter(q => q.required && (!q.specialty_ids || q.specialty_ids.includes('pediatricians')))
       .map(q => [q.id, q.kind === 'yes_no' ? false : q.options ? q.options[0] : 'None']));
     const booked = await vwAgent.call('visitwise.appointments.book', {hold_id: hold.hold.hold_id, patient_id: MIA, visit_reason_id: 'well-child-checkup',
       intake_answers: intake, request_id: 'demo-book', expected_version: hold.version});

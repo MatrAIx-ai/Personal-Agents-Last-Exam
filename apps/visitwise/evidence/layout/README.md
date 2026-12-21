@@ -1,32 +1,36 @@
 # Visitwise layout comparison and GUI checks
 
 Five Visitwise pages were measured against five saved Zocdoc pages with the `gui-layout-compare` skill
-(`skills/env/skills/gui-layout-compare`). The result on seed 1 is **average 0.94 over 5 pages, pass mark 0.50:
-pass** (round 1: 0.89; 0.93 on an earlier seed 1, before the map hid its stray labels). The provider pair went
-from 0.51 to 0.76 after the profile's backdrop was rebuilt the way the reference builds its own (below).
+(`skills/env/skills/gui-layout-compare`) at three window sizes: 1920 × 1080, 1280 × 800 (the width at which the 12-21
+review set the pages side by side) and 390 × 844 (a phone). On the v2 dev seed the result is **average 0.89 over 5
+pages at 1920, 0.89 over 5 pages at 1280 and 0.87 over 4 pages at 390, pass mark 0.50: pass** at every width (round
+1, at 1920 on the v1 seed: 0.89). Every Visitwise page is now laid out at the window's width, at 390 as well, so the
+review's 390 px item is closed. The rows at 1280 and 390 are in [At 1280 and 390 px](#at-1280-and-390-px).
 
-The measurements were taken on `seeds/seed-1.json` (sha256
-`c9a0391fd04d679ec99e8efe6b3ce8f073ecbb8cc57fae4c5d51912f97b00e15`, 1,590,912 bytes), loaded through the Infra MCP on
-fresh state with `node apps/visitwise/gui/serve.cjs`, in Chromium at 1920 × 1080. The profile measured is
-`prv-0011`; the results and specialty pages are for pediatrics near the household's ZIP, 90034. Each page is in its
-natural state: nothing was typed or filtered to stage a comparison. Seed 1 has been rebuilt several times since round
-1: one rebuild changed most clinicians under the same ids, a later one renumbered the locations, and the last one
-renamed invented practices that read like real institutions. `prv-0011` was a family doctor in round 1; it is a
-pediatrician now, with two offices. Neither profile is a special case.
+The measurements were taken on the v2 dev seed, `seeds/seed-1.json` (schema `visitwise.seed.v2`, sha256
+`5cac0ad70032dab59b323e79c1e6d302109ba1c06a60c9d3f1f644a4c65de1a2`, 365,253 bytes), loaded through the Infra MCP on
+fresh state with `node apps/visitwise/gui/serve.cjs`, in Chromium 141 (Playwright 1.56). The code measured is this
+round's v2 work (GUI, BACKEND and SEED) as it stood on 12-21, on top of commit `ea871b1a`, copied whole into a fresh
+folder outside the checkout, so nothing but the package was served. The profile measured is `prv-z12637`, a pediatrician with a
+published photo and two offices; the results and specialty pages are for pediatricians near the household's ZIP,
+90034. Each page is in its natural state: nothing was typed or filtered to stage a comparison. The dev seed holds 25
+clinicians, 7 of them pediatricians, and the default search near 90034 finds 3 of those: several rows below are about
+that short list, and the county-size seeds will be measured again when they land.
 
 The pass rule set for this comparison is by eye: set beside Zocdoc's, each page reads as the same page at a glance,
 with Visitwise's own brand, words, pictures and data. The last column gives that verdict and the differences that
-remain, with their reasons. The side-by-side report, [`report/index.html`](report/index.html), shows each pair with
-both pictures and every fact row. Its Zocdoc pictures are the redacted ones in `shots-ref/` (see [Reference
-pictures](#reference-pictures)).
+remain, with their reasons. The table is at 1920 × 1080. The side-by-side report,
+[`report/index.html`](report/index.html), shows each pair at 1920 with both pages whole and every fact row. Its
+Zocdoc pictures are the redacted ones in `shots-ref/` (see [Reference pictures](#reference-pictures)); its Visitwise
+pictures are `shots-app-full/<pair>.jpg`.
 
 | Pair | Visitwise page | Reference archive | Round 1 | Now (similarity) | Worst rows now | Reads as the same page |
 | --- | --- | --- | --- | --- | --- | --- |
-| home | `/` | `home.mhtml` | 1.00 | 1.00 (0.999) | none below 99% | **Yes.** The same hero with a three-part search bar (care, ZIP, plan), carrier tiles, two carousels of six clinician cards, popular specialties. Still differs: the household's next visits and saved clinicians (the plan's household scope); no app-download or practice-marketing bands. |
-| results | `/search?specialty=pediatrics` | `results.mhtml` | 0.99 | 0.99 (0.956) | picture share 79%, cells per row 85% | **Yes.** The same filter chips, list of provider rows (portrait, name, rating, address, facts, a day grid of open-slot counts with More) and a map column with numbered pins. Pins that would overlap (one address, or nearby addresses on a narrow map) stand side by side with a stem to each address. Still differs: 13 day cells and More per row, each the count of open slots on that day, where the capture shows times. |
-| provider | `/doctor/prv-0011` | `provider.mhtml` | 0.51 | 0.76 (0.736) | cells per row 0%, list row height 33%, picture share 60% | **Yes.** A wide sheet over a dimmed results page, built as Zocdoc builds it: back link and mark on top, header row with portrait, name, specialty, address, Share and Save, rating box with a quoted review, tabs, highlights, and the booking card (reason, plan, new or returning, location, a two-week day grid); then About, the plan check, accepted plans in two columns of carrier marks, visit reasons, locations with a map and reviews. The three low rows are explained below; none is visible as a difference. |
-| specialties | `/specialties` | `specialties.mhtml` | 0.99 | 0.99 (0.961) | picture share 89%, content width 95% | **Yes.** The same hero with art on the right and a wide search bar, then an A to Z list of specialties. |
-| specialty-city | `/specialties/pediatrics` | `specialty-city.mhtml` | 0.96 | 0.96 (0.929) | cells per row 58%, picture share 89%, content width 93% | **Yes.** The same "N clinicians in place" hero with carrier tiles and a plan picker, rows with a 7-day grid and a map, a pager, then places and visit reasons. Still differs: 7 day cells and More per row where the capture shows 12 time cells. |
+| home | `/` | `home.mhtml` | 1.00 | 1.00 (0.985) | content width 91% | **Yes.** The same hero with a three-part search bar (care, ZIP, plan), carrier tiles, two carousels of six clinician cards with their photos, popular specialties, and now a link footer. Still differs: the household's next visits and saved clinicians (the plan's household scope); no app-download or practice-marketing bands. |
+| results | `/search?specialty=pediatricians` | `results.mhtml` | 0.99 | 0.97 (0.942) | content width 76%, cells per row 77% | **Yes.** The same filter chips, list of provider rows (photo, name, rating, address, facts, a day grid of open-slot counts with More) and a map column with numbered pins. Still differs: 10 day cells and More per row, each the count of open slots on that day, where the capture shows times; and 3 rows, where the capture lists 44 (the dev seed's 3 pediatricians near 90034; see below). |
+| provider | `/doctor/prv-z12637` | `provider.mhtml` | 0.51 | 0.67 (0.648) | list row height 20%, cells per row 0%, picture share 0% | **Yes.** A wide sheet over a dimmed results page, built as Zocdoc builds it: back link and mark on top, header row with photo, name, specialty, address, Share and Save, rating box with a quoted review, tabs, highlights, and the booking card (reason, plan, new or returning, location, a two-week day grid); then About (with education, affiliations, certifications and awards), the plan check, accepted insurers, visit reasons, locations with a map and reviews. The three low rows are explained below; none is visible as a difference. |
+| specialties | `/specialties` | `specialties.mhtml` | 0.99 | 0.99 (0.962) | picture share 86% | **Yes.** The same hero with art on the right and a wide search bar, then an A to Z list of all 72 specialties in four columns. |
+| specialty-city | `/specialties/pediatricians` | `specialty-city.mhtml` | 0.96 | 0.82 (0.800) | content starts at 47%, cells per row 58%, widest column 65%, content width 71% | **Yes.** The same "N clinicians in place" hero with carrier tiles and a plan picker, rows with a 7-day grid, the accepted carriers ("Accepts …, + N more") and a map, a pager, then places and visit reasons. The score fell because the dev seed's list is 3 rows, so the places and visit reasons start inside the measured band (below). Still differs: 7 day cells and More per row where the capture shows 12 time cells. |
 
 ## The provider pair
 
@@ -58,42 +62,105 @@ not shown while the sheet is open, as the reference hides its own; the picture h
 to suit the tool: no hidden or empty elements. The profile also makes one App call less (no search for the
 backdrop).
 
-| Fact | Round 1 | Now | Reference |
+| Fact | Round 1 | Now (v2 dev seed) | Reference |
 | --- | --- | --- | --- |
 | top bar height | 150 | none | none |
 | columns, widest | 2, 1020 | 2, 669 | 2, 669 |
-| content starts at, width | 103, 1435 | 346, 1146 | 349, 1188 |
-| list rows: width, height, cells | 1032, 203, 2 | 1032, 203, 2 | 1032, 67, 0 |
-| picture share | 21% | 2% | 6% |
+| content starts at, width | 103, 1435 | 346, 1192 | 349, 1188 |
+| list rows: width, height, cells | 1032, 203, 2 | 1032, 342, 2 | 1032, 67, 0 |
+| picture share | 21% | none | 6% |
 
 **What is left.** The list rows and the picture share.
 
 - **List rows.** The reference's 1,032 × 67 "rows" are empty scroll targets, one invisible anchor
   (`a#about-target-element` and so on) above each lower section, with no text, so they hold 0 cells. Our rows are
-  the lower sections themselves (About, the plan check, plans, reasons, locations, reviews), 1,032 px wide like the
+  the lower sections themselves (About, the plan check, insurers, reasons, locations, reviews), 1,032 px wide like the
   reference's. Adding empty anchors to match would game the tool, so we did not.
-- **Picture share.** The tool counts pictures in the first 2,400 px. The reference's office map (8 map tiles) starts
-  at y 2,140. Ours starts at y 2,277, below this clinician's 4 plans and 19 visit reasons, so less of the map falls
-  inside the measured band.
+- **Picture share.** The tool counts pictures of at least 100 px on each side in the first 2,400 px. The
+  reference's office map (8 map tiles) starts at y 2,140. Ours starts at y 2,873: this profile's About lists three
+  schools, an affiliation, a certification, an award and three languages, and the plan check, the insurers and the
+  visit reasons come before the map. The photo is 96 × 96 px, as Zocdoc's portrait is under 100 px, so neither side counts its photo.
 
 By eye, the two read as the same page: a dimmed results page with its header behind a wide sheet, the same blocks
 in the same places.
 
-**Specialty-city content width.** The map's first view is fitted to its pins in the map box's own shape, so pins
-near the left and right edges are no longer cut off. On an earlier seed, that wider view drew a few more place
-labels near the map's right edge, and the tool counts SVG label text as page text: the 95th percentile of text edges
-moved right (content width 1,475 against the reference's 1,150, 78%). The map now leaves out a label that would run
-off the map or cover a pin, a control or another label, and the content width was 1,160 (99%) on that seed. On the
-current seed it is 1,236 (93%). The tool also reads the pins' numbers as page text, and on this seed the map's text
-reaches further right; without the map's text the page's content width is 1,160 (99%). The reference's map labels sit
-inside tile pictures, which the tool does not read.
+**Specialty-city: the dev seed's short list.** The page lists the pediatricians near the household's ZIP, and on the
+dev seed that is 3 of its 7 (the heading counts the seed's 7). The tool measures the first 2,400 px. On the reference
+that band is all clinician rows beside the map, so its widest column is the 1,324 px list. On ours, the 3 rows end
+at y 1,867 and the two-column block of places and visit reasons starts inside the band. The tool then takes the
+864 px rows column as the widest, our content from x 101 (the reference's from 216) and our text edges out to the
+visit-reason chips at the right (content width 1,619 against 1,150). A county-size seed fills the band with rows, as
+on the v1 seed (0.96). Cells per row: 7 day cells and More against 12 time cells, as in round 1. The results page's
+content width (76%) is the same effect: with 3 rows on a 1,843 px page, 10 of the page's 197 texts are the map
+column's place labels and pin numbers, which the tool reads as text (the reference's labels are inside its map tiles);
+without them the content width is 916, against the reference's 927.
+
+## At 1280 and 390 px
+
+The same five pages were measured at 1280 × 800 and 390 × 844 with the same Host and seed, by `measure.sh`'s second
+step. The reference facts at these sizes were measured offline from the same archives by `measure-ref.sh`
+(`reference-1280.json`, `reference-390.json`). For every page and width, `widths-ref.json` (Zocdoc) and
+`widths-app.json` (Visitwise) also record how wide the page is laid out, with `page-width.js`. They give the
+laid-out width, whether the page scrolls sideways, and the texts that run past the window's right edge. They also
+list the texts cut off by a box that clips them, leaving out text that ends in an ellipsis and boxes that scroll.
+
+**Laid-out width** at windows of 1920 / 1280 / 390 px (a bold figure is wider than the window):
+
+| Pair | Zocdoc archive | Visitwise | Visitwise texts past the window or cut, at 390 |
+| --- | --- | --- | --- |
+| home | 1920 / 1280 / 390 | 1920 / 1280 / 390 | 0 |
+| results | 1920 / **1426** / 390 | 1920 / 1280 / 390 | 0 |
+| provider | 1920 / 1280 / blank | 1920 / 1280 / 390 | 0 |
+| specialties | 1920 / 1280 / 390 | 1920 / 1280 / 390 | 0 |
+| specialty-city | 1920 / 1280 / 390 | 1920 / 1280 / 390 | 0 |
+
+**Closed.** Every Visitwise page is laid out at the window's width at all three sizes, with no text past the window's
+edge and none cut (on the v1 code, at 390 the pages were 917 to 1,075 px wide). At 390
+the header is the mark and a Menu button, the search fields stack, and the results and specialty rows are
+full-width cards. The browser test "phone width (390 × 844)" checks every page with the same `page-width.js`. In the
+archive, Zocdoc's own results page is 1,426 px wide at 1280. At 390, 115 texts are cut at the right edge of its
+specialty-city rows, and 6 on its home page.
+
+**The provider pair has no reference at 390.** The saved profile lays out nothing below 1,024 px: at 1,023 px the
+page is blank, and at 1,024 it shows. Its style sheet hides the desktop sheet on narrow windows, and its phone page
+is drawn by script, which does not run in the archive. So the pair is not compared at 390 (N/A), and
+`redact-ref-shots.py` draws no 390 picture of it. Visitwise's profile at 390 is still measured for width (above), and
+the browser tests check it. More generally, the archives at 390 show what Zocdoc's style sheets do with the saved
+desktop page. Zocdoc's live phone pages, drawn by script, may differ.
+
+### 1280 × 800: average 0.89 over 5 pages, pass
+
+Rows below 90%, with Visitwise's value first and Zocdoc's second:
+
+| Pair | Score | Rows below 90% | Difference and status |
+| --- | --- | --- | --- |
+| home | 1.00 | none | **Closed.** On the v1 code this pair scored 0.86: the tool took our first carousel as the card grid, because our carrier tiles were under its 150 px minimum for a card. The tiles are now 167 px wide, as Zocdoc's are, so the tool takes the six tiles on both sides (6 across, 167 × 190 px), and the page goes on to a link footer. |
+| provider | 0.65 | content starts at 114 / 142, list row width 583 / 847, list row height 45 / 67, cells per row 1 / 0, picture share none / 8% | **Explained.** The lower sections now narrow to 847 px at x 217 at this width, as Zocdoc's do (on the v1 code they stayed 1,032 px wide). The tool's list rows on our side are the three schools in About (583 × 45 px each); on Zocdoc's, its empty scroll anchors, as at 1920 ([the provider pair](#the-provider-pair)). Picture share: Zocdoc's four 256 px map tiles start at y 2,161; our map is below the measured 2,400 px, and both photos are under 100 px. |
+| results | 0.95 | cells per row 10 / 13, picture share 9% / 15% | **Explained.** Both maps are a 260 × 800 column on the right. Zocdoc's is drawn from 256 px tiles that extend well past that box, and the tool counts each tile's own box; ours is one picture the size of its box. Cells per row: the day grid, as at 1920. |
+| specialties | 0.98 | picture share 6% / 7% | **Closed.** On the v1 code our hero and A to Z list started at x 24; they now start at x 80, as Zocdoc's do, and the list holds all 72 specialties in four columns. |
+| specialty-city | 0.88 | widest column 536 / 812, content starts at 80 / 100, content width 1041 / 763, cells per row 7 / 11 | **Explained (dev seed).** As at 1920: the 3 rows end inside the measured band, so the places and visit reasons are measured beside them. The rows themselves are 805 px wide against Zocdoc's 812 (99%), with the accepted carriers and "Next available", which closes the review's specialty-row item. |
+
+### 390 × 844: average 0.87 over 4 pages, pass
+
+The four pairs pass, and the pages are now phone layouts on both sides: one column of stacked blocks, with
+full-width cards on the results and specialty pages. The rows left are below.
+
+| Pair | Score | Rows below 90% | Difference and status |
+| --- | --- | --- | --- |
+| home | 0.99 | none | **Closed.** The header is the mark and a Menu button, and the search fields stack, as on Zocdoc's. |
+| results | 0.72 | top bar 300 / none, picture share none / 57% | **Explained.** In the archive Zocdoc's results page at 390 has no header at all (its phone header is drawn by script), so there is no top bar to compare with ours: the tool takes our first 300 px (mark and Menu, the stacked search and the filter chips) as one. Its 57% is its map: 119 tiles of 256 px that the archive lays out at 390 although no map is shown. Our map is hidden at 390, and our photos are 96 px, under the tool's 100 px. The cards agree (1 across, 390 px wide, 332 / 314 px tall). |
+| specialties | 0.95 | content width 275 / 225 | **Open, minor.** Both pages are one column with the A to Z list; our text runs out to 275 px of the window, Zocdoc's to 225. By eye the two read as the same page. |
+| specialty-city | 0.82 | card height 351 / 238, picture share none / 7% | **Explained.** Each of our cards ends with a full-width button for its next opening; Zocdoc's cards at 390 show no times and no button (only a row with no open time this week has a "Next available" button), so ours are taller. Zocdoc's 7% is its 120 px portraits (four in the measured band) and the hero's background picture; our photos are 80 px, under the tool's 100 px. |
 
 ## App calls per page
+
+These figures are from the v1 seed and this round's GUI before its v2 pages. The browser tests write the calls and
+times per route on each run to `evidence/runs/page-load-<seed>.json`; the v2 figures come with the official run.
 
 A page's time is mostly its App calls. Through the Host, a call on an earlier seed 1 took about 0.7 s: Core takes
 about 0.45 s, and the Host lists the tools before every call. The Host serves one call at a time, so calls sent
 together take as long as the same calls one after another (three `household.get`: 2,068 ms one after another,
-2,071 ms together). On the current seed 1, which is 17% larger, a call takes about 0.8 s (2,380 ms and 2,399 ms).
+2,071 ms together). On the last v1 seed 1, which is 17% larger, a call takes about 0.8 s (2,380 ms and 2,399 ms).
 The GUI therefore saves time by making fewer calls:
 
 - every page takes the App's date from `household.get` (`today`, `virtual_now`), with no extra `search` and no
@@ -107,7 +174,7 @@ The GUI therefore saves time by making fewer calls:
 
 "Before this round" and "Now" were measured on an earlier seed 1 (sha256
 `f66a4fcacb8458240ac20eaa29c2ab212e5c647e0f4d1eda132988bc6ea63b26`), so this round's change is compared on one seed.
-"Now, current seed" is the same GUI on the current seed 1 (sha256 `c9a0391f…`): every page makes the same calls and
+"Now, current seed" is the same GUI on the last v1 seed 1 (sha256 `c9a0391f…`): every page makes the same calls and
 takes 13 to 16% longer. All are direct visits in a tab that has already loaded the catalog: the median of 3, in
 Chromium at 1600 × 1000, from navigation to `body[data-ready="true"]` (which, on a page with a map, also waits for
 the map's first fit):
@@ -139,9 +206,19 @@ the Host's cost per call, not the App's.
 **These are Zocdoc's pages, shown only to compare layout.** Screenshots of zocdoc.com, © Zocdoc, Inc. Redacted and
 included only as review evidence for the layout comparison; not licensed for reuse; removed on request.
 
-The five pictures in `shots-ref/` are redacted renderings of the saved pages. They are the only pictures of Zocdoc's
-pages in the package; the report page shows these same files. The MHTML archives themselves stay off the
-repository. They are available to reviewers on request.
+`shots-ref/` holds 14 redacted pictures of the five saved pages, each one the whole page: `<pair>.jpg` at 1920 px
+wide, and `<pair>-1280.jpg` and `<pair>-390.jpg`. There is no `provider-390.jpg`, because that page is blank below
+1,024 px ([above](#at-1280-and-390-px)). They are the only pictures of Zocdoc's pages in the package, and the report
+page shows the 1920 ones. The MHTML archives themselves stay off the repository. They are available to reviewers on
+request.
+
+| Pair | 1920 | 1280 | 390 |
+| --- | --- | --- | --- |
+| home | 1920 × 6,647 | 1280 × 6,283 | 390 × 8,273 |
+| results | 1920 × 6,236 | 1426 × 6,212 | 390 × 8,167 |
+| provider | 1920 × 12,727 | 1280 × 12,878 | none (blank) |
+| specialties | 1920 × 1,827 | 1280 × 1,815 | 390 × 3,943 |
+| specialty-city | 1920 × 17,373 | 1280 × 19,135 | 390 × 29,442 |
 
 | Pair | Archive | Source URL | Saved (PST) |
 | --- | --- | --- | --- |
@@ -168,80 +245,154 @@ signed-out private window, by pasting its URL; no search was run in that second 
 review control, appointment time or booking control was clicked.
 
 **How the pictures were made.** `redact-ref-shots.py` renders each archive in docker with `--network none`, so the
-page cannot fetch anything, the same way `layout_facts.py` rendered it for the facts. That means Chromium at 1920 ×
-1080, a 1,200 ms settle and the first 2,400 px of the full page. Before the picture is taken, the script covers the
-page's Content with flat gray boxes, in place. It keeps the boxes the size and position of what they cover. It saves
-the pictures as JPEG at quality 80 (168 KB to 245 KB each). Flat boxes were used rather than blur, because a blur can
-leave large text readable.
+page cannot fetch anything, the same way `layout_facts.py` rendered it for the facts. It uses Chromium 141 at
+1920 × 1080, 1280 × 800 and 390 × 844, with a 1,200 ms settle, and takes a picture of the whole page. The tallest,
+29,442 px, renders to its bottom. Before each picture is taken, the script covers personal data and session
+details with flat grey boxes, in place, the same size and position as what they cover. Flat boxes were used rather
+than blur, because a blur can leave large text readable. It saves the pictures as JPEG at quality 70: 145 KB to
+2.2 MB each, 10.9 MB in all.
 
-**What is covered, and why.** The pictures are covered for two reasons:
+**What is kept, what is covered, and why.** The pictures follow the evidence rules as #633 left them:
+`docs/submission-evidence.md`, "Public facts and private fields", and rule 12 of the `env-real-data` skill. Keep
+relevant public business details visible, and redact personal data, credentials and session details. Round 1's
+pictures followed the earlier rule and covered every name, portrait, address and rating; these do not.
 
-- Zocdoc's Terms of Use §12 does not allow copying or republishing its Content;
-- the clinicians shown are real people, so their privacy is protected.
+Kept visible: the business facts and Zocdoc's page.
 
-Covered on every page:
+- clinicians' names, credentials, specialties and portraits;
+- practice names, office addresses, distances, phone numbers and maps;
+- ratings, sub-ratings, review counts and the "N% of patients" figures, with each review's date and stars;
+- accepted carriers and plans, carrier logos, open-slot counts, visit reasons, education, board certifications and
+  bios;
+- Zocdoc's chrome: the header and mark, headings, tabs, buttons, filter chips, field labels, the hero drawings and
+  the footer;
+- Zocdoc's generic reviewer labels, "Verified patient" and "Initials hidden";
+- the search fields that repeat the search a page's URL names ("Pediatrician", "Los Angeles, CA",
+  "Los Angeles, CA 90034") and the profile's default visit reason.
 
-- the names of providers and clinicians, including the name in "About Dr. …";
-- every portrait and photo;
-- review text, and reviewers' names and dates;
-- every rating number and star row, review counts, and the "N% of patients" figures;
-- the availability count in each day cell;
-- Zocdoc's own counts: the in-network results count, the clinician counts of the specialty-city hero and heading,
-  the insurance plan counts, the "See all" counts on the carrier tiles and carousels, the extra carriers of each row,
-  and the profile's extra locations and visit reasons. Only the number is covered; the words around it stay;
-- practice and office names, street addresses, city lines and distances;
-- phone numbers (none fell inside the pictures);
-- the education and bio text, and areas of expertise;
-- every insurance carrier logo, and the specialty tiles' pictures;
-- each map (Google tiles, pins and controls), as one box;
-- the profile's backdrop picture, flattened to a plain tone under its scrim;
-- the home page's location field, which Zocdoc had filled with its guess of the capturing browser's area.
+Covered, with the count on each picture (the same at every width):
 
-Kept readable is Zocdoc's own page chrome, which is what the pictures are for:
+- **Reviewers' display names**, such as a first name and an initial: 38 on the provider page and 3 on the
+  specialty-city page. On the provider page they are 36 review bylines, the rating box's byline and the byline of
+  one highlighted review; on the specialty-city page, its testimonials. Reviewers are private people, not
+  businesses, so a display name is personal data. The rules allow a public display name only where it is relevant,
+  and the layout comparison does not need one.
+- **Review text and other text written by patients**: 54 items on the provider page (51 reviews, the rating box's
+  quote and the long reviews' extra sections) and 34 on the specialty-city page (31 review excerpts and 3
+  testimonials). Patients write about their own visits and health, so the text is personal data and not a business
+  fact. It is also the writer's expression (rule 10 of `env-real-data`); whether it may be shipped as written is asked
+  on the PR.
+- **The home page's location field**, which Zocdoc had filled with its guess of the capturing browser's area (a ZIP
+  code): a session detail.
 
-- the header and mark, headings, tabs, buttons, filter chips and field labels;
-- section labels, the visit-reason lists, carrier names written as text, and the date rows of the grids;
-- the specialty pages' hero drawing, and the footer;
-- the search fields on the results page, which repeat the search the URL names.
+The pages were saved signed out, so no account appears. The cookie line at the top ("Your privacy is important to
+us") is Zocdoc's chrome.
 
-The facts in `reference.json` were measured from the archives before any boxes were drawn. The pictures are only for
-viewing.
+The facts in `reference.json`, `reference-1280.json` and `reference-390.json` were measured from the archives, before
+any boxes were drawn. The pictures are only for viewing.
 
 **How the pictures were checked.** All three checks passed:
 
-1. By eye. Each of the five pictures was viewed whole, then zoomed in 1.2 to 1.6 times on the text-heavy areas: the
-   profile header, rating box and booking card; the About, plan and office blocks; the result rows; the home
-   clinician cards and search bar; the specialty-city rows; and the specialties footer. No real clinician's name,
-   face, address, review or rating can be read in any of them.
-2. Against the page. For each picture, the script also lists every text, field value and picture still visible inside
-   the shot after the boxes, in a folder outside the repository. I read all five lists in full. They hold only
-   Zocdoc's chrome and generic labels. The only pictures left are Zocdoc's mark, UI icons of 24 px or less and two
-   1 px tracking pixels.
-3. With the package's `tools/leak-check.cjs`. It looks for the CMS clinician names, IDs, practice names, street addresses
-   and phone numbers of Los Angeles County. On those five lists it found 0 hits. As a control, on the same pages'
-   visible text without the boxes it found 25 hits (13 addresses, 6 full names, 6 rare surnames).
+1. Counts. After the boxes are drawn, the script counts how many of each covered kind can still be read on the
+   page: 0 for every kind on all 14 pictures. A second pass, 400 ms later, found nothing drawn late.
+2. Against the page. For each picture, the script also lists every text and field value still visible after the
+   boxes, in a folder outside the repository (14 lists of 113 to 1,662 lines). No line has the form of a reviewer's
+   display name (a capitalized name and an initial), and none starts with a quotation mark. The only field values
+   are the searches named in the URLs, the profile's default visit reason and the home search's two mode buttons.
+3. By eye. Each picture was viewed whole, then zoomed in on the provider page's rating box and reviews, the
+   specialty-city testimonials and review excerpts, and the home search bar. Every box covers its text.
+
+`tools/leak-check.cjs`, which looks for the CMS clinician names and addresses, is not run on these pictures any
+more. Those names and addresses are now kept on purpose.
+
+**Visitwise's own pictures follow the same rule.** On v2, the clinicians, photos and practices are real listings, so
+`app-shots.py` covers in `shots-app-full/` exactly what the reference pictures cover: reviewers' display names and
+review texts. Before each picture it draws the same flat grey boxes over the review list's texts and bylines and the
+rating box's quote and byline. It keeps the review dates and stars, and a generic label ("Initials hidden"). On the
+profile it covered 6 names and 6 texts at each width, and on the other pages nothing. Its checks after the boxes
+found 0 still readable at every page and width: by the profile's own parts, and without them, any longer text inside
+a review, any quoted text and any name written as a first name and an initial. `widths-app.json` records both counts
+per page and width, and the script fails if anything is left. The tool's own pictures (`shots-app/`, the first
+2,400 px) have no boxes, so `measure.sh` deletes them once the report is built, and `candidate.json`'s `shot` keys
+name the redacted whole pages instead.
 
 `reference.json` has no page titles, text or names: only measurements, the `file:///refs/<pair>.mhtml` address it
-was measured from, and the `shot` path of each redacted picture.
+was measured from, and the `shot` path of each redacted picture. `reference-1280.json`, `reference-390.json` and
+`widths-ref.json` hold measurements only.
+
+## Wording audit
+
+`wording-audit.py` checks that Visitwise does not repeat Zocdoc's page text: no run of 4 or more words shared with
+the saved pages (rule 1), and none of Zocdoc's distinctive names and labels (rule 2). **Dates and times are not
+wording** (the lead's rule of 12-21): before words are compared, each date or time expression becomes one
+placeholder word on both sides, the archives and ours. That covers weekday and month names and abbreviations with
+the day numbers and years next to them, years, numeric dates, clock times with AM or PM, and relative dates such as
+"More than 1 year ago". So a notice's "visit on Tue, Dec 29" no longer matches Zocdoc's "Next available on Tue,
+Dec 29": the two share only "on" and a date. A bare abbreviation such as "Sat", and "May", counts only next to a
+number or another date word. Letters that run straight into digits are read as two words, because the dump joins
+texts that the page separates by style (a distance and a street: "2.9 mi50 N La Cienega Blvd"). It checks the GUI's string
+literals and, with `rendered-text.py`'s dump, the text the pages render. **What it checks** (the lead's rule of
+12-21): the App's own strings and the free text Visitwise writes or rewrites, that is review texts, About summaries,
+notices and intake questions. **What it does not check:** the public facts that the data rules
+require to be copied as published. The exemption is by seed field, not by string. Given the seed as a fourth
+argument, the audit reads the values of these fields, and cuts each value out of a rendered line before the two
+rules are applied:
+
+- clinicians (`providers`): `display_name`, `first_name`, `middle_name`, `last_name`, `suffix`, `credential`,
+  `credentials`, `specialty_label`, `education`, `hospital_affiliations`, `board_certifications`, `awards`,
+  `highlights` (the listing's badge titles, stored as displayed);
+- practices: `name`, `phone`; offices (`locations`): `name`, `street`, `suite`, `city`, `zip`, `phone`;
+- carriers: `name`; plans: `name`, `type`;
+- reviews: `author_label` (a first name and an initial, or "Initials hidden") and `date_label` ("More than 1 year ago"), and
+  `submitted_at` as the GUI prints it beside them ("September 29, 2026");
+- the App's catalogs beside the seeds: `data/specialties.json` (`label`, `plural`, `aliases`) and
+  `data/visit-reasons.json` (`label`).
+
+Values are compared word by word, like rule 1. A one-word value is matched only with its case ("DO" the credential,
+not the word "do"), and a one-letter middle initial is left out. Every other field stays checked, including the
+review texts, bios and notices; the GUI's literals are never exempt. The report counts
+the values cut out, by field. On GUI's v2 sample (1,053 rendered lines of the dev seed), the rendered check first
+went from 103 failing lines to 8, all in checked fields (six review texts, a bio and a notice), and SEED reworded
+them. The full v2 dump in `wording-audit.txt` (220 pages of the dev seed with sha256 70373e9e…, 365,095 bytes, and
+2,848 distinct lines) is clean on both rules. It cut out 3,358 public-fact matches in 2,076 lines, from 758 distinct
+values, and set aside 129 address tails. Three of Zocdoc's names, "Excellent wait time", "Highly recommended" and
+"Patients often return", appear only inside a clinician's `highlights` and are let through there (one distinct line each).
 
 ## Files
 
-- `reference.json`: the facts of the five reference pages (facts version 9). It holds measurements only: no text or
-  title of the archives. Its `shot` keys name the redacted pictures in `shots-ref/`.
-- `shots-ref/`: the five redacted Zocdoc pictures (above), drawn by `redact-ref-shots.py`.
-- `candidate.json`: the facts of the five Visitwise pages from the last run (seed 1). Its `shot` keys name the
-  pictures in `shots-app/`.
-- `shots-app/`: the Visitwise pictures of the last run, as `layout_facts.py` took them (the first 2,400 px at
-  1,920 px wide).
-- `layout-compare.txt`: the comparison, with every fact row per pair.
-- `report/index.html`: the side-by-side report page. It shows the pictures in `shots-ref/` and `shots-app/` by
-  relative links (`../shots-ref/<pair>.jpg`, `../shots-app/<file>`), so each picture is in the checkout once.
-  `layout_report.py` always copies the pictures into `report/shots/`; `measure.sh` then points the page at the
-  originals, matched byte for byte, and deletes the copies.
-- `measure.sh`: measures a running Host. It rewrites `candidate.json`, `shots-app/` (dropping pictures that
-  `candidate.json` no longer names), `layout-compare.txt` and `report/index.html`.
-- `redact-ref-shots.py`: draws `shots-ref/` from the archives, offline.
-- `wording-audit.py`, `rendered-text.py`, `wording-audit.txt`: the wording check (see [`../../gui/README.md`](../../gui/README.md#wording)).
+- `reference.json`: the facts of the five reference pages at 1920 × 1080 (facts version 9). It holds measurements
+  only: no text or title of the archives. Its `shot` keys name the redacted pictures in `shots-ref/`.
+- `reference-1280.json`, `reference-390.json`: the same facts at 1280 × 800 (five pages) and 390 × 844 (four pages;
+  the provider page is blank), drawn by `measure-ref.sh`. Measurements only, with no `shot` keys.
+- `widths-ref.json`: how wide each reference page is laid out at each width, and whether it is blank (`page-width.js`),
+  written by `redact-ref-shots.py`.
+- `shots-ref/`: the 14 redacted Zocdoc pictures (above), whole pages, drawn by `redact-ref-shots.py`.
+- `candidate.json`, `candidate-1280.json`, `candidate-390.json`: the facts of the Visitwise pages from the last run
+  (the v2 dev seed) at each width. The `shot` keys of `candidate.json` name the redacted whole pages in
+  `shots-app-full/`.
+- `shots-app-full/`: the Visitwise pages whole, at the three widths (`<pair>.jpg`, `<pair>-1280.jpg`,
+  `<pair>-390.jpg`, including the profile at 390), with reviewers' names and review texts covered, drawn by
+  `app-shots.py`.
+- `widths-app.json`: how wide each Visitwise page is laid out at each width, with up to 8 sample texts that run past
+  the window or are cut (a covered text is written as "(covered)"), and the counts of what was covered and of what is
+  still readable.
+- `layout-compare.txt`, `layout-compare-1280.txt`, `layout-compare-390.txt`: the comparisons, with every fact row
+  per pair.
+- `report/index.html`: the side-by-side report page at 1920. It shows `shots-ref/<pair>.jpg` and
+  `shots-app-full/<pair>.jpg` by relative links, so each picture is in the checkout once. `layout_report.py` always
+  copies the pictures into `report/shots/`. `measure.sh` then points the page at the originals and deletes the
+  copies. Last, it points the Visitwise side at the whole pages.
+- `measure.sh`: measures a running Host at the three widths. It rewrites the `candidate*.json` files,
+  `shots-app-full/`, `widths-app.json`, the `layout-compare*.txt` files and `report/index.html`, and deletes the
+  tool's unredacted `shots-app/` pictures.
+- `measure-ref.sh`: measures the archives at 1280 and 390, offline, into `reference-1280.json` and
+  `reference-390.json`.
+- `redact-ref-shots.py`: draws `shots-ref/` and `widths-ref.json` from the archives, offline.
+- `app-shots.py`: draws `shots-app-full/` and `widths-app.json` from a running Host, covering reviewers' names and
+  review texts.
+- `page-width.js`: the width check that `redact-ref-shots.py` and `app-shots.py` run in the page.
+- `wording-audit.py`, `rendered-text.py`, `wording-audit.txt`: the wording check (see [Wording audit](#wording-audit)
+  and [`../../gui/README.md`](../../gui/README.md#wording)).
 
 The browser tests find their records by query, so they run on any seed. The sweep of every control on every page,
 with accessibility checks, is `tests/browser/support/sweep.cjs`. The taken-slot, hold-expired, booking-error,
@@ -258,13 +409,16 @@ apps/visitwise/evidence/layout/measure.sh 'http://127.0.0.1:8820/#access=…' [P
 ```
 
 For seed 1, start the Host with `node apps/visitwise/gui/serve.cjs --port 8821` (it loads seed 1 through the Infra
-MCP and prints the access link) and pass `prv-0011 pediatrics`.
+MCP and prints the access link). The defaults are this measurement's, `prv-z12637 pediatricians`, on the v2 dev seed.
 
-`measure.sh` runs `layout_facts.py` and `layout_compare.py` in `mcr.microsoft.com/playwright/python:v1.56.0-noble`
+`measure.sh` runs `layout_facts.py`, `layout_compare.py` and `app-shots.py` in
+`mcr.microsoft.com/playwright/python:v1.56.0-noble`
 with `--network host`, which only lets the container reach the Host on 127.0.0.1; nothing is published.
 `PLAYWRIGHT_DEPS` (default `/tmp/pwdeps`) is a folder holding the `playwright` Python package. The reference facts
 were measured offline from the archives with `--network none`; the archives themselves are not in the repository.
 
 With the archives in a folder ARCHIVES, the reference pictures are drawn again with the command at the top of
-`redact-ref-shots.py`: docker with `--network none`, writing `shots-ref/` and, for the check, a residual list per
-page to a folder outside the repository. The same archives give byte-identical pictures.
+`redact-ref-shots.py`. It runs docker with `--network none` and writes `shots-ref/` and `widths-ref.json`. For the
+check, it also writes a residual list per page and width to a folder outside the repository. The same archives give
+byte-identical pictures. `measure-ref.sh ARCHIVES` measures the archives again at 1280 and 390, also with
+`--network none`.

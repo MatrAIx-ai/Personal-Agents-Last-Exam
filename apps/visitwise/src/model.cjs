@@ -4,7 +4,7 @@
 // (schemas/seed.schema.json) has already checked shapes; this checks dates, references and consistency.
 const packageData = require('./data.cjs');
 const {parseSlotId} = require('./availability.cjs');
-const {fail, isDate, wallClock, localToMs, hhmmOf, minutesOf, ID_FORMATS, highestId} = require('./common.cjs');
+const {fail, isDate, wallClock, hhmmOf, minutesOf, ID_FORMATS, highestId} = require('./common.cjs');
 
 const bad = message => fail('invalid_seed', message);
 const KINDS = ['carriers', 'plans', 'practices', 'locations', 'providers', 'templates', 'exceptions', 'reviews', 'appointments',
@@ -23,8 +23,10 @@ function objects(d) {
 const references = () => [];
 
 const date = (value, label) => { if (!isDate(value)) bad(label + ' is not a calendar date.'); };
+// [from, to) spans; accepted plans may leave either end null (v2 seeds publish no dates), other records need a from.
 const span = (r, label) => {
-  date(r.from, label + ' from'); if (r.to !== null) { date(r.to, label + ' to'); if (r.to <= r.from) bad(label + ' ends before it starts.'); }
+  if (r.from !== null) date(r.from, label + ' from');
+  if (r.to !== null) { date(r.to, label + ' to'); if (r.from !== null && r.to <= r.from) bad(label + ' ends before it starts.'); }
 };
 const blocksOk = (blocks, label) => {
   for (const b of blocks || []) if (minutesOf(b.end) <= minutesOf(b.start)) bad(label + ' has a block that ends before it starts.');
@@ -88,13 +90,25 @@ function validateSeed(ctx, d) {
         if (!r) bad(label + ' has an unknown visit reason ' + id + '.');
         if (!r.specialty_ids.some(s => p.specialty_ids.includes(s))) bad(label + ': visit reason ' + id + ' is not for its specialties.');
       }
-      let last = '';
-      for (const e of p.accepting_new) { date(e.from, label + ' accepting_new'); if (e.from <= last) bad(label + ': accepting_new must ascend by date.'); last = e.from; }
+      for (const id of p.popular_visit_reason_ids || []) if (!pkg.reason.has(id)) bad(label + ' has an unknown popular visit reason ' + id + '.');
+      // A null from ("as of collection") may only open the list.
+      p.accepting_new.forEach((e, i) => {
+        const before = i ? p.accepting_new[i - 1].from : null;
+        if (e.from !== null) date(e.from, label + ' accepting_new');
+        if (e.from === null ? i !== 0 : before !== null && e.from <= before) bad(label + ': accepting_new must ascend by date (a null from first).');
+      });
       for (const a of p.accepted_plans) { if (!plans.has(a.plan_id)) bad(label + ' accepts an unknown plan ' + a.plan_id + '.'); span(a, label + ' plan ' + a.plan_id); }
-      date(p.listed_since, label + ' listed_since');
+      for (const a of p.accepted_carriers || []) {
+        if (!carriers.has(a.carrier_id)) bad(label + ' accepts an unknown carrier ' + a.carrier_id + '.');
+        span(a, label + ' carrier ' + a.carrier_id);
+      }
+      if (p.insurance_more_count != null && !p.accepted_carriers) bad(label + ': insurance_more_count needs accepted_carriers.');
+      if (p.listed_since !== null) date(p.listed_since, label + ' listed_since');
+      // Published totals: a count of 0 has no averages; a count has an overall average, and bedside or wait may be
+      // unpublished (null).
       const s = p.review_summary;
       const nulls = [s.overall, s.bedside, s.wait].filter(x => x === null).length;
-      if (s.count > 0 ? nulls !== 0 : nulls !== 3) bad(label + ': review_summary averages are null exactly when count is 0.');
+      if (s.count === 0 ? nulls !== 3 : s.overall === null) bad(label + ': review_summary averages do not fit its count.');
     }
     const owned = (p, locationId) => p && p.location_ids.includes(locationId);
     for (const t of d.templates) {
@@ -109,11 +123,10 @@ function validateSeed(ctx, d) {
       date(e.date, label); blocksOk(e.blocks, label);
       if (e.kind === 'extra' && !p.visit_types.includes(e.visit_type)) bad(label + ': the provider does not offer ' + e.visit_type + ' visits.');
     }
-    const monthStart = new Map();   // local midnight of each visit month (few distinct months; no Intl per review)
+    // A review's published date is a calendar date, or null where the page shows only "More than 1 year ago".
     for (const r of d.reviews) {
       if (!providers.has(r.provider_id)) bad('Review ' + r.id + ' has an unknown provider.');
-      if (!monthStart.has(r.visit_month)) monthStart.set(r.visit_month, localToMs(r.visit_month + '-01', 0));
-      if (Date.parse(r.submitted_at) < monthStart.get(r.visit_month)) bad('Review ' + r.id + ' was submitted before its visit month.');
+      if (r.submitted_at !== null && !isDate(r.submitted_at)) bad('Review ' + r.id + ' has no valid submitted_at.');
     }
 
     const h = d.household, patients = new Map(h.patients.map(p => [p.id, p])), persons = new Set();

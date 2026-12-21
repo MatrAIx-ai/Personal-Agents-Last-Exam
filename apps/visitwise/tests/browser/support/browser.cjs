@@ -168,10 +168,11 @@ function describe(call, {cut = false, viaBridge = false} = {}) {
 
 // An ordered screenshot sequence for one workflow.
 class Sequence {
-  constructor(workflow, title, {intro = ''} = {}) {
+  constructor(workflow, title, {intro = '', viewport = VIEWPORT} = {}) {
     this.workflow = workflow;
     this.title = title;
     this.intro = intro;
+    this.viewport = viewport;
     this.dir = path.join(EVIDENCE, workflow);
     fs.rmSync(this.dir, {recursive: true, force: true});
     fs.mkdirSync(this.dir, {recursive: true});
@@ -213,8 +214,8 @@ class Sequence {
         '`page.evaluate` through the GUI’s own `gui/src/bridge.js`; the reply is the App’s.' : ''].filter(Boolean);
     const lines = ['# ' + this.title, '',
       'Workflow `' + this.workflow + '`, written by `apps/visitwise/tests/browser/gui.test.cjs` against the PALE Web Host. The run was loaded from `' +
-        (process.env.VISITWISE_SEED_LABEL || 'the seed') + '` through Infra `env.load_seed`; the virtual clock starts at 2026-11-18 09:00 America/Los_Angeles; the viewport is ' +
-        VIEWPORT.width + '×' + VIEWPORT.height + '.', '',
+        (process.env.VISITWISE_SEED_LABEL || 'the seed') + '` through Infra `env.load_seed`; the virtual clock starts at ' + (process.env.VISITWISE_CLOCK_LABEL || 'the seed’s virtual_now') + ' (America/Los_Angeles); the viewport is ' +
+        this.viewport.width + '×' + this.viewport.height + '.', '',
       '- **Action**: unless it says otherwise, a real click, keystroke or page load in Chromium. A numbered row without a screenshot is an Infra or MCP step ' +
         'taken by the test; the unnumbered rows under a step are more calls of that step.',
       '- **MCP call** and **Arguments**: the Agent tool the GUI called through `/api/call`, and its arguments without request_id and expected_version. A step lists ' +

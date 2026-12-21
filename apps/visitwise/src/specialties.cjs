@@ -1,5 +1,5 @@
 'use strict';
-// Specialty directory: package specialties and visit reasons with this metro's provider counts.
+// Specialty directory: package specialties and visit reasons with the loaded seed's provider counts.
 const catalog = require('./catalog.cjs');
 
 function counts(data) {
@@ -7,7 +7,7 @@ function counts(data) {
   for (const p of data.providers) for (const s of p.specialty_ids) n.set(s, (n.get(s) || 0) + 1);
   return n;
 }
-const view = (s, n) => ({id: s.id, label: s.label, plural: s.plural, icon: s.icon, order: s.order ?? 0, provider_count: n.get(s.id) || 0});
+const view = (s, n) => ({id: s.id, label: s.label, plural: s.plural, icon: s.icon ?? null, order: s.order ?? 0, provider_count: n.get(s.id) || 0});
 
 function list(ctx, data) {
   const ix = catalog.index(data), n = counts(data);

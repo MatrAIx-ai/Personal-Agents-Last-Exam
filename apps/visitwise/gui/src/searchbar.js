@@ -125,7 +125,7 @@ export function searchBar({variant = 'hero', values = {}, catalog = {}, househol
       if (i === startReasons && rs.length) nodes.push(h('div', {class: 'suggest-group'}, 'Visit reasons'));
       if (it.kind === 'query') nodes.push(h('div', {class: 'suggest-group'}, 'Names'));
       nodes.push(h('button', {type: 'button', class: 'suggest-item' + (i === hot ? ' is-hot' : ''), role: 'option', onmousedown: ev => ev.preventDefault(),
-        onclick: () => choose(it)}, it.kind === 'specialty' ? icon(specialtyIcon(it.icon || it.id), 'icon') : icon(it.kind === 'reason' ? 'stethoscope' : 'search', 'icon'),
+        onclick: () => choose(it)}, it.kind === 'specialty' ? icon(specialtyIcon(it.icon || it.id), 'icon') : icon(it.kind === 'reason' ? 'spec-generic' : 'search', 'icon'),
       h('span', {}, it.label), it.sub ? h('span', {class: 'suggest-sub'}, it.sub) : null));
     });
     box.replaceChildren(...nodes);

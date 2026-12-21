@@ -14,10 +14,29 @@ function patientView(ix, p, d) {
     current_coverage_id: current ? current.id : null};
 }
 
+// The region's cities (metro.cities, or the cities of metro.zips in v1 seeds) that have a provider office: how many
+// providers have one there, and the city's ZIP with the most offices (ties: the lower ZIP) to search from.
+function cities(data) {
+  const names = data.metro.cities || [...new Set(data.metro.zips.map(z => z.city))];
+  const byCity = new Map(names.map(name => [name, {providers: new Set(), zips: new Map()}]));
+  const locations = new Map(data.locations.map(l => [l.id, l]));
+  for (const p of data.providers) {
+    for (const id of p.location_ids) {
+      const l = locations.get(id), c = byCity.get(l.city);
+      if (!c) continue;
+      c.providers.add(p.id);
+      c.zips.set(l.zip, (c.zips.get(l.zip) || 0) + 1);
+    }
+  }
+  return [...byCity].filter(([, c]) => c.providers.size)
+    .map(([name, c]) => ({name, zip: [...c.zips].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0], provider_count: c.providers.size}))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 function get(ctx, data) {
   const ix = catalog.index(data), d = today(ctx);
-  return {account_id: data.account_id, account_holder_person_id: data.household.account_holder_person_id, home_zip: data.metro.home_zip,
-    metro: {id: data.metro.id, name: data.metro.name, time_zone: data.metro.time_zone},
+  return {seed_id: data.seed_id ?? null, seed_schema: data.schema, account_id: data.account_id, account_holder_person_id: data.household.account_holder_person_id, home_zip: data.metro.home_zip,
+    metro: {id: data.metro.id, name: data.metro.name, time_zone: data.metro.time_zone, cities: cities(data)},
     patients: data.household.patients.map(p => patientView(ix, p, d)),
     saved_providers: data.household.saved_provider_ids.map(id => catalog.providerSummary(ix, ix.providers.get(id))),
     today: d, virtual_now: nowIso(ctx), holds: holds.active(ctx, data)};

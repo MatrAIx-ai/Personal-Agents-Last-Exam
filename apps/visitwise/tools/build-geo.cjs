@@ -71,6 +71,14 @@ const SLICES = [{
 
 // Simplification tolerance in degrees (about 11 m at 34 degrees N) per layer.
 const TOLERANCE = {land: 0.0001, water: 0.0001, zcta: 0.00008, roads: 0.00008};
+
+// The county base map (v2): all of Los Angeles County, for seeds anywhere in it. Not a slice (data/slices.json and
+// tools/build-cms.cjs keep the v1 slice); its frame is the county's mainland plus a margin. Coarser tolerances keep
+// it small: about 40 m for land and water and 50 m for roads, under a pixel at the county view. Islands
+// (Santa Catalina, San Clemente) lie outside the frame; no seeded office is on them (tools/build-seeds.cjs checks
+// that every office is on this map's land).
+const COUNTY_MAP = {id: 'la-county', name: 'Los Angeles County', margin_deg: 0.03, mainland_min_lat: 33.65,
+  tolerance: {land: 0.0004, water: 0.0004, roads: 0.0005}, min_water_area: 5e-5};
 // Water polygons smaller than this (square degrees, about 0.02 km2) are dropped unless named.
 const MIN_WATER_AREA = 2e-6;
 
@@ -471,7 +479,32 @@ async function build(census, log) {
     geo[s.id].module = {schema: 'visitwise.geo.v1', slice: s.id, source: 'census-tiger-2026', bbox: box, background: 'water',
       layers: {water, land, zcta, roads: roadLayer, places: placeLayer}};
   }
-  return {zctas, slices, geo};
+  // The county map: the mainland part of 06037 (rings whose points all lie north of mainland_min_lat), plus margin.
+  const mainland = countyParts.filter(r => r.every(([, y]) => y > COUNTY_MAP.mainland_min_lat));
+  const cb = bboxOf(mainland), m = COUNTY_MAP.margin_deg;
+  const cbox = [r5(cb[0] - m), r5(cb[1] - m), r5(cb[2] + m), r5(cb[3] + m)];
+  const T = COUNTY_MAP.tolerance;
+  const [cCounties, cWaters, cRoads] = [
+    await loadLayer(census, INPUTS.county, ['GEOID', 'NAMELSAD'], (r, ...bb) => r.GEOID.startsWith(STATE) && boxesMeet(bb, cbox)),
+    await loadLayer(census, INPUTS.water, ['HYDROID', 'FULLNAME', 'MTFCC'], (r, ...bb) => boxesMeet(bb, cbox)),
+    await loadLayer(census, INPUTS.roads, ['LINEARID', 'FULLNAME', 'RTTYP', 'MTFCC'], (r, ...bb) => boxesMeet(bb, cbox))];
+  const countyModule = {schema: 'visitwise.geo.v1', slice: COUNTY_MAP.id, source: 'census-tiger-2026', bbox: cbox, background: 'water',
+    layers: {
+      water: cWaters.sort((a, b) => (a.attrs.HYDROID < b.attrs.HYDROID ? -1 : 1))
+        .map(w => ({name: w.attrs.FULLNAME || null, kind: waterKind(w.attrs.MTFCC), rings: polygonLayer(w.parts, cbox, T.water, COUNTY_MAP.min_water_area)}))
+        .filter(f => f.rings.length),
+      land: cCounties.sort((a, b) => (a.attrs.GEOID < b.attrs.GEOID ? -1 : 1))
+        .map(c => ({name: c.attrs.NAMELSAD, rings: polygonLayer(c.parts, cbox, T.land, 0)})).filter(f => f.rings.length),
+      // No ZIP outlines at county scale: 295 of them would be most of the file (about 240 KB even at 100 m) and
+      // clutter the county view; roads and place names carry the orientation.
+      zcta: [],
+      roads: buildRoads(cRoads, cbox, T.roads),
+      places: places.map(p => ({p, lat: Number(p.INTPTLAT), lng: Number(p.INTPTLONG)}))
+        .filter(({lat, lng}) => lng >= cbox[0] && lng <= cbox[2] && lat >= cbox[1] && lat <= cbox[3])
+        .map(({p, lat, lng}) => ({name: placeName(p.NAME), kind: p.LSAD === '57' ? 'cdp' : 'city', rank: p.LSAD === '57' ? 2 : 1, lat: r5(lat), lng: r5(lng)}))
+        .sort((a, b) => a.rank - b.rank || (a.name < b.name ? -1 : 1))
+    }};
+  return {zctas, slices, geo, county: countyModule};
 }
 
 // Even-odd point in polygon over all rings (holes included).
@@ -503,7 +536,7 @@ function routeRef(r) {
   return null;
 }
 
-function buildRoads(recs, box) {
+function buildRoads(recs, box, tol = TOLERANCE.roads) {
   const key = ([x, y]) => x + ',' + y;
   const routes = [];
   for (const r of recs) { const ref = routeRef(r.attrs); if (ref) routes.push({r, ...ref, names: new Map()}); }
@@ -526,7 +559,7 @@ function buildRoads(recs, box) {
     const k = [rt.kind, rt.ref, name || '', cls].join('|');
     if (!groups.has(k)) groups.set(k, {name, ref: rt.ref, kind: rt.kind, class: cls, lines: []});
     for (const part of rt.r.parts) for (const run of clipLine(part, box)) {
-      const s = roundPts(simplifyLine(run, TOLERANCE.roads));
+      const s = roundPts(simplifyLine(run, tol));
       if (s.length >= 2) groups.get(k).lines.push(s);
     }
   }
@@ -561,6 +594,7 @@ function outputs(result) {
     zctas: result.zctas}, null, 2) + '\n';
   files[OUT_REL.slices] = JSON.stringify({schema: 'visitwise.slices.v1', source: 'census-tiger-2026', slices: result.slices}, null, 2) + '\n';
   for (const s of SLICES) files[`${OUT_REL.geoDir}/${s.id}.js`] = geoModuleText(result.geo[s.id].module);
+  files[`${OUT_REL.geoDir}/${COUNTY_MAP.id}.js`] = geoModuleText(result.county);
   return files;
 }
 
@@ -582,6 +616,10 @@ async function main() {
   for (const s of SLICES) {
     const L = result.geo[s.id].module.layers;
     log(`${s.id}: water ${L.water.length}, land ${L.land.length}, zcta ${L.zcta.length}, roads ${L.roads.length} (${[...new Set(L.roads.map(r => r.ref))].join(' ')}), places ${L.places.length}`);
+  }
+  {
+    const L = result.county.layers;
+    log(`${COUNTY_MAP.id}: water ${L.water.length}, land ${L.land.length}, zcta ${L.zcta.length}, roads ${L.roads.length} (${[...new Set(L.roads.map(r => r.ref))].join(' ')}), places ${L.places.length}`);
   }
   if (check) {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'visitwise-data-geo-check-'));
@@ -605,4 +643,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { process.stderr.write(String(e && e.stack || e) + '\n'); process.exit(1); });
-module.exports = {openZip, readDbf, readShp, simplifyLine, simplifyRing, clipRing, clipLine, build, SLICES, INPUTS};
+module.exports = {openZip, readDbf, readShp, simplifyLine, simplifyRing, clipRing, clipLine, build, SLICES, INPUTS, COUNTY_MAP, pointInRings};

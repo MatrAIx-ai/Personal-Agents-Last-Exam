@@ -5,8 +5,8 @@
 //   node --test --test-reporter=spec apps/visitwise/tests/browser/gui.test.cjs
 //
 // One PALE Web Host runs on 127.0.0.1 (port VISITWISE_TEST_PORT, default 8860). seeds/seed-1.json is loaded through
-// the Infra MCP; fixtures/minimal.json is used until the seed exists, and VISITWISE_SEED=minimal|seed-1|FILE chooses.
-// Each sequence starts from the loaded seed: Infra env.reset also puts the clock back to 2026-11-18 09:00.
+// the Infra MCP; fixtures/minimal.json is used until the seed exists, and VISITWISE_SEED=minimal|seed-<n>|FILE chooses.
+// Each sequence starts from the loaded seed: Infra env.reset also puts the clock back to the seed's virtual_now.
 // Records are picked by querying the App (household.get, search, providers.get, availability), never by a fixed id.
 // Steps are real clicks, keystrokes and page loads in Chromium. A few steps are staged, and steps.md labels them:
 // replies the test answers itself with page.route (each carries injected_by_test), a connection the test cuts, and
@@ -18,16 +18,18 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {startVisitwise, localInstant, ROOT} = require('./support/host.cjs');
+const {startVisitwise, allSeeds, localInstant, ROOT} = require('./support/host.cjs');
 const {launch, openPage, idle, visit, mark, callsSince, writesSince, Sequence, VIEWPORT, EVIDENCE, vtext} = require('./support/browser.cjs');
 const {sweep, accessibility} = require('./support/sweep.cjs');
+const {widthFacts, widthProblems} = require('./support/width.cjs');
 
 const PORT = Number(process.env.VISITWISE_TEST_PORT) || 8860;
 const MAIL_PORT = PORT + 1;
+const PHONE = {width: 390, height: 844};
 const STALE_NOTE = 'Why Book first answers stale_version here: Core’s expected_version is the run’s version, and every Infra event (a slot.closed ' +
   'event, a clock move) raises it, so a booking page opened before the event is stale by design; Reload and review re-reads the App and shows what changed.';
 
-let host, browser, context, page, H, TODAY;
+let host, browser, context, page, H, TODAY, PED;
 const pages = [];
 
 // ---------- helpers ----------
@@ -37,6 +39,7 @@ async function ok(name, args = {}) {
   assert.equal(r.status, 'ok', name + ': ' + JSON.stringify(r).slice(0, 300));
   return r;
 }
+const nOf = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');   // "1 provider", "2 providers"
 const esc = s => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 const weekday = d => new Date(d + 'T00:00:00Z').getUTCDay();             // 0 Sunday .. 6 Saturday
@@ -125,8 +128,24 @@ const soon = async () => localInstant(new Date(Date.parse(await clock()) + 60000
 // The household's people.
 const mia = () => H.patients.find(p => p.first_name === 'Mia') || H.patients.find(p => p.is_dependent);
 const holder = () => H.patients.find(p => p.person_id === H.account_holder_person_id) || H.patients[0];
-const coverageOn = (patient, date) => (patient.coverages || []).find(c => c.from <= date && (!c.to || date < c.to));
+// A dated record (a coverage, an accepted plan) in force on a date; a null `from` or `to` is open (v2 listings).
+const within = (a, date) => (!a.from || a.from <= date) && (!a.to || date < a.to);
+const coverageOn = (patient, date) => (patient.coverages || []).find(c => within(c, date));
 const savedIds = () => (H.saved_providers || []).map(p => p.id);
+
+// Whether a patient may be booked for a visit reason on a date: reasons that name an age carry `ages` ({from, to}:
+// {value, unit day|month}, the patient's age in [from, to)); the App refuses others with patient_not_eligible.
+function fitsAge(reason, patient, date = TODAY) {
+  const a = reason && reason.ages;
+  if (!a || !patient || !patient.birth_date) return true;
+  const [by, bm, bd] = patient.birth_date.split('-').map(Number), [y, m, d] = date.split('-').map(Number);
+  const months = (y - by) * 12 + (m - bm) - (d < bd ? 1 : 0), days = Math.round((Date.parse(date) - Date.parse(patient.birth_date)) / 86400000);
+  const age = unit => (unit === 'day' ? days : months);
+  return age(a.from.unit) >= a.from.value && age(a.to.unit) < a.to.value;
+}
+// The first reason a patient can be booked for with this clinician: a new patient needs a reason open to new
+// patients, and the patient's age must fit the reason.
+const reasonFor = (g, patient, date) => g.visit_reasons.find(v => (g.patient_status !== 'new' || v.new_patient_ok) && fitsAge(v, patient, date));
 
 // Open slots of a provider at one location over the 14 days from `from`, by day.
 async function openDays(providerId, locationId, from = TODAY) {
@@ -157,7 +176,7 @@ async function bookable({after = 1, min = 1, skip = []} = {}) {
     const s = await pickSlot(x.provider.id, x.location.id, {after, min, visitType: 'in_person'});
     if (!s) continue;
     const g = await ok('providers.get', {provider_id: x.provider.id, patient_id: me.id});
-    const reason = g.visit_reasons.find(v => g.patient_status !== 'new' || v.new_patient_ok);
+    const reason = reasonFor(g, me, s.date);
     if (reason) return {me, cov, x, s, g, reason};
   }
   throw new Error('no bookable provider for the account holder');
@@ -226,6 +245,7 @@ const noNewErrors = m => assert.deepEqual(allErrors().slice(m), [], 'no console 
 test.before(async () => {
   host = await startVisitwise({seed: process.env.VISITWISE_SEED || 'auto', port: PORT});
   process.env.VISITWISE_SEED_LABEL = path.relative(ROOT, host.seedFile);
+  process.env.VISITWISE_CLOCK_LABEL = host.data.virtual_now;
   browser = await launch();
   // Clipboard access as a person's browser grants it to the site, so Share copies the profile link at once (headless
   // Chromium otherwise leaves the clipboard request pending for a while before the page falls back to a dialog).
@@ -236,6 +256,10 @@ test.before(async () => {
   await idle(page);
   H = await ok('household.get');
   TODAY = H.today || localDateOf(await clock());
+  // The pediatric specialty of the seed's taxonomy: "pediatricians" (v2, Zocdoc's 72) or "pediatrics" (v1).
+  const specs = (await ok('specialties.list')).specialties;
+  PED = (specs.find(s => s.id === 'pediatricians') || specs.find(s => s.id === 'pediatrics') || {}).id;
+  assert.ok(PED, 'the App lists a pediatric specialty');
   assert.equal(TODAY, localDateOf(await clock()), 'household.get today is the run clock’s date');
 });
 
@@ -248,11 +272,11 @@ test('the access link opens the home page and leaves no token in the address bar
   assert.equal(new URL(page.url()).pathname, '/');
   assert.equal(new URL(page.url()).hash, '', 'the access token is removed from the address bar');
   assert.equal(await page.getByRole('heading', {level: 1}).count(), 1);
-  assert.equal(TODAY, '2026-11-18', 'the seed clock');
+  assert.equal(TODAY, localDateOf(host.data.virtual_now), 'the run starts on the seed’s date (virtual_now ' + host.data.virtual_now + ')');
 });
 
 // (a) search
-test('search: home, specialty + ZIP + plan, one result for list and map, Mandarin and Saturday, sort, page 2', async t => {
+test('search: home, specialty + ZIP + plan, one result for list and map, a language and Saturday, sort, page 2', async t => {
   await fresh();
   const e0 = errorsMark();
   const seq = new Sequence('search', 'Search: specialty, ZIP and plan; the list and the map from one result; language, Saturday, sort and paging');
@@ -283,7 +307,7 @@ test('search: home, specialty + ZIP + plan, one result for list and map, Mandari
   let url = new URL(page.url());
   assert.equal(url.pathname, '/search');
   assert.deepEqual([url.searchParams.get('specialty'), url.searchParams.get('zip'), url.searchParams.get('plan'), url.searchParams.get('patient')],
-    ['pediatrics', H.home_zip, cov.plan_id, kid.id], 'every choice is in the address');
+    [PED, H.home_zip, cov.plan_id, kid.id], 'every choice is in the address');
   const searches = callsSince(page, m).filter(c => c.name === 'visitwise.search');
   assert.equal(searches.length, 1, 'one visitwise.search call feeds the list and the map');
   let r = searches[0].result;
@@ -301,24 +325,39 @@ test('search: home, specialty + ZIP + plan, one result for list and map, Mandari
   await seq.step(page, 'results', 'Search: ' + r.total + ' in-network pediatricians for ' + kid.first_name + '’s plan near ' + H.home_zip + '; the numbered map pins are the list rows in the same order', {since: m,
     readback: 'search (Agent): ' + again.total + ' results, ' + again.results.map(x => x.pin.index + '=' + x.provider.id).join(', ')});
 
-  // Language Mandarin.
+  // A language and a Saturday in the next two weeks that this search can show: Mandarin and the first Saturday on the
+  // v1 seed; otherwise, by query, the pair with the most rows, a language other than English when one has any.
+  let LANG = 'Mandarin', sat = addDays(TODAY, 1);
+  while (weekday(sat) !== 6) sat = addDays(sat, 1);
+  if (host.data.schema !== 'visitwise.seed.v1') {
+    const sats = [...Array(13).keys()].map(i => addDays(TODAY, i + 1)).filter(d => weekday(d) === 6);
+    let best = null;
+    for (const o of r.language_options || []) for (const d of sats) {
+      const x = await ok('search', {...plainArgs(searches[0].args), language: o.language, date_from: d, date_to: d});
+      const score = x.total * 2 + (o.language !== 'English' && x.total ? 1000 : 0);
+      if (x.total && (!best || score > best.score)) best = {lang: o.language, d, score};
+    }
+    assert.ok(best, 'a language and a Saturday this search can show');
+    LANG = best.lang; sat = best.d;
+  }
+  t.diagnostic('language and Saturday on ' + host.seed + ': ' + LANG + ', ' + sat);
+
+  // Language.
   m = mark(page);
   await act(page, page.getByRole('button', {name: /^More filters/}));
-  await page.getByRole('combobox', {name: 'Language'}).selectOption('Mandarin');
+  await page.getByRole('combobox', {name: 'Language'}).selectOption(LANG);
   await act(page, page.getByRole('button', {name: 'Show results'}));
-  assert.equal(new URL(page.url()).searchParams.get('lang'), 'Mandarin');
+  assert.equal(new URL(page.url()).searchParams.get('lang'), LANG);
   let c = lastCall(page, m, 'search');
   r = c.result;
-  assert.equal(c.args.language, 'Mandarin');
-  assert.ok(r.results.length > 0, 'Mandarin-speaking pediatricians are listed');
-  assert.ok(r.results.every(x => speaks(x.provider, 'Mandarin')), 'every row speaks Mandarin');
+  assert.equal(c.args.language, LANG);
+  assert.ok(r.results.length > 0, LANG + '-speaking pediatricians are listed');
+  assert.ok(r.results.every(x => speaks(x.provider, LANG)), 'every row speaks ' + LANG);
   await checkListAndMap(r);
-  await seq.step(page, 'mandarin', 'More filters, Language: Mandarin, Show results: ' + r.total + ' providers, every one speaks Mandarin', {since: m,
+  await seq.step(page, 'language', 'More filters, Language: ' + LANG + ', Show results: ' + nOf(r.total, 'provider') + ', every one speaks ' + LANG, {since: m,
     readback: 'languages: ' + r.results.map(x => x.provider.id + ' ' + x.provider.languages.join('/')).join('; ')});
 
   // Saturday only.
-  let sat = addDays(TODAY, 1);
-  while (weekday(sat) !== 6) sat = addDays(sat, 1);
   m = mark(page);
   await act(page, page.getByRole('button', {name: /^Dates$/}));
   await page.getByLabel('First day').fill(sat);
@@ -329,7 +368,7 @@ test('search: home, specialty + ZIP + plan, one result for list and map, Mandari
   c = lastCall(page, m, 'search');
   r = c.result;
   assert.deepEqual([c.args.date_from, c.args.date_to], [sat, sat], 'Only this day searches that day');
-  assert.ok(r.results.length > 0, 'a Mandarin-speaking pediatrician has Saturday openings');
+  assert.ok(r.results.length > 0, 'a ' + LANG + '-speaking pediatrician has Saturday openings');
   const satOpen = [];
   for (const x of r.results) {
     const a = await ok('providers.availability', {provider_id: x.provider.id, location_id: x.location.id, date_from: sat, date_to: sat});
@@ -339,7 +378,7 @@ test('search: home, specialty + ZIP + plan, one result for list and map, Mandari
     satOpen.push(x.provider.id + ' ' + n + ' open');
   }
   await checkListAndMap(r);
-  await seq.step(page, 'saturday', 'Dates: first day ' + sat + ', Only this day, Apply: ' + r.total + ' Mandarin-speaking pediatrician' + (r.total === 1 ? '' : 's') + ' with a Saturday opening', {since: m,
+  await seq.step(page, 'saturday', 'Dates: first day ' + sat + ', Only this day, Apply: ' + r.total + ' ' + LANG + '-speaking pediatrician' + (r.total === 1 ? '' : 's') + ' with a Saturday opening', {since: m,
     readback: 'providers.availability ' + sat + ': ' + satOpen.join('; ')});
 
   // Sort: closest first, on the two weeks from today.
@@ -363,12 +402,16 @@ test('search: home, specialty + ZIP + plan, one result for list and map, Mandari
   await act(page, page.getByRole('button', {name: 'Clear'}));
   r = lastCall(page, m, 'search').result;
   let broader = 'More filters, Clear';
-  if (r.page_count < 2) {
-    await visit(page, host.url, '/search?zip=' + H.home_zip + '&sort=distance');
+  // A small seed (the dev seed's 25 clinicians) may still fit on one page: then every specialty near home, and then
+  // within 25 miles.
+  for (const [path0, words] of [['/search?zip=' + H.home_zip + '&sort=distance', 'every specialty near ' + H.home_zip],
+    ['/search?zip=' + H.home_zip + '&radius=25&sort=distance', 'every specialty within 25 miles of ' + H.home_zip]]) {
+    if (r.page_count >= 2) break;
+    await visit(page, host.url, path0);
     r = lastCall(page, m, 'search').result;
-    broader += ', then every specialty near ' + H.home_zip;
+    broader += ', then ' + words;
   }
-  await seq.step(page, 'broader', broader + ': ' + r.total + ' providers in ' + r.page_count + ' page(s)', {since: m});
+  await seq.step(page, 'broader', broader + ': ' + nOf(r.total, 'provider') + ' in ' + nOf(r.page_count, 'page'), {since: m});
   if (r.page_count < 2) {
     assert.equal(host.seed, 'minimal', 'only the smoke fixture fits on one page');
     seq.notes.push('The smoke fixture lists ' + r.total + ' providers, so there is no page 2; the seed-1 run pages.');
@@ -390,10 +433,29 @@ test('search: home, specialty + ZIP + plan, one result for list and map, Mandari
   }
   t.diagnostic('search on ' + host.seed + ': ' + r.total + ' providers');
 
-  // The approved example (the proposal and the evidence index): pediatrics near the home ZIP within 5 miles, CobaltCare
-  // PPO Silver as a patient's plan on file, Mandarin, only Saturday 2026-11-21: four providers, soonest first. Built by
-  // clicks, one filter per step, and compared with a separate Agent search with the example's own arguments.
-  const EX = {plan: 'cobaltcare-ppo-silver', radius: 5, lang: 'Mandarin', day: '2026-11-21'};
+  // The approved example (the proposal and the evidence index): pediatricians near the home ZIP within 5 miles, CobaltCare
+  // PPO Silver as a patient's plan on file, Mandarin, only the first Saturday after the seed's date (2026-11-21 on the
+  // v1 seed): four providers, soonest first. Built by clicks, one filter per step, and compared with a separate Agent
+  // search with the example's own arguments. On a v2 seed the plan is a dependent's plan on file.
+  const v1 = host.data.schema === 'visitwise.seed.v1';
+  const saturdays = [...Array(13).keys()].map(i => addDays(TODAY, i + 1)).filter(d => weekday(d) === 6);
+  let EX;
+  if (v1) EX = {plan: 'cobaltcare-ppo-silver', radius: 5, lang: 'Mandarin', day: saturdays[0]};
+  else {
+    // The dev seed's values, by query: the dependent's plan on file, and the language (other than English when one
+    // works) and the Saturday in the next two weeks that list the most pediatricians within 5 miles.
+    const plan = (coverageOn(mia(), TODAY) || coverageOn(holder(), TODAY)).plan_id;
+    const near = await ok('search', {specialty_id: PED, zip: H.home_zip, radius_miles: 5, plan_id: plan});
+    let best = null;
+    for (const o of near.language_options || []) for (const day of saturdays) {
+      const r = await ok('search', {specialty_id: PED, zip: H.home_zip, radius_miles: 5, plan_id: plan, language: o.language, date_from: day, date_to: day, sort: 'soonest'});
+      const score = r.total * 2 + (o.language !== 'English' && r.total ? 1000 : 0);
+      if (r.total && (!best || score > best.score)) best = {lang: o.language, day, score};
+    }
+    assert.ok(best, 'a language and a Saturday with pediatricians within 5 miles on ' + plan);
+    EX = {plan, radius: 5, lang: best.lang, day: best.day};
+  }
+  t.diagnostic('approved example on ' + host.seed + ': ' + JSON.stringify(EX));
   assert.equal(weekday(EX.day), 6, 'the example day is a Saturday');
   const idsOf = res => res.results.map(x => x.provider.id);
   const onPlan = H.patients.filter(p => (coverageOn(p, TODAY) || {}).plan_id === EX.plan);
@@ -413,7 +475,7 @@ test('search: home, specialty + ZIP + plan, one result for list and map, Mandari
   await act(page, page.getByRole('main').getByRole('button', {name: 'Search', exact: true}));
   url = new URL(page.url());
   assert.deepEqual([url.searchParams.get('specialty'), url.searchParams.get('zip'), url.searchParams.get('plan'), url.searchParams.get('patient')],
-    ['pediatrics', H.home_zip, EX.plan, exPatient.id]);
+    [PED, H.home_zip, EX.plan, exPatient.id]);
   c = lastCall(page, m, 'search');
   assert.equal(c.args.plan_id, EX.plan);
   await checkListAndMap(c.result);
@@ -429,7 +491,7 @@ test('search: home, specialty + ZIP + plan, one result for list and map, Mandari
   assert.equal(c.args.radius_miles, EX.radius);
   assert.ok(c.result.results.every(x => x.distance_miles <= EX.radius), 'every row is within ' + EX.radius + ' miles');
   await checkListAndMap(c.result);
-  await seq.step(page, 'example-distance', 'Approved example, step 2 of 4: Distance → Within ' + EX.radius + ' miles: ' + c.result.total + ' providers (' + beforeRadius +
+  await seq.step(page, 'example-distance', 'Approved example, step 2 of 4: Distance → Within ' + EX.radius + ' miles: ' + nOf(c.result.total, 'provider') + ' (' + beforeRadius +
     ' before), the farthest ' + Math.max(...c.result.results.map(x => x.distance_miles)) + ' mi', {since: m});
 
   m = mark(page);
@@ -440,7 +502,7 @@ test('search: home, specialty + ZIP + plan, one result for list and map, Mandari
   assert.equal(c.args.language, EX.lang);
   assert.ok(c.result.results.every(x => speaks(x.provider, EX.lang)));
   await checkListAndMap(c.result);
-  await seq.step(page, 'example-language', 'Approved example, step 3 of 4: More filters → Language: ' + EX.lang + ', Show results: ' + c.result.total + ' providers', {since: m});
+  await seq.step(page, 'example-language', 'Approved example, step 3 of 4: More filters → Language: ' + EX.lang + ', Show results: ' + nOf(c.result.total, 'provider'), {since: m});
 
   m = mark(page);
   await act(page, page.getByRole('button', {name: /^Dates$/}));
@@ -450,12 +512,12 @@ test('search: home, specialty + ZIP + plan, one result for list and map, Mandari
   c = lastCall(page, m, 'search');
   const exGui = c.result;
   assert.deepEqual([c.args.date_from, c.args.date_to, c.args.radius_miles, c.args.plan_id, c.args.language], [EX.day, EX.day, EX.radius, EX.plan, EX.lang], 'the page searches with every filter of the example');
-  const exArgs = {specialty_id: 'pediatrics', zip: H.home_zip, radius_miles: EX.radius, plan_id: EX.plan, language: EX.lang, date_from: EX.day, date_to: EX.day, sort: 'soonest'};
+  const exArgs = {specialty_id: PED, zip: H.home_zip, radius_miles: EX.radius, plan_id: EX.plan, language: EX.lang, date_from: EX.day, date_to: EX.day, sort: 'soonest'};
   const exAgent = await ok('search', exArgs);
   const exAgentPage = await ok('search', c.args);
   assert.deepEqual(idsOf(exGui), idsOf(exAgent), 'the page lists exactly the providers of the example’s own search');
   assert.deepEqual(idsOf(exAgentPage), idsOf(exGui), 'the page’s arguments give the same providers on a separate connection');
-  if (host.seed === 'seed-1') assert.deepEqual(idsOf(exGui), ['prv-0100', 'prv-0236', 'prv-0037', 'prv-0234'], 'the approved example on seed 1');
+  if (host.seed === 'seed-1' && v1) assert.deepEqual(idsOf(exGui), ['prv-0100', 'prv-0236', 'prv-0037', 'prv-0234'], 'the approved example on seed 1 (v1)');
   const starts = exGui.results.map(x => x.next_open.start);
   assert.deepEqual(starts, [...starts].sort((a, b) => Date.parse(a) - Date.parse(b)), 'soonest first');
   assert.ok(exGui.results.every(x => x.in_network && localDateOf(x.next_open.start) === EX.day));
@@ -463,36 +525,71 @@ test('search: home, specialty + ZIP + plan, one result for list and map, Mandari
   assert.equal((await pinsOf(page)).length, exGui.total, 'one pin per provider');
   assert.equal(await page.getByRole('heading', {level: 1}).innerText(), exGui.total + ' in-network provider' + (exGui.total === 1 ? '' : 's'));
   const exText = res => res.results.map(x => x.provider.id + ' ' + timeText(x.next_open.start)).join(', ');
-  await seq.step(page, 'example-saturday', 'Approved example, step 4 of 4: Dates → first day ' + EX.day + ' (a Saturday), Only this day, Apply: ' + exGui.total +
-    ' providers, soonest first, and ' + exGui.total + ' numbered pins', {since: m,
+  await seq.step(page, 'example-saturday', 'Approved example, step 4 of 4: Dates → first day ' + EX.day + ' (a Saturday), Only this day, Apply: ' + nOf(exGui.total, 'provider') +
+    ', soonest first, and ' + nOf(exGui.total, 'numbered pin'), {since: m,
     readback: 'search (Agent) with the example’s arguments ' + JSON.stringify(exArgs) + ': ' + exAgent.total + ' = ' + exText(exAgent) + '; with the page’s own arguments: the same ' + exAgentPage.total});
 
-  // The approved error case beside it: the provider who stopped taking the plan last month is not listed. Found by
-  // query: the same search without the plan lists one more provider, whose contract for the plan ended last month.
-  const noPlan = {...exArgs};
-  delete noPlan.plan_id;
-  const wider = await ok('search', noPlan);
-  const extra = [];
-  for (const x of wider.results.filter(y => !idsOf(exAgent).includes(y.provider.id))) {
-    const g = await ok('providers.get', {provider_id: x.provider.id});
-    const ap = g.accepted_plans.filter(a => a.plan_id === EX.plan);
-    if (ap.length && ap.every(a => a.to && a.to <= TODAY)) extra.push({x, g, ap});
-  }
-  assert.equal(extra.length, 1, 'one provider of the example’s search stopped taking the plan');
-  const gone = extra[0], endedOn = gone.ap.map(a => a.to).sort().pop();
-  const lastMonth = new Date(Date.UTC(Number(TODAY.slice(0, 4)), Number(TODAY.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7);
-  assert.equal(endedOn.slice(0, 7), lastMonth, 'the contract ended last month');
-  if (host.seed === 'seed-1') assert.equal(gone.x.provider.id, 'prv-0034', 'the approved error case on seed 1');
-  assert.ok(!(await rowNames(page)).includes(gone.x.provider.display_name), gone.x.provider.display_name + ' is not a row of the example');
+  // The approved error case beside it: a clinician stops taking the plan. Seeds publish no contract dates, so on every
+  // seed Infra stages it with visitwise.provider.plan_dropped, effective from the seed's date (on or before the
+  // example's day). The clinician is one of a later visit of the household under a plan they take, one of the example's
+  // rows when there is one. Afterwards the search no longer lists them in network for the plan, the profile's plan
+  // check says so, and the visit stays booked with the "Network" note.
+  const later = (await ok('appointments.list', {when: 'upcoming'})).appointments.filter(a => a.status === 'booked' && a.coverage && a.coverage.plan_id);
+  const takes = async a => (await ok('providers.get', {provider_id: a.provider.id})).accepted_plans.some(ap => ap.plan_id === a.coverage.plan_id && ap.active_today);
+  let visitHit = null;
+  for (const a of [...later.filter(v => idsOf(exAgent).includes(v.provider.id)), ...later]) if (await takes(a)) { visitHit = a; break; }
+  assert.ok(visitHit, 'a later visit of the household with a clinician who takes its plan');
+  const gone = visitHit.provider, dropPlan = visitHit.coverage.plan_id, effective = TODAY;
+  const dropPatient = H.patients.find(p => p.id === visitHit.patient.id);
+  const dropSearch = {specialty_id: gone.primary_specialty.id, zip: H.home_zip, plan_id: dropPlan, patient_id: dropPatient.id};
+  const listedIn = async args => {
+    const first = await ok('search', args);
+    for (let n = 1; n <= first.page_count; n++) {
+      const r = n === 1 ? first : await ok('search', {...args, page: n});
+      const hit = r.results.find(x => x.provider.id === gone.id);
+      if (hit) return {hit, page: n, total: first.total};
+    }
+    return {hit: null, total: first.total};
+  };
+  const beforeDrop = await listedIn(dropSearch);
+  assert.ok(beforeDrop.hit && beforeDrop.hit.in_network, gone.display_name + ' is listed in network for ' + dropPlan + ' before the change');
+  const dropEvent = {event_id: 'evt-gui-plan-dropped-' + gone.id, at: await soon(), operation: 'visitwise.provider.plan_dropped',
+    payload: {provider_id: gone.id, plan_id: dropPlan, effective_from: effective}};
+  const dropped = await host.applyEvent(dropEvent);
+  assert.equal(dropped.status, 'committed', JSON.stringify(dropped).slice(0, 300));
+  const fromText = utcFmt({weekday: 'short', month: 'short', day: 'numeric'}).format(new Date(effective + 'T00:00:00Z'));
+  seq.note('Infra applies visitwise.provider.plan_dropped: ' + gone.display_name + ' (' + gone.id + ') stops taking ' + dropPlan + ' from ' + fromText + ' (' + effective + ')',
+    {name: 'env.apply_event', args: JSON.stringify(dropEvent.payload), record: 'event ' + dropEvent.event_id, receipt: dropped.status});
+  const afterDrop = await listedIn(dropSearch);
+  assert.ok(!afterDrop.hit || afterDrop.hit.in_network === false, gone.display_name + ' is no longer listed in network for ' + dropPlan);
+  const exAfter = await ok('search', exArgs);
+  assert.ok(!idsOf(exAfter).includes(gone.id), gone.display_name + ' is not among the example’s rows');
   m = mark(page);
-  await visit(page, host.url, '/doctor/' + encodeURIComponent(gone.x.provider.id) + '?patient=' + encodeURIComponent(exPatient.id) + '&plan=' + encodeURIComponent(EX.plan));
+  await visit(page, host.url, '/search?specialty=' + encodeURIComponent(dropSearch.specialty_id) + '&zip=' + H.home_zip + '&plan=' + encodeURIComponent(dropPlan) + '&patient=' + encodeURIComponent(dropPatient.id));
+  assert.ok(!(await rowNames(page)).includes(gone.display_name), gone.display_name + ' is not a row of the search for ' + dropPlan);
+  await seq.step(page, 'plan-dropped-search', 'The search for ' + dropPatient.first_name + '’s plan (' + dropPlan + '): ' + gone.display_name + ' is no longer listed, from ' + fromText, {since: m,
+    readback: 'search (Agent) ' + JSON.stringify(dropSearch) + ': before ' + beforeDrop.total + ' (listed, in network), after ' + afterDrop.total + (afterDrop.hit ? ' (listed, not in network)' : ' (not listed)')});
+  m = mark(page);
+  await visit(page, host.url, '/doctor/' + encodeURIComponent(gone.id) + '?patient=' + encodeURIComponent(dropPatient.id) + '&plan=' + encodeURIComponent(dropPlan));
   const verdict = page.getByText(/^Not in network for this plan\./);
   await verdict.scrollIntoViewIfNeeded();
   assert.equal(await verdict.count(), 1, 'the profile’s plan check says the plan is not taken');
-  await seq.step(page, 'example-absent', gone.x.provider.display_name + ' (' + gone.x.provider.id + ') is not among the ' + exGui.total + ': the profile, opened by its address with ' +
-    exPatient.first_name + '’s plan, says “' + (await verdict.innerText()).trim() + '”', {since: m, all: true,
-    readback: 'providers.get ' + gone.x.provider.id + ': ' + EX.plan + ' accepted ' + gone.ap.map(a => a.from + ' to ' + a.to).join(', ') + '; the example’s search without the plan (Agent): ' +
-      wider.total + ' = ' + exText(wider)});
+  await seq.step(page, 'example-absent', gone.display_name + '’s profile, opened with ' + dropPatient.first_name + '’s plan, says “' + (await verdict.innerText()).trim() + '”', {since: m, all: true});
+  m = mark(page);
+  await visit(page, host.url, '/appointments/' + encodeURIComponent(visitHit.id));
+  const appt = lastCall(page, m, 'appointments.get').result.appointment;
+  assert.equal(appt.status, 'booked', 'the visit stays booked');
+  assert.equal(appt.out_of_network_after_change, true, 'the App flags the visit');
+  assert.equal(appt.history[appt.history.length - 1].action, 'plan_changed', 'the visit’s history records the change');
+  const note = page.getByRole('definition').filter({hasText: /stopped taking this plan/});
+  assert.equal(await page.getByRole('term').filter({hasText: /^Network$/}).count(), 1, 'the visit page shows the Network note');
+  assert.equal(await note.count(), 1, 'the note says the practice stopped taking the plan');
+  const visitNotices = await ok('notices.list', {appointment_id: visitHit.id});
+  await seq.step(page, 'visit-network-note', 'The household’s visit with ' + gone.display_name + ' on ' + localDateOf(visitHit.start) + ' (' + visitHit.id + '): still booked, with the Network note “' +
+    (await note.innerText()).trim() + '”', {since: m, readback: 'appointments.get ' + visitHit.id + ': out_of_network_after_change true, last history row “' +
+      (appt.history[appt.history.length - 1].text || appt.history[appt.history.length - 1].action) + '”; notices.list: ' + (visitNotices.notices || []).map(n => n.kind || n.id).join(', ')});
+  seq.notes.push('The approved error case is staged on every seed: seeds publish no contract dates, so the change is the scenario event ' +
+    '`visitwise.provider.plan_dropped`, and the case reads “stops taking the plan from ' + fromText + '” (on the v1 seed it read “last month”).');
   noNewErrors(e0);
   seq.write();
 });
@@ -502,7 +599,7 @@ test('profile and availability: the profile sheet over the results, locations, p
   await fresh();
   const e0 = errorsMark();
   const seq = new Sequence('profile-availability', 'Provider profile: the sheet over the results, locations, plans, reviews, availability by location and week');
-  const searchPath = '/search?specialty=pediatrics&zip=' + H.home_zip;
+  const searchPath = '/search?specialty=' + PED + '&zip=' + H.home_zip;
   await visit(page, host.url, searchPath);
   const list = lastCall(page, 0, 'search').result;
   // The provider on this page with the most locations, so the location chooser has a choice.
@@ -516,7 +613,7 @@ test('profile and availability: the profile sheet over the results, locations, p
   await act(page, page.getByRole('region', {name: 'Providers'}).getByRole('link', {name, exact: true}));
   const url = new URL(page.url());
   assert.equal(url.pathname, '/doctor/' + pick.provider.id);
-  assert.equal(new URLSearchParams(url.searchParams.get('back')).get('specialty'), 'pediatrics', 'the search it came from is kept in ?back');
+  assert.equal(new URLSearchParams(url.searchParams.get('back')).get('specialty'), PED, 'the search it came from is kept in ?back');
   const sheet = page.getByRole('dialog', {name});
   assert.ok(await sheet.isVisible(), 'the profile is a sheet named after the provider');
   assert.equal(await page.getByRole('heading', {level: 1}).count(), 1, 'one h1: the results behind the sheet are hidden from assistive technology');
@@ -539,7 +636,13 @@ test('profile and availability: the profile sheet over the results, locations, p
   const reviews = await ok('reviews.list', {provider_id: pick.provider.id, page: 1, sort: 'newest'});
   m = mark(page);
   await sheet.getByRole('heading', {name: 'Patient reviews'}).scrollIntoViewIfNeeded();
-  if (reviews.total) assert.equal(await sheet.getByText('Showing 1–' + Math.min(reviews.total, reviews.page_size) + ' of ' + reviews.total + ' review' + (reviews.total === 1 ? '' : 's'), {exact: true}).count(), 1);
+  // On a seed of published listings (v2) the summary counts every review on the listing, and the list holds the
+  // ones collected with it: then the line names both.
+  const listed = prov.review_summary.count || 0, plural = (n, w) => n.toLocaleString('en-US') + ' ' + w + (n === 1 ? '' : 's');
+  const ofText = host.data.schema !== 'visitwise.seed.v1' && listed > reviews.total
+    ? plural(reviews.total, 'collected review') + ' (' + listed.toLocaleString('en-US') + ' on the listing)' : plural(reviews.total, 'review');
+  if (reviews.total) assert.equal(await sheet.getByText('Showing 1–' + Math.min(reviews.total, reviews.page_size) + ' of ' + ofText, {exact: true}).count(), 1,
+    'the reviews line: Showing 1–' + Math.min(reviews.total, reviews.page_size) + ' of ' + ofText);
   await seq.step(page, 'reviews', 'Scroll to Patient reviews: the summary (overall, bedside manner, wait time) and the dated reviews (a rating-only review shows its stars, date and author)', {since: m,
     readback: 'reviews.list: ' + reviews.total + ' reviews (' + reviews.reviews.filter(r => !(r.text || '').trim()).length + ' rating-only on page 1), summary count ' + reviews.summary.count + ', overall ' + reviews.summary.overall});
   if (reviews.total > 1) {
@@ -612,7 +715,7 @@ test('profile and availability: the profile sheet over the results, locations, p
   const kid = mia(), kidCov = coverageOn(kid, TODAY), loc0 = locId;
   const free = await pickSlot(pick.provider.id, loc0, {after: 1, min: 2});
   assert.ok(free, 'an open time to hold');
-  const takesPlan = !!kidCov && prov.accepted_plans.some(a => a.plan_id === kidCov.plan_id && a.from <= free.date && (!a.to || free.date < a.to));
+  const takesPlan = !!kidCov && prov.accepted_plans.some(a => a.plan_id === kidCov.plan_id && within(a, free.date));
   const slotTime = timeText(free.slot.start), norm = s => s.replace(/\s/g, ' ');
   m = mark(page);
   const hold = await holdOnProfile(page, {provider: pick.provider.id, location: loc0, patient: kid, plan: takesPlan ? kidCov.plan_id : null, selfPay: !takesPlan, slot: free.slot});
@@ -665,16 +768,16 @@ test('book for a dependent: hold, booking page, Mia with her plan and intake, co
   const seq = new Sequence('book-dependent', 'Hold and book for a dependent (Mia, booked by her guardian), the notice, and the Mail record');
   const kid = mia(), cov = coverageOn(kid, TODAY), guardian = holder();
   assert.equal(kid.guardian_person_id, guardian.person_id, kid.first_name + '’s guardian is the account holder');
-  const found = await ok('search', {specialty_id: 'pediatrics', zip: H.home_zip, plan_id: cov.plan_id, patient_id: kid.id});
+  const found = await ok('search', {specialty_id: PED, zip: H.home_zip, plan_id: cov.plan_id, patient_id: kid.id});
   let r0 = null, slotPick = null, reason = null;
   for (const x of found.results.filter(y => y.in_network && (y.patient_status === 'returning' || y.accepting_new))) {
     const g = await ok('providers.get', {provider_id: x.provider.id, patient_id: kid.id});
-    reason = g.visit_reasons.find(v => g.patient_status !== 'new' || v.new_patient_ok);
     slotPick = await pickSlot(x.provider.id, x.location.id, {after: 1, visitType: 'in_person'});
+    reason = reasonFor(g, kid, slotPick ? slotPick.date : TODAY);
     if (reason && slotPick && x.days.some(d => d.date === slotPick.date)) { r0 = x; break; }
   }
   assert.ok(r0, 'an in-network pediatrician with an opening for ' + kid.first_name);
-  const searchPath = '/search?specialty=pediatrics&zip=' + H.home_zip + '&plan=' + encodeURIComponent(cov.plan_id) + '&patient=' + encodeURIComponent(kid.id);
+  const searchPath = '/search?specialty=' + PED + '&zip=' + H.home_zip + '&plan=' + encodeURIComponent(cov.plan_id) + '&patient=' + encodeURIComponent(kid.id);
 
   let m = mark(page);
   await visit(page, host.url, searchPath);
@@ -946,12 +1049,12 @@ test('out of network: the patient’s plan is not taken on the visit date, out_o
   outer: for (const patient of [mia(), holder(), ...H.patients]) {
     for (const x of pool) {
       const g = await ok('providers.get', {provider_id: x.provider.id, patient_id: patient.id});
-      const reason = g.visit_reasons.find(v => g.patient_status !== 'new' || v.new_patient_ok);
+      const reason = reasonFor(g, patient);
       if (!reason || (g.patient_status === 'new' && !g.provider.accepting_new_today)) continue;
       const s = await pickSlot(x.provider.id, x.location.id, {after: 1, visitType: 'in_person'});
       const c = s && coverageOn(patient, s.date);
       if (!c) continue;
-      if (!g.accepted_plans.some(a => a.plan_id === c.plan_id && a.from <= s.date && (!a.to || s.date < a.to))) { pick = {patient, x, reason, s, c}; break outer; }
+      if (!g.accepted_plans.some(a => a.plan_id === c.plan_id && within(a, s.date))) { pick = {patient, x, reason, s, c}; break outer; }
     }
   }
   assert.ok(pick, 'a provider out of network for a household plan');
@@ -1162,10 +1265,10 @@ test('navigation: reload, back/forward and a direct visit to every route return 
   const bookPath = new URL(p.url()).pathname + new URL(p.url()).search;
   const routes = [
     ['home', '/'],
-    ['results', '/search?specialty=pediatrics&zip=' + H.home_zip + '&sort=distance&new=1'],
+    ['results', '/search?specialty=' + PED + '&zip=' + H.home_zip + '&sort=distance&new=1'],
     ['provider', '/doctor/' + x.provider.id + '?day=' + s.date + '&loc=' + x.location.id],
     ['specialties', '/specialties'],
-    ['specialty', '/specialties/pediatrics'],
+    ['specialty', '/specialties/' + PED],
     ['book', bookPath],
     ['appointments', '/appointments?tab=past'],
     ['appointment', '/appointments/' + appts[0].id]];
@@ -1210,14 +1313,14 @@ test('navigation: reload, back/forward and a direct visit to every route return 
   await visit(p, host.url, '/');
   await act(p, p.getByRole('link', {name: 'All specialties, A to Z'}));
   assert.equal(new URL(p.url()).pathname, '/specialties');
-  const label = (await ok('specialties.get', {specialty_id: 'pediatrics'})).specialty;
+  const label = (await ok('specialties.get', {specialty_id: PED})).specialty;
   await act(p, p.getByRole('region', {name: 'Specialties, A to Z'}).getByRole('link', {name: label.plural || label.label, exact: true}));
-  assert.equal(new URL(p.url()).pathname, '/specialties/pediatrics');
+  assert.equal(new URL(p.url()).pathname, '/specialties/' + PED);
   await act(p, p.getByRole('link', {name: 'Search with more filters'}));
   assert.equal(new URL(p.url()).pathname, '/search');
   const resultsState = await state(p);
   await p.goBack(); await idle(p);
-  assert.equal(new URL(p.url()).pathname, '/specialties/pediatrics');
+  assert.equal(new URL(p.url()).pathname, '/specialties/' + PED);
   assert.deepEqual((await state(p)).h1, seen.specialty.h1);
   await seq.step(p, 'back', 'Home → All specialties → ' + (label.plural || label.label) + ' → Search with more filters, then Back: the specialty page again', {since: m});
   m = mark(p);
@@ -1349,12 +1452,15 @@ test('error codes: each booking error has its own message; the App’s real repl
       const g = await ok('providers.get', {provider_id: x.provider.id, patient_id: patient.id});
       if (g.patient_status !== 'new') continue;
       const s = await pickSlot(x.provider.id, x.location.id, {after: 1, visitType: 'in_person'});
-      const reason = g.visit_reasons.find(v => v.new_patient_ok);
+      const reason = g.visit_reasons.find(v => v.new_patient_ok && fitsAge(v, patient, s ? s.date : TODAY));
       if (s && reason) { pick = {x, patient, s, reason, practice: g.practice.name}; break outer; }
     }
   }
-  assert.ok(pick, 'a provider not taking new patients, and a patient new to the practice');
+  // A seed may list no clinician who is not taking new patients (the v2 dev seed: all 25 are), and no scenario event
+  // changes that; then the case is noted, and a business test covers the App's reply.
   let m = mark(page);
+  if (!pick) seq.notes.push('`not_accepting_new_patients` needs a clinician who is not taking new patients; every clinician on this seed takes new patients, so the case is not shown here. The business test “book: not_accepting_new_patients for a new patient; a returning patient may still book” (`apps/visitwise/tests/workflows/booking.cjs`) covers the App’s reply.');
+  else {
   const cov0 = coverageOn(pick.patient, pick.s.date);
   await holdOnProfile(page, {provider: pick.x.provider.id, location: pick.x.location.id, patient: pick.patient, plan: cov0 && cov0.plan_id, selfPay: !cov0, reason: pick.reason.id, slot: pick.s.slot});
   await answerIntake(page, await intakeFor(pick.x.provider.id));
@@ -1368,6 +1474,7 @@ test('error codes: each booking error has its own message; the App’s real repl
   assert.match(await na.innerText(), new RegExp('not taking new patients on .*' + esc(pick.patient.first_name)));
   assert.ok(await na.getByRole('link', {name: 'Back to the profile'}).isVisible());
   await seq.step(page, 'not-accepting', 'Book this visit: the App answers not_accepting_new_patients; the page names the date and the patient and links back to the profile', {since: m});
+  }
 
   // The cases the GUI guards against, on a live hold of the account holder.
   const {me, x, s, g, reason} = await bookable({after: 2});
@@ -1395,10 +1502,10 @@ test('error codes: each booking error has its own message; the App’s real repl
   if (notOffered) guarded.push(['invalid_visit_reason', {...base, visit_reason_id: notOffered.id}, 'the reason list holds only the reasons this clinician offers this patient']);
   // A patient with a plan that is not active on the visit date, who can book this provider.
   for (const p of H.patients) {
-    const inactive = (p.coverages || []).find(cv => !(cv.from <= s.date && (!cv.to || s.date < cv.to)));
+    const inactive = (p.coverages || []).find(cv => !within(cv, s.date));
     if (!inactive) continue;
     const gp = await ok('providers.get', {provider_id: x.provider.id, patient_id: p.id});
-    const rp = gp.visit_reasons.find(v => gp.patient_status !== 'new' || v.new_patient_ok);
+    const rp = reasonFor(gp, p, s.date);
     if (!rp || (gp.patient_status === 'new' && !gp.provider.accepting_new_today)) continue;
     guarded.push(['coverage_inactive', {...base, patient_id: p.id, visit_reason_id: rp.id, coverage_id: inactive.id}, 'a plan not active on the visit date is a disabled choice']);
     break;
@@ -1406,7 +1513,7 @@ test('error codes: each booking error has its own message; the App’s real repl
   const uncovered = H.patients.find(p => !coverageOn(p, s.date));
   if (uncovered) {
     const gp = await ok('providers.get', {provider_id: x.provider.id, patient_id: uncovered.id});
-    const rp = gp.visit_reasons.find(v => gp.patient_status !== 'new' || v.new_patient_ok);
+    const rp = reasonFor(gp, uncovered, s.date);
     if (rp) { const args = {...base, patient_id: uncovered.id, visit_reason_id: rp.id}; delete args.coverage_id; guarded.push(['coverage_required', args, 'a patient with no plan on that date can only choose self-pay']); }
   }
   if (!guarded.some(gd => gd[0] === 'coverage_required')) seq.notes.push('`coverage_required` needs a patient with no plan on the visit date; this seed has none, so only its wording is shown (the “shown-coverage-required” row). The MCP tests cover the App’s reply.');
@@ -1447,7 +1554,7 @@ test('error codes: each booking error has its own message; the App’s real repl
   }
   assert.equal(new Set(Object.values(shown)).size, Object.keys(shown).length, 'every code has its own message');
   assert.equal((await bookedOn(hold.slot_id)).length, 0);
-  seq.write('The App’s real replies: `not_accepting_new_patients` by real clicks (row 2), and ' + real.map(cd => '`' + cd + '`').join(', ') +
+  seq.write('The App’s real replies: ' + (pick ? '`not_accepting_new_patients` by real clicks (row 2), and ' : '') + real.map(cd => '`' + cd + '`').join(', ') +
     ' through the page’s bridge. The other App errors have real replies in their own sequences: `slot_unavailable` (slot-taken), `hold_expired` ' +
     '(hold-expired), `out_of_network` (out-of-network-self-pay), `stale_version` (stale-two-tabs) and `duplicate` (duplicate-retry). Rows whose receipt reads ' +
     '“response injected by the test” only check how the page words each code: ' + Object.keys(shown).map(cd => '`' + cd + '`').join(', ') + '.');
@@ -1474,7 +1581,7 @@ test('refusals: an unknown plan and a range over 14 days in the address, an unkn
   // 1. search: a plan id no plan has, from an address (an old link, a typed URL).
   let v0 = await version();
   let m = mark(page);
-  await visit(page, host.url, '/search?specialty=pediatrics&zip=' + zip + '&plan=no-such-plan');
+  await visit(page, host.url, '/search?specialty=' + PED + '&zip=' + zip + '&plan=no-such-plan');
   let c = lastCall(page, m, 'search');
   assert.deepEqual([c.args.plan_id, c.result.status], ['no-such-plan', 'not_found'], JSON.stringify(c.result).slice(0, 300));
   assert.equal(await page.getByRole('region', {name: 'Providers'}).getByRole('article').count(), 0, 'no result rows');
@@ -1483,25 +1590,25 @@ test('refusals: an unknown plan and a range over 14 days in the address, an unkn
   assert.deepEqual(await marks(), ['refused', 'not_found']);
   await noRetry();
   assert.equal(await page.getByRole('main').getByRole('link', {name: 'Search without a plan'}).count(), 1, 'a way on without the plan');
-  let agent = await call('search', {specialty_id: 'pediatrics', zip, plan_id: 'no-such-plan'});
+  let agent = await call('search', {specialty_id: PED, zip, plan_id: 'no-such-plan'});
   assert.deepEqual([agent.status, agent.applied], ['not_found', false]);
   assert.equal(vtext(await version()), vtext(v0), 'nothing written');
-  await seq.step(page, 'unknown-plan', 'Direct visit to /search?specialty=pediatrics&zip=' + zip + '&plan=no-such-plan (no plan has that id): a refusal page (data-code not_found, no Try again) shows “' + await shown() + '”', {since: m, all: true,
+  await seq.step(page, 'unknown-plan', 'Direct visit to /search?specialty=' + PED + '&zip=' + zip + '&plan=no-such-plan (no plan has that id): a refusal page (data-code not_found, no Try again) shows “' + await shown() + '”', {since: m, all: true,
     readback: 'search (Agent) {plan_id: "no-such-plan"}: ' + refusal(agent) + '; run version still ' + vtext(v0)});
 
   // 2. search: a range of 15 days, from an address.
   v0 = await version();
   m = mark(page);
-  await visit(page, host.url, '/search?specialty=pediatrics&zip=' + zip + '&from=' + TODAY + '&to=' + to15);
+  await visit(page, host.url, '/search?specialty=' + PED + '&zip=' + zip + '&from=' + TODAY + '&to=' + to15);
   c = lastCall(page, m, 'search');
   assert.deepEqual([c.args.date_from, c.args.date_to, c.result.status], [TODAY, to15, 'invalid_date_range'], JSON.stringify(c.result).slice(0, 300));
   assert.equal(await page.getByRole('region', {name: 'Providers'}).getByRole('article').count(), 0, 'no result rows');
   assert.deepEqual(await marks(), ['refused', 'invalid_date_range']);
   await noRetry();
   assert.equal(await page.getByRole('main').getByRole('link', {name: 'Search the two weeks from today'}).count(), 1, 'a way on with a range the App searches');
-  agent = await call('search', {specialty_id: 'pediatrics', zip, date_from: TODAY, date_to: to15});
+  agent = await call('search', {specialty_id: PED, zip, date_from: TODAY, date_to: to15});
   assert.deepEqual([agent.status, agent.applied], ['invalid_date_range', false]);
-  const fourteen = await ok('search', {specialty_id: 'pediatrics', zip, date_from: TODAY, date_to: addDays(TODAY, 13)});
+  const fourteen = await ok('search', {specialty_id: PED, zip, date_from: TODAY, date_to: addDays(TODAY, 13)});
   assert.equal(vtext(await version()), vtext(v0), 'nothing written');
   await seq.step(page, 'search-15-days', 'Direct visit to a results address from ' + TODAY + ' to ' + to15 + ' (15 days): a refusal page (data-code invalid_date_range, no Try again) shows “' + await shown() + '”', {since: m, all: true,
     readback: 'search (Agent) ' + TODAY + '..' + to15 + ': ' + refusal(agent) + '; ' + TODAY + '..' + addDays(TODAY, 13) + ' (14 days): ok, ' + fourteen.total + ' providers; run version still ' + vtext(v0)});
@@ -1525,7 +1632,7 @@ test('refusals: an unknown plan and a range over 14 days in the address, an unkn
 
   // 4. availability over 15 days: the profile always asks for 14, even when its address says more, so only MCP can
   // send the longer range.
-  const someone = (await ok('search', {specialty_id: 'pediatrics', zip})).results[0];
+  const someone = (await ok('search', {specialty_id: PED, zip})).results[0];
   v0 = await version();
   m = mark(page);
   await visit(page, host.url, '/doctor/' + encodeURIComponent(someone.provider.id) + '?from=' + TODAY + '&to=' + to15);
@@ -1542,7 +1649,7 @@ test('refusals: an unknown plan and a range over 14 days in the address, an unkn
     readback: 'run version still ' + vtext(v0)});
 
   noNewErrors(e0);
-  seq.write('Covered elsewhere as well. The provider who stopped taking the plan last month is shown in the search sequence (row “example-absent”). ' +
+  seq.write('Covered elsewhere as well. The provider who stops taking a household plan (the approved error case, staged with `visitwise.provider.plan_dropped`) is shown in the search sequence (rows “plan-dropped-search”, “example-absent” and “visit-network-note”). ' +
     '**MCP and business tests only**: `providers.availability` answering `not_found` or `invalid_date_range`, because no page sends those requests ' +
     '(rows 3 to 5 show why; the Agent replies are in their readback). Business tests: `apps/visitwise/tests/workflows/availability.cjs`, test ' +
     '“availability: not_found and invalid_date_range write nothing”; `apps/visitwise/tests/workflows/search.cjs`, tests “search: a provider who stopped taking the plan last month ' +
@@ -1596,8 +1703,561 @@ test('saved providers: save from a profile, see it in the saved list and on the 
   seq.write();
 });
 
+// ---------- page details from the 12-21 review ----------
+// The phone width, the link footer, the specialty directory and rows, the pager, the history wording, the language
+// filter, the photos and the seeds. Each test picks its records by querying the App.
+
+// Names compared as the App sorts them: accents dropped, lower case.
+const fold = text => String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// The specialties the App lists, most clinicians first, the pediatric one first when the seed has clinicians in it
+// (the reference pages are for pediatricians).
+async function specialtiesByCount() {
+  const list = (await ok('specialties.list')).specialties;
+  return list.slice().sort((a, b) => ((b.id === PED && b.provider_count > 0) - (a.id === PED && a.provider_count > 0)) ||
+    (b.provider_count || 0) - (a.provider_count || 0) || (a.id < b.id ? -1 : 1));
+}
+// Controls whose box passes the window's right edge outside a box that scrolls sideways: on a phone they can only be
+// reached by scrolling the whole page sideways.
+const outOfReach = p => p.evaluate(() => {
+  const W = innerWidth, out = [];
+  for (const el of document.querySelectorAll('a[href], button, input, select, textarea, [role="link"], [role="button"], [role="menuitem"], [role="tab"]')) {
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1 || el.closest('[hidden], [inert], [aria-hidden="true"]')) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+    let scroller = false;
+    for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+      const s = getComputedStyle(a);
+      if (/auto|scroll/.test(s.overflowX) && a.scrollWidth > a.clientWidth + 1) { scroller = true; break; }
+    }
+    if (!scroller && r.right > W + 1) out.push((el.getAttribute('aria-label') || el.innerText || el.value || el.tagName).replace(/\s+/g, ' ').trim().slice(0, 40) + ' (to x ' + Math.round(r.right) + ')');
+  }
+  return out;
+});
+
+test('phone width (390 × 844): every page fits the window, no text is cut off, every control is in reach, and the header menu opens the site’s pages', async () => {
+  await fresh();
+  const e0 = errorsMark();
+  const zip = H.home_zip, spec = (await specialtiesByCount())[0].id, me = holder(), cov = coverageOn(me, TODAY);
+  const found = await ok('search', {specialty_id: spec, zip});
+  assert.ok(found.results.length, 'the seed lists ' + spec + ' near ' + zip);
+  const row = found.results[0];
+  const appts = (await ok('appointments.list', {when: 'all'})).appointments;
+  const appt = appts.slice().sort((a, b) => (b.history || []).length - (a.history || []).length)[0];
+  // The booking page needs an active hold: held on a wide page with real clicks.
+  const b = await bookable({after: 2});
+  const wide = await newPage();
+  await holdOnProfile(wide, {provider: b.x.provider.id, location: b.x.location.id, patient: b.me, plan: b.cov.plan_id, reason: b.reason.id, slot: b.s.slot});
+  const bookPath = new URL(wide.url()).pathname + new URL(wide.url()).search;
+  await wide.close();
+
+  const seq = new Sequence('phone-width', 'Phone width: every page at 390 × 844', {viewport: PHONE,
+    intro: 'Each page is a direct visit in a 390 × 844 window. The check (`evidence/layout/page-width.js`, through `tests/browser/support/width.cjs`) ' +
+      'measures how wide the page is laid out, the texts that run past the window and the texts a box cuts off at its edge; a box that scrolls ' +
+      'sideways on its own (a carousel, a chip row) is left out. A control whose box passes the window, outside such a box, is out of reach. ' +
+      'The screenshots show the first screen of each page.'});
+  const pp = await newPage();
+  await pp.setViewportSize(PHONE);
+  const routes = [
+    ['home', 'Home', '/'],
+    ['results', 'Results', '/search?specialty=' + encodeURIComponent(spec) + '&zip=' + zip],
+    ['results-plan', 'Results for the account holder’s plan', '/search?zip=' + zip + '&plan=' + encodeURIComponent(cov.plan_id) + '&patient=' + encodeURIComponent(me.id)],
+    ['profile', 'Provider profile', '/doctor/' + encodeURIComponent(row.provider.id)],
+    ['profile-office', 'Provider profile from a result row, with its office', '/doctor/' + encodeURIComponent(row.provider.id) + '?loc=' + encodeURIComponent(row.location.id)],
+    ['specialties', 'Specialties, A to Z', '/specialties'],
+    ['specialty', 'Specialty page', '/specialties/' + encodeURIComponent(spec)],
+    ['booking', 'Booking page, on an active hold', bookPath],
+    ['appointments', 'Appointments, upcoming', '/appointments'],
+    ['appointments-past', 'Appointments, past', '/appointments?tab=past'],
+    ['saved', 'Saved clinicians', '/appointments?tab=saved'],
+    ['appointment', 'A visit, with its history', '/appointments/' + encodeURIComponent(appt.id)],
+    ['not-found', 'Not found', '/no-such-page'],
+    ['unknown-clinician', 'Unknown clinician', '/doctor/prv-does-not-exist']
+  ];
+  const problems = [], facts = {};
+  for (const [slug, label, route] of routes) {
+    const m = mark(pp);
+    await visit(pp, host.url, route);
+    await pp.evaluate(() => document.fonts.ready.then(() => true));
+    const f = await widthFacts(pp);
+    const reach = await outOfReach(pp);
+    facts[route] = {laid_out: f.page.laid_out, beyond_window: f.beyond_window, cut: f.cut, out_of_reach: reach.length};
+    problems.push(...widthProblems(label + ' (' + route + ')', f));
+    if (reach.length) problems.push(label + ' (' + route + '): ' + reach.length + ' control(s) out of reach, e.g. ' + reach.slice(0, 4).join('; '));
+    await seq.step(pp, slug, label + ' (' + route + '): laid out ' + f.page.laid_out + ' px wide; ' + f.beyond_window + ' texts past the window, ' + f.cut +
+      ' cut off, ' + reach.length + ' controls out of reach', {since: m});
+  }
+
+  // The header's links fold into one menu button, on the site frame (home) and on the app frame (results).
+  for (const [frame, route] of [['site', '/'], ['app', '/search?specialty=' + encodeURIComponent(spec) + '&zip=' + zip]]) {
+    await visit(pp, host.url, route);
+    const bar = pp.getByRole('banner');
+    const menuBtn = bar.getByRole('button', {name: 'Menu', exact: true});
+    if (!(await menuBtn.isVisible())) { problems.push('the ' + frame + ' header has no Menu button at 390 px'); continue; }
+    const m = mark(pp);
+    await act(pp, menuBtn);
+    assert.equal(await menuBtn.getAttribute('aria-expanded'), 'true', frame + ' header: the menu is open');
+    const menu = bar.getByRole('menu');
+    const items = await menu.getByRole('menuitem').evaluateAll(els => els.map(e => ({name: e.innerText.replace(/\s+/g, ' ').trim(), href: e.getAttribute('href') || ''})));
+    assert.ok(items.some(i => i.href === '/specialties') && items.some(i => i.href.startsWith('/appointments')),
+      frame + ' header: the menu opens the specialties and the appointments: ' + JSON.stringify(items));
+    const box = await menu.boundingBox();
+    assert.ok(box && box.x >= -1 && box.x + box.width <= PHONE.width + 1, frame + ' header: the open menu fits the window: ' + JSON.stringify(box));
+    await seq.step(pp, 'menu-' + frame, 'The ' + frame + ' header’s Menu button, opened: ' + items.map(i => i.name).join(', '), {since: m});
+    await act(pp, menu.getByRole('menuitem').and(pp.locator('[href="/specialties"]')).first());
+    assert.equal(new URL(pp.url()).pathname, '/specialties', frame + ' header: the menu item opens the page');
+  }
+  seq.write();
+  const runsDir = process.env.VISITWISE_RUNS_DIR ? path.resolve(process.env.VISITWISE_RUNS_DIR) : path.join(EVIDENCE, '..', 'runs');
+  fs.mkdirSync(runsDir, {recursive: true});
+  fs.writeFileSync(path.join(runsDir, 'phone-width-' + host.seed + '.json'), JSON.stringify({seed: process.env.VISITWISE_SEED_LABEL, viewport: PHONE,
+    note: 'Per route: the laid-out width (px), texts past the window, texts cut off at a box edge, controls out of reach (evidence/layout/page-width.js).', routes: facts}, null, 1) + '\n');
+  assert.deepEqual(problems, [], 'every page fits a 390 px window');
+  noNewErrors(e0);
+});
+
+test('link footer: every page ends with the site’s links; each opens a Visitwise page, and the links v1 does not have say why they do nothing', async () => {
+  await fresh();
+  const e0 = errorsMark();
+  const zip = H.home_zip, spec = (await specialtiesByCount())[0].id;
+  const found = await ok('search', {specialty_id: spec, zip});
+  const appt = (await ok('appointments.list', {when: 'all'})).appointments[0];
+  const p = await newPage('/no-such-page');
+  const notFound = (await p.getByRole('heading', {level: 1}).innerText()).trim();
+  const routes = ['/', '/search?specialty=' + encodeURIComponent(spec) + '&zip=' + zip, '/doctor/' + encodeURIComponent(found.results[0].provider.id), '/specialties',
+    '/specialties/' + encodeURIComponent(spec), '/appointments', '/appointments/' + encodeURIComponent(appt.id), '/no-such-page'];
+  const live = new Map(), off = new Map();
+  for (const route of routes) {
+    await visit(p, host.url, route);
+    const foot = p.getByRole('contentinfo');
+    assert.equal(await foot.count(), 1, route + ': the page has one footer');
+    assert.ok(await foot.isVisible(), route + ': the footer is shown');
+    const links = await foot.getByRole('link').evaluateAll(els => els.map(e => ({name: e.innerText.replace(/\s+/g, ' ').trim(), href: e.getAttribute('href') || '',
+      off: e.getAttribute('aria-disabled') === 'true',
+      why: [e.getAttribute('title') || '', ...(e.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean).map(id => (document.getElementById(id) || {}).textContent || '')].join(' ').trim()})));
+    const on = links.filter(l => !l.off);
+    assert.ok(on.length >= 8, route + ': the footer holds the site’s links (' + on.length + ': ' + on.map(l => l.name).join(', ') + ')');
+    for (const l of on) live.set(l.href, l.name);
+    for (const l of links.filter(x => x.off)) {
+      assert.ok(l.why, route + ': “' + l.name + '” says why it does nothing');
+      off.set(l.name, l.why);
+    }
+  }
+  const seq = new Sequence('link-footer', 'The link footer: where each link goes');
+  await visit(p, host.url, '/');
+  await seq.step(p, 'footer', 'The footer at the end of the home page: ' + live.size + ' links to Visitwise pages, ' + off.size + ' marked unavailable in v1', {target: p.getByRole('contentinfo')});
+  for (const [href, name] of live) {
+    assert.ok(/^\/(?!\/)/.test(href), '“' + name + '” stays on Visitwise: ' + href);
+    const u = new URL(href, host.url);
+    const m = mark(p);
+    await visit(p, host.url, href);
+    assert.equal(new URL(p.url()).pathname, u.pathname, '“' + name + '” opens ' + u.pathname);
+    const h1 = (await p.getByRole('heading', {level: 1}).innerText()).trim();
+    assert.notEqual(h1, notFound, '“' + name + '” (' + href + ') opens a page, not the not-found page');
+    if (u.hash) assert.ok(await p.evaluate(id => !!document.getElementById(id), decodeURIComponent(u.hash.slice(1))), '“' + name + '”: the page has the section ' + u.hash);
+    seq.note('“' + name + '” → ' + href + ': ' + h1, {name: callsSince(p, m).map(c => c.name).join(', ') || '—'});
+  }
+  for (const [name, why] of off) seq.note('“' + name + '” is marked unavailable: ' + why);
+  seq.write();
+  noNewErrors(e0);
+});
+
+test('specialty directory: /specialties lists all 72 specialties of the App, with their counts, in at least four columns, and each opens its page', async () => {
+  await fresh();
+  const e0 = errorsMark();
+  const list = (await ok('specialties.list')).specialties;
+  assert.equal(list.length, 72, 'the App lists 72 specialties');
+  const p = await newPage('/specialties');
+  const region = p.getByRole('region', {name: /A to Z/i});
+  const scope = (await region.count()) === 1 ? region : p.getByRole('main');
+  const az = (await scope.getByRole('link').evaluateAll(els => els.map(e => ({href: e.getAttribute('href') || '', left: Math.round(e.getBoundingClientRect().left),
+    text: ((e.closest('li') || e).innerText || '').replace(/\s+/g, ' ').trim()})))).filter(l => /^\/specialties\/[^/?#]+$/.test(l.href));
+  const ids = az.map(l => decodeURIComponent(l.href.split('/')[2]));
+  assert.equal(new Set(ids).size, ids.length, 'each specialty is listed once');
+  assert.deepEqual(ids.slice().sort(), list.map(s => s.id).sort(), 'the directory lists every specialty the App has');
+  for (const s of list) {
+    const l = az[ids.indexOf(s.id)];
+    const name = s.plural || s.label;
+    assert.ok(l.text.includes(name), s.id + ': named ' + name + ' (shown: ' + l.text + ')');
+    if (s.provider_count) assert.equal(l.text.replace(name, '').trim(), String(s.provider_count), s.id + ': its count, ' + s.provider_count + ' (shown: ' + l.text + ')');
+  }
+  const columns = new Set(az.map(l => Math.round(l.left / 16))).size;
+  assert.ok(columns >= 4, 'the list is set in at least four columns at ' + VIEWPORT.width + ' px (' + columns + ')');
+  const seq = new Sequence('specialty-directory', 'The specialty directory: ' + list.length + ' specialties');
+  await seq.step(p, 'directory', '/specialties: ' + list.length + ' specialties in ' + columns + ' columns', {fullPage: true});
+  for (const k of [0, Math.floor(az.length / 2), az.length - 1]) {
+    const s = list.find(x => x.id === ids[k]);
+    const m = mark(p);
+    await visit(p, host.url, '/specialties');
+    await act(p, scope.getByRole('link').and(p.locator('[href="' + az[k].href + '"]')).first());
+    assert.equal(new URL(p.url()).pathname, az[k].href);
+    const h1 = await p.getByRole('heading', {level: 1}).innerText();
+    assert.ok(h1.toLowerCase().includes((s.plural || s.label).toLowerCase()), az[k].href + ': the page is about ' + (s.plural || s.label) + ' (h1: ' + h1 + ')');
+    await seq.step(p, 'open-' + s.id, 'Open ' + (s.plural || s.label) + ' (' + s.provider_count + '): ' + h1.replace(/\s+/g, ' '), {since: m});
+  }
+  seq.write();
+  noNewErrors(e0);
+});
+
+test('specialty page rows: each row names the carriers its clinician accepts, and a clinician with no open time this week offers “Next available”, which opens that day', async () => {
+  await fresh();
+  const e0 = errorsMark();
+  const seq = new Sequence('specialty-rows', 'Specialty page rows: the accepted plans and “Next available”');
+  const p = await newPage();
+  const specs = (await specialtiesByCount()).filter(s => s.provider_count > 0);
+  let m = mark(p);
+  await visit(p, host.url, '/specialties/' + encodeURIComponent(specs[0].id));
+  const args = plainArgs(lastCall(p, m, 'search').args);
+  assert.equal(args.include_later, true, 'the specialty page also asks for clinicians whose first open time is after this week');
+  // A clinician on page 1 of some specialty with no open time in the week and a later one.
+  let pick = null, staged = [];
+  for (const s of specs) {
+    const r = await ok('search', {...args, specialty_id: s.id});
+    const later = r.results.find(x => !x.next_open && x.next_available);
+    if (later) { pick = {s, later}; break; }
+  }
+  if (!pick) {
+    // None in the seed: Infra closes every open slot in the week of one row's clinician (one office, few slots).
+    const r = await ok('search', {...args, specialty_id: specs[0].id});
+    for (const x of r.results) {
+      const g = await ok('providers.get', {provider_id: x.provider.id});
+      if (g.locations.length !== 1) continue;
+      const a = await ok('providers.availability', {provider_id: x.provider.id, location_id: g.locations[0].id, date_from: args.date_from, date_to: args.date_to});
+      const open = a.days.flatMap(d => d.slots.filter(s => s.state === 'open'));
+      if (!open.length || open.length > 30) continue;
+      for (const s of open) {
+        const e = await host.applyEvent({event_id: 'evt-gui-week-' + s.slot_id.replace(/[^A-Za-z0-9]/g, '-'), at: await soon(), operation: 'visitwise.slot.closed', payload: {slot_id: s.slot_id, reason: 'blocked'}});
+        assert.equal(e.status, 'committed', JSON.stringify(e).slice(0, 300));
+      }
+      staged = open;
+      const again = await ok('search', {...args, specialty_id: specs[0].id});
+      const later = again.results.find(y => y.provider.id === x.provider.id && !y.next_open && y.next_available);
+      if (later) { pick = {s: specs[0], later}; break; }
+    }
+    if (staged.length) seq.note('Infra closes the ' + staged.length + ' open slots of one clinician in the week (visitwise.slot.closed), so a row has no open time this week',
+      {name: 'env.apply_event', args: staged.length + ' × visitwise.slot.closed'});
+  }
+  assert.ok(pick, 'a specialty page lists a clinician with no open time this week and a later one');
+  m = mark(p);
+  await visit(p, host.url, '/specialties/' + encodeURIComponent(pick.s.id));
+  const c = lastCall(p, m, 'search');
+  // Each row's accepts line, checked against the seed: the carriers the listing names (accepted_carriers, in its order,
+  // plus its "N more"), or else the carriers of the plans the clinician takes on the first day, in name order.
+  const day = c.args.date_from || TODAY;
+  const on = a => (a.from === null || a.from === undefined || a.from <= day) && (a.to === null || a.to === undefined || day < a.to);
+  const carrierName = id => (host.data.carriers.find(ca => ca.id === id) || {}).name;
+  for (const x of c.result.results) {
+    const rec = host.data.providers.find(q => q.id === x.provider.id);
+    const carriers = rec.accepted_carriers ? rec.accepted_carriers.filter(on).map(a => carrierName(a.carrier_id)).filter(Boolean)
+      : [...new Set((rec.accepted_plans || []).filter(on).map(a => host.data.plans.find(pl => pl.id === a.plan_id)).filter(Boolean).map(pl => carrierName(pl.carrier_id)).filter(Boolean))]
+        .sort((a, b2) => fold(a).localeCompare(fold(b2)));
+    const total = carriers.length + (rec.accepted_carriers ? rec.insurance_more_count || 0 : 0);
+    assert.deepEqual(x.accepts && [x.accepts.carrier_count, ...x.accepts.carriers], [total, ...carriers.slice(0, 3)], x.provider.id + ': the App names the carriers of the seed');
+    const text = (await p.getByRole('article').filter({hasText: x.provider.display_name}).first().innerText()).replace(/\s+/g, ' ');
+    if (total) {
+      assert.ok(text.includes('Accepts ' + carriers.slice(0, 3).join(', ')), x.provider.id + ': the row names the first carriers: ' + text.slice(0, 300));
+      if (total > 3) assert.ok(text.includes('+ ' + (total - 3) + ' more'), x.provider.id + ': and how many more');
+    }
+  }
+  const later = c.result.results.find(x => x.provider.id === pick.later.provider.id);
+  assert.ok(later && !later.next_open && later.next_available, 'the page lists the clinician with no open time this week');
+  const row = p.getByRole('article').filter({hasText: later.provider.display_name}).first();
+  const when = utcFmt({weekday: 'short', month: 'short', day: 'numeric'}).format(new Date(later.next_available.date + 'T00:00:00Z'));
+  const btn = row.getByRole('link', {name: 'Next available ' + when, exact: true});
+  assert.equal(await btn.count(), 1, 'the row offers “Next available ' + when + '”');
+  await seq.step(p, 'row', later.provider.display_name + ': no open time this week; the row offers “Next available ' + when + '”', {since: m, target: row});
+  m = mark(p);
+  await act(p, btn);
+  assert.equal(new URL(p.url()).pathname, '/doctor/' + later.provider.id, 'the button opens the profile');
+  const label = (await gridLabels(bookCard(p))).find(l => l.startsWith(dayLabel(later.next_available.date) + ':'));
+  assert.match(label || '', /: \d+ open slots?$/, 'the profile shows ' + later.next_available.date + ' with its open times: ' + label);
+  await seq.step(p, 'profile', 'Next available opens the profile on ' + when + ': ' + label, {since: m});
+  seq.write();
+  noNewErrors(e0);
+});
+
+// The pager's numbers and gap marks on page n of last: starts at 1, ends at last, shows n as the current page, and
+// "…" stands exactly where numbers are skipped and is not a control. Returns the pager's words.
+async function pagerReads(nav, n, last, where) {
+  const tokens = (await nav.innerText()).split(/\s+/).filter(Boolean);
+  const nums = tokens.filter(t => /^\d+$/.test(t)).map(Number);
+  assert.equal(nums[0], 1, where + ' page ' + n + ': the pager starts at 1: ' + tokens.join(' '));
+  assert.equal(nums[nums.length - 1], last, where + ' page ' + n + ': and ends at ' + last + ': ' + tokens.join(' '));
+  for (let i = 1; i < tokens.length; i++) {
+    if (!/^\d+$/.test(tokens[i])) continue;
+    let j = i - 1;
+    const gap = tokens[j] === '…';
+    if (gap) j--;
+    if (j < 0) continue;
+    const step = Number(tokens[i]) - Number(tokens[j]);
+    assert.ok(step > 0, where + ' page ' + n + ': numbers ascend: ' + tokens.join(' '));
+    assert.equal(gap, step > 1, where + ' page ' + n + ': “…” stands exactly where numbers are skipped: ' + tokens.join(' '));
+  }
+  assert.equal(await nav.getByRole('link', {name: '…'}).or(nav.getByRole('button', {name: '…'})).count(), 0, where + ': the gap mark is not a control');
+  const current = nav.getByRole('button', {name: 'Page ' + n, exact: true}).or(nav.getByRole('link', {name: 'Page ' + n, exact: true}));
+  assert.equal(await current.getAttribute('aria-current'), 'page', where + ' page ' + n + ': marked as the current page');
+  return tokens;
+}
+
+test('pagers: the page numbers mark each gap with “…”, which is not a control, on the first, a middle and the last page of the results and of a specialty page', async () => {
+  await fresh();
+  const e0 = errorsMark();
+  const zip = H.home_zip, specs = (await specialtiesByCount()).filter(s => s.provider_count > 0);
+  const seq = new Sequence('pager', 'The pagers: gap marks on the results and on a specialty page');
+  const p = await newPage();
+
+  // The results page: the numbers are buttons that read the page again.
+  let q = null;
+  for (const s of specs) {
+    const r = await ok('search', {specialty_id: s.id, zip});
+    if (r.page_count >= 5) { q = {path: '/search?specialty=' + encodeURIComponent(s.id) + '&zip=' + zip, r}; break; }
+  }
+  if (!q) {
+    // A seed too small for five pages (the dev seed): the longest search near home, so the pager is still checked;
+    // a gap mark needs five pages.
+    for (const [path0, args0] of [['/search?zip=' + zip, {zip}], ['/search?zip=' + zip + '&radius=25', {zip, radius_miles: 25}]]) {
+      const r = await ok('search', args0);
+      if (!q || r.page_count > q.r.page_count) q = {path: path0, r};
+    }
+    seq.notes.push('This seed lists at most ' + q.r.page_count + ' pages near home, so no gap mark can show here; a seed with five pages or more shows one.');
+  }
+  assert.ok(q.r.page_count >= 2, 'a search near home with more than one page');
+  let last = q.r.page_count;
+  for (const n of [1, Math.ceil(last / 2), last]) {
+    const m = mark(p);
+    await visit(p, host.url, q.path + (n > 1 ? '&page=' + n : ''));
+    assert.equal(lastCall(p, m, 'search').result.page, n);
+    const nav = p.getByRole('navigation', {name: 'Result pages'});
+    const tokens = await pagerReads(nav, n, last, 'results');
+    await seq.step(p, 'results-page-' + n, 'Results, page ' + n + ' of ' + last + ': the pager reads “' + tokens.join(' ') + '”', {since: m, target: nav});
+  }
+  let m = mark(p);
+  await act(p, p.getByRole('navigation', {name: 'Result pages'}).getByRole('button', {name: 'Page 1', exact: true}));
+  assert.equal(lastCall(p, m, 'search').result.page, 1, 'the results pager’s Page 1 reads page 1');
+
+  // A specialty page: the numbers are links, each page at its own address.
+  m = mark(p);
+  await visit(p, host.url, '/specialties/' + encodeURIComponent(specs[0].id));
+  const args = plainArgs(lastCall(p, m, 'search').args);
+  let sq = null;
+  for (const s of specs) {
+    const r = await ok('search', {...args, specialty_id: s.id});
+    if (!sq || r.page_count > sq.r.page_count) sq = {s, r};
+    if (r.page_count >= 5) break;
+  }
+  if (sq.r.page_count < 5) seq.notes.push('This seed’s longest specialty page has ' + sq.r.page_count + ' page(s), so no gap mark can show there.');
+  if (sq.r.page_count < 2) { seq.notes.push('No specialty page has a second page on this seed: its pager is not shown.'); seq.write(); noNewErrors(e0); return; }
+  last = sq.r.page_count;
+  const base = '/specialties/' + encodeURIComponent(sq.s.id);
+  for (const n of [1, Math.ceil(last / 2), last]) {
+    m = mark(p);
+    await visit(p, host.url, base + (n > 1 ? '?page=' + n : ''));
+    assert.equal(lastCall(p, m, 'search').result.page, n);
+    const nav = p.getByRole('navigation', {name: 'Result pages'});
+    const tokens = await pagerReads(nav, n, last, sq.s.id);
+    const links = await nav.getByRole('link', {name: /^Page \d+$/}).evaluateAll(els => els.map(e => ({name: e.getAttribute('aria-label'), href: e.getAttribute('href') || ''})));
+    assert.deepEqual(links.map(l => l.name.replace('Page ', '')), tokens.filter(t => /^\d+$/.test(t)), sq.s.id + ' page ' + n + ': every number is a link');
+    for (const l of links) {
+      const k = Number(l.name.replace('Page ', '')), u = new URL(l.href, host.url);
+      assert.equal(u.pathname, base, l.name + ': stays on the specialty page');
+      assert.equal(Number(u.searchParams.get('page') || 1), k, l.name + ': its own address (' + l.href + ')');
+    }
+    await seq.step(p, 'specialty-page-' + n, (sq.s.plural || sq.s.label) + ', page ' + n + ' of ' + last + ': the pager reads “' + tokens.join(' ') + '”, each number a link', {since: m, target: nav});
+  }
+  m = mark(p);
+  await act(p, p.getByRole('navigation', {name: 'Result pages'}).getByRole('link', {name: 'Page 1', exact: true}));
+  assert.equal(new URL(p.url()).pathname + new URL(p.url()).search.replace(/^\?$/, ''), base, 'the link opens page 1 at its address');
+  assert.equal(lastCall(p, m, 'search').result.page, 1, 'and reads page 1');
+  seq.write();
+  noNewErrors(e0);
+});
+
+test('visit history in words: every history row is a sentence from the App, with no action code and no “by visitwise”', async () => {
+  await fresh();
+  const e0 = errorsMark();
+  const all = (await ok('appointments.list', {when: 'all'})).appointments;
+  const byAction = new Map();
+  for (const a of all) for (const x of a.history || []) if (!byAction.has(x.action)) byAction.set(x.action, a);
+  for (const code of ['booked', 'reminder_sent', 'intake_updated', 'cancelled_by_patient', 'cancelled_by_practice'])
+    assert.ok(byAction.has(code), 'the seed has a visit whose history records ' + code);
+  const seq = new Sequence('history-text', 'Visit history in words: one visit per kind of history row');
+  const p = await newPage();
+  // The two-word codes; a one-word code ("booked") is also a word of its sentence, so those rows are checked against
+  // the App's own wording instead.
+  const codes = [...new Set([...byAction.keys(), 'reminder_sent', 'intake_updated', 'cancelled_by_patient', 'cancelled_by_practice', 'moved_by_practice', 'no_show', 'plan_changed'])].filter(c => c.includes('_'));
+  for (const [action, a] of byAction) {
+    const m = mark(p);
+    await visit(p, host.url, '/appointments/' + encodeURIComponent(a.id));
+    const got = lastCall(p, m, 'appointments.get').result.appointment;
+    const section = p.getByRole('region', {name: 'History'}).or(p.locator('section').filter({has: p.getByRole('heading', {name: 'History', exact: true})})).first();
+    const rows = (await section.getByRole('listitem').allInnerTexts()).map(t => t.replace(/\s+/g, ' ').trim());
+    assert.equal(rows.length, got.history.length, a.id + ': one row per history entry');
+    got.history.forEach((x, i) => {
+      assert.ok(!codes.some(code => rows[i].includes(code)) && !/\b[a-z]+_[a-z_]+\b/.test(rows[i]), a.id + ': row ' + (i + 1) + ' shows no action code: ' + rows[i]);
+      assert.ok(!/\bby visitwise\b/.test(rows[i]), a.id + ': row ' + (i + 1) + ' names Visitwise as Visitwise: ' + rows[i]);
+      if (x.text) assert.ok(rows[i].includes(x.text), a.id + ': row ' + (i + 1) + ' is the App’s wording “' + x.text + '”: ' + rows[i]);
+    });
+    await seq.step(p, action.replace(/_/g, '-'), 'A visit whose history includes ' + action + ' (' + a.id + '): ' + rows.join(' · '), {since: m, target: section});
+  }
+  seq.write();
+  noNewErrors(e0);
+});
+
+test('language filter: More filters offers exactly the languages the listed clinicians speak, as their profiles name them, and each option finds them all', async () => {
+  await fresh();
+  const e0 = errorsMark();
+  const p = await newPage();
+  let m = mark(p);
+  await visit(p, host.url, '/search?zip=' + H.home_zip);
+  const base = plainArgs(lastCall(p, m, 'search').args);
+  const first = lastCall(p, m, 'search').result;
+  // Independently of the App's language_options: every page of the same search, and the languages of its clinicians.
+  const spoken = new Map();
+  for (let n = 1; n <= first.page_count; n++) {
+    const r = n === 1 ? first : await ok('search', {...base, page: n});
+    for (const x of r.results) for (const l of x.provider.languages) spoken.set(l, (spoken.get(l) || 0) + 1);
+  }
+  await act(p, p.getByRole('button', {name: /^More filters/}));
+  const options = (await p.getByRole('combobox', {name: 'Language'}).evaluate(sel => [...sel.options].map(o => ({value: o.value, label: o.textContent.trim()})))).filter(o => o.value);
+  const offered = new Map(options.map(o => [o.value, Number((o.label.match(/\((\d+)\)$/) || [])[1])]));
+  assert.deepEqual([...offered.keys()].sort(), [...spoken.keys()].sort(), 'the options are the languages the clinicians of this search speak');
+  for (const [lang, n] of spoken) assert.equal(offered.get(lang), n, lang + ': the option counts ' + n + ' clinicians');
+  const seq = new Sequence('language-filter', 'The language filter: ' + offered.size + ' languages, each as the profiles name it');
+  await seq.step(p, 'options', 'More filters, Language: ' + options.map(o => o.label).join(', '), {since: m});
+  // Farsi, when someone in the seed speaks it, is offered under that name and finds every Farsi speaker of the search.
+  const farsi = host.data.providers.some(x => (x.languages || []).some(l => /^(farsi|persian|fa)$/i.test(String(l).trim())));
+  const tryLangs = [...(farsi ? ['Farsi'] : []), ...[...spoken.keys()].filter(l => l !== 'English' && l !== 'Farsi').slice(0, 2)];
+  if (farsi) assert.ok(spoken.has('Farsi') || !first.total, 'a Farsi speaker in the seed is listed as speaking Farsi');
+  assert.ok(![...offered.keys()].some(l => /^persian$/i.test(l)), 'Persian is named Farsi, as on the profiles');
+  for (const lang of tryLangs.filter(l => spoken.has(l))) {
+    m = mark(p);
+    await p.getByRole('combobox', {name: 'Language'}).selectOption(lang);
+    await act(p, p.getByRole('button', {name: 'Show results'}));
+    const c = lastCall(p, m, 'search');
+    assert.equal(c.args.language, lang);
+    assert.equal(c.result.total, spoken.get(lang), lang + ': the filter finds all ' + spoken.get(lang) + ' speakers');
+    assert.ok(c.result.results.every(x => x.provider.languages.includes(lang)), lang + ': every row speaks it');
+    await seq.step(p, 'lang-' + lang.toLowerCase(), 'Language: ' + lang + ': ' + c.result.total + ' clinicians, every one speaks ' + lang, {since: m});
+    await act(p, p.getByRole('button', {name: /^More filters/}));
+  }
+  seq.write();
+  noNewErrors(e0);
+});
+
+test('photos: each clinician shows the photo the listing published, served by the App with the recorded bytes; one without shows the plain no-photo outline', async () => {
+  await fresh();
+  const e0 = errorsMark();
+  const spec = (await specialtiesByCount())[0].id;
+  const p = await newPage();
+  const seq = new Sequence('photos', 'Clinicians’ photos on the results, the specialty page and the profile');
+  const served = new Map();
+  const check = async (where, results, rowsOf) => {
+    let shown = 0;
+    for (const x of results) {
+      const rec = host.data.providers.find(q => q.id === x.provider.id);
+      // Portraits load lazily: bring the row into view and wait for its pictures.
+      await rowsOf(x).scrollIntoViewIfNeeded();
+      await rowsOf(x).locator('img').evaluateAll(els => Promise.all(els.map(e => e.complete ? 0 : new Promise(r => { e.addEventListener('load', r, {once: true}); e.addEventListener('error', r, {once: true}); }))));
+      const imgs = await rowsOf(x).locator('img').evaluateAll(els => els.map(e => ({src: e.getAttribute('src') || '', done: e.complete, w: e.naturalWidth, h: e.naturalHeight})));
+      const photos = imgs.filter(i => i.src.startsWith('/photos/'));
+      if (rec.photo) {
+        assert.equal(x.provider.photo && x.provider.photo.src, rec.photo.src, where + ' ' + x.provider.id + ': the App returns the seed’s photo');
+        assert.deepEqual(photos.map(i => i.src), [rec.photo.src], where + ' ' + x.provider.id + ': the row shows the photo');
+        assert.ok(photos[0].done && photos[0].w === rec.photo.width && photos[0].h === rec.photo.height, where + ' ' + x.provider.id + ': the photo loaded at ' + rec.photo.width + ' × ' + rec.photo.height);
+        served.set(rec.photo.src, rec.photo);
+        shown++;
+      } else assert.deepEqual(photos, [], where + ' ' + x.provider.id + ': no photo published, so none is shown');
+    }
+    return shown;
+  };
+  let m = mark(p);
+  await visit(p, host.url, '/search?specialty=' + encodeURIComponent(spec) + '&zip=' + H.home_zip);
+  const res = lastCall(p, m, 'search').result.results;
+  const n1 = await check('results', res, x => p.getByRole('region', {name: 'Providers'}).getByRole('article').filter({hasText: x.provider.display_name}).first());
+  assert.ok(n1 > 0, 'the results show published photos');
+  await seq.step(p, 'results', 'Results: ' + n1 + ' of ' + res.length + ' rows show the photo their listing published', {since: m});
+  m = mark(p);
+  await visit(p, host.url, '/specialties/' + encodeURIComponent(spec));
+  const sp = lastCall(p, m, 'search').result.results;
+  const n2 = await check('specialty page', sp, x => p.getByRole('article').filter({hasText: x.provider.display_name}).first());
+  await seq.step(p, 'specialty', 'Specialty page: ' + n2 + ' of ' + sp.length + ' rows show the published photo', {since: m});
+  const withPhoto = res.find(x => x.provider.photo);
+  m = mark(p);
+  await visit(p, host.url, '/doctor/' + encodeURIComponent(withPhoto.provider.id));
+  const head = p.getByRole('dialog').first();
+  const src = await head.locator('img[src^="/photos/"]').first().getAttribute('src');
+  assert.equal(src, withPhoto.provider.photo.src, 'the profile shows the same photo');
+  await seq.step(p, 'profile', withPhoto.provider.display_name + '’s profile shows the published photo', {since: m});
+  // The bytes: each photo is served as an image with the size and hash the seed records; other paths are refused.
+  for (const [srcPath, rec] of served) {
+    const r = await p.request.get(new URL(srcPath, host.url).href);
+    assert.equal(r.status(), 200, srcPath);
+    assert.match(r.headers()['content-type'] || '', /^image\//, srcPath + ': served as an image');
+    const body = await r.body();
+    if (rec.bytes) assert.equal(body.length, rec.bytes, srcPath + ': ' + rec.bytes + ' bytes');
+    if (rec.sha256) assert.equal(require('node:crypto').createHash('sha256').update(body).digest('hex'), rec.sha256, srcPath + ': the recorded sha256');
+  }
+  p.visitwise.allow = /status of 40\d|Failed to load resource/;
+  for (const bad of ['/photos/no-such-photo.webp', '/photos/../seeds/seed-1.json', '/photos/%2e%2e/%2e%2e/apps/visitwise/seeds/seed-1.json', '/photos/%2e%2e%2fseeds%2fseed-1.json']) {
+    const r = await p.request.get(host.url + bad);
+    const text = (await r.text()).slice(0, 2000);
+    assert.ok(r.status() >= 400 || !/"providers"\s*:/.test(text), bad + ': refused (' + r.status() + ')');
+    assert.ok(!/"providers"\s*:/.test(text), bad + ': never returns the seed');
+  }
+  p.visitwise.allow = null;
+  seq.note('GET each photo: HTTP 200, an image, the recorded bytes and sha256 (' + served.size + ' photos); unknown and escaping paths refused');
+  seq.write();
+  noNewErrors(e0);
+});
+
+test('every seed: each seeds/seed-<n>.json loads on its own Host and shows its own region’s clinicians on the home, results and profile pages', async () => {
+  const names = allSeeds();
+  assert.ok(names.length >= 2, 'the catalog is split across several seeds: ' + names.join(', '));
+  const rows = [];
+  for (const name of names) {
+    const file = path.join(ROOT, 'apps', 'visitwise', 'seeds', name + '.json');
+    assert.ok(fs.statSync(file).size <= 2 * 1024 * 1024, name + ': at most 2 MiB, the env.load_seed cap');
+    if (name === host.seed) continue;          // the suite's own seed: every other test runs on it
+    const other = await startVisitwise({seed: name, port: PORT + 3});
+    const ctx2 = await browser.newContext({viewport: VIEWPORT});
+    try {
+      const call2 = async (tool, args = {}) => {
+        const r = await other.agent.call('visitwise.' + tool, args);
+        assert.equal(r.status, 'ok', name + ' ' + tool + ': ' + JSON.stringify(r).slice(0, 300));
+        return r;
+      };
+      const p2 = await openPage(ctx2);
+      pages.push(p2);
+      await p2.goto(other.accessUrl);
+      await idle(p2);
+      assert.equal(await p2.getByRole('heading', {level: 1}).count(), 1, name + ': the home page');
+      const hh = await call2('household.get');
+      assert.equal(hh.home_zip, other.data.metro.home_zip, name + ': the household lives in the seed’s region');
+      const top = (await call2('specialties.list')).specialties.slice().sort((a, b) => (b.provider_count || 0) - (a.provider_count || 0))[0];
+      assert.ok(top && top.provider_count > 0, name + ': the region has clinicians');
+      let m = mark(p2);
+      await visit(p2, other.url, '/search?specialty=' + encodeURIComponent(top.id) + '&zip=' + hh.home_zip);
+      const r = lastCall(p2, m, 'search').result;
+      assert.ok(r.total > 0, name + ': a search near home lists ' + top.id);
+      const x = r.results[0];
+      assert.ok(other.data.providers.some(q => q.id === x.provider.id), name + ': the row is this seed’s clinician');
+      assert.ok(await p2.getByRole('region', {name: 'Providers'}).getByRole('article').filter({hasText: x.provider.display_name}).count(), name + ': the row is shown');
+      m = mark(p2);
+      await visit(p2, other.url, '/doctor/' + encodeURIComponent(x.provider.id));
+      const g = lastCall(p2, m, 'providers.get').result;
+      assert.equal(g.provider.id, x.provider.id);
+      assert.ok((await p2.getByRole('heading', {level: 1}).innerText()).includes(g.provider.display_name), name + ': the profile names ' + g.provider.display_name);
+      rows.push(name + ': home ' + hh.home_zip + ', ' + top.id + ' ' + r.total + ' near home, profile ' + x.provider.id);
+    } finally {
+      await ctx2.close();
+      await other.close();
+    }
+  }
+  assert.ok(rows.length >= 1, 'at least one seed besides ' + host.seed + ' was loaded: ' + rows.join('; '));
+});
+
 // The control sweep and the accessibility checks (support/sweep.cjs) write evidence/sequences/control-sweep/report.md.
-const sweepCtx = () => ({host, context, newPage, ok, fresh, holdOnProfile, bookable, intakeFor, answerIntake, coverageOn, holder, bookCard, dayCell, timeRe, localDateOf, TODAY, H: () => H});
+const sweepCtx = () => ({PED, host, context, newPage, ok, fresh, holdOnProfile, bookable, intakeFor, answerIntake, coverageOn, holder, bookCard, dayCell, timeRe, localDateOf, TODAY, H: () => H});
 let report = null;
 test('control sweep: every control on every page responds, with no console error', async () => {
   report = await sweep(sweepCtx());

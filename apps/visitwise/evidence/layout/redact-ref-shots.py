@@ -1,200 +1,152 @@
 #!/usr/bin/env python3
-# Draws the redacted reference pictures in shots-ref/: each Zocdoc archive rendered offline as layout_facts.py
-# renders it (1920 x 1080; domcontentloaded, network idle up to 20 s, fonts, a 1,200 ms settle; the first 2,400 px of
-# the full page), with the page's Content covered by flat grey boxes, saved as JPEG at quality 80. See README.md,
-# "Reference pictures", for what is covered and why. Run it in docker with no network, so the archive cannot fetch
-# anything:
+# Draws the reference pictures in shots-ref/: each saved Zocdoc page (MHTML) rendered offline as the whole page, at
+# 1920 x 1080, 1280 x 800 and 390 x 844, with personal data and session details covered by flat grey boxes and every
+# business fact left as Zocdoc shows it. Saved as JPEG: shots-ref/<pair>.jpg (1920), <pair>-1280.jpg, <pair>-390.jpg.
+# See README.md, "Reference pictures", for what is covered and why. Run it in docker with no network, so the archive
+# cannot fetch anything:
 #
-#   docker run --rm --network none -v /tmp/pwdeps:/deps:ro -e PYTHONPATH=/deps \
+#   docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp -v /tmp/pwdeps:/deps:ro -e PYTHONPATH=/deps \
 #     -v ARCHIVES:/refs:ro -v "$PWD/apps/visitwise/evidence/layout":/work -v CHECK_DIR:/check \
 #     mcr.microsoft.com/playwright/python:v1.56.0-noble \
 #     python3 /work/redact-ref-shots.py /refs /work/shots-ref /check
 #
-# ARCHIVES holds home.mhtml, results.mhtml, provider.mhtml, specialties.mhtml and specialty-city.mhtml. For the
-# check by eye, CHECK_DIR (outside the repository) gets residual-<pair>.txt: every text, field value and picture
-# still visible in the shot after the boxes. Read it, and run tools/leak-check.cjs over it.
+# ARCHIVES holds home.mhtml, results.mhtml, provider.mhtml, specialties.mhtml and specialty-city.mhtml. Also writes
+# widths-ref.json next to OUT_DIR: per page and width, how wide the page is laid out (numbers only, no text). For the
+# check, CHECK_DIR (outside the repository) gets residual-<pair>-<width>.txt: what was covered, how many covered
+# kinds are still readable (want 0), and every text and field value still visible.
 import json, os, sys
 from playwright.sync_api import sync_playwright
+
 if len(sys.argv) < 4:
     sys.exit("usage: redact-ref-shots.py ARCHIVE_DIR OUT_DIR CHECK_DIR [PAIR...]")
 ARCHIVES, OUT, CHECK = sys.argv[1:4]
 PAIRS = sys.argv[4:] or ["home", "results", "provider", "specialties", "specialty-city"]
-REDACT = r"""
-(keepValues) => {
+WIDTHS = [(1920, 1080, ""), (1280, 800, "-1280"), (390, 844, "-390")]
+QUALITY = 70
+HERE = os.path.dirname(os.path.abspath(__file__))
+WIDTH_JS = open(os.path.join(HERE, "page-width.js")).read()
+
+# What is covered. Business facts stay: clinicians' names, credentials, portraits, practices, addresses, distances,
+# phones, maps, ratings, review counts and dates, plans, carriers, availability, bios and Zocdoc's own page.
+# Covered: what a patient wrote or chose to show of their name, and what the capturing browser filled in by itself.
+KINDS = r"""
+const GENERIC = /^(initials hidden|verified patient|a verified patient|anonymous|zocdoc patient)$/i;
+const NAME_IDS = /(^|-)(review-author|testimonial-username|reviewer-name|review-username)$/i;
+const TEXT_IDS = /(^|-)(regular-text-section|highlighted-text-section|text-section|review-summary-comment|testimonial-text|review-text|review-body)$/i;
+const LABEL_IDS = /(author|date|source|rating|virtual|username|star|icon)/i;
+const dt = el => (el.getAttribute && el.getAttribute('data-test')) || '';
+// A reviewer's name or initials as shown; Zocdoc's own label for a hidden or verified reviewer is not a name.
+const reviewerNames = () => [...document.querySelectorAll('[data-test]')].filter(el => NAME_IDS.test(dt(el)) && !GENERIC.test(el.innerText.trim()));
+// What patients wrote: review bodies, the review quoted in the rating box, testimonials. Inside a review, any longer
+// text outside its labelled parts (author, date, source, stars) counts too, in case a review uses another section id.
+const patientText = () => {
+  const out = [...document.querySelectorAll('[data-test]')].filter(el => TEXT_IDS.test(dt(el)));
+  for (const r of document.querySelectorAll('[data-test="review"]')) {
+    const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) {
+      const el = n.parentElement;
+      if (n.nodeValue.trim().length < 25 || !el || out.some(o => o.contains(el))) continue;
+      let labelled = false;
+      for (let a = el; a && a !== r; a = a.parentElement) if (LABEL_IDS.test(dt(a))) labelled = true;
+      if (!labelled) out.push(el);
+    }
+  }
+  return out;
+};
+// A reviewer's name written as Zocdoc writes it outside a review's labelled parts, as in the rating box's quote
+// ("Ana R. · September 29, 2026"): a first name and one initial with its dot, at the start of a text.
+const NAME_TEXT = /^\s*([A-Z][a-z'’-]+\s+[A-Z]\.)(?=\s*(?:[·•|,]|$))/;
+const nameTexts = () => { const out = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) if (NAME_TEXT.test(n.nodeValue) && n.parentElement && !n.parentElement.closest('script, style, noscript')) out.push(n);
+  return out; };
+// A field the browser filled with its own location guess (a ZIP), unless it is the search the URL names.
+const locationGuesses = keep => [...document.querySelectorAll('input')].filter(el => /\b\d{5}\b/.test(el.value || '') && !keep.includes(el.value));
+"""
+REDACT = "(keep) => {" + KINDS + r"""
   const GREY = '#c4c9d0';
-  const log = {text: 0, part: 0, img: 0, bg: 0, map: 0, blur: 0};
+  const log = {reviewer_names: 0, patient_text: 0, location_guess: 0};
   const set = (el, props) => { for (const [k, v] of Object.entries(props)) el.style.setProperty(k, v, 'important'); };
   const ink = el => set(el, {color: 'transparent', '-webkit-text-fill-color': 'transparent', 'text-shadow': 'none',
     'text-decoration-color': 'transparent', 'caret-color': 'transparent'});
-  const isRedacted = el => !!(el && el.closest && el.closest('[data-vw-redact]'));
-  // A block of text (a name, an address, a rating row): the ink goes, a grey box stays where the text was.
-  const boxText = el => {
-    if (!el || isRedacted(el)) return;
-    // An icon (a star) is hidden, and the row around it, if small, is boxed instead.
-    if (el.matches('svg, img') || el instanceof SVGElement) {
-      set(el, {visibility: 'hidden'}); const up = el.parentElement;
-      if (up && !(up instanceof SVGElement) && up.getBoundingClientRect().width < 400) boxText(up);
-      return;
-    }
-    el.setAttribute('data-vw-redact', 'text'); log.text++;
+  // The ink goes and a grey box stays where the text was, the same size, so the layout is unchanged.
+  const box = (el, kind) => {
+    if (!el || el.closest('[data-vw-redact]')) return;
+    el.setAttribute('data-vw-redact', kind); log[kind]++;
     ink(el); set(el, {'background-color': GREY, 'background-image': 'none', 'border-radius': '4px'});
-    for (const d of el.querySelectorAll('*')) { ink(d); if (d.matches('svg, img, picture, canvas, video')) set(d, {visibility: 'hidden'}); }
+    for (const d of el.querySelectorAll('*')) ink(d);
   };
-  // A box whose whole inside goes (a map): only its grey area stays.
-  const boxSolid = el => {
-    if (!el || isRedacted(el)) return;
-    el.setAttribute('data-vw-redact', 'solid'); log.map++;
-    set(el, {'background-color': GREY, 'background-image': 'none'});
-    for (const d of el.querySelectorAll('*')) set(d, {visibility: 'hidden'});
-  };
-  // A picture: its pixels move out of its own box (img, video clip to it), and the box turns grey.
-  const boxPicture = el => {
-    if (isRedacted(el)) return;
-    el.setAttribute('data-vw-redact', 'picture'); log.img++;
-    if (el.tagName === 'CANVAS') { set(el, {visibility: 'hidden'}); return; }
-    set(el, {'object-fit': 'none', 'object-position': '-100000px -100000px', 'background-color': GREY,
-             'background-image': 'none', 'overflow': 'clip'});
-  };
-  const dt = el => el.getAttribute('data-test') || '';
-  const zocdocMark = el => /zocdoc-logo|header-logo|sticky-nav-logo/i.test(dt(el)) || /zocdoc logo/i.test(el.getAttribute('alt') || '');
-
-  // Each covered element is marked data-vw-redact, so a later pass and the residual list skip it.
-  // 1. Maps: the outermost element of each map (Google tiles, pins, controls) becomes one grey box.
-  const MAP = /(^|-)map($|-)|google-static-map/i;
-  for (const el of document.querySelectorAll('[data-test]')) {
-    if (!MAP.test(dt(el))) continue;
-    const up = el.parentElement && el.parentElement.closest('[data-test]');
-    if (up && MAP.test(dt(up))) continue;
-    // A carousel that holds the map and the office cards: box only the map inside it.
-    const gm = el.querySelector('.gm-style');
-    if (gm && el.querySelector('[data-test^="location-card"]')) { boxSolid(gm.parentElement || gm); continue; }
-    if (el.tagName === 'IMG') boxPicture(el); else boxSolid(el);
+  for (const el of reviewerNames()) box(el, 'reviewer_names');
+  for (const el of patientText()) box(el, 'patient_text');
+  for (const el of locationGuesses(keep)) box(el, 'location_guess');
+  for (const n of nameTexts()) {
+    if (n.parentElement.closest('[data-vw-redact]')) continue;
+    const m = NAME_TEXT.exec(n.nodeValue), start = m.index + m[0].indexOf(m[1]);
+    const mid = n.splitText(start); mid.splitText(m[1].length);
+    const span = document.createElement('span'); mid.parentNode.insertBefore(span, mid); span.appendChild(mid);
+    box(span, 'reviewer_names');
   }
-  for (const gm of document.querySelectorAll('.gm-style')) boxSolid(gm.parentElement || gm);
-
-  // 2. Text that is a person, a practice, a place, a rating or a count, by Zocdoc's own test ids.
-  const TEXT = new RegExp(['doctor-card-info-name', 'provider-name', 'doctor-card-info-location', 'doctor-card-provider-location',
-    'doctor-card-bottom-section', 'location-card-header', 'location-card-address', 'location-picker-card-name',
-    'location-picker-card-address', 'practice-link', 'practices-tag', 'credential-education', 'preview-span',
-    'areas-of-expertise', 'review-summary-comment', 'rating', 'review-count', 'total-review',
-    'undefined-container', 'timesgrid-day-count', 'distance-and-location-wrapper', 'additional-location-count', '(^|-)phone(-|$)', 'phone-number',
-    'reviewer', 'review-text', 'review-body', 'review-author', '(^|-)bio(-text|-body)?$'].join('|'), 'i');
-  for (const el of document.querySelectorAll('[data-test]')) if (TEXT.test(dt(el)) && !zocdocMark(el)) boxText(el);
-  // Star rows drawn as icons outside a rating test id.
-  for (const s of document.querySelectorAll('svg[data-test*="star"], [data-test*="star"] svg')) boxText(s.parentElement);
-
-  // 3. Pictures: every photo, portrait, carrier logo and illustration, except Zocdoc's own mark and small UI icons.
-  for (const el of document.querySelectorAll('img, video, canvas')) {
-    if (zocdocMark(el)) continue;
-    const r = el.getBoundingClientRect();
-    if (r.width <= 24 && r.height <= 24) continue;
-    boxPicture(el);
-  }
-  for (const el of document.querySelectorAll('body *')) {
-    const bg = getComputedStyle(el).backgroundImage;
-    if (!bg || bg === 'none' || !/url\(/.test(bg) || zocdocMark(el) || isRedacted(el)) continue;
-    if (/url\("data:image\/svg/.test(bg)) continue;   // drawn UI icons (select arrows, buttons)
-    const r = el.getBoundingClientRect();
-    if (r.width >= innerWidth * 0.5 && r.height >= innerHeight * 0.5) {
-      // A page-size backdrop picture: flattened to a plain tone, so nothing in it can be read.
-      set(el, {'background-image': 'none', 'background-color': '#dfe2e6'}); el.setAttribute('data-vw-redact', 'backdrop'); log.blur++;
-      continue;
-    }
-    set(el, {'background-image': 'none', 'background-color': GREY}); el.setAttribute('data-vw-redact', 'picture'); log.bg++;
-  }
-
-  // A field filled in by the browser's own location guess (a ZIP), unless it is the search the URL itself names.
-  for (const el of document.querySelectorAll('input')) {
-    if (/\b\d{5}\b/.test(el.value || '') && !keepValues.includes(el.value)) {
-      ink(el); set(el, {'background-color': GREY, 'border-radius': '4px'}); el.setAttribute('data-vw-redact', 'text'); log.text++;
-    }
-  }
-  // 4. Anything else that reads as a person, an address, a phone, a review or a rating, by its words.
-  const CRED = '(MD|DO|NP|PA|PA-C|DDS|DMD|OD|DPM|PhD|PsyD|LCSW|LMFT|MFT|FNP|FNP-C|FNP-BC|DNP|RN|LAc|DC|AuD|MS|MA|MPH|PMHNP|PMHNP-BC|LPCC|CNM)';
-  const WHOLE = [
-    new RegExp('^[A-Z][\\w\'’.-]+(\\s+[A-Z][\\w\'’.-]*)+,\\s*' + CRED + '\\b'),
-    /^\s*\d{2,6}\s+\S.*\b(Blvd|Boulevard|Ave|Avenue|St|Street|Dr|Drive|Rd|Road|Way|Pl|Place|Ln|Lane|Ct|Court|Hwy|Pkwy|Ste|Suite|Unit)\b/i,
-    /\(?\b\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}\b/,
-    /^\s*[“"].{8,}/,
-    /^[A-Z][a-z'’-]+\s+[A-Z]\.$/,
-    /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},\s+\d{4}\b/,
-  ];
-  const PART = [
-    new RegExp('\\bDr\\.\\s+[A-Z][\\w\'’.-]*(\\s+[A-Z][\\w\'’.-]*)*(,\\s*' + CRED + ')*', 'g'),
-    /\b[0-5]\.\d{1,2}\b/g, /\d[\d,]*\+?\s*reviews?\b/gi, /\b\d+(\.\d+)?%/g,
-    // Zocdoc's counts of results, clinicians, plans, locations and visit reasons: only the number is covered, the
-    // words stay ("■ In-network providers", "See all (■)", "■ more in-network plans", "from over ■ insurance plans").
-    /\b\d[\d,]*\+?(?=\)?\s+(more|in-network|verified|of the best|insurance|plans?|providers?|doctors?|clinicians?|specialists?|locations?|offices?|results?|pediatricians?|dentists?)\b)/gi,
-    /(?<=\()\d[\d,]*\+?(?=\))/g,
-  ];
-  const nodes = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  let n; while ((n = w.nextNode())) nodes.push(n);
-  for (const node of nodes) {
-    const el = node.parentElement; const t = node.nodeValue;
-    if (!el || !t.trim() || isRedacted(el) || el.closest('script, style, noscript')) continue;
-    if (WHOLE.some(re => re.test(t))) { boxText(el.childNodes.length === 1 ? el : wrap(node, 0, t.length)); continue; }
-    const cuts = [];
-    for (const re of PART) { re.lastIndex = 0; let m; while ((m = re.exec(t))) cuts.push([m.index, m.index + m[0].length]); }
-    if (!cuts.length) continue;
-    cuts.sort((a, b) => a[0] - b[0]);
-    const merged = []; for (const c of cuts) { const last = merged[merged.length - 1]; if (last && c[0] <= last[1]) last[1] = Math.max(last[1], c[1]); else merged.push(c.slice()); }
-    let cur = node, offset = 0;
-    for (const [a, b] of merged) {
-      const mid = cur.splitText(a - offset); const rest = mid.splitText(b - a);
-      const span = document.createElement('span'); mid.parentNode.insertBefore(span, mid); span.appendChild(mid);
-      boxText(span); log.part++; cur = rest; offset = b;
-    }
-  }
-  function wrap(node) { const span = document.createElement('span'); node.parentNode.insertBefore(span, node); span.appendChild(node); return span; }
   return log;
-}
-"""
-RESIDUAL = r"""
-(limit) => {
-  const out = {text: [], pictures: []};
+}"""
+# After the boxes: how many covered kinds are still readable (want 0), and the visible text and field values.
+CHECK_JS = "(keep) => {" + KINDS + r"""
+  const red = el => !!(el && el.closest('[data-vw-redact]'));
   const hidden = el => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return true; } return false; };
-  const red = el => !!el.closest('[data-vw-redact]');
+  const readable = els => els.filter(el => !red(el) && !hidden(el) && el.getBoundingClientRect().width > 0).length;
+  const text = [];
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
   while ((n = w.nextNode())) {
     const t = n.nodeValue.trim(); const el = n.parentElement;
     if (!t || !el || red(el) || el.closest('script, style, noscript')) continue;
-    const r = el.getBoundingClientRect(); const y = r.top + scrollY;
-    if (r.width < 1 || r.height < 1 || y > limit || r.left > innerWidth || r.right < 0 || hidden(el)) continue;
-    out.text.push(Math.round(y) + '\t' + Math.round(r.left) + '\t' + t);
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1 || r.left > innerWidth || r.right < 0 || hidden(el)) continue;
+    text.push(Math.round(r.top + scrollY) + '\t' + Math.round(r.left) + '\t' + t);
   }
-  for (const el of document.querySelectorAll('input, textarea, select')) { const r = el.getBoundingClientRect(); if (r.width < 1 || red(el) || hidden(el) || r.top + scrollY > limit) continue; const v = el.tagName === 'SELECT' ? (el.selectedOptions[0] || {}).text : el.value; if (v) out.text.push(Math.round(r.top + scrollY) + '\t' + Math.round(r.left) + '\t[field] ' + v); }
-  for (const el of document.querySelectorAll('img, video, canvas, svg, body *')) {
-    const r = el.getBoundingClientRect(); const y = r.top + scrollY;
-    if (r.width < 1 || y > limit || r.left > innerWidth || r.right < 0 || red(el) || hidden(el)) continue;
-    const bg = getComputedStyle(el).backgroundImage; const pic = el.matches('img, video, canvas') || (bg && /url\(/.test(bg));
-    if (!pic) continue;
-    out.pictures.push([el.tagName, Math.round(r.left), Math.round(y), Math.round(r.width), Math.round(r.height), el.getAttribute('data-test') || (el.closest('[data-test]') || {getAttribute: () => ''}).getAttribute('data-test'), (bg || '').slice(0, 30)].join('\t'));
+  for (const el of document.querySelectorAll('input, textarea, select')) {
+    if (red(el) || hidden(el) || el.getBoundingClientRect().width < 1) continue;
+    const v = el.tagName === 'SELECT' ? (el.selectedOptions[0] || {}).text : el.value;
+    if (v) text.push(Math.round(el.getBoundingClientRect().top + scrollY) + '\t' + Math.round(el.getBoundingClientRect().left) + '\t[field] ' + v);
   }
-  return out;
-}
-"""
+  return {still_readable: {reviewer_names: readable(reviewerNames()) + readable(nameTexts().map(n => n.parentElement)), patient_text: readable(patientText()), location_guess: readable(locationGuesses(keep))}, text};
+}"""
+# Whether the page lays anything out: an element of its own of at least 50 x 50 px that is visible.
+SHOWS_JS = "() => [...document.querySelectorAll('[data-test]')].some(e => { const r = e.getBoundingClientRect(); return r.width > 50 && r.height > 50 && getComputedStyle(e).visibility !== 'hidden'; })"
 KEEP = ['Los Angeles, CA 90034']   # the results page's own query (address=... in its URL)
 os.makedirs(OUT, exist_ok=True)
 os.makedirs(CHECK, exist_ok=True)
+widths = {}
 with sync_playwright() as p:
     b = p.chromium.launch()
     for name in PAIRS:
-        ctx = b.new_context(viewport={"width": 1920, "height": 1080})
-        page = ctx.new_page()
-        page.goto("file://" + os.path.abspath(os.path.join(ARCHIVES, name + ".mhtml")), wait_until="domcontentloaded")
-        try: page.wait_for_load_state("networkidle", timeout=20000)
-        except Exception: pass
-        try: page.evaluate("document.fonts.ready.then(() => true)")
-        except Exception: pass
-        page.wait_for_timeout(1200)
-        log = page.evaluate(REDACT, KEEP)
-        page.wait_for_timeout(400)
-        log2 = page.evaluate(REDACT, KEEP)   # anything drawn late
-        scroll_h = page.evaluate("Math.max(document.documentElement.scrollHeight, document.body.scrollHeight)")
-        h = min(2400, scroll_h)
-        page.screenshot(path=os.path.join(OUT, name + ".jpg"), full_page=True, type="jpeg", quality=80, clip={"x": 0, "y": 0, "width": 1920, "height": h})
-        res = page.evaluate(RESIDUAL, h)
-        open(os.path.join(CHECK, "residual-" + name + ".txt"), "w").write("\n".join(res["text"]) + "\n\nPICTURES\n" + "\n".join(res["pictures"]) + "\n")
-        print(name, json.dumps(log), json.dumps(log2), "h", h, "text", len(res["text"]), "pictures", len(res["pictures"]))
-        ctx.close()
+        for (w, h, suffix) in WIDTHS:
+            ctx = b.new_context(viewport={"width": w, "height": h})
+            page = ctx.new_page()
+            page.goto("file://" + os.path.abspath(os.path.join(ARCHIVES, name + ".mhtml")), wait_until="domcontentloaded")
+            try: page.wait_for_load_state("networkidle", timeout=20000)
+            except Exception: pass
+            try: page.evaluate("document.fonts.ready.then(() => true)")
+            except Exception: pass
+            page.wait_for_timeout(1200)
+            log = page.evaluate(REDACT, KEEP)
+            page.wait_for_timeout(400)
+            late = page.evaluate(REDACT, KEEP)   # anything drawn late
+            facts = widths.setdefault(name, {})[str(w)] = page.evaluate(WIDTH_JS)
+            shot = os.path.join(OUT, name + suffix + ".jpg")
+            # A saved page can hold no layout for a window this narrow: Zocdoc's own CSS hides the desktop page
+            # (the profile sheet below 1,024 px) and its phone layout is drawn by script, which an archive does not
+            # run. Such a width gets no picture, and widths-ref.json says so.
+            facts["blank"] = not page.evaluate(SHOWS_JS)
+            if facts["blank"]:
+                if os.path.exists(shot): os.remove(shot)
+                print(name, w, "blank: the saved page lays out nothing at this width; no picture")
+                ctx.close()
+                continue
+            page.screenshot(path=shot, full_page=True, type="jpeg", quality=QUALITY)
+            chk = page.evaluate(CHECK_JS, KEEP)
+            with open(os.path.join(CHECK, "residual-%s-%d.txt" % (name, w)), "w") as f:
+                f.write("covered " + json.dumps(log) + " late " + json.dumps(late) + "\nstill readable " + json.dumps(chk["still_readable"]) + "\n\n" + "\n".join(chk["text"]) + "\n")
+            print(name, w, "covered", json.dumps(log), "still readable", json.dumps(chk["still_readable"]), "page", json.dumps(widths[name][str(w)]["page"]), os.path.getsize(shot), "bytes")
+            ctx.close()
     b.close()
+with open(os.path.join(os.path.dirname(os.path.abspath(OUT)), "widths-ref.json"), "w") as f:
+    json.dump({"note": "Each saved Zocdoc page laid out offline at each window width: see page-width.js.", "pages": widths}, f, indent=1)
+    f.write("\n")

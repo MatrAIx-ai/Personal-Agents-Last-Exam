@@ -3,6 +3,7 @@
 // expires_at <= virtual_now is ignored, so its slot reads open again). A release stamps released_at and a booking
 // stamps appointment_id; every hold stays on record so visitwise.holds.get can say what became of it.
 const catalog = require('./catalog.cjs');
+const eligibility = require('./eligibility.cjs');
 const {findSlot, parseSlotId, unavailable, unavailableReason} = require('./availability.cjs');
 const {fail, nextId, nowMs, localIso, HOLD_TTL_MINUTES, holdEnded, log} = require('./common.cjs');
 
@@ -28,9 +29,12 @@ function hold(ctx, data, args) {
   if (!parsed) fail('not_found', 'The slot id is not in the slot:<provider>:<location>:<visit type>:<YYYYMMDDTHHMM> form.');
   const provider = catalog.provider(ix, parsed.provider_id);
   if (!provider.location_ids.includes(parsed.location_id)) fail('not_found', 'The provider has no location ' + parsed.location_id + '.');
-  if (args.patient_id) catalog.patient(ix, args.patient_id);
+  const patient = args.patient_id ? catalog.patient(ix, args.patient_id) : null;
+  const reason = args.visit_reason_id ? catalog.reason(ix, args.visit_reason_id) : null;
   const slot = findSlot(ix, ctx, args.slot_id);
   if (!slot) fail('not_found', 'There is no bookable slot ' + args.slot_id + ' (outside the provider\'s hours, closed, or already started).');
+  // With a patient and a visit reason, a reason that names an age is checked now, as booking would.
+  if (patient && reason) eligibility.check(patient, reason, parsed.date);
   if (slot.state !== 'open') {
     const held = slot.by && slot.by.startsWith('hold-');
     const why = held ? 'The slot is already held by your hold ' + slot.by + '.' :

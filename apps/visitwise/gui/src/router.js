@@ -13,7 +13,8 @@
 // first view.
 import {connect, read} from './bridge.js';
 import {h, icon, link} from './dom.js';
-import {buildShell, setActive, setAccount, setFrame, setSheet} from './shell.js';
+import {buildShell, setActive, setAccount, setFrame, setSheet, setSpecialties} from './shell.js';
+import {catalog} from './parts.js';
 import {errorText, BRAND, SLICE_FOR_METRO} from './meta.js';
 import {mapsSettled, preloadMap} from './map.js';
 import {localDate} from './format.js';
@@ -255,9 +256,12 @@ export async function render({keepScroll = false} = {}) {
   page.setAttribute('aria-busy', 'false');
   document.documentElement.classList.remove('is-loading');
   document.body.dataset.ready = 'true';
+  // The footer's top specialties, once per session from the catalogue (cached, so most pages add no read).
+  if (!footerFilled) { footerFilled = true; catalog().then(c => setSpecialties(c.specialties)).catch(() => { footerFilled = false; }); }
   if (result.after) result.after();
   return result;
 }
+let footerFilled = false;
 
 function onClick(ev) {
   const a = ev.target.closest && ev.target.closest('a[data-link]');
@@ -273,7 +277,11 @@ function onClick(ev) {
     return;
   }
   if (url.pathname + url.search === location.pathname + location.search) render({keepScroll: true});
-  else navigate(url.pathname + url.search);
+  // A link to a section of another page ("…/doctor/x#reviews") opens the page, then scrolls to the section.
+  else navigate(url.pathname + url.search).then(r => {
+    const target = r && url.hash && document.getElementById(url.hash.slice(1));
+    if (target) target.scrollIntoView({block: 'start'});
+  });
 }
 
 export async function start() {

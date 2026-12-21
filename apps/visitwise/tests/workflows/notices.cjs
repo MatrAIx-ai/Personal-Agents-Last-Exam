@@ -14,7 +14,7 @@ const wire = compile(require('../../schemas/router-message.schema.json'), path.j
 test('notice: exactly one per booking, to the guardian, without the visit reason or intake answers', () => {
   const f = fixture();
   const before = f.data.notices.length;
-  const slot = openSlot(f, 'prv-003', '2026-11-20');
+  const slot = openSlot(f, 'prv-003', '2026-12-21');
   const {hold} = f.call(T('slots.hold'), {slot_id: slot.slot_id, patient_id: MIA});
   assert.equal(f.data.notices.length, before, 'a hold sends nothing');
   f.call(T('slots.release'), {hold_id: hold.hold_id});
@@ -28,9 +28,9 @@ test('notice: exactly one per booking, to the guardian, without the visit reason
   assert.equal(n.kind, 'booking_confirmed');
   assert.equal(n.recipient_person_id, HOLDER, "Mia's guardian");
   assert.match(n.mail_event_id, new RegExp('^evt-vw-' + n.id + '-[0-9a-f]{8}$'));
-  assert.equal(n.created_at, '2026-11-18T09:00:00-08:00');
+  assert.equal(n.created_at, '2026-12-19T09:00:00-08:00');
   assert.equal(n.title, 'Visit booked with Dr. Wenqi Tsao');
-  assert.match(n.body, /^Mia's visit with Dr\. Wenqi Tsao at Cedarline Family Medicine is booked for Fri, Nov 20, 2026 at \d{1,2}:\d{2} [AP]M PT, at 3265 Bluegate Blvd/);
+  assert.match(n.body, /^Mia's visit with Dr\. Wenqi Tsao at Cedarline Family Medicine is booked for Mon, Dec 21, 2026 at \d{1,2}:\d{2} [AP]M PT, at 3265 Bluegate Blvd/);
   const reason = packageData.get().reason.get('child-rash').label;
   for (const text of [n.title, n.body]) {
     assert.ok(!text.toLowerCase().includes(reason.toLowerCase()), 'no visit reason');
@@ -43,7 +43,7 @@ test('notice: exactly one per booking, to the guardian, without the visit reason
 
 test('notice: the outbound message carries the CloudEvents identity, recipient, source object and deep link', () => {
   const f = fixture();
-  const {booked} = holdAndBook(f, openSlot(f, 'prv-007', '2026-11-19').slot_id, {patient_id: HUI, visit_reason_id: 'acne', intake_answers: INTAKE.bd});
+  const {booked} = holdAndBook(f, openSlot(f, 'prv-007', '2026-12-20').slot_id, {patient_id: HUI, visit_reason_id: 'acne', intake_answers: INTAKE.bd});
   const id = booked.notice_ids[0];
   const out = f.call(T('notices.outbound'), {notice_id: id});
   assert.equal(out.notice_id, id);
@@ -69,7 +69,7 @@ test('notice: the outbound message carries the CloudEvents identity, recipient, 
 
 test('notice: list newest first, per appointment; unknown appointment is not_found', () => {
   const f = fixture();
-  holdAndBook(f, openSlot(f, 'prv-001', '2026-11-21').slot_id, {patient_id: LEO, visit_reason_id: 'sick-visit', intake_answers: INTAKE.jk});
+  holdAndBook(f, openSlot(f, 'prv-001', '2026-12-22').slot_id, {patient_id: LEO, visit_reason_id: 'sick-visit', intake_answers: INTAKE.jk});
   const all = f.call(T('notices.list')).notices;
   assert.deepEqual(all.map(n => n.id), ['ntc-0003', 'ntc-0002', 'ntc-0001']);
   assert.match(all[0].body, /^Leo's visit/);
@@ -84,9 +84,9 @@ test('notice: the CloudEvents id follows the notice content, so ids reused after
     const {booked} = holdAndBook(f, openSlot(f, provider, date).slot_id, {patient_id: patient, visit_reason_id: reason, intake_answers: intake});
     return f.data.notices.find(n => n.id === booked.notice_ids[0]);
   };
-  const a = book('prv-003', '2026-11-20', MIA, 'well-child-checkup', INTAKE.cfmChild);
-  const again = book('prv-003', '2026-11-20', MIA, 'well-child-checkup', INTAKE.cfmChild);
-  const other = book('prv-001', '2026-11-21', LEO, 'sick-visit', INTAKE.jk);
+  const a = book('prv-003', '2026-12-21', MIA, 'well-child-checkup', INTAKE.cfmChild);
+  const again = book('prv-003', '2026-12-21', MIA, 'well-child-checkup', INTAKE.cfmChild);
+  const other = book('prv-001', '2026-12-22', LEO, 'sick-visit', INTAKE.jk);
   assert.equal(a.id, other.id, 'both runs number their first new notice ntc-0003');
   assert.equal(a.mail_event_id, again.mail_event_id, 'the same notice keeps its id (a retry is a duplicate)');
   assert.notEqual(a.mail_event_id, other.mail_event_id, 'a different notice under the same record id gets a new event id');
