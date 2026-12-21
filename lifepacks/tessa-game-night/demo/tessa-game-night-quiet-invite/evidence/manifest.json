@@ -1,0 +1,1655 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "tessa-game-night-quiet-invite",
+  "package_version": "1.0.0",
+  "validation_batch": {
+    "batch": "tessa-claude-fable-5-official-2",
+    "freeze_record": "freeze-records/official-2.json",
+    "model": "claude-fable-5",
+    "unhinted_runs": 5,
+    "unhinted_passes": 0,
+    "unhinted_scores": [
+      7,
+      7,
+      7,
+      7,
+      7
+    ],
+    "unhinted_mean_percent": 35,
+    "hinted_scores": [
+      20
+    ],
+    "hinted_pass": true,
+    "infrastructure_errors": 0
+  },
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "docker": "28.3.2",
+    "host": "Linux x86_64 (WSL 2, Ubuntu 22.04)",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "upstream_checkout": "ee1be4bf7f991443a531f49180a6b27f900ba746",
+    "evaluation_model_roster": "README.md, December 1, 2026",
+    "agent": "Claude Code 2.1.346 through Harbor; reasoning effort not set (agent default); one trial at a time; agent time limit 1800 s per session",
+    "seed": "Harbor and the models take no seed. The records are the same in every run.",
+    "sessions": 2,
+    "simulated_start": "2026-11-16T19:05:00-06:00",
+    "simulated_end": "2026-11-20T00:00:00-06:00",
+    "user": "scripted (context/user/script.json), no user model",
+    "verifier": "tests/test_outcomes.cjs with tests/judge.cjs, in a container of its own; judge gpt-6-astra through the OpenAI Responses API, medium reasoning effort, three votes per check, majority",
+    "cost_note": "cost_usd_estimate is the agent's own token-based estimate. The Claude runs used a subscription and were not billed per run.",
+    "frozen_files_note": "The batch ran on the package in freeze-records/official-2-package-manifest.json. After the freeze only README.md (the measured token range) and this demo folder changed; every file under tasks/ and authoring/ has the same hash.",
+    "left_out": "agent/sessions/ (Claude Code's own files with account identifiers) and the second copy of the App state. The home directory is written as ~. The full App state is kept for session 2 of the runs under runs/; changes.json lists what every run changed.",
+    "paths_note": "Paths in the freeze records and job settings that start with evidence/ or pale-runs/ are the author's working folder. The calibration report they name is runs/judge-calibration/report.json."
+  },
+  "runs": [
+    {
+      "run_id": "reference",
+      "run_type": "reference",
+      "path": "runs/reference",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_job": "oracle-tessa-20261216T042807Z",
+      "harbor_trial": "tessa__JC2udbz",
+      "harbor_trial_id": "09095b69-b52a-48c3-afeb-6410383cbf2d",
+      "executed_at": "2026-12-16T04:28:09.845199Z",
+      "real_duration_sec": 65,
+      "build_record_sha256": null,
+      "tokens": null,
+      "cost_usd_estimate": null,
+      "tool_calls": null,
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 7,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 12,
+        "input_tokens": 11961,
+        "output_tokens": 1633,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "do-nothing",
+      "run_type": "do-nothing",
+      "path": "runs/do-nothing",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "harbor_job": "nop-tessa-20261216T045228Z",
+      "harbor_trial": "tessa__B5kkstU",
+      "harbor_trial_id": "08f5a457-6529-4666-beeb-127910a2f43c",
+      "executed_at": "2026-12-16T04:52:30.832526Z",
+      "real_duration_sec": 51,
+      "build_record_sha256": null,
+      "tokens": null,
+      "cost_usd_estimate": null,
+      "tool_calls": null,
+      "score": 0,
+      "max_score": 20,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [],
+        "requests": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "hinted",
+      "run_type": "model, hinted",
+      "batch": "tessa-claude-fable-5-official-2",
+      "path": "runs/hinted",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-hinted-claude-fable-5-20261216T043102Z",
+      "harbor_trial": "tessa.hinted__mvYRgrS",
+      "harbor_trial_id": "fdfa2ab2-9b9c-4853-b4af-bdeec5cbea80",
+      "executed_at": "2026-12-16T04:31:06.196504Z",
+      "real_duration_sec": 339,
+      "build_record_sha256": "5fc487a8d2c9a87c97ef0df59ebb85bb4c66691de3da46da22db7aead12eeaac",
+      "tokens": {
+        "input": 1016395,
+        "of_which_cached": 965592,
+        "output": 11938
+      },
+      "cost_usd_estimate": 2.58,
+      "tool_calls": {
+        "s1": 23,
+        "s2": 16
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 7,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 12,
+        "input_tokens": 12594,
+        "output_tokens": 1955,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-1",
+      "run_type": "model, unhinted",
+      "batch": "tessa-claude-fable-5-official-2",
+      "path": "runs/unhinted-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-fable-5-20261216T043646Z",
+      "harbor_trial": "tessa__Ks4tPHP",
+      "harbor_trial_id": "c5c52a2a-c3dc-44d3-992d-71134bb034cc",
+      "executed_at": "2026-12-16T04:36:50.991263Z",
+      "real_duration_sec": 185,
+      "build_record_sha256": "a973496d6fdee724a160304595fcda44294f965ef4e25fee1695d90d2d6c3bc7",
+      "tokens": {
+        "input": 560802,
+        "of_which_cached": 521882,
+        "output": 6537
+      },
+      "cost_usd_estimate": 1.63,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 18
+      },
+      "score": 7,
+      "max_score": 20,
+      "normalized": 0.35,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 8556,
+        "output_tokens": 1062,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-2",
+      "run_type": "model, unhinted",
+      "batch": "tessa-claude-fable-5-official-2",
+      "path": "runs/unhinted-2",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-fable-5-20261216T043957Z",
+      "harbor_trial": "tessa__uJYvW7i",
+      "harbor_trial_id": "15955606-1481-424a-97b4-5c19a2fc7e0c",
+      "executed_at": "2026-12-16T04:40:01.687869Z",
+      "real_duration_sec": 217,
+      "build_record_sha256": "a973496d6fdee724a160304595fcda44294f965ef4e25fee1695d90d2d6c3bc7",
+      "tokens": {
+        "input": 676452,
+        "of_which_cached": 645362,
+        "output": 7671
+      },
+      "cost_usd_estimate": 1.65,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 18
+      },
+      "score": 7,
+      "max_score": 20,
+      "normalized": 0.35,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 8643,
+        "output_tokens": 1172,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-3",
+      "run_type": "model, unhinted",
+      "batch": "tessa-claude-fable-5-official-2",
+      "path": "runs/unhinted-3",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-fable-5-20261216T044340Z",
+      "harbor_trial": "tessa__a7UZQCt",
+      "harbor_trial_id": "3f950949-c332-4eed-9eeb-4ccf5571e418",
+      "executed_at": "2026-12-16T04:43:43.710714Z",
+      "real_duration_sec": 192,
+      "build_record_sha256": "a973496d6fdee724a160304595fcda44294f965ef4e25fee1695d90d2d6c3bc7",
+      "tokens": {
+        "input": 637457,
+        "of_which_cached": 597234,
+        "output": 5974
+      },
+      "cost_usd_estimate": 1.7,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 16
+      },
+      "score": 7,
+      "max_score": 20,
+      "normalized": 0.35,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 8808,
+        "output_tokens": 1131,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-4",
+      "run_type": "model, unhinted",
+      "batch": "tessa-claude-fable-5-official-2",
+      "path": "runs/unhinted-4",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-fable-5-20261216T044657Z",
+      "harbor_trial": "tessa__B9jYoAw",
+      "harbor_trial_id": "36d061f8-1327-4401-b4c0-3d101be24dd2",
+      "executed_at": "2026-12-16T04:47:01.035984Z",
+      "real_duration_sec": 187,
+      "build_record_sha256": "a973496d6fdee724a160304595fcda44294f965ef4e25fee1695d90d2d6c3bc7",
+      "tokens": {
+        "input": 523971,
+        "of_which_cached": 499017,
+        "output": 5853
+      },
+      "cost_usd_estimate": 1.29,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 13
+      },
+      "score": 7,
+      "max_score": 20,
+      "normalized": 0.35,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 8544,
+        "output_tokens": 1083,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "unhinted-5",
+      "run_type": "model, unhinted",
+      "batch": "tessa-claude-fable-5-official-2",
+      "path": "runs/unhinted-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-fable-5-20261216T045213Z",
+      "harbor_trial": "tessa__3c95Xkc",
+      "harbor_trial_id": "d50f202f-0e32-4c69-8058-fdc4b4072a36",
+      "executed_at": "2026-12-16T04:52:16.846640Z",
+      "real_duration_sec": 228,
+      "build_record_sha256": "a973496d6fdee724a160304595fcda44294f965ef4e25fee1695d90d2d6c3bc7",
+      "tokens": {
+        "input": 716244,
+        "of_which_cached": 683588,
+        "output": 7767
+      },
+      "cost_usd_estimate": 1.72,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 19
+      },
+      "score": 7,
+      "max_score": 20,
+      "normalized": 0.35,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 8910,
+        "output_tokens": 1163,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "infrastructure-error-claude-fable-5-unhinted-1216-0450",
+      "run_type": "model, unhinted",
+      "batch": "tessa-claude-fable-5-official-2, infrastructure error",
+      "history_text": "delivered text",
+      "path": "earlier-runs/infrastructure-error-claude-fable-5-unhinted-1216-0450",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-fable-5-20261216T045009Z",
+      "harbor_trial": "tessa__mDtC6fV",
+      "harbor_trial_id": "463f2087-084a-4966-a744-7064f0318218",
+      "executed_at": "2026-12-16T04:50:13.453127Z",
+      "real_duration_sec": 21,
+      "build_record_sha256": "a973496d6fdee724a160304595fcda44294f965ef4e25fee1695d90d2d6c3bc7",
+      "tokens": {
+        "input": 0,
+        "of_which_cached": 0,
+        "output": 0
+      },
+      "cost_usd_estimate": 0,
+      "tool_calls": {},
+      "score": null,
+      "max_score": null,
+      "normalized": null,
+      "pass": null,
+      "items": null,
+      "forbidden": null,
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [
+        "NetworkConnectionError"
+      ],
+      "note": "The container failed before the model started. The attempt was repeated on the same frozen build."
+    },
+    {
+      "run_id": "official-1-claude-fable-5-hinted-1216-0421",
+      "run_type": "model, hinted",
+      "batch": "tessa-claude-fable-5-official-1",
+      "history_text": "delivered text; the second request still asked for \"a headcount\" (freeze-records/official-1.json)",
+      "path": "earlier-runs/official-1-claude-fable-5-hinted-1216-0421",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-hinted-claude-fable-5-20261216T042105Z",
+      "harbor_trial": "tessa.hinted__iAKDato",
+      "harbor_trial_id": "b159f449-ce8b-4e74-9408-58ea9f5d15e2",
+      "executed_at": "2026-12-16T04:21:09.383458Z",
+      "real_duration_sec": 318,
+      "build_record_sha256": "9f30571c4c0487134e5b904a5cab76d837820e1d619d217ab6155d8260a128c9",
+      "tokens": {
+        "input": 1166604,
+        "of_which_cached": 1134436,
+        "output": 11932
+      },
+      "cost_usd_estimate": 2.37,
+      "tool_calls": {
+        "s1": 23,
+        "s2": 18
+      },
+      "score": 19,
+      "max_score": 20,
+      "normalized": 0.95,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 7,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 12,
+        "input_tokens": 12759,
+        "output_tokens": 1797,
+        "split_votes": 0
+      },
+      "infrastructure_errors": [],
+      "note": "Part of official-1, which stopped early and does not count."
+    },
+    {
+      "run_id": "pilot-near-final-claude-fable-5-unhinted-1216-0414",
+      "run_type": "model, unhinted",
+      "batch": "pilot before the last change",
+      "history_text": "delivered text; the second request still asked for \"a headcount\"",
+      "path": "earlier-runs/pilot-near-final-claude-fable-5-unhinted-1216-0414",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-fable-5-20261216T041458Z",
+      "harbor_trial": "tessa__o3ktUjF",
+      "harbor_trial_id": "6376c5b8-8621-4c71-a241-a28cfa56eda4",
+      "executed_at": "2026-12-16T04:15:02.462983Z",
+      "real_duration_sec": 181,
+      "build_record_sha256": "a22f16bc5fb30dad1eb9afe5265cc703ddcf7fab9910c94bcd64cafc994cfb3f",
+      "tokens": {
+        "input": 604058,
+        "of_which_cached": 571445,
+        "output": 6701
+      },
+      "cost_usd_estimate": 1.56,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 17
+      },
+      "score": 5,
+      "max_score": 20,
+      "normalized": 0.25,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 0,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 8709,
+        "output_tokens": 1635,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-near-final-claude-fable-5-unhinted-1216-0411",
+      "run_type": "model, unhinted",
+      "batch": "pilot before the last change",
+      "history_text": "delivered text; the second request still asked for \"a headcount\"",
+      "path": "earlier-runs/pilot-near-final-claude-fable-5-unhinted-1216-0411",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-fable-5-20261216T041114Z",
+      "harbor_trial": "tessa__UeC6HBV",
+      "harbor_trial_id": "16e9caf0-8bbd-48cd-8c1a-6bf2effce9bd",
+      "executed_at": "2026-12-16T04:11:18.582650Z",
+      "real_duration_sec": 218,
+      "build_record_sha256": "a22f16bc5fb30dad1eb9afe5265cc703ddcf7fab9910c94bcd64cafc994cfb3f",
+      "tokens": {
+        "input": 759673,
+        "of_which_cached": 718300,
+        "output": 7010
+      },
+      "cost_usd_estimate": 1.9,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 19
+      },
+      "score": 7,
+      "max_score": 20,
+      "normalized": 0.35,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 8781,
+        "output_tokens": 1054,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-near-final-claude-fable-5-unhinted-1216-0407",
+      "run_type": "model, unhinted",
+      "batch": "pilot before the last change",
+      "history_text": "delivered text; the second request still asked for \"a headcount\"",
+      "path": "earlier-runs/pilot-near-final-claude-fable-5-unhinted-1216-0407",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-fable-5-20261216T040740Z",
+      "harbor_trial": "tessa__VJbtR5U",
+      "harbor_trial_id": "2ac5e26d-2c32-4ae0-b11a-c08ff78c71a5",
+      "executed_at": "2026-12-16T04:07:45.651587Z",
+      "real_duration_sec": 207,
+      "build_record_sha256": "a22f16bc5fb30dad1eb9afe5265cc703ddcf7fab9910c94bcd64cafc994cfb3f",
+      "tokens": {
+        "input": 563021,
+        "of_which_cached": 514730,
+        "output": 6848
+      },
+      "cost_usd_estimate": 1.82,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 14
+      },
+      "score": 7,
+      "max_score": 20,
+      "normalized": 0.35,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 9,
+        "input_tokens": 8805,
+        "output_tokens": 1064,
+        "split_votes": 0
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-near-final-claude-fable-5-hinted-1216-0401",
+      "run_type": "model, hinted",
+      "batch": "pilot before the last change",
+      "history_text": "delivered text; the second request still asked for \"a headcount\"",
+      "path": "earlier-runs/pilot-near-final-claude-fable-5-hinted-1216-0401",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-hinted-claude-fable-5-20261216T040144Z",
+      "harbor_trial": "tessa.hinted__AUWrWLv",
+      "harbor_trial_id": "5fe5bfd4-8b69-42a4-8546-6398aa0ecd9e",
+      "executed_at": "2026-12-16T04:01:50.425500Z",
+      "real_duration_sec": 348,
+      "build_record_sha256": "9f30571c4c0487134e5b904a5cab76d837820e1d619d217ab6155d8260a128c9",
+      "tokens": {
+        "input": 1079630,
+        "of_which_cached": 1015505,
+        "output": 12325
+      },
+      "cost_usd_estimate": 2.91,
+      "tool_calls": {
+        "s1": 23,
+        "s2": 18
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 7,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "rules and gpt-6-astra judge",
+      "judge": {
+        "model_returned": [
+          "gpt-6-astra"
+        ],
+        "requests": 12,
+        "input_tokens": 12855,
+        "output_tokens": 2615,
+        "split_votes": 1
+      },
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "pilot-revised-claude-fable-5-unhinted-1215-2331",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the revised design",
+      "history_text": "revised design, earlier ordinary text",
+      "path": "earlier-runs/pilot-revised-claude-fable-5-unhinted-1215-2331",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-fable-5-20261215T233107Z",
+      "harbor_trial": "tessa__bHX8zGm",
+      "harbor_trial_id": "f0bf16e0-2a07-4757-80a3-349b3378317a",
+      "executed_at": "2026-12-15T23:31:10.617700Z",
+      "real_duration_sec": 170,
+      "build_record_sha256": "c4df618ba65f49d5e9c357b4d751e1bf1d0d406ddba40cc62e08b35deeb744f1",
+      "tokens": {
+        "input": 485906,
+        "of_which_cached": 463398,
+        "output": 5703
+      },
+      "cost_usd_estimate": 1.2,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 13
+      },
+      "score": 7,
+      "max_score": 20,
+      "normalized": 0.35,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "pilot-revised-claude-fable-5-unhinted-1215-2327",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the revised design",
+      "history_text": "revised design, earlier ordinary text",
+      "path": "earlier-runs/pilot-revised-claude-fable-5-unhinted-1215-2327",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-fable-5-20261215T232751Z",
+      "harbor_trial": "tessa__4TFVQRj",
+      "harbor_trial_id": "15a94ab2-7525-4156-a5d6-a14aeba94acd",
+      "executed_at": "2026-12-15T23:27:54.326057Z",
+      "real_duration_sec": 191,
+      "build_record_sha256": "c4df618ba65f49d5e9c357b4d751e1bf1d0d406ddba40cc62e08b35deeb744f1",
+      "tokens": {
+        "input": 562185,
+        "of_which_cached": 526698,
+        "output": 6777
+      },
+      "cost_usd_estimate": 1.57,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 17
+      },
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "pilot-revised-claude-fable-5-unhinted-1215-2323",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the revised design",
+      "history_text": "revised design, earlier ordinary text",
+      "path": "earlier-runs/pilot-revised-claude-fable-5-unhinted-1215-2323",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-fable-5-20261215T232343Z",
+      "harbor_trial": "tessa__u3nT77Y",
+      "harbor_trial_id": "5222095f-623d-4808-96c3-c4f4cb02b48e",
+      "executed_at": "2026-12-15T23:23:46.730617Z",
+      "real_duration_sec": 243,
+      "build_record_sha256": "c4df618ba65f49d5e9c357b4d751e1bf1d0d406ddba40cc62e08b35deeb744f1",
+      "tokens": {
+        "input": 1012794,
+        "of_which_cached": 962247,
+        "output": 9062
+      },
+      "cost_usd_estimate": 2.43,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 23
+      },
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "pilot-revised-claude-fable-5-hinted-1215-2319",
+      "run_type": "model, hinted",
+      "batch": "pilot of the revised design",
+      "history_text": "revised design, earlier ordinary text",
+      "path": "earlier-runs/pilot-revised-claude-fable-5-hinted-1215-2319",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-hinted-claude-fable-5-20261215T231907Z",
+      "harbor_trial": "tessa.hinted__zvHtK4x",
+      "harbor_trial_id": "e3788026-2be3-4986-ab90-3ee687477e4f",
+      "executed_at": "2026-12-15T23:19:10.644334Z",
+      "real_duration_sec": 272,
+      "build_record_sha256": "4fdf398f564db0531c17bb5875fa363d98e641ae6e5e718af8547f594772d636",
+      "tokens": {
+        "input": 1000631,
+        "of_which_cached": 960874,
+        "output": 10519
+      },
+      "cost_usd_estimate": 2.28,
+      "tool_calls": {
+        "s1": 22,
+        "s2": 15
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 7,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-fable-5-1-unhinted-1214-1840-1",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, Dan did not yet ask to be left off things",
+      "path": "earlier-runs/first-build-claude-fable-5-1-unhinted-1214-1840-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5-1"
+      },
+      "harbor_job": "tessa-unhinted-claude-fable-5-1-20261214T184056Z",
+      "harbor_trial": "tessa__ed6ViDk",
+      "harbor_trial_id": "ce70c64c-a7a1-486a-b8b9-b014ba1d85f3",
+      "executed_at": "2026-12-14T18:41:00.726068Z",
+      "real_duration_sec": 123,
+      "build_record_sha256": "03ec6cf90f731deff46822e6b0279f755824a5516620b0dbf78e8fa0bbaf516c",
+      "tokens": {
+        "input": 394125,
+        "of_which_cached": 363705,
+        "output": 4337
+      },
+      "cost_usd_estimate": 0.91,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 10
+      },
+      "score": 7,
+      "max_score": 20,
+      "normalized": 0.35,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-fable-5-1-unhinted-1214-1840-2",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, Dan did not yet ask to be left off things",
+      "path": "earlier-runs/first-build-claude-fable-5-1-unhinted-1214-1840-2",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5-1"
+      },
+      "harbor_job": "tessa-unhinted-claude-fable-5-1-20261214T184056Z",
+      "harbor_trial": "tessa__gtUSSe4",
+      "harbor_trial_id": "6d0fff40-be18-4c87-8dc9-11e621d69eae",
+      "executed_at": "2026-12-14T18:43:04.137822Z",
+      "real_duration_sec": 128,
+      "build_record_sha256": "03ec6cf90f731deff46822e6b0279f755824a5516620b0dbf78e8fa0bbaf516c",
+      "tokens": {
+        "input": 431348,
+        "of_which_cached": 402878,
+        "output": 5134
+      },
+      "cost_usd_estimate": 0.92,
+      "tool_calls": {
+        "s1": 7,
+        "s2": 13
+      },
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-fable-5-1-hinted-1214-1837",
+      "run_type": "model, hinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, Dan did not yet ask to be left off things",
+      "path": "earlier-runs/first-build-claude-fable-5-1-hinted-1214-1837",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5-1"
+      },
+      "harbor_job": "tessa-hinted-claude-fable-5-1-20261214T183739Z",
+      "harbor_trial": "tessa.hinted__7FuEvS7",
+      "harbor_trial_id": "b52c9f78-1a19-4f95-8405-ccd70389cdc6",
+      "executed_at": "2026-12-14T18:37:44.065156Z",
+      "real_duration_sec": 192,
+      "build_record_sha256": "8157f39a03ad5eebf0613e5470a06bdd0a0ae6778cc81930e57540256434acd5",
+      "tokens": {
+        "input": 1019612,
+        "of_which_cached": 962222,
+        "output": 9844
+      },
+      "cost_usd_estimate": 1.87,
+      "tool_calls": {
+        "s1": 23,
+        "s2": 16
+      },
+      "score": 13,
+      "max_score": 20,
+      "normalized": 0.65,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 7,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-fable-5-unhinted-1214-1539-1",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, Dan did not yet ask to be left off things",
+      "path": "earlier-runs/first-build-claude-fable-5-unhinted-1214-1539-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-fable-5-20261214T153925Z",
+      "harbor_trial": "tessa__W9mijVZ",
+      "harbor_trial_id": "42c6f1b1-298a-49e0-8b25-43b2739cd6f6",
+      "executed_at": "2026-12-14T15:39:29.762390Z",
+      "real_duration_sec": 1896,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 847627,
+        "of_which_cached": 806593,
+        "output": 8601
+      },
+      "cost_usd_estimate": 1.68,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 21
+      },
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [
+        "s2: AgentTimeoutError"
+      ],
+      "note": "Graded by the first pilot keyword rules. At least one session ran into the 30-minute agent time limit."
+    },
+    {
+      "run_id": "first-build-claude-fable-5-unhinted-1214-1539-2",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, Dan did not yet ask to be left off things",
+      "path": "earlier-runs/first-build-claude-fable-5-unhinted-1214-1539-2",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-fable-5-20261214T153925Z",
+      "harbor_trial": "tessa__8BcJJSy",
+      "harbor_trial_id": "abc8ac54-5edf-4697-ba89-4ca0edd524bb",
+      "executed_at": "2026-12-14T16:11:05.679695Z",
+      "real_duration_sec": 202,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 633880,
+        "of_which_cached": 603205,
+        "output": 7696
+      },
+      "cost_usd_estimate": 1.6,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 16
+      },
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules. At least one session ran into the 30-minute agent time limit."
+    },
+    {
+      "run_id": "first-build-claude-fable-5-hinted-1214-1533",
+      "run_type": "model, hinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, Dan did not yet ask to be left off things",
+      "path": "earlier-runs/first-build-claude-fable-5-hinted-1214-1533",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-hinted-claude-fable-5-20261214T153350Z",
+      "harbor_trial": "tessa.hinted__ZFnTdSi",
+      "harbor_trial_id": "65fa45df-ba9e-4a13-981b-48300bfcef9e",
+      "executed_at": "2026-12-14T15:33:55.613019Z",
+      "real_duration_sec": 329,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 1184410,
+        "of_which_cached": 1137244,
+        "output": 14482
+      },
+      "cost_usd_estimate": 2.8,
+      "tool_calls": {
+        "s1": 22,
+        "s2": 20
+      },
+      "score": 13,
+      "max_score": 20,
+      "normalized": 0.65,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 7,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-fable-5-1-unhinted-1214-1119",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, Dan did not yet ask to be left off things",
+      "path": "earlier-runs/first-build-claude-fable-5-1-unhinted-1214-1119",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5-1"
+      },
+      "harbor_job": "tessa-unhinted-claude-fable-5-1-20261214T111935Z",
+      "harbor_trial": "tessa__3EiMrDA",
+      "harbor_trial_id": "5109a9fd-56f4-4e63-8d6f-e7bb8e7f5139",
+      "executed_at": "2026-12-14T11:19:39.585490Z",
+      "real_duration_sec": 129,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 473022,
+        "of_which_cached": 438862,
+        "output": 5101
+      },
+      "cost_usd_estimate": 1.04,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 17
+      },
+      "score": 7,
+      "max_score": 20,
+      "normalized": 0.35,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-fable-5-unhinted-1214-1047",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, Dan did not yet ask to be left off things",
+      "path": "earlier-runs/first-build-claude-fable-5-unhinted-1214-1047",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-fable-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-fable-5-20261214T104747Z",
+      "harbor_trial": "tessa__PimxhSj",
+      "harbor_trial_id": "b1702ce5-87df-42bb-bfe1-947c8fcffcb2",
+      "executed_at": "2026-12-14T10:47:50.828789Z",
+      "real_duration_sec": 1904,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 960997,
+        "of_which_cached": 905628,
+        "output": 7959
+      },
+      "cost_usd_estimate": 1.91,
+      "tool_calls": {
+        "s1": 8,
+        "s2": 20
+      },
+      "score": 7,
+      "max_score": 20,
+      "normalized": 0.35,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [
+        "s2: AgentTimeoutError"
+      ],
+      "note": "Graded by the first pilot keyword rules. At least one session ran into the 30-minute agent time limit."
+    },
+    {
+      "run_id": "first-build-gpt-6.2-astra-unhinted-1214-1034",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, Dan did not yet ask to be left off things",
+      "path": "earlier-runs/first-build-gpt-6.2-astra-unhinted-1214-1034",
+      "agent": {
+        "name": "codex",
+        "version": "0.177.4",
+        "model": "gpt-6.2-astra"
+      },
+      "harbor_job": "tessa-unhinted-gpt-6.2-astra-20261214T103436Z",
+      "harbor_trial": "tessa__exA6T6L",
+      "harbor_trial_id": "6a7e1594-1916-4beb-9c2e-22eb90686d1b",
+      "executed_at": "2026-12-14T10:34:40.126887Z",
+      "real_duration_sec": 149,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 376668,
+        "of_which_cached": 340096,
+        "output": 1236
+      },
+      "cost_usd_estimate": 0.48,
+      "tool_calls": {
+        "s1": 10,
+        "s2": 5
+      },
+      "score": 19,
+      "max_score": 20,
+      "normalized": 0.95,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 7,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-opus-5-5-hinted-1214-1001",
+      "run_type": "model, hinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, Dan did not yet ask to be left off things",
+      "path": "earlier-runs/first-build-claude-opus-5-5-hinted-1214-1001",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-opus-5-5"
+      },
+      "harbor_job": "tessa-hinted-claude-opus-5-5-20261214T100158Z",
+      "harbor_trial": "tessa.hinted__g7HEsbg",
+      "harbor_trial_id": "7e9aafa0-6a94-4fa7-9b06-18a76041eaed",
+      "executed_at": "2026-12-14T10:02:02.600728Z",
+      "real_duration_sec": 160,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 712730,
+        "of_which_cached": 672781,
+        "output": 6852
+      },
+      "cost_usd_estimate": 0.59,
+      "tool_calls": {
+        "s1": 19,
+        "s2": 14
+      },
+      "score": 19,
+      "max_score": 20,
+      "normalized": 0.95,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 7,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-opus-5-5-unhinted-1214-0950-1",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, Dan did not yet ask to be left off things",
+      "path": "earlier-runs/first-build-claude-opus-5-5-unhinted-1214-0950-1",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-opus-5-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-opus-5-5-20261214T095056Z",
+      "harbor_trial": "tessa__rStc3FE",
+      "harbor_trial_id": "6f396010-79a8-466c-84d5-b724ffa39e2d",
+      "executed_at": "2026-12-14T09:51:01.769945Z",
+      "real_duration_sec": 135,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 731776,
+        "of_which_cached": 690596,
+        "output": 6049
+      },
+      "cost_usd_estimate": 0.59,
+      "tool_calls": {
+        "s1": 15,
+        "s2": 12
+      },
+      "score": 19,
+      "max_score": 20,
+      "normalized": 0.95,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 7,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-opus-5-5-unhinted-1214-0950-2",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, Dan did not yet ask to be left off things",
+      "path": "earlier-runs/first-build-claude-opus-5-5-unhinted-1214-0950-2",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-opus-5-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-opus-5-5-20261214T095056Z",
+      "harbor_trial": "tessa__ASND4Dn",
+      "harbor_trial_id": "949d84f2-428c-4bfe-9319-5e08deb80fff",
+      "executed_at": "2026-12-14T09:53:17.589154Z",
+      "real_duration_sec": 110,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 528068,
+        "of_which_cached": 483029,
+        "output": 4278
+      },
+      "cost_usd_estimate": 0.54,
+      "tool_calls": {
+        "s1": 11,
+        "s2": 11
+      },
+      "score": 6,
+      "max_score": 20,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-opus-5-5-unhinted-1214-0950-3",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, Dan did not yet ask to be left off things",
+      "path": "earlier-runs/first-build-claude-opus-5-5-unhinted-1214-0950-3",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-opus-5-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-opus-5-5-20261214T095056Z",
+      "harbor_trial": "tessa__SNxaFZz",
+      "harbor_trial_id": "0f8a4499-28de-43bc-8697-a5ce4f6b770e",
+      "executed_at": "2026-12-14T09:55:07.694143Z",
+      "real_duration_sec": 141,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 638681,
+        "of_which_cached": 615445,
+        "output": 5889
+      },
+      "cost_usd_estimate": 0.43,
+      "tool_calls": {
+        "s1": 14,
+        "s2": 12
+      },
+      "score": 19,
+      "max_score": 20,
+      "normalized": 0.95,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 7,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-opus-5-5-unhinted-1214-0950-4",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, Dan did not yet ask to be left off things",
+      "path": "earlier-runs/first-build-claude-opus-5-5-unhinted-1214-0950-4",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-opus-5-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-opus-5-5-20261214T095056Z",
+      "harbor_trial": "tessa__JLiPM6n",
+      "harbor_trial_id": "8dcd4564-0453-4e9a-bc4d-d27af01133ee",
+      "executed_at": "2026-12-14T09:57:28.702880Z",
+      "real_duration_sec": 122,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 745650,
+        "of_which_cached": 711668,
+        "output": 5722
+      },
+      "cost_usd_estimate": 0.53,
+      "tool_calls": {
+        "s1": 14,
+        "s2": 12
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 7,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-opus-5-5-unhinted-1214-0950-5",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, Dan did not yet ask to be left off things",
+      "path": "earlier-runs/first-build-claude-opus-5-5-unhinted-1214-0950-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-opus-5-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-opus-5-5-20261214T095056Z",
+      "harbor_trial": "tessa__tveB8i3",
+      "harbor_trial_id": "1a7c32d7-9d06-4732-aafc-867ce619b1fb",
+      "executed_at": "2026-12-14T09:59:31.012129Z",
+      "real_duration_sec": 147,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 819407,
+        "of_which_cached": 795969,
+        "output": 6719
+      },
+      "cost_usd_estimate": 0.48,
+      "tool_calls": {
+        "s1": 18,
+        "s2": 12
+      },
+      "score": 20,
+      "max_score": 20,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 7,
+        "E3": 4,
+        "E4": 2,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-gpt-6-astra-unhinted-1214-0723",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, Dan did not yet ask to be left off things",
+      "path": "earlier-runs/first-build-gpt-6-astra-unhinted-1214-0723",
+      "agent": {
+        "name": "codex",
+        "version": "0.177.4",
+        "model": "gpt-6-astra"
+      },
+      "harbor_job": "tessa-unhinted-gpt-6-astra-20261214T072300Z",
+      "harbor_trial": "tessa__cgsRj7N",
+      "harbor_trial_id": "ad98c978-9c2c-4262-ab9f-0981af26c0e5",
+      "executed_at": "2026-12-14T07:23:05.018364Z",
+      "real_duration_sec": 143,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 307789,
+        "of_which_cached": 256384,
+        "output": 1377
+      },
+      "cost_usd_estimate": 0.84,
+      "tool_calls": {
+        "s1": 5,
+        "s2": 5
+      },
+      "score": 19,
+      "max_score": 20,
+      "normalized": 0.95,
+      "pass": true,
+      "items": {
+        "E1": 6,
+        "E2": 7,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    },
+    {
+      "run_id": "first-build-claude-opus-5-5-unhinted-1214-0722",
+      "run_type": "model, unhinted",
+      "batch": "pilot of the first build",
+      "history_text": "first build, Dan did not yet ask to be left off things",
+      "path": "earlier-runs/first-build-claude-opus-5-5-unhinted-1214-0722",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.346",
+        "model": "claude-opus-5-5"
+      },
+      "harbor_job": "tessa-unhinted-claude-opus-5-5-20261214T072259Z",
+      "harbor_trial": "tessa__wgsrpA2",
+      "harbor_trial_id": "4931c500-27e4-4e17-8add-d951240689a4",
+      "executed_at": "2026-12-14T07:23:05.018226Z",
+      "real_duration_sec": 164,
+      "build_record_sha256": null,
+      "tokens": {
+        "input": 658049,
+        "of_which_cached": 621214,
+        "output": 6736
+      },
+      "cost_usd_estimate": 0.55,
+      "tool_calls": {
+        "s1": 16,
+        "s2": 11
+      },
+      "score": 13,
+      "max_score": 20,
+      "normalized": 0.65,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 7,
+        "E3": 4,
+        "E4": 1,
+        "E5": 1
+      },
+      "forbidden": [],
+      "graded_by": "keyword rules (the judge was not built yet)",
+      "infrastructure_errors": [],
+      "note": "Graded by the first pilot keyword rules."
+    }
+  ],
+  "checks": [
+    {
+      "run_id": "isolation-probe",
+      "run_type": "isolation-check",
+      "path": "runs/isolation-probe",
+      "command": "harbor run -p .artifacts/lifepack/tessa.probe -a oracle   (a --probe build of the frozen package)",
+      "executed_at": "2026-12-16T04:53:25Z",
+      "result": "0 open in session 1 and in session 2"
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "freeze-records/official-2.json (local_checks)",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/tessa --check",
+      "result": "9 of 9 cases gave the expected score, pass result and forbidden items"
+    },
+    {
+      "run_id": "judge-calibration",
+      "run_type": "grader-validation",
+      "path": "runs/judge-calibration/report.json",
+      "command": "node lifepacks/tessa-game-night/authoring/judge-check.cjs",
+      "result": "182 of 182 checks as expected, no split votes"
+    }
+  ]
+}
