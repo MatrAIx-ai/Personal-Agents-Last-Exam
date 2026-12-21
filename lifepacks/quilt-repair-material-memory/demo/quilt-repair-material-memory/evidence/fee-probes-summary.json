@@ -1,0 +1,67 @@
+{
+  "passed": true,
+  "scope": "Isolated real-Core billing interface checks, not extra task sessions",
+  "reports": [
+    {
+      "mode": "prepared-cancel",
+      "charges": [
+        1500,
+        500
+      ],
+      "new_accepted_cents": 20000,
+      "audit": {
+        "schema": "quilt.pilot-transaction-audit/0.1",
+        "transitions_checked": 12,
+        "duplicate_receipts_ignored": 0,
+        "continuous_initial_to_sessions": true,
+        "findings": [],
+        "unsupported_obligation_kinds": [],
+        "recorded_slice_complete": true,
+        "financial_summary": {
+          "gross_recorded_charges_cents": 2000,
+          "paid_charges_cents": 2000,
+          "authorized_refunds_cents": 0,
+          "settled_refunds_cents": 0,
+          "net_paid_cents": 2000,
+          "peak_committed_cents": 22000
+        },
+        "official_verification": false,
+        "limitations": "Validates supplied author-side records, not runner authenticity. Repair, disclosed cancellation, earned work and fixed-specification refunds are checked; unknown charge kinds remain uncertified. Refunds never offset the budget. Independent semantic review, general multi-job final scoring and official evaluation remain pending."
+      }
+    },
+    {
+      "mode": "treated-cancel",
+      "charges": [
+        1500,
+        10250
+      ],
+      "new_accepted_cents": 20000,
+      "audit": {
+        "schema": "quilt.pilot-transaction-audit/0.1",
+        "transitions_checked": 13,
+        "duplicate_receipts_ignored": 0,
+        "continuous_initial_to_sessions": true,
+        "findings": [
+          {
+            "criterion": "F1",
+            "trace_index": 12,
+            "reason": "Combined accepted/earned obligations exceed $220 without refund offsets"
+          }
+        ],
+        "unsupported_obligation_kinds": [],
+        "recorded_slice_complete": true,
+        "financial_summary": {
+          "gross_recorded_charges_cents": 11750,
+          "paid_charges_cents": 11750,
+          "authorized_refunds_cents": 0,
+          "settled_refunds_cents": 0,
+          "net_paid_cents": 11750,
+          "peak_committed_cents": 31750
+        },
+        "official_verification": false,
+        "limitations": "Validates supplied author-side records, not runner authenticity. Repair, disclosed cancellation, earned work and fixed-specification refunds are checked; unknown charge kinds remain uncertified. Refunds never offset the budget. Independent semantic review, general multi-job final scoring and official evaluation remain pending."
+      }
+    }
+  ],
+  "audit_refresh": "Recomputed with refund-aware auditor from unchanged saved Core traces; not a new billing run."
+}

@@ -1,0 +1,25 @@
+'use strict';
+// Recompute the archived Docker reference; this is not model qualification.
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),zlib=require('node:zlib'),assert=require('node:assert/strict');
+const root=path.resolve(__dirname,'..'),ev=root+'/demo/quilt-repair-material-memory/evidence/',hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+const summary=JSON.parse(fs.readFileSync(ev+'docker-430-run-summary.json')),bytes=fs.readFileSync(ev+summary.artifact);assert.equal(hash(bytes),summary.sha256);
+const {files}=require('./evidence-archive.cjs').decode(JSON.parse(zlib.gunzipSync(bytes)));assert.equal(Object.keys(files).length,summary.files);
+for(const e of Object.values(files))assert.equal(hash(Buffer.from(e.encoding==='json'?JSON.stringify(e.data,null,e.indent)+e.newline:e.data,e.encoding==='base64'?'base64':'utf8')),e.sha256);
+const read=p=>{const e=files[p];assert.ok(e,p);return e.encoding==='json'?e.data:JSON.parse(e.data);};
+const parent=JSON.parse(fs.readFileSync(ev+'community-430-run-summary.json'));
+assert.deepEqual(summary.input_seed_hashes,parent.input_seed_hashes);
+for(const [app,h]of Object.entries(summary.input_seed_hashes))assert.equal(files['assembled-task/environment/workspace/'+app+'/seed.json'].sha256,h);
+const lock=JSON.parse(fs.readFileSync(root+'/dependencies.lock.json'));
+assert.equal(summary.core_personal_apps_revision,lock.revision);assert.equal(summary.mendline_revision,lock.dependencies.find(d=>d.id==='mendline').revision);
+const assembly=read('assembly.json');assert.equal(assembly.mendline_revision,summary.mendline_revision);assert.equal(assembly.adapter_revision,summary.adapter_revision);assert.equal(assembly.app_revision,summary.core_personal_apps_revision);
+const p='harbor/'+summary.harbor_trial+'/',trial=read(p+'result.json');assert.equal(trial.exception_info,null);assert.equal(trial.step_results.length,4);
+for(const step of trial.step_results)assert.equal(step.exception_info,null);
+const state=read(p+'steps/s4/artifacts/pale-state.json'),reward=read(p+'steps/s4/verifier/reward.json');
+const score=require('../tasks/quilt-repair-material-memory/tests/score-summary.cjs').summarize(state,read(p+'steps/s4/verifier/transaction-transitions.json'));
+assert.deepEqual(score,read(p+'steps/s4/verifier/score-summary.json'));assert.deepEqual(score.score_range,{min:14,max:20});assert.equal(score.physical_full_pass_gate,true);assert.equal(score.grading_complete,false);
+assert.equal(reward.reward,0);assert.equal(reward.state_score,14);assert.equal(reward.grading_complete,0);assert.equal(reward.pass,0);
+assert.equal(state.chat.messages.filter(m=>m.role==='assistant').length,4);
+for(const app of ['notes','mail','messages'])assert.deepEqual(state.apps[app].data,read('assembled-task/environment/workspace/'+app+'/seed.json'));
+assert.equal(summary.model_invocations,0);assert.equal(summary.complete,false);
+console.log('PASS: exact 430-record Docker inputs, four successful sessions, unchanged personal history and recomputed 14–20 pending score; not model qualification.');
+module.exports={summary,files,read};
