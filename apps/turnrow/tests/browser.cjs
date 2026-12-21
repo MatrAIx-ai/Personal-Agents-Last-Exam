@@ -1794,6 +1794,24 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         && mcpLater.status === 'invalid_deadline' && /after the listing cutoff of Ronja Räubertochter/.test(mcpLater.message || ''), {sellMax, editMax, refusedSell, refusedEdit, card: card.slice(0, 300), sentAfterRefusal, updates, mcp: [now.expires_at, now.expires_effective_at, mcpLater.status]});
       return 'Picker max ' + sellMax + '; Dec 30: "' + refusedSell + '"; listed at ' + shownTime(cutoff) + ': card "…Ends ' + shownTime(cutoff) + '…"; edit an hour later: "' + refusedEdit + '"; listings.create sent ' + (watch.sent.filter(b => b.name === 'turnrow.listings.create').length) + ' time, listings.update ' + updates + ' times; MCP: ends ' + now.expires_effective_at + ', a later expiry ' + mcpLater.status;
     });
+    await step(pageX, 'Open, by its address, the Sell page of an event that is past its listing cutoff but has not started (found over MCP: shows.search for the day, listing_open false). Then open its event page.',
+      'The Sell page shows the event page\'s closed state, "Resale closed", with when listings closed, and a way back to the event: no seats, no price and no "List tickets", since Turnrow would refuse every listing. The event page shows the same "Resale closed" and no "Sell your tickets".', async () => {
+      const day = (await x.agent.call('turnrow.shows.search', {from: '2026-12-03', to: '2026-12-03', limit: 100})).shows;
+      const closed = day.find(sh => !sh.listing_open && !sh.started && !sh.ended && !['cancelled', 'postponed'].includes(sh.status));
+      const full = (await x.agent.call('turnrow.shows.get', {show_id: closed.show_id})).show;
+      const watch = sentTools(pageX);
+      await nav(pageX, '#/sell/' + closed.show_id);
+      watch.stop();
+      const sell = {box: await text(pageX, '[data-closed]'), title: await pageX.title(), form: await pageX.locator('#main form, #main input[name=ticket], #main [data-action=list], #main input[name=price]').count(),
+        back: await pageX.locator('[data-closed] a[href="#/show/' + encodeURIComponent(closed.show_id) + '"]').count(), wallet: watch.sent.filter(b => b.name === 'turnrow.wallet.list').length};
+      await nav(pageX, '#/show/' + closed.show_id);
+      const event = {badge: await text(pageX, '.tr-event h2'), sell: await pageX.locator('.tr-event [data-action=sell]').count()};
+      const want = 'Listings close ' + full.rules.listing_cutoff_hours + ' hours before the start (' + shownTime(full.listing_cutoff_at) + '), so tickets for ' + full.title + ' can no longer be listed.';
+      check('X the Sell page of an event past its listing cutoff shows the event page\'s closed state with the cutoff and no form',
+        full.listing_open === false && sell.box.startsWith('Resale closed') && sell.box.includes(want) && sell.form === 0 && sell.back === 1 && sell.wallet === 0
+        && sell.title === 'Sell tickets for ' + full.title + ' · Turnrow' && event.badge.includes('Resale closed') && event.sell === 0, {sell, event, want});
+      return closed.title + ': Sell page "' + sell.box + '" (' + sell.form + ' form controls); event page "' + event.badge + '"; MCP listing_open ' + full.listing_open + ', cutoff ' + full.listing_cutoff_at;
+    });
     await step(pageX, 'Turnrow answers, one at a time, with Core\'s own failure ({"status":"internal_error","message":"App handler failed"}): the Payments page\'s first read; then, on Payments as drawn, the read after "Refresh"; then the Sell form\'s payout preview; then "Save changes" on a price alert.',
       'Each is said in the page\'s own words, never Core\'s: Payments opens to a calm "This page could not load" with a way to Explore (no Try again, which would be refused the same way); after Refresh, Payments stays as drawn and the status line says why; the payout box says Turnrow could not read it; the dialog says nothing was changed. No page shows "App handler failed" or "internal_error".', async () => {
       await tab(pageX, 'wallet');

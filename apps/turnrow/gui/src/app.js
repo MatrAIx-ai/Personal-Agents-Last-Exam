@@ -1181,6 +1181,17 @@ async function showSell(r) {
   const shown = await own(call(T.show, {show_id: id})), {show} = shown;
   setVersion(shown);
   r.title = 'Sell tickets for ' + show.title;
+  // A show that no longer takes listings (past its cutoff, cancelled or postponed) shows the event page's closed state
+  // and no form: listings.create would refuse every listing (listing_closed). Reached only by its address.
+  if (!show.listing_open) {
+    const state = statusBadge(show), why = show.status === 'cancelled' ? show.title + ' is cancelled, so its tickets cannot be listed.'
+      : show.status === 'postponed' ? show.title + ' is postponed; listings reopen when it has a new date.'
+      : 'Listings close ' + plural(show.rules.listing_cutoff_hours, 'hour') + ' before the start' + (show.listing_cutoff_at ? ' (' + when(show.listing_cutoff_at) + ')' : '') + ', so tickets for ' + show.title + ' can no longer be listed.';
+    const box = empty(state.textContent, why, link(['show', id], {}, 'Back to the event'));
+    box.dataset.closed = show.status;
+    paint(r, el('h2', {class: 'tr-page-title'}, 'Sell tickets'), el('p', {class: 'tr-sub'}, show.title + ' · ', state), box);
+    return;
+  }
   const wallet = await call(T.wallet, {show_id: id, status: ['held']});
   if (!wallet.tickets.length) {paint(r, el('h2', {class: 'tr-page-title'}, 'Sell tickets'), empty('No tickets to sell', 'You have no tickets in your wallet for ' + show.title + ' that are not already listed or sold.', link(['show', id], {}, 'Back to the event'))); return;}
   // The seats are named by the venue's sections.
