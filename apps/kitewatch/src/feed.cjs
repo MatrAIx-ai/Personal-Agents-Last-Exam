@@ -65,7 +65,7 @@ function feedbackList(ctx, vis, args, idx, now) {
   return {feedback: vis.feedback.filter(f => args.kind === undefined || f.kind === args.kind).sort(newestCreated).map(f => feedbackOut(idx, f, now))};
 }
 
-// feedback.create: not_interested names a video, dont_recommend_channel a channel. A stored feedback row for the same
+// feedback.create: not_interested names a video (a deleted one is video_unavailable), dont_recommend_channel a channel. A stored feedback row for the same
 // target made after the clock is a later record; the new one replaces it (later_feedback_count in the log).
 function feedbackCreate(ctx, data, args) {
   const now = ctx.virtual_now, vis = c.visible(data, now), idx = c.index(vis);
@@ -74,6 +74,8 @@ function feedbackCreate(ctx, data, args) {
     fail('invalid_arguments', video ? 'not_interested takes video_id and no channel_id.' : 'dont_recommend_channel takes channel_id and no video_id.');
   }
   const target = video ? c.get(idx.videos, args.video_id, 'Video').video_id : c.get(idx.channels, args.channel_id, 'Channel').channel_id;
+  // A deleted video takes no feedback, as it takes no comment, playlist item or watch: video_unavailable, nothing written.
+  if (video && c.videoStatus(idx.videos.get(target), now) === 'deleted') fail('video_unavailable', 'Video ' + target + ' was deleted; feedback on it is not recorded.');
   const same = f => f.kind === args.kind && (video ? f.video_id : f.channel_id) === target;
   if (vis.feedback.some(same)) fail('already_recorded', 'This feedback is already recorded.');
   const later = data.feedback.filter(same).length;

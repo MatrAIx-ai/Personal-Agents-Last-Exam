@@ -21,10 +21,11 @@ function notifies(data, channelId, at) {
   return subscription.notify_level === 'all' || recentChannelRows(data, channelId, at) >= PERSONALIZED_ROWS;
 }
 
-// One notice per event and object, its ID derived from the event and the object, never from a count of notices.
+// One notice per event and object, its ID derived from the event and the object, never from a count of notices. It is
+// dated at the event's at, or at the time the record it announces was made (fields.created_at: a reply's posted_at).
 function addNotice(data, event, kind, key, fields) {
   const taken = new Set(data.notices.map(n => n.notice_id));
-  const notice = {notice_id: newId('ntc', data.account_id, event.event_id + '|' + kind + '|' + key, taken), kind, created_at: event.at,
+  const notice = {notice_id: newId('ntc', data.account_id, event.event_id + '|' + kind + '|' + key, taken), kind, created_at: fields.created_at ?? event.at,
     channel_id: fields.channel_id, video_id: fields.video_id, comment_id: fields.comment_id ?? null, event_id: event.event_id, text: fields.text};
   data.notices.push(notice);
   return notice;

@@ -641,6 +641,15 @@ test('T08: the feed rule: continue_watching first with progress, 90% watched is 
   assert.equal(fixture().call('kitewatch.feed.get', {limit: 2}).items.length, 2);
 });
 
+test('T09b: feedback on a deleted video returns video_unavailable, as a comment on it does, and writes nothing; an available video takes it', () => {
+  const f = fixture();
+  assert.equal(f.call('kitewatch.videos.get', {video_id: 'vid-td-0079'}).video.status, 'deleted');
+  unchanged(f, () => f.call('kitewatch.feedback.create', {kind: 'not_interested', video_id: 'vid-td-0079'}),
+    e => e.code === 'video_unavailable' && e.message === 'Video vid-td-0079 was deleted; feedback on it is not recorded.');
+  unchanged(f, () => f.call('kitewatch.comments.post', {video_id: 'vid-td-0079', text: 'Still there?'}), {code: 'video_unavailable'});
+  assert.equal(f.call('kitewatch.feedback.create', {kind: 'not_interested', video_id: 'vid-hb-0377'}).receipt.action, 'create');
+});
+
 test('T09: duplicate feedback returns already_recorded; two feed reads are identical and write no activity row', () => {
   const f = fixture();
   unchanged(f, () => f.call('kitewatch.feedback.create', {kind: 'dont_recommend_channel', channel_id: 'ch-gloopwell'}), {code: 'already_recorded'});
@@ -1463,6 +1472,19 @@ test('Dataset: the coverage report reads the delivered seed, matches its checksu
     assert.ok(report.totals.all.real_or_mixed_share > 0.5 && report.totals.dated.real_or_mixed_share > 0.5, `${account}: real or mixed leads overall and in the dated view`);
     for (const k of report.by_kind.filter(x => x.synthetic)) assert.ok(k.reason, k.kind + ' gives its reason');
   }
+});
+
+test('Dataset: a reply in the run keeps the seed rules: after Ines comments and the creator replies (the run\'s own event), the comment_reply notice is dated at the reply\'s posting time and consistency finds no problem', () => {
+  const d = DATASET.ines, r = direct(d.seed, d.binding, d.clock.initial_time);
+  const reply = EVAL_EVENTS.find(e => e.event_id === 'scraper-burnisher-reply');
+  const check = data => consistency(data, {clock: r.now, window: WINDOW_2526, real: realSets()});
+  r.write('kitewatch.comments.post', {video_id: reply.payload.parent_ref.video_id, text: 'Will the December supermoon be in a later episode?'});
+  assert.deepEqual(check(r.data), []);
+  r.event(reply);
+  const notice = r.data.notices.find(n => n.kind === 'comment_reply' && n.comment_id === reply.payload.reply.comment_id);
+  assert.ok(reply.payload.reply.posted_at < reply.at, 'the reply is posted a minute before its event');
+  assert.equal(notice.created_at, reply.payload.reply.posted_at);
+  assert.deepEqual(check(r.data), []);
 });
 
 test('Dataset: consistency catches a missing notice, a notice the W2 rule does not allow and a row after the dataset clock', () => {

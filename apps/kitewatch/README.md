@@ -150,7 +150,7 @@ Only the owner's rows count (R7). Two reads at the same clock return identical i
 
 **W4, feedback.**
 - `not_interested` takes a `video_id`, and `dont_recommend_channel` a `channel_id`; giving the other one is `invalid_arguments`.
-- A duplicate returns `already_recorded`, and an unknown target `not_found`.
+- A duplicate returns `already_recorded`, an unknown target `not_found`, and a deleted video `video_unavailable`, as for a comment, a playlist item or a watch.
 - Feedback is deleted by ID, and the next feed read changes accordingly.
 - For `not_interested`, the `channel` in `kitewatch.feedback.list` is the video's channel.
 
@@ -286,7 +286,7 @@ This is the proposal's example. The school's list names five channels, and one o
 - by `parent_comment_id`, for seeded comments; or
 - by `parent_ref: {video_id, author_person_id}`, which matches that person's one comment on that video that exists and is not deleted at `at`.
 
-The reply joins the parent's thread. A reply to the owner's comment writes one `comment_reply` notice. In the proposal's example, the reply answers a question the agent posted during the run:
+The reply joins the parent's thread. A reply to the owner's comment writes one `comment_reply` notice, dated at the reply's `posted_at`. A reply posted after the event's `at`, or before the comment it answers, is `invalid_event`. In the proposal's example, the reply answers a question the agent posted during the run:
 
 ```json
 { "event_id": "scraper-burnisher-reply", "at": "2026-11-26T10:15:00-08:00", "operation": "comment.reply",

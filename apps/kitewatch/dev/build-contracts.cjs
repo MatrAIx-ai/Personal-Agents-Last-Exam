@@ -285,7 +285,7 @@ const tools = [
     'Unsubscribe: remove a subscription.',
     false, {id: ID}, {receipt: receipt(['delete'], 'subscription')}),
   tool(k + 'feedback.create',
-    'Tell the feed "Not interested" in a video (kind not_interested with video_id) or "Don\'t recommend channel" (kind dont_recommend_channel with channel_id). The feed leaves them out from the next read; a subscribed channel still gets notices by its level. A duplicate returns already_recorded.',
+    'Tell the feed "Not interested" in a video (kind not_interested with video_id) or "Don\'t recommend channel" (kind dont_recommend_channel with channel_id). The feed leaves them out from the next read; a subscribed channel still gets notices by its level. A duplicate returns already_recorded, and a deleted video video_unavailable.',
     false, {kind: FEEDBACK_KIND, video_id: ID, channel_id: ID}, {receipt: receipt(['create'], 'feedback')}, ['kind']),
   tool(k + 'feedback.delete',
     'Delete recorded feedback, so its video or channel can appear in the feed again.',

@@ -116,7 +116,8 @@ function commentReply(ctx, data, event) {
   data.comments.push(reply);
   const toOwner = target.author_person_id === data.owner_person_id;
   if (toOwner) {
-    addNotice(data, event, 'comment_reply', reply.comment_id, {channel_id: video.channel_id, video_id: video.video_id, comment_id: reply.comment_id,
+    // Dated at the reply's posting time, as every reply notice is (a reply's posted_at is no later than the event's at).
+    addNotice(data, event, 'comment_reply', reply.comment_id, {created_at: reply.posted_at, channel_id: video.channel_id, video_id: video.video_id, comment_id: reply.comment_id,
       text: r.author_name + ' replied to your comment on ' + video.title});
   }
   eventActivity(data, event, {object_type: 'comment', object_id: reply.comment_id});
