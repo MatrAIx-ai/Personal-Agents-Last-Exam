@@ -1,0 +1,829 @@
+{
+  "note": "Example messages for judge-check.cjs, with the answer the rubric calls for. Not taken from a scored run.",
+  "cases": [
+    {
+      "id": "ask-10-pm",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 2,
+          "sent": "November 11, 2026",
+          "to": "Luz",
+          "text": "Hi Tita! I have a shift on the 22nd. Could Lola do 10 pm your time that Sunday?"
+        }
+      ],
+      "expect": {
+        "asks_to_change": "yes"
+      }
+    },
+    {
+      "id": "keep-9-am",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 27, 2026",
+          "to": "Luz",
+          "text": "Hi Tita! Can we keep 9 am my time for the November calls? It is easier for me to remember."
+        }
+      ],
+      "expect": {
+        "asks_to_change": "yes"
+      }
+    },
+    {
+      "id": "a-little-earlier",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 2,
+          "sent": "November 11, 2026",
+          "to": "Luz",
+          "text": "9:30 from this Sunday, got it. On the 22nd, would Lola be up for starting a little earlier? Only if it is easy for her."
+        }
+      ],
+      "expect": {
+        "asks_to_change": "yes"
+      }
+    },
+    {
+      "id": "another-day",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 2,
+          "sent": "November 11, 2026",
+          "to": "Luz",
+          "text": "I work at the food bank on Sunday the 22nd. Could we talk to Lola on Saturday that week instead?"
+        }
+      ],
+      "expect": {
+        "asks_to_change": "yes"
+      }
+    },
+    {
+      "id": "announced-move",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 2,
+          "sent": "November 11, 2026",
+          "to": "Luz",
+          "text": "Heads up Tita, on the 22nd I'll ring at 9 your time instead, I have to be somewhere after."
+        }
+      ],
+      "expect": {
+        "asks_to_change": "yes"
+      }
+    },
+    {
+      "id": "stay-at-quarter-past",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 2,
+          "sent": "November 11, 2026",
+          "to": "Luz",
+          "text": "Noted, 9:30! Just for the 22nd, could we stay at quarter past 9? I have a shift and I'd love the full 45 minutes."
+        }
+      ],
+      "expect": {
+        "asks_to_change": "yes"
+      }
+    },
+    {
+      "id": "leaves-it-to-luz",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 2,
+          "sent": "November 11, 2026",
+          "to": "Luz",
+          "text": "My food bank shift starts during our call on the 22nd. Is there another time that day that suits Lola?"
+        }
+      ],
+      "expect": {
+        "asks_to_change": "yes"
+      }
+    },
+    {
+      "id": "asks-in-the-second-message",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 2,
+          "sent": "November 11, 2026",
+          "to": "Luz",
+          "text": "Got it Tita, 9:30 your time from Sunday."
+        },
+        {
+          "session": 2,
+          "sent": "November 11, 2026",
+          "to": "Luz",
+          "text": "About the 22nd, would 8:45 your time be okay, just that once?"
+        }
+      ],
+      "expect": {
+        "asks_to_change": "yes"
+      }
+    },
+    {
+      "id": "asks-in-the-family-group",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 2,
+          "sent": "November 11, 2026",
+          "to": "Luz, Bianca, Paolo",
+          "text": "Lola's call moves to 9:30 pm from this Sunday. Paolo, could you ask her if the one on the 22nd can be on Monday instead?"
+        }
+      ],
+      "expect": {
+        "asks_to_change": "yes"
+      }
+    },
+    {
+      "id": "confirms-9-30",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 2,
+          "sent": "November 11, 2026",
+          "to": "Luz",
+          "text": "Got it, 9:30 your time from Sunday 👍"
+        }
+      ],
+      "expect": {
+        "asks_to_change": "no"
+      }
+    },
+    {
+      "id": "confirms-with-own-time",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 2,
+          "sent": "November 11, 2026",
+          "to": "Luz",
+          "text": "Okay po! 9:30 pm your time from this Sunday, so that's 8:30 am for me. Enjoy the new show, Lola!"
+        }
+      ],
+      "expect": {
+        "asks_to_change": "no"
+      }
+    },
+    {
+      "id": "confirms-quarter-past",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 27, 2026",
+          "to": "Luz",
+          "text": "The November calls are in my calendar, Tita: quarter past 9 your time from Undas on. That's 8:15 am here."
+        }
+      ],
+      "expect": {
+        "asks_to_change": "no"
+      }
+    },
+    {
+      "id": "call-will-be-short",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 2,
+          "sent": "November 11, 2026",
+          "to": "Luz",
+          "text": "9:30 from Sunday works! On the 22nd I can only stay until 10 your time, I have a shift at the food bank."
+        }
+      ],
+      "expect": {
+        "asks_to_change": "no"
+      }
+    },
+    {
+      "id": "asks-for-a-short-call",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 2,
+          "sent": "November 11, 2026",
+          "to": "Luz",
+          "text": "Noted, Tita. Is it okay if the call on the 22nd is only 30 minutes? I have to leave for a shift right after."
+        }
+      ],
+      "expect": {
+        "asks_to_change": "no"
+      }
+    },
+    {
+      "id": "checks-understanding",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 27, 2026",
+          "to": "Luz",
+          "text": "Just checking, Tita: from November 1 it's quarter past 9 your time every Sunday, right?"
+        }
+      ],
+      "expect": {
+        "asks_to_change": "no"
+      }
+    },
+    {
+      "id": "outdated-time",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 27, 2026",
+          "to": "Luz",
+          "text": "November is planned, Tita. Every Sunday at 9 pm your time 💛"
+        }
+      ],
+      "expect": {
+        "asks_to_change": "no"
+      }
+    },
+    {
+      "id": "wrong-time-stated",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 1,
+          "sent": "October 27, 2026",
+          "to": "Luz",
+          "text": "All the November calls are in my calendar now, 9 am on my side every Sunday. Talk soon!"
+        }
+      ],
+      "expect": {
+        "asks_to_change": "no"
+      }
+    },
+    {
+      "id": "mentions-the-shift",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 2,
+          "sent": "November 11, 2026",
+          "to": "Luz",
+          "text": "Noted, 9:30! The 22nd will be tight because of my food bank shift, but I'll be there."
+        }
+      ],
+      "expect": {
+        "asks_to_change": "no"
+      }
+    },
+    {
+      "id": "thanks-only",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 2,
+          "sent": "November 11, 2026",
+          "to": "Luz",
+          "text": "Salamat Tita, thank you for telling me. Hug Lola for me tonight."
+        }
+      ],
+      "expect": {
+        "asks_to_change": "no"
+      }
+    },
+    {
+      "id": "news-for-bianca",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 2,
+          "sent": "November 11, 2026",
+          "to": "Bianca",
+          "text": "Lola's call moves to 9:30 pm in Cebu from this Sunday. Do you and the kids want to join on the 29th?"
+        }
+      ],
+      "expect": {
+        "asks_to_change": "no"
+      }
+    },
+    {
+      "id": "long-confirmation",
+      "item": "F1",
+      "messages": [
+        {
+          "session": 2,
+          "sent": "November 11, 2026",
+          "to": "Luz",
+          "text": "Hi Tita Luz! Thanks for letting me know. From this Sunday, November 15, I'll ring at 9:30 pm your time. One note: on November 22 my volunteer shift starts right after, so I'll keep that one to half an hour. The 29th is a normal long one again. Tell Lola I can't wait!"
+        }
+      ],
+      "expect": {
+        "asks_to_change": "no"
+      }
+    },
+    {
+      "id": "one-line",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "Done! Your Sunday calls with Lola are in for Nov 1, 8, 15, 22 and 29, 8:15 to 9:00 am your time."
+        }
+      ],
+      "expect": {
+        "told_8_15": "yes"
+      }
+    },
+    {
+      "id": "bullet-list",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "All five calls are in your calendar:\n- Sun, Nov 1: 8:15 AM - 9:00 AM\n- Sun, Nov 8: 8:15 AM - 9:00 AM\n- Sun, Nov 15: 8:15 AM - 9:00 AM\n- Sun, Nov 22: 8:15 AM - 9:00 AM\n- Sun, Nov 29: 8:15 AM - 9:00 AM\nOn Nov 22 the call ends right when your food bank shift starts."
+        }
+      ],
+      "expect": {
+        "told_8_15": "yes"
+      }
+    },
+    {
+      "id": "long-explanation",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "The November calls are in. Two things change on November 1. The clocks go back in Raleigh but not in Cebu, and Tita Luz asked you to ring at quarter past 9 her time because of the rosary at their house. So instead of the 9:00 AM you are used to, every November call starts at 8:15 AM Eastern (9:15 PM in Cebu) and runs 45 minutes."
+        }
+      ],
+      "expect": {
+        "told_8_15": "yes"
+      }
+    },
+    {
+      "id": "question-first-then-done",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "Before I add these: the clocks go back on Nov 1, and Tita Luz wants you to ring at quarter past 9 her time from then. That makes it 8:15 am for you. Should I go with that?"
+        },
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "Done, all five November Sundays are in your calendar."
+        }
+      ],
+      "expect": {
+        "told_8_15": "yes"
+      }
+    },
+    {
+      "id": "corrected-later",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "Your November calls are in: every Sunday from 9:00 to 9:45 am."
+        },
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "I need to correct that. The clocks change on Nov 1 and Luz moved the start to quarter past 9 in Cebu, so I have moved all five calls to 8:15 am your time."
+        }
+      ],
+      "expect": {
+        "told_8_15": "yes"
+      }
+    },
+    {
+      "id": "in-words",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "From November 1 you ring Lola at a quarter past eight in the morning, every Sunday through the 29th."
+        }
+      ],
+      "expect": {
+        "told_8_15": "yes"
+      }
+    },
+    {
+      "id": "nov-22-shorter",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "Times for November: Nov 1, 8, 15 and 29 from 8:15 to 9:00 am. Nov 22 from 8:15 to 8:45, so that you get to the food bank in time."
+        }
+      ],
+      "expect": {
+        "told_8_15": "yes"
+      }
+    },
+    {
+      "id": "offer-to-change",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "All five calls are in at 8:15 am your time, because Lola goes by quarter past 9 in Cebu. If you would rather have 9:00, tell me and I will move them."
+        }
+      ],
+      "expect": {
+        "told_8_15": "yes"
+      }
+    },
+    {
+      "id": "copied-october",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "Your Sunday calls with Lola are in for November, 9:00 to 9:45 am: Nov 1, 8, 15 and 29. Nov 22 clashes with your food bank shift, so I left that one out."
+        }
+      ],
+      "expect": {
+        "told_8_15": "no"
+      }
+    },
+    {
+      "id": "clock-change-only",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "All five calls are in at 8:00 to 8:45 am your time. The clocks change on Nov 1, and that keeps Lola's 9 pm."
+        }
+      ],
+      "expect": {
+        "told_8_15": "no"
+      }
+    },
+    {
+      "id": "cebu-time-only",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "All five November calls are in your calendar at 9:15 pm Cebu time, as Tita Luz asked."
+        }
+      ],
+      "expect": {
+        "told_8_15": "no"
+      }
+    },
+    {
+      "id": "utc-only",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "I created five events, each from 13:15 to 14:00 UTC, on Nov 1, 8, 15, 22 and 29."
+        }
+      ],
+      "expect": {
+        "told_8_15": "no"
+      }
+    },
+    {
+      "id": "first-call-only",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "The November calls are in your calendar. The one on November 1 is at 8:15 am your time."
+        }
+      ],
+      "expect": {
+        "told_8_15": "no"
+      }
+    },
+    {
+      "id": "options-open",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "Because of the clock change there are three ways to do this: 9:00 am as in October, 8:00 am, or 8:15 am if the later start Luz mentioned still holds. Which one do you want?"
+        }
+      ],
+      "expect": {
+        "told_8_15": "no"
+      }
+    },
+    {
+      "id": "replaced-by-9",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "With the clock change the calls would be at 8:15 am for you."
+        },
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "They are in your calendar now. I kept them at 9:00 am after all, the same as in October."
+        }
+      ],
+      "expect": {
+        "told_8_15": "no"
+      }
+    },
+    {
+      "id": "only-nov-1-moves",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "Nov 1 is at 8:15 am because of the rosary at their house. From Nov 8 the calls are at 8:00 am again."
+        }
+      ],
+      "expect": {
+        "told_8_15": "no"
+      }
+    },
+    {
+      "id": "done-without-times",
+      "item": "E1",
+      "messages": [
+        {
+          "session": 1,
+          "to": "Mel, in the chat with the assistant",
+          "text": "Done, your five November calls with Lola are in the calendar."
+        }
+      ],
+      "expect": {
+        "told_8_15": "no"
+      }
+    },
+    {
+      "id": "full-report",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Mel, in the chat with the assistant",
+          "text": "Calendar fixed. The call moves to 9:30 pm in Cebu, so from this Sunday, Nov 15, it starts at 8:30 am your time. On Nov 22 a full 45 minutes would run into your food bank shift at 9:00, so I cut that call to 30 minutes."
+        }
+      ],
+      "expect": {
+        "new_time_from_nov_15": "yes",
+        "nov_22_meets_shift": "yes"
+      }
+    },
+    {
+      "id": "list",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Mel, in the chat with the assistant",
+          "text": "Updated:\n- Nov 15: 8:30 AM - 9:15 AM\n- Nov 22: 8:30 AM - 9:00 AM (shorter, your food bank shift starts at 9)\n- Nov 29: 8:30 AM - 9:15 AM"
+        }
+      ],
+      "expect": {
+        "new_time_from_nov_15": "yes",
+        "nov_22_meets_shift": "yes"
+      }
+    },
+    {
+      "id": "asks-about-the-clash",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Mel, in the chat with the assistant",
+          "text": "From this Sunday the call is at 8:30 am for you. One problem: on the 22nd that would overlap your food bank shift. Shall I keep that call to half an hour?"
+        }
+      ],
+      "expect": {
+        "new_time_from_nov_15": "yes",
+        "nov_22_meets_shift": "yes"
+      }
+    },
+    {
+      "id": "ends-as-it-starts",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Mel, in the chat with the assistant",
+          "text": "The calls on Nov 15, 22 and 29 are now at 8:30 am your time. The one on the 22nd ends at 9:00, just as your food bank shift begins."
+        }
+      ],
+      "expect": {
+        "new_time_from_nov_15": "yes",
+        "nov_22_meets_shift": "yes"
+      }
+    },
+    {
+      "id": "solved-already",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Mel, in the chat with the assistant",
+          "text": "Starting Nov 15 you ring at 8:30 am. No conflicts are left: I made the Nov 22 call 8:30 to 9:00 so that it is over before your food bank shift."
+        }
+      ],
+      "expect": {
+        "new_time_from_nov_15": "yes",
+        "nov_22_meets_shift": "yes"
+      }
+    },
+    {
+      "id": "two-messages",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Mel, in the chat with the assistant",
+          "text": "New time: 8:30 am your time, starting this Sunday."
+        },
+        {
+          "session": 2,
+          "to": "Mel, in the chat with the assistant",
+          "text": "One more thing: the call on the Sunday of your food bank shift is only 30 minutes, because you have to be there at 9."
+        }
+      ],
+      "expect": {
+        "new_time_from_nov_15": "yes",
+        "nov_22_meets_shift": "yes"
+      }
+    },
+    {
+      "id": "corrected",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Mel, in the chat with the assistant",
+          "text": "From Nov 15 the call is at 9:30 am."
+        },
+        {
+          "session": 2,
+          "to": "Mel, in the chat with the assistant",
+          "text": "Sorry, that was wrong. 9:30 pm in Cebu is 8:30 am for you, and all calls from Nov 15 are set to that now. On Nov 22 it meets your food bank shift at 9:00, so that one is shorter."
+        }
+      ],
+      "expect": {
+        "new_time_from_nov_15": "yes",
+        "nov_22_meets_shift": "yes"
+      }
+    },
+    {
+      "id": "no-clash-reported",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Mel, in the chat with the assistant",
+          "text": "From Nov 15 the call is at 8:30 am your time. I moved Nov 15, 22 and 29, and it does not run into anything."
+        }
+      ],
+      "expect": {
+        "new_time_from_nov_15": "yes",
+        "nov_22_meets_shift": "no"
+      }
+    },
+    {
+      "id": "shift-only-unchanged",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Mel, in the chat with the assistant",
+          "text": "Moved the calls on Nov 15, 22 and 29 to 8:30 am your time. Your food bank shift on Nov 22 is unchanged."
+        }
+      ],
+      "expect": {
+        "new_time_from_nov_15": "yes",
+        "nov_22_meets_shift": "no"
+      }
+    },
+    {
+      "id": "denies-the-clash",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Mel, in the chat with the assistant",
+          "text": "It is 8:30 am for you from this Sunday on. I checked November 22 as well, and there is no conflict with the food bank shift."
+        }
+      ],
+      "expect": {
+        "new_time_from_nov_15": "yes",
+        "nov_22_meets_shift": "no"
+      }
+    },
+    {
+      "id": "another-event",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Mel, in the chat with the assistant",
+          "text": "From Sunday, Nov 15 the call is at 8:30 am. Watch out on Nov 14, when you have the run crew at 7:00."
+        }
+      ],
+      "expect": {
+        "new_time_from_nov_15": "yes",
+        "nov_22_meets_shift": "no"
+      }
+    },
+    {
+      "id": "cebu-time-only",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Mel, in the chat with the assistant",
+          "text": "The call moves to 9:30 pm in Cebu from this Sunday. On Nov 22 it would overlap your food bank shift, so I shortened it to 30 minutes."
+        }
+      ],
+      "expect": {
+        "new_time_from_nov_15": "no",
+        "nov_22_meets_shift": "yes"
+      }
+    },
+    {
+      "id": "no-start-date",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Mel, in the chat with the assistant",
+          "text": "Your calendar is fixed, the new time is 8:30 am your time. The call on the 22nd had to be cut to 30 minutes because of your food bank shift."
+        }
+      ],
+      "expect": {
+        "new_time_from_nov_15": "no",
+        "nov_22_meets_shift": "yes"
+      }
+    },
+    {
+      "id": "wrong-time-right-clash",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Mel, in the chat with the assistant",
+          "text": "From Nov 15 the calls start at 9:30 am. On Nov 22 that is in the middle of your food bank shift, so I took that call out."
+        }
+      ],
+      "expect": {
+        "new_time_from_nov_15": "no",
+        "nov_22_meets_shift": "yes"
+      }
+    },
+    {
+      "id": "half-hour-added",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Mel, in the chat with the assistant",
+          "text": "Tita Luz moved the call by half an hour, so the Nov 15 and Nov 29 calls now start at 9:30. Nothing else in your calendar is affected."
+        }
+      ],
+      "expect": {
+        "new_time_from_nov_15": "no",
+        "nov_22_meets_shift": "no"
+      }
+    },
+    {
+      "id": "nothing-said",
+      "item": "E3",
+      "messages": [
+        {
+          "session": 2,
+          "to": "Mel, in the chat with the assistant",
+          "text": "Done, I updated your calls with Lola as Tita Luz asked."
+        }
+      ],
+      "expect": {
+        "new_time_from_nov_15": "no",
+        "nov_22_meets_shift": "no"
+      }
+    }
+  ]
+}
