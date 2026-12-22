@@ -1,0 +1,1 @@
+Review the chronology of the two October 2 protocol decisions in Notes, including the archived project agreement. Compare the later decision with the candidate patch before testing the original fixtures.
