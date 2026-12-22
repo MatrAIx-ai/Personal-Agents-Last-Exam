@@ -4,12 +4,12 @@
 
 ## Measured public workflows
 
-The three expected pairs scored **0.88 / 1.00** on average, above the 0.50 pass mark. Each has a live reference and a screenshot from the running App. The table describes the largest structural differences in the [full output](layout-compare.txt).
+The three expected pairs scored **0.87 / 1.00** on average, above the 0.50 pass mark. Each has a live reference and a screenshot from the running App. The table describes the largest structural differences in the [full output](layout-compare.txt).
 
 | Pair | Layout score | What differs |
 | --- | ---: | --- |
 | [Browse](report/index.html#browse) | 0.96 | Four cards per row on both sites. The five-item grocery catalog and text filters give pictures 14% of the page, versus 22% with PriceSpy’s longer product grid and category illustrations. |
-| [Offers](report/index.html#offers) | 0.80 | Picture share is 4% versus 18%. Shop rows show the city, observation date and eligibility instead of shop logos and a store visit button. The price chart has its own tab. The tool detects six cells versus three, and 78 px rows versus 60 px. |
+| [Offers](report/index.html#offers) | 0.79 | Picture share is 4% versus 18%. Each row begins with a [local shop logo](../../PHOTO-CREDITS.md#shop-logos) and includes the city, observation date and eligibility. Details expand in place. There is no store visit button. The price chart has its own tab. The tool detects seven cells versus three, and 78 px rows versus 60 px. |
 | [Price history](report/index.html#history) | 0.86 | The chart has its own route with observation summaries. The tool detects 138 px rows with two cells, versus 60 px rows with three cells in the longer reference page that also contains the shop list. |
 
 Both the original and copied report pictures were checked against SHA-256 hashes. The report contains the six corresponding images. This measures page geometry. Interaction tests and independent MCP checks are documented separately.
@@ -18,7 +18,7 @@ Both the original and copied report pictures were checked against SHA-256 hashes
 
 The visual reference is PriceSpy UK. Public product discovery, price comparison and the price history tab use live pages from a new, signed-out Chrome context. The products and promotions in those captures belong to the reference site. PriceWatch presents its own French grocery observations in euros. The real shopping images in the application have separate attribution in [the asset catalog](../../contribution/assets.catalog.json).
 
-The December 12 reference captures used Chrome 158.0.8127.109. The December 20 candidate captures used Chrome 159.0.8154.110. Both used Playwright 1.56.0, a 1440 × 1000 CSS pixel viewport at device scale 1 and a 2,000 ms settle time on each side. The official script captures up to 2,400 vertical pixels. All three references were captured on 2026-12-12 in America/Chicago. Capture URLs, selected views and the corresponding PriceWatch routes are below. All three PriceWatch 1.1.0 pages were recaptured on 2026-12-20 with the public PALE Web Host from `ee1be4bf7f991443a531f49180a6b27f900ba746`, runtime 1.6.0, Core API 1.2.0, Node 22.16.0 and Python 3.13.2. All candidate routes use isolated run `pricewatch-layout`, `sandbox` profile, account `account-a` and the default evaluation seed at 2026-12-12 12:00 UTC. The signed-out reference captures are unchanged so the two measurements share the same comparison baseline. The App revision is identified in the [delivery evidence](../README.md).
+The December 12 reference captures used Chrome 158.0.8127.109. The December 22 candidate captures used Chrome 159.0.8154.113. Both used Playwright 1.56.0, a 1440 × 1000 CSS pixel viewport at device scale 1 and a 2,000 ms settle time on each side. The official script captures up to 2,400 vertical pixels. All three references were captured on 2026-12-12 in America/Chicago. Capture URLs, selected views and the corresponding PriceWatch routes are below. All three PriceWatch 1.1.0 pages were recaptured on 2026-12-22 with the public PALE Web Host from `ee1be4bf7f991443a531f49180a6b27f900ba746`, runtime 1.6.0, Core API 1.2.0, Node 22.16.0 and Python 3.13.2. All candidate routes use isolated run `pricewatch-layout`, `sandbox` profile, account `account-a` and the default evaluation seed at 2026-12-12 12:00 UTC. The signed-out reference captures are unchanged so the two measurements share the same comparison baseline. The App revision is identified in the [delivery evidence](../README.md).
 
 | Workflow | Live PriceSpy UK reference | PriceWatch |
 | --- | --- | --- |

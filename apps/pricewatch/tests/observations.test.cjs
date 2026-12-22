@@ -150,6 +150,24 @@ test('catalogue and photos are bound to exact packages and distinct local image 
   assert.equal(seen.size,d.products.length);
 });
 
+test('every observed shop has a distinct local PNG tied to its source credit', () => {
+  const credits = fs.readFileSync(path.join(__dirname,'../PHOTO-CREDITS.md'),'utf8');
+  const sellers = new Set(source.quotes.map(q=>q.seller_id));
+  assert.deepEqual(sellers,new Set(gui.sellers.map(s=>s.id)));
+  const hashes = new Set();
+  for (const {id,name} of gui.sellers) {
+    const file = 'gui/shops/'+id+'.png';
+    const bytes = fs.readFileSync(path.join(__dirname,'..',file));
+    assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+    const digest = sha(file);
+    const row = credits.split('\n').find(line=>line.includes('['+name+']('+file+')'));
+    assert.ok(row && row.includes(digest) && row.includes('https://commons.wikimedia.org/') &&
+      row.includes('https://upload.wikimedia.org/') && row.includes('Public domain'),name);
+    hashes.add(digest);
+  }
+  assert.equal(hashes.size,sellers.size);
+});
+
 test('public display labels keep shop names, branches and credit without exposing listing links or location IDs', () => {
   assert.doesNotMatch(JSON.stringify(gui),/https?:|location_id|terms_url|product_url|source_url/i);
   for (const {id,name,terms_summary} of source.sellers)

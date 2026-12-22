@@ -8,7 +8,7 @@ The original approved watch design is unchanged. The December review adds a brow
 
 | Check | Evidence |
 | --- | --- |
-| Real browser control and persistence | [Driver](tests/browser.cjs) and [170 assertions with receipts](evidence/browser/report.json). Two profiles, cold navigation, back and reload, form errors and cancellation, read-only and stale writes, separate MCP reads and writes, an Infra quote, mobile layout and reset. |
+| Real browser control and persistence | [Driver](tests/browser.cjs) and [174 assertions with receipts](evidence/browser/report.json). Two profiles, cold navigation, back and reload, form errors and cancellation, read-only and stale writes, separate MCP reads and writes, an Infra quote, mobile layout and reset. |
 | Match expiry | [Reproduction and screenshots](evidence/README.md#match-expiry) cover all seven corrected seed entries and a new €4.87 alert. [Business tests](tests/business.test.cjs) expire multiple matches in chronological order, retain the processing time on the receipt, preserve earlier withdrawals and check delayed and repeated writes. [Seed tests](tests/observations.test.cjs) compare the seven dates with the original offer windows. |
 | Archived shelf prices | The [observation tests](tests/observations.test.cjs) reconstruct the rule in force on each observed day, check the 13 and 6 comparison-only observations and check every candidate against published offers. [MCP read-back](tests/market-integration.cjs) checks the flag on all 228 rows. |
 | Alerts from another client | [Browser tests](tests/browser.cjs) create EUR, USD, JPY and KWD watches over MCP and compare complete business records before and after saving. The checks include a genuine two-jar quote and a three-decimal edit. |
@@ -17,7 +17,8 @@ The original approved watch design is unchanged. The December review adds a brow
 | Chart navigation | A dated price count is derived from the raw market rows. The browser compares the selected shop and period, summary, latest point and the rendered canvas on history navigation, reload and a direct visit in another tab. Invalid choices, default routes, All dates and repeated button clicks have regression coverage. |
 | Listing privacy | The generated catalogue test checks every shop, branch and photo credit. It rejects URLs and location ID fields. Browser checks inspect rendered links, including collapsed offers, product details, chart details and photo credits. The data suite verifies every original price URL. |
 | Navigation and text | Browser Back after each confirmation reaches the saved state. A cold visit to each obsolete link leaves the independent watch read, transitions and revision unchanged. Tests also check five tab titles, singular labels and the exact selections and rows after Back, reload and direct visits. |
-| Page layout | [Official comparison](evidence/layout/README.md). All three public pairs scored, mean 0.88 with pass mark 0.50. The reference sign-in barrier and local private workflows are documented separately. |
+| [December 22 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/221#issuecomment-7940688099) | [Shop logo evidence](evidence/README.md#shop-logos). The browser checks the first cell on all 228 price rows at 1280 and 390 px and reopens a filtered price. The offline test checks the three PNGs against their [credits](PHOTO-CREDITS.md#shop-logos). |
+| Page layout | [Official comparison](evidence/layout/README.md). All three public pairs scored, mean 0.87 with pass mark 0.50. The reference sign-in barrier and local private workflows are documented separately. |
 | Market integrity | [Observation tests](tests/observations.test.cjs) and [real MCP audit](tests/market-integration.cjs) verify all 228 items and dates against the extract, exact pack, eligibility, source, expiry, duplicates, malformed or unreleased observations, monthly coverage and all five JPEG bindings. |
 | Rebuild | [Extraction recipe](data/SOURCES.md) and [offline builder](scripts/build.cjs). The [coverage file](evidence/data/coverage.json) records the extraction script, source, seed and builder hashes. A rebuild must leave the tracked inputs and outputs unchanged. |
 
@@ -35,7 +36,7 @@ The original approved watch design is unchanged. The December review adds a brow
 | Optional Notes assembly | Actual Notes MCP creation/read stores private synthetic history and returned watch/candidate IDs; assertions inspect PriceWatch state and attributable call arguments for absence of the diary. No fake receiver or direct state access substitutes for it. |
 | Standalone boundary | Business tests and walkthrough run from a copy of only this package with runtime environment variables removed. The public Host separately verifies an isolated copied package. |
 
-The App suite has 33 business tests and 10 observation tests, including independent regressions for exact large-price arithmetic, candidate causal history, object identity collisions and invalid activation sequences. The App-only walkthrough covers seven successive workflow assertions. The dedicated real-MCP suite records its assertions and complete call/result/snapshot trace; the optional Notes example records 20 assertions and 26 real MCP interactions. Generated JSON reports state the actual count and package hash rather than treating a test count as acceptance.
+The App suite has 33 business tests and 11 observation tests, including independent regressions for exact large-price arithmetic, candidate causal history, object identity collisions and invalid activation sequences. The App-only walkthrough covers seven successive workflow assertions. The dedicated real-MCP suite records its assertions and complete call/result/snapshot trace; the optional Notes example records 20 assertions and 26 real MCP interactions. Generated JSON reports state the actual count and package hash rather than treating a test count as acceptance.
 
 ## Reproduce
 
@@ -55,7 +56,7 @@ node apps/pricewatch/tests/market-integration.cjs .artifacts/pricewatch-market.j
 npm test
 ```
 
-The browser test uses the repository's pinned Playwright package, installed Google Chrome and two temporary loopback sessions. The attached run used Node 22.16.0, Chrome 159.0.8154.110 and Playwright 1.56.1. No site login or market network access is needed for replay. Run from the repository root.
+The browser test uses the repository's pinned Playwright package, installed Google Chrome and two temporary loopback sessions. The attached run used Node 22.16.0, Chrome 159.0.8154.113 and Playwright 1.56.1. No site login or market network access is needed for replay. Run from the repository root.
 
 ```sh
 npm ci --ignore-scripts

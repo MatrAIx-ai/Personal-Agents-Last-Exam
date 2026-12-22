@@ -195,13 +195,15 @@ function shops(rows){
 function offerRow(q){
   const [city,branch,discount,discounted]=site(q);
   const terms=shop(q.seller_id);
+  // Only the packaged catalogue supplies file names. The adjacent text names the shop.
+  const mark=terms?`<img class="shop-logo" src="/shops/${escape(terms.id)}.png" alt="" width="104" height="28">`:'';
   const type=({QUANTITY:'Multi-buy',LOYALTY_PROGRAM:'Members only',SALE:'Sale'})[discount]||'Conditions apply';
   const status=isMatch(q)?'Eligible':q.eligibility!=='eligible'?type:q.history_only?'History only':'Past price';
   const isPublic=Object.hasOwn(catalog.locations,q.source_id);
   const discountText=discounted && !q.eligible_discount_minor
     ?'included in the tag (amount unavailable)':money(q.eligible_discount_minor);
   return `<details class="offer"><summary>
-    <span class="merchant"><b>${escape(terms?.name||'Shop')}</b><small>${escape(city||'In store')}</small></span>
+    <span class="merchant">${mark}<span><b>${escape(terms?.name||'Shop')}</b><small>${escape(city||'In store')}</small></span></span>
     <span class="when">${stamp(q.valid_from)}<small>${escape(branch||'Store offer')}</small></span>
     <span class="quote"><span><b>${money(q.total_minor)}</b><small class="${isMatch(q)?'positive':''}">${status}</small>${q.history_only&&status!=='History only'?'<small>History only</small>':''}</span><span class="btn dark">Details</span></span>
     </summary>
@@ -428,6 +430,7 @@ async function render(){
     else if(page==='sources'){
       main.innerHTML=`<h1>Prices and photographs</h1><p>French shelf prices reported to Open Prices. Published offers use a 45-day alert window. ${historyNote} Stores do not guarantee availability. Private alerts stay on this device’s local service.</p>
       <p>Product photographs © Open Food Facts contributors · ${outside('https://creativecommons.org/licenses/by-sa/3.0/','CC BY-SA 3.0')}. Package artwork and trademarks belong to their owners.</p>
+      <p>Shop wordmarks from Wikimedia Commons · Carrefour S.A., E.Leclerc and Auchan Retail S.A. Used for identification only.</p>
       ${catalog.products.map(i=>`<article class="mini">${image(i,'small')}<div>${escape(i.credit)}</div></article>`).join('')}`;
     }else{
       title='Page unavailable';

@@ -106,6 +106,35 @@ async function exercise(browser, prepared, profile) {
         links.every(href=>href.startsWith('#/')||href==='https://creativecommons.org/licenses/by-sa/3.0/') &&
         !/Price tag source|Current conditions|location[_ ]id|https?:\/\//i.test(await page.locator('main').textContent()));
     }
+    // Read the rendered name independently of the image path. Check every
+    // observation after pagination, including the comparison-only prices.
+    const market = require('../data/market.json');
+    const sellerNames = new Map(market.sellers.map(s=>[s.name,s.id]));
+    async function checkShopMarks() {
+      const rows = await page.locator('#offers .offer summary').evaluateAll(async summaries => {
+        await Promise.all([...document.images].map(img=>img.decode()));
+        return summaries.map(summary=>{
+          const cell = summary.firstElementChild;
+          const image = cell.querySelector('img');
+          const bounds = image?.getBoundingClientRect();
+          const box = cell.getBoundingClientRect();
+          return {
+            shop:cell.querySelector('b').textContent,
+            src:image?.getAttribute('src'),
+            visible:cell.firstElementChild===image && image.alt==='' && image.naturalWidth>0 &&
+              bounds.width>=60 && bounds.height>=14 && bounds.left>=box.left-1 &&
+              bounds.right<=box.right+1 && bounds.right<=summary.querySelector('.when').getBoundingClientRect().left &&
+              summary.scrollWidth<=summary.clientWidth+1 && getComputedStyle(image).visibility==='visible'
+          };
+        });
+      });
+      assert.ok(rows.length);
+      for(const {shop,src,visible} of rows){
+        assert.ok(sellerNames.has(shop) && visible,'Missing or clipped shop logo for '+shop);
+        assert.equal(src,'/shops/'+sellerNames.get(shop)+'.png');
+      }
+      return rows.map(row=>sellerNames.get(row.shop));
+    }
     // Compare both the selected controls and the actual rows on every visit.
     async function restoreList(route, selector, next, nextRoute, backControl) {
       const list=()=>page.evaluate(sel=>({
@@ -290,6 +319,35 @@ async function exercise(browser, prepared, profile) {
     await click(card, productRoute, 'history');
     await page.locator('#offers').waitFor();
     await reopen(productRoute,'history');
+    for(const size of [desktop,mobile]){
+      await page.setViewportSize(size);
+      const totals = {};
+      for(const {gtin} of market.products){
+        const route='product/'+gtin;
+        await page.goto(host.url+'/#/'+route);
+        await ready(route,'history');
+        const more=page.locator('#more');
+        while(await more.count()){
+          await more.click();
+          await ready(route);
+        }
+        const ids=await checkShopMarks();
+        const expected=market.quotes.filter(q=>q.gtin===gtin).map(q=>q.seller_id);
+        assert.deepEqual(ids.sort(),expected.sort());
+        for(const id of ids)totals[id]=(totals[id]||0)+1;
+      }
+      report.receipts.push({action:'shop logos',width:size.width,totals});
+      check('Local shop logos match all '+market.quotes.length+' observations at '+size.width+' px',
+        Object.keys(totals).length===market.sellers.length);
+    }
+    await page.goto(host.url+'/#/'+productRoute);
+    await ready(productRoute,'history');
+    const initialShops=await checkShopMarks();
+    check('The mobile comparison fits all three shop logos',
+      new Set(initialShops).size===3 && await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await shot('03-mobile-shops','Open Nutella prices on a phone','All three local shop logos precede their store details');
+    await page.setViewportSize(desktop);
+    await ready(productRoute,'history');
     const offers = page.locator('#offers details.offer');
     const first = offers.first();
     await first.locator('summary').click();
@@ -322,6 +380,8 @@ async function exercise(browser, prepared, profile) {
     await restoreList(filteredRoute,'#offers details','about','about/'+product,'prices');
     check('All three product selectors restore the eligible Carrefour price',
       await offers.count()===1 && (await first.innerText()).includes('€4.05'));
+    assert.deepEqual(await checkShopMarks(),['carrefour']);
+    check('The restored eligible offer retains the Carrefour logo',true);
     await shot('03b-filtered','Reopen a filtered product link','Carrefour, eligible only and lowest first still show the €4.05 jar');
     await reopen(productRoute+'?shop=unknown&scope=bad&sort=bad','history');
     check('Invalid selector values fall back to the unfiltered product list',
