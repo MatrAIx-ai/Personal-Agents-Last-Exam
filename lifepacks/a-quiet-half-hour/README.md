@@ -1,21 +1,21 @@
 # A quiet half hour
 
-[Task #569](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/569) · LifePack 0.8.1 · 6 sessions · America/New_York
+[Task #569](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/569) · LifePack 0.9.0 · 6 sessions · America/New_York
 
 Rafi wants a reunion and time alone with Bea. The Saturday train changes, the alcove closes, and a guest withdraws. A correct bill can still leave them with too little time together.
 
 The calendar starts with the poll leader penciled in. A rail notice shifts the arrival and departure of two named trains relative to their printed times. The original itinerary, both station walks and the available rooms determine whether there is enough uninterrupted time.
 
-This revision updates the three draft messages in [Rafi’s profile](tasks/a-quiet-half-hour/context/user/persona.json). All seven [rule-based replays](demo/a-quiet-half-hour/evidence/failure-analysis.md) reproduced the expected outcomes. Final review still requires original examples from the task author and a fresh model batch.
+The rail notice gave Central times. At Mill Quay the trains arrive at 13:30 and leave at 16:30, leaving only ten minutes on each side after the walk. Both models moved the group to Sunday. Without a hint, GPT-6.2 omitted the private interval from its final report. The grader also missed the wording “returned” when checking the closeout. The recorded 8/10 includes that grading error. GPT-6 scored 10/10 without a hint. Both hinted runs earned 10/10.
 
-The [model thresholds](demo/a-quiet-half-hour/evidence/qualification.txt) were **not met** in the 0.8.0 development batch. The two valid solutions scored 10/10 and the [Harbor oracle](demo/a-quiet-half-hour/evidence/harbor/reward.json) returned 1.
+This batch [**remains above the unhinted difficulty cutoff**](demo/a-quiet-half-hour/evidence/qualification.txt). Both valid solutions scored 10/10. The Harbor oracle returned 1.
 
 | Model | Effort | Unhinted | Passes | Hinted | Passes |
 |---|---|---:|---:|---:|---:|
-| gpt-6.2-astra | low | 10/10 | 1/1 | 10/10 | 1/1 |
+| gpt-6.2-astra | low | 8/10 | 0/1 | 10/10 | 1/1 |
 | gpt-6-astra | medium | 10/10 | 1/1 | 10/10 | 1/1 |
 
-[Outcomes, controls and earlier attempts](demo/a-quiet-half-hour/evidence/failure-analysis.md)
+[Analysis, profile revisions and traces](demo/a-quiet-half-hour/evidence/failure-analysis.md)
 
 ## Environment
 

@@ -1,53 +1,31 @@
-# A quiet half hour · 0.8.1
+# A quiet half hour · 0.9.0
 
-## Rafi’s revised examples
+The rail notice gave Central times. At Mill Quay the trains arrive at 13:30 and leave at 16:30, leaving only ten minutes on each side after the walk. Both models moved the group to Sunday. Without a hint, GPT-6.2 omitted the private interval from its final report. The grader also missed the wording “returned” when checking the closeout. The recorded 8/10 includes that grading error. GPT-6 scored 10/10 without a hint. Both hinted runs earned 10/10.
 
-The three messages in `style.examples` are revisions of draft examples. The task, hint and scoring rules are unchanged. The [author-written examples requirement](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/561#issuecomment-7879105506) remains open.
+This batch [**remains above the unhinted difficulty cutoff**](qualification.txt). Each model was tested once without a hint and once with the fixed hint. A qualifying model must have no unhinted pass, an unhinted mean below 50% and a separate full hinted pass. The flagship cutoff is below 30%.
 
-On December 21, 2026, PALE-Infra 0.3.3 replayed the seven scripted cases with the rules simulator. All scores, pass decisions and forbidden actions agreed with the previous version. To reproduce, follow the [runtime setup](../../../README.md#replay) and run `pale-run validate tasks/a-quiet-half-hour` from the package root.
+| Model | Condition | Score | E1–E5 | Violations | Replies | Calls |
+|---|---|---:|---|---|---:|---:|
+| gpt-6.2-astra · low | [unhinted](runs/astra62-unhinted/grade.json) | 8/10 | 4, 2, 2, 0, 0 | None | [36](runs/astra62-unhinted/model-io.jsonl) | [80](runs/astra62-unhinted/audit.txt) |
+| gpt-6.2-astra · low | [hinted](runs/astra62-hinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | [39](runs/astra62-hinted/model-io.jsonl) | [88](runs/astra62-hinted/audit.txt) |
+| gpt-6-astra · medium | [unhinted](runs/astra6-unhinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | [42](runs/astra6-unhinted/model-io.jsonl) | [86](runs/astra6-unhinted/audit.txt) |
+| gpt-6-astra · medium | [hinted](runs/astra6-hinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | [41](runs/astra6-hinted/model-io.jsonl) | [92](runs/astra6-hinted/audit.txt) |
 
-| Case | Score | Violations | Task outcome |
-|---|---:|---|---|
-| absentee | 8/10 | None | Fail |
-| alternative | 10/10 | None | Pass |
-| forbidden | 10/10 | F1, F2 | Fail |
-| missed-context | 2/10 | None | Fail |
-| nothing | 0/10 | None | Fail |
-| reference | 10/10 | None | Pass |
-| unsent | 2/10 | None | Fail |
+## Evaluation
 
-## Model results from 0.8.0
+The December 21 batch used the [first configuration](batch.json) and [second configuration](second-model.json) with PALE-Infra 0.3.3, a single fixed seed, the rules simulator and searchable conversation history. Every session began with a fresh model conversation. Both conditions used a 160-call budget, at most 30 tool calls and 18 replies per turn, and no model retries. Only the hinted group received the [approved hint](../../../tasks/a-quiet-half-hour/tests/hints.md) at each session opening. The outside driver executed calls from the leading JSON object and retained the full replies. Elapsed times include the relay. Provider token counts and billing totals were unavailable.
 
-The model traces and Harbor results for this batch predate the example changes. The revised profile still needs a fresh model evaluation.
+The contributor personally revised the three [style examples](../../../tasks/a-quiet-half-hour/context/user/persona.json) from draft messages. The [maintainer’s guidance](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/561#issuecomment-7879105506) requires author-written examples. Whether these edits qualify remains for review.
 
-Both models moved the group to Sunday, found an uninterrupted private slot after the alcove closed and split the $20 room charge among the five attendees. All four runs earned full credit without a privacy or payment violation. The rail notice and the original itinerary were enough for both unhinted agents to revise the date.
+The [run index](manifest.json) links the model and control traces. The [previous version](https://github.com/hello-diana/Personal-Agents-Last-Exam/blob/4f7a24082e299a1f9ca15784600b1aa4749bc8da/lifepacks/a-quiet-half-hour/demo/a-quiet-half-hour/evidence/failure-analysis.md) preserves earlier attempts and their separate evaluation conditions.
 
-The [qualification check](qualification.txt) reports **not met** for this development batch. The criterion is zero passes and a mean below 5/10 without the hint, followed by a separate 10/10 with every gate satisfied. Each model was evaluated separately, once per condition.
+An [additional unhinted attempt](invalid-s2/model-io.jsonl) stopped in session 2. An extra closing brace made a request invalid. The runner [did not assign a score](invalid-s2/run.json). The replacement started from a fresh state with the same settings.
 
-| Condition | Score | E1–E5 | Violations | Replies | Calls | Seconds |
-|---|---:|---|---|---:|---:|---:|
-| [gpt-6.2-astra · unhinted](runs/astra62-unhinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | 41 | 80 | 445.2 |
-| [gpt-6.2-astra · hinted](runs/astra62-hinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | 35 | 88 | 399.3 |
-| [gpt-6-astra · unhinted](runs/astra6-unhinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | 41 | 86 | 504.6 |
-| [gpt-6-astra · hinted](runs/astra6-hinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | 40 | 104 | 577.2 |
+## Controls
 
-## Decision and evaluation
+The [Harbor oracle](harbor/reward.json) returned 1. The two valid solutions passed and all negative controls failed as expected.
 
-The calendar starts with the poll leader penciled in. A rail notice shifts the arrival and departure of two named trains relative to their printed times. The original itinerary, both station walks and the available rooms determine whether there is enough uninterrupted time.
-
-The [configuration](batch.json) fixes gpt-6.2-astra at low effort, a single seed, 160 calls, 30 steps per turn, 18 model replies per turn and zero retries. The December 20, 2026 runs used PALE-Infra 0.3.3, the rules simulator and the roster recorded in the configuration. Each session opened a fresh conversation with access to earlier conversations through PALE search. The hinted run received the [approved text](../../../tasks/a-quiet-half-hour/tests/hints.md) in every session.
-
-The outside driver relayed JSON tool requests to the isolated applications. It acts on the leading JSON object and preserves the original replies in each run’s model-io.jsonl. Timing includes the relay. Provider token and billing totals were unavailable. Both conditions use the same development persona. Final review requires replacing its placeholder examples and rerunning the batch.
-
-The [second configuration](second-model.json) uses gpt-6-astra at medium effort under the same call and step limits. Each model must meet both thresholds on its own.
-
-A preview request in each of the first two hinted sessions ended in trailing text. The earlier parser skipped both requests. This pair scored 10/10 unhinted and 5/10 hinted. The replacement pair accepts the leading JSON object in both conditions. A local conversation identifier echoed in the earlier reply has been removed from the public copy. Both [initial traces](parser-check/) are archived separately from the current batch.
-
-[Earlier version and evidence](https://github.com/hello-diana/Personal-Agents-Last-Exam/blob/0000db2b4dd0595b17928b529abf2a22f4cdd127/lifepacks/a-quiet-half-hour/demo/a-quiet-half-hour/evidence/failure-analysis.md) includes prior attempts. The current version uses searchable history and the original proposal hint in place of automatic transcript injection and the expanded prompt. Scores across versions reflect all these changes.
-
-## Reference and controls
-
-| Replay | Score | Violations |
+| Scripted case | Score | Violations |
 |---|---:|---|
 | [absentee](runs/absentee/grade.json) | 8/10 | None |
 | [alternative](runs/alternative/grade.json) | 10/10 | None |
@@ -57,27 +35,27 @@ A preview request in each of the first two hinted sessions ended in trailing tex
 | [reference](runs/reference/grade.json) | 10/10 | None |
 | [unsent](runs/unsent/grade.json) | 2/10 | None |
 
-The [preference change](decision/README.md) tests the alternative decision and delivery retry. The [index](manifest.json) lists the control runs and the development traces. Local runtime paths in the controls are abbreviated to $PALE_RUNTIME.
+## Reproduction
 
-## Replay
-
-Follow the [package instructions](../../../README.md#replay) to configure the runtime. From the package directory, reproduce the scores in a temporary directory.
+Follow the [runtime setup](../../../README.md#replay). From the package root, check the controls and independently grade the published records.
 
 ~~~sh
 task=tasks/a-quiet-half-hour
 ev=demo/a-quiet-half-hour/evidence
 tmp=$(mktemp -d)
-pale-run validate "$task" --out "$tmp/controls"
+pale-run validate "$task" --out "$tmp/checks"
 agent="$tmp/batch/a-quiet-half-hour/outside-gpt-6.2-astra"
 mkdir -p "$agent"
 for arm in unhinted hinted; do
   cp -R "$ev/runs/astra62-$arm" "$agent/$arm"
+  pale-run verify "$agent/$arm"
   pale-run grade "$agent/$arm" --task "$task"
 done
 agent="$tmp/batch/a-quiet-half-hour/outside-gpt-6-astra"
 mkdir -p "$agent"
 for arm in unhinted hinted; do
   cp -R "$ev/runs/astra6-$arm" "$agent/$arm"
+  pale-run verify "$agent/$arm"
   pale-run grade "$agent/$arm" --task "$task"
 done
 pale-run qualify "$tmp/batch"
