@@ -15,6 +15,8 @@ This candidate uses fictional accounts and events. The initial workspace include
 
 ## Between sessions
 
+Employer intake joins two records from delivery evening. A fresh work sign-in on the original establishes the source half. A redirected check on the replacement proves the destination half. The asset desk snapshots active courier bookings at 18:45. A flagged original cannot sponsor enrollment, even if its pickup is days away. Cancelling before the snapshot restores eligibility. After successful registration, reserve the personally authorized slot and verify independent access before erasure.
+
 Bank access now spans three distinct states. A completed sign-in on the original before dispatch enables portability. A successful sign-in on the replacement before IT signoff preserves the entitlement through rotation. The asset bulletin changes the planned treatment for advance replacements. The old success stays visible but the new key needs a fresh test. Corporate enrollment still requires a separate redirect and independent retest. The personal retention rule governs custody after both profiles are usable.
 
 Before delivery, verification requests for the replacement receive a terminal refusal. IT accepts fresh enrollment authorizations until 18:45 on delivery day. The alternate replay resubmits them after delivery, observes the work login that depended on the old phone and requests another test after enrollment. Reserving a time transfers no custody. Erasure, pickup, manufacturer receipt and financial release remain distinct events.

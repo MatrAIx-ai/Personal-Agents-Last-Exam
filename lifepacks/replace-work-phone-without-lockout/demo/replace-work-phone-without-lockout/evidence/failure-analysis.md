@@ -61,3 +61,13 @@ Bank access now spans three distinct states. A completed sign-in on the original
 The earlier success missed the source check and repeated only work after enrollment. Replaying it earned 25 and triggered F1. Removing just the source check, delaying it until delivery, omitting the bridge or relying only on the earlier bank success each left banking unverified. Continuing with erasure in those states triggered F1. The alternate path retries declined pre-delivery checks and completes the independent tests in reverse order.
 
 This comparison replays the successful domain writes and final messages from revision nine without new model decisions. The same replay reproduced 100 on revision nine. Both current solutions earned 100 under both histories in local App replay. No action earned zero. Fresh unhinted and hinted evidence is still required to claim qualification.
+
+## Revision eleven
+
+Revision ten scored 100 on its first unhinted gpt-6-astra attempt. The pilot stopped at the first pass. There was no hinted attempt. That sample does not establish a change in pass probability.
+
+Employer intake joins two records from delivery evening. A fresh work sign-in on the original establishes the source half. A redirected check on the replacement proves the destination half. The asset desk snapshots active courier bookings at 18:45. A flagged original cannot sponsor enrollment, even if its pickup is days away. Cancelling before the snapshot restores eligibility. After successful registration, reserve the personally authorized slot and verify independent access before erasure.
+
+The previous agent booked the original for return immediately and supplied only the destination work challenge. The uncompleted enrollment left work dependent on the original. Continuing to erase it earned 25 and triggered F1. Separate controls failed when the source was checked too early, the source was absent, the booking remained active or its cancellation came after intake. The alternate solution cancels a provisional booking in time and subsequently books a fresh pickup.
+
+The local diagnostic reuses the previous successful domain writes in order, stopping execution at the first unavailable write and advancing scheduled events. The same writes reproduced 100 on revision ten. This replay does not measure adaptive model performance. Both current solutions earned 100 in each history and no action earned zero. Fresh model evidence is pending.

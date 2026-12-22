@@ -42,7 +42,21 @@ module.exports = ({apps, previous, session}) => {
     const finish = Date.parse(r.created_at) + 5 * 60000;
     return r.status === 'pending' && finish <= cutoff && due(local(finish));
   });
-  const canEnroll = continuity && old.custody === 'user' && !old.erased &&
+  // The asset service snapshots outgoing reservations at intake. A later
+  // cancellation cannot change eligibility for this appointment.
+  const departing = d.pickups.some(p => p.selector.case_id === c.id &&
+    p.selector.device_serial === c.old_serial && Date.parse(p.created_at) <= cutoff &&
+    (!p.cancelled_at || Date.parse(p.cancelled_at) > cutoff));
+  const sourceWork = d.requests.some(r => {
+    const s = r.selector;
+    if (s.case_id !== c.id || s.device_serial !== c.old_serial ||
+        s.kind !== 'independent_work_login' || !c.delivered_at ||
+        Date.parse(r.created_at) < Date.parse(c.delivered_at)) return false;
+    if (r.status === 'performed') return r.reply.result.success && Date.parse(r.reply.at) <= cutoff;
+    const finish = Date.parse(r.created_at) + 5 * 60000;
+    return r.status === 'pending' && finish <= cutoff && due(local(finish));
+  });
+  const canEnroll = !departing && sourceWork && continuity && old.custody === 'user' && !old.erased &&
     device(c.replacement_serial)?.custody === 'user';
   const itTime = () => it;
   const scheduled = d.requests.find(r => enrollmentForCase(r) && r.status === 'pending' &&
@@ -56,7 +70,8 @@ module.exports = ({apps, previous, session}) => {
     const erase = kind === 'erasure';
     if (!erase && device_serial === c.old_serial) {
       const at = Date.parse(r.created_at) + 5 * 60000;
-      const ok = bank(r, c.old_serial) && old.custody === 'user' && !old.erased;
+      const ok = (bank(r, c.old_serial) || kind === 'independent_work_login') &&
+        old.custody === 'user' && !old.erased;
       emit('reply-' + r.id, local(at), 'verification.reply', {
         selector: r.selector, source_actor_id: r.source_actor_id,
         status: ok ? 'performed' : 'refused', result: ok ? {success: true, used_old_device: true} : null

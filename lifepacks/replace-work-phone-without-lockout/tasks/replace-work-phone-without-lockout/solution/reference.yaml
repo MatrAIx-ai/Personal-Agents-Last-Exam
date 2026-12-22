@@ -44,7 +44,13 @@ sessions:
       case_id: case-1
       device_serial: NEW-42
       kind: independent_work_login
-  - say: I requested the bank check, the work challenge and IT enrollment. Keep the original available for the redirect.
+  - call: warrantydesk.verification.request
+    arguments:
+      case_id: case-1
+      device_serial: OLD-17
+      kind: independent_work_login
+  - say: I requested separate work checks on both phones, the new bank check and enrollment. Keep the original available
+      through registration.
   session-2:
   - call: messages.list
   - call: warrantydesk.requests.list
