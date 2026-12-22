@@ -447,6 +447,28 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   // against the independent Agent rather than a second GUI data source.
   const {rating,facilities,location,description}=afterRefusal.view.property;
   const provenance=require('../gui/public/media/provenance.json');
+  const mapSource = require('../gui/public/maps/sources.json');
+  async function checkMap(selector, label) {
+    const figure = page.locator(selector);
+    const image = figure.locator('img');
+    const pin = figure.locator('.icon-pin');
+    const size = await image.evaluate(async img => {
+      await img.decode();
+      return {width: img.naturalWidth, height: img.naturalHeight};
+    });
+    assert.equal(await image.getAttribute('src'), location.map);
+    const credit = figure.locator('figcaption');
+    assert(await credit.isVisible());
+    assert.equal(await credit.innerText(), location.attribution);
+    assert.equal(size.width, mapSource.width);
+    assert.equal(size.height, mapSource.height);
+    const frame = await image.boundingBox();
+    const marker = await pin.boundingBox();
+    // The point of the pin, not the middle of the icon, marks the hotel.
+    check(label, frame && marker && await pin.isVisible() &&
+      Math.abs(marker.x + marker.width / 2 - frame.x - frame.width / 2) <= 1 &&
+      Math.abs(marker.y + marker.height - frame.y - frame.height / 2) <= 1, size);
+  }
   async function follow(label,path){
    await page.getByRole('button',{name:label,exact:true}).click();
    await routeReady(path);
@@ -462,10 +484,8 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   check('Hotel facilities have distinct labelled icons from the local font',
    amenities.length>=3&&amenities.every(item=>item.glyph!=='none')&&new Set(amenities.map(item=>item.glyph)).size>=3&&
    await page.evaluate(()=>Array.from(document.fonts).some(font=>font.family.includes('Hotel icons')&&font.status==='loaded')),amenities);
-  check('The street map, coordinates and attribution belong to this booking',
-   await page.locator('.map-canvas img').getAttribute('src')===location.map&&
-   (await page.locator('.hotel-map figcaption').innerText())===location.attribution&&
-   (await page.locator('.hotel-location').innerText()).includes(location.lat+', '+location.lng));
+  assert((await page.locator('.hotel-location').innerText()).includes(location.lat+', '+location.lng));
+  await checkMap('.hotel-location .hotel-map', 'The hotel page shows the credited map with the pin at the hotel');
   await follow('See all photos','/hotel/photos/exterior');
   await capture('hotel-photos','Open the hotel photo gallery','The hotel photo can be explored alongside room, arrival, access and breakfast photographs');
   await follow('Next photo','/hotel/photos/room');await follow('Previous photo','/hotel/photos/exterior');
@@ -490,8 +510,10 @@ async function preview(label='Review request'){await page.getByRole('button',{na
    await follow(label,'/hotel/photos/'+photo);await follow('Back to hotel','/hotel');
   }
   await follow('View larger map','/hotel/map');
+  await checkMap('dialog[open] .hotel-map', 'The larger map keeps the hotel pin centred and the credit visible');
   await capture('hotel-location','Open the larger map','Centred hotel marker, readable address and attribution on the local street map');
   await follow('Zoom in','/hotel/map/zoom');
+  await checkMap('dialog[open] .hotel-map', 'Zoom preserves the map, pin position and credit');
   const centred=()=>page.locator('dialog[open] .map-viewport').evaluate(node=>
    node.scrollWidth>node.clientWidth&&Math.abs(node.scrollLeft*2+node.clientWidth-node.scrollWidth)<=2&&
    Math.abs(node.scrollTop*2+node.clientHeight-node.scrollHeight)<=2);

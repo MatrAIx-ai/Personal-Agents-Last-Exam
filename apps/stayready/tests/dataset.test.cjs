@@ -40,18 +40,19 @@ test('full delivered declaration, immutable catalog inputs and descriptive frequ
  assert(diversity.item6_timing.reply_calendar_relationships.overnight>0);assert(diversity.item6_timing.reply_calendar_relationships.spans_weekend>0);
 });
 
+function checkJpeg(file, source) {
+  const bytes = fs.readFileSync(path.join(__dirname, '../gui/public', file));
+  assert.equal(bytes.readUInt16BE(), 0xffd8, file);
+  assert.equal(source.bytes, bytes.length, file);
+  assert.equal(sha(bytes), source.sha256, file);
+}
+
 test('published listings, November service guidance and local photographs match the actual runtime records', () => {
  const {publicFields,sourceIds}=require('../scripts/listings.cjs');
  const observations=require('../datasets/observations.json');
  const base=require('../fixtures/minimal.json'), full=require('../datasets/declaration.json');
- const media=require('../gui/public/media/provenance.json'), maps=require('../gui/public/maps/sources.json');
+ const media=require('../gui/public/media/provenance.json');
  const dir=path.join(__dirname,'../gui/public');
- const jpg=(file,source)=>{
-  const bytes=fs.readFileSync(path.join(dir,file));
-  assert.equal(bytes.readUInt16BE(),0xffd8);
-  assert.equal(source.bytes,bytes.length);
-  assert.equal(sha(bytes),source.sha256);
- };
  const files=Object.keys(media);
  assert.equal(files.length,15);
  assert.deepEqual(fs.readdirSync(path.join(dir,'media')).filter(f=>/\.(png|jpg|jpeg)$/i.test(f)).sort(),files.sort());
@@ -61,7 +62,7 @@ test('published listings, November service guidance and local photographs match 
   assert.match(item.source,/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
   assert.match(item.licenseUrl,/^https:\/\/creativecommons\.org\//);
   assert(item.author.length && item.license.length && item.sourceRevision);
-  jpg('media/'+file,item);
+  checkJpeg('media/'+file,item);
  }
  const all=new Set(full.record_source_ids);
  for(const s of Object.values(observations.guidance)){
@@ -71,17 +72,43 @@ test('published listings, November service guidance and local photographs match 
  }
  for(const [key,listing] of Object.entries(observations.listings)){
   const fields=publicFields(key);
-  const map=maps.maps[key];
   const entity=key==='harbor-lantern'?base:read(path.join(root,manifest.scenarios.find(e=>e.property===key).file));
   for(const [k,v] of Object.entries(fields))assert.deepEqual(entity.property[k],v);
-  assert.equal(fields.location.map,'/maps/'+map.file);
-  assert.deepEqual(map.centre,[fields.location.lat,fields.location.lng]);
   assert.equal(listing.rating_evidence.split('/').pop(),fields.rating.score.toFixed(1)+'.svg');
   const declaration=entity===base?require('../contribution/dataset.json'):full;
   assert(sourceIds(key).every(id=>declaration.record_source_ids.includes(id)));
   assert(media['property-'+key+'.jpg']);
-  jpg('maps/'+map.file,map);
  }
+});
+
+test('Each hotel has a distinct OpenStreetMap export centred on its published location', () => {
+  const {listings} = require('../datasets/observations.json');
+  const {maps, image_source, attribution, width, height} = require('../gui/public/maps/sources.json');
+  assert.equal(image_source, 'https://render.openstreetmap.org/cgi-bin/export');
+  assert.equal(attribution, '© OpenStreetMap contributors');
+  assert.deepEqual(Object.keys(maps).sort(), Object.keys(listings).sort());
+  assert.equal(new Set(Object.values(maps).map(map => map.sha256)).size, Object.keys(listings).length);
+
+  for (const [key, map] of Object.entries(maps)) {
+    const location = listings[key].facts.location;
+    const {lat, lng} = location;
+    assert.equal(location.map, '/maps/' + map.file);
+    assert(location.attribution.includes(attribution));
+    assert.deepEqual(map.centre, [lat, lng]);
+    assert.equal(map.url, `https://www.openstreetmap.org/#map=${map.zoom}/${lat}/${lng}`);
+    assert.match(map.collected_on, /^\d{4}-\d{2}-\d{2}$/);
+    checkJpeg('maps/' + map.file, map);
+
+    // The pin sits at the image centre. Check the actual export bounds in
+    // Web Mercator pixels, allowing one pixel for the map site's rounding.
+    const [west, south, east, north] = map.bbox;
+    const world = 256 * 2 ** map.zoom;
+    const y = degrees => Math.asinh(Math.tan(degrees * Math.PI / 180)) * world / (2 * Math.PI);
+    assert(Math.abs((east - west) * world / 360 - width) <= 1, key);
+    assert(Math.abs(y(north) - y(south) - height) <= 1, key);
+    assert(Math.abs(((west + east) / 2 - lng) * world / 360) <= 1, key);
+    assert(Math.abs((y(north) + y(south)) / 2 - y(lat)) <= 1, key);
+  }
 });
 
 test('arrival confirmations retain the local desk hours agreed for each request, including overnight changes',()=>{

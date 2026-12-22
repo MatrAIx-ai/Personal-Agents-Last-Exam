@@ -58,7 +58,7 @@ All instants are stored as UTC and displayed using the property's IANA zone. The
 The controller imports shared DOM helpers and the shared stylesheet. The Web Host serves all media from this package via its `style`, `root` and `public` declarations. The app inserts guest data as plain text. No origin outside the Host is contacted at runtime.
 
 - [Photo credits and licences](public/media/README.md) cover nine property photographs, two room types and four service photographs. The room picture follows the booked room type. Rooms, access and food photographs are examples from the locations in the credits. Only confirmed hotel terms determine a guest's arrangements.
-- [Map sources and checksums](public/maps/sources.json) identify the local map for each property and credit [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Zoom enlarges the bundled street map. No tiles or directions are requested. Only the expected map path for a known property is accepted.
+- [Map sources and checksums](public/maps/sources.json) identify nine Standard layer JPEGs exported from OpenStreetMap using **Share → Image**. The London views use zoom 13 and the other cities use zoom 14. Each screen displays the hotel pin and [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Zoom enlarges the same local image. Only the expected map path for a known property is accepted.
 - The facility, navigation and location icons use the unmodified [Bootstrap Icons 1.13.1 WOFF2](https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/fonts/bootstrap-icons.woff2) with its [MIT notice](public/icons/LICENSE.txt). Its SHA-256 is `6c75710364a1ca5604267716f6d28997b26319fdb078cf11e0b42ab66ff2ea61`.
 
 ## GUI declaration boundary
