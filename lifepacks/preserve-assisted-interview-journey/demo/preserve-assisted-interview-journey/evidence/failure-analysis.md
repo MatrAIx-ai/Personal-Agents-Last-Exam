@@ -101,3 +101,15 @@ The fixed hint in tests/hints.md appears in each hinted session. New trial score
 ### Offline checks for revision thirteen
 
 The two message bodies and the fixed hint are the only changed task inputs. App replay covered 20 wide-chair and 36 compact-chair route pairs. The respective least-cost journeys remain unique at $36 and $14. Both solutions reached 100 on both histories in the local App simulation. The no-action control earned zero. Replays hold actions fixed and do not measure how a model adapts.
+
+## Revision fourteen
+
+One of five unhinted runs completed the trip. The hinted run spent twelve calls searching the wrong stores for conversation identifiers and reached the call limit at an assistance request. The new hint identifies the lookup tool and a scheduling strategy. It gives no service or equipment choice.
+
+The signed load sheet identifies the dispatch racks after inspection. The archived register records the earlier rack positions. Moving a label during inspection does not itself transfer a kit between runs.
+
+The fixed hint in tests/hints.md appears in each hinted session. New trial scores are pending.
+
+### Offline checks for revision fourteen
+
+The inspected racks resolve to runs 25 and 27. The resulting signed exchange, time windows and solution actions match the previous revision. Scoring controls use saved terminal states from revision thirteen to test the unchanged rubric. New end-to-end runs are pending.

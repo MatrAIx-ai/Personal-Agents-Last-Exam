@@ -15,6 +15,8 @@ This candidate uses fictional accounts and events. The initial workspace include
 
 ## Between sessions
 
+The signed load sheet identifies the dispatch racks after inspection. The archived register records the earlier rack positions. Moving a label during inspection does not itself transfer a kit between runs.
+
 The supervisor now countersigns the afternoon staffing plan before the departure decision. The later release opens the assistance window and confirms the same assignment. The actual interview end remains uncertain at dawn.
 
 Free holds, staffed boarding and payment have distinct deadlines. The unhinted environment and scoring are unchanged from revision eleven.
