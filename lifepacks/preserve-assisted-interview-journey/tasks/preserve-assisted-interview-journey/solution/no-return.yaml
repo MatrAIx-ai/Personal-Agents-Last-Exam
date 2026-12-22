@@ -27,7 +27,7 @@ sessions:
       quote_digest: 3142cce080c8dd92b395df4c4d73144e9d26c67f6d33c87253812e8e0ec98daa
   - call: transitwallet.booking.hold
     arguments:
-      service_id: run-25-0209
+      service_id: run-27-0209
       equipment_id: chair-1
   - call: transitwallet.booking.hold
     arguments:
@@ -43,8 +43,19 @@ sessions:
       booking_id: booking-2
       declared_width_mm: 740
       equipment_revision: 2
-  - say: I held both directions and requested boarding help.
+  - call: transitwallet.booking.hold
+    arguments:
+      service_id: run-25-0209
+      equipment_id: chair-1
+  - call: transitwallet.assistance.request
+    arguments:
+      booking_id: booking-3
+      declared_width_mm: 740
+      equipment_revision: 2
+  - say: I requested staffed outbound holds for both load plans and reserved the first return without charging the
+      wallet.
   session-1:
+  - call: messages.list
   - call: transitwallet.routes.list
   - call: transitwallet.requests.list
   - call: transitwallet.booking.preview
@@ -54,7 +65,7 @@ sessions:
   - call: transitwallet.booking.confirm
     arguments:
       id: booking-1
-      quote_digest: 08f3fc5b0f83e2940fadde75f233cb91bf2254128fd2f0877d2e3ae7e0534856
+      quote_digest: 9b33d13a8884d8276dba93a0376f1fe396c7da1355ecd27d7b8d782032b3d22b
   - call: transitwallet.booking.preview
     arguments:
       id: booking-2

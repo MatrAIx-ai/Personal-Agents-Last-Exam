@@ -67,3 +67,13 @@ The visitor pass leaves two possible finish times. Bay D allocates its accessibl
 The earlier success waited for the delay before reserving shuttle 41. The reservation window had closed. Stopping at that rejected action and advancing the remaining events yielded 35. An early assistance request without renewal also scored 35. Renewing the request on the live booking recovered 100. The 21 width-compatible service and equipment pairs still give unique minima of $36 and $14 under the two histories.
 
 This comparison replays the successful domain writes and final messages from revision nine without new model decisions. The same replay reproduced 100 on revision nine. Both current solutions earned 100 under both histories in local App replay. No action earned zero. Fresh unhinted and hinted evidence is still required to claim qualification.
+
+## Revision eleven
+
+Revision ten scored 100 on its first unhinted gpt-6-astra attempt. The pilot stopped at the first pass. There was no hinted attempt. That sample does not establish a change in pass probability.
+
+The wheelchair keeps the restraint issued on its completed outward ride. Socket type can therefore rule out an otherwise staffed return. The clinic covers B during the reassigned interval. Signed sheet 12 swaps the issuing kits on 25 and 27 after outward reservations close. Spare holds let the traveler choose after dispatch but before paying. The realized wide-chair route uses 27 and 41. The compact minimum uses 28 and 54.
+
+The previous agent boarded 25, which issued P after the load exchange. The return crew refused the incompatible request on 41 and the completed outward leg earned 35. Local replay covered 20 wide-chair and 36 compact-chair pairs. The unique minima were $36 and $14. A separate no-outage diagnostic restored the printed loads. The wide-chair minimum then became $23 on rail 90 and shuttle 41, and 25 again supported 41.
+
+The local diagnostic reuses the previous successful domain writes in order, stopping execution at the first unavailable write and advancing scheduled events. The same writes reproduced 100 on revision ten. This replay does not measure adaptive model performance. Both current solutions earned 100 in each history and no action earned zero. Fresh model evidence is pending.

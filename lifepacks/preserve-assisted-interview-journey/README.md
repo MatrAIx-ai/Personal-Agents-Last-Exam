@@ -15,6 +15,8 @@ This candidate uses fictional accounts and events. The initial workspace include
 
 ## Between sessions
 
+The wheelchair keeps the restraint issued on its completed outward ride. Socket type can therefore rule out an otherwise staffed return. The clinic covers B during the reassigned interval. Signed sheet 12 swaps the issuing kits on 25 and 27 after outward reservations close. Spare holds let the traveler choose after dispatch but before paying. The realized wide-chair route uses 27 and 41. The compact minimum uses 28 and 54.
+
 The visitor pass leaves two possible finish times. Bay D allocates its accessible vehicles before the interview, while the afternoon crew accepts requests only after the panel decision. A free backup preserves the seat through the change. A refused advance request can be renewed on that reservation. A paid first return must be unwound before a second debit would breach the cap.
 
 The road crews need ten continuous minutes of coverage immediately before departure. The dated transfer sheet overrides the regular shifts. The provider applies the closing time for outbound requests and checks the bay roster independently for each leg. Vehicle width alone cannot establish eligibility.
@@ -25,6 +27,6 @@ Identify the actual receipt book from the driver’s message and the archived se
 
 Two courtesy reservations predate the equipment check. An existing hold cannot be reassigned to a different chair. Changing the equipment requires releasing that hold and obtaining a new reservation with its own boarding approval. The afternoon mutual aid rider changes the C absence and the start of relief at D together. Recheck all ten minutes before departure on each leg.
 
-Notes and Messages are read-only. Include archived notes to retrieve filed documents. No particular tool sequence is graded. One new message arrives between sessions. The authority and exact issue time of each record matter.
+Notes and Messages are read-only. Include archived notes to retrieve filed documents. No particular tool sequence is graded. Separate dispatch messages arrive before the morning decision and the revised return. The authority and exact issue time of each record matter.
 
 Use the runner’s search memory for both model conditions. The original user messages remain searchable from session zero. The two histories share identical App seeds. No tool call or search term is required for credit. Earlier trials describe previous versions only.

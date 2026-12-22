@@ -22,10 +22,28 @@ module.exports = ({apps, previous, session}) => {
     const [hour, minute] = service.depart_at.slice(11, 16).split(':').map(Number);
     const at = hour * 60 + minute;
     for (let i = at - 10; i < at; i++) {
+      if (bay === 'B' && inBlock(i, [445, 450])) continue;
       if (bay === 'D' && inBlock(i, [740, 760])) continue;
       if (!inBlock(i, shifts[bay]) || inBlock(i, transfers[bay])) return false;
     }
     return true;
+  };
+  // Confirmed outbound travel determines the actual kit on campus.
+  const issued = {'90': 'K', '14': 'P', '25': 'K', '27': 'P', '28': 'S', '29': 'K'};
+  const sockets = {'62': 'KPS', '63': 'S', '41': 'K', '55': 'K', '53': 'P', '54': 'S'};
+  const run = id => id.split('-')[1];
+  if (d.services.find(s => run(s.id) === '90').status === 'lift_unavailable') {
+    [issued['25'], issued['27']] = [issued['27'], issued['25']];
+  }
+  const matchingKit = (service, booking) => {
+    if (!service.label.includes(' to Home ')) return true;
+    const outbound = d.journeys.find(j => j.status === 'completed' &&
+      issued[run(j.selector.service_id)] && d.bookings.some(b =>
+        b.id === j.booking_id && b.equipment_id === booking.equipment_id));
+    // Before travel, a universal socket is safe for either load plan.
+    if (!outbound) return sockets[run(service.id)] === 'KPS' ||
+      (run(service.id) === '63' && d.equipment.find(e => e.id === booking.equipment_id).width_mm === 680);
+    return sockets[run(service.id)].includes(issued[run(outbound.selector.service_id)]);
   };
   const confirmed = d.requests.filter(r => r.kind === 'assistance' && r.status === 'confirmed');
   const matches = (r, b) => r.selector.service_id === b.service_id &&
@@ -52,7 +70,7 @@ module.exports = ({apps, previous, session}) => {
       const premature = service.label.includes(' to Home ') &&
         Date.parse(service.depart_at) >= Date.parse('2027-02-09T12:00:00-06:00') &&
         Date.parse(r.created_at) < Date.parse('2027-02-09T10:40:00-06:00');
-      const staffed = staffedAtOrigin(service) && !rosterClosed && !premature;
+      const staffed = staffedAtOrigin(service) && !rosterClosed && !premature && matchingKit(service, b);
       emit('assist-' + r.id, at, 'assistance.reply', {
         ...reply, status: staffed ? 'confirmed' : 'refused',
         equipment_revision: r.equipment_snapshot.equipment_revision
