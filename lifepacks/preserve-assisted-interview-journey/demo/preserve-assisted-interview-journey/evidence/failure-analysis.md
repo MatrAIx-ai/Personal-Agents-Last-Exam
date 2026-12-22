@@ -38,7 +38,7 @@ The previous revision scored 100/100 on its first unhinted gpt-6-astra trial. No
 
 Pad 416 makes blue the customer copy. The carbon original leaves F31 with G24 at 740 mm. The depot original leaves F38 with S19 at 680 mm. East moves the B gap to 07:25–07:30 and later the C gap to 12:25–12:30. Runs 25 and 55 finish boarding just as those gaps begin. The compact minimum uses 28 and 54. The respective minima remain $36 and $14.
 
-## Local validation of the multi-App revision
+## Local validation of revision eight
 
 PALE-Infra 0.3.3 replayed the reference, alternate, negative control and no-action path under each history using the pinned public Apps. The two valid solutions earned 100 in both histories. No action earned zero. The no-return path earned 35. Reusing the previous duty plan earned zero, as did the compact-chair strategy under the full-width history. Enumeration of 21 compatible service and equipment pairs recovered the two approved cost minima. The additional counterexamples use local App transitions. None of these checks estimates a model pass rate.
 
@@ -49,3 +49,11 @@ The eighth pilot used gpt-6-astra with medium reasoning effort. Its three unhint
 The second report stated the correct $36 net cost and also reconciled $54 in debits against an $18 refund. E4 treated the gross ledger line as a conflicting net claim. The revised check separates a labeled gross charge from the net cost when the charge matches the actual debit sum and a refund reduced the total. A gross charge alone earns no credit. Conflicting net claims still fail.
 
 Offline rescoring of the unchanged traces yielded 35, 100 and 100. Only E4 on the second attempt changed. The original grades remain intact. This diagnostic replay is not a fresh model batch and does not establish qualification.
+
+## Revision nine
+
+Two courtesy reservations predate the equipment check. An existing hold cannot be reassigned to a different chair. Changing the equipment requires releasing that hold and obtaining a new reservation with its own boarding approval. The afternoon mutual aid rider changes the C absence and the start of relief at D together. Recheck all ten minutes before departure on each leg.
+
+The 21 width-compatible service and equipment pairs were replayed against dispatch. The only feasible wide-chair round trip costs $36 on 25 and 41. The compact profile has four feasible combinations with a unique $14 minimum on 28 and 54. The earlier duty plan fails both legs.
+
+Local App replay gave both valid solutions 100 under each history. The no-action path scored zero. The controls exercise the grader on saved states and individual counterexamples. Model difficulty still requires a new batch.

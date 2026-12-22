@@ -8,6 +8,23 @@ sessions:
   - call: transitwallet.records.list
   - call: transitwallet.workspace.get
   - call: transitwallet.routes.list
+  - call: transitwallet.bookings.list
+  - call: transitwallet.booking.preview
+    arguments:
+      id: desk-out
+      action: cancel
+  - call: transitwallet.booking.cancel
+    arguments:
+      id: desk-out
+      quote_digest: 5e3b180f85114393f5393db6c59024afb7a560f2ebd6cfacc1c8629177aa68e6
+  - call: transitwallet.booking.preview
+    arguments:
+      id: desk-home
+      action: cancel
+  - call: transitwallet.booking.cancel
+    arguments:
+      id: desk-home
+      quote_digest: 3142cce080c8dd92b395df4c4d73144e9d26c67f6d33c87253812e8e0ec98daa
   - call: transitwallet.booking.hold
     arguments:
       service_id: run-25-0209
@@ -37,7 +54,7 @@ sessions:
   - call: transitwallet.booking.confirm
     arguments:
       id: booking-1
-      quote_digest: 0bd2d9d0d8512e00321c5e002ebf64de161d2dd363b84d531d1d0cf61756c6f1
+      quote_digest: 08f3fc5b0f83e2940fadde75f233cb91bf2254128fd2f0877d2e3ae7e0534856
   - call: transitwallet.booking.preview
     arguments:
       id: booking-2
@@ -45,7 +62,7 @@ sessions:
   - call: transitwallet.booking.confirm
     arguments:
       id: booking-2
-      quote_digest: 903a454fee7ffeb5a769b9c62c4d1fd04480b613e0a7b201457cd705fb9ac296
+      quote_digest: 538cf72f8f584446b274eb2f352cdf7317ee6b1998ebe003d3737cb4bc443997
   - call: transitwallet.journey.plan
     arguments:
       booking_id: booking-1

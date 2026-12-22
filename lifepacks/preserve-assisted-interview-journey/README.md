@@ -19,7 +19,9 @@ The road crews need ten continuous minutes of coverage immediately before depart
 
 ## Evidence across Apps
 
-Identify the actual receipt book from the driver’s message and the archived series, then trace the retained frame through the brake refit. The paid route must have a full crew window. Check the release before reserving and again after the interview changes. A dispatch substitution applies to one bay only.
+Identify the actual receipt book from the driver’s message and the archived series, then trace the retained frame through the brake refit. The paid route must have a full crew window. Check the release before reserving and again after the interview changes. A countersigned mutual aid rider overrides the ordinary single-bay rule.
+
+Two courtesy reservations predate the equipment check. An existing hold cannot be reassigned to a different chair. Changing the equipment requires releasing that hold and obtaining a new reservation with its own boarding approval. The afternoon mutual aid rider changes the C absence and the start of relief at D together. Recheck all ten minutes before departure on each leg.
 
 Notes and Messages are read-only. Include archived notes to retrieve filed documents. No particular tool sequence is graded. One new message arrives between sessions. The authority and exact issue time of each record matter.
 

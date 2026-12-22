@@ -14,7 +14,7 @@ module.exports = ({apps, previous, session}) => {
   // Continuous coverage for each minute before departure. Half-open intervals
   // allow a relief worker to take the next block without a gap.
   const shifts = {A: [435, 465], B: [430, 480], C: [660, 770], D: [660, 770]};
-  const transfers = {A: [442, 449], B: [445, 450], C: [745, 750], D: [740, 755]};
+  const transfers = {A: [442, 449], B: [445, 450], C: [742, 750], D: [740, 755]};
   const inBlock = (minute, [start, end]) => minute >= start && minute < end;
   const staffedAtOrigin = service => {
     if (service.label.startsWith('Rail ')) return true;
@@ -22,7 +22,7 @@ module.exports = ({apps, previous, session}) => {
     const [hour, minute] = service.depart_at.slice(11, 16).split(':').map(Number);
     const at = hour * 60 + minute;
     for (let i = at - 10; i < at; i++) {
-      if (bay === 'D' && inBlock(i, [745, 760])) continue;
+      if (bay === 'D' && inBlock(i, [740, 760])) continue;
       if (!inBlock(i, shifts[bay]) || inBlock(i, transfers[bay])) return false;
     }
     return true;
