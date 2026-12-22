@@ -4,12 +4,13 @@
 //   extra-02: the same page after Comment is clicked with an empty comment box: Kitewatch refuses it (invalid_text),
 //             the message shows, and the comment count read back through the Host is unchanged;
 //   step 3:   the guide item marked on search results, a watch page, an unsubscribed and a subscribed channel, and Home;
-//   extra-03: Home with the ⋮ menu of a Moos-a-dee video open and in view (E1 step 2's state).
+//   extra-03: Home with the ⋮ menu of a Moos-a-dee video open and in view (E1 step 2's state);
+//   extra-04: Picture credits scrolled to its "Channel banners" section: each channel's banner and the picture it is a crop of.
 // It starts Kitewatch the way the App README does, on Ines's evaluation dataset at the example requests' clock.
 //
 //   NODE_PATH=<a folder with playwright 1.56.x> node apps/kitewatch/evidence/extra-states.cjs [--out DIR] [--port N] [--chrome]
 //
-// It writes extra-01.jpg, extra-02.jpg, extra-03.jpg and extra-states.json into DIR (default: this folder), and exits 1 unless every step matches.
+// It writes extra-01.jpg to extra-04.jpg and extra-states.json into DIR (default: this folder), and exits 1 unless every step matches.
 const {spawn} = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const {chromium} = require('playwright');
 const arg = (name, fallback) => process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : fallback;
@@ -74,7 +75,19 @@ const ROOT = path.resolve(__dirname, '../../..'), VIDEO = 'vid-c199414512', CLOC
       readback: 'kitewatch.feed.get lists the video with the reason ' + ((await read('kitewatch.feed.get', {limit: 30})).items.find(i => i.video.channel_name === 'Moos-a-dee')?.reason || 'none'), screenshot: 'extra-03.jpg'});
     await page.screenshot({path: path.join(OUT, 'extra-03.jpg'), type: 'jpeg', quality: 80});
     const menuOk = menu.inView && menu.items.includes('Not interested') && menu.items.some(t => /Don.t recommend channel/.test(t));
-    result.passed = menuOk && errors.length === 0 && after === before && (video.chapters || []).length === 0 && !result.steps[0].observed.includes('SHOWN') && marksOk;
+    // Step 5: Picture credits, scrolled to "Channel banners": one row per channel of gui/public/img/banners.json, each naming the
+    // channel and the picture its banner is a crop of (the file in data-file).
+    const banners = JSON.parse(fs.readFileSync(path.join(ROOT, 'apps/kitewatch/gui/public/img/banners.json'), 'utf8')).banners;
+    await page.evaluate(() => { location.hash = '#/credits'; }); await page.waitForFunction(() => document.querySelector('#app').dataset.rendered === '#/credits'); await ready();
+    // Its heading just under the top bar, which stays at the top of the window.
+    await page.evaluate(() => { const r = document.querySelector('[data-credits="Channel banners"]').getBoundingClientRect(); scrollTo(0, scrollY + r.top - document.querySelector('.kw-top').offsetHeight - 12); });
+    const rows = await page.evaluate(() => [...document.querySelectorAll('[data-credits="Channel banners"] [data-credit^="banner:"]')]
+      .map(r => ({id: r.dataset.credit.slice(7), file: r.dataset.file, text: r.textContent.trim()})));
+    const creditsOk = rows.length === Object.keys(banners).length && rows.every(r => banners[r.id] && banners[r.id].file === r.file && r.text.startsWith(banners[r.id].name));
+    result.steps.push({n: 5, action: 'Open Picture credits and scroll to “Channel banners”.', observed: (await page.locator('[data-credits="Channel banners"] h3').innerText()) + '; the first row: “' + rows[0]?.text + '”',
+      readback: 'gui/public/img/banners.json: ' + Object.keys(banners).length + ' banners; ' + rows.filter(r => banners[r.id]?.file === r.file).length + ' rows name its file', screenshot: 'extra-04.jpg'});
+    await page.screenshot({path: path.join(OUT, 'extra-04.jpg'), type: 'jpeg', quality: 80});
+    result.passed = creditsOk && menuOk && errors.length === 0 && after === before && (video.chapters || []).length === 0 && !result.steps[0].observed.includes('SHOWN') && marksOk;
     result.page_errors = errors;
   } finally {
     await browser.close(); host.kill(); fs.rmSync(state, {recursive: true, force: true});

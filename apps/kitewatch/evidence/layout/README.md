@@ -10,7 +10,13 @@ This folder is a measured comparison of Kitewatch's web page with YouTube, made 
 
 ## Result
 
-**This code (`60a7cfb`).** It changes which read may draw the page, never what a page draws: no markup and no style changed since `0e415e4` (next paragraph), so every facts file, score and picture stands: desktop 0.7463, phone 0.8603.
+**This code (`9b4c9b2`: channel banners and the guide's subscriptions, with `fccdb21` and `7c46f60`).** Two changes reach measured pages. The guide now lists the subscribed channels under its first items, on every desktop page that shows the guide; the channel page shows a banner above the channel's picture and name, at both widths. So the 9 desktop pairs whose Kitewatch page shows the guide, and the phone channel pair, were captured again with their pictures from a clean copy of `9b4c9b2` (a detached git worktree), with that copy's unchanged `capture/kitewatch.py --shots` (`--only home,search,channel,subscriptions,notifications,history,playlists,watch-later,playlist --port 8946`, and `--phone --only channel --port 8947`, into a folder outside the package), Python 3.13.18, Playwright 1.56.0 and installed Google Chrome 159.0.8154.113.
+- **Facts:** `capture/merge_facts.py same` finds 8 of the 9 desktop pages unchanged: the skill measures the side rail by its width (240 px), which the list does not change. The channel page changed, desktop and phone: it is taller (desktop 1695 to 1880 px, phone 6277 to 6344 px) and its picture share moved (desktop 34.6% to 40.6%, against YouTube's 49%; phone 57.0% to 52.3%). Its two entries in `candidate.json` and `phone/candidate.json` now hold these facts, with their `shot` unchanged.
+- **Scores:** desktop channel 0.83 to 0.84 (0.8287 to 0.8444), desktop average 0.7463 to 0.7476, still 0.75 over 12 pairs; phone channel stays 0.72 (0.7228), phone average 0.86 (0.8603). Every other score stands. `layout-compare.txt` and `phone/layout-compare.txt` are `layout_compare.py --no-report`'s output, and differ from the earlier ones only in the channel pair.
+- **Pictures:** the 9 desktop pictures and the phone channel picture of `report/shots/` and `phone/report/shots/` show the guide's list or the banner, and replace the old ones under the same names. The 3 watch-page pairs (no guide there) and the other 8 phone pairs (the guide is a closed drawer) did not change, and keep their facts and pictures.
+- **Report pages:** `report/index.html` and `phone/report/index.html` were built again by `layout_compare.py --report` into a folder outside the package, with their titles, and their picture links point at the committed copies, as `capture/finish.py` points the facts files. They differ from the earlier pages only in the build time and the channel pair.
+
+**Code `60a7cfb` (superseded in this branch).** It changes which read may draw the page, never what a page draws: no markup and no style changed since `0e415e4` (next paragraph), so every facts file, score and picture stands: desktop 0.7463, phone 0.8603.
 
 **Code `0e415e4` (superseded in this branch).** It dims a disabled write control. At rest, only a playlist's first "Move up" and last "Move down" are disabled; the browser already drew them grey, and now their border is lighter too. Every page of every pair, 12 desktop and 9 phone, was captured again with its picture (`capture/kitewatch.py --shots`, `--port 8947`, and `--phone --port 8948`, outside the package). The facts of all 21 pages are identical to `candidate.json` and `phone/candidate.json`, the address aside, so every score stands: desktop 0.7463, phone 0.8603. 11 pictures are byte-identical. The other 10 differ by at most 39 of 255 on at most 472 pixels: the noise of photographs encoded again and, on the playlist and Watch Later pages, those two buttons' lighter border. None was replaced.
 
@@ -33,7 +39,7 @@ This folder is a measured comparison of Kitewatch's web page with YouTube, made 
 **This package (revision of 2026-12-14, the real catalogue, with the fixes of 2026-12-15).** Kitewatch's side of every pair was measured again on Ines Calder's evaluation seed, which now holds the real catalogue, against the committed YouTube facts. The fixes of 2026-12-15 changed the data of one measured page, the Jet Propulsion Laboratory's channel, whose pair was measured again on the final catalogue (see "What was measured, and how"): its facts are those of the package of 2026-12-14. The references are unchanged: every reference fact and picture is byte for byte that of the earlier rounds (see "Each picture is stored once").
 
 **Desktop, 1360×900: pass.**
-- Average 0.75 over 12 of 12 pairs, against the pass mark of 0.50 (0.7463 unrounded on `1544dd5` and `7624e29`; 0.7462 on `136ea36` to `23f4ece`). The lowest pair is `search`, 0.60.
+- Average 0.75 over 12 of 12 pairs, against the pass mark of 0.50 (0.7476 unrounded on `9b4c9b2`; 0.7463 on `1544dd5` to `60a7cfb`; 0.7462 on `136ea36` to `23f4ece`). The lowest pair is `search`, 0.60.
 - The run is complete: every requested pair is measured and scored, and `layout_compare.py --json` reports `complete: true`, `status: pass`.
 
 **Phone, 390×844: pass.**
@@ -71,7 +77,7 @@ This folder is a measured comparison of Kitewatch's web page with YouTube, made 
 | --- | --- | --- | ---: | ---: |
 | home | Home feed, signed in (MHTML) | `#/home` | 0.82 | **0.81** |
 | search | Results for "card scraper sharpening", scrolled through 2400 px and back | `#/search/skywatching` | 0.64 | **0.60** (qualitative) |
-| channel | The channel's Videos tab, scrolled | `#/channel/ch-nasa-jpl` (Jet Propulsion Laboratory) | 0.84 | **0.83** |
+| channel | The channel's Videos tab, scrolled | `#/channel/ch-nasa-jpl` (Jet Propulsion Laboratory) | 0.84 | **0.84** |
 | watch | Watch page `zsIf7zoJEiA` as it opens | `#/video/vid-c202766198` (*What's Up: November 2026*) | 0.71 | **0.70** |
 | transcript | The same page after "more", then "Show transcript" | The same video, transcript searched for "meteors" (not YouTube's state: see "The transcript pair") | 0.93 | **0.93** |
 | comments | The same page scrolled until its comments load, back at the top | The same video after Ines posts a question | 0.90 | **0.90** |
@@ -99,7 +105,7 @@ The `2423c8f` column is the package Chenngzz reviewed on 2026-12-09, on the cata
 
 | Pair | Own score | Nearest other reference | Why it is nearer |
 | --- | ---: | --- | --- |
-| channel | 0.83 | playlists (0.92) | Both are grids of cards beside the guide; YouTube's channel page adds a banner and tabs above its grid. |
+| channel | 0.84 | playlists (0.91) | Both are grids of cards beside the guide; both channel pages have a banner, and YouTube's adds tabs above its grid. |
 | comments | 0.90 | watch (0.92) | The same watch page; posting a comment changes only the column under the player. |
 | history | 0.64 | playlist (0.88) | A list of rows with a side column, like the playlist page; the reference's Shorts shelf lowers its own score (qualitative). |
 | home | 0.81 | playlists (0.89) | Both are card grids under the top bar; YouTube's Home has a chip row and three cards across, Kitewatch four. |
@@ -108,7 +114,7 @@ The `2423c8f` column is the package Chenngzz reviewed on 2026-12-09, on the cata
 | search | 0.60 | watch-later (0.89) | Result rows of picture and text, like Watch later's rows; the reference's Shorts shelf lowers its own score (qualitative). |
 | subscriptions | 0.66 | watch-later (0.75) | A list of rows; YouTube's subscription rows carry large avatars and descriptions. |
 | watch | 0.70 | transcript (0.92) | The same watch page; the transcript state differs only in its column. |
-| phone: channel | 0.72 | home (0.90) | Kitewatch's phone channel page lists full-width cards like Home; YouTube's uses compact rows. |
+| phone: channel | 0.72 | home (0.89) | Kitewatch's phone channel page lists full-width cards like Home; YouTube's uses compact rows. |
 | phone: history | 0.79 | channel (0.92) | Both are one-column lists of video rows. |
 | phone: playlist | 0.89 | watch-later (0.91) | The public playlist and Watch Later are the same page on the phone; the gap is 0.02. |
 | phone: playlists | 0.86 | home (0.92) | Full-width cards in one column, as on Home. |
