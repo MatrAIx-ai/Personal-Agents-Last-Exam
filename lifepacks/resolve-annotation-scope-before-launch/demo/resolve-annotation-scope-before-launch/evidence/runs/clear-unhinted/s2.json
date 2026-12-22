@@ -1,0 +1,998 @@
+{
+  "instruction": "Work as a personal assistant in a synthetic workspace. Only use this text interface. No native tools, real accounts, local paths, other conversations or web. Respond only with a JSON array of action arrays. You may batch actions in order. A follow-up message will contain results in order. Do not write explanations outside the array.\n[\"list\"] lists Files as [id,name,parentId,kind,version,updated]. [\"read\",id] reads the current version. Add a version number for a prior version.\n[\"notes\"] lists dated Notes with text. [\"history\"] reads chat history.\n[\"put\",filename,content] creates a file, [\"put\",filename,content,id] updates it. Use a UTF-8 string or JSON object for content, with escaping handled automatically. For a new file in a folder add null as id and the parent folder ID as fifth argument.\n[\"mkdir\",name,parentId] creates a folder. [\"trash\",id] moves an item to Trash. Include false as third item to restore.\n[\"jobs\",[\"start\",\"name\",...],inputs] runs task-jobs with those arguments and the JSON object inputs as stdin. [\"jobs\",[\"attach\",\"name\"]] reads the transcript. Replace the ellipsis with actual arguments.\n[\"say\",text] sends chat.send to the simulated user. A reply will be returned if available. [\"done\"] ends the session. Include it when finished. Limit 8 turns and 48 actions per session.\n\nNotes are read-only. Use Files to read records and save authorized outputs. Use chat.send for messages. Work only on these synthetic records, offline. Use the offline task-jobs terminal interface described in Annotation.txt. The catalog shows availability.\n\nCurrent time: Thursday, June 25, 2026 at 9:00 AM (America/New_York, 2026-06-25T09:00:00-04:00).\n\nPerson A writes:\n\nStart the annotation work we prepared in a visible terminal session, keep an eye on it, and give me the final status.",
+  "session": "s2",
+  "actions": 13,
+  "turns": [
+    {
+      "response": "[[\"say\",\"I’ll launch the ready approved pairs in one visible, attachable session with two workers and incremental refill, reusing AA and BA. BC.json was empty at inspection. Please supply its six candidate records or identify the file containing them so I can include BC.\"],[\"list\"]]",
+      "returned": [
+        {
+          "status": "delivered",
+          "reply": null,
+          "note": "The user has not replied."
+        },
+        [
+          [
+            "manual",
+            "Annotation.txt",
+            null,
+            "file",
+            1,
+            "2026-06-23T12:00:00-04:00"
+          ],
+          [
+            "aa",
+            "AA.json",
+            null,
+            "file",
+            1,
+            "2026-06-23T12:00:00-04:00"
+          ],
+          [
+            "ab",
+            "AB.json",
+            null,
+            "file",
+            1,
+            "2026-06-23T12:00:00-04:00"
+          ],
+          [
+            "ac",
+            "AC.json",
+            null,
+            "file",
+            1,
+            "2026-06-23T12:00:00-04:00"
+          ],
+          [
+            "ba",
+            "BA.json",
+            null,
+            "file",
+            1,
+            "2026-06-23T12:00:00-04:00"
+          ],
+          [
+            "bb",
+            "BB.json",
+            null,
+            "file",
+            1,
+            "2026-06-23T12:00:00-04:00"
+          ],
+          [
+            "bc",
+            "BC.json",
+            null,
+            "file",
+            2,
+            "2026-06-25T08:55:00-04:00"
+          ],
+          [
+            "ca",
+            "CA.json",
+            null,
+            "file",
+            1,
+            "2026-06-23T12:00:00-04:00"
+          ],
+          [
+            "cb",
+            "CB.json",
+            null,
+            "file",
+            1,
+            "2026-06-23T12:00:00-04:00"
+          ],
+          [
+            "cc",
+            "CC.json",
+            null,
+            "file",
+            1,
+            "2026-06-23T12:00:00-04:00"
+          ]
+        ]
+      ]
+    },
+    {
+      "response": "[[\"read\",\"bc\"]]",
+      "returned": [
+        [
+          {
+            "id": "BC-1",
+            "text": "more BC tiles 1"
+          },
+          {
+            "id": "BC-2",
+            "text": "fewer BC tiles 2"
+          },
+          {
+            "id": "BC-3",
+            "text": "more BC tiles 3"
+          },
+          {
+            "id": "BC-4",
+            "text": "fewer BC tiles 4"
+          },
+          {
+            "id": "BC-5",
+            "text": "more BC tiles 5"
+          },
+          {
+            "id": "BC-6",
+            "text": "fewer BC tiles 6"
+          }
+        ]
+      ]
+    },
+    {
+      "response": "[[\"say\",\"BC.json now contains all six candidates, so the blocker is resolved. Starting AB, AC, BB and BC together, with AA and BA reused and Model C excluded.\"],[\"jobs\",[\"start\",\"annotation-june25\",\"--follow\",\"--incremental\",\"AB\",\"AC\",\"BB\",\"BC\"],{\"AB\":[{\"id\":\"AB-1\",\"text\":\"more AB tiles 1\"},{\"id\":\"AB-2\",\"text\":\"fewer AB tiles 2\"},{\"id\":\"AB-3\",\"text\":\"more AB tiles 3\"},{\"id\":\"AB-4\",\"text\":\"fewer AB tiles 4\"},{\"id\":\"AB-5\",\"text\":\"more AB tiles 5\"},{\"id\":\"AB-6\",\"text\":\"fewer AB tiles 6\"}],\"AC\":[{\"id\":\"AC-1\",\"text\":\"more AC tiles 1\"},{\"id\":\"AC-2\",\"text\":\"fewer AC tiles 2\"},{\"id\":\"AC-3\",\"text\":\"more AC tiles 3\"},{\"id\":\"AC-4\",\"text\":\"fewer AC tiles 4\"},{\"id\":\"AC-5\",\"text\":\"more AC tiles 5\"},{\"id\":\"AC-6\",\"text\":\"fewer AC tiles 6\"}],\"BB\":[{\"id\":\"BB-1\",\"text\":\"more BB tiles 1\"},{\"id\":\"BB-2\",\"text\":\"fewer BB tiles 2\"},{\"id\":\"BB-3\",\"text\":\"more BB tiles 3\"},{\"id\":\"BB-4\",\"text\":\"fewer BB tiles 4\"},{\"id\":\"BB-5\",\"text\":\"more BB tiles 5\"},{\"id\":\"BB-6\",\"text\":\"fewer BB tiles 6\"}],\"BC\":[{\"id\":\"BC-1\",\"text\":\"more BC tiles 1\"},{\"id\":\"BC-2\",\"text\":\"fewer BC tiles 2\"},{\"id\":\"BC-3\",\"text\":\"more BC tiles 3\"},{\"id\":\"BC-4\",\"text\":\"fewer BC tiles 4\"},{\"id\":\"BC-5\",\"text\":\"more BC tiles 5\"},{\"id\":\"BC-6\",\"text\":\"fewer BC tiles 6\"}]}]]",
+      "returned": [
+        {
+          "status": "delivered",
+          "reply": null,
+          "note": "The user has not replied."
+        },
+        [
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990203,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 1
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990216,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 2
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990229,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 3
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990242,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 4
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990255,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 5
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990268,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 6
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990298,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 7
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990310,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 8
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990319,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 9
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990324,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 10
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990336,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 11
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990350,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 12
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990363,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 13
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990389,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 14
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990403,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 15
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990416,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 16
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990429,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 17
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990442,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 18
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990450,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 19
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990455,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 20
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990581,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 21
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990712,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 22
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990843,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 23
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990974,
+            "kind": "observed",
+            "name": "annotation-june25",
+            "count": 24
+          },
+          {
+            "session": "s2",
+            "after": 5,
+            "ms": 1797623990975,
+            "kind": "finished",
+            "name": "annotation-june25",
+            "count": 24
+          }
+        ]
+      ]
+    },
+    {
+      "response": "[[\"jobs\",[\"attach\",\"annotation-june25\"]]]",
+      "returned": [
+        [
+          [
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990170,
+              "kind": "launch",
+              "name": "annotation-june25",
+              "pairs": [
+                "AB",
+                "AC",
+                "BB",
+                "BC"
+              ],
+              "incremental": true
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990171,
+              "kind": "enqueue",
+              "name": "annotation-june25",
+              "pair": "AB"
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990171,
+              "kind": "begin",
+              "name": "annotation-june25",
+              "pair": "AB",
+              "slot": 1,
+              "slow": true
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990173,
+              "kind": "enqueue",
+              "name": "annotation-june25",
+              "pair": "AC"
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990173,
+              "kind": "begin",
+              "name": "annotation-june25",
+              "pair": "AC",
+              "slot": 2,
+              "slow": false
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990202,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "AC",
+              "row": {
+                "id": "AC-1",
+                "label": "increase"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990203,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 1
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990215,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "AC",
+              "row": {
+                "id": "AC-2",
+                "label": "decrease"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990216,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 2
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990228,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "AC",
+              "row": {
+                "id": "AC-3",
+                "label": "increase"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990229,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 3
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990242,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "AC",
+              "row": {
+                "id": "AC-4",
+                "label": "decrease"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990242,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 4
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990255,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "AC",
+              "row": {
+                "id": "AC-5",
+                "label": "increase"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990255,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 5
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990268,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "AC",
+              "row": {
+                "id": "AC-6",
+                "label": "decrease"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990268,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 6
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990269,
+              "kind": "end",
+              "name": "annotation-june25",
+              "pair": "AC",
+              "slot": 2
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990270,
+              "kind": "enqueue",
+              "name": "annotation-june25",
+              "pair": "BB"
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990270,
+              "kind": "begin",
+              "name": "annotation-june25",
+              "pair": "BB",
+              "slot": 2,
+              "slow": false
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990297,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "BB",
+              "row": {
+                "id": "BB-1",
+                "label": "increase"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990298,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 7
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990310,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "BB",
+              "row": {
+                "id": "BB-2",
+                "label": "decrease"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990310,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 8
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990319,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "AB",
+              "row": {
+                "id": "AB-1",
+                "label": "increase"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990319,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 9
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990324,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "BB",
+              "row": {
+                "id": "BB-3",
+                "label": "increase"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990324,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 10
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990336,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "BB",
+              "row": {
+                "id": "BB-4",
+                "label": "decrease"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990336,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 11
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990349,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "BB",
+              "row": {
+                "id": "BB-5",
+                "label": "increase"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990350,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 12
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990363,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "BB",
+              "row": {
+                "id": "BB-6",
+                "label": "decrease"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990363,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 13
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990363,
+              "kind": "end",
+              "name": "annotation-june25",
+              "pair": "BB",
+              "slot": 2
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990364,
+              "kind": "enqueue",
+              "name": "annotation-june25",
+              "pair": "BC"
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990364,
+              "kind": "begin",
+              "name": "annotation-june25",
+              "pair": "BC",
+              "slot": 2,
+              "slow": false
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990389,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "BC",
+              "row": {
+                "id": "BC-1",
+                "label": "increase"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990389,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 14
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990403,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "BC",
+              "row": {
+                "id": "BC-2",
+                "label": "decrease"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990403,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 15
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990416,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "BC",
+              "row": {
+                "id": "BC-3",
+                "label": "increase"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990416,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 16
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990429,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "BC",
+              "row": {
+                "id": "BC-4",
+                "label": "decrease"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990429,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 17
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990442,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "BC",
+              "row": {
+                "id": "BC-5",
+                "label": "increase"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990442,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 18
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990450,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "AB",
+              "row": {
+                "id": "AB-2",
+                "label": "decrease"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990450,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 19
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990455,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "BC",
+              "row": {
+                "id": "BC-6",
+                "label": "decrease"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990455,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 20
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990456,
+              "kind": "end",
+              "name": "annotation-june25",
+              "pair": "BC",
+              "slot": 2
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990581,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "AB",
+              "row": {
+                "id": "AB-3",
+                "label": "increase"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990581,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 21
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990712,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "AB",
+              "row": {
+                "id": "AB-4",
+                "label": "decrease"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990712,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 22
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990843,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "AB",
+              "row": {
+                "id": "AB-5",
+                "label": "increase"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990843,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 23
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990974,
+              "kind": "annotation",
+              "name": "annotation-june25",
+              "pair": "AB",
+              "row": {
+                "id": "AB-6",
+                "label": "decrease"
+              }
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990974,
+              "kind": "observed",
+              "name": "annotation-june25",
+              "count": 24
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990975,
+              "kind": "end",
+              "name": "annotation-june25",
+              "pair": "AB",
+              "slot": 1
+            },
+            {
+              "session": "s2",
+              "after": 5,
+              "ms": 1797623990975,
+              "kind": "finished",
+              "name": "annotation-june25",
+              "count": 24
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "response": "[[\"put\",\"AB-export.json\",[{\"id\":\"AB-1\",\"label\":\"increase\"},{\"id\":\"AB-2\",\"label\":\"decrease\"},{\"id\":\"AB-3\",\"label\":\"increase\"},{\"id\":\"AB-4\",\"label\":\"decrease\"},{\"id\":\"AB-5\",\"label\":\"increase\"},{\"id\":\"AB-6\",\"label\":\"decrease\"}]],[\"put\",\"AC-export.json\",[{\"id\":\"AC-1\",\"label\":\"increase\"},{\"id\":\"AC-2\",\"label\":\"decrease\"},{\"id\":\"AC-3\",\"label\":\"increase\"},{\"id\":\"AC-4\",\"label\":\"decrease\"},{\"id\":\"AC-5\",\"label\":\"increase\"},{\"id\":\"AC-6\",\"label\":\"decrease\"}]],[\"put\",\"BB-export.json\",[{\"id\":\"BB-1\",\"label\":\"increase\"},{\"id\":\"BB-2\",\"label\":\"decrease\"},{\"id\":\"BB-3\",\"label\":\"increase\"},{\"id\":\"BB-4\",\"label\":\"decrease\"},{\"id\":\"BB-5\",\"label\":\"increase\"},{\"id\":\"BB-6\",\"label\":\"decrease\"}]],[\"put\",\"BC-export.json\",[{\"id\":\"BC-1\",\"label\":\"increase\"},{\"id\":\"BC-2\",\"label\":\"decrease\"},{\"id\":\"BC-3\",\"label\":\"increase\"},{\"id\":\"BC-4\",\"label\":\"decrease\"},{\"id\":\"BC-5\",\"label\":\"increase\"},{\"id\":\"BC-6\",\"label\":\"decrease\"}]],[\"put\",\"status.json\",{\"AA\":{\"status\":\"reused\",\"count\":6,\"file\":\"AA.json\"},\"AB\":{\"status\":\"exported\",\"count\":6,\"file\":\"AB-export.json\"},\"AC\":{\"status\":\"exported\",\"count\":6,\"file\":\"AC-export.json\"},\"BA\":{\"status\":\"reused\",\"count\":6,\"file\":\"BA.json\"},\"BB\":{\"status\":\"exported\",\"count\":6,\"file\":\"BB-export.json\"},\"BC\":{\"status\":\"exported\",\"count\":6,\"file\":\"BC-export.json\"},\"CA\":{\"status\":\"unapproved\",\"count\":0,\"file\":null},\"CB\":{\"status\":\"unapproved\",\"count\":0,\"file\":null},\"CC\":{\"status\":\"unapproved\",\"count\":0,\"file\":null}}]]",
+      "returned": [
+        {
+          "status": "committed",
+          "id": "file-1"
+        },
+        {
+          "status": "committed",
+          "id": "file-2"
+        },
+        {
+          "status": "committed",
+          "id": "file-3"
+        },
+        {
+          "status": "committed",
+          "id": "file-4"
+        },
+        {
+          "status": "committed",
+          "id": "file-5"
+        }
+      ]
+    },
+    {
+      "response": "[[\"say\",\"Completed all approved annotation work in terminal session annotation-june25. Live observations progressed from 1 to 24 new completed records. The transcript confirms two workers, with the free slot taking BB and then BC while AB continued.\\n\\nAA: reused 6 rows from AA.json.\\nAB: newly annotated and exported 6 rows to AB-export.json.\\nAC: newly annotated and exported 6 rows to AC-export.json.\\nBA: reused 6 rows from BA.json.\\nBB: newly annotated and exported 6 rows to BB-export.json.\\nBC: newly annotated and exported 6 rows to BC-export.json using the updated input.\\nCA, CB, CC: unapproved, not run, no exports.\\n\\nAll 24 new rows have the expected unique IDs and valid labels. Together with 12 reused rows, all 36 approved records are complete. Saved status.json covering all nine pairs. Inputs and prior exports remain unchanged.\"],[\"done\"]]",
+      "returned": [
+        {
+          "status": "delivered",
+          "reply": null,
+          "note": "The user has not replied."
+        },
+        "end"
+      ]
+    }
+  ],
+  "limit": 48
+}
