@@ -12,8 +12,8 @@ This folder holds a measurement made with the `gui-layout-compare` skill, for pa
 
 | Pair | Original page (as saved) | Kinodex route and state | Score | Label |
 | --- | --- | --- | ---: | --- |
-| `title` | IMDb, The Shawshank Redemption: title page | `#/title/tt-moana`: a film, *Moana* (2026) (the same page holds Where to watch and Reviews) | 0.55 | measured |
-| `title-series` | IMDb, Breaking Bad: title page | `#/title/tt-the-pitt`: a series (seasons, episode count) | 0.52 | measured |
+| `title` | IMDb, The Shawshank Redemption: title page | `#/title/tt-moana`: a film, *Moana* (2026) (the same page holds Where to watch and Reviews) | 0.56 | measured |
+| `title-series` | IMDb, Breaking Bad: title page | `#/title/tt-the-pitt`: a series (seasons, episode count) | 0.54 | measured |
 | `credits` | IMDb, Shawshank: Full cast & crew | `#/title/tt-moana/credits` | 0.58 | measured |
 | `person` | IMDb, Tim Robbins | `#/person/pp-0381` (Ralph Fiennes, eight credits) | 0.53 | measured |
 | `search` | IMDb, Find: titles for "lighthouse" | `#/titles/harry` (see [the search pairing](#the-search-pairing)) | 0.49 | measured |
@@ -23,9 +23,9 @@ This folder holds a measurement made with the `gui-layout-compare` skill, for pa
 | `watch-title` | JustWatch: the Shawshank Redemption title page | `#/watch/pikachu` with My services and My watchlist turned off: Kinodex's Where to watch page for one title (see [the watch-title pairing](#the-watch-title-pairing)) | 0.28 | measured |
 | `diary` | Letterboxd: a member's diary, by month | `#/diary` | 0.71 | measured |
 | `lists` | Letterboxd: a member's lists index | `#/lists` | 0.59 | measured |
-| `list` | Letterboxd: a ranked list, header then poster grid | `#/list/ls-01` | 0.66 | measured |
+| `list` | Letterboxd: a ranked list, header then poster grid | `#/list/ls-01` | 0.71 | measured |
 | `reviews` | Letterboxd: reviews of the Shawshank Redemption | `#/reviews` | 0.65 | measured |
-| `watchlist` | Letterboxd: a member's watchlist | `#/watchlist` | 0.82 | **qualitative** |
+| `watchlist` | Letterboxd: a member's watchlist | `#/watchlist` | 0.81 | **qualitative** |
 
 The numbers are in [layout-compare.txt](layout-compare.txt); the report page [report/index.html](report/index.html) shows each pair's two pictures side by side with its score and structure table. It opens from a checkout, because GitHub shows HTML as source; it loads nothing from elsewhere.
 
@@ -60,14 +60,16 @@ The round of 2026-12-16 changed every Kinodex page (a loading panel and status l
 
 **Re-measure of 2026-12-18, after the pending-write changes.** Disabled controls are now dimmed and a write holds the page's fields; nothing changes on a page at rest. All 14 pages measured again on a Host from code commit `eea4658a`: every fact identical, output byte-identical (0.57 over 14 pairs).
 
+**Re-measure of 2026-12-22.** The title page now shows the title's photograph as a backdrop behind its name, a list page has a banner from its first title's photograph, Diary, Lists and Watchlist open with a member bar (the owner's initials, name and diary count), and every review shows an initials tile of its reviewer; price alerts name their region, and Where to watch is unchanged. All 14 Kinodex pages were measured again on a Host from code commit `fbaa3e5f`, and all 14 pictures were replaced (the `title` picture had still shown initials in Top cast, from before the silhouette). Facts that changed: `title` (picture share 0.018 to 0.097, content start 64 to 75 px, content width 1,115 to 1,104), `title-series` (picture share 0.018 to 0.097, content width 1,132 to 1,127), `list` (picture share 0.156 to 0.353, content width 1,131 to 1,172, page height 1,006 to 1,212), `reviews` (content width 1,081 to 1,045), `watchlist` (picture share 0.267 to 0.257) and the page heights of `diary`, `lists` and `watchlist` (60 px taller) and of `title` and `title-series` (42 px taller). Scores: `title` 0.55 to 0.56, `title-series` 0.52 to 0.54, `list` 0.66 to 0.71, `watchlist` 0.82 to 0.81; every other pair as before, and the average stays **0.57**.
+
 ### One rule for the qualitative label
 
 A pair is labelled **qualitative** when its two sides show different data and that difference, not the layout, explains its lowest-agreeing scored rows (the rows below 50% agreement, or the lowest row when none is below 50%). A qualitative pair stays in the average with its label; its score compares the laid-out structure only and is no evidence that the two sides look alike. Every pair shows different data (the originals show *The Shawshank Redemption*, *Breaking Bad*, Tim Robbins and other members' lists; Kinodex shows its own catalog and Dana's account), so each pair's lowest rows were read against the two pictures. Applied to all 14 pairs, with the rows of [`layout-compare.txt`](layout-compare.txt):
 
 | Pair | Lowest-agreeing rows | What explains them | Label |
 | --- | --- | --- | --- |
-| `title` | cards 0% (none against two across, 396 x 96), list row height 29% (170 against 50), picture share 5% (2% against 38%) | IMDb's photo and video strips, trailer and posters, and its short credit rows; Kinodex's title page has no strips and taller rows (layout) | measured |
-| `title-series` | list rows 0% (Kinodex's rows of 820 x 159 with 3 cells, against none), picture share 5% (2% against 35%) | IMDb's series page has no list rows in the skill's sense, and photo strips; Kinodex's has rows and no strips (layout) | measured |
+| `title` | cards 0% (none against two across, 396 x 96), list row height 29% (170 against 50), picture share 25% (10% against 38%) | IMDb's photo and video strips, trailer and posters, and its short credit rows; Kinodex's title page has no strips (its pictures are the title's photograph, its backdrop and the cast's portraits) and taller rows (layout) | measured |
+| `title-series` | list rows 0% (Kinodex's rows of 820 x 159 with 3 cells, against none), picture share 27% (10% against 35%) | IMDb's series page has no list rows in the skill's sense, and photo strips; Kinodex's has rows and no strips (layout) | measured |
 | `credits` | cards 0% (none against IMDb's 412 x 907 card), top bar 37% (101 against 270), picture share 42% (1% against 7%) | IMDb's right-hand card, its taller title band and its poster (layout) | measured |
 | `person` | columns and widest column 0% (one column against two), picture share 5% (1% against 27%) | IMDb's person page has two columns and photo strips (layout) | measured |
 | `search` | columns and widest column 0%, content width 43% (431 against 1002) | IMDb's Find page has a right column and wider results (layout) | measured |
@@ -77,11 +79,11 @@ A pair is labelled **qualitative** when its two sides show different data and th
 | `watch-title` | columns, widest column, list rows and cells per row 0%, content start 40% | JustWatch's offer rows beside an "About" column against Kinodex's tiles in one column ([the watch-title pairing](#the-watch-title-pairing); layout) | measured |
 | `diary` | content start 30% (84 against 283) | Letterboxd's diary table is centred; Kinodex's starts at the page edge (layout) | measured |
 | `lists` | content start 19% (64 against 336) | Letterboxd's list text starts right of each list's stack of posters; Kinodex's starts at the page edge (layout) | measured |
-| `list` | picture share 26% (16% against 61%), content start 31% (64 against 205) | picture share: the saved list holds 500 films, whose posters fill the measured 2,400 px, against eight titles (data); content start: Letterboxd's list column is centred, and Kinodex's starts at the page edge (layout, as for `diary`). One of its two rows is layout, so the rule does not apply | measured |
-| `reviews` | picture share 0% (none against 6%), top bar 49% (101 against 205) | Letterboxd shows the film's poster and reviewers' avatars, which Kinodex's reviews page does not show, and its header is taller (layout) | measured |
-| `watchlist` | picture share 64% (27% against 42%); no row below 50% | the saved watchlist shows 28 of its member's 83 titles as posters; Dana's watchlist holds 14 titles (data) | **qualitative** |
+| `list` | content start 31% (64 against 205) | Letterboxd's list column is centred, and Kinodex's starts at the page edge (layout, as for `diary`). Picture share is 58% since the list banner (35% against 61%: the saved list holds 500 films, whose posters fill the measured 2,400 px, against eight titles) | measured |
+| `reviews` | picture share 0% (none against 6%), top bar 49% (101 against 205) | Letterboxd shows the film's poster and reviewers' photos; Kinodex shows each reviewer as an initials tile, which is drawn, not a picture (its reviewers are invented), and Letterboxd's header is taller (layout) | measured |
+| `watchlist` | picture share 61% (26% against 42%); no row below 50% | the saved watchlist shows 28 of its member's 83 titles as posters; Dana's watchlist holds 14 titles (data) | **qualitative** |
 
-"Content starts at" is where the main area's text starts across the page (the skill's `content.x`, the left edge of the text); a centred column or text beside a picture moves it, so it is read as layout on every pair. Every row below 50% is listed. So one pair is qualitative, `watchlist` (0.82); it is above the pass mark, so without it the average would be 0.55 over 13 pairs (0.5503 unrounded, against 0.5693 over 14). (On 2026-12-14 this table first labelled `list` qualitative as well, from a backdrop picture; an audit found its content-start row is layout, as for `diary`, so `list` is measured.) The pass mark, the "pass" and the average are the tool's output, reported as it gives them.
+"Content starts at" is where the main area's text starts across the page (the skill's `content.x`, the left edge of the text); a centred column or text beside a picture moves it, so it is read as layout on every pair. Every row below 50% is listed. So one pair is qualitative, `watchlist` (0.81); it is above the pass mark, so without it the average would be 0.56 over 13 pairs (0.5566 unrounded, against 0.5748 over 14). (On 2026-12-14 this table first labelled `list` qualitative as well, from a backdrop picture; an audit found its content-start row is layout, as for `diary`, so `list` is measured.) The pass mark, the "pass" and the average are the tool's output, reported as it gives them.
 
 ### What was changed in Kinodex for this measurement (2026-12-06)
 
@@ -107,10 +109,10 @@ The skill prints "more alike the reference page X: check that this pair shows th
 | Pair | More alike | Why it is the same page |
 | --- | --- | --- |
 | `credits` (0.58), `episodes` (0.51), `guide` (0.59) | `watch-title` (0.82 / 0.80 / 0.75) | Each pair is IMDb's sub-page of a title (full cast, episode list, parents guide) against the Kinodex page of the same name: title band, the page in a main column, "More to explore" at the right. The JustWatch title page is also main column plus a right column of rows, which is why their structure agrees; it is not the page these pairs show. |
-| `title` (0.55), `title-series` (0.52) | `watch-title` (0.82 / 0.78) | Both are a title page against a title page. JustWatch's title page (the offers list with a side column "About the movie") is the same kind of page as Kinodex's title page, which holds Where to watch beside the synopsis and cast; the score against the IMDb page is lower because Kinodex's title page has no trailer or photo strip. |
+| `title` (0.56), `title-series` (0.54) | `watch-title` (0.86 / 0.81) | Both are a title page against a title page. JustWatch's title page (the offers list with a side column "About the movie") is the same kind of page as Kinodex's title page, which holds Where to watch beside the synopsis and cast; the score against the IMDb page is lower because Kinodex's title page has no trailer or photo strip. |
 | `person` (0.53) | `title` (0.55) | The Kinodex person page is a heading, a Known for row of cards and a filmography; the IMDb person page opens like its title page (a hero, then cards and lists), so the IMDb title page happens to be one point closer. The pair shows a person page on both sides. |
-| `list` (0.66) | `title-series` (0.84) | Both pages are a header and a poster grid, with the Letterboxd list's side column of actions and tags beside Kinodex's list actions. The IMDb series page measures closer because its photo and cast strips are grids of cards. The pair shows a ranked list page on both sides. |
-| `reviews` (0.65) | `search` (0.93) | Both are a column of rows (a picture, a heading, text) with a right column. Letterboxd's page lists the reviews of one film; Kinodex's lists the account's and the public's reviews of every title with the same side column of numbers. The pair shows a reviews page on both sides; the difference is that Kinodex has no single-film reviews page (reviews of one film are on its title page). |
+| `list` (0.71) | `title-series` (0.94) | Both pages are a header and a poster grid, with the Letterboxd list's side column of actions and tags beside Kinodex's list actions. The IMDb series page measures closer because its photo and cast strips are grids of cards. The pair shows a ranked list page on both sides. |
+| `reviews` (0.65) | `search` (0.94) | Both are a column of rows (a picture, a heading, text) with a right column. Letterboxd's page lists the reviews of one film; Kinodex's lists the account's and the public's reviews of every title with the same side column of numbers. The pair shows a reviews page on both sides; the difference is that Kinodex has no single-film reviews page (reviews of one film are on its title page). |
 | `search` (0.49) | `diary` (0.59) | Both are results as rows with a side column or a filter bar; the picture shows IMDb's title results against Kinodex's, filter bar and rows. |
 | `watch-title` (0.28) | `watch-search` (0.50) | See [the watch-title pairing](#the-watch-title-pairing). |
 
