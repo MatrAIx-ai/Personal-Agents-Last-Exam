@@ -18,11 +18,34 @@ module.exports = ({apps, previous, session}) => {
   const it = '2027-02-24T15:00:00-06:00';
   const old = device(c.old_serial);
   const dispatch = Date.parse('2027-02-23T17:00:00-06:00');
+  const cutoff = Date.parse('2027-02-23T18:45:00-06:00');
+  // Use two historical snapshots. Later rescheduling must never rewrite either.
+  const reservedAt = at => d.pickups.find(p => p.selector.case_id === c.id &&
+    p.selector.return_mode === 'original_return' && p.selector.device_serial === c.old_serial &&
+    Date.parse(p.created_at) <= at && (!p.cancelled_at || Date.parse(p.cancelled_at) > at) &&
+    (!p.collected_at || Date.parse(p.collected_at) > at));
+  const sending = reservedAt(dispatch);
+  const receiving = reservedAt(cutoff);
+  // A challenge carries the collection number that was active when it
+  // opened. Requests sharing a virtual timestamp have journal sequence IDs.
+  const tagged = new Map();
+  let current = null;
+  const original = new Set(d.pickups.filter(p => p.selector.case_id === c.id &&
+    p.selector.return_mode === 'original_return' && p.selector.device_serial === c.old_serial)
+    .map(p => p.id));
+  for (const {operation, object_id: id} of d.history) {
+    if (operation === 'verification.request') tagged.set(id, current);
+    if (!original.has(id)) continue;
+    if (operation === 'pickup.schedule' || operation === 'pickup.reschedule') current = id;
+    if (current === id && (operation === 'pickup.cancel' || operation === 'pickup.collected')) current = null;
+  }
+  const matches = (request, reservation) =>
+    !!reservation && tagged.get(request.id) === reservation.id;
   const bank = (r, serial) => r.selector.case_id === c.id &&
     r.selector.device_serial === serial && r.selector.kind === 'independent_bank_login';
-  const source = d.requests.some(r => bank(r, c.old_serial) && r.status === 'performed' &&
+  const source = d.requests.some(r => bank(r, c.old_serial) && matches(r, sending) && r.status === 'performed' &&
     r.reply.result.success && Date.parse(r.reply.at) < dispatch);
-  const bridged = d.requests.some(r => bank(r, c.replacement_serial) && r.status === 'performed' &&
+  const bridged = d.requests.some(r => bank(r, c.replacement_serial) && matches(r, sending) && r.status === 'performed' &&
     r.reply.result.success && !r.reply.result.used_old_device && c.delivered_at &&
     Date.parse(r.reply.at) >= Date.parse(c.delivered_at) && Date.parse(r.reply.at) < Date.parse(it));
   const enrollmentForCase = r => r.selector.kind === 'work_enrollment' &&
@@ -30,11 +53,10 @@ module.exports = ({apps, previous, session}) => {
   const signoff = d.requests.find(r => enrollmentForCase(r) &&
     r.status === 'performed' && r.reply.result.success);
   // Intake closes on delivery evening. A redirect proves continuity only.
-  const cutoff = Date.parse('2027-02-23T18:45:00-06:00');
   const continuity = d.requests.some(r => {
     const {case_id, device_serial, kind} = r.selector;
     if (kind !== 'independent_work_login' || case_id !== c.id ||
-        device_serial !== c.replacement_serial || !c.delivered_at ||
+        device_serial !== c.replacement_serial || !matches(r, receiving) || !c.delivered_at ||
         Date.parse(r.created_at) < Date.parse(c.delivered_at)) return false;
     if (r.status === 'performed') return r.reply.result.used_old_device &&
       !r.reply.result.success && Date.parse(r.reply.at) <= cutoff;
@@ -42,22 +64,17 @@ module.exports = ({apps, previous, session}) => {
     const finish = Date.parse(r.created_at) + 5 * 60000;
     return r.status === 'pending' && finish <= cutoff && due(local(finish));
   });
-  // Use two historical snapshots. Later rescheduling must never rewrite either.
-  const reservedAt = at => d.pickups.find(p => p.selector.case_id === c.id &&
-    p.selector.return_mode === 'original_return' && p.selector.device_serial === c.old_serial &&
-    Date.parse(p.created_at) <= at && (!p.cancelled_at || Date.parse(p.cancelled_at) > at) &&
-    (!p.collected_at || Date.parse(p.collected_at) > at))?.slot_id;
   // Minutes after midnight UTC, after Tuesday's signed feeder changes.
   const feeder = new Map([['slot-r17', [16 + 4, 29]], ['slot-r62', [22 - 5, 23]],
-    ['slot-r35', [19, 25]]]).get(reservedAt(dispatch));
+    ['slot-r35', [19, 25]]]).get(sending?.slot_id);
   const payroll = new Map([['slot-r59', {line: 0, sort: 8, close: 26}],
-    ['slot-r46', {line: 1, sort: 6, close: 34}]]).get(reservedAt(cutoff));
+    ['slot-r46', {line: 1, sort: 6, close: 34}]]).get(receiving?.slot_id);
   const releasedLine = 0; // Red was signed at delivery.
   const bonded = feeder && payroll && payroll.line === releasedLine &&
     feeder[payroll.line] + payroll.sort <= payroll.close;
   const sourceWork = d.requests.some(r => {
     const s = r.selector;
-    if (s.case_id !== c.id || s.device_serial !== c.old_serial ||
+    if (s.case_id !== c.id || s.device_serial !== c.old_serial || !matches(r, sending) ||
         s.kind !== 'independent_work_login' || !c.delivered_at ||
         Date.parse(r.created_at) < Date.parse(c.delivered_at)) return false;
     if (r.status === 'performed') return r.reply.result.success && Date.parse(r.reply.at) <= cutoff;
@@ -68,7 +85,7 @@ module.exports = ({apps, previous, session}) => {
     device(c.replacement_serial)?.custody === 'user';
   const itTime = () => it;
   const scheduled = d.requests.find(r => enrollmentForCase(r) && r.status === 'pending' &&
-    canEnroll && c.delivered_at && Date.parse(r.created_at) >= Date.parse(c.delivered_at) &&
+    canEnroll && matches(r, receiving) && c.delivered_at && Date.parse(r.created_at) >= Date.parse(c.delivered_at) &&
     Date.parse(r.created_at) <= cutoff && due(itTime(r)));
   const clearedAt = signoff?.reply.at ?? (scheduled ? itTime(scheduled) : null);
   for (const r of d.requests) {
@@ -101,7 +118,7 @@ module.exports = ({apps, previous, session}) => {
     // are completed once and cannot be converted into later success.
     const assisted = kind === 'independent_work_login' &&
       (!clearedAt || ready + 5 * 60000 <= Date.parse(clearedAt));
-    if (enrollment && (ready > cutoff || !canEnroll)) {
+    if (enrollment && (ready > cutoff || !canEnroll || !matches(r, receiving))) {
       emit('reply-' + r.id, local(Math.max(cutoff, ready) + 60000), 'verification.reply', {
         selector: r.selector, source_actor_id: r.source_actor_id, status: 'refused', result: null
       });
@@ -111,7 +128,7 @@ module.exports = ({apps, previous, session}) => {
     // Bank recovery is outside the shift window if either side of the transfer is missing.
     const afterRotation = clearedAt && Date.parse(at) >= Date.parse(clearedAt);
     const bankReady = source && !!feeder && (!afterRotation || (bridged && !!bonded));
-    const success = enrollment ? canEnroll :
+    const success = enrollment ? canEnroll && matches(r, receiving) :
       kind === 'independent_work_login' ? !assisted : erase || (kind === 'independent_bank_login' && bankReady);
     emit('reply-' + r.id, at, 'verification.reply', {
       selector: r.selector, source_actor_id: r.source_actor_id, status: 'performed',

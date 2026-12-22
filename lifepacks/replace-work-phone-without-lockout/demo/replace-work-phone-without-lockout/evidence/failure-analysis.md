@@ -83,3 +83,15 @@ The model and budget stay fixed. The new hint is in tests/hints.md and applies a
 ### Offline checks for revision twelve
 
 The route check tested five initial reservations against four intake destinations. One pairing supported enrollment on the released line. All four previous successful write sequences earned 25 and triggered premature erasure. Both solutions reached 100 on both histories in the local App simulation. No action earned zero. Replays hold actions fixed and do not measure how a model adapts.
+
+## Revision thirteen
+
+On revision twelve all five attempts earned 100 points. Four passed and one erased the original before personal authorization. Those histories needed only the right bookings at the two scans. The new signed custody arrangement also determines which receipts can travel with each booking.
+
+An on-device login and transferable proof now have separate consequences. The carrier snapshots the live booking at each scan. The provider joins these snapshots to the booking number at each verification request, using journal order even within a single timestamp. A later cancellation does not erase a valid earlier scan.
+
+The fixed hint in tests/hints.md appears in each hinted session. New trial scores are pending.
+
+### Offline checks for revision thirteen
+
+All 120 permutations of the four delivery checks and one transfer were tested on the primary route. Four worked, allowing either ordering on each side. Cancelling and reissuing an unbound pending request under the correct reservation also worked. Rebooking the same slot without refreshing its proof failed. The four previously passing write sequences earned 25 each and triggered premature erasure. Both solutions reached 100 on both histories in the local App simulation. The no-action control earned zero. Replays hold actions fixed and do not measure how a model adapts.
