@@ -1943,6 +1943,46 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('G12 at 390 px Kinodex has no phone-only drawer: the sections bar is the same bar as at 1360 px, scrolling inside itself', await g390.evaluate(() => getComputedStyle(document.querySelector('.kx-nav')).overflowX === 'auto' && !document.querySelector('[aria-modal]:not(dialog)')));
       return out.join(', ') + ': Escape and a click outside each; the Change panel: Escape';
     });
+    // Every checkbox and radio sits on one line with its words, at both widths, in every form and dialog that has one: a box
+    // alone on its line with its words wrapped below is what a full-width input default does to it (2026-12-21).
+    await step(g, 'At 1360 and at 390 px open each form with a checkbox (the Titles filters, a parents-guide edit, the log form for a film and for a series, a diary entry\'s editor, Account) and the "Add to a list" dialog; measure every checkbox and radio.',
+      'Each box is beside the first line of its own words (Rewatch, Contains spoilers, Watched with, the episodes, On my watchlist, This item is a spoiler, the service tiles); none sits alone on its line; Kinodex has no radio.', async () => {
+      const film = [TL, TH, TS, TW, TP, TC, TQ, TF, TM, TPC].find(t => t.kind === 'film'), series = [TL, TH, TS, TW, TP, TC, TQ, TF, TM, TPC].find(t => t.kind === 'series') || SEED.titles.find(t => t.kind === 'series');
+      const forms = ['#/titles', '#/title/' + film.title_id + '/edit/guide_item', '#/log/' + film.title_id, '#/log/' + series.title_id, '#/entry/' + someEntry.entry_id + '/edit', '#/account'];
+      const measure = () => [...document.querySelectorAll('input[type=checkbox], input[type=radio]')].filter(b => b.getClientRects().length && b.getBoundingClientRect().width > 0).map(b => {
+        const br = b.getBoundingClientRect(), lab = b.closest('label') || (b.id ? document.querySelector('label[for="' + b.id + '"]') : null), rects = [];
+        if (lab) for (let w = document.createTreeWalker(lab, NodeFilter.SHOW_TEXT), n = w.nextNode(); n; n = w.nextNode()) {
+          if (!n.textContent.trim()) continue;
+          const r = document.createRange(); r.selectNodeContents(n);
+          rects.push(...[...r.getClientRects()].filter(x => x.width > 0 && x.height > 0));
+        }
+        const beside = rects.some(t => br.top < t.bottom && br.bottom > t.top && (br.right <= t.left + 1 || br.left >= t.right - 1));
+        return {type: b.type, name: b.name, words: lab ? lab.textContent.trim().replace(/\s+/g, ' ').slice(0, 40) : '', ok: !!lab && beside};
+      });
+      const seen = [], lone = [];
+      for (const [pg, width] of [[g, 1360], [g390, 390]]) {
+        for (const h of forms) {
+          await route(pg, h);
+          // Panels the page keeps closed (the Titles filters) are opened for the measurement and closed again.
+          const opened = await pg.evaluate(() => [...document.querySelectorAll('#page details:not([open])')].map((d, i) => { d.open = true; d.dataset.measured = String(i); return i; }));
+          const boxes = await pg.evaluate(measure);
+          await pg.evaluate(() => document.querySelectorAll('#page details[data-measured]').forEach(d => { d.open = false; delete d.dataset.measured; }));
+          seen.push(width + ' ' + h.split('/').slice(0, 2).join('/') + (h.includes('/edit') ? ' edit' : '') + ': ' + boxes.length + (opened.length ? ' (with ' + opened.length + ' panels opened)' : ''));
+          lone.push(...boxes.filter(b => !b.ok || b.type === 'radio').map(b => width + ' ' + h + ' ' + JSON.stringify(b)));
+          if (!boxes.length) lone.push(width + ' ' + h + ': no checkbox found');
+        }
+        await route(pg, '#/title/' + LH);
+        await pg.click('[data-action=add-to-list]'); await pg.waitForSelector('dialog[open]');
+        await pg.waitForFunction(() => !document.querySelector('dialog[open]')?.textContent.includes('Loading'), null, {timeout: 5000}).catch(() => {});
+        const inDialog = await pg.evaluate(measure);
+        lone.push(...inDialog.filter(b => !b.ok).map(b => width + ' Add to a list ' + JSON.stringify(b)));
+        seen.push(width + ' Add to a list: ' + inDialog.length);
+        await pg.keyboard.press('Escape'); await pg.waitForFunction(() => !document.querySelector('dialog[open]'));
+      }
+      check('G12 every checkbox at 1360 and 390 px shares a line with its words, in every form and dialog, and none is alone on its line (' + (lone.length ? lone.join('; ') : seen.join('; ')) + ')', lone.length === 0);
+      await route(g390, '#/alerts');
+      return seen.join('; ');
+    });
     await step(g, 'In a new list\'s editor type "' + WORD(TS) + '" in "Find a title to add" and press Enter.', 'Enter finds the titles: the results appear, nothing is saved and no "Give the list a name." message shows.', async () => {
       await route(g, '#/list/new');
       let sent = 0; const count = r => { if (/lists\.create/.test(r.postData() || '')) sent++; };
