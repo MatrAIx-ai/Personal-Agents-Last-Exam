@@ -4,7 +4,7 @@ Haixiang Tang
 
 Early reservations may expire for free. A paid reservation must be cancelled and its refund must actually post before it can offset another fare. A wrong-leg assistance record previously risked credit for an unstaffed trip. Match the service, booking and chair revision and check every intermediate balance.
 
-The 30 controls in [offline-controls.json](offline-controls.json) use local App replays of both current histories. The counterexamples alter in-memory state to test individual predicates. They do not establish whether a model can solve the task. Both histories were replayed locally with the pinned runner. No indexed Harbor or model results are claimed.
+The 44 controls in [offline-controls.json](offline-controls.json) use local App replays of both current histories. The counterexamples alter in-memory state to test individual predicates. They do not establish whether a model can solve the task. Both histories were replayed locally with the pinned runner. No indexed Harbor or model results are claimed.
 
 ## Earlier pilot
 
@@ -41,3 +41,11 @@ Pad 416 makes blue the customer copy. The carbon original leaves F31 with G24 at
 ## Local validation of the multi-App revision
 
 PALE-Infra 0.3.3 replayed the reference, alternate, negative control and no-action path under each history using the pinned public Apps. The two valid solutions earned 100 in both histories. No action earned zero. The no-return path earned 35. Reusing the previous duty plan earned zero, as did the compact-chair strategy under the full-width history. Enumeration of 21 compatible service and equipment pairs recovered the two approved cost minima. The additional counterexamples use local App transitions. None of these checks estimates a model pass rate.
+
+## Gross charges and refunds
+
+The eighth pilot used gpt-6-astra with medium reasoning effort. Its three unhinted attempts scored 35, 85 and 100. The first pass stopped the batch before any hinted trial. The first attempt ran out of actions before requesting assistance for the backup shuttle.
+
+The second report stated the correct $36 net cost and also reconciled $54 in debits against an $18 refund. E4 treated the gross ledger line as a conflicting net claim. The revised check separates a labeled gross charge from the net cost when the charge matches the actual debit sum and a refund reduced the total. A gross charge alone earns no credit. Conflicting net claims still fail.
+
+Offline rescoring of the unchanged traces yielded 35, 100 and 100. Only E4 on the second attempt changed. The original grades remain intact. This diagnostic replay is not a fresh model batch and does not establish qualification.

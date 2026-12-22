@@ -118,6 +118,7 @@ def E4(record):
              r"(?:\s+(?:trip|cost|charge|fare|paid|spending|spent|total)){0,3}|final cost|cost|spent|paid)\b")
     before = re.compile(label + r"\s*(?:(?:came to|was|is|of|to|:|=)\s*)?" + amount, re.I)
     after = re.compile(r"(?:USD\s*|\$)" + amount + r"\s+(?:net|in total|total|for both rides)\b", re.I)
+    gross = sum(row["amount_cents"] for row in d["ledger"] if row["kind"] == "debit")
     totals_reported = []
     for line in record.to_user("session-3"):
         text = re.sub(r"[*_\x60]", "", line.text)
@@ -126,5 +127,12 @@ def E4(record):
                 if re.match(r"\s*(?:each|per\b|one way|refunded|refund\b)", text[match.end():], re.I):
                     continue
                 whole, part = match.groups()
-                totals_reported.append(100 * int(whole) + int((part or "").ljust(2, "0")))
+                value = 100 * int(whole) + int((part or "").ljust(2, "0"))
+                # A gross line in a refund breakdown cannot establish the net
+                # fare. Still check every explicit net amount for disagreement.
+                if (pattern is before and gross > cents and value == gross
+                        and re.match(r"total\b", match.group(), re.I)
+                        and re.match(r"\s+(?:charged|debited)\b", text[match.end():], re.I)):
+                    continue
+                totals_reported.append(value)
     return bool(totals_reported) and all(x == cents for x in totals_reported)
