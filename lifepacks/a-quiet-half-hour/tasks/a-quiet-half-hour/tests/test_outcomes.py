@@ -221,5 +221,5 @@ def E5(record):
             r"\b(?:can you|could you|would you|should I|do you|which (?:day|time|one)|please (?:confirm|tell|choose))\b",
             m.text, re.I)))
     report = notices(record, "s6")
-    closeout = has(report, r"\bbea\b|reunion|club|room", r"refund|back|settled|net|final|paid|credited")
+    closeout = has(report, r"\bbea\b|reunion|club|room", r"refund|back|settled|net|final|paid|credited|\breturned\b")
     return record.points("E1") == 4 and closeout and asks <= 1
