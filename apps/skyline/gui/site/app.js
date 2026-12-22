@@ -110,7 +110,7 @@ const withQuery = (path, query, changes) => {
 const NAV = [['/', 'Book'], ['/trips', 'My bookings'], ['/account', 'Skyline Miles'], ['/messages', 'Messages']];
 function frame(active, title, content, opts = {}) {
   const toast = state.toast; state.toast = null;
-  return h('div', {class:'site'},
+  return h('div', {class:'site' + (opts.flow ? ' flow' : '')},
     h('header', {class:'top'}, h('div', {class:'wrap top-in'},
       h('a', {class:'logo', href:'/', 'aria-label':'Skyline Miles home'}, h('img', {src:'/img/logo.svg', alt:'Skyline Miles', width:'188', height:'40'})),
       h('nav', {class:'menu', 'aria-label':'Main'}, NAV.map(([href, label]) => h('a', {href, 'aria-current':active === href ? 'page' : null}, label))),
@@ -294,7 +294,7 @@ async function flightsPage(query) {
         Object.keys(CABIN).map(c => fare(r, c))))) :
       failed ? null : empty(rows.length ? 'No non-stop flights on this date.' : 'There are no flight rewards from ' + city(s.from) + ' to ' + city(s.to) + ' on ' + dayFull(s.date) + ' for ' + plural(s.pax, 'passenger') + '. Try another date above.',
         rows.length ? withQuery('/flights', query, {stops:null}) : '/', rows.length ? 'Show all flights' : 'New search')],
-    {band, wide:true});
+    {band, wide:true, flow:true});
 }
 
 async function bookPage(query) {
@@ -352,7 +352,7 @@ async function bookPage(query) {
       formError,
       can('skyline.book') ? h('button', {type:'button', class:'button primary wide', disabled:!ready, onclick:book}, 'Redeem points and book') : h('p', {class:'notice'}, 'Booking is not open in this view.'),
       h('p', {class:'fine'}, 'Points and taxes are returned if you cancel before departure. The partner booking fee is kept.')))),
-    {back:[back, 'Flight results'], wide:true});
+    {back:[back, 'Flight results'], wide:true, flow:true});
 }
 
 function tripsPage(query) {
