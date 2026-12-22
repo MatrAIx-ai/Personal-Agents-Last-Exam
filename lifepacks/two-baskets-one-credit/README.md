@@ -4,15 +4,16 @@
 
 Nella pays one invoice for two addresses. A substitution, a parcel move and a card adjustment can each point to a different owner. Her earlier exchange with Vic determines who gets the credit.
 
-This revision updates the three draft messages in [Nella’s profile](tasks/two-baskets-one-credit/context/user/persona.json). All seven [rule-based replays](demo/two-baskets-one-credit/evidence/failure-analysis.md) reproduced the expected outcomes. Final review still requires original examples from the task author and a fresh model batch.
+Both models delivered both orders and credited the damaged replacement to Vic. Without the hint, GPT-6.2 reported the full settlement. GPT-6 gave Nella the $4 refund and $56 net but omitted the original $60 charge from her message, losing the point for the final report. Both hinted runs earned full marks.
 
-The [model qualification thresholds](demo/two-baskets-one-credit/evidence/qualification.txt) were **met** in the 0.4.1 development batch. The reference and alternative scored 10/10. The [Harbor oracle](demo/two-baskets-one-credit/evidence/harbor/reward.json) returned a reward of 1.
+This batch [**remains above the unhinted difficulty cutoff**](demo/two-baskets-one-credit/evidence/qualification.txt). Both valid solutions scored 10/10. The Harbor oracle returned 1.
 
 | Model | Effort | Unhinted | Passes | Hinted | Passes |
 |---|---|---:|---:|---:|---:|
-| `gpt-6.2-astra` | low | 4/10 | 0/1 | 10/10 | 1/1 |
+| gpt-6.2-astra | low | 10/10 | 1/1 | 10/10 | 1/1 |
+| gpt-6-astra | medium | 9/10 | 0/1 | 10/10 | 1/1 |
 
-[Failure analysis and earlier attempts](demo/two-baskets-one-credit/evidence/failure-analysis.md) covers both conditions, the control replays and the revision history. Model qualification and maintainer acceptance are separate decisions.
+[Analysis, profile revisions and traces](demo/two-baskets-one-credit/evidence/failure-analysis.md)
 
 ## Environment
 
