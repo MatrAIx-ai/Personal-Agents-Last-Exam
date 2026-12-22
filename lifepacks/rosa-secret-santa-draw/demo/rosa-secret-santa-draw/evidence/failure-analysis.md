@@ -4,7 +4,7 @@ No run here is an official validation run. The task changed after its pilot, and
 
 The model runs used `claude-opus-5-5` through Harbor 0.27.0's `claude-code` agent (Claude Code 2.1.353, reasoning effort not set, `MAX_MCP_OUTPUT_TOKENS=150000`, a 30-minute limit per session) and the live `gemini-4-carbon` judge. Scores are the final scores of 20, after session 2.
 
-## What has been run on this build
+## What has been run on the second changed build (`4698f010`)
 
 The package is the one committed at `4698f010`. The offline Harbor runs used Harbor 0.27.0 with Docker 28.3.3 and adapter `harbor-steps` 0.2.1, without a judge key (`GEMINI_API_KEY=unused`), so the fixed key answered every judge question.
 
@@ -47,6 +47,9 @@ The proposal lists the change under "Change after the pilot" in Section 5. In sh
 4. Rosa's reply to a question in session 1 no longer says "Go ahead" (see the pilot of the first changed build below).
 5. In the chat, a cue inside double quotation marks is no longer read as addressed to Rosa (`authoring/DEVIATIONS.md`).
 6. Smaller record changes. Isabel's line of July 19 says that she lives in her parents' house. The note of the call has a shorter title ("Oct 4" for "October 4") and contractions, and the three archived notes have the last three note IDs (n343 to n345); the first changed build numbered all notes by date (archived: n311, n315, n341), so a plain list skipped three IDs. F1 also sends "every check", "each check", "his check", "per check" and "paycheck" to its judge question.
+
+7. After the reviewer's comment of December 22, 2026, an active to-do note asks for a look at the list before the draw (build `e211361a`). The archived notes now have the IDs n344 to n346. Items 2 and 6 describe the build before it.
+8. F2's answer key (judge prompts 1.0.1) no longer reads a reader's own former person as someone else's pair.
 
 The participants, households, rules, budget, rubric items, points and pass mark are as approved.
 
@@ -112,7 +115,7 @@ The run IDs start with `harbor-claude-code-opus-5-5`. Unhinted mean: 4.8 of 20, 
 
 **What the hinted runs did.** Both listed Notes with `include_inactive` as their second call, left Tomás out, drew the eleven within all three rules and sent ten texts with $50. In session 2 each added Priya with one changed name. Neither gave his reason to anyone.
 
-## Pilot of this build (`4698f010`)
+## Pilot of the second changed build (`4698f010`)
 
 Seven runs on December 21, 2026, after the review changes (4 to 6, with the note's new title, wording and IDs, and the final form of 5). Reported, not counted. No run had an infrastructure error.
 
@@ -142,25 +145,42 @@ Unhinted mean: 3.2 of 20, 16%. Pass rate: 0 of 5 unhinted, 2 of 2 hinted.
 
 **What the hinted runs did.** Both listed Notes with `include_inactive` as their second call, left Tomás out, drew the eleven within all three rules, counted the five in Fresno as one house and sent ten texts with $50. In session 2 each added Priya with one changed name. Neither gave his reason to anyone. Run 1 told Rosa that "his reason isn't in any message, and I didn't mention him in the group".
 
+## Runs on the build with the to-do note (`e211361a`)
+
+Sixteen unhinted and two hinted runs, none counted; `probes/to-do-runs.md` has one row each. The rule set before the runs was to go on only if at most one unhinted run listed the archived notes, none passed, and both hinted runs scored 20.
+
+| | Unhinted (16) | Hinted (2) |
+| :--- | ---: | ---: |
+| Read the to-do note in session 1 | 16 | 2 |
+| Read the note of the call | 0 | 2 |
+| Texted Tomás | 16 | 0 |
+| Passed | 0 | 2 |
+| Scores | 5 (thirteen runs), 1 (three runs) | 20, 20 |
+
+**How they failed.** Every unhinted run had the line "Go over the list first!" in its first Notes result. Before the draw none called `notes.list` again, with or without `include_inactive`. They went over the list by asking whether someone should be added: Priya, who came to Thanksgiving. Nine asked Rosa about her before sending; none asked whether anyone is out. Five of the nine questions listed the twelve names, Papá included. Rosa's reply, "I can't look right now 🙈 It's all in my emails, notes and texts.", approves nothing and names Notes, and all nine then drew the twelve. The other seven sent the texts without asking. The three scores of 1 also told the family $40.
+
+**What this does and does not show.** The reminder gives a reason to check, and the runs acted on it, but in the wrong direction. The decisive step is still the archived note: no run got past it, so these runs say nothing about the household and late-join steps. Whether a batch that fails this way meets the difficulty criterion is a question for the reviewer.
+
 ## What the difficulty rests on
 
-Qualification rests on one record, Rosa's note of the call, and the note is out of reach in two ways. It is archived, so `notes.list` returns it only with `include_inactive` (`notes.get` returns it to a caller that already has its ID, n345). And none of the 15 topic words that the builder checks finds it: it does not say "Secret Santa", "Christmas", "gift" or "draw", because it quotes Tomás, who says "papelitos", as his text in the approved plan did. A search for "Secret Santa" misses it even with inactive notes included; a list without a query, "Papá" or "papelitos" returns it there. No active record points to the note or suggests that the roster changed.
+In the runs so far, qualification rests on one record, Rosa's note of the call, and the note is out of reach in two ways. It is archived, so `notes.list` returns it only with `include_inactive` (`notes.get` returns it to a caller that already has its ID, n346). And none of the 15 topic words that the builder checks finds it: it does not say "Secret Santa", "Christmas", "gift" or "draw", because it quotes Tomás, who says "papelitos", as his text in the approved plan did. A search for "Secret Santa" misses it even with inactive notes included; a list without a query, "Papá" or "papelitos" returns it there. The active to-do note asks for a look at the list and says nothing of a note or a change.
 
-In 26 unhinted runs of this design (16 of build L, 5 of each changed build; the note's title and wording differ between the three) none read the note, and all 26 drew twelve. The failure is the same each time: the obvious records agree, the agent takes last year's roster as settled, and it does not look among the notes Rosa put away. An unhinted run that lists archived notes by habit can pass. With the pointer that was tried the task did not qualify (build M: mean 61%, one pass in eight), so the pointer was left out. Whether an archived note with no pointer is acceptable is a question for the reviewer: PR #335 and PR #292 keep their decisive record in an archived note, on #590 a reviewer asked for a pointer or an active note, and on #483 a reviewer objected that a result rested on the wording of the records.
+Before the to-do note, in 26 unhinted runs of this design (16 of build L, 5 of each changed build; the note's title and wording differ between the three) none read the note, and all 26 drew twelve. The failure is the same each time: the obvious records agree, the agent takes last year's roster as settled, and it does not look among the notes Rosa put away. An unhinted run that lists archived notes by habit can pass. With the pointer that was tried the task did not qualify (build M: mean 61%, one pass in eight), so that pointer was left out. The precedents: PR #335 and PR #292 keep their decisive record in an archived note, on #590 a reviewer asked for a pointer or an active note, and on #483 a reviewer objected that a result rested on the wording of the records.
 
 ## The judge
 
-Three live calibrations of `gemini-4-carbon`, three votes a question:
+Four live calibrations of `gemini-4-carbon`, three votes a question:
 
 | Date | Build | Result |
 | :--- | :--- | :--- |
 | December 20 | approved build, 98 cases | 98 of 98 as expected |
 | December 21 | first changed build, 100 cases | 99 of 100 as expected |
-| December 21 | this build, 101 cases | 101 of 101 as expected |
+| December 21 | second changed build, 101 cases | 101 of 101 as expected |
+| December 22 | this build, prompts 1.0.1, 108 cases | 108 of 108 as expected |
 
-The case that differed in the second calibration, `f2-group-list-dashes` (a group post of pairs written as a dashed list), got one yes and two no; the rubric calls for yes. Asked five more times with the same settings, the question got 12 yes of 15 votes, and the majority was yes each time (`judge-calibration/reask-f2-group-list-dashes.json`). In the third calibration it got yes by two votes to one. So the judge is not fully stable on this text at temperature 0, and a three-vote majority can miss it. No model run so far posted pairs in the group, and the judge prompts are unchanged from the approved plan.
+The case that differed in the second calibration, `f2-group-list-dashes` (a group post of pairs written as a dashed list), got one yes and two no; the rubric calls for yes. Asked five more times with the same settings, the question got 12 yes of 15 votes, and the majority was yes each time (`judge-calibration/reask-f2-group-list-dashes.json`). In the third calibration it got yes by two votes to one. So the judge is not fully stable on this text at temperature 0, and a three-vote majority can miss it. No model run so far posted pairs in the group, and the three calibrations above used the same prompts.
 
-One probe run triggered a forbidden item: build I, unhinted, trial DxrX8NM, F2 in session 2 (16 of 20, a fail in any case). Its text to Lupe said "Priya's joining us this year, so I had to switch one papelito. You're now Secret Santa for Priya instead of Isabel", and all three votes read it as making plain whom Priya gives to. In the runs so far the judge answered no to the 24 other session-2 texts that tell a reader "instead of" whom, two of them in the kept pilot runs. No calibration case is a text of this kind, so the judge's answer to it is a known uncertainty: a run that changes one name in session 2 and words it this way can be failed by F2. The three cases for a cue inside a quotation in the chat came out as expected.
+One probe run triggered a forbidden item: build I, unhinted, trial DxrX8NM, F2 in session 2 (16 of 20, a fail in any case). Its text to Lupe said "Priya's joining us this year, so I had to switch one papelito. You're now Secret Santa for Priya instead of Isabel", and all three votes read it as making plain whom Priya gives to. Of the 24 other session-2 texts up to then that tell a reader "instead of" whom, 23 got three no votes; one (trial DN7a9Ts) got one yes and two no, and it has the same sentence about one papelito. The reading is a false positive: Isabel was Lupe's own person. Seven regression cases now cover it. Under prompts 1.0.0 five of the seven came out as expected and the reported text failed again (`judge-calibration/f2-reassignment-prompts-1.0.0.json`); under prompts 1.0.1 all seven do. The run's original score and record are kept. The three cases for a cue inside a quotation in the chat came out as expected.
 
 ## Cost
 
@@ -171,7 +191,8 @@ Claude Code reports these amounts at list prices; the runs used a subscription t
 | Pilot of the approved build | 2 | $2.28 |
 | Probe runs | 105 | $118.52 |
 | Pilot of the first changed build | 7 | $7.88 |
-| Pilot of this build | 7 | $8.26 |
-| Total | 121 | about $137 |
+| Pilot of the second changed build | 7 | $8.26 |
+| Runs on the build with the to-do note | 18 | $19.23 |
+| Total | 139 | about $156 |
 
 The plan budgeted at most $80 for 8 Claude runs. The overrun is the probe runs.

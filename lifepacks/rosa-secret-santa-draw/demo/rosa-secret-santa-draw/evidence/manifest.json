@@ -2,9 +2,41 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "rosa-secret-santa-draw",
   "package_version": "1.0.0",
-  "note": "Evidence for the build as changed after the pilot and revised after a review (package at 4698f010): reference, do-nothing, hinted-reference and isolation-probe runs, the scripted-path check, three live judge calibrations, the history coverage report, and a pilot of 5 unhinted and 2 hinted runs of claude-opus-5-5. Also kept: the pilot of the first changed build (package at bdf90d96), the two pilot runs of the approved build, which both passed, and the one-row record of the 105 probe runs made between the builds. No run here is an official validation run; the official batch waits for the design review.",
+  "note": "The present build is the package at e211361a (active to-do note, judge prompts 1.0.1): entries to-do-runs, judge-calibration-live-4 and f2-reassignment-old-prompts. In the rest of this note and in the other entries, \"this build\" is the package at 4698f010. Evidence for the build as changed after the pilot and revised after a review (package at 4698f010): reference, do-nothing, hinted-reference and isolation-probe runs, the scripted-path check, three live judge calibrations, the history coverage report, and a pilot of 5 unhinted and 2 hinted runs of claude-opus-5-5. Also kept: the pilot of the first changed build (package at bdf90d96), the two pilot runs of the approved build, which both passed, and the one-row record of the 105 probe runs made between the builds. No run here is an official validation run; the official batch waits for the design review.",
   "summary": {
-    "this_build_unhinted": {
+    "this_build_not_counted_unhinted": {
+      "runs": 16,
+      "passed": 0,
+      "scores": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        1,
+        5,
+        5,
+        1,
+        1,
+        5
+      ],
+      "mean_normalized": 0.2125
+    },
+    "this_build_not_counted_hinted": {
+      "runs": 2,
+      "passed": 2,
+      "scores": [
+        20,
+        20
+      ],
+      "mean_normalized": 1
+    },
+    "second_changed_build_unhinted": {
       "runs": 5,
       "passed": 0,
       "scores": [
@@ -16,7 +48,7 @@
       ],
       "mean_normalized": 0.16
     },
-    "this_build_hinted": {
+    "second_changed_build_hinted": {
       "runs": 2,
       "passed": 2,
       "scores": [
@@ -1298,6 +1330,36 @@
       },
       "judge": "gemini-4-carbon, live",
       "result": "105 runs on twelve builds (87 unhinted, 18 hinted), one row each: probes/probe-runs.md. 13 runs have an infrastructure error in at least one session. 1 run triggered a forbidden item (build I, trial DxrX8NM, F2). Claude Code reports $118.52 for them at list prices."
+    },
+    {
+      "run_id": "to-do-runs",
+      "run_type": "model, runs on the present build before the freeze (reported, not counted)",
+      "path": "probes/to-do-runs.json",
+      "build": "package at e211361a",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.353",
+        "model": "claude-opus-5-5",
+        "settings": "reasoning effort not set (Claude Code default); MAX_MCP_OUTPUT_TOKENS=150000; a fresh conversation per session; 30-minute agent limit per session"
+      },
+      "judge": "gemini-4-carbon, live, prompts 1.0.1",
+      "result": "16 unhinted runs (thirteen 5, three 1; none passed) and 2 hinted runs (20, 20). No infrastructure error and no forbidden item. Claude Code reports $19.23 at list prices. Trajectories are kept by the author outside the repository."
+    },
+    {
+      "run_id": "judge-calibration-live-4",
+      "run_type": "grader-validation",
+      "path": "judge-calibration/live-gemini-4-carbon-2026-12-22.json",
+      "build": "package at e211361a, judge prompts 1.0.1",
+      "judge": "gemini-4-carbon, live",
+      "result": "108 of 108 cases as expected (81 asked live)."
+    },
+    {
+      "run_id": "f2-reassignment-old-prompts",
+      "run_type": "grader-validation",
+      "path": "judge-calibration/f2-reassignment-prompts-1.0.0.json",
+      "build": "judge prompts 1.0.0, the seven regression cases of a reassignment text",
+      "judge": "gemini-4-carbon, live",
+      "result": "5 of 7 cases as expected. The text of probe run DxrX8NM and one other wording got yes where the rubric calls for no."
     }
   ],
   "runs_not_kept": [
