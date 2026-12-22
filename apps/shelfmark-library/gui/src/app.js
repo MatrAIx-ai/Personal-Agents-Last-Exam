@@ -275,6 +275,50 @@ function installShelfMarkStyles() {
       border-radius: 2px;
       background: #f5f5f5;
     }
+    .record.sm-borrowing-row {
+      display: grid;
+      grid-template-columns: 60px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+      text-align: left;
+    }
+    .record.sm-borrowing-row img.sm-borrowing-thumb {
+      width: 60px;
+      height: 88px;
+      object-fit: cover;
+      border: 1px solid #e0e0e0;
+      border-radius: 2px;
+      background: #f5f5f5;
+      display: block;
+    }
+    .sm-borrowing-body {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .sm-detail-hero {
+      display: grid;
+      grid-template-columns: 96px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+      margin-bottom: 14px;
+    }
+    .sm-detail-cover {
+      width: 96px;
+      height: 140px;
+      object-fit: cover;
+      border: 1px solid #e0e0e0;
+      border-radius: 2px;
+      background: #f5f5f5;
+      display: block;
+    }
+    .sm-detail-head {
+      min-width: 0;
+    }
+    .sm-detail-head h2 {
+      margin: 4px 0 8px;
+    }
     .sm-pager {
       display: flex;
       align-items: center;
@@ -1746,21 +1790,30 @@ function renderBorrowingView() {
                 ? `Pick up by ${formatDate(h.pickup_expires_at)}`
                 : `Placed ${formatDate(h.placed_at)}`;
               return el('button', {
-                class: 'record',
+                class: 'record sm-borrowing-row',
                 type: 'button',
                 'data-record-id': h.id,
                 'aria-pressed': active ? 'true' : 'false',
                 onClick: () => { state.selectedId = item.id; render(); },
               },
-                el('div', { class: 'row-top' },
-                  el('strong', {}, `Hold · ${cardName(h.card_id)}`),
-                  el('time', {}, dateLabel)
-                ),
-                el('span', { class: 'record-title' }, h.title_name || h.title_id),
-                el('span', { class: 'record-subtitle' }, branchName(h.pickup_branch_id)),
-                el('div', { class: 'row-bottom' },
-                  el('span', { class: 'tag' }, labelOf(hStatus)),
-                  hStatus === 'queued' ? el('span', { class: 'tag' }, `Queue #${h.queue_position}`) : null
+                el('img', {
+                  class: 'sm-borrowing-thumb',
+                  src: titleCoverUrl({ id: h.title_id }),
+                  alt: `${h.title_name || h.title_id} cover`,
+                  width: '54',
+                  height: '78',
+                }),
+                el('div', { class: 'sm-borrowing-body' },
+                  el('div', { class: 'row-top' },
+                    el('strong', {}, `Hold · ${cardName(h.card_id)}`),
+                    el('time', {}, dateLabel)
+                  ),
+                  el('span', { class: 'record-title' }, h.title_name || h.title_id),
+                  el('span', { class: 'record-subtitle' }, branchName(h.pickup_branch_id)),
+                  el('div', { class: 'row-bottom' },
+                    el('span', { class: 'tag' }, labelOf(hStatus)),
+                    hStatus === 'queued' ? el('span', { class: 'tag' }, `Queue #${h.queue_position}`) : null
+                  )
                 )
               );
             }
@@ -1768,21 +1821,30 @@ function renderBorrowingView() {
             const lStatus = effectiveStatus(l);
             const dateLabel = lStatus === 'returned' ? `Returned ${formatDate(l.returned_at)}` : `Due ${formatDate(l.due_at)}`;
             return el('button', {
-              class: 'record',
+              class: 'record sm-borrowing-row',
               type: 'button',
               'data-record-id': l.id,
               'aria-pressed': active ? 'true' : 'false',
               onClick: () => { state.selectedId = item.id; render(); },
             },
-              el('div', { class: 'row-top' },
-                el('strong', {}, `Loan · ${cardName(l.card_id)}`),
-                el('time', {}, dateLabel)
-              ),
-              el('span', { class: 'record-title' }, l.title_name || l.title_id),
-              el('span', { class: 'record-subtitle' }, branchName(l.branch_id)),
-              el('div', { class: 'row-bottom' },
-                el('span', { class: 'tag' }, labelOf(lStatus)),
-                el('span', { class: 'tag' }, `Renewals: ${l.renewals_used}`)
+              el('img', {
+                class: 'sm-borrowing-thumb',
+                src: titleCoverUrl({ id: l.title_id }),
+                alt: `${l.title_name || l.title_id} cover`,
+                width: '54',
+                height: '78',
+              }),
+              el('div', { class: 'sm-borrowing-body' },
+                el('div', { class: 'row-top' },
+                  el('strong', {}, `Loan · ${cardName(l.card_id)}`),
+                  el('time', {}, dateLabel)
+                ),
+                el('span', { class: 'record-title' }, l.title_name || l.title_id),
+                el('span', { class: 'record-subtitle' }, branchName(l.branch_id)),
+                el('div', { class: 'row-bottom' },
+                  el('span', { class: 'tag' }, labelOf(lStatus)),
+                  el('span', { class: 'tag' }, `Renewals: ${l.renewals_used}`)
+                )
               )
             );
           })
@@ -1818,11 +1880,22 @@ function renderBorrowingView() {
     detailPane = el('section', { class: 'detail', 'aria-label': 'Hold details' },
       el('div', { class: 'detail-actions' }, el('div', { class: 'actions' }, ...actions)),
       el('article', {},
-        el('span', { class: 'kicker' }, `Hold Request · ${cardName(h.card_id)}`),
-        el('h2', {}, h.title_name || h.title_id),
-        el('div', { class: 'tags' },
-          el('span', { class: 'tag' }, labelOf(hStatus)),
-          el('span', { class: 'tag' }, branchName(h.pickup_branch_id))
+        el('div', { class: 'sm-detail-hero' },
+          el('img', {
+            class: 'sm-detail-cover',
+            src: titleCoverUrl({ id: h.title_id }),
+            alt: `${h.title_name || h.title_id} cover`,
+            width: '96',
+            height: '140',
+          }),
+          el('div', { class: 'sm-detail-head' },
+            el('span', { class: 'kicker' }, `Hold Request · ${cardName(h.card_id)}`),
+            el('h2', {}, h.title_name || h.title_id),
+            el('div', { class: 'tags' },
+              el('span', { class: 'tag' }, labelOf(hStatus)),
+              el('span', { class: 'tag' }, branchName(h.pickup_branch_id))
+            )
+          )
         ),
         metaRow('Cardholder', cardName(h.card_id)),
         metaRow('Pickup Branch', branchName(h.pickup_branch_id)),
@@ -1857,11 +1930,22 @@ function renderBorrowingView() {
     detailPane = el('section', { class: 'detail', 'aria-label': 'Loan details' },
       el('div', { class: 'detail-actions' }, el('div', { class: 'actions' }, ...actions)),
       el('article', {},
-        el('span', { class: 'kicker' }, `Loan · ${cardName(l.card_id)}`),
-        el('h2', {}, l.title_name || l.title_id),
-        el('div', { class: 'tags' },
-          el('span', { class: 'tag' }, labelOf(lStatus)),
-          el('span', { class: 'tag' }, `Renewals ${l.renewals_used}/${maxRen}`)
+        el('div', { class: 'sm-detail-hero' },
+          el('img', {
+            class: 'sm-detail-cover',
+            src: titleCoverUrl({ id: l.title_id }),
+            alt: `${l.title_name || l.title_id} cover`,
+            width: '96',
+            height: '140',
+          }),
+          el('div', { class: 'sm-detail-head' },
+            el('span', { class: 'kicker' }, `Loan · ${cardName(l.card_id)}`),
+            el('h2', {}, l.title_name || l.title_id),
+            el('div', { class: 'tags' },
+              el('span', { class: 'tag' }, labelOf(lStatus)),
+              el('span', { class: 'tag' }, `Renewals ${l.renewals_used}/${maxRen}`)
+            )
+          )
         ),
         metaRow('Cardholder', cardName(l.card_id)),
         metaRow('Checkout Branch', branchName(l.branch_id)),

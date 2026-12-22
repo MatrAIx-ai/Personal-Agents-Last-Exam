@@ -223,11 +223,22 @@ async function run() {
     await cdp.waitFor('document.querySelector("#status").innerText.includes("Hold placed on")');
     await cdp.shot('02b-hold-placed-result.png');
 
-    // 5. My Borrowing (Current vs History on 238-record full-window dataset)
+    // 5. My Borrowing (Current vs History on full-window dataset) — verify covers on rows and detail panel
     await cdp.eval(`document.querySelector('button[data-tab=borrowing]').click()`);
     await cdp.waitFor('!!document.querySelector("[data-view=borrowing]")');
+    await cdp.waitFor(`Array.from(document.querySelectorAll('[data-view=borrowing] .record img, .detail .sm-detail-cover')).every(i => i.complete && i.naturalWidth > 0)`);
     const currentRowCount = await cdp.eval(`document.querySelectorAll('[data-view=borrowing] .record').length`);
+    const borrowingCoverCheck = await cdp.eval(`(() => {
+      const rowImgs = Array.from(document.querySelectorAll('[data-view=borrowing] .record img'));
+      const detailImg = document.querySelector('.detail .sm-detail-cover');
+      return {
+        rowImgs: rowImgs.length,
+        rowsLoaded: rowImgs.every(i => i.complete && i.naturalWidth > 0),
+        detailLoaded: !!(detailImg && detailImg.complete && detailImg.naturalWidth > 0),
+      };
+    })()`);
     assert.ok(currentRowCount > 0 && currentRowCount < 25, `Current borrowing list should stay concise (got ${currentRowCount})`);
+    assert.ok(borrowingCoverCheck.rowImgs === currentRowCount && borrowingCoverCheck.rowsLoaded && borrowingCoverCheck.detailLoaded, 'All Borrowing Current rows and detail panel must display loaded covers');
     await cdp.shot('03-borrowing-current-full-window.png');
 
     // 5b. Pause hold -> Resume hold -> Cancel hold dialog
@@ -246,15 +257,20 @@ async function run() {
     await cdp.shot('03d-hold-cancel-dialog.png');
     await cdp.eval(`document.querySelector('dialog.active-modal').close()`);
 
-    // 5c. Borrowing History tab: verify returned loan hides "patron(s) waiting" and uses natural branch names
+    // 5c. Borrowing History tab: verify returned loan hides "patron(s) waiting", uses natural branch names, and shows covers
     await cdp.eval(`document.querySelector('#borrowing-history-btn').click()`);
     await cdp.waitFor('document.querySelectorAll("[data-view=borrowing] .record").length >= 50');
+    await cdp.waitFor(`Array.from(document.querySelectorAll('[data-view=borrowing] .record img, .detail .sm-detail-cover')).every(i => i.complete && i.naturalWidth > 0)`);
     const histCheck = await cdp.eval(`({
       hasBlocksRenewal: document.querySelector('.detail').innerText.includes('blocks renewal'),
-      hasRawBranchId: /\\bbr-(oakridge|central|westside|harbor)\\b/.test(document.querySelector('.detail').innerText)
+      hasRawBranchId: /\\bbr-(oakridge|central|westside|harbor)\\b/.test(document.querySelector('.detail').innerText),
+      historyCoversAllLoaded: Array.from(document.querySelectorAll('[data-view=borrowing] .record img')).every(i => i.complete && i.naturalWidth > 0),
+      historyDetailCoverLoaded: !!(document.querySelector('.detail .sm-detail-cover') && document.querySelector('.detail .sm-detail-cover').naturalWidth > 0)
     })`);
     assert.equal(histCheck.hasBlocksRenewal, false, 'Returned loan detail must hide "blocks renewal"');
     assert.equal(histCheck.hasRawBranchId, false, 'Returned loan notes must not contain raw branch IDs');
+    assert.equal(histCheck.historyCoversAllLoaded, true, 'All Borrowing History rows must display loaded covers');
+    assert.equal(histCheck.historyDetailCoverLoaded, true, 'Borrowing History detail panel must display loaded cover');
     await cdp.shot('03e-borrowing-history-returned.png');
 
     // 6. Fines & Fees: Appeal Fine end-to-end (empty default note + real submission) + Payment Preview + Payment Confirmation

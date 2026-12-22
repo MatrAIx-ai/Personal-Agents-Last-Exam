@@ -565,3 +565,21 @@ test('event timestamps normalize to Boston ISO, branch closure surfaces on room.
   }).result;
   assert.equal(blankPurposeRes.booking.purpose, null);
 });
+
+test('full-window titles link cover_asset_id and catalog.get returns cover_image_base64 for all 300 titles', () => {
+  const appRoot = path.resolve(__dirname, '..');
+  const fullData = JSON.parse(fs.readFileSync(path.join(appRoot, 'fixtures/full-window.json'), 'utf8'));
+  const ctx = {
+    virtual_now: clock.initial_time,
+    binding: { account_id: 'acct-maya', owner_person_id: 'person-maya' },
+  };
+  assert.equal(fullData.titles.length, 300);
+  assert.ok(fullData.titles.every((t) => t.cover_asset_id === `asset-cover-${t.id}`));
+  for (const tid of ['ttl-901', 'ttl-925', 'ttl-935', 'ttl-1001', 'ttl-1260']) {
+    const res = plugin.handleTool(ctx, fullData, 'shelfmark-library.catalog.get', { title_id: tid }).result;
+    assert.equal(res.title.cover_asset_id, `asset-cover-${tid}`);
+    const expectedB64 = fs.readFileSync(path.join(appRoot, `assets/covers/${tid}.jpg`)).toString('base64');
+    assert.equal(res.cover_image_base64, expectedB64);
+    assert.ok(!res.asset_warnings.some((w) => w.asset_id === `asset-cover-${tid}`));
+  }
+});

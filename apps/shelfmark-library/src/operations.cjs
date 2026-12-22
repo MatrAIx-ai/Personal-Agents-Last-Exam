@@ -6,8 +6,12 @@ const path = require('node:path');
 const ASSET_CATALOG = JSON.parse(
   fs.readFileSync(path.join(__dirname, '../contribution/assets.catalog.json'), 'utf8')
 );
+const FULL_WINDOW_CATALOG_PATH = path.join(__dirname, '../contribution/assets.catalog.full-window.json');
+const FULL_WINDOW_CATALOG = fs.existsSync(FULL_WINDOW_CATALOG_PATH)
+  ? JSON.parse(fs.readFileSync(FULL_WINDOW_CATALOG_PATH, 'utf8'))
+  : { assets: [] };
 const BUNDLED_ASSETS = new Map(
-  (ASSET_CATALOG.assets || [])
+  [...(FULL_WINDOW_CATALOG.assets || []), ...(ASSET_CATALOG.assets || [])]
     .filter((a) => a.availability && a.availability.status === 'ready' && a.storage && a.storage.path)
     .map((a) => [a.asset_id, path.join(__dirname, '..', a.storage.path)])
 );

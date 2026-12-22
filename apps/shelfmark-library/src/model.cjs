@@ -111,6 +111,14 @@ function references() {
   return [];
 }
 
+const fs = require('node:fs');
+const path = require('node:path');
+
+const BUNDLED_CATALOG = JSON.parse(
+  fs.readFileSync(path.join(__dirname, '../contribution/assets.catalog.json'), 'utf8')
+);
+const BUNDLED_ASSET_IDS = new Set((BUNDLED_CATALOG.assets || []).map((a) => a.asset_id));
+
 function assetReferences(data) {
   const refs = [];
   for (const b of data.branches || []) {
@@ -119,7 +127,7 @@ function assetReferences(data) {
     }
   }
   for (const t of data.titles || []) {
-    if (t.cover_asset_id) {
+    if (t.cover_asset_id && BUNDLED_ASSET_IDS.has(t.cover_asset_id)) {
       refs.push({ asset_id: t.cover_asset_id, object_type: 'catalog', object_id: t.id });
     }
   }
