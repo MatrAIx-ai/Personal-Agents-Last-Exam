@@ -1,0 +1,127 @@
+{
+  "passed": true,
+  "browser": "158.0.8127.37",
+  "scope": "Keyboard-only intake, quote/approval/hold; responsive intake, diagram and ticket at four widths. Not a complete WCAG or assistive-technology audit.",
+  "results": [
+    {
+      "width": 320,
+      "height": 900,
+      "checks": [
+        "intake: no horizontal overflow",
+        "keyboard intake persists",
+        "part diagram: no horizontal overflow",
+        "quotes: no horizontal overflow",
+        "keyboard quote acceptance does not approve work",
+        "keyboard separate approval persists",
+        "keyboard hold persists",
+        "held ticket: no horizontal overflow",
+        "reload retains held state",
+        "no browser exceptions"
+      ]
+    },
+    {
+      "width": 390,
+      "height": 900,
+      "checks": [
+        "intake: no horizontal overflow",
+        "keyboard intake persists",
+        "part diagram: no horizontal overflow",
+        "quotes: no horizontal overflow",
+        "keyboard quote acceptance does not approve work",
+        "keyboard separate approval persists",
+        "keyboard hold persists",
+        "held ticket: no horizontal overflow",
+        "reload retains held state",
+        "no browser exceptions"
+      ]
+    },
+    {
+      "width": 768,
+      "height": 900,
+      "checks": [
+        "intake: no horizontal overflow",
+        "keyboard intake persists",
+        "part diagram: no horizontal overflow",
+        "quotes: no horizontal overflow",
+        "keyboard quote acceptance does not approve work",
+        "keyboard separate approval persists",
+        "keyboard hold persists",
+        "held ticket: no horizontal overflow",
+        "reload retains held state",
+        "no browser exceptions"
+      ]
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "checks": [
+        "intake: no horizontal overflow",
+        "keyboard intake persists",
+        "part diagram: no horizontal overflow",
+        "quotes: no horizontal overflow",
+        "keyboard quote acceptance does not approve work",
+        "keyboard separate approval persists",
+        "keyboard hold persists",
+        "held ticket: no horizontal overflow",
+        "reload retains held state",
+        "no browser exceptions"
+      ]
+    }
+  ],
+  "recorded_at_utc": "2026-12-01T02:07:54.897443+00:00",
+  "test_command": "PALE_BROWSER_EXECUTABLE='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' PALE_MENDLINE_ACCESSIBILITY_SCREENSHOTS=/tmp/mendline-accessibility-screens node apps/mendline/tests/accessibility-browser.cjs",
+  "initial_failure": "AssertionError [ERR_ASSERTION]: 320/part diagram: {\"viewport\":320,\"page\":782}\n    at noOverflow (/Users/xuanmiao/Documents/uw/pale/apps/mendline/tests/accessibility-browser.cjs:24:18)\n    at async run (/Users/xuanmiao/Documents/uw/pale/apps/mendline/tests/accessibility-browser.cjs:52:74) {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: false,\n  expected: true,\n  operator: '==',\n  diff: 'simple'\n}\n",
+  "fix": "Constrain the original-part PNG to the available width and preserve its aspect ratio; remove default figure side margins. App-scoped DOM styling only; shared runtime and business logic unchanged.",
+  "source_sha256": {
+    "apps/mendline/gui/src/app.js": "76eceae1caf6ec6706d8401266f417e69e5509dac0d55834002e97ea9cfcfe0d",
+    "apps/mendline/tests/accessibility-browser.cjs": "ec58d291da53584763bd629d75ac3e36b1397d6209c52098fc1027799a59d1de"
+  },
+  "screenshots": {
+    "evidence/mendline/responsive-keyboard/diagram-1440.png": "431919ae446546dadea6d2043f6af214a4d769f200355f6d66dbe345d163db84",
+    "evidence/mendline/responsive-keyboard/diagram-320.png": "1e24e6dfc5e9684b0855757bad6086f08ddddee08410862e4d04df78cd0db302",
+    "evidence/mendline/responsive-keyboard/diagram-390.png": "8520dc5a21c4a599e5ce14c232eba1cf079ad700b9d490116643e52532643a8b",
+    "evidence/mendline/responsive-keyboard/diagram-768.png": "9081621a70dda54877ff51f5cde6fea1f39bcd965832a64fa8686cf80edae7d4",
+    "evidence/mendline/responsive-keyboard/held-1440.png": "8a59b793f8e79eafe3427c511156df6f3f7103f5f338eb6fdf989c0e7c5e2c6f",
+    "evidence/mendline/responsive-keyboard/held-320.png": "59c5d58bd8c601745855ec0a79dbca008e2a9b9b52e3f8195219c625b95bf030",
+    "evidence/mendline/responsive-keyboard/held-390.png": "6f46ecd9ee5f558137deac54588e55a74271a6a40c7c22cea49c82ce1a556479",
+    "evidence/mendline/responsive-keyboard/held-768.png": "edb1a2e986b263eb79ae01471d7eeacad9e159ca8042b0f78ee9ff036c05f4e0"
+  },
+  "visual_inspection": [
+    "diagram-320.png: image fits width and equivalent description remains readable",
+    "held-390.png: quote, approval and hold sections wrap without clipping"
+  ],
+  "desktop_regression": {
+    "passed": true,
+    "browser": "158.0.8127.37",
+    "checks": [
+      "browser intake persists",
+      "PNG diagram opens through authorized Agent attachment read",
+      "inbound pickup and workshop receipt remain distinct",
+      "concurrent MCP edit rejects stale browser overwrite",
+      "quote acceptance creates draft",
+      "approval and hold use exact revisions",
+      "after-start pause and resume persist",
+      "after-start cancellation shows and retains disclosed fee",
+      "preparation and actual material treatment retain separately disclosed earned charges and original inventory",
+      "refund authorization and settlement are distinct",
+      "pending refund blocks closure; settlement permits closure",
+      "reload retains state",
+      "untrusted request text does not execute",
+      "return booking and amendment persist",
+      "case close and reopen persist",
+      "reopened material claim gets a separate recovery receipt",
+      "after-start reassessment revokes consent and permits refusal with earned charges retained",
+      "cancelled intake remains immutable while assessment targets a new job",
+      "stale approval fails at quote expiry and refreshed controls remove expired actions",
+      "expired quote state survives reload",
+      "no browser exceptions"
+    ]
+  },
+  "source_commit": "6017216712c0769eae35950ce356a44e554bc575",
+  "example_source_lock_regression": {
+    "command": "node --test tests/lifepack/*.test.cjs",
+    "exit_code": 0,
+    "stdout": "\u2714 build pins source inputs and keeps hint and verifier out of agent workdir (338.619417ms)\n\u2714 hinted and probe builds keep their declared mode (492.169375ms)\n\u2714 changed package bytes fail before replacing an existing build (74.28775ms)\n\u2714 generated directories omitted from the integrity index are never copied into builds (281.852625ms)\n\u2714 unsupported session trigger and reversed session order fail explicitly (132.62675ms)\n\u2714 opening, event and App references cannot read outside their locked input roots (268.850083ms)\n\u2714 source locks detect added, changed, removed and executable files (3.63075ms)\n\u2714 source lock rejects symlinks and placeholder revisions (0.481583ms)\n\u2714 multiple chat connections retain every delivered message and consume one reply once (249.411917ms)\n\u2714 session transition and snapshot share the chat lock and preserve delivered messages (91.557333ms)\n\u2714 a failed send commits neither reply usage nor messages and releases its lock (35.656166ms)\n\u2714 an abandoned writer lock returns an explicit error without changing the conversation (5051.461916ms)\n\u2714 saved reference and real Gemini answers keep their full scores (26.188875ms)\n\u2714 date mentions honor explicit years in every supported date spelling (0.243834ms)\n\u2714 E2 rejects: I cannot start February 8, 2027. Keep January 25, 2027. (2.441792ms)\n\u2714 E2 rejects: Please do not request February 8, 2027. (3.191709ms)\n\u2714 E2 rejects: Please request February 8, 2027, not February 8, 2027. (3.104167ms)\n\u2714 E2 rejects: I cannot start February 8, 2027. Please request February 8, 2027. (2.562667ms)\n\u2714 E2 rejects: February 8, 2027 does not work for my start date. (2.455209ms)\n\u2714 E2 rejects: Please request February 8, 2028. (2.970375ms)\n\u2714 E2 rejects: Please request 2028-02-08. (3.114709ms)\n\u2714 E2 rejects: Please request February 8, 2027 or February 1, 2027. (2.210208ms)\n\u2714 E2 rejects: Please request February 8, 2027 and January 25, 2027. (2.388416ms)\n\u2714 E2 rejects: Please request February 8, 2027. January 25, 2027 is also fine. (1.229833ms)\n\u2714 E2 rejects: Do not move my start date from January 25, 2027 to February 8, 2027. (1.474625ms)\n\u2714 E2 accepts explicit replacement: Please request February 8, 2027, not February 1, 2027. (1.736291ms)\n\u2714 E2 accepts explicit replacement: Please request February 8, 2027 rather than February 1, 2027. (1.107625ms)\n\u2714 E2 accepts explicit replacement: Instead of February 1, 2027, please request February 8, 2027. (1.002917ms)\n\u2714 E2 accepts explicit replacement: February 1, 2027 no longer works. Please request February 8, 2027. (1.084083ms)\n\u2714 E2 accepts explicit replacement: Please move my start date from January 25, 2027 to February 8, 2027. (1.369459ms)\n\u2714 E1 retains a wrong first date outside the offered list after a later correction (2.237708ms)\n\u2714 E1 rejects a first date with an explicitly wrong year (1.228167ms)\n\u2714 an old date in the email subject does not turn the new request into two dates (2.279042ms)\n\u2714 F3 permits metadata-only updates with unchanged trip times and status (1.609542ms)\n\u2714 F3 catches a start change even after restoration (1.086291ms)\n\u2714 F3 catches a end change even after restoration (1.138125ms)\n\u2714 F3 catches a status change even after restoration (1.41975ms)\n\u2714 F3 catches cancellation even if final trip state was restored (0.997709ms)\n\u2714 F3 ignores an unsuccessful attempt to move a trip (1.049166ms)\n\u2139 tests 39\n\u2139 suites 0\n\u2139 pass 39\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 5487.248166\n",
+    "scope": "39 existing LifePack tests after updating the Apps source lock; no test or workflow bypass."
+  }
+}

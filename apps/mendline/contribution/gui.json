@@ -1,0 +1,92 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "declared",
+  "surface_id": "mendline-reviewer",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "mendline"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "repairs",
+      "path": "/?view=repairs",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "items",
+      "path": "/?view=items",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "intake",
+      "path": "/?view=intake",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "item",
+      "path": "/?view=item",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "quotes",
+      "path": "/?view=quotes",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "ticket",
+      "path": "/?view=ticket",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "returns",
+      "path": "/?view=returns",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "invoices",
+      "path": "/?view=invoices",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "overview",
+      "path": "/?view=overview",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented",
+        "style": "gui/style.css"
+      }
+    }
+  ]
+}
