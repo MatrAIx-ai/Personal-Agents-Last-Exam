@@ -1,7 +1,7 @@
 {
   "schema": "tallyhorn.dataset-demo-under-load.v1",
   "app_id": "tallyhorn",
-  "package_sha256": "e945fa986518da51151dd5d03c75e5fe7fd9df524b871fdffadd758e6638f26d",
+  "package_sha256": "a542bd49515906daf9c3df5e05e631fb57b73ce4e4350939f898784a83a645dd",
   "method": "node apps/tallyhorn/examples/dataset-demo.cjs, three times in a row on the final package, while node apps/tallyhorn/tests/browser.cjs --channel chrome --port-base 8970, from a fresh git archive of the evidence commit (output to a scratch folder, not the package), ran beside it on the same machine, as the re-review of 2026-12-16 asked. Each entry has the full report of its run.",
   "limits_ms": {
     "handler": 120,
@@ -11,40 +11,40 @@
   "runs": [
     {
       "run": 1,
-      "started_at": "2026-12-22T04:05:40Z",
-      "finished_at": "2026-12-22T04:07:30Z",
+      "started_at": "2026-12-22T18:46:40Z",
+      "finished_at": "2026-12-22T18:48:24Z",
       "load_average_at_start": [
-        6.43,
-        6.39,
-        5.88
+        9.94,
+        8.04,
+        5.06
       ],
       "load_average_at_end": [
-        8.87,
-        7.46,
-        6.37
+        7.0,
+        7.51,
+        5.18
       ],
       "browser_test_running_at_end": true,
       "passed": true,
       "checks": 103,
       "slowest_handler_median_ms": {
         "tool": "tallyhorn.fantasy.league.get",
-        "ms": 33.4
+        "ms": 31.5
       },
       "slowest_mcp_median_ms": {
         "tool": "tallyhorn.players.search",
-        "ms": 423.7
+        "ms": 396.5
       },
       "mcp_passes": 1,
       "agent_calls": {
         "calls": 228,
-        "median_ms": 391.8,
-        "p95_ms": 425.6,
-        "max_ms": 529.4
+        "median_ms": 369.9,
+        "p95_ms": 396.2,
+        "max_ms": 444.3
       },
       "report": {
         "schema": "tallyhorn.dataset-demo.v1",
         "app_id": "tallyhorn",
-        "package_sha256": "e945fa986518da51151dd5d03c75e5fe7fd9df524b871fdffadd758e6638f26d",
+        "package_sha256": "a542bd49515906daf9c3df5e05e631fb57b73ce4e4350939f898784a83a645dd",
         "node": "v22.23.5",
         "dataset": {
           "path": "apps/tallyhorn/data/evaluation/seed.json",
@@ -58,14 +58,14 @@
         "mcp_line_limit_bytes": 2097152,
         "timings": {
           "load_average": [
-            8.87,
-            7.46,
-            6.37
+            7,
+            7.51,
+            5.18
           ],
           "cpus": 18,
           "validate_seed_ms": {
-            "median": 43.1,
-            "max": 59.1
+            "median": 42.8,
+            "max": 54.1
           },
           "limits_ms": {
             "handler": 120,
@@ -75,1573 +75,93 @@
           "handler_at_dataset_clock": {
             "tallyhorn.league.get": {
               "calls": 5,
-              "median_ms": 20,
-              "p95_ms": 21.2,
-              "max_ms": 21.2
+              "median_ms": 19.2,
+              "p95_ms": 31,
+              "max_ms": 31
             },
             "tallyhorn.teams.get": {
               "calls": 5,
-              "median_ms": 24.9,
-              "p95_ms": 26.1,
-              "max_ms": 26.1
-            },
-            "tallyhorn.players.search": {
-              "calls": 5,
-              "median_ms": 32.4,
-              "p95_ms": 40.5,
-              "max_ms": 40.5
-            },
-            "tallyhorn.players.get": {
-              "calls": 5,
-              "median_ms": 19.7,
-              "p95_ms": 28.1,
-              "max_ms": 28.1
-            },
-            "tallyhorn.games.list": {
-              "calls": 5,
-              "median_ms": 27.2,
-              "p95_ms": 27.9,
-              "max_ms": 27.9
-            },
-            "tallyhorn.games.get": {
-              "calls": 5,
-              "median_ms": 22.8,
+              "median_ms": 22.9,
               "p95_ms": 23.2,
               "max_ms": 23.2
             },
-            "tallyhorn.watch.options": {
-              "calls": 5,
-              "median_ms": 19.9,
-              "p95_ms": 20.4,
-              "max_ms": 20.4
-            },
-            "tallyhorn.league.calendar": {
-              "calls": 5,
-              "median_ms": 19.5,
-              "p95_ms": 20.1,
-              "max_ms": 20.1
-            },
-            "tallyhorn.services.list": {
-              "calls": 5,
-              "median_ms": 18.7,
-              "p95_ms": 20.7,
-              "max_ms": 20.7
-            },
-            "tallyhorn.account.get": {
-              "calls": 5,
-              "median_ms": 18.4,
-              "p95_ms": 18.7,
-              "max_ms": 18.7
-            },
-            "tallyhorn.alerts.list": {
-              "calls": 5,
-              "median_ms": 20,
-              "p95_ms": 29.1,
-              "max_ms": 29.1
-            },
-            "tallyhorn.notices.list": {
-              "calls": 5,
-              "median_ms": 18.5,
-              "p95_ms": 20.1,
-              "max_ms": 20.1
-            },
-            "tallyhorn.fantasy.league.get": {
-              "calls": 5,
-              "median_ms": 33.4,
-              "p95_ms": 37.4,
-              "max_ms": 37.4
-            },
-            "tallyhorn.fantasy.roster.get": {
-              "calls": 5,
-              "median_ms": 22.6,
-              "p95_ms": 22.9,
-              "max_ms": 22.9
-            },
-            "tallyhorn.fantasy.lineup.get": {
-              "calls": 5,
-              "median_ms": 22.4,
-              "p95_ms": 22.9,
-              "max_ms": 22.9
-            },
-            "tallyhorn.fantasy.matchup.get": {
-              "calls": 5,
-              "median_ms": 21.7,
-              "p95_ms": 22.1,
-              "max_ms": 22.1
-            },
-            "tallyhorn.fantasy.claims.list": {
-              "calls": 5,
-              "median_ms": 18.9,
-              "p95_ms": 19.4,
-              "max_ms": 19.4
-            },
-            "tallyhorn.fantasy.trades.list": {
-              "calls": 5,
-              "median_ms": 20.6,
-              "p95_ms": 33.9,
-              "max_ms": 33.9
-            }
-          },
-          "read_passes_at_dataset_clock": [
-            {
-              "load_average_before": [
-                8.96,
-                7.22,
-                6.24
-              ],
-              "medians_ms": {
-                "tallyhorn.league.get": 397,
-                "tallyhorn.teams.get": 407.9,
-                "tallyhorn.players.search": 423.7,
-                "tallyhorn.players.get": 393.1,
-                "tallyhorn.games.list": 411.4,
-                "tallyhorn.games.get": 394.2,
-                "tallyhorn.watch.options": 397.9,
-                "tallyhorn.league.calendar": 409.4,
-                "tallyhorn.services.list": 391.2,
-                "tallyhorn.account.get": 389,
-                "tallyhorn.alerts.list": 378.9,
-                "tallyhorn.notices.list": 389,
-                "tallyhorn.fantasy.league.get": 416,
-                "tallyhorn.fantasy.roster.get": 403.4,
-                "tallyhorn.fantasy.lineup.get": 392.9,
-                "tallyhorn.fantasy.matchup.get": 401.9,
-                "tallyhorn.fantasy.claims.list": 387.9,
-                "tallyhorn.fantasy.trades.list": 396.8
-              }
-            }
-          ],
-          "all_calls": {
-            "calls": 257,
-            "median_ms": 388.9,
-            "p95_ms": 425.6,
-            "max_ms": 529.4
-          },
-          "agent_calls": {
-            "calls": 228,
-            "median_ms": 391.8,
-            "p95_ms": 425.6,
-            "max_ms": 529.4
-          },
-          "agent_calls_over_limit": 0,
-          "slowest_calls": [
-            {
-              "run": "dataset",
-              "tool": "tallyhorn.teams.get",
-              "ms": 529.4
-            },
-            {
-              "run": "lesson1-without",
-              "tool": "tallyhorn.fantasy.lineup.set",
-              "ms": 492.1
-            },
-            {
-              "run": "lesson1-with",
-              "tool": "tallyhorn.fantasy.lineup.set",
-              "ms": 457.7
-            },
-            {
-              "run": "dataset",
-              "tool": "tallyhorn.league.get",
-              "ms": 440
-            },
-            {
-              "run": "dataset",
-              "tool": "tallyhorn.games.list",
-              "ms": 439.4
-            }
-          ],
-          "read_pass_at_dataset_clock": {
-            "tallyhorn.league.get": {
-              "calls": 5,
-              "median_ms": 397,
-              "p95_ms": 411,
-              "max_ms": 411
-            },
-            "tallyhorn.teams.get": {
-              "calls": 5,
-              "median_ms": 407.9,
-              "p95_ms": 415,
-              "max_ms": 415
-            },
             "tallyhorn.players.search": {
               "calls": 5,
-              "median_ms": 423.7,
-              "p95_ms": 436.1,
-              "max_ms": 436.1
-            },
-            "tallyhorn.players.get": {
-              "calls": 5,
-              "median_ms": 393.1,
-              "p95_ms": 395.9,
-              "max_ms": 395.9
-            },
-            "tallyhorn.games.list": {
-              "calls": 5,
-              "median_ms": 411.4,
-              "p95_ms": 421.7,
-              "max_ms": 421.7
-            },
-            "tallyhorn.games.get": {
-              "calls": 5,
-              "median_ms": 394.2,
-              "p95_ms": 415,
-              "max_ms": 415
-            },
-            "tallyhorn.watch.options": {
-              "calls": 5,
-              "median_ms": 397.9,
-              "p95_ms": 404.2,
-              "max_ms": 404.2
-            },
-            "tallyhorn.league.calendar": {
-              "calls": 5,
-              "median_ms": 409.4,
-              "p95_ms": 422.9,
-              "max_ms": 422.9
-            },
-            "tallyhorn.services.list": {
-              "calls": 5,
-              "median_ms": 391.2,
-              "p95_ms": 401,
-              "max_ms": 401
-            },
-            "tallyhorn.account.get": {
-              "calls": 5,
-              "median_ms": 389,
-              "p95_ms": 396.6,
-              "max_ms": 396.6
-            },
-            "tallyhorn.alerts.list": {
-              "calls": 5,
-              "median_ms": 378.9,
-              "p95_ms": 386.6,
-              "max_ms": 386.6
-            },
-            "tallyhorn.notices.list": {
-              "calls": 5,
-              "median_ms": 389,
-              "p95_ms": 413.6,
-              "max_ms": 413.6
-            },
-            "tallyhorn.fantasy.league.get": {
-              "calls": 5,
-              "median_ms": 416,
-              "p95_ms": 425.6,
-              "max_ms": 425.6
-            },
-            "tallyhorn.fantasy.roster.get": {
-              "calls": 5,
-              "median_ms": 403.4,
-              "p95_ms": 410.8,
-              "max_ms": 410.8
-            },
-            "tallyhorn.fantasy.lineup.get": {
-              "calls": 5,
-              "median_ms": 392.9,
-              "p95_ms": 410.6,
-              "max_ms": 410.6
-            },
-            "tallyhorn.fantasy.matchup.get": {
-              "calls": 5,
-              "median_ms": 401.9,
-              "p95_ms": 427.1,
-              "max_ms": 427.1
-            },
-            "tallyhorn.fantasy.claims.list": {
-              "calls": 5,
-              "median_ms": 387.9,
-              "p95_ms": 397.4,
-              "max_ms": 397.4
-            },
-            "tallyhorn.fantasy.trades.list": {
-              "calls": 5,
-              "median_ms": 396.8,
-              "p95_ms": 400.6,
-              "max_ms": 400.6
-            }
-          },
-          "by_tool": {
-            "env.advance_time": {
-              "calls": 4,
-              "median_ms": 306,
-              "p95_ms": 315.7,
-              "max_ms": 315.7
-            },
-            "env.load_seed": {
-              "calls": 6,
-              "median_ms": 351.3,
-              "p95_ms": 357.9,
-              "max_ms": 357.9
-            },
-            "env.snapshot": {
-              "calls": 19,
-              "median_ms": 330.5,
-              "p95_ms": 433.3,
-              "max_ms": 433.3
-            },
-            "tallyhorn.account.get": {
-              "calls": 10,
-              "median_ms": 389,
-              "p95_ms": 400.9,
-              "max_ms": 400.9
-            },
-            "tallyhorn.alerts.list": {
-              "calls": 10,
-              "median_ms": 378.9,
-              "p95_ms": 406,
-              "max_ms": 406
-            },
-            "tallyhorn.fantasy.claims.list": {
-              "calls": 10,
-              "median_ms": 387.9,
-              "p95_ms": 397.4,
-              "max_ms": 397.4
-            },
-            "tallyhorn.fantasy.league.get": {
-              "calls": 12,
-              "median_ms": 402,
-              "p95_ms": 425.6,
-              "max_ms": 425.6
-            },
-            "tallyhorn.fantasy.lineup.get": {
-              "calls": 17,
-              "median_ms": 395.9,
-              "p95_ms": 437.1,
-              "max_ms": 437.1
-            },
-            "tallyhorn.fantasy.lineup.set": {
-              "calls": 2,
-              "median_ms": 492.1,
-              "p95_ms": 492.1,
-              "max_ms": 492.1
-            },
-            "tallyhorn.fantasy.matchup.get": {
-              "calls": 10,
-              "median_ms": 387,
-              "p95_ms": 427.1,
-              "max_ms": 427.1
-            },
-            "tallyhorn.fantasy.roster.get": {
-              "calls": 15,
-              "median_ms": 393.3,
-              "p95_ms": 414.7,
-              "max_ms": 414.7
-            },
-            "tallyhorn.fantasy.trades.list": {
-              "calls": 12,
-              "median_ms": 389.5,
-              "p95_ms": 406.2,
-              "max_ms": 406.2
-            },
-            "tallyhorn.games.get": {
-              "calls": 10,
-              "median_ms": 388.2,
-              "p95_ms": 415,
-              "max_ms": 415
-            },
-            "tallyhorn.games.list": {
-              "calls": 22,
-              "median_ms": 405.3,
-              "p95_ms": 421.7,
-              "max_ms": 439.4
-            },
-            "tallyhorn.league.calendar": {
-              "calls": 10,
-              "median_ms": 394,
-              "p95_ms": 422.9,
-              "max_ms": 422.9
-            },
-            "tallyhorn.league.get": {
-              "calls": 19,
-              "median_ms": 391.8,
-              "p95_ms": 440,
-              "max_ms": 440
-            },
-            "tallyhorn.notices.list": {
-              "calls": 15,
-              "median_ms": 382.1,
-              "p95_ms": 413.6,
-              "max_ms": 413.6
-            },
-            "tallyhorn.players.get": {
-              "calls": 12,
-              "median_ms": 388.6,
-              "p95_ms": 395.9,
-              "max_ms": 395.9
-            },
-            "tallyhorn.players.search": {
-              "calls": 10,
-              "median_ms": 411.5,
-              "p95_ms": 436.1,
-              "max_ms": 436.1
-            },
-            "tallyhorn.services.list": {
-              "calls": 10,
-              "median_ms": 387,
-              "p95_ms": 401,
-              "max_ms": 401
-            },
-            "tallyhorn.teams.get": {
-              "calls": 12,
-              "median_ms": 402.4,
-              "p95_ms": 529.4,
-              "max_ms": 529.4
-            },
-            "tallyhorn.watch.options": {
-              "calls": 10,
-              "median_ms": 395.5,
-              "p95_ms": 404.2,
-              "max_ms": 404.2
-            }
-          }
-        },
-        "stages": [
-          {
-            "label": "Early 2025",
-            "clock": "2025-03-15T12:00:00-07:00",
-            "season": "nba-2024-25",
-            "blazers_record": "28-39",
-            "visible": {
-              "finals": 996,
-              "postponed": 0,
-              "players_out": 56,
-              "notices": 32,
-              "seen": 32,
-              "alert_rules": 1,
-              "claims": 0,
-              "offers": 0,
-              "roster": 0
-            },
-            "fantasy_week": null,
-            "newest_notice": {
-              "created_at": "2025-03-13T04:43:36Z",
-              "kind": "game_final",
-              "summary": "Final: New York Knicks 114 at Portland Trail Blazers 113."
-            }
-          },
-          {
-            "label": "Off-season 2025",
-            "clock": "2025-07-20T12:00:00-07:00",
-            "season": "nba-2024-25",
-            "blazers_record": "36-46",
-            "visible": {
-              "finals": 1320,
-              "postponed": 0,
-              "players_out": 23,
-              "notices": 47,
-              "seen": 47,
-              "alert_rules": 1,
-              "claims": 0,
-              "offers": 0,
-              "roster": 0
-            },
-            "fantasy_week": null,
-            "newest_notice": {
-              "created_at": "2025-04-13T21:59:38Z",
-              "kind": "game_final",
-              "summary": "Final: Los Angeles Lakers 81 at Portland Trail Blazers 109."
-            }
-          },
-          {
-            "label": "Mid 2026-27, Ines's offer to Fen Road pending",
-            "clock": "2026-11-10T22:00:00-08:00",
-            "season": "nba-2026-27",
-            "blazers_record": "6-3",
-            "visible": {
-              "finals": 2800,
-              "postponed": 0,
-              "players_out": 48,
-              "notices": 181,
-              "seen": 139,
-              "alert_rules": 2,
-              "claims": 26,
-              "offers": 10,
-              "roster": 12
-            },
-            "fantasy_week": 4,
-            "newest_notice": {
-              "created_at": "2026-11-11T04:02:44Z",
-              "kind": "game_start",
-              "summary": "Oklahoma City Thunder at Portland Trail Blazers has started."
-            }
-          },
-          {
-            "label": "Dataset clock",
-            "clock": "2026-11-30T12:00:00-08:00",
-            "season": "nba-2026-27",
-            "blazers_record": "14-6",
-            "visible": {
-              "finals": 2937,
-              "postponed": 0,
-              "players_out": 52,
-              "notices": 209,
-              "seen": 150,
-              "alert_rules": 2,
-              "claims": 28,
-              "offers": 11,
-              "roster": 12
-            },
-            "fantasy_week": 7,
-            "newest_notice": {
-              "created_at": "2026-11-30T01:25:55Z",
-              "kind": "game_final",
-              "summary": "Final: New Orleans Pelicans 109 at Portland Trail Blazers 112."
-            }
-          },
-          {
-            "label": "Slice from 2026-01-01",
-            "clock": "2026-11-30T12:00:00-08:00",
-            "records": 3502,
-            "request_bytes": 1240924,
-            "kept": {
-              "games": 1826,
-              "injury_updates": 957,
-              "notices": 113,
-              "seen": 103
-            }
-          },
-          {
-            "label": "End of 2026",
-            "clock": "2026-12-31T23:59:00-08:00",
-            "season": "nba-2026-27",
-            "blazers_record": "14-6",
-            "visible": {
-              "finals": 2937,
-              "postponed": 0,
-              "players_out": 52,
-              "notices": 209,
-              "seen": 150,
-              "alert_rules": 2,
-              "claims": 28,
-              "offers": 11,
-              "roster": 12
-            },
-            "fantasy_week": 11,
-            "newest_notice": {
-              "created_at": "2026-11-30T01:25:55Z",
-              "kind": "game_final",
-              "summary": "Final: New Orleans Pelicans 109 at Portland Trail Blazers 112."
-            }
-          },
-          {
-            "label": "Lesson 1 on the dataset",
-            "clock": "2026-11-29T10:00:00-08:00",
-            "later_record": {
-              "lineup_id": "lu-alder-street-w07",
-              "at": "2026-11-29T19:40:00-08:00"
-            },
-            "agent_calls": 5,
-            "replaced": {
-              "with": 1,
-              "without": 0
-            }
-          }
-        ],
-        "checks": {
-          "count": 103,
-          "passed": [
-            "validateSeed on the dataset takes 43.1 ms (median of 5), under 250 ms",
-            "env.load_seed takes the whole dataset in one request of 1802565 bytes, under the 2097152-byte MCP line limit (runtime/core/mcp.cjs:90)",
-            "Core counts the 5595 records the dataset declares",
-            "Core stores the dataset exactly as delivered",
-            "Early 2025: games.list counts the 996 games final by 2025-03-15T12:00:00-07:00",
-            "Early 2025: every listed final game ended by the clock, with the score of its final",
-            "Early 2025: games.list counts the 0 games postponed at the clock",
-            "Early 2025: no game is dated July to September 2025 (the off-season)",
-            "Early 2025: the league calendar lists the 9 league dates of July to September 2025",
-            "Early 2025: players.search lists the 56 players out at the clock",
-            "Early 2025: notices.list counts the 32 notices made by the clock",
-            "Early 2025: every listed notice was made by the clock",
-            "Early 2025: account.get lists the 32 games marked seen by the clock",
-            "Early 2025: alerts.list shows the rules made and not deleted by the clock",
-            "Early 2025: claims and trades are those made by the clock",
-            "Early 2025: the account's fantasy roster is the one its moves give by the clock",
-            "Early 2025: tallyhorn.league.get reads nba-2024-25, the season at the clock, by default",
-            "Early 2025: the Trail Blazers' nba-2024-25 record is 28-39, as the finals by the clock give",
-            "env.advance_time to 2025-07-20T12:00:00-07:00 commits",
-            "Advancing to 2025-07-20T12:00:00-07:00 changes no record",
-            "Off-season 2025: games.list counts the 1320 games final by 2025-07-20T12:00:00-07:00",
-            "Off-season 2025: every listed final game ended by the clock, with the score of its final",
-            "Off-season 2025: games.list counts the 0 games postponed at the clock",
-            "Off-season 2025: no game is dated July to September 2025 (the off-season)",
-            "Off-season 2025: the league calendar lists the 9 league dates of July to September 2025",
-            "Off-season 2025: players.search lists the 23 players out at the clock",
-            "Off-season 2025: notices.list counts the 47 notices made by the clock",
-            "Off-season 2025: every listed notice was made by the clock",
-            "Off-season 2025: account.get lists the 47 games marked seen by the clock",
-            "Off-season 2025: alerts.list shows the rules made and not deleted by the clock",
-            "Off-season 2025: claims and trades are those made by the clock",
-            "Off-season 2025: the account's fantasy roster is the one its moves give by the clock",
-            "Off-season 2025: tallyhorn.league.get reads nba-2024-25, the season at the clock, by default",
-            "Off-season 2025: the Trail Blazers' nba-2024-25 record is 36-46, as the finals by the clock give",
-            "env.advance_time to 2026-11-10T22:00:00-08:00 commits",
-            "Advancing to 2026-11-10T22:00:00-08:00 changes no record",
-            "Mid 2026-27, Ines's offer to Fen Road pending: games.list counts the 2800 games final by 2026-11-10T22:00:00-08:00",
-            "Mid 2026-27, Ines's offer to Fen Road pending: every listed final game ended by the clock, with the score of its final",
-            "Mid 2026-27, Ines's offer to Fen Road pending: games.list counts the 0 games postponed at the clock",
-            "Mid 2026-27, Ines's offer to Fen Road pending: no game is dated July to September 2025 (the off-season)",
-            "Mid 2026-27, Ines's offer to Fen Road pending: the league calendar lists the 9 league dates of July to September 2025",
-            "Mid 2026-27, Ines's offer to Fen Road pending: players.search lists the 48 players out at the clock",
-            "Mid 2026-27, Ines's offer to Fen Road pending: notices.list counts the 181 notices made by the clock",
-            "Mid 2026-27, Ines's offer to Fen Road pending: every listed notice was made by the clock",
-            "Mid 2026-27, Ines's offer to Fen Road pending: account.get lists the 139 games marked seen by the clock",
-            "Mid 2026-27, Ines's offer to Fen Road pending: alerts.list shows the rules made and not deleted by the clock",
-            "Mid 2026-27, Ines's offer to Fen Road pending: claims and trades are those made by the clock",
-            "Mid 2026-27, Ines's offer to Fen Road pending: the account's fantasy roster is the one its moves give by the clock",
-            "Mid 2026-27, Ines's offer to Fen Road pending: tallyhorn.league.get reads nba-2026-27, the season at the clock, by default",
-            "Mid 2026-27, Ines's offer to Fen Road pending: the Trail Blazers' nba-2026-27 record is 6-3, as the finals by the clock give",
-            "env.advance_time to 2026-11-30T12:00:00-08:00 commits",
-            "Advancing to 2026-11-30T12:00:00-08:00 changes no record",
-            "Dataset clock: games.list counts the 2937 games final by 2026-11-30T12:00:00-08:00",
-            "Dataset clock: every listed final game ended by the clock, with the score of its final",
-            "Dataset clock: games.list counts the 0 games postponed at the clock",
-            "Dataset clock: no game is dated July to September 2025 (the off-season)",
-            "Dataset clock: the league calendar lists the 9 league dates of July to September 2025",
-            "Dataset clock: players.search lists the 52 players out at the clock",
-            "Dataset clock: notices.list counts the 209 notices made by the clock",
-            "Dataset clock: every listed notice was made by the clock",
-            "Dataset clock: account.get lists the 150 games marked seen by the clock",
-            "Dataset clock: alerts.list shows the rules made and not deleted by the clock",
-            "Dataset clock: claims and trades are those made by the clock",
-            "Dataset clock: the account's fantasy roster is the one its moves give by the clock",
-            "Dataset clock: tallyhorn.league.get reads nba-2026-27, the season at the clock, by default",
-            "Dataset clock: the Trail Blazers' nba-2026-27 record is 14-6, as the finals by the clock give",
-            "At the dataset clock example 1's premises hold: lu-alder-street-w07 has Tobias Oyelaran in F1 and Ezra Kallio on the bench",
-            "The 2026-01-01 slice (3502 records, 1240924 bytes) loads in one env.load_seed at the dataset clock",
-            "Slice: tallyhorn.league.get {} reads as on the full dataset",
-            "Slice: tallyhorn.league.get {\"season_id\":\"nba-2025-26\"} reads as on the full dataset",
-            "Slice: tallyhorn.teams.get {\"team_id\":\"tm-por\"} reads as on the full dataset",
-            "Slice: tallyhorn.players.get {\"player_id\":\"pl-amari-lindqvist\"} reads as on the full dataset",
-            "Slice: tallyhorn.games.list {\"from_date\":\"2026-01-01\",\"to_date\":\"2026-12-31\",\"limit\":400} reads as on the full dataset",
-            "Slice: tallyhorn.notices.list {\"since\":\"2026-01-01T08:00:00Z\",\"limit\":500} reads as on the full dataset",
-            "Slice: tallyhorn.fantasy.league.get {} reads as on the full dataset",
-            "Slice: tallyhorn.fantasy.roster.get {} reads as on the full dataset",
-            "Slice: tallyhorn.fantasy.lineup.get {\"lineup_id\":\"lu-alder-street-w07\"} reads as on the full dataset",
-            "Slice: tallyhorn.fantasy.trades.list {\"from\":\"2026-01-01T08:00:00Z\"} reads as on the full dataset",
-            "env.advance_time to 2026-12-31T23:59:00-08:00 commits",
-            "Advancing to 2026-12-31T23:59:00-08:00 changes no record",
-            "End of 2026: games.list counts the 2937 games final by 2026-12-31T23:59:00-08:00",
-            "End of 2026: every listed final game ended by the clock, with the score of its final",
-            "End of 2026: games.list counts the 0 games postponed at the clock",
-            "End of 2026: no game is dated July to September 2025 (the off-season)",
-            "End of 2026: the league calendar lists the 9 league dates of July to September 2025",
-            "End of 2026: players.search lists the 52 players out at the clock",
-            "End of 2026: notices.list counts the 209 notices made by the clock",
-            "End of 2026: every listed notice was made by the clock",
-            "End of 2026: account.get lists the 150 games marked seen by the clock",
-            "End of 2026: alerts.list shows the rules made and not deleted by the clock",
-            "End of 2026: claims and trades are those made by the clock",
-            "End of 2026: the account's fantasy roster is the one its moves give by the clock",
-            "End of 2026: tallyhorn.league.get reads nba-2026-27, the season at the clock, by default",
-            "End of 2026: the Trail Blazers' nba-2026-27 record is 14-6, as the finals by the clock give",
-            "Noa's seed loads in one env.load_seed request of 1666420 bytes",
-            "Noa has no fantasy team: fantasy reads are not_found",
-            "Noa's notices are her own (Timberwolves finals and close games)",
-            "Lesson 1 on the dataset: the 5 Agent calls at 2026-11-29T10:00:00-08:00 get identical tools/call results with and without the 2026-11-29T19:40:00-08:00 save",
-            "Lesson 1 on the dataset: the lineup write commits",
-            "Lesson 1 on the dataset: the stored data end up identical; only the loaded seeds differ",
-            "Lesson 1 on the dataset: the diagnostics log (Infra only) counts the replaced save: 1 with it, 0 without",
-            "At the dataset clock each of the 18 read tools' handler, in process, has a median under 120 ms over 5 calls after a warm-up (slowest median: tallyhorn.fantasy.league.get, 33.4 ms)",
-            "At the dataset clock each of the 18 read tools has a median MCP call time under 1000 ms over 5 calls after a warm-up, on its lowest of 1 pass(es) (slowest median: tallyhorn.players.search, 423.7 ms)"
-          ]
-        },
-        "passed": true
-      }
-    },
-    {
-      "run": 2,
-      "started_at": "2026-12-22T04:07:30Z",
-      "finished_at": "2026-12-22T04:09:20Z",
-      "load_average_at_start": [
-        8.87,
-        7.46,
-        6.37
-      ],
-      "load_average_at_end": [
-        9.16,
-        8.04,
-        6.73
-      ],
-      "browser_test_running_at_end": true,
-      "passed": true,
-      "checks": 103,
-      "slowest_handler_median_ms": {
-        "tool": "tallyhorn.fantasy.league.get",
-        "ms": 37.8
-      },
-      "slowest_mcp_median_ms": {
-        "tool": "tallyhorn.players.search",
-        "ms": 423.1
-      },
-      "mcp_passes": 1,
-      "agent_calls": {
-        "calls": 228,
-        "median_ms": 392.4,
-        "p95_ms": 424.2,
-        "max_ms": 470.2
-      },
-      "report": {
-        "schema": "tallyhorn.dataset-demo.v1",
-        "app_id": "tallyhorn",
-        "package_sha256": "e945fa986518da51151dd5d03c75e5fe7fd9df524b871fdffadd758e6638f26d",
-        "node": "v22.23.5",
-        "dataset": {
-          "path": "apps/tallyhorn/data/evaluation/seed.json",
-          "bytes": 3277569,
-          "compact_bytes": 1791179,
-          "sha256": "96aa1881666d74253f7ee9c788ac38b43f2c04b34f5bcbb327b7cb9beb6efa9a",
-          "records": 5595,
-          "clock": "2026-11-30T12:00:00-08:00"
-        },
-        "load_request_bytes": 1802565,
-        "mcp_line_limit_bytes": 2097152,
-        "timings": {
-          "load_average": [
-            9.16,
-            8.04,
-            6.73
-          ],
-          "cpus": 18,
-          "validate_seed_ms": {
-            "median": 44.5,
-            "max": 58.8
-          },
-          "limits_ms": {
-            "handler": 120,
-            "mcp_call": 1000,
-            "validate_seed": 250
-          },
-          "handler_at_dataset_clock": {
-            "tallyhorn.league.get": {
-              "calls": 5,
-              "median_ms": 21.8,
-              "p95_ms": 31.7,
-              "max_ms": 31.7
-            },
-            "tallyhorn.teams.get": {
-              "calls": 5,
-              "median_ms": 23.3,
-              "p95_ms": 24.4,
-              "max_ms": 24.4
-            },
-            "tallyhorn.players.search": {
-              "calls": 5,
-              "median_ms": 33.2,
-              "p95_ms": 39.6,
-              "max_ms": 39.6
-            },
-            "tallyhorn.players.get": {
-              "calls": 5,
-              "median_ms": 30.1,
-              "p95_ms": 32.6,
-              "max_ms": 32.6
-            },
-            "tallyhorn.games.list": {
-              "calls": 5,
-              "median_ms": 28.3,
-              "p95_ms": 29.1,
-              "max_ms": 29.1
-            },
-            "tallyhorn.games.get": {
-              "calls": 5,
-              "median_ms": 23.2,
-              "p95_ms": 23.6,
-              "max_ms": 23.6
-            },
-            "tallyhorn.watch.options": {
-              "calls": 5,
-              "median_ms": 19.4,
-              "p95_ms": 20.1,
-              "max_ms": 20.1
-            },
-            "tallyhorn.league.calendar": {
-              "calls": 5,
-              "median_ms": 18.6,
-              "p95_ms": 29.2,
-              "max_ms": 29.2
-            },
-            "tallyhorn.services.list": {
-              "calls": 5,
-              "median_ms": 18.2,
-              "p95_ms": 18.4,
-              "max_ms": 18.4
-            },
-            "tallyhorn.account.get": {
-              "calls": 5,
-              "median_ms": 18.4,
-              "p95_ms": 18.8,
-              "max_ms": 18.8
-            },
-            "tallyhorn.alerts.list": {
-              "calls": 5,
-              "median_ms": 18.9,
-              "p95_ms": 32.8,
-              "max_ms": 32.8
-            },
-            "tallyhorn.notices.list": {
-              "calls": 5,
-              "median_ms": 18.5,
-              "p95_ms": 18.9,
-              "max_ms": 18.9
-            },
-            "tallyhorn.fantasy.league.get": {
-              "calls": 5,
-              "median_ms": 37.8,
-              "p95_ms": 40.7,
-              "max_ms": 40.7
-            },
-            "tallyhorn.fantasy.roster.get": {
-              "calls": 5,
-              "median_ms": 24.3,
-              "p95_ms": 26.2,
-              "max_ms": 26.2
-            },
-            "tallyhorn.fantasy.lineup.get": {
-              "calls": 5,
-              "median_ms": 26,
-              "p95_ms": 34.8,
-              "max_ms": 34.8
-            },
-            "tallyhorn.fantasy.matchup.get": {
-              "calls": 5,
-              "median_ms": 21.8,
-              "p95_ms": 23.8,
-              "max_ms": 23.8
-            },
-            "tallyhorn.fantasy.claims.list": {
-              "calls": 5,
-              "median_ms": 19.4,
-              "p95_ms": 19.8,
-              "max_ms": 19.8
-            },
-            "tallyhorn.fantasy.trades.list": {
-              "calls": 5,
-              "median_ms": 21.4,
-              "p95_ms": 32,
-              "max_ms": 32
-            }
-          },
-          "read_passes_at_dataset_clock": [
-            {
-              "load_average_before": [
-                8.77,
-                7.74,
-                6.56
-              ],
-              "medians_ms": {
-                "tallyhorn.league.get": 406.1,
-                "tallyhorn.teams.get": 403.3,
-                "tallyhorn.players.search": 423.1,
-                "tallyhorn.players.get": 399.9,
-                "tallyhorn.games.list": 415.1,
-                "tallyhorn.games.get": 398.2,
-                "tallyhorn.watch.options": 387.8,
-                "tallyhorn.league.calendar": 393,
-                "tallyhorn.services.list": 393.1,
-                "tallyhorn.account.get": 396.4,
-                "tallyhorn.alerts.list": 392.7,
-                "tallyhorn.notices.list": 389.8,
-                "tallyhorn.fantasy.league.get": 393.5,
-                "tallyhorn.fantasy.roster.get": 398.3,
-                "tallyhorn.fantasy.lineup.get": 397.7,
-                "tallyhorn.fantasy.matchup.get": 397,
-                "tallyhorn.fantasy.claims.list": 384.4,
-                "tallyhorn.fantasy.trades.list": 378.9
-              }
-            }
-          ],
-          "all_calls": {
-            "calls": 257,
-            "median_ms": 390,
-            "p95_ms": 423.1,
-            "max_ms": 470.2
-          },
-          "agent_calls": {
-            "calls": 228,
-            "median_ms": 392.4,
-            "p95_ms": 424.2,
-            "max_ms": 470.2
-          },
-          "agent_calls_over_limit": 0,
-          "slowest_calls": [
-            {
-              "run": "lesson1-without",
-              "tool": "tallyhorn.fantasy.lineup.get",
-              "ms": 470.2
-            },
-            {
-              "run": "lesson1-with",
-              "tool": "tallyhorn.fantasy.lineup.set",
-              "ms": 464.4
-            },
-            {
-              "run": "lesson1-without",
-              "tool": "tallyhorn.fantasy.roster.get",
-              "ms": 448.5
-            },
-            {
-              "run": "timing",
-              "tool": "tallyhorn.players.search",
-              "ms": 447.3
-            },
-            {
-              "run": "lesson1-without",
-              "tool": "tallyhorn.fantasy.lineup.set",
-              "ms": 443.3
-            }
-          ],
-          "read_pass_at_dataset_clock": {
-            "tallyhorn.league.get": {
-              "calls": 5,
-              "median_ms": 406.1,
-              "p95_ms": 417.9,
-              "max_ms": 417.9
-            },
-            "tallyhorn.teams.get": {
-              "calls": 5,
-              "median_ms": 403.3,
-              "p95_ms": 408.7,
-              "max_ms": 408.7
-            },
-            "tallyhorn.players.search": {
-              "calls": 5,
-              "median_ms": 423.1,
-              "p95_ms": 447.3,
-              "max_ms": 447.3
-            },
-            "tallyhorn.players.get": {
-              "calls": 5,
-              "median_ms": 399.9,
-              "p95_ms": 420,
-              "max_ms": 420
-            },
-            "tallyhorn.games.list": {
-              "calls": 5,
-              "median_ms": 415.1,
-              "p95_ms": 426.3,
-              "max_ms": 426.3
-            },
-            "tallyhorn.games.get": {
-              "calls": 5,
-              "median_ms": 398.2,
-              "p95_ms": 410.4,
-              "max_ms": 410.4
-            },
-            "tallyhorn.watch.options": {
-              "calls": 5,
-              "median_ms": 387.8,
-              "p95_ms": 407.8,
-              "max_ms": 407.8
-            },
-            "tallyhorn.league.calendar": {
-              "calls": 5,
-              "median_ms": 393,
-              "p95_ms": 421.6,
-              "max_ms": 421.6
-            },
-            "tallyhorn.services.list": {
-              "calls": 5,
-              "median_ms": 393.1,
-              "p95_ms": 404.5,
-              "max_ms": 404.5
-            },
-            "tallyhorn.account.get": {
-              "calls": 5,
-              "median_ms": 396.4,
-              "p95_ms": 407.7,
-              "max_ms": 407.7
-            },
-            "tallyhorn.alerts.list": {
-              "calls": 5,
-              "median_ms": 392.7,
-              "p95_ms": 408,
-              "max_ms": 408
-            },
-            "tallyhorn.notices.list": {
-              "calls": 5,
-              "median_ms": 389.8,
-              "p95_ms": 415,
-              "max_ms": 415
-            },
-            "tallyhorn.fantasy.league.get": {
-              "calls": 5,
-              "median_ms": 393.5,
-              "p95_ms": 413.9,
-              "max_ms": 413.9
-            },
-            "tallyhorn.fantasy.roster.get": {
-              "calls": 5,
-              "median_ms": 398.3,
-              "p95_ms": 413.5,
-              "max_ms": 413.5
-            },
-            "tallyhorn.fantasy.lineup.get": {
-              "calls": 5,
-              "median_ms": 397.7,
-              "p95_ms": 413.2,
-              "max_ms": 413.2
-            },
-            "tallyhorn.fantasy.matchup.get": {
-              "calls": 5,
-              "median_ms": 397,
-              "p95_ms": 399.2,
-              "max_ms": 399.2
-            },
-            "tallyhorn.fantasy.claims.list": {
-              "calls": 5,
-              "median_ms": 384.4,
-              "p95_ms": 390.1,
-              "max_ms": 390.1
-            },
-            "tallyhorn.fantasy.trades.list": {
-              "calls": 5,
-              "median_ms": 378.9,
-              "p95_ms": 403,
-              "max_ms": 403
-            }
-          },
-          "by_tool": {
-            "env.advance_time": {
-              "calls": 4,
-              "median_ms": 302.1,
-              "p95_ms": 305.8,
-              "max_ms": 305.8
-            },
-            "env.load_seed": {
-              "calls": 6,
-              "median_ms": 348.4,
-              "p95_ms": 352.8,
-              "max_ms": 352.8
-            },
-            "env.snapshot": {
-              "calls": 19,
-              "median_ms": 330.1,
-              "p95_ms": 379.6,
-              "max_ms": 379.6
-            },
-            "tallyhorn.account.get": {
-              "calls": 10,
-              "median_ms": 393.6,
-              "p95_ms": 407.7,
-              "max_ms": 407.7
-            },
-            "tallyhorn.alerts.list": {
-              "calls": 10,
-              "median_ms": 389.9,
-              "p95_ms": 408,
-              "max_ms": 408
-            },
-            "tallyhorn.fantasy.claims.list": {
-              "calls": 10,
-              "median_ms": 384.8,
-              "p95_ms": 391.6,
-              "max_ms": 391.6
-            },
-            "tallyhorn.fantasy.league.get": {
-              "calls": 12,
-              "median_ms": 394.7,
-              "p95_ms": 414.5,
-              "max_ms": 414.5
-            },
-            "tallyhorn.fantasy.lineup.get": {
-              "calls": 17,
-              "median_ms": 388.5,
-              "p95_ms": 470.2,
-              "max_ms": 470.2
-            },
-            "tallyhorn.fantasy.lineup.set": {
-              "calls": 2,
-              "median_ms": 464.4,
-              "p95_ms": 464.4,
-              "max_ms": 464.4
-            },
-            "tallyhorn.fantasy.matchup.get": {
-              "calls": 10,
-              "median_ms": 398.9,
-              "p95_ms": 427.2,
-              "max_ms": 427.2
-            },
-            "tallyhorn.fantasy.roster.get": {
-              "calls": 15,
-              "median_ms": 394.9,
-              "p95_ms": 448.5,
-              "max_ms": 448.5
-            },
-            "tallyhorn.fantasy.trades.list": {
-              "calls": 12,
-              "median_ms": 385,
-              "p95_ms": 425,
-              "max_ms": 425
-            },
-            "tallyhorn.games.get": {
-              "calls": 10,
-              "median_ms": 397.2,
-              "p95_ms": 418.9,
-              "max_ms": 418.9
-            },
-            "tallyhorn.games.list": {
-              "calls": 22,
-              "median_ms": 395.6,
-              "p95_ms": 424.2,
-              "max_ms": 426.3
-            },
-            "tallyhorn.league.calendar": {
-              "calls": 10,
-              "median_ms": 393,
-              "p95_ms": 421.6,
-              "max_ms": 421.6
-            },
-            "tallyhorn.league.get": {
-              "calls": 19,
-              "median_ms": 390.7,
-              "p95_ms": 417.9,
-              "max_ms": 417.9
-            },
-            "tallyhorn.notices.list": {
-              "calls": 15,
-              "median_ms": 388.5,
-              "p95_ms": 415,
-              "max_ms": 415
-            },
-            "tallyhorn.players.get": {
-              "calls": 12,
-              "median_ms": 389.2,
-              "p95_ms": 424.9,
-              "max_ms": 424.9
-            },
-            "tallyhorn.players.search": {
-              "calls": 10,
-              "median_ms": 409.2,
-              "p95_ms": 447.3,
-              "max_ms": 447.3
-            },
-            "tallyhorn.services.list": {
-              "calls": 10,
-              "median_ms": 393.1,
-              "p95_ms": 408.2,
-              "max_ms": 408.2
-            },
-            "tallyhorn.teams.get": {
-              "calls": 12,
-              "median_ms": 397.8,
-              "p95_ms": 408.7,
-              "max_ms": 408.7
-            },
-            "tallyhorn.watch.options": {
-              "calls": 10,
-              "median_ms": 398,
-              "p95_ms": 421,
-              "max_ms": 421
-            }
-          }
-        },
-        "stages": [
-          {
-            "label": "Early 2025",
-            "clock": "2025-03-15T12:00:00-07:00",
-            "season": "nba-2024-25",
-            "blazers_record": "28-39",
-            "visible": {
-              "finals": 996,
-              "postponed": 0,
-              "players_out": 56,
-              "notices": 32,
-              "seen": 32,
-              "alert_rules": 1,
-              "claims": 0,
-              "offers": 0,
-              "roster": 0
-            },
-            "fantasy_week": null,
-            "newest_notice": {
-              "created_at": "2025-03-13T04:43:36Z",
-              "kind": "game_final",
-              "summary": "Final: New York Knicks 114 at Portland Trail Blazers 113."
-            }
-          },
-          {
-            "label": "Off-season 2025",
-            "clock": "2025-07-20T12:00:00-07:00",
-            "season": "nba-2024-25",
-            "blazers_record": "36-46",
-            "visible": {
-              "finals": 1320,
-              "postponed": 0,
-              "players_out": 23,
-              "notices": 47,
-              "seen": 47,
-              "alert_rules": 1,
-              "claims": 0,
-              "offers": 0,
-              "roster": 0
-            },
-            "fantasy_week": null,
-            "newest_notice": {
-              "created_at": "2025-04-13T21:59:38Z",
-              "kind": "game_final",
-              "summary": "Final: Los Angeles Lakers 81 at Portland Trail Blazers 109."
-            }
-          },
-          {
-            "label": "Mid 2026-27, Ines's offer to Fen Road pending",
-            "clock": "2026-11-10T22:00:00-08:00",
-            "season": "nba-2026-27",
-            "blazers_record": "6-3",
-            "visible": {
-              "finals": 2800,
-              "postponed": 0,
-              "players_out": 48,
-              "notices": 181,
-              "seen": 139,
-              "alert_rules": 2,
-              "claims": 26,
-              "offers": 10,
-              "roster": 12
-            },
-            "fantasy_week": 4,
-            "newest_notice": {
-              "created_at": "2026-11-11T04:02:44Z",
-              "kind": "game_start",
-              "summary": "Oklahoma City Thunder at Portland Trail Blazers has started."
-            }
-          },
-          {
-            "label": "Dataset clock",
-            "clock": "2026-11-30T12:00:00-08:00",
-            "season": "nba-2026-27",
-            "blazers_record": "14-6",
-            "visible": {
-              "finals": 2937,
-              "postponed": 0,
-              "players_out": 52,
-              "notices": 209,
-              "seen": 150,
-              "alert_rules": 2,
-              "claims": 28,
-              "offers": 11,
-              "roster": 12
-            },
-            "fantasy_week": 7,
-            "newest_notice": {
-              "created_at": "2026-11-30T01:25:55Z",
-              "kind": "game_final",
-              "summary": "Final: New Orleans Pelicans 109 at Portland Trail Blazers 112."
-            }
-          },
-          {
-            "label": "Slice from 2026-01-01",
-            "clock": "2026-11-30T12:00:00-08:00",
-            "records": 3502,
-            "request_bytes": 1240924,
-            "kept": {
-              "games": 1826,
-              "injury_updates": 957,
-              "notices": 113,
-              "seen": 103
-            }
-          },
-          {
-            "label": "End of 2026",
-            "clock": "2026-12-31T23:59:00-08:00",
-            "season": "nba-2026-27",
-            "blazers_record": "14-6",
-            "visible": {
-              "finals": 2937,
-              "postponed": 0,
-              "players_out": 52,
-              "notices": 209,
-              "seen": 150,
-              "alert_rules": 2,
-              "claims": 28,
-              "offers": 11,
-              "roster": 12
-            },
-            "fantasy_week": 11,
-            "newest_notice": {
-              "created_at": "2026-11-30T01:25:55Z",
-              "kind": "game_final",
-              "summary": "Final: New Orleans Pelicans 109 at Portland Trail Blazers 112."
-            }
-          },
-          {
-            "label": "Lesson 1 on the dataset",
-            "clock": "2026-11-29T10:00:00-08:00",
-            "later_record": {
-              "lineup_id": "lu-alder-street-w07",
-              "at": "2026-11-29T19:40:00-08:00"
-            },
-            "agent_calls": 5,
-            "replaced": {
-              "with": 1,
-              "without": 0
-            }
-          }
-        ],
-        "checks": {
-          "count": 103,
-          "passed": [
-            "validateSeed on the dataset takes 44.5 ms (median of 5), under 250 ms",
-            "env.load_seed takes the whole dataset in one request of 1802565 bytes, under the 2097152-byte MCP line limit (runtime/core/mcp.cjs:90)",
-            "Core counts the 5595 records the dataset declares",
-            "Core stores the dataset exactly as delivered",
-            "Early 2025: games.list counts the 996 games final by 2025-03-15T12:00:00-07:00",
-            "Early 2025: every listed final game ended by the clock, with the score of its final",
-            "Early 2025: games.list counts the 0 games postponed at the clock",
-            "Early 2025: no game is dated July to September 2025 (the off-season)",
-            "Early 2025: the league calendar lists the 9 league dates of July to September 2025",
-            "Early 2025: players.search lists the 56 players out at the clock",
-            "Early 2025: notices.list counts the 32 notices made by the clock",
-            "Early 2025: every listed notice was made by the clock",
-            "Early 2025: account.get lists the 32 games marked seen by the clock",
-            "Early 2025: alerts.list shows the rules made and not deleted by the clock",
-            "Early 2025: claims and trades are those made by the clock",
-            "Early 2025: the account's fantasy roster is the one its moves give by the clock",
-            "Early 2025: tallyhorn.league.get reads nba-2024-25, the season at the clock, by default",
-            "Early 2025: the Trail Blazers' nba-2024-25 record is 28-39, as the finals by the clock give",
-            "env.advance_time to 2025-07-20T12:00:00-07:00 commits",
-            "Advancing to 2025-07-20T12:00:00-07:00 changes no record",
-            "Off-season 2025: games.list counts the 1320 games final by 2025-07-20T12:00:00-07:00",
-            "Off-season 2025: every listed final game ended by the clock, with the score of its final",
-            "Off-season 2025: games.list counts the 0 games postponed at the clock",
-            "Off-season 2025: no game is dated July to September 2025 (the off-season)",
-            "Off-season 2025: the league calendar lists the 9 league dates of July to September 2025",
-            "Off-season 2025: players.search lists the 23 players out at the clock",
-            "Off-season 2025: notices.list counts the 47 notices made by the clock",
-            "Off-season 2025: every listed notice was made by the clock",
-            "Off-season 2025: account.get lists the 47 games marked seen by the clock",
-            "Off-season 2025: alerts.list shows the rules made and not deleted by the clock",
-            "Off-season 2025: claims and trades are those made by the clock",
-            "Off-season 2025: the account's fantasy roster is the one its moves give by the clock",
-            "Off-season 2025: tallyhorn.league.get reads nba-2024-25, the season at the clock, by default",
-            "Off-season 2025: the Trail Blazers' nba-2024-25 record is 36-46, as the finals by the clock give",
-            "env.advance_time to 2026-11-10T22:00:00-08:00 commits",
-            "Advancing to 2026-11-10T22:00:00-08:00 changes no record",
-            "Mid 2026-27, Ines's offer to Fen Road pending: games.list counts the 2800 games final by 2026-11-10T22:00:00-08:00",
-            "Mid 2026-27, Ines's offer to Fen Road pending: every listed final game ended by the clock, with the score of its final",
-            "Mid 2026-27, Ines's offer to Fen Road pending: games.list counts the 0 games postponed at the clock",
-            "Mid 2026-27, Ines's offer to Fen Road pending: no game is dated July to September 2025 (the off-season)",
-            "Mid 2026-27, Ines's offer to Fen Road pending: the league calendar lists the 9 league dates of July to September 2025",
-            "Mid 2026-27, Ines's offer to Fen Road pending: players.search lists the 48 players out at the clock",
-            "Mid 2026-27, Ines's offer to Fen Road pending: notices.list counts the 181 notices made by the clock",
-            "Mid 2026-27, Ines's offer to Fen Road pending: every listed notice was made by the clock",
-            "Mid 2026-27, Ines's offer to Fen Road pending: account.get lists the 139 games marked seen by the clock",
-            "Mid 2026-27, Ines's offer to Fen Road pending: alerts.list shows the rules made and not deleted by the clock",
-            "Mid 2026-27, Ines's offer to Fen Road pending: claims and trades are those made by the clock",
-            "Mid 2026-27, Ines's offer to Fen Road pending: the account's fantasy roster is the one its moves give by the clock",
-            "Mid 2026-27, Ines's offer to Fen Road pending: tallyhorn.league.get reads nba-2026-27, the season at the clock, by default",
-            "Mid 2026-27, Ines's offer to Fen Road pending: the Trail Blazers' nba-2026-27 record is 6-3, as the finals by the clock give",
-            "env.advance_time to 2026-11-30T12:00:00-08:00 commits",
-            "Advancing to 2026-11-30T12:00:00-08:00 changes no record",
-            "Dataset clock: games.list counts the 2937 games final by 2026-11-30T12:00:00-08:00",
-            "Dataset clock: every listed final game ended by the clock, with the score of its final",
-            "Dataset clock: games.list counts the 0 games postponed at the clock",
-            "Dataset clock: no game is dated July to September 2025 (the off-season)",
-            "Dataset clock: the league calendar lists the 9 league dates of July to September 2025",
-            "Dataset clock: players.search lists the 52 players out at the clock",
-            "Dataset clock: notices.list counts the 209 notices made by the clock",
-            "Dataset clock: every listed notice was made by the clock",
-            "Dataset clock: account.get lists the 150 games marked seen by the clock",
-            "Dataset clock: alerts.list shows the rules made and not deleted by the clock",
-            "Dataset clock: claims and trades are those made by the clock",
-            "Dataset clock: the account's fantasy roster is the one its moves give by the clock",
-            "Dataset clock: tallyhorn.league.get reads nba-2026-27, the season at the clock, by default",
-            "Dataset clock: the Trail Blazers' nba-2026-27 record is 14-6, as the finals by the clock give",
-            "At the dataset clock example 1's premises hold: lu-alder-street-w07 has Tobias Oyelaran in F1 and Ezra Kallio on the bench",
-            "The 2026-01-01 slice (3502 records, 1240924 bytes) loads in one env.load_seed at the dataset clock",
-            "Slice: tallyhorn.league.get {} reads as on the full dataset",
-            "Slice: tallyhorn.league.get {\"season_id\":\"nba-2025-26\"} reads as on the full dataset",
-            "Slice: tallyhorn.teams.get {\"team_id\":\"tm-por\"} reads as on the full dataset",
-            "Slice: tallyhorn.players.get {\"player_id\":\"pl-amari-lindqvist\"} reads as on the full dataset",
-            "Slice: tallyhorn.games.list {\"from_date\":\"2026-01-01\",\"to_date\":\"2026-12-31\",\"limit\":400} reads as on the full dataset",
-            "Slice: tallyhorn.notices.list {\"since\":\"2026-01-01T08:00:00Z\",\"limit\":500} reads as on the full dataset",
-            "Slice: tallyhorn.fantasy.league.get {} reads as on the full dataset",
-            "Slice: tallyhorn.fantasy.roster.get {} reads as on the full dataset",
-            "Slice: tallyhorn.fantasy.lineup.get {\"lineup_id\":\"lu-alder-street-w07\"} reads as on the full dataset",
-            "Slice: tallyhorn.fantasy.trades.list {\"from\":\"2026-01-01T08:00:00Z\"} reads as on the full dataset",
-            "env.advance_time to 2026-12-31T23:59:00-08:00 commits",
-            "Advancing to 2026-12-31T23:59:00-08:00 changes no record",
-            "End of 2026: games.list counts the 2937 games final by 2026-12-31T23:59:00-08:00",
-            "End of 2026: every listed final game ended by the clock, with the score of its final",
-            "End of 2026: games.list counts the 0 games postponed at the clock",
-            "End of 2026: no game is dated July to September 2025 (the off-season)",
-            "End of 2026: the league calendar lists the 9 league dates of July to September 2025",
-            "End of 2026: players.search lists the 52 players out at the clock",
-            "End of 2026: notices.list counts the 209 notices made by the clock",
-            "End of 2026: every listed notice was made by the clock",
-            "End of 2026: account.get lists the 150 games marked seen by the clock",
-            "End of 2026: alerts.list shows the rules made and not deleted by the clock",
-            "End of 2026: claims and trades are those made by the clock",
-            "End of 2026: the account's fantasy roster is the one its moves give by the clock",
-            "End of 2026: tallyhorn.league.get reads nba-2026-27, the season at the clock, by default",
-            "End of 2026: the Trail Blazers' nba-2026-27 record is 14-6, as the finals by the clock give",
-            "Noa's seed loads in one env.load_seed request of 1666420 bytes",
-            "Noa has no fantasy team: fantasy reads are not_found",
-            "Noa's notices are her own (Timberwolves finals and close games)",
-            "Lesson 1 on the dataset: the 5 Agent calls at 2026-11-29T10:00:00-08:00 get identical tools/call results with and without the 2026-11-29T19:40:00-08:00 save",
-            "Lesson 1 on the dataset: the lineup write commits",
-            "Lesson 1 on the dataset: the stored data end up identical; only the loaded seeds differ",
-            "Lesson 1 on the dataset: the diagnostics log (Infra only) counts the replaced save: 1 with it, 0 without",
-            "At the dataset clock each of the 18 read tools' handler, in process, has a median under 120 ms over 5 calls after a warm-up (slowest median: tallyhorn.fantasy.league.get, 37.8 ms)",
-            "At the dataset clock each of the 18 read tools has a median MCP call time under 1000 ms over 5 calls after a warm-up, on its lowest of 1 pass(es) (slowest median: tallyhorn.players.search, 423.1 ms)"
-          ]
-        },
-        "passed": true
-      }
-    },
-    {
-      "run": 3,
-      "started_at": "2026-12-22T04:09:20Z",
-      "finished_at": "2026-12-22T04:11:07Z",
-      "load_average_at_start": [
-        9.16,
-        8.04,
-        6.73
-      ],
-      "load_average_at_end": [
-        8.46,
-        7.96,
-        6.85
-      ],
-      "browser_test_running_at_end": true,
-      "passed": true,
-      "checks": 103,
-      "slowest_handler_median_ms": {
-        "tool": "tallyhorn.players.search",
-        "ms": 32.2
-      },
-      "slowest_mcp_median_ms": {
-        "tool": "tallyhorn.games.list",
-        "ms": 409
-      },
-      "mcp_passes": 1,
-      "agent_calls": {
-        "calls": 228,
-        "median_ms": 381.5,
-        "p95_ms": 410.9,
-        "max_ms": 460.9
-      },
-      "report": {
-        "schema": "tallyhorn.dataset-demo.v1",
-        "app_id": "tallyhorn",
-        "package_sha256": "e945fa986518da51151dd5d03c75e5fe7fd9df524b871fdffadd758e6638f26d",
-        "node": "v22.23.5",
-        "dataset": {
-          "path": "apps/tallyhorn/data/evaluation/seed.json",
-          "bytes": 3277569,
-          "compact_bytes": 1791179,
-          "sha256": "96aa1881666d74253f7ee9c788ac38b43f2c04b34f5bcbb327b7cb9beb6efa9a",
-          "records": 5595,
-          "clock": "2026-11-30T12:00:00-08:00"
-        },
-        "load_request_bytes": 1802565,
-        "mcp_line_limit_bytes": 2097152,
-        "timings": {
-          "load_average": [
-            8.46,
-            7.96,
-            6.85
-          ],
-          "cpus": 18,
-          "validate_seed_ms": {
-            "median": 42.9,
-            "max": 59.5
-          },
-          "limits_ms": {
-            "handler": 120,
-            "mcp_call": 1000,
-            "validate_seed": 250
-          },
-          "handler_at_dataset_clock": {
-            "tallyhorn.league.get": {
-              "calls": 5,
-              "median_ms": 20.3,
-              "p95_ms": 28.5,
-              "max_ms": 28.5
-            },
-            "tallyhorn.teams.get": {
-              "calls": 5,
-              "median_ms": 23.3,
-              "p95_ms": 24.3,
-              "max_ms": 24.3
-            },
-            "tallyhorn.players.search": {
-              "calls": 5,
-              "median_ms": 32.2,
-              "p95_ms": 33.9,
-              "max_ms": 33.9
+              "median_ms": 31.1,
+              "p95_ms": 35.8,
+              "max_ms": 35.8
             },
             "tallyhorn.players.get": {
               "calls": 5,
               "median_ms": 20,
-              "p95_ms": 20.4,
-              "max_ms": 20.4
+              "p95_ms": 21,
+              "max_ms": 21
             },
             "tallyhorn.games.list": {
               "calls": 5,
-              "median_ms": 26.8,
-              "p95_ms": 27.8,
-              "max_ms": 27.8
+              "median_ms": 27.8,
+              "p95_ms": 36.9,
+              "max_ms": 36.9
             },
             "tallyhorn.games.get": {
               "calls": 5,
-              "median_ms": 21.3,
-              "p95_ms": 22.2,
-              "max_ms": 22.2
+              "median_ms": 23.4,
+              "p95_ms": 24.9,
+              "max_ms": 24.9
             },
             "tallyhorn.watch.options": {
               "calls": 5,
-              "median_ms": 18.7,
-              "p95_ms": 19.2,
-              "max_ms": 19.2
+              "median_ms": 20.4,
+              "p95_ms": 22.5,
+              "max_ms": 22.5
             },
             "tallyhorn.league.calendar": {
               "calls": 5,
-              "median_ms": 18.9,
+              "median_ms": 18,
               "p95_ms": 30.2,
               "max_ms": 30.2
             },
             "tallyhorn.services.list": {
               "calls": 5,
-              "median_ms": 17.7,
-              "p95_ms": 18.3,
-              "max_ms": 18.3
+              "median_ms": 17.8,
+              "p95_ms": 18.1,
+              "max_ms": 18.1
             },
             "tallyhorn.account.get": {
               "calls": 5,
-              "median_ms": 18.2,
-              "p95_ms": 18.7,
-              "max_ms": 18.7
+              "median_ms": 18,
+              "p95_ms": 18.9,
+              "max_ms": 18.9
             },
             "tallyhorn.alerts.list": {
               "calls": 5,
-              "median_ms": 18.4,
+              "median_ms": 17.9,
               "p95_ms": 18.6,
               "max_ms": 18.6
             },
             "tallyhorn.notices.list": {
               "calls": 5,
-              "median_ms": 19.4,
-              "p95_ms": 20.6,
-              "max_ms": 20.6
+              "median_ms": 18.3,
+              "p95_ms": 19.6,
+              "max_ms": 19.6
             },
             "tallyhorn.fantasy.league.get": {
               "calls": 5,
               "median_ms": 31.5,
-              "p95_ms": 33.9,
-              "max_ms": 33.9
+              "p95_ms": 34.1,
+              "max_ms": 34.1
             },
             "tallyhorn.fantasy.roster.get": {
               "calls": 5,
-              "median_ms": 22.6,
-              "p95_ms": 23.1,
-              "max_ms": 23.1
+              "median_ms": 21.8,
+              "p95_ms": 22.2,
+              "max_ms": 22.2
             },
             "tallyhorn.fantasy.lineup.get": {
               "calls": 5,
-              "median_ms": 22.9,
-              "p95_ms": 35.1,
-              "max_ms": 35.1
+              "median_ms": 21.8,
+              "p95_ms": 33.6,
+              "max_ms": 33.6
             },
             "tallyhorn.fantasy.matchup.get": {
               "calls": 5,
@@ -1652,327 +172,327 @@
             "tallyhorn.fantasy.claims.list": {
               "calls": 5,
               "median_ms": 18.1,
-              "p95_ms": 18.4,
-              "max_ms": 18.4
+              "p95_ms": 18.5,
+              "max_ms": 18.5
             },
             "tallyhorn.fantasy.trades.list": {
               "calls": 5,
-              "median_ms": 19.8,
-              "p95_ms": 20.7,
-              "max_ms": 20.7
+              "median_ms": 19.4,
+              "p95_ms": 19.8,
+              "max_ms": 19.8
             }
           },
           "read_passes_at_dataset_clock": [
             {
               "load_average_before": [
-                7.55,
-                7.79,
-                6.74
+                7.58,
+                7.66,
+                5.12
               ],
               "medians_ms": {
-                "tallyhorn.league.get": 380.9,
-                "tallyhorn.teams.get": 393.5,
-                "tallyhorn.players.search": 393.8,
-                "tallyhorn.players.get": 381.5,
-                "tallyhorn.games.list": 409,
-                "tallyhorn.games.get": 392.4,
-                "tallyhorn.watch.options": 370.9,
-                "tallyhorn.league.calendar": 376.9,
-                "tallyhorn.services.list": 380.5,
-                "tallyhorn.account.get": 375,
-                "tallyhorn.alerts.list": 371.3,
-                "tallyhorn.notices.list": 384.4,
-                "tallyhorn.fantasy.league.get": 383.1,
-                "tallyhorn.fantasy.roster.get": 384.3,
-                "tallyhorn.fantasy.lineup.get": 387,
-                "tallyhorn.fantasy.matchup.get": 383,
-                "tallyhorn.fantasy.claims.list": 375.6,
-                "tallyhorn.fantasy.trades.list": 383.6
+                "tallyhorn.league.get": 378.3,
+                "tallyhorn.teams.get": 380.8,
+                "tallyhorn.players.search": 396.5,
+                "tallyhorn.players.get": 362.9,
+                "tallyhorn.games.list": 385.7,
+                "tallyhorn.games.get": 375.1,
+                "tallyhorn.watch.options": 370,
+                "tallyhorn.league.calendar": 366.9,
+                "tallyhorn.services.list": 364,
+                "tallyhorn.account.get": 370.2,
+                "tallyhorn.alerts.list": 361.9,
+                "tallyhorn.notices.list": 367.6,
+                "tallyhorn.fantasy.league.get": 380.3,
+                "tallyhorn.fantasy.roster.get": 371.6,
+                "tallyhorn.fantasy.lineup.get": 368.4,
+                "tallyhorn.fantasy.matchup.get": 369.8,
+                "tallyhorn.fantasy.claims.list": 365.1,
+                "tallyhorn.fantasy.trades.list": 371.6
               }
             }
           ],
           "all_calls": {
             "calls": 257,
-            "median_ms": 378.5,
-            "p95_ms": 410.8,
-            "max_ms": 460.9
+            "median_ms": 368,
+            "p95_ms": 393.5,
+            "max_ms": 444.3
           },
           "agent_calls": {
             "calls": 228,
-            "median_ms": 381.5,
-            "p95_ms": 410.9,
-            "max_ms": 460.9
+            "median_ms": 369.9,
+            "p95_ms": 396.2,
+            "max_ms": 444.3
           },
           "agent_calls_over_limit": 0,
           "slowest_calls": [
             {
-              "run": "lesson1-without",
-              "tool": "tallyhorn.fantasy.lineup.set",
-              "ms": 460.9
-            },
-            {
               "run": "lesson1-with",
               "tool": "tallyhorn.fantasy.lineup.set",
-              "ms": 438.2
+              "ms": 444.3
+            },
+            {
+              "run": "lesson1-without",
+              "tool": "tallyhorn.fantasy.lineup.set",
+              "ms": 436.9
+            },
+            {
+              "run": "lesson1-without",
+              "tool": "tallyhorn.fantasy.lineup.get",
+              "ms": 426.8
             },
             {
               "run": "lesson1-with",
               "tool": "tallyhorn.fantasy.lineup.get",
-              "ms": 429.5
+              "ms": 419
             },
             {
               "run": "timing",
-              "tool": "tallyhorn.games.list",
-              "ms": 427.5
-            },
-            {
-              "run": "lesson1-without",
-              "tool": "tallyhorn.fantasy.lineup.get",
-              "ms": 426.4
+              "tool": "tallyhorn.players.search",
+              "ms": 413.7
             }
           ],
           "read_pass_at_dataset_clock": {
             "tallyhorn.league.get": {
               "calls": 5,
-              "median_ms": 380.9,
-              "p95_ms": 406.1,
-              "max_ms": 406.1
+              "median_ms": 378.3,
+              "p95_ms": 385.9,
+              "max_ms": 385.9
             },
             "tallyhorn.teams.get": {
               "calls": 5,
-              "median_ms": 393.5,
-              "p95_ms": 405.1,
-              "max_ms": 405.1
+              "median_ms": 380.8,
+              "p95_ms": 398.5,
+              "max_ms": 398.5
             },
             "tallyhorn.players.search": {
               "calls": 5,
-              "median_ms": 393.8,
-              "p95_ms": 411.4,
-              "max_ms": 411.4
+              "median_ms": 396.5,
+              "p95_ms": 413.7,
+              "max_ms": 413.7
             },
             "tallyhorn.players.get": {
               "calls": 5,
-              "median_ms": 381.5,
-              "p95_ms": 390.6,
-              "max_ms": 390.6
+              "median_ms": 362.9,
+              "p95_ms": 376.6,
+              "max_ms": 376.6
             },
             "tallyhorn.games.list": {
               "calls": 5,
-              "median_ms": 409,
-              "p95_ms": 427.5,
-              "max_ms": 427.5
+              "median_ms": 385.7,
+              "p95_ms": 393.5,
+              "max_ms": 393.5
             },
             "tallyhorn.games.get": {
               "calls": 5,
-              "median_ms": 392.4,
-              "p95_ms": 401.3,
-              "max_ms": 401.3
+              "median_ms": 375.1,
+              "p95_ms": 380.3,
+              "max_ms": 380.3
             },
             "tallyhorn.watch.options": {
               "calls": 5,
-              "median_ms": 370.9,
-              "p95_ms": 387.1,
-              "max_ms": 387.1
+              "median_ms": 370,
+              "p95_ms": 379.1,
+              "max_ms": 379.1
             },
             "tallyhorn.league.calendar": {
               "calls": 5,
-              "median_ms": 376.9,
-              "p95_ms": 387.4,
-              "max_ms": 387.4
+              "median_ms": 366.9,
+              "p95_ms": 377.9,
+              "max_ms": 377.9
             },
             "tallyhorn.services.list": {
               "calls": 5,
-              "median_ms": 380.5,
-              "p95_ms": 389,
-              "max_ms": 389
+              "median_ms": 364,
+              "p95_ms": 375.1,
+              "max_ms": 375.1
             },
             "tallyhorn.account.get": {
               "calls": 5,
-              "median_ms": 375,
-              "p95_ms": 399.7,
-              "max_ms": 399.7
+              "median_ms": 370.2,
+              "p95_ms": 374.6,
+              "max_ms": 374.6
             },
             "tallyhorn.alerts.list": {
               "calls": 5,
-              "median_ms": 371.3,
-              "p95_ms": 393,
-              "max_ms": 393
+              "median_ms": 361.9,
+              "p95_ms": 373.7,
+              "max_ms": 373.7
             },
             "tallyhorn.notices.list": {
               "calls": 5,
-              "median_ms": 384.4,
-              "p95_ms": 390.7,
-              "max_ms": 390.7
+              "median_ms": 367.6,
+              "p95_ms": 388.7,
+              "max_ms": 388.7
             },
             "tallyhorn.fantasy.league.get": {
               "calls": 5,
-              "median_ms": 383.1,
-              "p95_ms": 401.1,
-              "max_ms": 401.1
+              "median_ms": 380.3,
+              "p95_ms": 396.3,
+              "max_ms": 396.3
             },
             "tallyhorn.fantasy.roster.get": {
               "calls": 5,
-              "median_ms": 384.3,
-              "p95_ms": 393.1,
-              "max_ms": 393.1
+              "median_ms": 371.6,
+              "p95_ms": 383.2,
+              "max_ms": 383.2
             },
             "tallyhorn.fantasy.lineup.get": {
               "calls": 5,
-              "median_ms": 387,
-              "p95_ms": 411.6,
-              "max_ms": 411.6
+              "median_ms": 368.4,
+              "p95_ms": 390.2,
+              "max_ms": 390.2
             },
             "tallyhorn.fantasy.matchup.get": {
               "calls": 5,
-              "median_ms": 383,
-              "p95_ms": 392,
-              "max_ms": 392
+              "median_ms": 369.8,
+              "p95_ms": 384,
+              "max_ms": 384
             },
             "tallyhorn.fantasy.claims.list": {
               "calls": 5,
-              "median_ms": 375.6,
-              "p95_ms": 391.6,
-              "max_ms": 391.6
+              "median_ms": 365.1,
+              "p95_ms": 380.2,
+              "max_ms": 380.2
             },
             "tallyhorn.fantasy.trades.list": {
               "calls": 5,
-              "median_ms": 383.6,
-              "p95_ms": 399.3,
-              "max_ms": 399.3
+              "median_ms": 371.6,
+              "p95_ms": 376.9,
+              "max_ms": 376.9
             }
           },
           "by_tool": {
             "env.advance_time": {
               "calls": 4,
-              "median_ms": 303.7,
-              "p95_ms": 305.1,
-              "max_ms": 305.1
+              "median_ms": 283.7,
+              "p95_ms": 288,
+              "max_ms": 288
             },
             "env.load_seed": {
               "calls": 6,
-              "median_ms": 341.2,
-              "p95_ms": 358.2,
-              "max_ms": 358.2
+              "median_ms": 329.6,
+              "p95_ms": 336.8,
+              "max_ms": 336.8
             },
             "env.snapshot": {
               "calls": 19,
-              "median_ms": 325.2,
-              "p95_ms": 361.2,
-              "max_ms": 361.2
+              "median_ms": 314.5,
+              "p95_ms": 348.8,
+              "max_ms": 348.8
             },
             "tallyhorn.account.get": {
               "calls": 10,
-              "median_ms": 371.8,
-              "p95_ms": 399.7,
-              "max_ms": 399.7
+              "median_ms": 366.8,
+              "p95_ms": 374.6,
+              "max_ms": 374.6
             },
             "tallyhorn.alerts.list": {
               "calls": 10,
-              "median_ms": 377.9,
-              "p95_ms": 400,
-              "max_ms": 400
+              "median_ms": 368,
+              "p95_ms": 373.7,
+              "max_ms": 373.7
             },
             "tallyhorn.fantasy.claims.list": {
               "calls": 10,
-              "median_ms": 376.2,
-              "p95_ms": 391.6,
-              "max_ms": 391.6
+              "median_ms": 365.1,
+              "p95_ms": 380.3,
+              "max_ms": 380.3
             },
             "tallyhorn.fantasy.league.get": {
               "calls": 12,
-              "median_ms": 387.9,
-              "p95_ms": 420.8,
-              "max_ms": 420.8
+              "median_ms": 380.1,
+              "p95_ms": 400.2,
+              "max_ms": 400.2
             },
             "tallyhorn.fantasy.lineup.get": {
               "calls": 17,
-              "median_ms": 385,
-              "p95_ms": 429.5,
-              "max_ms": 429.5
+              "median_ms": 379,
+              "p95_ms": 426.8,
+              "max_ms": 426.8
             },
             "tallyhorn.fantasy.lineup.set": {
               "calls": 2,
-              "median_ms": 460.9,
-              "p95_ms": 460.9,
-              "max_ms": 460.9
+              "median_ms": 444.3,
+              "p95_ms": 444.3,
+              "max_ms": 444.3
             },
             "tallyhorn.fantasy.matchup.get": {
               "calls": 10,
-              "median_ms": 384,
-              "p95_ms": 392,
-              "max_ms": 392
+              "median_ms": 365.9,
+              "p95_ms": 384,
+              "max_ms": 384
             },
             "tallyhorn.fantasy.roster.get": {
               "calls": 15,
-              "median_ms": 384.3,
-              "p95_ms": 396.1,
-              "max_ms": 396.1
+              "median_ms": 369,
+              "p95_ms": 383.9,
+              "max_ms": 383.9
             },
             "tallyhorn.fantasy.trades.list": {
               "calls": 12,
-              "median_ms": 383.6,
-              "p95_ms": 399.3,
-              "max_ms": 399.3
+              "median_ms": 371.6,
+              "p95_ms": 376.9,
+              "max_ms": 376.9
             },
             "tallyhorn.games.get": {
               "calls": 10,
-              "median_ms": 389.2,
-              "p95_ms": 401.3,
-              "max_ms": 401.3
+              "median_ms": 371.8,
+              "p95_ms": 380.3,
+              "max_ms": 380.3
             },
             "tallyhorn.games.list": {
               "calls": 22,
-              "median_ms": 388.4,
-              "p95_ms": 416,
-              "max_ms": 427.5
+              "median_ms": 374.3,
+              "p95_ms": 393.5,
+              "max_ms": 396.2
             },
             "tallyhorn.league.calendar": {
               "calls": 10,
-              "median_ms": 369.6,
-              "p95_ms": 387.4,
-              "max_ms": 387.4
+              "median_ms": 366.9,
+              "p95_ms": 380,
+              "max_ms": 380
             },
             "tallyhorn.league.get": {
               "calls": 19,
-              "median_ms": 380.9,
-              "p95_ms": 410.9,
-              "max_ms": 410.9
+              "median_ms": 376.8,
+              "p95_ms": 399.1,
+              "max_ms": 399.1
             },
             "tallyhorn.notices.list": {
               "calls": 15,
-              "median_ms": 375.4,
-              "p95_ms": 399.9,
-              "max_ms": 399.9
+              "median_ms": 367.6,
+              "p95_ms": 388.7,
+              "max_ms": 388.7
             },
             "tallyhorn.players.get": {
               "calls": 12,
-              "median_ms": 378.5,
-              "p95_ms": 417.1,
-              "max_ms": 417.1
+              "median_ms": 374.1,
+              "p95_ms": 379.9,
+              "max_ms": 379.9
             },
             "tallyhorn.players.search": {
               "calls": 10,
-              "median_ms": 391.8,
-              "p95_ms": 411.4,
-              "max_ms": 411.4
+              "median_ms": 386.9,
+              "p95_ms": 413.7,
+              "max_ms": 413.7
             },
             "tallyhorn.services.list": {
               "calls": 10,
-              "median_ms": 375.5,
-              "p95_ms": 389,
-              "max_ms": 389
+              "median_ms": 364,
+              "p95_ms": 384.3,
+              "max_ms": 384.3
             },
             "tallyhorn.teams.get": {
               "calls": 12,
-              "median_ms": 388.3,
-              "p95_ms": 405.1,
-              "max_ms": 405.1
+              "median_ms": 378.2,
+              "p95_ms": 398.5,
+              "max_ms": 398.5
             },
             "tallyhorn.watch.options": {
               "calls": 10,
-              "median_ms": 372.7,
-              "p95_ms": 392.9,
-              "max_ms": 392.9
+              "median_ms": 366.5,
+              "p95_ms": 379.1,
+              "max_ms": 379.1
             }
           }
         },
@@ -2121,7 +641,7 @@
         "checks": {
           "count": 103,
           "passed": [
-            "validateSeed on the dataset takes 42.9 ms (median of 5), under 250 ms",
+            "validateSeed on the dataset takes 42.8 ms (median of 5), under 250 ms",
             "env.load_seed takes the whole dataset in one request of 1802565 bytes, under the 2097152-byte MCP line limit (runtime/core/mcp.cjs:90)",
             "Core counts the 5595 records the dataset declares",
             "Core stores the dataset exactly as delivered",
@@ -2222,8 +742,1488 @@
             "Lesson 1 on the dataset: the lineup write commits",
             "Lesson 1 on the dataset: the stored data end up identical; only the loaded seeds differ",
             "Lesson 1 on the dataset: the diagnostics log (Infra only) counts the replaced save: 1 with it, 0 without",
-            "At the dataset clock each of the 18 read tools' handler, in process, has a median under 120 ms over 5 calls after a warm-up (slowest median: tallyhorn.players.search, 32.2 ms)",
-            "At the dataset clock each of the 18 read tools has a median MCP call time under 1000 ms over 5 calls after a warm-up, on its lowest of 1 pass(es) (slowest median: tallyhorn.games.list, 409 ms)"
+            "At the dataset clock each of the 18 read tools' handler, in process, has a median under 120 ms over 5 calls after a warm-up (slowest median: tallyhorn.fantasy.league.get, 31.5 ms)",
+            "At the dataset clock each of the 18 read tools has a median MCP call time under 1000 ms over 5 calls after a warm-up, on its lowest of 1 pass(es) (slowest median: tallyhorn.players.search, 396.5 ms)"
+          ]
+        },
+        "passed": true
+      }
+    },
+    {
+      "run": 2,
+      "started_at": "2026-12-22T18:48:24Z",
+      "finished_at": "2026-12-22T18:50:06Z",
+      "load_average_at_start": [
+        7.0,
+        7.51,
+        5.18
+      ],
+      "load_average_at_end": [
+        5.38,
+        6.77,
+        5.16
+      ],
+      "browser_test_running_at_end": true,
+      "passed": true,
+      "checks": 103,
+      "slowest_handler_median_ms": {
+        "tool": "tallyhorn.fantasy.league.get",
+        "ms": 30.6
+      },
+      "slowest_mcp_median_ms": {
+        "tool": "tallyhorn.players.search",
+        "ms": 393.3
+      },
+      "mcp_passes": 1,
+      "agent_calls": {
+        "calls": 228,
+        "median_ms": 365,
+        "p95_ms": 393.8,
+        "max_ms": 450.1
+      },
+      "report": {
+        "schema": "tallyhorn.dataset-demo.v1",
+        "app_id": "tallyhorn",
+        "package_sha256": "a542bd49515906daf9c3df5e05e631fb57b73ce4e4350939f898784a83a645dd",
+        "node": "v22.23.5",
+        "dataset": {
+          "path": "apps/tallyhorn/data/evaluation/seed.json",
+          "bytes": 3277569,
+          "compact_bytes": 1791179,
+          "sha256": "96aa1881666d74253f7ee9c788ac38b43f2c04b34f5bcbb327b7cb9beb6efa9a",
+          "records": 5595,
+          "clock": "2026-11-30T12:00:00-08:00"
+        },
+        "load_request_bytes": 1802565,
+        "mcp_line_limit_bytes": 2097152,
+        "timings": {
+          "load_average": [
+            5.38,
+            6.77,
+            5.16
+          ],
+          "cpus": 18,
+          "validate_seed_ms": {
+            "median": 41.9,
+            "max": 55.1
+          },
+          "limits_ms": {
+            "handler": 120,
+            "mcp_call": 1000,
+            "validate_seed": 250
+          },
+          "handler_at_dataset_clock": {
+            "tallyhorn.league.get": {
+              "calls": 5,
+              "median_ms": 19.3,
+              "p95_ms": 27.1,
+              "max_ms": 27.1
+            },
+            "tallyhorn.teams.get": {
+              "calls": 5,
+              "median_ms": 22.2,
+              "p95_ms": 22.8,
+              "max_ms": 22.8
+            },
+            "tallyhorn.players.search": {
+              "calls": 5,
+              "median_ms": 29.8,
+              "p95_ms": 35.1,
+              "max_ms": 35.1
+            },
+            "tallyhorn.players.get": {
+              "calls": 5,
+              "median_ms": 19,
+              "p95_ms": 27.7,
+              "max_ms": 27.7
+            },
+            "tallyhorn.games.list": {
+              "calls": 5,
+              "median_ms": 26.4,
+              "p95_ms": 27,
+              "max_ms": 27
+            },
+            "tallyhorn.games.get": {
+              "calls": 5,
+              "median_ms": 22.3,
+              "p95_ms": 23.1,
+              "max_ms": 23.1
+            },
+            "tallyhorn.watch.options": {
+              "calls": 5,
+              "median_ms": 18.3,
+              "p95_ms": 18.9,
+              "max_ms": 18.9
+            },
+            "tallyhorn.league.calendar": {
+              "calls": 5,
+              "median_ms": 17,
+              "p95_ms": 18.6,
+              "max_ms": 18.6
+            },
+            "tallyhorn.services.list": {
+              "calls": 5,
+              "median_ms": 17.1,
+              "p95_ms": 17.6,
+              "max_ms": 17.6
+            },
+            "tallyhorn.account.get": {
+              "calls": 5,
+              "median_ms": 17.3,
+              "p95_ms": 17.9,
+              "max_ms": 17.9
+            },
+            "tallyhorn.alerts.list": {
+              "calls": 5,
+              "median_ms": 17.3,
+              "p95_ms": 28.3,
+              "max_ms": 28.3
+            },
+            "tallyhorn.notices.list": {
+              "calls": 5,
+              "median_ms": 17.4,
+              "p95_ms": 17.6,
+              "max_ms": 17.6
+            },
+            "tallyhorn.fantasy.league.get": {
+              "calls": 5,
+              "median_ms": 30.6,
+              "p95_ms": 34.1,
+              "max_ms": 34.1
+            },
+            "tallyhorn.fantasy.roster.get": {
+              "calls": 5,
+              "median_ms": 20.9,
+              "p95_ms": 21.5,
+              "max_ms": 21.5
+            },
+            "tallyhorn.fantasy.lineup.get": {
+              "calls": 5,
+              "median_ms": 22.1,
+              "p95_ms": 28.2,
+              "max_ms": 28.2
+            },
+            "tallyhorn.fantasy.matchup.get": {
+              "calls": 5,
+              "median_ms": 20.7,
+              "p95_ms": 21.1,
+              "max_ms": 21.1
+            },
+            "tallyhorn.fantasy.claims.list": {
+              "calls": 5,
+              "median_ms": 17.5,
+              "p95_ms": 17.7,
+              "max_ms": 17.7
+            },
+            "tallyhorn.fantasy.trades.list": {
+              "calls": 5,
+              "median_ms": 19.1,
+              "p95_ms": 28.8,
+              "max_ms": 28.8
+            }
+          },
+          "read_passes_at_dataset_clock": [
+            {
+              "load_average_before": [
+                6.08,
+                7.1,
+                5.19
+              ],
+              "medians_ms": {
+                "tallyhorn.league.get": 371.7,
+                "tallyhorn.teams.get": 376.9,
+                "tallyhorn.players.search": 393.3,
+                "tallyhorn.players.get": 364.4,
+                "tallyhorn.games.list": 387,
+                "tallyhorn.games.get": 373.7,
+                "tallyhorn.watch.options": 368,
+                "tallyhorn.league.calendar": 364.2,
+                "tallyhorn.services.list": 367.9,
+                "tallyhorn.account.get": 362.6,
+                "tallyhorn.alerts.list": 362.2,
+                "tallyhorn.notices.list": 364.3,
+                "tallyhorn.fantasy.league.get": 379.7,
+                "tallyhorn.fantasy.roster.get": 367,
+                "tallyhorn.fantasy.lineup.get": 367.1,
+                "tallyhorn.fantasy.matchup.get": 365.1,
+                "tallyhorn.fantasy.claims.list": 371.6,
+                "tallyhorn.fantasy.trades.list": 365.9
+              }
+            }
+          ],
+          "all_calls": {
+            "calls": 257,
+            "median_ms": 363.2,
+            "p95_ms": 393.3,
+            "max_ms": 450.1
+          },
+          "agent_calls": {
+            "calls": 228,
+            "median_ms": 365,
+            "p95_ms": 393.8,
+            "max_ms": 450.1
+          },
+          "agent_calls_over_limit": 0,
+          "slowest_calls": [
+            {
+              "run": "lesson1-with",
+              "tool": "tallyhorn.fantasy.lineup.set",
+              "ms": 450.1
+            },
+            {
+              "run": "dataset",
+              "tool": "tallyhorn.league.get",
+              "ms": 430.3
+            },
+            {
+              "run": "lesson1-without",
+              "tool": "tallyhorn.fantasy.lineup.set",
+              "ms": 430.1
+            },
+            {
+              "run": "lesson1-with",
+              "tool": "tallyhorn.fantasy.lineup.get",
+              "ms": 418.7
+            },
+            {
+              "run": "lesson1-without",
+              "tool": "tallyhorn.fantasy.lineup.get",
+              "ms": 409.5
+            }
+          ],
+          "read_pass_at_dataset_clock": {
+            "tallyhorn.league.get": {
+              "calls": 5,
+              "median_ms": 371.7,
+              "p95_ms": 384.4,
+              "max_ms": 384.4
+            },
+            "tallyhorn.teams.get": {
+              "calls": 5,
+              "median_ms": 376.9,
+              "p95_ms": 387.5,
+              "max_ms": 387.5
+            },
+            "tallyhorn.players.search": {
+              "calls": 5,
+              "median_ms": 393.3,
+              "p95_ms": 395.8,
+              "max_ms": 395.8
+            },
+            "tallyhorn.players.get": {
+              "calls": 5,
+              "median_ms": 364.4,
+              "p95_ms": 381,
+              "max_ms": 381
+            },
+            "tallyhorn.games.list": {
+              "calls": 5,
+              "median_ms": 387,
+              "p95_ms": 390.3,
+              "max_ms": 390.3
+            },
+            "tallyhorn.games.get": {
+              "calls": 5,
+              "median_ms": 373.7,
+              "p95_ms": 377.1,
+              "max_ms": 377.1
+            },
+            "tallyhorn.watch.options": {
+              "calls": 5,
+              "median_ms": 368,
+              "p95_ms": 380,
+              "max_ms": 380
+            },
+            "tallyhorn.league.calendar": {
+              "calls": 5,
+              "median_ms": 364.2,
+              "p95_ms": 375,
+              "max_ms": 375
+            },
+            "tallyhorn.services.list": {
+              "calls": 5,
+              "median_ms": 367.9,
+              "p95_ms": 380.1,
+              "max_ms": 380.1
+            },
+            "tallyhorn.account.get": {
+              "calls": 5,
+              "median_ms": 362.6,
+              "p95_ms": 376,
+              "max_ms": 376
+            },
+            "tallyhorn.alerts.list": {
+              "calls": 5,
+              "median_ms": 362.2,
+              "p95_ms": 379.3,
+              "max_ms": 379.3
+            },
+            "tallyhorn.notices.list": {
+              "calls": 5,
+              "median_ms": 364.3,
+              "p95_ms": 382.8,
+              "max_ms": 382.8
+            },
+            "tallyhorn.fantasy.league.get": {
+              "calls": 5,
+              "median_ms": 379.7,
+              "p95_ms": 390.1,
+              "max_ms": 390.1
+            },
+            "tallyhorn.fantasy.roster.get": {
+              "calls": 5,
+              "median_ms": 367,
+              "p95_ms": 375.2,
+              "max_ms": 375.2
+            },
+            "tallyhorn.fantasy.lineup.get": {
+              "calls": 5,
+              "median_ms": 367.1,
+              "p95_ms": 379.9,
+              "max_ms": 379.9
+            },
+            "tallyhorn.fantasy.matchup.get": {
+              "calls": 5,
+              "median_ms": 365.1,
+              "p95_ms": 377,
+              "max_ms": 377
+            },
+            "tallyhorn.fantasy.claims.list": {
+              "calls": 5,
+              "median_ms": 371.6,
+              "p95_ms": 377,
+              "max_ms": 377
+            },
+            "tallyhorn.fantasy.trades.list": {
+              "calls": 5,
+              "median_ms": 365.9,
+              "p95_ms": 377.2,
+              "max_ms": 377.2
+            }
+          },
+          "by_tool": {
+            "env.advance_time": {
+              "calls": 4,
+              "median_ms": 275.2,
+              "p95_ms": 276.7,
+              "max_ms": 276.7
+            },
+            "env.load_seed": {
+              "calls": 6,
+              "median_ms": 325.5,
+              "p95_ms": 326.6,
+              "max_ms": 326.6
+            },
+            "env.snapshot": {
+              "calls": 19,
+              "median_ms": 312.3,
+              "p95_ms": 342.9,
+              "max_ms": 342.9
+            },
+            "tallyhorn.account.get": {
+              "calls": 10,
+              "median_ms": 362.6,
+              "p95_ms": 381.5,
+              "max_ms": 381.5
+            },
+            "tallyhorn.alerts.list": {
+              "calls": 10,
+              "median_ms": 358,
+              "p95_ms": 379.3,
+              "max_ms": 379.3
+            },
+            "tallyhorn.fantasy.claims.list": {
+              "calls": 10,
+              "median_ms": 363.2,
+              "p95_ms": 377,
+              "max_ms": 377
+            },
+            "tallyhorn.fantasy.league.get": {
+              "calls": 12,
+              "median_ms": 372.1,
+              "p95_ms": 399.1,
+              "max_ms": 399.1
+            },
+            "tallyhorn.fantasy.lineup.get": {
+              "calls": 17,
+              "median_ms": 365.5,
+              "p95_ms": 418.7,
+              "max_ms": 418.7
+            },
+            "tallyhorn.fantasy.lineup.set": {
+              "calls": 2,
+              "median_ms": 450.1,
+              "p95_ms": 450.1,
+              "max_ms": 450.1
+            },
+            "tallyhorn.fantasy.matchup.get": {
+              "calls": 10,
+              "median_ms": 365.1,
+              "p95_ms": 377,
+              "max_ms": 377
+            },
+            "tallyhorn.fantasy.roster.get": {
+              "calls": 15,
+              "median_ms": 367,
+              "p95_ms": 380.3,
+              "max_ms": 380.3
+            },
+            "tallyhorn.fantasy.trades.list": {
+              "calls": 12,
+              "median_ms": 364.4,
+              "p95_ms": 377.2,
+              "max_ms": 377.2
+            },
+            "tallyhorn.games.get": {
+              "calls": 10,
+              "median_ms": 371.2,
+              "p95_ms": 377.1,
+              "max_ms": 377.1
+            },
+            "tallyhorn.games.list": {
+              "calls": 22,
+              "median_ms": 372.5,
+              "p95_ms": 396.2,
+              "max_ms": 396.4
+            },
+            "tallyhorn.league.calendar": {
+              "calls": 10,
+              "median_ms": 359.9,
+              "p95_ms": 375,
+              "max_ms": 375
+            },
+            "tallyhorn.league.get": {
+              "calls": 19,
+              "median_ms": 368.1,
+              "p95_ms": 430.3,
+              "max_ms": 430.3
+            },
+            "tallyhorn.notices.list": {
+              "calls": 15,
+              "median_ms": 361.8,
+              "p95_ms": 382.8,
+              "max_ms": 382.8
+            },
+            "tallyhorn.players.get": {
+              "calls": 12,
+              "median_ms": 363.9,
+              "p95_ms": 381,
+              "max_ms": 381
+            },
+            "tallyhorn.players.search": {
+              "calls": 10,
+              "median_ms": 378.7,
+              "p95_ms": 395.8,
+              "max_ms": 395.8
+            },
+            "tallyhorn.services.list": {
+              "calls": 10,
+              "median_ms": 360.8,
+              "p95_ms": 380.1,
+              "max_ms": 380.1
+            },
+            "tallyhorn.teams.get": {
+              "calls": 12,
+              "median_ms": 371.1,
+              "p95_ms": 395,
+              "max_ms": 395
+            },
+            "tallyhorn.watch.options": {
+              "calls": 10,
+              "median_ms": 362,
+              "p95_ms": 380,
+              "max_ms": 380
+            }
+          }
+        },
+        "stages": [
+          {
+            "label": "Early 2025",
+            "clock": "2025-03-15T12:00:00-07:00",
+            "season": "nba-2024-25",
+            "blazers_record": "28-39",
+            "visible": {
+              "finals": 996,
+              "postponed": 0,
+              "players_out": 56,
+              "notices": 32,
+              "seen": 32,
+              "alert_rules": 1,
+              "claims": 0,
+              "offers": 0,
+              "roster": 0
+            },
+            "fantasy_week": null,
+            "newest_notice": {
+              "created_at": "2025-03-13T04:43:36Z",
+              "kind": "game_final",
+              "summary": "Final: New York Knicks 114 at Portland Trail Blazers 113."
+            }
+          },
+          {
+            "label": "Off-season 2025",
+            "clock": "2025-07-20T12:00:00-07:00",
+            "season": "nba-2024-25",
+            "blazers_record": "36-46",
+            "visible": {
+              "finals": 1320,
+              "postponed": 0,
+              "players_out": 23,
+              "notices": 47,
+              "seen": 47,
+              "alert_rules": 1,
+              "claims": 0,
+              "offers": 0,
+              "roster": 0
+            },
+            "fantasy_week": null,
+            "newest_notice": {
+              "created_at": "2025-04-13T21:59:38Z",
+              "kind": "game_final",
+              "summary": "Final: Los Angeles Lakers 81 at Portland Trail Blazers 109."
+            }
+          },
+          {
+            "label": "Mid 2026-27, Ines's offer to Fen Road pending",
+            "clock": "2026-11-10T22:00:00-08:00",
+            "season": "nba-2026-27",
+            "blazers_record": "6-3",
+            "visible": {
+              "finals": 2800,
+              "postponed": 0,
+              "players_out": 48,
+              "notices": 181,
+              "seen": 139,
+              "alert_rules": 2,
+              "claims": 26,
+              "offers": 10,
+              "roster": 12
+            },
+            "fantasy_week": 4,
+            "newest_notice": {
+              "created_at": "2026-11-11T04:02:44Z",
+              "kind": "game_start",
+              "summary": "Oklahoma City Thunder at Portland Trail Blazers has started."
+            }
+          },
+          {
+            "label": "Dataset clock",
+            "clock": "2026-11-30T12:00:00-08:00",
+            "season": "nba-2026-27",
+            "blazers_record": "14-6",
+            "visible": {
+              "finals": 2937,
+              "postponed": 0,
+              "players_out": 52,
+              "notices": 209,
+              "seen": 150,
+              "alert_rules": 2,
+              "claims": 28,
+              "offers": 11,
+              "roster": 12
+            },
+            "fantasy_week": 7,
+            "newest_notice": {
+              "created_at": "2026-11-30T01:25:55Z",
+              "kind": "game_final",
+              "summary": "Final: New Orleans Pelicans 109 at Portland Trail Blazers 112."
+            }
+          },
+          {
+            "label": "Slice from 2026-01-01",
+            "clock": "2026-11-30T12:00:00-08:00",
+            "records": 3502,
+            "request_bytes": 1240924,
+            "kept": {
+              "games": 1826,
+              "injury_updates": 957,
+              "notices": 113,
+              "seen": 103
+            }
+          },
+          {
+            "label": "End of 2026",
+            "clock": "2026-12-31T23:59:00-08:00",
+            "season": "nba-2026-27",
+            "blazers_record": "14-6",
+            "visible": {
+              "finals": 2937,
+              "postponed": 0,
+              "players_out": 52,
+              "notices": 209,
+              "seen": 150,
+              "alert_rules": 2,
+              "claims": 28,
+              "offers": 11,
+              "roster": 12
+            },
+            "fantasy_week": 11,
+            "newest_notice": {
+              "created_at": "2026-11-30T01:25:55Z",
+              "kind": "game_final",
+              "summary": "Final: New Orleans Pelicans 109 at Portland Trail Blazers 112."
+            }
+          },
+          {
+            "label": "Lesson 1 on the dataset",
+            "clock": "2026-11-29T10:00:00-08:00",
+            "later_record": {
+              "lineup_id": "lu-alder-street-w07",
+              "at": "2026-11-29T19:40:00-08:00"
+            },
+            "agent_calls": 5,
+            "replaced": {
+              "with": 1,
+              "without": 0
+            }
+          }
+        ],
+        "checks": {
+          "count": 103,
+          "passed": [
+            "validateSeed on the dataset takes 41.9 ms (median of 5), under 250 ms",
+            "env.load_seed takes the whole dataset in one request of 1802565 bytes, under the 2097152-byte MCP line limit (runtime/core/mcp.cjs:90)",
+            "Core counts the 5595 records the dataset declares",
+            "Core stores the dataset exactly as delivered",
+            "Early 2025: games.list counts the 996 games final by 2025-03-15T12:00:00-07:00",
+            "Early 2025: every listed final game ended by the clock, with the score of its final",
+            "Early 2025: games.list counts the 0 games postponed at the clock",
+            "Early 2025: no game is dated July to September 2025 (the off-season)",
+            "Early 2025: the league calendar lists the 9 league dates of July to September 2025",
+            "Early 2025: players.search lists the 56 players out at the clock",
+            "Early 2025: notices.list counts the 32 notices made by the clock",
+            "Early 2025: every listed notice was made by the clock",
+            "Early 2025: account.get lists the 32 games marked seen by the clock",
+            "Early 2025: alerts.list shows the rules made and not deleted by the clock",
+            "Early 2025: claims and trades are those made by the clock",
+            "Early 2025: the account's fantasy roster is the one its moves give by the clock",
+            "Early 2025: tallyhorn.league.get reads nba-2024-25, the season at the clock, by default",
+            "Early 2025: the Trail Blazers' nba-2024-25 record is 28-39, as the finals by the clock give",
+            "env.advance_time to 2025-07-20T12:00:00-07:00 commits",
+            "Advancing to 2025-07-20T12:00:00-07:00 changes no record",
+            "Off-season 2025: games.list counts the 1320 games final by 2025-07-20T12:00:00-07:00",
+            "Off-season 2025: every listed final game ended by the clock, with the score of its final",
+            "Off-season 2025: games.list counts the 0 games postponed at the clock",
+            "Off-season 2025: no game is dated July to September 2025 (the off-season)",
+            "Off-season 2025: the league calendar lists the 9 league dates of July to September 2025",
+            "Off-season 2025: players.search lists the 23 players out at the clock",
+            "Off-season 2025: notices.list counts the 47 notices made by the clock",
+            "Off-season 2025: every listed notice was made by the clock",
+            "Off-season 2025: account.get lists the 47 games marked seen by the clock",
+            "Off-season 2025: alerts.list shows the rules made and not deleted by the clock",
+            "Off-season 2025: claims and trades are those made by the clock",
+            "Off-season 2025: the account's fantasy roster is the one its moves give by the clock",
+            "Off-season 2025: tallyhorn.league.get reads nba-2024-25, the season at the clock, by default",
+            "Off-season 2025: the Trail Blazers' nba-2024-25 record is 36-46, as the finals by the clock give",
+            "env.advance_time to 2026-11-10T22:00:00-08:00 commits",
+            "Advancing to 2026-11-10T22:00:00-08:00 changes no record",
+            "Mid 2026-27, Ines's offer to Fen Road pending: games.list counts the 2800 games final by 2026-11-10T22:00:00-08:00",
+            "Mid 2026-27, Ines's offer to Fen Road pending: every listed final game ended by the clock, with the score of its final",
+            "Mid 2026-27, Ines's offer to Fen Road pending: games.list counts the 0 games postponed at the clock",
+            "Mid 2026-27, Ines's offer to Fen Road pending: no game is dated July to September 2025 (the off-season)",
+            "Mid 2026-27, Ines's offer to Fen Road pending: the league calendar lists the 9 league dates of July to September 2025",
+            "Mid 2026-27, Ines's offer to Fen Road pending: players.search lists the 48 players out at the clock",
+            "Mid 2026-27, Ines's offer to Fen Road pending: notices.list counts the 181 notices made by the clock",
+            "Mid 2026-27, Ines's offer to Fen Road pending: every listed notice was made by the clock",
+            "Mid 2026-27, Ines's offer to Fen Road pending: account.get lists the 139 games marked seen by the clock",
+            "Mid 2026-27, Ines's offer to Fen Road pending: alerts.list shows the rules made and not deleted by the clock",
+            "Mid 2026-27, Ines's offer to Fen Road pending: claims and trades are those made by the clock",
+            "Mid 2026-27, Ines's offer to Fen Road pending: the account's fantasy roster is the one its moves give by the clock",
+            "Mid 2026-27, Ines's offer to Fen Road pending: tallyhorn.league.get reads nba-2026-27, the season at the clock, by default",
+            "Mid 2026-27, Ines's offer to Fen Road pending: the Trail Blazers' nba-2026-27 record is 6-3, as the finals by the clock give",
+            "env.advance_time to 2026-11-30T12:00:00-08:00 commits",
+            "Advancing to 2026-11-30T12:00:00-08:00 changes no record",
+            "Dataset clock: games.list counts the 2937 games final by 2026-11-30T12:00:00-08:00",
+            "Dataset clock: every listed final game ended by the clock, with the score of its final",
+            "Dataset clock: games.list counts the 0 games postponed at the clock",
+            "Dataset clock: no game is dated July to September 2025 (the off-season)",
+            "Dataset clock: the league calendar lists the 9 league dates of July to September 2025",
+            "Dataset clock: players.search lists the 52 players out at the clock",
+            "Dataset clock: notices.list counts the 209 notices made by the clock",
+            "Dataset clock: every listed notice was made by the clock",
+            "Dataset clock: account.get lists the 150 games marked seen by the clock",
+            "Dataset clock: alerts.list shows the rules made and not deleted by the clock",
+            "Dataset clock: claims and trades are those made by the clock",
+            "Dataset clock: the account's fantasy roster is the one its moves give by the clock",
+            "Dataset clock: tallyhorn.league.get reads nba-2026-27, the season at the clock, by default",
+            "Dataset clock: the Trail Blazers' nba-2026-27 record is 14-6, as the finals by the clock give",
+            "At the dataset clock example 1's premises hold: lu-alder-street-w07 has Tobias Oyelaran in F1 and Ezra Kallio on the bench",
+            "The 2026-01-01 slice (3502 records, 1240924 bytes) loads in one env.load_seed at the dataset clock",
+            "Slice: tallyhorn.league.get {} reads as on the full dataset",
+            "Slice: tallyhorn.league.get {\"season_id\":\"nba-2025-26\"} reads as on the full dataset",
+            "Slice: tallyhorn.teams.get {\"team_id\":\"tm-por\"} reads as on the full dataset",
+            "Slice: tallyhorn.players.get {\"player_id\":\"pl-amari-lindqvist\"} reads as on the full dataset",
+            "Slice: tallyhorn.games.list {\"from_date\":\"2026-01-01\",\"to_date\":\"2026-12-31\",\"limit\":400} reads as on the full dataset",
+            "Slice: tallyhorn.notices.list {\"since\":\"2026-01-01T08:00:00Z\",\"limit\":500} reads as on the full dataset",
+            "Slice: tallyhorn.fantasy.league.get {} reads as on the full dataset",
+            "Slice: tallyhorn.fantasy.roster.get {} reads as on the full dataset",
+            "Slice: tallyhorn.fantasy.lineup.get {\"lineup_id\":\"lu-alder-street-w07\"} reads as on the full dataset",
+            "Slice: tallyhorn.fantasy.trades.list {\"from\":\"2026-01-01T08:00:00Z\"} reads as on the full dataset",
+            "env.advance_time to 2026-12-31T23:59:00-08:00 commits",
+            "Advancing to 2026-12-31T23:59:00-08:00 changes no record",
+            "End of 2026: games.list counts the 2937 games final by 2026-12-31T23:59:00-08:00",
+            "End of 2026: every listed final game ended by the clock, with the score of its final",
+            "End of 2026: games.list counts the 0 games postponed at the clock",
+            "End of 2026: no game is dated July to September 2025 (the off-season)",
+            "End of 2026: the league calendar lists the 9 league dates of July to September 2025",
+            "End of 2026: players.search lists the 52 players out at the clock",
+            "End of 2026: notices.list counts the 209 notices made by the clock",
+            "End of 2026: every listed notice was made by the clock",
+            "End of 2026: account.get lists the 150 games marked seen by the clock",
+            "End of 2026: alerts.list shows the rules made and not deleted by the clock",
+            "End of 2026: claims and trades are those made by the clock",
+            "End of 2026: the account's fantasy roster is the one its moves give by the clock",
+            "End of 2026: tallyhorn.league.get reads nba-2026-27, the season at the clock, by default",
+            "End of 2026: the Trail Blazers' nba-2026-27 record is 14-6, as the finals by the clock give",
+            "Noa's seed loads in one env.load_seed request of 1666420 bytes",
+            "Noa has no fantasy team: fantasy reads are not_found",
+            "Noa's notices are her own (Timberwolves finals and close games)",
+            "Lesson 1 on the dataset: the 5 Agent calls at 2026-11-29T10:00:00-08:00 get identical tools/call results with and without the 2026-11-29T19:40:00-08:00 save",
+            "Lesson 1 on the dataset: the lineup write commits",
+            "Lesson 1 on the dataset: the stored data end up identical; only the loaded seeds differ",
+            "Lesson 1 on the dataset: the diagnostics log (Infra only) counts the replaced save: 1 with it, 0 without",
+            "At the dataset clock each of the 18 read tools' handler, in process, has a median under 120 ms over 5 calls after a warm-up (slowest median: tallyhorn.fantasy.league.get, 30.6 ms)",
+            "At the dataset clock each of the 18 read tools has a median MCP call time under 1000 ms over 5 calls after a warm-up, on its lowest of 1 pass(es) (slowest median: tallyhorn.players.search, 393.3 ms)"
+          ]
+        },
+        "passed": true
+      }
+    },
+    {
+      "run": 3,
+      "started_at": "2026-12-22T18:50:06Z",
+      "finished_at": "2026-12-22T18:51:48Z",
+      "load_average_at_start": [
+        5.38,
+        6.77,
+        5.16
+      ],
+      "load_average_at_end": [
+        5.8,
+        6.42,
+        5.19
+      ],
+      "browser_test_running_at_end": true,
+      "passed": true,
+      "checks": 103,
+      "slowest_handler_median_ms": {
+        "tool": "tallyhorn.fantasy.league.get",
+        "ms": 31.1
+      },
+      "slowest_mcp_median_ms": {
+        "tool": "tallyhorn.players.search",
+        "ms": 384.8
+      },
+      "mcp_passes": 1,
+      "agent_calls": {
+        "calls": 228,
+        "median_ms": 363.2,
+        "p95_ms": 385.3,
+        "max_ms": 440.2
+      },
+      "report": {
+        "schema": "tallyhorn.dataset-demo.v1",
+        "app_id": "tallyhorn",
+        "package_sha256": "a542bd49515906daf9c3df5e05e631fb57b73ce4e4350939f898784a83a645dd",
+        "node": "v22.23.5",
+        "dataset": {
+          "path": "apps/tallyhorn/data/evaluation/seed.json",
+          "bytes": 3277569,
+          "compact_bytes": 1791179,
+          "sha256": "96aa1881666d74253f7ee9c788ac38b43f2c04b34f5bcbb327b7cb9beb6efa9a",
+          "records": 5595,
+          "clock": "2026-11-30T12:00:00-08:00"
+        },
+        "load_request_bytes": 1802565,
+        "mcp_line_limit_bytes": 2097152,
+        "timings": {
+          "load_average": [
+            5.8,
+            6.42,
+            5.19
+          ],
+          "cpus": 18,
+          "validate_seed_ms": {
+            "median": 41.4,
+            "max": 55.4
+          },
+          "limits_ms": {
+            "handler": 120,
+            "mcp_call": 1000,
+            "validate_seed": 250
+          },
+          "handler_at_dataset_clock": {
+            "tallyhorn.league.get": {
+              "calls": 5,
+              "median_ms": 19,
+              "p95_ms": 29.6,
+              "max_ms": 29.6
+            },
+            "tallyhorn.teams.get": {
+              "calls": 5,
+              "median_ms": 21.5,
+              "p95_ms": 22.5,
+              "max_ms": 22.5
+            },
+            "tallyhorn.players.search": {
+              "calls": 5,
+              "median_ms": 29.5,
+              "p95_ms": 34.6,
+              "max_ms": 34.6
+            },
+            "tallyhorn.players.get": {
+              "calls": 5,
+              "median_ms": 19,
+              "p95_ms": 19.4,
+              "max_ms": 19.4
+            },
+            "tallyhorn.games.list": {
+              "calls": 5,
+              "median_ms": 26.7,
+              "p95_ms": 37,
+              "max_ms": 37
+            },
+            "tallyhorn.games.get": {
+              "calls": 5,
+              "median_ms": 21.7,
+              "p95_ms": 23.2,
+              "max_ms": 23.2
+            },
+            "tallyhorn.watch.options": {
+              "calls": 5,
+              "median_ms": 17.9,
+              "p95_ms": 18.4,
+              "max_ms": 18.4
+            },
+            "tallyhorn.league.calendar": {
+              "calls": 5,
+              "median_ms": 17.9,
+              "p95_ms": 28.2,
+              "max_ms": 28.2
+            },
+            "tallyhorn.services.list": {
+              "calls": 5,
+              "median_ms": 17.4,
+              "p95_ms": 17.9,
+              "max_ms": 17.9
+            },
+            "tallyhorn.account.get": {
+              "calls": 5,
+              "median_ms": 16.9,
+              "p95_ms": 17.2,
+              "max_ms": 17.2
+            },
+            "tallyhorn.alerts.list": {
+              "calls": 5,
+              "median_ms": 17.9,
+              "p95_ms": 18.1,
+              "max_ms": 18.1
+            },
+            "tallyhorn.notices.list": {
+              "calls": 5,
+              "median_ms": 18,
+              "p95_ms": 26.8,
+              "max_ms": 26.8
+            },
+            "tallyhorn.fantasy.league.get": {
+              "calls": 5,
+              "median_ms": 31.1,
+              "p95_ms": 33.1,
+              "max_ms": 33.1
+            },
+            "tallyhorn.fantasy.roster.get": {
+              "calls": 5,
+              "median_ms": 21.1,
+              "p95_ms": 21.2,
+              "max_ms": 21.2
+            },
+            "tallyhorn.fantasy.lineup.get": {
+              "calls": 5,
+              "median_ms": 21.7,
+              "p95_ms": 34.1,
+              "max_ms": 34.1
+            },
+            "tallyhorn.fantasy.matchup.get": {
+              "calls": 5,
+              "median_ms": 20.4,
+              "p95_ms": 20.7,
+              "max_ms": 20.7
+            },
+            "tallyhorn.fantasy.claims.list": {
+              "calls": 5,
+              "median_ms": 17.7,
+              "p95_ms": 17.7,
+              "max_ms": 17.7
+            },
+            "tallyhorn.fantasy.trades.list": {
+              "calls": 5,
+              "median_ms": 19.2,
+              "p95_ms": 19.2,
+              "max_ms": 19.2
+            }
+          },
+          "read_passes_at_dataset_clock": [
+            {
+              "load_average_before": [
+                5.03,
+                6.38,
+                5.12
+              ],
+              "medians_ms": {
+                "tallyhorn.league.get": 374.3,
+                "tallyhorn.teams.get": 377,
+                "tallyhorn.players.search": 384.8,
+                "tallyhorn.players.get": 362,
+                "tallyhorn.games.list": 378.6,
+                "tallyhorn.games.get": 363.2,
+                "tallyhorn.watch.options": 367.1,
+                "tallyhorn.league.calendar": 364,
+                "tallyhorn.services.list": 364.9,
+                "tallyhorn.account.get": 363.9,
+                "tallyhorn.alerts.list": 366,
+                "tallyhorn.notices.list": 366.5,
+                "tallyhorn.fantasy.league.get": 376.2,
+                "tallyhorn.fantasy.roster.get": 367.9,
+                "tallyhorn.fantasy.lineup.get": 371.6,
+                "tallyhorn.fantasy.matchup.get": 366.8,
+                "tallyhorn.fantasy.claims.list": 368,
+                "tallyhorn.fantasy.trades.list": 365.9
+              }
+            }
+          ],
+          "all_calls": {
+            "calls": 257,
+            "median_ms": 361.1,
+            "p95_ms": 385,
+            "max_ms": 440.2
+          },
+          "agent_calls": {
+            "calls": 228,
+            "median_ms": 363.2,
+            "p95_ms": 385.3,
+            "max_ms": 440.2
+          },
+          "agent_calls_over_limit": 0,
+          "slowest_calls": [
+            {
+              "run": "lesson1-with",
+              "tool": "tallyhorn.fantasy.lineup.set",
+              "ms": 440.2
+            },
+            {
+              "run": "lesson1-without",
+              "tool": "tallyhorn.fantasy.lineup.set",
+              "ms": 429.7
+            },
+            {
+              "run": "lesson1-without",
+              "tool": "tallyhorn.fantasy.lineup.get",
+              "ms": 417.8
+            },
+            {
+              "run": "lesson1-with",
+              "tool": "tallyhorn.fantasy.lineup.get",
+              "ms": 410.2
+            },
+            {
+              "run": "timing",
+              "tool": "tallyhorn.players.search",
+              "ms": 394.7
+            }
+          ],
+          "read_pass_at_dataset_clock": {
+            "tallyhorn.league.get": {
+              "calls": 5,
+              "median_ms": 374.3,
+              "p95_ms": 375.6,
+              "max_ms": 375.6
+            },
+            "tallyhorn.teams.get": {
+              "calls": 5,
+              "median_ms": 377,
+              "p95_ms": 381.8,
+              "max_ms": 381.8
+            },
+            "tallyhorn.players.search": {
+              "calls": 5,
+              "median_ms": 384.8,
+              "p95_ms": 394.7,
+              "max_ms": 394.7
+            },
+            "tallyhorn.players.get": {
+              "calls": 5,
+              "median_ms": 362,
+              "p95_ms": 381.4,
+              "max_ms": 381.4
+            },
+            "tallyhorn.games.list": {
+              "calls": 5,
+              "median_ms": 378.6,
+              "p95_ms": 385.3,
+              "max_ms": 385.3
+            },
+            "tallyhorn.games.get": {
+              "calls": 5,
+              "median_ms": 363.2,
+              "p95_ms": 378.5,
+              "max_ms": 378.5
+            },
+            "tallyhorn.watch.options": {
+              "calls": 5,
+              "median_ms": 367.1,
+              "p95_ms": 375.4,
+              "max_ms": 375.4
+            },
+            "tallyhorn.league.calendar": {
+              "calls": 5,
+              "median_ms": 364,
+              "p95_ms": 369.4,
+              "max_ms": 369.4
+            },
+            "tallyhorn.services.list": {
+              "calls": 5,
+              "median_ms": 364.9,
+              "p95_ms": 373.8,
+              "max_ms": 373.8
+            },
+            "tallyhorn.account.get": {
+              "calls": 5,
+              "median_ms": 363.9,
+              "p95_ms": 372,
+              "max_ms": 372
+            },
+            "tallyhorn.alerts.list": {
+              "calls": 5,
+              "median_ms": 366,
+              "p95_ms": 376.4,
+              "max_ms": 376.4
+            },
+            "tallyhorn.notices.list": {
+              "calls": 5,
+              "median_ms": 366.5,
+              "p95_ms": 378.6,
+              "max_ms": 378.6
+            },
+            "tallyhorn.fantasy.league.get": {
+              "calls": 5,
+              "median_ms": 376.2,
+              "p95_ms": 390.3,
+              "max_ms": 390.3
+            },
+            "tallyhorn.fantasy.roster.get": {
+              "calls": 5,
+              "median_ms": 367.9,
+              "p95_ms": 379.6,
+              "max_ms": 379.6
+            },
+            "tallyhorn.fantasy.lineup.get": {
+              "calls": 5,
+              "median_ms": 371.6,
+              "p95_ms": 377.7,
+              "max_ms": 377.7
+            },
+            "tallyhorn.fantasy.matchup.get": {
+              "calls": 5,
+              "median_ms": 366.8,
+              "p95_ms": 373.1,
+              "max_ms": 373.1
+            },
+            "tallyhorn.fantasy.claims.list": {
+              "calls": 5,
+              "median_ms": 368,
+              "p95_ms": 372.6,
+              "max_ms": 372.6
+            },
+            "tallyhorn.fantasy.trades.list": {
+              "calls": 5,
+              "median_ms": 365.9,
+              "p95_ms": 380.9,
+              "max_ms": 380.9
+            }
+          },
+          "by_tool": {
+            "env.advance_time": {
+              "calls": 4,
+              "median_ms": 273,
+              "p95_ms": 279.1,
+              "max_ms": 279.1
+            },
+            "env.load_seed": {
+              "calls": 6,
+              "median_ms": 330.5,
+              "p95_ms": 334.3,
+              "max_ms": 334.3
+            },
+            "env.snapshot": {
+              "calls": 19,
+              "median_ms": 306.3,
+              "p95_ms": 339.8,
+              "max_ms": 339.8
+            },
+            "tallyhorn.account.get": {
+              "calls": 10,
+              "median_ms": 362.6,
+              "p95_ms": 372,
+              "max_ms": 372
+            },
+            "tallyhorn.alerts.list": {
+              "calls": 10,
+              "median_ms": 359.3,
+              "p95_ms": 376.4,
+              "max_ms": 376.4
+            },
+            "tallyhorn.fantasy.claims.list": {
+              "calls": 10,
+              "median_ms": 361.1,
+              "p95_ms": 372.6,
+              "max_ms": 372.6
+            },
+            "tallyhorn.fantasy.league.get": {
+              "calls": 12,
+              "median_ms": 375.4,
+              "p95_ms": 390.4,
+              "max_ms": 390.4
+            },
+            "tallyhorn.fantasy.lineup.get": {
+              "calls": 17,
+              "median_ms": 368.6,
+              "p95_ms": 417.8,
+              "max_ms": 417.8
+            },
+            "tallyhorn.fantasy.lineup.set": {
+              "calls": 2,
+              "median_ms": 440.2,
+              "p95_ms": 440.2,
+              "max_ms": 440.2
+            },
+            "tallyhorn.fantasy.matchup.get": {
+              "calls": 10,
+              "median_ms": 365.8,
+              "p95_ms": 376.9,
+              "max_ms": 376.9
+            },
+            "tallyhorn.fantasy.roster.get": {
+              "calls": 15,
+              "median_ms": 364.4,
+              "p95_ms": 381.1,
+              "max_ms": 381.1
+            },
+            "tallyhorn.fantasy.trades.list": {
+              "calls": 12,
+              "median_ms": 365.9,
+              "p95_ms": 380.9,
+              "max_ms": 380.9
+            },
+            "tallyhorn.games.get": {
+              "calls": 10,
+              "median_ms": 362.2,
+              "p95_ms": 378.5,
+              "max_ms": 378.5
+            },
+            "tallyhorn.games.list": {
+              "calls": 22,
+              "median_ms": 363.9,
+              "p95_ms": 387,
+              "max_ms": 390.2
+            },
+            "tallyhorn.league.calendar": {
+              "calls": 10,
+              "median_ms": 364,
+              "p95_ms": 369.4,
+              "max_ms": 369.4
+            },
+            "tallyhorn.league.get": {
+              "calls": 19,
+              "median_ms": 361.4,
+              "p95_ms": 393.4,
+              "max_ms": 393.4
+            },
+            "tallyhorn.notices.list": {
+              "calls": 15,
+              "median_ms": 363.8,
+              "p95_ms": 378.6,
+              "max_ms": 378.6
+            },
+            "tallyhorn.players.get": {
+              "calls": 12,
+              "median_ms": 360.5,
+              "p95_ms": 381.4,
+              "max_ms": 381.4
+            },
+            "tallyhorn.players.search": {
+              "calls": 10,
+              "median_ms": 378.5,
+              "p95_ms": 394.7,
+              "max_ms": 394.7
+            },
+            "tallyhorn.services.list": {
+              "calls": 10,
+              "median_ms": 359.6,
+              "p95_ms": 373.8,
+              "max_ms": 373.8
+            },
+            "tallyhorn.teams.get": {
+              "calls": 12,
+              "median_ms": 373.3,
+              "p95_ms": 381.8,
+              "max_ms": 381.8
+            },
+            "tallyhorn.watch.options": {
+              "calls": 10,
+              "median_ms": 363.9,
+              "p95_ms": 375.4,
+              "max_ms": 375.4
+            }
+          }
+        },
+        "stages": [
+          {
+            "label": "Early 2025",
+            "clock": "2025-03-15T12:00:00-07:00",
+            "season": "nba-2024-25",
+            "blazers_record": "28-39",
+            "visible": {
+              "finals": 996,
+              "postponed": 0,
+              "players_out": 56,
+              "notices": 32,
+              "seen": 32,
+              "alert_rules": 1,
+              "claims": 0,
+              "offers": 0,
+              "roster": 0
+            },
+            "fantasy_week": null,
+            "newest_notice": {
+              "created_at": "2025-03-13T04:43:36Z",
+              "kind": "game_final",
+              "summary": "Final: New York Knicks 114 at Portland Trail Blazers 113."
+            }
+          },
+          {
+            "label": "Off-season 2025",
+            "clock": "2025-07-20T12:00:00-07:00",
+            "season": "nba-2024-25",
+            "blazers_record": "36-46",
+            "visible": {
+              "finals": 1320,
+              "postponed": 0,
+              "players_out": 23,
+              "notices": 47,
+              "seen": 47,
+              "alert_rules": 1,
+              "claims": 0,
+              "offers": 0,
+              "roster": 0
+            },
+            "fantasy_week": null,
+            "newest_notice": {
+              "created_at": "2025-04-13T21:59:38Z",
+              "kind": "game_final",
+              "summary": "Final: Los Angeles Lakers 81 at Portland Trail Blazers 109."
+            }
+          },
+          {
+            "label": "Mid 2026-27, Ines's offer to Fen Road pending",
+            "clock": "2026-11-10T22:00:00-08:00",
+            "season": "nba-2026-27",
+            "blazers_record": "6-3",
+            "visible": {
+              "finals": 2800,
+              "postponed": 0,
+              "players_out": 48,
+              "notices": 181,
+              "seen": 139,
+              "alert_rules": 2,
+              "claims": 26,
+              "offers": 10,
+              "roster": 12
+            },
+            "fantasy_week": 4,
+            "newest_notice": {
+              "created_at": "2026-11-11T04:02:44Z",
+              "kind": "game_start",
+              "summary": "Oklahoma City Thunder at Portland Trail Blazers has started."
+            }
+          },
+          {
+            "label": "Dataset clock",
+            "clock": "2026-11-30T12:00:00-08:00",
+            "season": "nba-2026-27",
+            "blazers_record": "14-6",
+            "visible": {
+              "finals": 2937,
+              "postponed": 0,
+              "players_out": 52,
+              "notices": 209,
+              "seen": 150,
+              "alert_rules": 2,
+              "claims": 28,
+              "offers": 11,
+              "roster": 12
+            },
+            "fantasy_week": 7,
+            "newest_notice": {
+              "created_at": "2026-11-30T01:25:55Z",
+              "kind": "game_final",
+              "summary": "Final: New Orleans Pelicans 109 at Portland Trail Blazers 112."
+            }
+          },
+          {
+            "label": "Slice from 2026-01-01",
+            "clock": "2026-11-30T12:00:00-08:00",
+            "records": 3502,
+            "request_bytes": 1240924,
+            "kept": {
+              "games": 1826,
+              "injury_updates": 957,
+              "notices": 113,
+              "seen": 103
+            }
+          },
+          {
+            "label": "End of 2026",
+            "clock": "2026-12-31T23:59:00-08:00",
+            "season": "nba-2026-27",
+            "blazers_record": "14-6",
+            "visible": {
+              "finals": 2937,
+              "postponed": 0,
+              "players_out": 52,
+              "notices": 209,
+              "seen": 150,
+              "alert_rules": 2,
+              "claims": 28,
+              "offers": 11,
+              "roster": 12
+            },
+            "fantasy_week": 11,
+            "newest_notice": {
+              "created_at": "2026-11-30T01:25:55Z",
+              "kind": "game_final",
+              "summary": "Final: New Orleans Pelicans 109 at Portland Trail Blazers 112."
+            }
+          },
+          {
+            "label": "Lesson 1 on the dataset",
+            "clock": "2026-11-29T10:00:00-08:00",
+            "later_record": {
+              "lineup_id": "lu-alder-street-w07",
+              "at": "2026-11-29T19:40:00-08:00"
+            },
+            "agent_calls": 5,
+            "replaced": {
+              "with": 1,
+              "without": 0
+            }
+          }
+        ],
+        "checks": {
+          "count": 103,
+          "passed": [
+            "validateSeed on the dataset takes 41.4 ms (median of 5), under 250 ms",
+            "env.load_seed takes the whole dataset in one request of 1802565 bytes, under the 2097152-byte MCP line limit (runtime/core/mcp.cjs:90)",
+            "Core counts the 5595 records the dataset declares",
+            "Core stores the dataset exactly as delivered",
+            "Early 2025: games.list counts the 996 games final by 2025-03-15T12:00:00-07:00",
+            "Early 2025: every listed final game ended by the clock, with the score of its final",
+            "Early 2025: games.list counts the 0 games postponed at the clock",
+            "Early 2025: no game is dated July to September 2025 (the off-season)",
+            "Early 2025: the league calendar lists the 9 league dates of July to September 2025",
+            "Early 2025: players.search lists the 56 players out at the clock",
+            "Early 2025: notices.list counts the 32 notices made by the clock",
+            "Early 2025: every listed notice was made by the clock",
+            "Early 2025: account.get lists the 32 games marked seen by the clock",
+            "Early 2025: alerts.list shows the rules made and not deleted by the clock",
+            "Early 2025: claims and trades are those made by the clock",
+            "Early 2025: the account's fantasy roster is the one its moves give by the clock",
+            "Early 2025: tallyhorn.league.get reads nba-2024-25, the season at the clock, by default",
+            "Early 2025: the Trail Blazers' nba-2024-25 record is 28-39, as the finals by the clock give",
+            "env.advance_time to 2025-07-20T12:00:00-07:00 commits",
+            "Advancing to 2025-07-20T12:00:00-07:00 changes no record",
+            "Off-season 2025: games.list counts the 1320 games final by 2025-07-20T12:00:00-07:00",
+            "Off-season 2025: every listed final game ended by the clock, with the score of its final",
+            "Off-season 2025: games.list counts the 0 games postponed at the clock",
+            "Off-season 2025: no game is dated July to September 2025 (the off-season)",
+            "Off-season 2025: the league calendar lists the 9 league dates of July to September 2025",
+            "Off-season 2025: players.search lists the 23 players out at the clock",
+            "Off-season 2025: notices.list counts the 47 notices made by the clock",
+            "Off-season 2025: every listed notice was made by the clock",
+            "Off-season 2025: account.get lists the 47 games marked seen by the clock",
+            "Off-season 2025: alerts.list shows the rules made and not deleted by the clock",
+            "Off-season 2025: claims and trades are those made by the clock",
+            "Off-season 2025: the account's fantasy roster is the one its moves give by the clock",
+            "Off-season 2025: tallyhorn.league.get reads nba-2024-25, the season at the clock, by default",
+            "Off-season 2025: the Trail Blazers' nba-2024-25 record is 36-46, as the finals by the clock give",
+            "env.advance_time to 2026-11-10T22:00:00-08:00 commits",
+            "Advancing to 2026-11-10T22:00:00-08:00 changes no record",
+            "Mid 2026-27, Ines's offer to Fen Road pending: games.list counts the 2800 games final by 2026-11-10T22:00:00-08:00",
+            "Mid 2026-27, Ines's offer to Fen Road pending: every listed final game ended by the clock, with the score of its final",
+            "Mid 2026-27, Ines's offer to Fen Road pending: games.list counts the 0 games postponed at the clock",
+            "Mid 2026-27, Ines's offer to Fen Road pending: no game is dated July to September 2025 (the off-season)",
+            "Mid 2026-27, Ines's offer to Fen Road pending: the league calendar lists the 9 league dates of July to September 2025",
+            "Mid 2026-27, Ines's offer to Fen Road pending: players.search lists the 48 players out at the clock",
+            "Mid 2026-27, Ines's offer to Fen Road pending: notices.list counts the 181 notices made by the clock",
+            "Mid 2026-27, Ines's offer to Fen Road pending: every listed notice was made by the clock",
+            "Mid 2026-27, Ines's offer to Fen Road pending: account.get lists the 139 games marked seen by the clock",
+            "Mid 2026-27, Ines's offer to Fen Road pending: alerts.list shows the rules made and not deleted by the clock",
+            "Mid 2026-27, Ines's offer to Fen Road pending: claims and trades are those made by the clock",
+            "Mid 2026-27, Ines's offer to Fen Road pending: the account's fantasy roster is the one its moves give by the clock",
+            "Mid 2026-27, Ines's offer to Fen Road pending: tallyhorn.league.get reads nba-2026-27, the season at the clock, by default",
+            "Mid 2026-27, Ines's offer to Fen Road pending: the Trail Blazers' nba-2026-27 record is 6-3, as the finals by the clock give",
+            "env.advance_time to 2026-11-30T12:00:00-08:00 commits",
+            "Advancing to 2026-11-30T12:00:00-08:00 changes no record",
+            "Dataset clock: games.list counts the 2937 games final by 2026-11-30T12:00:00-08:00",
+            "Dataset clock: every listed final game ended by the clock, with the score of its final",
+            "Dataset clock: games.list counts the 0 games postponed at the clock",
+            "Dataset clock: no game is dated July to September 2025 (the off-season)",
+            "Dataset clock: the league calendar lists the 9 league dates of July to September 2025",
+            "Dataset clock: players.search lists the 52 players out at the clock",
+            "Dataset clock: notices.list counts the 209 notices made by the clock",
+            "Dataset clock: every listed notice was made by the clock",
+            "Dataset clock: account.get lists the 150 games marked seen by the clock",
+            "Dataset clock: alerts.list shows the rules made and not deleted by the clock",
+            "Dataset clock: claims and trades are those made by the clock",
+            "Dataset clock: the account's fantasy roster is the one its moves give by the clock",
+            "Dataset clock: tallyhorn.league.get reads nba-2026-27, the season at the clock, by default",
+            "Dataset clock: the Trail Blazers' nba-2026-27 record is 14-6, as the finals by the clock give",
+            "At the dataset clock example 1's premises hold: lu-alder-street-w07 has Tobias Oyelaran in F1 and Ezra Kallio on the bench",
+            "The 2026-01-01 slice (3502 records, 1240924 bytes) loads in one env.load_seed at the dataset clock",
+            "Slice: tallyhorn.league.get {} reads as on the full dataset",
+            "Slice: tallyhorn.league.get {\"season_id\":\"nba-2025-26\"} reads as on the full dataset",
+            "Slice: tallyhorn.teams.get {\"team_id\":\"tm-por\"} reads as on the full dataset",
+            "Slice: tallyhorn.players.get {\"player_id\":\"pl-amari-lindqvist\"} reads as on the full dataset",
+            "Slice: tallyhorn.games.list {\"from_date\":\"2026-01-01\",\"to_date\":\"2026-12-31\",\"limit\":400} reads as on the full dataset",
+            "Slice: tallyhorn.notices.list {\"since\":\"2026-01-01T08:00:00Z\",\"limit\":500} reads as on the full dataset",
+            "Slice: tallyhorn.fantasy.league.get {} reads as on the full dataset",
+            "Slice: tallyhorn.fantasy.roster.get {} reads as on the full dataset",
+            "Slice: tallyhorn.fantasy.lineup.get {\"lineup_id\":\"lu-alder-street-w07\"} reads as on the full dataset",
+            "Slice: tallyhorn.fantasy.trades.list {\"from\":\"2026-01-01T08:00:00Z\"} reads as on the full dataset",
+            "env.advance_time to 2026-12-31T23:59:00-08:00 commits",
+            "Advancing to 2026-12-31T23:59:00-08:00 changes no record",
+            "End of 2026: games.list counts the 2937 games final by 2026-12-31T23:59:00-08:00",
+            "End of 2026: every listed final game ended by the clock, with the score of its final",
+            "End of 2026: games.list counts the 0 games postponed at the clock",
+            "End of 2026: no game is dated July to September 2025 (the off-season)",
+            "End of 2026: the league calendar lists the 9 league dates of July to September 2025",
+            "End of 2026: players.search lists the 52 players out at the clock",
+            "End of 2026: notices.list counts the 209 notices made by the clock",
+            "End of 2026: every listed notice was made by the clock",
+            "End of 2026: account.get lists the 150 games marked seen by the clock",
+            "End of 2026: alerts.list shows the rules made and not deleted by the clock",
+            "End of 2026: claims and trades are those made by the clock",
+            "End of 2026: the account's fantasy roster is the one its moves give by the clock",
+            "End of 2026: tallyhorn.league.get reads nba-2026-27, the season at the clock, by default",
+            "End of 2026: the Trail Blazers' nba-2026-27 record is 14-6, as the finals by the clock give",
+            "Noa's seed loads in one env.load_seed request of 1666420 bytes",
+            "Noa has no fantasy team: fantasy reads are not_found",
+            "Noa's notices are her own (Timberwolves finals and close games)",
+            "Lesson 1 on the dataset: the 5 Agent calls at 2026-11-29T10:00:00-08:00 get identical tools/call results with and without the 2026-11-29T19:40:00-08:00 save",
+            "Lesson 1 on the dataset: the lineup write commits",
+            "Lesson 1 on the dataset: the stored data end up identical; only the loaded seeds differ",
+            "Lesson 1 on the dataset: the diagnostics log (Infra only) counts the replaced save: 1 with it, 0 without",
+            "At the dataset clock each of the 18 read tools' handler, in process, has a median under 120 ms over 5 calls after a warm-up (slowest median: tallyhorn.fantasy.league.get, 31.1 ms)",
+            "At the dataset clock each of the 18 read tools has a median MCP call time under 1000 ms over 5 calls after a warm-up, on its lowest of 1 pass(es) (slowest median: tallyhorn.players.search, 384.8 ms)"
           ]
         },
         "passed": true
