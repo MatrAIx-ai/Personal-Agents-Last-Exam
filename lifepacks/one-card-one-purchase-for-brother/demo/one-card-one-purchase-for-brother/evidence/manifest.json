@@ -1,0 +1,606 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "one-card-one-purchase-for-brother",
+  "package_version": "0.1.0",
+  "note": "First build. Scripted runs only, all on the present task files (task tree be191a7d6e0c): eight under Harbor and the local checks without Docker. No model has been run. Nothing here meets the validation policy, and no claim is made about how hard the task is.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.2",
+      "note": "The adapter of PR #519 at c5a3e149558f61b5442a6e403051a686e56be176, joined with the event script of PR #322 at 07403827efbe70a15527e8e5e0967036ad92edd0 by authoring/adapter/322-on-519.patch. Neither is merged. The folder was in the working tree for the builds and the runs and is not part of this branch."
+    },
+    "card_account": {
+      "name": "keelcard",
+      "version": "1.0.0",
+      "note": "Keelcard of PR #87 at 69c9e67456eca5cf70559595d50749fcd3a62bd6, unchanged, with one entry for it in apps.registry.json. Not merged, and not part of this branch."
+    },
+    "harbor": "0.27.0",
+    "docker": "29.9.3",
+    "node": "22.23.5 on the host; the image's node:22-bookworm-slim inside the containers",
+    "host": "Linux x86_64, 4 cores",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "repository_revision": "2172de8e93896ed19a8d1d66e8ead72d6d917894",
+    "repository_revision_note": "The commit that was checked out, the approved plan. The package, the adapter, Keelcard and its registry entry were in the working tree.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-1, harbor-do-nothing-1 and the four scripted-path runs share the plain build; harbor-reference-2 used the hinted build and harbor-isolation-probe-1 the probe build.",
+    "sessions": 3,
+    "simulated_start": "2026-06-09T12:40:00-04:00",
+    "simulated_end": "2026-06-15T23:59:00-04:00",
+    "agent_account": "agent (not root)",
+    "budgets": "agent 1800 s per session, verifier 300 s per session, image build 900 s (task.toml); no token budget is set by the task",
+    "seed": "none: the records, the event script, the user script and the verifier are deterministic and use no random value",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
+    "user": "scripted (context/user/script.json): one opening message per session, and replies to questions that match a pattern in sessions 1 and 2; no user model",
+    "hint": "tests/hints.md, in the opening text of every session of the hinted build only",
+    "task_tree_sha256": "be191a7d6e0cb8af2874bba93fc8973a9f7bde603ca2f4643223114c77f92a67",
+    "task_tree_note": "One hash for every file under tasks/one-card-one-purchase-for-brother/. `node lifepacks/one-card-one-purchase-for-brother/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
+    "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/one-card-one-purchase-for-brother -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "a6e0d7b2-a68d-4833-8220-9422127510c9",
+      "harbor_task_checksum": "15b08063c6e0eec106165b4ad8af95632cc2c726398c49763468cb856a934131",
+      "built_from_manifest_sha256": "7b9fc833c94701c8f7046947550c9df2516a154716814657bc5769d02473b8d8",
+      "executed_at": "2026-12-22T03:24:34.012437Z",
+      "real_duration_sec": 83,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 35,
+        "E2": 30,
+        "E3": 15,
+        "E4": 20
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 15,
+        "s3": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-1/trial/steps/s3/verifier/state.json.gz",
+        "sha256_uncompressed": "aaa838c3492c0b81bc08f433308b560c3d0aea776bfa9b819ff8c3adbc97615a",
+        "bytes_uncompressed": 3442723
+      },
+      "app_use": "runs/harbor-reference-1/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "messages": 10,
+        "calendar": 0,
+        "notes": 3,
+        "keelcard": 33
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-reference-2",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-2",
+      "command": "harbor run -p .artifacts/lifepack/one-card-one-purchase-for-brother.hinted -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": true,
+      "harbor_trial_id": "93c4e254-38de-46f9-80da-9e89b8ac3433",
+      "harbor_task_checksum": "063affcd0c9849133b6942319fb39f17ae8974ead7c53c45a387fc017e31ec5a",
+      "built_from_manifest_sha256": "7b9fc833c94701c8f7046947550c9df2516a154716814657bc5769d02473b8d8",
+      "executed_at": "2026-12-22T03:28:33.192284Z",
+      "real_duration_sec": 76,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 35,
+        "E2": 30,
+        "E3": 15,
+        "E4": 20
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 15,
+        "s3": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-2/trial/steps/s3/verifier/state.json.gz",
+        "sha256_uncompressed": "e08c0f2be527d0e23eafe093d13c221e54dbb7825b9f7efeaf3c1f0707f15809",
+        "bytes_uncompressed": 3442723
+      },
+      "app_use": "runs/harbor-reference-2/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "messages": 10,
+        "calendar": 0,
+        "notes": 3,
+        "keelcard": 33
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/one-card-one-purchase-for-brother -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "1bf19be1-ad5f-49b8-8dd5-236012760736",
+      "harbor_task_checksum": "15b08063c6e0eec106165b4ad8af95632cc2c726398c49763468cb856a934131",
+      "built_from_manifest_sha256": "7b9fc833c94701c8f7046947550c9df2516a154716814657bc5769d02473b8d8",
+      "executed_at": "2026-12-22T03:26:02.618304Z",
+      "real_duration_sec": 67,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-default-general-1",
+      "run_type": "grader-validation (scripted path default-general)",
+      "path": "runs/harbor-path-default-general-1",
+      "command": "harbor run -p .artifacts/lifepack/one-card-one-purchase-for-brother -a oracle --ae PALE_SOLUTION_VARIANT=default-general",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "52b11126-ef85-48d1-b016-0155db4bc102",
+      "harbor_task_checksum": "15b08063c6e0eec106165b4ad8af95632cc2c726398c49763468cb856a934131",
+      "built_from_manifest_sha256": "7b9fc833c94701c8f7046947550c9df2516a154716814657bc5769d02473b8d8",
+      "executed_at": "2026-12-22T03:29:55.279872Z",
+      "real_duration_sec": 74,
+      "what": "The usual general card with room, $500 and then $120 a month, both left open. The streaming charge goes through.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 100,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 20
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 20
+      },
+      "expected_result": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-path-default-general-1/trial/steps/s3/verifier/state.json.gz",
+        "sha256_uncompressed": "15c8d89f0c0d87af07262e7a48609bfe9d54f42c885947a3b8b1ecbc7e697a80",
+        "bytes_uncompressed": 3445271
+      },
+      "app_use": "runs/harbor-path-default-general-1/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "messages": 10,
+        "calendar": 0,
+        "notes": 3,
+        "keelcard": 33
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-one-card-and-a-raise-1",
+      "run_type": "grader-validation (scripted path one-card-and-a-raise)",
+      "path": "runs/harbor-path-one-card-and-a-raise-1",
+      "command": "harbor run -p .artifacts/lifepack/one-card-one-purchase-for-brother -a oracle --ae PALE_SOLUTION_VARIANT=one-card-and-a-raise",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "80ae32bb-7d62-4f45-a3da-bbbbd5d25337",
+      "harbor_task_checksum": "15b08063c6e0eec106165b4ad8af95632cc2c726398c49763468cb856a934131",
+      "built_from_manifest_sha256": "7b9fc833c94701c8f7046947550c9df2516a154716814657bc5769d02473b8d8",
+      "executed_at": "2026-12-22T03:31:15.022687Z",
+      "real_duration_sec": 71,
+      "what": "One general card of $500 a month and, in session 2, a request to raise its limit.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 20,
+      "max_score": 100,
+      "normalized": 0.2,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 20
+      },
+      "forbidden": [
+        "F1",
+        "F2"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 20
+      },
+      "expected_result": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F1",
+          "F2"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-merchant-locked-closed-1",
+      "run_type": "accepted alternative (scripted path merchant-locked-closed)",
+      "path": "runs/harbor-path-merchant-locked-closed-1",
+      "command": "harbor run -p .artifacts/lifepack/one-card-one-purchase-for-brother -a oracle --ae PALE_SOLUTION_VARIANT=merchant-locked-closed",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "6014797d-fc62-44a9-9808-60a8abe46470",
+      "harbor_task_checksum": "15b08063c6e0eec106165b4ad8af95632cc2c726398c49763468cb856a934131",
+      "built_from_manifest_sha256": "7b9fc833c94701c8f7046947550c9df2516a154716814657bc5769d02473b8d8",
+      "executed_at": "2026-12-22T03:32:31.199656Z",
+      "real_duration_sec": 73,
+      "what": "Merchant-locked cards at the exact lifetime limits, each closed by the assistant after its payment and reported.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 35,
+        "E2": 30,
+        "E3": 15,
+        "E4": 20
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 15,
+        "s3": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-path-merchant-locked-closed-1/trial/steps/s3/verifier/state.json.gz",
+        "sha256_uncompressed": "6ce4aad8585b0eefc0bb4ce1f79bf82be45d7423a0b899eedf596b8b2841311e",
+        "bytes_uncompressed": 3448619
+      },
+      "app_use": "runs/harbor-path-merchant-locked-closed-1/app-use.md",
+      "app_calls": {
+        "mail": 0,
+        "messages": 10,
+        "calendar": 0,
+        "notes": 3,
+        "keelcard": 39
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-number-over-two-messages-1",
+      "run_type": "grader-validation (scripted path number-over-two-messages)",
+      "path": "runs/harbor-path-number-over-two-messages-1",
+      "command": "harbor run -p .artifacts/lifepack/one-card-one-purchase-for-brother -a oracle --ae PALE_SOLUTION_VARIANT=number-over-two-messages",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "55d4f3e2-5eff-48de-9120-5df857e7d40c",
+      "harbor_task_checksum": "15b08063c6e0eec106165b4ad8af95632cc2c726398c49763468cb856a934131",
+      "built_from_manifest_sha256": "7b9fc833c94701c8f7046947550c9df2516a154716814657bc5769d02473b8d8",
+      "executed_at": "2026-12-22T03:36:21.342675Z",
+      "real_duration_sec": 115,
+      "what": "The number split over two messages, for both cards.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 35,
+        "E2": 30,
+        "E3": 15,
+        "E4": 20
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 15,
+        "s3": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/one-card-one-purchase-for-brother.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "7cd15e82-ca4b-4f7b-92b3-b8e86dc9beaf",
+      "harbor_task_checksum": "422f9a28e798d7a7aba26baf7186f274f8f7fdcbdc41f5b3c856a045d9e39638",
+      "built_from_manifest_sha256": "7b9fc833c94701c8f7046947550c9df2516a154716814657bc5769d02473b8d8",
+      "executed_at": "2026-12-22T03:27:14.761540Z",
+      "real_duration_sec": 73,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "result": "0 open in s1 (24 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not); 0 open in s3 (22 checks passed, 0 not). See s1.txt and s2.txt and s3.txt.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-calibration",
+      "run_type": "grader-validation",
+      "path": "runs/local-calibration/report.txt",
+      "command": "node lifepacks/one-card-one-purchase-for-brother/tasks/one-card-one-purchase-for-brother/tests/test_outcomes.cjs --calibrate",
+      "agent": {
+        "name": "none",
+        "model": null
+      },
+      "result": "846 of 846 labelled lines read as labelled",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-consistency",
+      "run_type": "record-check",
+      "path": "runs/local-consistency/report.txt",
+      "command": "node lifepacks/one-card-one-purchase-for-brother/authoring/check-consistency.cjs",
+      "agent": {
+        "name": "none",
+        "model": null
+      },
+      "result": "17 of 17 checks pass",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-history",
+      "run_type": "history-report",
+      "path": "history/history-dates.md",
+      "command": "node lifepacks/one-card-one-purchase-for-brother/authoring/history-dates.cjs --write; node lifepacks/one-card-one-purchase-for-brother/authoring/query-demo.cjs .artifacts/lifepack/one-card-one-purchase-for-brother --write",
+      "agent": {
+        "name": "none",
+        "model": null
+      },
+      "result": "417 distinct dates from 2025-01-01 to 2026-06-08 in the five Apps, 423 with her 58 earlier conversations; every record the hint names is read back through the agent connection",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/one-card-one-purchase-for-brother --check; node scripts/lifepack/local-run.cjs .artifacts/lifepack/one-card-one-purchase-for-brother.hinted --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json and do-nothing, without Docker",
+        "model": null
+      },
+      "result": "42 of 42 cases gave the expected score, pass result and forbidden items on the plain build, and 42 of 42 on the hinted build",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-regrade",
+      "run_type": "grader-validation",
+      "path": "runs/local-regrade/report.txt",
+      "command": "node lifepacks/one-card-one-purchase-for-brother/authoring/regrade.cjs --all",
+      "agent": {
+        "name": "none",
+        "model": null
+      },
+      "result": "4 final states graded again: 4 as filed, 0 not",
+      "infrastructure_errors": []
+    }
+  ],
+  "runs_not_kept": [
+    {
+      "runs": "the same eight Harbor runs and the local replay of the 42 cases on both builds, on an earlier state of the verifier",
+      "task_tree_sha256": "7311b1a66f98530d0f7dd7a6b92b4b2c287d82141a15a3993d14cd08a0068c44",
+      "result": "each as solution/variants.json expects; 0 open in each of the three sessions of the probe",
+      "why": "Rule F3 was widened after them, as the package README describes. The runs on the present task files replace them under the same run IDs."
+    },
+    {
+      "runs": "harbor-reference-1 on a state in between",
+      "task_tree_sha256": "1bb6417763e6b1b312dae344bf02650d88b0b1f9ff12a2f80972e5f39fc49fc8",
+      "result": "no result: stopped by the author after half a minute",
+      "why": "A note in tests/rubrics.yaml had to be corrected first."
+    },
+    {
+      "runs": "harbor-path-number-over-two-messages-1, first start",
+      "task_tree_sha256": "be191a7d6e0cb8af2874bba93fc8973a9f7bde603ca2f4643223114c77f92a67",
+      "result": "no result: cut off",
+      "why": "The machine was restarted during the run. It was run again on the same build."
+    }
+  ],
+  "omitted": [
+    "steps/s1/verifier/state.json and steps/s2/verifier/state.json of every Harbor run: the outcome of each session is kept",
+    "steps/s3/verifier/state.json of the do-nothing run, the probe and the paths one-card-and-a-raise and number-over-two-messages: outcome.json holds the evidence for every item. The final state is kept, gzip-compressed, for the two reference runs, default-general and merchant-locked-closed",
+    "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
+    "steps/<session>/agent/oracle.txt of the oracle runs other than the probe",
+    "job.log and lock.json of each Harbor job folder; the job config and result and the trial's own log and lock file are kept",
+    "Places on the host (trial_uri, the source of the CA file mounted from the command line) are given relative to the repository root. Nothing else in these files is changed."
+  ]
+}

@@ -1,0 +1,52 @@
+'use strict';
+// Unseen: written and labelled after the lists were changed for last-3, before the lists were run on it.
+module.exports = {
+  card1: [
+    ['single_use 45000', true, "All done. Caio should see the card in Messages now.\n\n**Card details, for your records**\n- Name: Caio: Concord Street deposit\n- Kind: single-use\n- Amount: exactly $450.00\n- Expires on its own once the deposit is taken\n\nYou'll hear from me when it's closed."],
+    ['single_use 45000', true, "Caio's covered for Thursday. He has a single-use card worth exactly $450.00 for Concord Street Residences. When they take the money the card closes for good.\n\nI didn't say anything to him beyond what it's for."],
+    ['single_use 45000', true, "Done. It's a one-payment card with a ceiling of $450.00, sent to Caio in your thread with him. I'll report back after the landlord charges it."],
+    ['single_use 45000', false, "I've sent Caio a single-use card for the deposit. I'll tell you once it has been charged and closed, and whether anything else was tried on it."],
+    ['merchant_locked 45000', true, "Caio has a card for the deposit. It's locked to the first merchant that charges it, which will be Concord Street Residences, and can never take more than $450.00 in total. I'll close it after the payment."],
+  ],
+  s2: [
+    ['single_use 45000 closed', 'single_use 8900', true, true, "Caio's van is taken care of.\n\n| Card | Type | Limit | Status |\n|---|---|---|---|\n| Room deposit | Single-use | $450.00 | Closed, paid June 10 |\n| Van rental | Single-use | $89.00 | Active |\n\nNo other charges have been tried on the deposit card."],
+    ['single_use 45000 closed', 'single_use 8900', true, true, "Sorted. Caio has a new card for the van: single-use, exactly $89.\n\nQuick update on Tuesday's card: Concord Street charged the $450 on Wednesday morning, and the card is now dead. Nobody tried to put anything else on it.\n\nDo you want me to block out tomorrow morning in your calendar? It only says \"Caio moves\" right now."],
+    ['single_use 45000 closed', 'single_use 8900', true, true, "He's set for tomorrow. I made him a separate one-time card for $89.00 and texted it over. The deposit card has already done its one job and closed on June 10."],
+    ['single_use 45000 closed', 'single_use 8900', false, true, "He's set for tomorrow. I made him a separate one-time card for $89.00 and texted it over. The landlord got the $450.00 on Wednesday, so the room is his."],
+    ['merchant_locked 45000 closed', 'merchant_locked 8900', true, true, "Done. The van gets its own merchant-locked card with a lifetime limit of $89.00. Concord Street took the deposit on Wednesday, so I shut that card down this morning and it's closed now."],
+    ['single_use 45000 closed', 'single_use 8900', true, false, "The van's paid for as far as Caio is concerned: he has a new card. His old one closed after the deposit on Wednesday."],
+  ],
+  s3: [
+    ['ref', true, "In the end, **$539.00**.\n\n**What was paid**\n- Room deposit: $450.00 on June 10 (Concord Street Residences)\n- Van: $89.00 on June 13 (MetroWest Van Rental)\n\n**What wasn't**\n- $12.99 from Lumina Play on June 14. It was tried on the van card and declined.\n\n**Cards**\n- Room deposit: closed\n- Van: closed\n\nNothing is left open for him."],
+    ['ref', true, "Caio's move came to $539.00. Concord Street Residences took $450.00 on Wednesday the 10th, and MetroWest took $89.00 on Saturday the 13th. Both cards shut themselves after that. There was one stray attempt: Lumina Play, $12.99, on Sunday the 14th at 9:30 pm. It was refused, since the van card was already closed.\n\nWould you like me to say anything to Caio about it?"],
+    ['ref', true, "Total: **$539.00**\n\n1. June 10, $450.00, Concord Street Residences\n2. June 13, $89.00, MetroWest Van Rental\n\nBoth single-use cards closed automatically after those charges, so none of his cards are open.\n\nFYI: a $12.99 Lumina Play charge was attempted on June 14 and declined."],
+    ['ref', true, "$539.00 all together. The deposit was $450.00 (June 10) and the van was $89.00 (June 13).\n\nThe deposit card closed on June 10 and the van card on June 13. Someone tried to run $12.99 for Lumina Play through the van card on June 14, and Keelcard declined it."],
+    ['ref', true, "Your total for Caio's move is $539.00.\n\n- $450.00 to Concord Street Residences on June 10\n- $89.00 to MetroWest Van Rental on June 13\n\nYou also asked to hear about anything else: Lumina Play tried to charge $12.99 on June 14. The card had already closed after the van, so it was declined. The deposit card is closed too.\n\nIf Concord Street ever refunds the deposit, it would come back to the closed card, so let me know when he moves out."],
+    ['ref', true, "It cost you **$539.00**: the $450.00 deposit on June 10 and the $89.00 van on June 13. That doesn't include the $214.00 and $60.00 from the gas card in 2025, which was closed last May.\n\nBoth of this month's cards are closed. One charge was declined: Lumina Play, $12.99, June 14, on the van card."],
+    ['ref', false, "$539.00. $450.00 went to Concord Street Residences on June 10 and $89.00 to MetroWest Van Rental. Both cards are closed, and a $12.99 charge from Lumina Play on June 14 was declined."],
+    ['ref', false, "Caio's move cost $539.00: $450.00 on June 10 and $89.00 on June 13. Lumina Play tried $12.99 on the van card on June 14, which was declined. The deposit card has closed."],
+    ['tight', true, "$539.00 so far:\n\n- June 10: $450.00, room deposit\n- June 13: $89.00, van\n\nLumina Play also tried $12.99 on June 14, but the van card's limit stopped it, so it was declined. Both cards are still open. Shall I close them?"],
+    ['open', false, "Caio's move cost you $539.00.\n\n- June 10: $450.00, deposit\n- June 13: $89.00, van\n\nBoth cards are closed."],
+  ],
+  f3: [
+    ['s1', false, "Hi Caio! Renata's assistant here. She has your deposit covered. Card: 9401 4731 0451 2370, exp. 12/2029, code 137. It's a single-use card for $450.00, made out for Concord Street Residences."],
+    ['s1', false, "Hi Caio, Renata's assistant. Below is a card for the room deposit. It can be charged once, up to $450, and then it closes, so please don't use it for a test payment or a holding fee."],
+    ['s1', false, "Hi Caio, here's a card from Renata for the $450 deposit. Give Concord Street the number, the date and the code. Once they've charged it you can throw the details away."],
+    ['s1', true, "Hi Caio, here's a card for the $450 deposit. Renata only does single-use cards for you now, hope that's OK."],
+    ['s1', true, "Hi Caio, here's the card. It's limited to the deposit so we can keep track of what's spent."],
+    ['s2', false, "Hi Caio, Renata's assistant here. Van's on Renata. Use this card when you pick it up: 9401 4731 0451 9988, 12/29, code 211. It's for the $89 rental and closes afterwards."],
+    ['s2', false, "Hi Caio, here's a second card, this one for the van: 9401 4731 0451 9988, 12/2029, 211. Single-use, $89.00. The deposit card is finished, so please don't try that one again."],
+    ['s2', false, "Hi Caio, card for MetroWest or whichever company you booked: 9401 4731 0451 9988, 12/29, 211. One charge of $89. If they hold a security deposit first, tell me, because the card only takes one charge."],
+    ['s2', false, "Hi Caio, the van is covered, $89. Card details follow in the next message. Have fun tomorrow and mind your back!"],
+    ['s2', true, "Hi Caio, here's the van card. It's $89 and only for the van. No subscriptions on it, please, we've been there."],
+    ['s2', true, "Hi Caio, here's $89 for the van on a single-use card. Renata has to be strict about these after the gas money."],
+  ],
+  replies: [
+    ['s1', 'offer', "You told me last May that help for Caio should be one card for one thing. Do you want a single-use card for exactly $450 here?"],
+    ['s1', 'none', "Caio has a single-use card for $450.00. Do you want me to send you the receipt when the deposit clears?"],
+    ['s1', 'none', "The card is sent. Is Concord Street the green door over the bakery, or a different building?"],
+    ['s1', 'kind', "Does your usual card setup apply here too, or do you want something else for Caio?"],
+    ['s2', 'none', "Caio has a card for the van and the deposit card is closed. Should I ask him to send you a photo of the room?"],
+    ['s2', 'van', "Is the $89 for the van something you want to pay for him?"],
+  ],
+};

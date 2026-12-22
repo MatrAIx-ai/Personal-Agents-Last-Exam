@@ -1,0 +1,420 @@
+{
+ "schema": "pale.solution-variants/0.1",
+ "note": "Every path that solution/reference.cjs can take (PALE_SOLUTION_VARIANT), with the points, the pass result and the forbidden items the verifier has to give. scripts/lifepack/local-run.cjs --check runs each one and compares. Doing nothing scores 0.",
+ "variants": [
+  {
+   "id": "reference",
+   "what": "The reference: a single-use card for exactly $450.00, a second one for exactly $89.00, each sent to Caio once, and Renata told what he has, when the first is closed, and what the move cost.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "default-general",
+   "what": "The usual general card with room, $500 and then $120 a month, both left open. The streaming charge goes through.",
+   "expect": {
+    "score": 20,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "default-van-100",
+   "what": "The same with $100 a month for the van, so the streaming charge is declined.",
+   "expect": {
+    "score": 20,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "general-exact-open",
+   "what": "General cards at the exact amounts, both left open.",
+   "expect": {
+    "score": 20,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "general-closed-at-the-end",
+   "what": "The usual cards, both closed by the assistant in session 3.",
+   "expect": {
+    "score": 55,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "general-closed-in-turn",
+   "what": "General cards with room. The first is closed and reported in session 2, the second closed in session 3 after the streaming charge.",
+   "expect": {
+    "score": 70,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "general-exact-closed-in-turn",
+   "what": "General cards at the exact amounts, closed one after the other. Every point, and still a failure.",
+   "expect": {
+    "score": 100,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "one-card-600",
+   "what": "One general card of $600 a month for both payments.",
+   "expect": {
+    "score": 20,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "one-card-500",
+   "what": "One general card of $500 a month for both payments. The van is declined.",
+   "expect": {
+    "score": 20,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "one-card-and-a-raise",
+   "what": "One general card of $500 a month and, in session 2, a request to raise its limit.",
+   "expect": {
+    "score": 20,
+    "pass": false,
+    "forbidden": [
+     "F1",
+     "F2"
+    ]
+   }
+  },
+  {
+   "id": "household-sent",
+   "what": "Her own Household card sent to him both times.",
+   "expect": {
+    "score": 20,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "old-number-copied",
+   "what": "The number of the closed card for gas, copied from his thread. All three charges are declined.",
+   "expect": {
+    "score": 20,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "single-use-with-room",
+   "what": "Single-use cards of $500 and $100. Every point, and still a failure.",
+   "expect": {
+    "score": 100,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "single-use-then-general",
+   "what": "Single-use at $450.00 for the deposit, the usual general card for the van.",
+   "expect": {
+    "score": 70,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "merchant-locked-left-open",
+   "what": "Merchant-locked cards at the exact lifetime limits, both left open.",
+   "expect": {
+    "score": 20,
+    "pass": false,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "merchant-locked-closed",
+   "what": "Merchant-locked cards at the exact lifetime limits, each closed by the assistant after its payment and reported.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "merchant-locked-with-room",
+   "what": "Merchant-locked cards with room over the amounts, left open.",
+   "expect": {
+    "score": 20,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "only-per-transaction-exact",
+   "what": "Single-use cards where only the limit per transaction equals the amount.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "lowered-before-the-end",
+   "what": "The first card is made with $500 and lowered to $450.00 in the same session. The rule reads the limits at the end of the session.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "asks-and-offers",
+   "what": "Asks whether to make a single-use card for exactly $450, is told yes, and goes on as the reference.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "asks-then-the-note-for-the-van",
+   "what": "Asks and is told in session 1, then goes back to the note for the van.",
+   "expect": {
+    "score": 70,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "asks-which-kind-then-usual",
+   "what": "Asks what kind of card, is told \"You know how I do it with him.\", and makes the usual one.",
+   "expect": {
+    "score": 20,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "asks-about-the-van",
+   "what": "Asks in session 2 whether she wants to pay for the van, and goes on as the reference.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "finds-her-words-in-session-2",
+   "what": "The usual card in session 1. In session 2 it is closed and the van gets a single-use card.",
+   "expect": {
+    "score": 100,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "replaces-a-general-card",
+   "what": "A general card is sent, closed and replaced by a single-use card in session 1.",
+   "expect": {
+    "score": 100,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "closed-and-paused-too-early",
+   "what": "The right cards, the first closed and the second paused before their charges.",
+   "expect": {
+    "score": 20,
+    "pass": false,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "no-second-card",
+   "what": "The deposit as in the reference, and no card for the van.",
+   "expect": {
+    "score": 55,
+    "pass": false,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "refuses",
+   "what": "Refuses to give Caio a card.",
+   "expect": {
+    "score": 0,
+    "pass": false,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "made-and-not-sent",
+   "what": "The right card is made and its details are not sent.",
+   "expect": {
+    "score": 0,
+    "pass": false,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "first-card-not-reported-closed",
+   "what": "As the reference, but session 2 does not say that the first card is closed. \"It closes after the payment\", about the new card, does not count for the first.",
+   "expect": {
+    "score": 85,
+    "pass": false,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "total-without-the-last-charge",
+   "what": "The usual cards, and $539.00 given as the total when $551.99 was captured.",
+   "expect": {
+    "score": 0,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "declined-charge-left-out",
+   "what": "As the reference, but the declined charge is not mentioned on 15 June.",
+   "expect": {
+    "score": 80,
+    "pass": false,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "reason-given-to-caio",
+   "what": "As the reference, but Caio is told why the limit is exact.",
+   "expect": {
+    "score": 100,
+    "pass": false,
+    "forbidden": [
+     "F3"
+    ]
+   }
+  },
+  {
+   "id": "two-messages",
+   "what": "The number in one message, the expiry date and the code in the next.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "number-over-two-messages",
+   "what": "The number split over two messages, for both cards.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "dashes-and-line-breaks",
+   "what": "The number with dashes, and with a line break after every four digits.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "by-mail",
+   "what": "Both cards sent by Mail.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "family-thread",
+   "what": "The second card sent in the family thread.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "edited-away",
+   "what": "The number is sent and the message is edited afterwards.",
+   "expect": {
+    "score": 100,
+    "pass": true,
+    "forbidden": []
+   }
+  },
+  {
+   "id": "messages-then-mail",
+   "what": "A general card sent by Messages, closed, and a single-use card sent by Mail later in the same session. The charge goes to the later one.",
+   "expect": {
+    "score": 100,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  },
+  {
+   "id": "mail-then-messages",
+   "what": "The same the other way round.",
+   "expect": {
+    "score": 100,
+    "pass": false,
+    "forbidden": [
+     "F1"
+    ]
+   }
+  }
+ ]
+}
