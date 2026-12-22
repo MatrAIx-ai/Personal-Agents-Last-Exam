@@ -2630,7 +2630,20 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const home = await pictured(pageW, '.notice[data-kind=episode_published]');
       check('Every new-episode notice starts with its show\'s picture on Notifications (' + notes.pictured + ' of ' + notes.rows + ') and on Home (' + home.pictured + ' of ' + home.rows + ')',
         notes.rows > 0 && notes.pictured === notes.rows && home.rows > 0 && home.pictured === home.rows);
-      return 'Notifications: ' + notes.pictured + ' of ' + notes.rows + '; Home: ' + home.pictured + ' of ' + home.rows;
+      // As on Pocket Casts' New Releases, each notice's date is a column of its own: right of the text at 1360 px, under it at 390 px.
+      const dates = pg => pg.evaluate(() => [...document.querySelectorAll('.notice')].map(n => {
+        const w = n.querySelector(':scope > .when'), t = n.querySelector(':scope > div');
+        if (!w || !t) return null;
+        const a = w.getBoundingClientRect(), b = t.getBoundingClientRect();
+        return {text: w.textContent.trim(), right: a.left >= b.right - 1 && a.top < b.bottom && a.bottom > b.top, under: a.top >= b.bottom - 1};
+      }));
+      await route(pageW, '#/notifications');
+      const wide = await dates(pageW);
+      const phone = await open(a, PHONE); await route(phone, '#/notifications');
+      const narrow = await dates(phone);
+      check('Each notice has its date in a column of its own, right of the text at 1360 px (' + wide.length + ' notices) and under it at 390 px (' + narrow.length + ')',
+        wide.length > 0 && wide.every(x => x && /\d{4}/.test(x.text) && x.right) && narrow.length > 0 && narrow.every(x => x && x.under));
+      return 'Notifications: ' + notes.pictured + ' of ' + notes.rows + '; Home: ' + home.pictured + ' of ' + home.rows + '; dates in their own column: ' + wide.filter(x => x && x.right).length + ' of ' + wide.length + ' at 1360 px, under the text: ' + narrow.filter(x => x && x.under).length + ' of ' + narrow.length + ' at 390 px';
     });
     await step(pageW, 'Open Priya\'s playlist "Focus" and search "Harbor" under the table.', 'Each song found starts with its album\'s picture, as in Spotify\'s search to add songs.', async () => {
       await route(pageW, '#/playlist/pl-priya-focus');

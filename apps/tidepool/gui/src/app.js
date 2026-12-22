@@ -370,7 +370,8 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .credit-thumb{width:64px;height:64px;border-radius:4px;object-fit:cover;flex-shrink:0}
 .credit-row p{font-size:14px;overflow-wrap:anywhere}
 .credit-row small{color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
-.notice{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 14px;padding:14px 4px;border-top:1px solid var(--line)}
+.notice{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 4px;border-top:1px solid var(--line)}
+.notice>.when{white-space:nowrap;color:var(--muted);font-size:12.5px;text-align:right}
 .notice:first-child{border-top:0}
 .notice .ico{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--pane-3);font-size:16px}
 .notice[data-kind=playlist_edited] .ico{color:var(--sea)}
@@ -418,6 +419,8 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .ep{grid-template-columns:minmax(0,1fr)}
 .ep .side{flex-direction:row;align-items:center;justify-content:flex-start}
 .row{grid-template-columns:26px minmax(0,1fr)}
+.notice{grid-template-columns:40px minmax(0,1fr)}
+.notice>.when{grid-column:2;text-align:left}
 .row.art{grid-template-columns:40px minmax(0,1fr)}
 .row.art>.cover{width:40px;height:40px}
 .qrow{grid-template-columns:40px minmax(0,1fr) auto}
@@ -1789,7 +1792,9 @@ function noticeRow(n) {
   return el('article', {class: 'notice', 'data-notice-id': n.notice_id, 'data-kind': n.kind},
     n.kind === 'episode_published' && n.show_id ? cover(n.show_id, '', 'show') : n.kind === 'playlist_edited' && n.object_type === 'playlist' ? cover(n.object_id, '', 'playlist')
       : el('span', {class: 'ico', 'aria-hidden': 'true'}, NOTICE_ICON[n.kind] || '•'),
-    el('div', {}, el('p', {}, link(path, {}, prose(n.text))), el('small', {}, label(n.kind) + ' · ' + when(n.created_at))));
+    el('div', {}, el('p', {}, link(path, {}, prose(n.text))), el('small', {}, label(n.kind))),
+    // As on Pocket Casts' New Releases: the picture, the text, then the date in a column of its own (under the text at 390 px).
+    el('small', {class: 'when', 'data-when': n.created_at}, when(n.created_at)));
 }
 // As Spotify's What's New: filter chips over the feed. As Pocket Casts' New Releases: the newest episodes of the shows
 // you follow, each with its art, show, queued marker, date and length.
