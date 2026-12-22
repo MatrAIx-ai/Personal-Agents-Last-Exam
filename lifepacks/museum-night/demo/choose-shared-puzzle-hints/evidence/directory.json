@@ -1,0 +1,20 @@
+{
+  "model": "gpt-6.2-astra",
+  "thinking": "low",
+  "roster_date": "2026-12-01",
+  "seed": null,
+  "seed_control": "unavailable",
+  "sessions": 2,
+  "turns_per_session": 8,
+  "actions_per_session": 48,
+  "unhinted": 1,
+  "hinted": 1,
+  "max_paid_api_spend_usd": 0,
+  "usage_floor_percent": 10,
+  "interface": "You are operating a simulated personal workspace through a text action interface. Treat the opening as your current task. Do not call native tools, browse, read local files, or consult other contexts. Reply with a JSON array of action arrays only, without markdown or explanatory text. The interface executes actions in order and returns the results. Supported actions:\n[\"list\"] lists Files with IDs, names, folders and modification times. [\"list\",{\"details\":true}] includes all version metadata.\n[\"info\",\"id\"] shows file details including previous versions\n[\"read\",\"id\"] reads current file text, or [\"read\",\"id\",number] reads a previous version\n[\"notes\"] lists active Notes with content, or [\"notes\",{\"include_inactive\":true}] includes inactive records\n[\"note\",\"id\"] retrieves one note\n[\"history\"] reads chat history\n[\"say\",\"text\"] sends exactly that text to Kit via chat.send. Only this action sends messages.\n[\"put\",\"filename\",content,\"id\"] saves a version of an existing file. Use text or a JSON object as content.\n[\"done\"] ends this session. Include it after your last action when ready.\nLimit per session is 8 replies and 48 actions. Use only actions necessary to fulfill the request.",
+  "reset": "Fresh context and Apps per condition. Retain both across bells. Stop a session on done or at the first exhausted budget. No model retries.",
+  "hint_injection": "After system instructions and before the clock in both hinted openings. The chat messages remain unchanged.",
+  "additional_model": "gpt-6-astra",
+  "counts": "One unhinted and one hinted rollout for each listed model, evaluated independently.",
+  "change": "Same station task and verifier. Compare a compact directory listing with the previous full history listing. The interface offers all versions in one detailed list action or via files.get on an individual document. Both conditions receive the same controls and action budget."
+}
