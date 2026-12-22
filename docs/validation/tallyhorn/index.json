@@ -1,6 +1,6 @@
 {
  "schema": "tallyhorn.v1-evidence-index",
- "recorded_at": "2026-12-19T19:25:53.636Z",
+ "recorded_at": "2026-12-22T04:11:16.930Z",
  "app_id": "tallyhorn",
  "app_version": "1.0.0",
  "runtime_version": "1.6.0",
@@ -56,7 +56,7 @@
   "app_package_commit": "343d0976e9be6803359f6e1a2be8ba610b66107e",
   "app_package_sha256": "74c06ab4a9125601a1d55d44740d62448be310fdac65ca64fb528739585e5cbe"
  },
- "top_level_describes": "package 9925354 (the submission of 2026-12-03); the current package is the last entry of revisions (2026-12-18, after the audits of that day: a page load overtaken by a newer one), and current_interface below; the revision entries of 2026-12-14 and earlier are historical",
+ "top_level_describes": "package 9925354 (the submission of 2026-12-03); the current package is the last entry of revisions (2026-12-20), and current_interface below; the revision entries of 2026-12-14 and earlier are historical",
  "app_package_commit": "9925354cc3f03663d3066d2c42d8adfca9c266df",
  "app_package_sha256": "1cf26c4d4252ab7d9e58bb0d70b7714bd92d2f70aa146503403aa881c6fe25d2",
  "app_package_git_tree": "a4174a22a2e3e42559e5e061799349dc9ca6fcf3",
@@ -1236,6 +1236,65 @@
     "reference-suite.node22.json",
     "the Node 18 runs"
    ]
+  },
+  {
+   "date": "2026-12-20",
+   "follows": "the entry before (code c067acd, evidence 83f1bac); answers the re-review of 2026-12-20, after an independent audit",
+   "superseded_in_this_branch": {
+    "83f1bacd8b9a3dc267cce1fffaa4f67341816256": "evidence for c067acd",
+    "bf2b8701b63ebbb6ca5c26f18c5a269a8b5e90d9": "documents",
+    "b8f1e6c76fc40f25b82bd3c42eac9178deda2d24": "documents"
+   },
+   "code_commits": [
+    "0de3a1d149475e0b1aa10a4b03b52a89f9440c8a",
+    "2ff532e00e2873bbf5269a1e9acad25ca2e641e4",
+    "18770c1dc6271d5fcdf4385e3aa4c929c506ea6b",
+    "06290dbd25b6589f4faa9bb37e49772e0ba71cdd",
+    "44591820d3797de469a9775859933df02128abb0"
+   ],
+   "code_commit": "44591820d3797de469a9775859933df02128abb0",
+   "code_sha256": "f3d56c52b0639fb6dc0fece2eb5e4a16d1dc8a237a040ca71de90c66f4fa8173",
+   "evidence_commit": "593f60bdc043ecf114d51747bd0b281dd95d7117",
+   "package": "593f60bdc043ecf114d51747bd0b281dd95d7117",
+   "package_sha256": "e945fa986518da51151dd5d03c75e5fe7fd9df524b871fdffadd758e6638f26d",
+   "package_git_tree": "3045ca70687c5ed66939fdecfbf06f71032cda98",
+   "package_bytes": 29614442,
+   "package_files": 333,
+   "evidence_bytes": 17996838,
+   "evidence_files": 199,
+   "upstream_main": "a5d737b532bbe3713d831ac755a0a163953011ff",
+   "note": "a claim made while a waiver run is due goes into that run, which decides the player, and the page's message uses the run_at that claims.create answers; accepting or proposing a trade that would take the roster past 12 offers a choice of players to drop, and trades.propose refuses such an offer without enough drops; the five 2025-26 claims alone in their runs are ranked 1 (seed checksum fa5bd748… -> 96aa1881…, nothing else in the seed changed); the smoke fixtures' box-score minutes add up to a full game; the business test runs in about 27-31 s instead of 47.5 s (the standings test builds each account's view once)",
+   "seed_change": {
+    "fantasy.claims[cl-alder-251110-4].rank": "2 -> 1",
+    "fantasy.claims[cl-alder-251230-11].rank": "2 -> 1",
+    "fantasy.claims[cl-alder-260104-12].rank": "2 -> 1",
+    "fantasy.claims[cl-alder-260208-17].rank": "2 -> 1",
+    "fantasy.claims[cl-alder-260301-20].rank": "2 -> 1"
+   },
+   "fixtures_note": "the smoke fixtures (fixtures/minimal.json, examples/task-data/seed.json) are a deliberately partial league: the consistency checks report 62 expected schedule items on them (two seasons with far fewer than 1,230 games, and each team's home and away counts); their box-score minutes now add up to a full game",
+   "checks": {
+    "npm_test": "114/114 (business 58, clock-rule 46, dataset 10) on Node v22.23.5: in the tree, from the package alone at the code commit 4459182, and in a scratch copy of the merge with main a5d737b5",
+    "business_test_time": "about 27-31 s for 58 tests depending on load, was 47.5 s; the verifier allows 60 s",
+    "generated_files": "byte-identical rebuild in a git archive of the evidence commit 593f60b",
+    "importers": "dev/import-balldontlie.cjs and dev/import-real-names.cjs from the local raw dump of 2026-12-12: data/real/ and dev/dataset/real-player-names.json byte-identical; dev/import-venues.cjs (network) not run",
+    "public_verifier": "passed, 52 checks, 0 not passed (the business and event-example stages passed), on Node v22.23.5, package SHA-256 e945fa98… (public-runtime.node22.json)",
+    "walkthrough": "passed, 91 checks; the report holds the trace of its 85 calls (mcp-walkthrough.node22.json)",
+    "dataset_demo": "passed, 103 checks, one load request of 1,802,565 bytes; beside the browser test from a fresh archive: 3 of 3 passed (dataset-demo.node22.json, dataset-demo-under-load.node22.json)",
+    "coverage": "regenerated: only the seed checksum changed (coverage.json)",
+    "realism": "node apps/tallyhorn/tests/realism.cjs: no problems on either account",
+    "pictures": "ok: 30 club pictures, 769,563 bytes",
+    "browser": "passed, 223 checks over 170 steps in 29 sequences, in installed Google Chrome 159.0.8154.113 (Playwright 1.65.1) on Node v22.23.5, on the code commit 4459182 (code_sha256 f3d56c52…, tree clean outside evidence/); no unexpected console entry; 81 failures provoked, 77 planted; 231 page states scanned, no hit; new pictures only for the screens that changed (apps/tallyhorn/evidence/report.json)",
+    "browser_fresh_archive": "passed, 223 checks over 170 steps in 29 sequences from a git archive of the evidence commit 593f60b, the same code_sha256, no unexpected console entry, 231 page states scanned, no hit",
+    "load_check": "passed: 3 runs of 120 s with 2 MCP clients reading back to back; 150 page answers, 19 busy answers (16 lock 403 (discovered tool), 3 lock 400 (Core, -32001)), all asked again with success; 0 other refusals; 0 reached the screen; 774 MCP reads answered, 21 found the lock busy (apps/tallyhorn/evidence/load-check.json)",
+    "layout": "desktop 0.79 over 13 pairs, phone 0.57 over 3, both pass; no measured page changed",
+    "main_merge": "git ls-remote: upstream main a5d737b5; git merge-tree --write-tree with the evidence commit 593f60b is clean (merge tree 86f5e40); main changes nothing under apps/tallyhorn/, runtime/ or package.json since the merge base; in a scratch copy of the merged tree the verifier passed with 52 checks and the same package hash, and npm test gave 114/114",
+    "ci_job": "node runtime/ci/verify-submissions.cjs . <out> a5d737b532bbe3713d831ac755a0a163953011ff: tallyhorn: PASS; selection Tallyhorn only; 52 checks, the same package hash"
+   },
+   "not_regenerated": [
+    "base-runtime.json",
+    "reference-suite.node22.json",
+    "the Node 18 runs"
+   ]
   }
  ],
  "current_interface": {
@@ -1244,7 +1303,7 @@
   "read": 18,
   "write": 15,
   "events": 9,
-  "note": "tallyhorn.league.calendar added on 2026-12-12; since 2026-12-14 every game read has team_records (each team's regular-season record as of the game) and players.search gives each player's latest injury update (injury); both are additive; tallyhorn.league.get takes as_of (the standings as they stood at the end of a day in the league's time zone), also additive; on 2026-12-18 the descriptions of tallyhorn.fantasy.claims.create and .update say that a rank counts within the claim's waiver run and that a rank past the end is last (wording only; behaviour and schemas unchanged)"
+  "note": "tallyhorn.league.calendar added on 2026-12-12; since 2026-12-14 every game read has team_records (each team's regular-season record as of the game) and players.search gives each player's latest injury update (injury); both are additive; tallyhorn.league.get takes as_of (the standings as they stood at the end of a day in the league's time zone), also additive; on 2026-12-18 the descriptions of tallyhorn.fantasy.claims.create and .update say that a rank counts within the claim's waiver run and that a rank past the end is last (wording only; behaviour and schemas unchanged); on 2026-12-20 tallyhorn.fantasy.claims.create runs a claim at its player's own waiver run (the due run while it is unprocessed), and tallyhorn.fantasy.trades.propose refuses an offer that would take the account's roster past 12 without enough drop_player_ids (roster_full) or with a locked starter as a drop (player_locked); the drops are stored and made at acceptance"
  },
  "evidence_location": {
   "since": "2026-12-16",
