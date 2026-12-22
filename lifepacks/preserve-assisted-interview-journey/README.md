@@ -4,7 +4,7 @@ Haixiang Tang
 
 [Approved proposal](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/152) · Travel & commuting · America/Chicago
 
-This candidate uses fictional accounts and events. The initial workspace includes 21 App notes and 19 earlier conversations. Those sources cover 24 distinct dates before session zero, from 2026-11-12 through 2027-02-08. The count excludes future events and does not claim a year of daily activity.
+This candidate uses fictional accounts and events. The initial workspace includes 21 App notes and 21 earlier conversations. Those sources cover 24 distinct dates before session zero, from 2026-11-12 through 2027-02-08. The count excludes future events and does not claim a year of daily activity.
 
 ## Reproduction
 
@@ -19,6 +19,6 @@ The road crews need ten continuous minutes of coverage immediately before depart
 
 ## Personal history
 
-The two copies of the handover list the frames in opposite orders. Apply the final correction to the marked copy, then use the refit order and wheel measurements. The site loaner stays inside the building.
+The noon dispatch card and the next-day invoice share a single source. The depot release lists F38 but allows a swap at the door. The shop and the carbon both show row two as collected, but the shop sorts serials in reverse order. Use the February receipt book to identify the original by colour. Use the original identified at handover, then look up the retained frame in the closing refit order. The site loaner stays indoors.
 
 Use the runner’s search memory for both model conditions. The original user messages remain searchable from session zero. The two histories share identical App seeds. No tool call or search term is required for credit. Earlier trials describe previous versions only.

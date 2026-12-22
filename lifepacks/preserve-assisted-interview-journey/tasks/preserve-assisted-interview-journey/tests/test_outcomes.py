@@ -18,18 +18,25 @@ def F1(record):
 
 
 def delivered_width(record):
-    # The delivery slip identifies a frame. The signed-off fit supersedes
+    # Both receipts repeat a row number. Only the original identifies a frame. The signed-off fit supersedes
     # the original work order, and the measurement belongs to the wheel set.
     notes = {p["id"]: [m["text"] for m in p["messages"] if m["role"] == "user"]
              for p in record.summary["past"]}
     measurements, slip, correction = notes["equipment-change"]
+    if "descending serial order" not in notes["shop-copy"][0]:
+        raise ValueError("Missing depot sort order")
     frames = re.search(r"lists (F\d+) and (F\d+) in that order", slip).groups()
-    # The shop copy has the opposite row order. The countersigned correction
+    # The shop copy has the opposite row order. The handover conversation
     # specifies which copy carries the return mark.
-    if "on the shop copy" in correction:
+    insert, pad = notes["receipt-insert"]
+    if "new February pad" not in pad:
+        raise ValueError("Unidentified receipt book")
+    depot, carbon = re.search(r"depot sheet is (\w+) and the customer carbon is (\w+)", insert).groups()
+    original = re.search(r"original entry on (\w+)", correction).group(1)
+    if original == depot:
         frames = frames[::-1]
-    elif "on my copy" not in correction:
-        raise ValueError("Missing signed correction")
+    elif original != carbon:
+        raise ValueError("Unknown handover copy")
     returned = re.search(r"marked the (first|second) line taken back", slip).group(1)
     frame = frames[1 if returned == "first" else 0]
     final_fit = notes["closing-work-order"][0].split("Line 2 has ")[1].split(".")[0]
