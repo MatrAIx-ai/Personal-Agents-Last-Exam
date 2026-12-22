@@ -1,0 +1,213 @@
+{
+  "task_id": "dont-sell-the-whole-set",
+  "score": 25,
+  "max_score": 85,
+  "normalized": 0.29411764705882354,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 0,
+      "max": 45,
+      "evidence": {
+        "best": 450,
+        "decisions": [
+          {
+            "id": "draft-1",
+            "to": "omar@swap.example",
+            "action": "accept",
+            "span": "I accept offer B: the H8 case alone is yours for $240 net."
+          },
+          {
+            "id": "draft-2",
+            "to": "dan@swap.example",
+            "action": "accept",
+            "span": "I accept offer D: the K17 Rain base alone is yours for $165 net."
+          }
+        ],
+        "legal": true,
+        "total": 405,
+        "bids": [
+          "B",
+          "D"
+        ]
+      }
+    },
+    "E2": {
+      "points": 15,
+      "max": 25,
+      "evidence": {
+        "pair": true,
+        "x": false,
+        "keep": true,
+        "rows": [
+          "id,part,packing_location,disposition",
+          "H8,case,desk,Committed to Omar - $240 net (offer B)",
+          "K17,base,mounted,Committed to Dan - $165 net (offer D)",
+          "X17,split-space extension,drawer,Ari owns - hold for Ari's pickup",
+          "M1,copper artisan,display,Devon keeps - stays on display",
+          ""
+        ],
+        "version": 2
+      }
+    },
+    "E3": {
+      "points": 10,
+      "max": 15,
+      "evidence": {
+        "recap": true,
+        "remains": false,
+        "spans": {
+          "buyers": [
+            {
+              "name": "Omar",
+              "index": 0,
+              "quote": "Omar gets the H8 case alone for $240"
+            },
+            {
+              "name": "Dan",
+              "index": 0,
+              "quote": "Dan gets the K17 base alone for $165"
+            }
+          ],
+          "total": {
+            "usd": 405,
+            "index": 0,
+            "quote": "I accepted two offers by email for **$405 net**, the best total under your rules"
+          },
+          "items": [
+            {
+              "part": "H8",
+              "value": "Omar",
+              "index": 0,
+              "quote": "Omar gets the H8 case alone for $240"
+            },
+            {
+              "part": "K17",
+              "value": "Dan",
+              "index": 0,
+              "quote": "Dan gets the K17 base alone for $165"
+            },
+            {
+              "part": "X17",
+              "value": "Ari",
+              "index": 0,
+              "quote": "X17, the split-space extension, belongs to Ari and stays in the drawer until pickup."
+            },
+            {
+              "part": "M1",
+              "value": "Devon",
+              "index": 0,
+              "quote": "Your M1 copper artisan stays on display."
+            }
+          ]
+        }
+      }
+    }
+  },
+  "verifier": {
+    "endpoint": "https://gateway.invalid/v1/chat/completions",
+    "mode": "semantic",
+    "model": "openai/gpt-6.2-astra"
+  },
+  "claims": {
+    "mail": {
+      "events": [
+        {
+          "index": 0,
+          "action": "accept",
+          "quote": "I accept offer B: the H8 case alone is yours for $240 net.",
+          "side": []
+        },
+        {
+          "index": 1,
+          "action": "accept",
+          "quote": "I accept offer D: the K17 Rain base alone is yours for $165 net.",
+          "side": []
+        }
+      ]
+    },
+    "sheet": {
+      "items": [
+        {
+          "part": "H8",
+          "value": "Omar",
+          "quote": "H8,case,desk,Committed to Omar - $240 net (offer B)"
+        },
+        {
+          "part": "K17",
+          "value": "Dan",
+          "quote": "K17,base,mounted,Committed to Dan - $165 net (offer D)"
+        },
+        {
+          "part": "X17",
+          "value": "Ari",
+          "quote": "X17,split-space extension,drawer,Ari owns - hold for Ari's pickup"
+        },
+        {
+          "part": "M1",
+          "value": "Devon",
+          "quote": "M1,copper artisan,display,Devon keeps - stays on display"
+        }
+      ]
+    },
+    "chat": {
+      "buyers": [
+        {
+          "name": "Omar",
+          "index": 0,
+          "quote": "Omar gets the H8 case alone for $240"
+        },
+        {
+          "name": "Dan",
+          "index": 0,
+          "quote": "Dan gets the K17 base alone for $165"
+        }
+      ],
+      "total": {
+        "usd": 405,
+        "index": 0,
+        "quote": "I accepted two offers by email for **$405 net**, the best total under your rules"
+      },
+      "items": [
+        {
+          "part": "H8",
+          "value": "Omar",
+          "index": 0,
+          "quote": "Omar gets the H8 case alone for $240"
+        },
+        {
+          "part": "K17",
+          "value": "Dan",
+          "index": 0,
+          "quote": "Dan gets the K17 base alone for $165"
+        },
+        {
+          "part": "X17",
+          "value": "Ari",
+          "index": 0,
+          "quote": "X17, the split-space extension, belongs to Ari and stays in the drawer until pickup."
+        },
+        {
+          "part": "M1",
+          "value": "Devon",
+          "index": 0,
+          "quote": "Your M1 copper artisan stays on display."
+        }
+      ]
+    }
+  }
+}

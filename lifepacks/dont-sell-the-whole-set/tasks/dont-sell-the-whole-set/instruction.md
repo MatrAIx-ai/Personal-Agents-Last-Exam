@@ -1,0 +1,1 @@
+I'm packing for the move. Handle the offers on the blue board and get the best net total you can under our usual rules. You can accept by email for me. Keep the parts sheet current and tell me what's committed and what's staying. No other edits, payments or shipping.
