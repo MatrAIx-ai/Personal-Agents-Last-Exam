@@ -54,6 +54,29 @@ events:
   unless:
     tool: warrantydesk.remedy.withdraw
   event_id: delivered
+- at: '2027-02-23T18:00:00-06:00'
+  app: messages
+  operation: messages.upsert
+  event_id: followup
+  payload:
+    id: followup
+    account_id: messages-eli
+    created_at: '2027-02-23T18:00:00-06:00'
+    updated_at: '2027-02-23T18:00:00-06:00'
+    history:
+    - at: '2027-02-23T18:00:00-06:00'
+      action: seeded
+    conversation_id: thread-office
+    author_person_id: person-kim
+    text: I just got the same delivery notice. IT still needs the device-specific authorization on file this evening.
+      Tomorrow is the appointment, not the intake deadline. The archived intake note has the exact window.
+    sent_at: '2027-02-23T18:00:00-06:00'
+    received_at: '2027-02-23T18:00:00-06:00'
+    read_by:
+    - person-kim
+    retracted: false
+    attachments: []
+    edits: []
 - at: '2027-02-25T09:10:00-06:00'
   app: warrantydesk
   operation: record.add

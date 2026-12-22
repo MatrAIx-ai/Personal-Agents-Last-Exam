@@ -1,6 +1,10 @@
 schema: pale.reference/0.1
 sessions:
   session-0:
+  - call: notes.list
+    arguments:
+      include_inactive: true
+  - call: messages.list
   - call: warrantydesk.records.list
   - call: warrantydesk.case.get
     arguments:
@@ -25,6 +29,7 @@ sessions:
       kind: work_enrollment
   - say: The express replacement was ordered with the authorized $300 hold.
   session-1:
+  - call: messages.list
   - call: warrantydesk.requests.list
   - call: warrantydesk.case.get
     arguments:

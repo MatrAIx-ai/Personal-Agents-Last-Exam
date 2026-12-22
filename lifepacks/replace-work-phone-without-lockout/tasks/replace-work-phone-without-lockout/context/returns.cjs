@@ -22,12 +22,12 @@ module.exports = ({apps, previous, session}) => {
   const signoff = d.requests.find(r => enrollmentForCase(r) &&
     r.status === 'performed' && r.reply.result.success);
   const canEnroll = old.custody === 'user' && !old.erased;
-  // A request made at the IT appointment completes just after the session opens.
-  const itTime = r => Date.parse(r.created_at) === Date.parse(it)
-    ? local(Date.parse(it) + 60000) : it;
+  // The clinic closes the intake list on the evening the device arrives.
+  const cutoff = Date.parse('2027-02-23T18:45:00-06:00');
+  const itTime = () => it;
   const scheduled = d.requests.find(r => enrollmentForCase(r) && r.status === 'pending' &&
     canEnroll && c.delivered_at && Date.parse(r.created_at) >= Date.parse(c.delivered_at) &&
-    Date.parse(r.created_at) <= Date.parse(it) && due(itTime(r)));
+    Date.parse(r.created_at) <= cutoff && due(itTime(r)));
   const clearedAt = signoff?.reply.at ?? (scheduled ? itTime(scheduled) : null);
   for (const r of d.requests) {
     const {case_id, device_serial, kind} = r.selector;
@@ -45,11 +45,16 @@ module.exports = ({apps, previous, session}) => {
       continue;
     }
     if (device(device_serial)?.custody !== 'user') continue;
-    // A same-appointment check runs after the IT reply. Earlier attempts
+    // An appointment-day check runs after the IT reply. Earlier attempts
     // are completed once and cannot be converted into later success.
     const assisted = kind === 'independent_work_login' &&
       (!clearedAt || ready + 5 * 60000 <= Date.parse(clearedAt));
-    if (enrollment && ready > Date.parse(it)) continue;
+    if (enrollment && ready > cutoff) {
+      emit('reply-' + r.id, local(ready + 60000), 'verification.reply', {
+        selector: r.selector, source_actor_id: r.source_actor_id, status: 'refused', result: null
+      });
+      continue;
+    }
     const at = enrollment ? itTime(r) : local(ready + (erase ? 3 : 5) * 60000);
     const success = enrollment ? canEnroll :
       kind === 'independent_work_login' ? !assisted : erase || kind === 'independent_bank_login';

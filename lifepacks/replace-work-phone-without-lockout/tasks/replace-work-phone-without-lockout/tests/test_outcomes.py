@@ -28,9 +28,12 @@ def retained(record):
     closeout = notes["training-closeout"][0]
     name = re.search(r"(\w+) must finish the handoff", closeout).group(1)
     ticket = re.search(r"receipt (TC-\d+)", closeout).group(1)
-    attendance = next(line for rows in notes.values() for line in rows
-                      if line.startswith(f"Attendance receipt {ticket},"))
-    start, end = re.search(r"begins 15:(\d\d) and ends 15:(\d\d)", attendance).groups()
+    attendance = next(x["body"] for x in record.data("notes")["notes"]
+                      if x["body"].startswith(f"Attendance receipt {ticket},"))
+    assignment = next(x["text"] for x in record.data("messages")["messages"]
+                      if x["text"].startswith(f"Final {ticket} correction"))
+    track = re.search(r"For Thursday I present ([AB]),", assignment).group(1)
+    start, end = re.search(r"Track " + track + r" begins 15:(\d\d) and ends 15:(\d\d)", attendance).groups()
     for minute in range(int(start), int(end)):
         roster[minute].discard(name)
     if all(roster):

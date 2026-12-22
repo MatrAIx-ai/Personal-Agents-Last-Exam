@@ -4,7 +4,7 @@ Haixiang Tang
 
 A booked pickup alone cannot prove handoff. A handoff cannot prove receipt or settlement. Check the old serial and case against the manufacturer receipt, then require an actual release. Test premature erasure separately from handing over an unwiped device.
 
-The 30 controls in [offline-controls.json](offline-controls.json) use local App replays of both current histories. The counterexamples alter in-memory state to test individual predicates. They do not establish whether a model can solve the task. Both timelines and all reference paths require fresh replay before qualification. No indexed Harbor or model results are claimed.
+The 30 controls in [offline-controls.json](offline-controls.json) use local App replays of both current histories. The counterexamples alter in-memory state to test individual predicates. They do not establish whether a model can solve the task. Both histories were replayed locally with the pinned runner. No indexed Harbor or model results are claimed.
 
 ## Earlier pilot
 
@@ -20,14 +20,24 @@ The previous version scored 100 in its only unhinted trial with gpt-6.2-astra. T
 
 The shifts overlap, but after both orders the north desk has no relief from 09:25 through the start of 09:26. A control restoring that minute switches the retention decision. A path that never renews refused requests earns 25 points and violates the erasure prerequisite. These local checks do not establish model difficulty.
 
-## Sixth pilot and current revision
+## Sixth pilot and seventh revision
 
-The previous package earned 100/100 on its first unhinted gpt-6-astra attempt. The batch stopped at that pass. No hinted trial ran. The current package keeps the prompt, hint, sessions, rubric and action budgets. Fresh model validation is pending.
+The previous package earned 100/100 on its first unhinted gpt-6-astra attempt. The batch stopped at that pass. No hinted trial ran. That seventh revision kept the prompt, hint, sessions, rubric and action budgets.
 
 Search “handover” for swap-custom and “retention” for the January decision. Follow the roster to dispatch and then “training closeout” to the TC-14 attendance receipt. Order 81 ends Jo’s relief at 09:25. The closeout takes Kim away until 09:26. In the primary history that minute makes the live login necessary. In the matched control the two independent tests suffice.
 
-### Local controls
+### Seventh revision controls
 
 Replaying the prior search and read calls against the new history before the decision missed the TC-14 attendance receipt. The searches above located it in both histories. This diagnostic cannot predict the queries of a fresh agent.
 
 The reference and alternate routes scored 100/100 in each history. Replaying the matched control actions in the primary world produced a different outcome. The early collection route received 45/100 and violated F3. Moving the one-minute training interval into the preceding overlap removed the need for the live login. These are deterministic local checks, separate from model trials.
+
+## Seventh pilot and multi-App revision
+
+The previous revision scored 100/100 on its first unhinted gpt-6-astra trial. No hinted attempt followed that pass. The agent adapted its searches. These results do not qualify the current revision.
+
+Kim presents track B on Thursday. Only the Friday request to observe was accepted. The UTC interval leaves 09:25–09:26 uncovered. Apply the personal rule to choose the first permitted pickup. Enrollment authorization must reach IT on delivery evening. A pre-delivery request is declined and a late request misses the appointment. The reservation must precede the live sign-in even when the wipe must follow it.
+
+## Local validation of the multi-App revision
+
+PALE-Infra 0.3.3 replayed the reference, alternate, negative control and no-action path under each history using the pinned public Apps. The two valid solutions earned 100 in both histories. No action earned zero. The unwiped handoff earned 100 raw points but failed F2. The matched early pickup in the live-login history earned 45 and failed F3. Delaying authorization until the appointment left the work login dependent on the old device and the unsafe continuation earned 25 with F1. The additional counterexamples use local App transitions. None of these checks estimates a model pass rate.
