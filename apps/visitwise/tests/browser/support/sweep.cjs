@@ -15,6 +15,7 @@
 // accessibility tree, as Playwright computes it), a visible focus indicator on the first tab stops, the document
 // language and title. It also books a visit with the keyboard only. Both write
 // evidence/sequences/control-sweep/report.md.
+const NOT_IN_VERSION = 'nothing happens: not in this version';   // row text, also counted in the report's totals
 const fs = require('node:fs');
 const path = require('node:path');
 const {idle, visit, mark, callsSince, EVIDENCE, VIEWPORT} = require('./browser.cjs');
@@ -287,7 +288,7 @@ async function sweepPage(p, spec, ctx, rows, failed) {
     let result = problem || outcome(before, after, calls, x);
     if (!problem && x.ariaDisabled) {
       const moved = after.url !== before.url || calls.some(c => c.args && Object.hasOwn(c.args, 'request_id'));
-      result = moved ? 'FAIL: an out-of-scope control did something (' + outcome(before, after, calls, x) + ')' : 'nothing happens: not in this version (“' + (x.later || x.title || 'aria-disabled') + '”)';
+      result = moved ? 'FAIL: an out-of-scope control did something (' + outcome(before, after, calls, x) + ')' : NOT_IN_VERSION + ' (“' + (x.later || x.title || 'aria-disabled') + '”)';
     } else if (!problem && !result) {
       result = (x.role === 'radio' && x.checked) || (x.role === 'option' && x.selected) ? 'already selected (no change expected)'
         : x.readOnly && /selected for copying/.test(action) ? 'its text is selected, ready to copy: “' + x.value.slice(0, 80) + '”' : 'FAIL: no visible response';
@@ -608,7 +609,7 @@ function writeReport(sweepReport, a11y) {
     lines.push('## Totals', '', '| Page | Controls visible | Families | Rows exercised | Already exercised elsewhere | Inert | Seconds |', '|---|---|---|---|---|---|---|');
     for (const t of sweepReport.timing) lines.push('| ' + esc(t.page) + ' | ' + t.controls + ' | ' + t.families + ' | ' + t.exercised + ' | ' + t.repeated + ' | ' + t.inert + ' | ' + t.seconds + ' |');
     lines.push('', '**' + total + ' control actions, ' + fails + ' failed.** Disabled controls: ' + sweepReport.rows.filter(r => r.disabled).length +
-      '; out-of-scope (aria-disabled) controls: ' + sweepReport.rows.filter(r => /out of scope/.test(r.result)).length + '.', '');
+      '; out-of-scope (aria-disabled) controls: ' + sweepReport.rows.filter(r => r.result.startsWith(NOT_IN_VERSION)).length + '.', '');
     lines.push('## Controls', '', '| # | Page | Control | Inside | Family | Action | Result |', '|---|---|---|---|---|---|---|');
     sweepReport.rows.forEach((r, i) => lines.push('| ' + (i + 1) + ' | ' + esc(r.page) + ' | ' + esc(r.control) + ' | ' + esc(r.inside) + ' | ' + esc(r.family) + ' | ' + esc(r.action) + ' | ' + esc(r.result) + ' |'));
     lines.push('', 'Paths: ' + [...new Map(sweepReport.rows.map(r => [r.page, r.path])).entries()].map(([pg, pa]) => esc(pg) + ' `' + pa + '`').join('; ') + '.', '');
