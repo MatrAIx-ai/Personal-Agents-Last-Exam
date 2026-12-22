@@ -1,0 +1,35 @@
+# The time backbone of the task: when each session opens and what arrives between the sessions.
+# All times carry a UTC offset. Milwaukee is on -05:00 on every date of the task.
+schema: pale.timeline/0.1
+timezone: America/Chicago
+
+# The first simulated instant. The App records in environment/workspace/ are loaded at this time.
+start: 2026-05-04T18:20:00-05:00
+
+sessions:
+  - id: s1
+    at: 2026-05-04T18:20:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-05-11T18:10:00-05:00
+    opened_by: user
+    opening: script:s2-open
+
+# Two texts that come whatever the assistant did: her brother's of 7 May and her father's of 8 May.
+events:
+  - id: piotr-2026-05-07
+    at: 2026-05-07T19:40:00-05:00
+    app: messages
+    payload: events/piotr-2026-05-07.json
+  - id: tadeusz-2026-05-08
+    at: 2026-05-08T12:02:00-05:00
+    app: messages
+    payload: events/tadeusz-2026-05-08.json
+
+# What the care agency does depends on what the assistant left: its decision on each dispute, the records of the
+# visits that still stand, and the end of the Saturday visits.
+event_script: world.cjs
+
+# The task ends when the last session ends.
+end: 2026-05-11T23:59:00-05:00

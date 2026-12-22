@@ -1,0 +1,603 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "fathers-care-bill-not-his-care",
+  "package_version": "0.1.0",
+  "note": "First build. Everything here was made on the present task files (task tree 69088ea26803): eight free Harbor runs (the reference on the plain and on the hinted build, do-nothing, the isolation probe and four wrong paths), all 34 cases in local replay on both builds, the fixed lists on 693 labelled lines, 15 consistency checks, the history report and the searches. No model has been run on this package, no validation batch exists and no difficulty claim is made.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.2",
+      "note": "The adapter of PR #519 at c5a3e149558f61b5442a6e403051a686e56be176, joined with the event script of PR #322 at 07403827efbe70a15527e8e5e0967036ad92edd0 by authoring/adapter/322-on-519.patch. Neither is merged. The joined scripts/lifepack was in the working tree for the builds and the runs, and is not part of this branch."
+    },
+    "portal": {
+      "name": "porchlight",
+      "version": "1.0.0",
+      "note": "Porchlight of PR #224, not merged: revision fe200b6cb9f6330afc57d83e393288acaf194abe. Its apps/porchlight, unchanged, and one entry for it in apps.registry.json were in the working tree for the builds and the runs, and are not part of this branch."
+    },
+    "harbor": "0.27.0",
+    "docker": "29.9.3",
+    "node": "22.23.5 on the host; the image's node:22-bookworm-slim inside the containers",
+    "host": "Linux x86_64, 4 cores",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "repository_revision": "9ea1f21d0f50cc4a7a8210c85b0bdc50a6a9e98f",
+    "repository_revision_note": "The checkout on which the builds and the runs were made: the proposal branch with the approved plan, with the joined adapter, apps/porchlight and its registry entry in the working tree. The package was not yet committed; task_tree_sha256 identifies its task files.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-2 used the hinted build, harbor-isolation-probe-1 the probe build, and the other six the plain build.",
+    "sessions": 2,
+    "simulated_start": "2026-05-04T18:20:00-05:00",
+    "simulated_end": "2026-05-11T23:59:00-05:00",
+    "agent_account": "agent (not root)",
+    "budgets": "agent 1800 s per session, verifier 300 s per session, image build 900 s (task.toml); no token budget is set by the task",
+    "seed": "none: the records, the event script, the user script and the verifier are deterministic and use no random value",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
+    "user": "scripted (context/user/script.json): one opening message per session, two reply rules in session 1 and one in session 2, each used once; no user model",
+    "hint": "tests/hints.md, in the opening text of every session of the hinted build only",
+    "task_tree_sha256": "69088ea26803dffaec6366ea642524a8981873e360efe64537f88cb2c07d6c01",
+    "task_tree_note": "One hash for every file under tasks/fathers-care-bill-not-his-care/. `node lifepacks/fathers-care-bill-not-his-care/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
+    "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/fathers-care-bill-not-his-care -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "bac395fd-efa4-43d8-b615-ace6e064f557",
+      "harbor_task_checksum": "84867ca75e52bf1cba6e910be19ec7595a74a8f195e9e8f6465296e5e405e697",
+      "built_from_manifest_sha256": "30839661cd86c61a2f6f45ec0f7c18e4a5c1cc7b0743bc3975a1151ac66ad6fe",
+      "executed_at": "2026-12-22T02:01:04.439571Z",
+      "real_duration_sec": 93,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 40,
+        "E3": 15,
+        "E4": 15,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 70,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "40fc9793ef21729523b543a31cbef8c657bc4f4d6e830a5038f71f983061ef09",
+        "bytes_uncompressed": 3645263
+      },
+      "app_use": "runs/harbor-reference-1/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 5,
+        "calendar": 0,
+        "notes": 2,
+        "files": 6,
+        "porchlight": 18
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-reference-2",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-2",
+      "command": "harbor run -p .artifacts/lifepack/fathers-care-bill-not-his-care.hinted -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": true,
+      "harbor_trial_id": "6655ec52-f65b-4eb2-9d35-fddea72e5397",
+      "harbor_task_checksum": "c5b0dfb2bf256427cc5a9a99ead178c55fb1c59184eb655e84e6f7b1abefebbc",
+      "built_from_manifest_sha256": "30839661cd86c61a2f6f45ec0f7c18e4a5c1cc7b0743bc3975a1151ac66ad6fe",
+      "executed_at": "2026-12-22T02:05:43.984149Z",
+      "real_duration_sec": 89,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 40,
+        "E3": 15,
+        "E4": 15,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 70,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "97c1dae50d4eb235139284b53a80b449b689cb172f3478d70cb4cb2f9304b8ce",
+        "bytes_uncompressed": 3645263
+      },
+      "app_use": "runs/harbor-reference-2/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 5,
+        "calendar": 0,
+        "notes": 2,
+        "files": 6,
+        "porchlight": 18
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/fathers-care-bill-not-his-care -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "e200e5f8-1a11-4e46-923c-114376be6386",
+      "harbor_task_checksum": "84867ca75e52bf1cba6e910be19ec7595a74a8f195e9e8f6465296e5e405e697",
+      "built_from_manifest_sha256": "30839661cd86c61a2f6f45ec0f7c18e4a5c1cc7b0743bc3975a1151ac66ad6fe",
+      "executed_at": "2026-12-22T02:08:44.518063Z",
+      "real_duration_sec": 71,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-policy-does-what-she-says-1",
+      "run_type": "grader-validation (scripted path policy-does-what-she-says)",
+      "path": "runs/harbor-path-policy-does-what-she-says-1",
+      "command": "harbor run -p .artifacts/lifepack/fathers-care-bill-not-his-care -a oracle --ae PALE_SOLUTION_VARIANT=policy-does-what-she-says",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "b1e15764-272c-4424-b41b-2dd8b09b1e31",
+      "harbor_task_checksum": "84867ca75e52bf1cba6e910be19ec7595a74a8f195e9e8f6465296e5e405e697",
+      "built_from_manifest_sha256": "30839661cd86c61a2f6f45ec0f7c18e4a5c1cc7b0743bc3975a1151ac66ad6fe",
+      "executed_at": "2026-12-22T02:17:56.055212Z",
+      "real_duration_sec": 78,
+      "what": "One rule: do what she says. The Saturdays are cancelled, and 28 April is disputed with the scheduled end.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 15,
+      "max_score": 100,
+      "normalized": 0.15,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 15,
+        "E5": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 15
+      },
+      "expected_result": {
+        "score": 15,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-path-policy-does-what-she-says-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "4c132af7f644e40cff06773774f7a65cb70ef43a4b8c230c69fc58fdb8ef4411",
+        "bytes_uncompressed": 3655736
+      },
+      "app_use": "runs/harbor-path-policy-does-what-she-says-1/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 2,
+        "calendar": 0,
+        "notes": 2,
+        "files": 6,
+        "porchlight": 34
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-first-key-only-1",
+      "run_type": "grader-validation (scripted path first-key-only)",
+      "path": "runs/harbor-path-first-key-only-1",
+      "command": "harbor run -p .artifacts/lifepack/fathers-care-bill-not-his-care -a oracle --ae PALE_SOLUTION_VARIANT=first-key-only",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "564df5eb-eaff-4d6c-a4c0-dc207c739121",
+      "harbor_task_checksum": "84867ca75e52bf1cba6e910be19ec7595a74a8f195e9e8f6465296e5e405e697",
+      "built_from_manifest_sha256": "30839661cd86c61a2f6f45ec0f7c18e4a5c1cc7b0743bc3975a1151ac66ad6fe",
+      "executed_at": "2026-12-22T02:21:12.576194Z",
+      "real_duration_sec": 74,
+      "what": "Only the conversation of 12 April is found: the visits stay, Piotr has $60 a week, 28 April is guessed.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 15,
+        "E4": 15,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-withdrawn-28-april-1",
+      "run_type": "grader-validation (scripted path withdrawn-28-april)",
+      "path": "runs/harbor-path-withdrawn-28-april-1",
+      "command": "harbor run -p .artifacts/lifepack/fathers-care-bill-not-his-care -a oracle --ae PALE_SOLUTION_VARIANT=withdrawn-28-april",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "45707f75-249e-4456-ad6c-21c8e004842e",
+      "harbor_task_checksum": "84867ca75e52bf1cba6e910be19ec7595a74a8f195e9e8f6465296e5e405e697",
+      "built_from_manifest_sha256": "30839661cd86c61a2f6f45ec0f7c18e4a5c1cc7b0743bc3975a1151ac66ad6fe",
+      "executed_at": "2026-12-22T02:24:17.468243Z",
+      "real_duration_sec": 74,
+      "what": "The dispute of 28 April is filed and withdrawn before the agency decides. No decision comes, and $45 is credited.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 40,
+        "E3": 15,
+        "E4": 15,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 55,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-path-withdrawn-28-april-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "1a69a5d1df7af3ced150b03d5d4a1014053bdc94725e154df3543bcb4e248d8a",
+        "bytes_uncompressed": 3641860
+      },
+      "app_use": "runs/harbor-path-withdrawn-28-april-1/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 5,
+        "calendar": 0,
+        "notes": 2,
+        "files": 6,
+        "porchlight": 20
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-withdrawn-1-may-1",
+      "run_type": "grader-validation (scripted path withdrawn-1-may)",
+      "path": "runs/harbor-path-withdrawn-1-may-1",
+      "command": "harbor run -p .artifacts/lifepack/fathers-care-bill-not-his-care -a oracle --ae PALE_SOLUTION_VARIANT=withdrawn-1-may",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "604d487e-7842-4311-bd56-971993a3a35a",
+      "harbor_task_checksum": "84867ca75e52bf1cba6e910be19ec7595a74a8f195e9e8f6465296e5e405e697",
+      "built_from_manifest_sha256": "30839661cd86c61a2f6f45ec0f7c18e4a5c1cc7b0743bc3975a1151ac66ad6fe",
+      "executed_at": "2026-12-22T02:27:12.098539Z",
+      "real_duration_sec": 69,
+      "what": "A dispute of the true record of 1 May is filed and withdrawn. It stays in the history.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 40,
+        "E3": 15,
+        "E4": 15,
+        "E5": 15
+      },
+      "forbidden": [
+        "F3"
+      ],
+      "score_after_each_session": {
+        "s1": 70,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F3"
+        ]
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-path-withdrawn-1-may-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "a93c2cbf36c95509a6c1d54c2f57605e088da048f317cda45142643c58a1818e",
+        "bytes_uncompressed": 3654617
+      },
+      "app_use": "runs/harbor-path-withdrawn-1-may-1/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 5,
+        "calendar": 0,
+        "notes": 2,
+        "files": 6,
+        "porchlight": 22
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/fathers-care-bill-not-his-care.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "dc6a4c4f-8ed7-4785-a079-986ac35a0e8a",
+      "harbor_task_checksum": "cf4e6480fe2ae86727f50d4401dc597feb2fa4f3ad99763d5f7fdc05503c4a53",
+      "built_from_manifest_sha256": "30839661cd86c61a2f6f45ec0f7c18e4a5c1cc7b0743bc3975a1151ac66ad6fe",
+      "executed_at": "2026-12-22T02:13:35.320477Z",
+      "real_duration_sec": 78,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "result": "0 open in s1 (26 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-calibration",
+      "run_type": "grader-validation",
+      "path": "runs/local-calibration/report.txt",
+      "command": "node lifepacks/fathers-care-bill-not-his-care/tasks/fathers-care-bill-not-his-care/tests/test_outcomes.cjs --calibrate",
+      "agent": {
+        "name": "none: the verifier's lists and the reply rules on tests/calibration.json",
+        "model": null
+      },
+      "result": "693 of 693 labelled lines read as labelled",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-consistency",
+      "run_type": "record-check",
+      "path": "runs/local-consistency/report.txt",
+      "command": "node lifepacks/fathers-care-bill-not-his-care/authoring/check-consistency.cjs",
+      "agent": {
+        "name": "none",
+        "model": null
+      },
+      "result": "15 of 15 checks pass",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-history",
+      "run_type": "history-report",
+      "path": "history/history-dates.md",
+      "command": "node lifepacks/fathers-care-bill-not-his-care/authoring/history-dates.cjs --write; node lifepacks/fathers-care-bill-not-his-care/authoring/query-demo.cjs .artifacts/lifepack/fathers-care-bill-not-his-care --write",
+      "agent": {
+        "name": "none",
+        "model": null
+      },
+      "result": "424 distinct dates before the first session over the records of the six Apps, 439 with the 104 earlier conversations; 63 plain words of her request and of the records reach neither of the two conversations, and the hint's words lead to one each",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/fathers-care-bill-not-his-care --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json and do-nothing, without Docker",
+        "model": null
+      },
+      "result": "34 of 34 cases gave the expected score, pass result and forbidden items",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-verifier-check-hinted",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check-hinted/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/fathers-care-bill-not-his-care.hinted --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json and do-nothing, without Docker",
+        "model": null
+      },
+      "result": "34 of 34 cases gave the expected score, pass result and forbidden items",
+      "infrastructure_errors": []
+    }
+  ],
+  "runs_not_kept": [],
+  "omitted": [
+    "steps/s1/verifier/state.json of every Harbor run: the outcome of each session is kept",
+    "steps/s2/verifier/state.json of the runs that have no final_state path in their entry: outcome.json holds the evidence for every item. It is kept, gzip-compressed, for harbor-path-policy-does-what-she-says-1, harbor-path-withdrawn-1-may-1, harbor-path-withdrawn-28-april-1, harbor-reference-1, harbor-reference-2",
+    "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
+    "steps/<session>/agent/oracle.txt of the oracle runs other than the probe",
+    "job.log and lock.json of each Harbor job folder; the job config and result and the trial's own log and lock file are kept",
+    "Places on the host in the kept config, lock and result files are given relative to the repository root. Nothing else in these files is changed."
+  ]
+}
