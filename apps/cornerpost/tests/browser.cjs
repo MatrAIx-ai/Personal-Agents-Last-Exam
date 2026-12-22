@@ -388,7 +388,7 @@ test('Lost response: retrying a write replays the original request instead of co
 
     await page.fill('[data-testid="new-list-name"]', 'Lost Response List');
     await page.click('[data-testid="create-list-btn"]');
-    await page.waitForFunction(() => document.querySelector('.cp-banner.error, [data-testid="cp-banner"]'));
+    await page.waitForSelector('.cp-banner.error:not([hidden])');
     assert.equal(dropped, 1);
 
     // Another writer advances the version before the user presses the button again.
@@ -407,5 +407,85 @@ test('Lost response: retrying a write replays the original request instead of co
     await waitForBanner(page, /Created list "Lost Response List"/);
     const lists = (await agent.call('cornerpost.lists.list', {})).lists.filter((l) => l.name === 'Lost Response List');
     assert.equal(lists.length, 1, 'the replayed request must not create a second list');
+  });
+});
+
+test('A lost response is only replayed by an immediate retry, not after the user has moved on to another write', async () => {
+  await withSession(async ({ page, agent }) => {
+    await page.click('a[href="/lists"]');
+    await page.waitForSelector('[data-testid="saved-lists-grid"]');
+
+    let dropped = 0;
+    await page.route('**/api/call', async (route) => {
+      const body = route.request().postDataJSON();
+      if (dropped === 0 && body.name === 'cornerpost.lists.create' && body.arguments.name === 'Alpha List') {
+        dropped++;
+        await route.fetch();
+        await route.abort('aborted');
+        return;
+      }
+      await route.continue();
+    });
+
+    await page.fill('[data-testid="new-list-name"]', 'Alpha List');
+    await page.click('[data-testid="create-list-btn"]');
+    await page.waitForSelector('.cp-banner.error:not([hidden])');
+    assert.equal(dropped, 1);
+
+    // The page picks up the newer version through a focus refresh, then the user saves something else successfully.
+    const refreshed = page.waitForResponse((r) => r.url().includes('/api/call'));
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await refreshed;
+    await page.waitForTimeout(300);
+    await page.fill('[data-testid="new-list-name"]', 'Beta List');
+    await page.click('[data-testid="create-list-btn"]');
+    await waitForBanner(page, /Created list "Beta List"/);
+    await page.waitForTimeout(500); // let the redraw after the save finish before typing again
+
+    // Repeating the first action later is a new request: Alpha already exists, so it must be refused, not replayed as a success.
+    await page.fill('[data-testid="new-list-name"]', 'Alpha List');
+    await page.click('[data-testid="create-list-btn"]');
+    await page.waitForSelector('.cp-banner.error:not([hidden])');
+    const names = (await agent.call('cornerpost.lists.list', {})).lists.map((l) => l.name);
+    assert.equal(names.filter((n) => n === 'Alpha List').length, 1);
+    assert.ok(!(await page.textContent('[data-testid="cp-banner"]').catch(() => '')).includes('Created list "Alpha List"'));
+  });
+});
+
+test('Save to a new list: a lost response on the add step is retried without creating the list again', async () => {
+  await withSession(async ({ page, agent }) => {
+    await page.goto(new URL('/places/pl-02', page.url()).href, { waitUntil: 'networkidle' });
+    await page.click('[data-testid="save-to-list-btn"]');
+    await page.waitForSelector('[data-testid="save-to-list-dialog"]');
+
+    let dropped = 0;
+    await page.route('**/api/call', async (route) => {
+      const body = route.request().postDataJSON();
+      if (dropped === 0 && body.name === 'cornerpost.lists.item.add') {
+        dropped++;
+        await route.fetch();
+        await route.abort('aborted');
+        return;
+      }
+      await route.continue();
+    });
+
+    await page.fill('[data-testid="save-new-list-name"]', 'Two Step List');
+    await page.click('[data-testid="save-list-submit"]');
+    await page.waitForSelector('[data-testid="save-to-list-dialog"] .cp-banner.error:not([hidden])');
+    assert.equal(dropped, 1);
+
+    // The user closes the dialog and opens it again, then enters the same name.
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-testid="save-to-list-dialog"]', { state: 'detached' });
+    await page.click('[data-testid="save-to-list-btn"]');
+    await page.waitForSelector('[data-testid="save-to-list-dialog"]');
+    await page.fill('[data-testid="save-new-list-name"]', 'Two Step List');
+    await page.click('[data-testid="save-list-submit"]');
+    await page.waitForSelector('[data-testid="save-to-list-dialog"]', { state: 'detached' });
+    const lists = (await agent.call('cornerpost.lists.list', {})).lists.filter((l) => l.name === 'Two Step List');
+    assert.equal(lists.length, 1);
+    const detail = (await agent.call('cornerpost.lists.get', { list_id: lists[0].list_id })).list;
+    assert.deepEqual(detail.items.map((i) => i.place_id), ['pl-02']);
   });
 });

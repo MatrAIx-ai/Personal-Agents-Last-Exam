@@ -187,6 +187,7 @@ const state = {
   activeDialogOpen: false,
   formDirty: false,
   pendingReqIds: new Map(),
+  createdLists: new Map(), // list name -> { id, at }: lists created by a Save to List whose add step has not finished
   renderSeq: 0,
 };
 
@@ -246,8 +247,9 @@ async function callTool(name, args = {}) {
 }
 
 // A retry after a lost response must replay the exact request Core already fingerprinted, so the pending entry
-// keeps the request id, the version the first attempt carried and the arguments it was built from. If the user
-// changed the arguments (a different caption or note), the request is a new one and gets a new id and version.
+// keeps the request id, the version the first attempt carried and the arguments it was built from. Only the most
+// recent write is kept: starting any different write drops the older entry, so a lost response can only be replayed
+// by retrying that same action right away, never after the user has gone on to something else.
 const PENDING_REQUEST_TTL_MS = 2 * 60 * 1000;
 function stableRequest(key, args) {
   const fingerprint = JSON.stringify(args);
@@ -257,6 +259,7 @@ function stableRequest(key, args) {
   if (existing && existing.fingerprint === fingerprint && now - existing.created_at < PENDING_REQUEST_TTL_MS) return existing;
   const rand = crypto.randomUUID ? crypto.randomUUID().slice(0, 12) : String(now);
   const entry = { id: 'gui-' + rand, version: state.version, fingerprint, created_at: now };
+  state.pendingReqIds.clear();
   state.pendingReqIds.set(key, entry);
   return entry;
 }
@@ -276,20 +279,11 @@ async function writeTool(name, args, reqKey) {
   const key = reqKey || name + JSON.stringify(args);
   const pending = stableRequest(key, args);
   const payload = { ...args, request_id: pending.id, expected_version: pending.version };
-  pending.inFlight = true;
   try {
     const res = await callTool(name, payload);
-    pending.inFlight = false;
     clearRequestId(key, pending);
-    // The user has moved on: a lost-response record for any other write is no longer something to replay, or a later
-    // deliberate repeat of it would be answered with its old receipt instead of being applied. Writes still waiting
-    // for their own answer keep their entry.
-    for (const [otherKey, entry] of state.pendingReqIds) {
-      if (entry !== pending && !entry.inFlight) state.pendingReqIds.delete(otherKey);
-    }
     return res;
   } catch (err) {
-    pending.inFlight = false;
     if (!outcomeUnknown(err)) clearRequestId(key, pending);
     if (err.code === 'stale_version') {
       state.banner = {
@@ -837,16 +831,30 @@ function openSaveToListDialog(place, onDone) {
           let targetListId = listSelect.value;
           const freshName = newListName.value.trim();
           if (freshName) {
-            try {
-              const created = await writeTool('cornerpost.lists.create', { name: freshName, description: '' }, 'create-list:' + freshName);
-              targetListId = created.list.list_id;
-            } catch (createErr) {
-              // The list may exist already because an earlier attempt committed and its response was lost.
-              if (createErr.code !== 'already_exists') throw createErr;
+            const remembered = state.createdLists.get(freshName.toLowerCase());
+            let resumeId = null;
+            if (remembered && Date.now() - remembered.at < PENDING_REQUEST_TTL_MS) {
+              // An earlier attempt created this list; resume at the add step so its pending request is replayed,
+              // but only if that list still exists under the same name.
               await refreshListsSummary();
-              const existing = state.listsSummary.find((l) => l.name.toLowerCase() === freshName.toLowerCase());
-              if (!existing) throw createErr;
-              targetListId = existing.list_id;
+              const still = state.listsSummary.find((l) => l.list_id === remembered.id);
+              if (still && still.name.toLowerCase() === freshName.toLowerCase()) resumeId = remembered.id;
+            }
+            if (resumeId) {
+              targetListId = resumeId;
+            } else {
+              try {
+                const created = await writeTool('cornerpost.lists.create', { name: freshName, description: '' }, 'create-list:' + freshName);
+                targetListId = created.list.list_id;
+              } catch (createErr) {
+                // The list may exist already because an earlier attempt committed and its response was lost.
+                if (createErr.code !== 'already_exists') throw createErr;
+                await refreshListsSummary();
+                const existing = state.listsSummary.find((l) => l.name.toLowerCase() === freshName.toLowerCase());
+                if (!existing) throw createErr;
+                targetListId = existing.list_id;
+              }
+              state.createdLists.set(freshName.toLowerCase(), { id: targetListId, at: Date.now() });
             }
           }
           if (!targetListId) throw new Error('Choose an existing list or enter a new list name.');
@@ -855,6 +863,7 @@ function openSaveToListDialog(place, onDone) {
             { list_id: targetListId, place_id: place.place_id, note: noteInput.value.trim() },
             'add-item:' + targetListId + ':' + place.place_id
           );
+          if (freshName) state.createdLists.delete(freshName.toLowerCase());
           await refreshListsSummary();
           dlg.close();
           setBanner('ok', `Saved ${place.name} to your list.`);
