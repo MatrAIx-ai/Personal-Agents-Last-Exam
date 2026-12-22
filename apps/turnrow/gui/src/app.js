@@ -126,6 +126,9 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-chart{margin:0}.tr-chart img{display:block;width:100%;height:auto;border-radius:8px;background:#f4f6f7}
 .tr-chart figcaption{font-size:11px;color:var(--tr-muted);margin-top:4px}.tr-level h4{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--tr-muted);margin:10px 0 0}
 .tr-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tr-chips label{display:inline-flex;align-items:center;gap:6px}
+.tr-chips input{width:auto}
+.tr-field input[type=checkbox]{width:auto}
 .tr-chips button{font-size:11px;padding:3px 9px;border-radius:14px;display:inline-flex;align-items:center;gap:6px}
 .tr-chips button[aria-pressed=true]{background:var(--tr-teal);color:#fff;border-color:var(--tr-teal)}
 .tr-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--heat,#cfd6da)}

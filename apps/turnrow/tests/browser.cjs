@@ -435,6 +435,34 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return card;
     });
 
+    // A dialog's choices (the price alert's sections here, the seats of "Report a problem" in c1) keep each checkbox and
+    // its words on one line: the first line of the words sits beside the box, at 1360 and 390 px.
+    const choiceLines = (pg, sel) => pg.$$eval(sel, labels => labels.map(l => {
+      const box = l.querySelector('input').getBoundingClientRect();
+      const words = [...l.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
+      const range = document.createRange(); range.selectNodeContents(words);
+      const first = [...range.getClientRects()].find(r => r.width > 4) || range.getBoundingClientRect(), mid = (first.top + first.bottom) / 2;
+      return {text: words.textContent.trim(), ok: mid >= box.top && mid <= box.bottom && first.left >= box.right - 1};
+    }));
+    const alertSections = (pg, width) => step(pg, 'At ' + width + ' px, open Ronja Räubertochter and click "Set price alert"; look at "Seats together only" and the sections to choose from.',
+      'The "Seats together only" checkbox sits beside its words, and the dialog lists the event\'s sections as choices, each checkbox beside its section\'s name on one line; the dialog fits the width.', async () => {
+      await nav(pg, '#/show/' + WP);
+      await pg.click('.tr-event [data-action=set-alert]'); await dialog(pg);
+      await pg.locator('dialog .tr-chips').scrollIntoViewIfNeeded();
+      const lines = await choiceLines(pg, 'dialog .tr-chips label'), want = (await a.agent.call('turnrow.shows.get', {show_id: WP})).show.face_values.length;
+      const together = await choiceLines(pg, 'dialog label.tr-field > span:has(input[name=adjacent])');
+      const right = await pg.locator('dialog').evaluate(d => Math.ceil(d.getBoundingClientRect().right));
+      check('W6 at ' + width + ' px "Seats together only" and each section choice of Set price alert have their checkbox and words on one line, and the dialog fits the width',
+        together.length === 1 && together[0].ok && lines.length === want && want > 0 && lines.every(x => x.ok) && right <= width, {together, bad: lines.filter(x => !x.ok), n: lines.length, want, right});
+      return '"' + together.map(x => x.text).join('') + '" beside its checkbox; ' + lines.length + ' sections (MCP: ' + want + '), each checkbox beside its name: ' + lines.map(x => x.text).join(', ') + '; dialog right edge ' + right + ' px';
+    });
+    await alertSections(page, 1360);
+    await page.click('dialog [data-action=dialog-cancel]');
+    const phoneW6 = await open(a, PHONE);
+    await alertSections(phoneW6, 390);
+    await phoneW6.click('dialog [data-action=dialog-cancel]');
+    await phoneW6.context().close();
+
     // W2. Sell, edit and delist; with S1 (stale page) and S2 (lost response) on the same listing.
     sequence('w2', 'Sell a pair, edit and delist it', {product: 'StubHub', page: 'Sell flow (choose tickets, split, delivery, price with payout), then My listings', url: 'https://www.stubhub.com/sell'});
     await step(page, 'Open Ronja Räubertochter and click "Sell your tickets".', 'The sell flow: which tickets, split, delivery, price with the payout, end date.', async () => {
@@ -1852,6 +1880,62 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return 'Opening Payments: "' + opened.status + '" with Explore events, no Try again; Refresh: Payments kept (' + kept.rows + ' rows), "' + kept.status + '"; preview: "' + preview.text + '"; alert dialog: "' + saving.box + '"; MCP: the alert\'s maximum is still ' + money(still.max_all_in_per_ticket_cents);
     });
 
+    // The listing end limit and the Sell page after resale closes, each ending on the screen it is about, at 1360 and 390 px.
+    const ronjaCutoff = (await x.agent.call('turnrow.shows.get', {show_id: WP})).show.listing_cutoff_at;
+    const endSays = cutoff => 'Check “Take it down on”: a listing ends when listings close at the latest, ' + shownTime(cutoff) + '. Choose that time or an earlier one.';
+    const fits = pg => pg.evaluate(() => document.documentElement.scrollWidth);
+    const sellRefusal = async (pg, width) => step(pg, 'At ' + width + ' px, on the Sell form for Ronja Räubertochter, tick one seat, enter €20, type Dec 30, 2026, 10:00 as "Take it down on" (after the event) and click "List tickets".',
+      'The form\'s own message under the button names the time listings close, and nothing is sent; the picker ends at that time; the page fits the width.', async () => {
+      const listingsOf = async () => (await x.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.length, before = await listingsOf();
+      const watch = sentTools(pg);
+      await nav(pg, '#/sell/' + WP);
+      await pg.check('input[name=ticket] >> nth=0'); await pg.fill('input[name=price]', '20');
+      await pg.fill('input[name=expires]', '2026-12-30T10:00');
+      await pg.click('[data-action=list]');
+      const said = await text(pg, '#main [data-form-error]'), max = await pg.getAttribute('input[name=expires]', 'max');
+      await pg.locator('#main [data-form-error]').scrollIntoViewIfNeeded();
+      watch.stop();
+      const sent = watch.sent.filter(b => b.name === 'turnrow.listings.create').length, w = await fits(pg), now = await listingsOf();
+      check('X at ' + width + ' px the Sell form refuses an end after the cutoff in its own words, sends nothing, and fits the width',
+        said === endSays(ronjaCutoff) && max === wallIn(ronjaCutoff) && sent === 0 && now === before && w <= width, {said, max, sent, before, now, w});
+      return '"' + said + '"; picker max ' + max + '; listings.create sent ' + sent + ' times; MCP: ' + now + ' listings for the event, as before; page width ' + w + ' px';
+    });
+    const editRefusal = async (pg, width) => step(pg, 'At ' + width + ' px, on My listings, click "Edit" on the Hänsel und Gretel listing that ends one second before its cutoff, type an hour after the cutoff as "Take it down on" and click "Save changes".',
+      'The dialog stays open with its own message naming the time listings close, and nothing is sent; its picker ends at that time; the dialog fits the width.', async () => {
+      const cutoff = (await x.agent.call('turnrow.shows.get', {show_id: SC})).show.listing_cutoff_at;
+      await tab(pg, 'listings');
+      await pg.click('[data-listing="' + mineX.listing_id + '"] [data-action=edit-listing]'); await dialog(pg);
+      const watch = sentTools(pg);
+      await pg.fill('dialog input[name=expires]', wallIn(new Date(Date.parse(cutoff) + 3600000).toISOString()));
+      await pg.click('dialog [data-action=dialog-submit]');
+      const said = await text(pg, 'dialog [data-form-error]'), max = await pg.getAttribute('dialog input[name=expires]', 'max');
+      await pg.locator('dialog [data-form-error]').scrollIntoViewIfNeeded();
+      watch.stop();
+      const sent = watch.sent.filter(b => b.name === 'turnrow.listings.update').length, w = await fits(pg);
+      const box = await pg.locator('dialog').evaluate(d => Math.ceil(d.getBoundingClientRect().right));
+      const kept = (await x.agent.call('turnrow.my_listings.list', {show_id: SC})).listings.find(l => l.listing_id === mineX.listing_id).expires_at;
+      check('X at ' + width + ' px the Edit listing dialog refuses an end after the cutoff in its own words, sends nothing, and fits the width',
+        said === endSays(cutoff) && max === wallIn(cutoff) && sent === 0 && kept === NEAR && w <= width && box <= width, {said, max, sent, kept, w, box});
+      return '"' + said + '"; picker max ' + max + '; listings.update sent ' + sent + ' times; MCP: the listing still ends ' + kept + '; page width ' + w + ' px, dialog right edge ' + box + ' px';
+    });
+    await sellRefusal(pageX, 1360);
+    await editRefusal(pageX, 1360);
+    await pageX.click('dialog [data-action=dialog-cancel]');
+    const phoneX2 = await open(x, PHONE);
+    await sellRefusal(phoneX2, 390);
+    await editRefusal(phoneX2, 390);
+    await phoneX2.click('dialog [data-action=dialog-cancel]');
+    await step(phoneX2, 'At 390 px, open by its address the Sell page of an event that is past its listing cutoff but has not started.',
+      'The event page\'s closed state, "Resale closed", with when listings closed and a way back to the event; no form; the page fits the width.', async () => {
+      const day = (await x.agent.call('turnrow.shows.search', {from: '2026-12-03', to: '2026-12-03', limit: 100})).shows;
+      const closed = day.find(sh => !sh.listing_open && !sh.started && !sh.ended && !['cancelled', 'postponed'].includes(sh.status));
+      await nav(phoneX2, '#/sell/' + closed.show_id);
+      const box = await text(phoneX2, '[data-closed]'), form = await phoneX2.locator('#main form, #main input[name=ticket], #main [data-action=list]').count(), w = await fits(phoneX2);
+      check('X at 390 px the Sell page of an event past its cutoff shows the closed state and no form, and fits the width', box.startsWith('Resale closed') && form === 0 && w <= PHONE.width, {box, form, w});
+      return closed.title + ': "' + box.replace(/\s+/g, ' ') + '"; ' + form + ' form controls; page width ' + w + ' px';
+    });
+    await phoneX2.context().close();
+
     // D. STANDARD 2d (a refused read on a page already standing stays in place) and A4 (the page a write moves to says
     // "Loading…"), on the same run.
     sequence('d1', 'Standing pages: a refused read keeps the page, its own record gone shows Not found; the page after a write says "Loading…"', null);
@@ -2447,6 +2531,18 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       });
     }
 
+    await step(phone, 'At 390×844, open My listings and look at the Hänsel und Gretel listing of seats 7–8, taken down when the event was cancelled.',
+      'The card reads "Delisted" with the cancellation banner "Event cancelled: this listing is taken down." and no end still to come; readable without horizontal scrolling.', async () => {
+      await nav(phone, '#/listings');
+      const down = (await a.agent.call('turnrow.my_listings.list', {show_id: SC})).listings.find(l => l.status === 'delisted' && l.delisted_at === '2026-12-11T13:00:00+01:00');
+      const card = phone.locator('[data-listing="' + down.listing_id + '"]');
+      await card.scrollIntoViewIfNeeded();
+      const shown = (await card.innerText()).replace(/\s+/g, ' '), width = await phone.evaluate(() => document.documentElement.scrollWidth);
+      check('M the listing taken down by the cancellation reads Delisted with its banner, no end still to come, and fits a 390 px screen',
+        /Delisted/.test(shown) && shown.includes('Event cancelled: this listing is taken down.') && !/Stays up until|\bEnds /.test(shown) && width <= PHONE.width, {shown, width});
+      return 'Page width ' + width + ' px; ' + shown;
+    });
+
     // The Picture credits link is visible and works at every width: a phone, a narrow window and the desktop.
     sequence('m2', 'Picture credits link at 390, 800 and 1360 px', null);
     for (const viewport of [PHONE, {width: 800, height: 900}, DESKTOP]) {
@@ -2857,8 +2953,26 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         {r: {...r, after: [r.after.max_all_in_per_ticket_cents, r.after.quantity]}, card: card.slice(0, 200), theirsMax});
       return 'Second client: maximum ' + money(before.max_all_in_per_ticket_cents) + ' → ' + money(theirsMax) + '; Save: "' + r.said + '"; MCP: maximum ' + money(r.after.max_all_in_per_ticket_cents) + ', ' + r.after.quantity + ' tickets; the card shows the new maximum';
     });
-    await step(pageC, 'Over MCP, buy two Ronja Räubertochter seats from another fan; Infra delivers them. File a claim on one seat ("Some tickets do not work") and list the other. Open the Sell page for Ronja Räubertochter by its address, as a new load of the page. Then withdraw the claim over MCP and try a claim on the listed seat; open Purchases and click "Report a problem" on that purchase.',
-      'The Sell page does not offer the claimed seat, and says it is named in the open claim (wait for the decision, or withdraw the claim); the listed seat is not offered either. Over MCP, listing the claimed seat is refused (ticket_unavailable). After the withdrawal, a claim on the listed seat is refused (not_eligible: take the listing down first), and "Report a problem" offers only the seat that is not listed.', async () => {
+    // A seat under an open claim: the Sell page by its address (a new load of the page, so no page before it has read
+    // the venue) at 1360 and 390 px; then, after the claim is withdrawn, "Report a problem".
+    const ronjaBuy = {};
+    const sellByAddress = async pg => {
+      pg.navigating = true;
+      try {
+        await pg.goto('about:blank');
+        await pg.goto(new URL(c.accessUrl).origin + '/#/sell/' + WP);
+        await after(pg, 0);
+      } finally {pg.navigating = false;}
+      const section = (await c.agent.call('turnrow.venues.get', {venue_id: (await c.agent.call('turnrow.shows.get', {show_id: WP})).show.venue.venue_id})).venue.sections
+        .find(x => x.section_id === ronjaBuy.seatA.split('-')[0]).name;
+      await pg.locator('[data-claimed]').first().scrollIntoViewIfNeeded();
+      return {offered: await pg.locator('input[name=ticket]').evaluateAll(xs => xs.map(x => x.value)), note: await pg.locator('[data-claimed]').allInnerTexts(), section,
+        width: await pg.evaluate(() => document.documentElement.scrollWidth)};
+    };
+    const noteSays = (o, seatA, seatB) => !o.offered.includes(seatA) && !o.offered.includes(seatB) && o.note.length === 1
+      && o.note[0].startsWith(o.section + ' · Row ') && o.note[0].includes('named in your open claim') && /wait for the claim's decision, or withdraw the claim/.test(o.note[0]) && !/\bSection [A-Z0-9]/.test(o.note[0]);
+    await step(pageC, 'Over MCP, buy two Ronja Räubertochter seats from another fan; Infra delivers them. File a claim on one seat ("Some tickets do not work") and list the other. Open My tickets, then the Sell page for Ronja Räubertochter by its address, as a new load of the page.',
+      'My tickets marks the claimed seat "in your open claim". The Sell page does not offer the claimed seat, and says above the form, naming its section, that it is named in the open claim (wait for the decision, or withdraw the claim); the listed seat is not offered either. Over MCP, listing the claimed seat is refused (ticket_unavailable).', async () => {
       const offer = (await c.agent.call('turnrow.listings.search', {show_id: WP, quantity: 2, limit: 50})).listings.find(l => !l.own);
       const bought = (await c.write('turnrow.purchases.create', {listing_id: offer.listing_id, quantity: 2, max_total_cents: offer.for_quantity.total_cents})).purchase;
       await c.world.apply({event_id: 'browser-ronja-delivery', at: data('clock.json').initial_time, operation: 'purchase.deliver',
@@ -2869,32 +2983,84 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const filed = await c.write('turnrow.claims.file', {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: [seatA], preferred_remedy: 'replacement', note: 'The barcode does not scan.'});
       const listedB = await c.write('turnrow.listings.create', {ticket_ids: [ticketB.ticket_id], price_per_ticket_cents: 2000, split_rule: 'any', delivery_method: 'mobile_transfer'});
       const listA = await c.write('turnrow.listings.create', {ticket_ids: [ticketA.ticket_id], price_per_ticket_cents: 2000, split_rule: 'any', delivery_method: 'mobile_transfer'});
-      // The Sell page by its address, as a new load of the page: no page before it has read the venue.
-      pageC.navigating = true;
-      try {
-        await pageC.goto('about:blank');
-        await pageC.goto(new URL(c.accessUrl).origin + '/#/sell/' + WP);
-        await after(pageC, 0);
-      } finally {pageC.navigating = false;}
-      const offered = await pageC.locator('input[name=ticket]').evaluateAll(xs => xs.map(x => x.value));
-      const note = await pageC.locator('[data-claimed]').allInnerTexts();
-      const venue = (await c.agent.call('turnrow.shows.get', {show_id: WP})).show.venue;
-      const section = (await c.agent.call('turnrow.venues.get', {venue_id: venue.venue_id})).venue.sections.find(x => x.section_id === seatA.split('-')[0]).name;
-      await c.write('turnrow.claims.withdraw', {id: filed.claim.claim_id});
-      const claimB = await c.write('turnrow.claims.file', {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: [seatB], preferred_remedy: 'refund', note: 'It does not scan.'});
-      await tab(pageC, 'purchases');
-      await pageC.click('[data-purchase="' + bought.purchase_id + '"] [data-action=report-problem]'); await dialog(pageC);
-      const chips = await pageC.locator('dialog input[name=seat]').evaluateAll(xs => xs.map(x => x.value));
-      await pageC.click('dialog [data-action=dialog-cancel]');
-      check('C a seat under an open claim is not offered for sale and cannot be listed over MCP; a listed seat cannot be claimed over MCP, and "Report a problem" offers only seats that are not listed',
-        filed.status === 'committed' && listedB.status === 'committed' && listA.status === 'ticket_unavailable' && /named in open claim/.test(listA.message || '')
-        && !offered.includes(seatA) && !offered.includes(seatB) && note.some(t => t.includes('open claim') && /wait for the claim's decision, or withdraw the claim/.test(t))
-        && note.every(t => t.startsWith(section + ' · Row ') && !/\bSection [A-Z0-9]/.test(t))
-        && claimB.status === 'not_eligible' && /take the listing down first/.test(claimB.message || '') && same(chips, [seatA]),
-        {filed: filed.status, listedB: listedB.status, listA: listA.status, offered, note, section, claimB: claimB.status, chips});
+      Object.assign(ronjaBuy, {bought, seatA, seatB, claim: filed.claim, listing: listedB.listing});
+      await tab(pageC, 'wallet');
+      const mark = await pageC.locator('#main [data-show="' + WP + '"] tr[data-seat="' + seatA + '"]').innerText();
+      const o = await sellByAddress(pageC);
+      check('C a seat under an open claim is not offered for sale (the Sell page by its address names its section and says why) and cannot be listed over MCP; My tickets marks it',
+        filed.status === 'committed' && listedB.status === 'committed' && listA.status === 'ticket_unavailable' && /named in open claim/.test(listA.message || '') && noteSays(o, seatA, seatB)
+        && /in your open claim/.test(mark) && o.width <= DESKTOP.width, {filed: filed.status, listedB: listedB.status, listA: listA.status, o, mark});
       return 'Bought ' + bought.seat_ids.join(', ') + ', delivered; claim on ' + seatA + ': ' + filed.status + '; ' + seatB + ' listed: ' + listedB.status + '; listing ' + seatA + ' over MCP: ' + listA.status
-        + '; the Sell page, opened by its address, offers ' + offered.length + ' seats, none of these two, and says "' + note.join(' ') + '"; a claim on ' + seatB + ': ' + claimB.status + '; after the withdrawal "Report a problem" offers ' + JSON.stringify(chips);
+        + '; My tickets: "' + mark.replace(/\s+/g, ' ') + '"; the Sell page, opened by its address, offers ' + o.offered.length + ' seats, none of these two, and says "' + o.note.join(' ') + '"';
     });
+    const phoneC = await open(c, PHONE);
+    await step(phoneC, 'At 390 px, open the same Sell page by its address, as a new load of the page.',
+      'The same note, naming the section, above the form; the page fits the width.', async () => {
+      const o = await sellByAddress(phoneC);
+      check('C at 390 px the Sell page names the claimed seat\'s section in its note and fits the width', noteSays(o, ronjaBuy.seatA, ronjaBuy.seatB) && o.width <= PHONE.width, o);
+      return 'Page width ' + o.width + ' px; offers ' + o.offered.length + ' seats; "' + o.note.join(' ') + '"';
+    });
+    await step(pageC, 'Over MCP, withdraw the claim and try a claim on the listed seat. Open Purchases and click "Report a problem" on that purchase.',
+      'The claim on the listed seat is refused (not_eligible: take the listing down first), and "Report a problem" offers only the seat that is not listed.', async () => {
+      await c.write('turnrow.claims.withdraw', {id: ronjaBuy.claim.claim_id});
+      const claimB = await c.write('turnrow.claims.file', {purchase_id: ronjaBuy.bought.purchase_id, reason: 'invalid_tickets', seat_ids: [ronjaBuy.seatB], preferred_remedy: 'refund', note: 'It does not scan.'});
+      await tab(pageC, 'purchases');
+      await pageC.click('[data-purchase="' + ronjaBuy.bought.purchase_id + '"] [data-action=report-problem]'); await dialog(pageC);
+      const chips = await pageC.locator('dialog input[name=seat]').evaluateAll(xs => xs.map(x => x.value));
+      await pageC.locator('dialog .tr-chips').scrollIntoViewIfNeeded();
+      const lines = await choiceLines(pageC, 'dialog .tr-chips label');
+      check('C a listed seat cannot be claimed over MCP, and "Report a problem" offers only seats that are not listed, each checkbox beside its seat on one line',
+        claimB.status === 'not_eligible' && /take the listing down first/.test(claimB.message || '') && same(chips, [ronjaBuy.seatA]) && lines.length === 1 && lines.every(x => x.ok), {claimB: claimB.status, chips, lines});
+      return 'A claim on ' + ronjaBuy.seatB + ': ' + claimB.status + ' ("' + claimB.message + '"); "Report a problem" offers ' + JSON.stringify(chips) + ', the checkbox beside "' + lines.map(x => x.text).join('", "') + '" on one line';
+    });
+    await pageC.click('dialog [data-action=dialog-cancel]');
+    await step(phoneC, 'At 390 px, open Purchases and click "Report a problem" on the same purchase.',
+      'The same single seat to choose, its checkbox beside the seat on one line; the dialog fits the width.', async () => {
+      await tab(phoneC, 'purchases');
+      await phoneC.click('[data-purchase="' + ronjaBuy.bought.purchase_id + '"] [data-action=report-problem]'); await dialog(phoneC);
+      await phoneC.locator('dialog .tr-chips').scrollIntoViewIfNeeded();
+      const chips = await phoneC.locator('dialog input[name=seat]').evaluateAll(xs => xs.map(x => x.value)), lines = await choiceLines(phoneC, 'dialog .tr-chips label');
+      const right = await phoneC.locator('dialog').evaluate(d => Math.ceil(d.getBoundingClientRect().right));
+      const open = (await c.agent.call('turnrow.claims.list', {})).claims.filter(x => x.purchase_id === ronjaBuy.bought.purchase_id && x.status === 'open').length;
+      check('C at 390 px "Report a problem" offers the one seat that is not listed, its checkbox beside the seat on one line, and fits the width',
+        same(chips, [ronjaBuy.seatA]) && lines.length === 1 && lines.every(x => x.ok) && right <= PHONE.width && open === 0, {chips, lines, right, open});
+      return 'Offers ' + JSON.stringify(chips) + ', the checkbox beside "' + lines.map(x => x.text).join('", "') + '" on one line; dialog right edge ' + right + ' px; MCP: ' + open + ' open claims on the purchase';
+    });
+    await phoneC.click('dialog [data-action=dialog-cancel]');
+    await step(phoneC, 'Infra moves the clock past the listing cutoff (Friday 18 December 15:00), reschedules Ronja Räubertochter to Sunday 20 December 18:00 (the listing reopens) and moves the clock past the new cutoff (20 December 15:00), so the listing of the other seat reads closed. At 390 px, open Purchases and click "Refund" on the purchase, then "Refund" in the dialog.',
+      'The purchase is refunded and its tickets become void; the status line says so, and that the listing of those tickets, closed at the cutoff, is taken down with them. Over MCP the listing reads delisted at the time of the refund.', async () => {
+      await c.world.advance('2026-12-18T15:00:00+01:00');
+      await c.world.apply({event_id: 'browser-ronja-rescheduled', at: '2026-12-18T15:00:00+01:00', operation: 'show.change',
+        payload: {show_id: WP, change: 'rescheduled', new_starts_at: '2026-12-20T18:00:00+01:00', new_ends_at: '2026-12-20T19:45:00+01:00'}});
+      const reopened = (await c.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.find(l => l.listing_id === ronjaBuy.listing.listing_id).status;
+      await c.world.advance('2026-12-20T15:00:00+01:00');
+      const closed = (await c.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.find(l => l.listing_id === ronjaBuy.listing.listing_id).status;
+      await tab(phoneC, 'purchases');
+      await phoneC.click('[data-purchase="' + ronjaBuy.bought.purchase_id + '"] [data-action=refund]'); await dialog(phoneC);
+      await write(phoneC, 'dialog [data-action=dialog-confirm]', 'Refunded');
+      const said = await text(phoneC, '#status');
+      await phoneC.evaluate(() => window.scrollTo(0, 0));
+      const down = (await c.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.find(l => l.listing_id === ronjaBuy.listing.listing_id);
+      const p = (await c.agent.call('turnrow.purchases.list', {})).purchases.find(x => x.purchase_id === ronjaBuy.bought.purchase_id);
+      const width = await phoneC.evaluate(() => document.documentElement.scrollWidth);
+      check('C a refund voids the tickets and takes down the listing of them closed at the cutoff; the status line says both',
+        reopened === 'active' && closed === 'closed' && p.status === 'refunded' && down.status === 'delisted' && down.delisted_at === '2026-12-20T15:00:00+01:00'
+        && said === 'Refunded ' + money(p.refunded_cents) + ' to Visa ending 4417. The tickets are void, so your listing of them is taken down.' && width <= PHONE.width,
+        {reopened, closed, said, p: [p.status, p.refunded_cents], down: [down.status, down.delisted_at], width});
+      return 'Listing after the reschedule: ' + reopened + ', past the new cutoff: ' + closed + '; status "' + said + '"; MCP: purchase ' + p.status + ' (' + money(p.refunded_cents) + '), listing ' + down.status + ' at ' + down.delisted_at;
+    });
+    await step(phoneC, 'At 390 px, click the My listings tab and look at that listing.',
+      'The listing reads "Delisted", with when it was taken down and no end still to come; the page fits the width.', async () => {
+      await tab(phoneC, 'listings');
+      const card = phoneC.locator('[data-listing="' + ronjaBuy.listing.listing_id + '"]');
+      await card.scrollIntoViewIfNeeded();
+      const shown = (await card.innerText()).replace(/\s+/g, ' '), width = await phoneC.evaluate(() => document.documentElement.scrollWidth);
+      const l = (await c.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.find(x => x.listing_id === ronjaBuy.listing.listing_id);
+      check('C the taken-down listing reads Delisted, says when, and shows no end still to come; 390 px fits',
+        l.status === 'delisted' && /Delisted/.test(shown) && shown.includes('delisted Dec 20, 2026, 3:00 PM CET') && !/Stays up until|\bEnds /.test(shown) && width <= PHONE.width, {shown, width, mcp: l.status});
+      return shown + ' (MCP: ' + l.status + ' at ' + l.delisted_at + ')';
+    });
+    await phoneC.context().close();
     await pageC.context().close();
 
     const unconfirmed = report.sequences.flatMap(x => x.steps.filter(t => !t.mcp_calls).map(t => x.id + '-' + t.n));
