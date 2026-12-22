@@ -2,7 +2,7 @@
 
 StayReady prepares a fixed two-night, two-person hotel stay. It separates a traveler's current needs, requests sent to the hotel, and immutable hotel commitments. The three supported services are late arrival, step-free access and breakfast. Each run has one property, one reservation and two current guests. The baseline uses the public listing for Premier Inn London King's Cross.
 
-**The stay is fictional.** Names, addresses, local maps, published amenities and review aggregates identify real buildings. Published UK rules supply 24-hour reception, 15:00 check-in, noon check-out and room cancellation terms. The individual booking, rate selection, guests, assistance windows, meals and replies are simulated. See [property and rate sources](evidence/data/record-kinds.md). The App has no connection to the hotel or its reservation system. Do not rely on a scenario for travel, access or dietary arrangements. The [source ledger](datasets/observations.json) dates each observation, and the [notices](NOTICES.md) cover attribution.
+**The stay is fictional.** Names, addresses, [neighbourhood maps](evidence/revision-2026-12-22.md), published amenities and review aggregates identify real buildings. Published UK rules supply 24-hour reception, 15:00 check-in, noon check-out and room cancellation terms. The individual booking, rate selection, guests, assistance windows, meals and replies are simulated. See [property and rate sources](evidence/data/record-kinds.md). The App has no connection to the hotel or its reservation system. Do not rely on a scenario for travel, access or dietary arrangements. The [source ledger](datasets/observations.json) dates each observation, and the [notices](NOTICES.md) cover attribution.
 
 This implements [PR #44](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44), under the [approved proposal](../../proposals/environment/stayready.md). The approval was recorded for `8186a72bd0a5d2f837476db163ab75e36ed61233` by Chenngzz. The proposal is preserved; implementation evidence and additions from the newer submission policy are recorded in [the evidence index](evidence/README.md).
 
@@ -27,7 +27,7 @@ node runtime/web/server.cjs --app stayready --registry apps/stayready/web.regist
 
 Use the URL printed by the Host. The package-owned [web registry](web.registry.json) starts at `2026-12-01T18:00:00Z` and pins StayReady 0.1.0 with paths relative to the package. GUI startup needs only `apps/stayready/` and the pinned `runtime/`, with no repository-root registry or package.json. Contacts/Notes are needed only for the optional integration demonstration. The clock makes the baseline November 30 source observations readable. All local state is disposable; do not put real guest data in these examples.
 
-A clean package-only layout is `runtime/` beside `apps/stayready/`; use the public runtime at upstream `2fab224` (1.6.0). Add `apps/contacts/` and `apps/notes/` only to reproduce the optional integration. From `apps/stayready`, `npm run web -- --state-dir /tmp/stayready-web-state --run stayready-demo` starts the same public Host. No root-level npm scripts are required.
+A clean package-only layout is `runtime/` beside `apps/stayready/`; use the public runtime at upstream `a5d737b` (1.6.0). Add `apps/contacts/` and `apps/notes/` only to reproduce the optional integration. From `apps/stayready`, `npm run web -- --state-dir /tmp/stayready-web-state --run stayready-demo` starts the same public Host. No root-level npm scripts are required.
 
 App-only checks need neither Core nor sibling Apps:
 

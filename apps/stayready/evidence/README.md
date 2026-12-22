@@ -1,6 +1,6 @@
 # StayReady implementation evidence
 
-This is the delivery evidence for StayReady 0.1.0 in PR #44, revised in response to [Chenngzz’s December 20 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44#issuecomment-7883433377). See [open requests after the service time](revision-2026-12-20.md). The approved proposal at `8186a72bd0a5d2f837476db163ab75e36ed61233` is unchanged. The App reuses the existing plugin/Core/Web Host and reset plus ordered replay. The branch includes upstream `2fab224` and its experimental LifePack example.
+This is the delivery evidence for StayReady 0.1.0 in PR #44, revised in response to [Chenngzz’s December 22 review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/44#issuecomment-7940682209). See [hotel maps and source images](revision-2026-12-22.md). The approved proposal at `8186a72bd0a5d2f837476db163ab75e36ed61233` is unchanged. The App reuses the existing plugin/Core/Web Host and reset plus ordered replay. The branch includes upstream `a5d737b` and its experimental LifePack example.
 
 **Hash scope:** `input_sha256` and each retained verifier’s `package_sha256` identify the exact isolated App input **excluding generated `evidence/runs/**`**. They are not the hash of the final package containing the reports. The manifest inventories all included input bytes and all output artifacts. The submission comment pins the final Git SHA and a separate direct-verifier full-package hash; see the explanation below before comparing hashes.
 
@@ -8,7 +8,7 @@ The [run summary](runs/summary.json), [manifest](runs/manifest.json) and [comman
 
 | Evidence | What it establishes |
 | --- | --- |
-| [Acceptance record](acceptance.md) and [current review response](revision-2026-12-20.md) | Approved scope, item-by-item revisions, separate acceptance decisions. Earlier responses cover [December 19](revision-2026-12-19.md), [December 18](revision-2026-12-18.md), [December 17](revision-2026-12-17.md), [December 16](#tab-icon), [December 15](revision-2026-12-15.md), [December 14](revision-2026-12-14.md), [December 12](revision-2026-12-12.md), [December 1](revision-2026-12-01.md) and [November 28](revision-2026-11-28.md) |
+| [Acceptance record](acceptance.md) and [current review response](revision-2026-12-22.md) | Approved scope, item-by-item revisions, separate acceptance decisions. Earlier responses cover [December 20](revision-2026-12-20.md), [December 19](revision-2026-12-19.md), [December 18](revision-2026-12-18.md), [December 17](revision-2026-12-17.md), [December 16](#tab-icon), [December 15](revision-2026-12-15.md), [December 14](revision-2026-12-14.md), [December 12](revision-2026-12-12.md), [December 1](revision-2026-12-01.md) and [November 28](revision-2026-11-28.md) |
 | [Node 18 verifier](runs/verify-node18.json), [Node 22 verifier](runs/verify-node22.json), [independent base verifier](runs/verify-base.json) | Package/contracts and real runtime checks; standalone business tests and example |
 | [Isolated delivery summary](runs/summary.json), [actual CLI startup](runs/package-start.json) | Browser and MCP execute with only StayReady, public runtime, Contacts and Notes; no root package.json, root registry or other Apps |
 | [MCP result](runs/mcp-flow.json), [complete ordered trace](runs/mcp-trace.json.gz), [base result](runs/base/mcp-flow.json), [base trace](runs/base/mcp-trace.json.gz) | Fixed-event reset replay, complete-history matching, invalid-seed rollback, isolation and concurrent write/reply-withdraw receipts |
@@ -38,13 +38,13 @@ Thus `input_sha256` and the reports’ `package_sha256` bind the isolated verifi
 
 ## Reproduce the delivery
 
-Use Node 22, a Node 18 executable, Playwright 1.56.1/Chromium, and a separate checkout of upstream `2fab224d1a6fe66cf64ad4e5c1882ff47be5335a` for the independent validator. Place that checkout outside the candidate’s `.git/` directory: Lyra’s Tailwind source discovery otherwise sees a different ignore boundary and rebuilds different CSS. From a public checkout:
+Use Node 22, a Node 18 executable, Playwright 1.56.1/Chromium, and a separate checkout of upstream `a5d737b532bbe3713d831ac755a0a163953011ff` for the independent validator. Place that checkout outside the candidate’s `.git/` directory: Lyra’s Tailwind source discovery otherwise sees a different ignore boundary and rebuilds different CSS. From a public checkout:
 
 ```sh
 npm ci
 npx playwright install chromium
 npm ci --ignore-scripts --prefix /absolute/path/to/independent-base/examples/apps/lyra
-STAYREADY_BASE_REVISION=2fab224d1a6fe66cf64ad4e5c1882ff47be5335a node apps/stayready/scripts/validate-delivery.cjs \
+STAYREADY_BASE_REVISION=a5d737b532bbe3713d831ac755a0a163953011ff node apps/stayready/scripts/validate-delivery.cjs \
   --node18 /absolute/path/to/node18 \
   --base-runtime /absolute/path/to/independent-base/runtime \
   --output /tmp/stayready-new-evidence
@@ -59,7 +59,7 @@ To retain a new run after successful verification, replace only `apps/stayready/
 
 The upstream example at `examples/lifepacks/offer-start-date/manifest.json` locks all of `apps/`, `examples/apps/` and their registries. Adding StayReady changes that snapshot even though the example does not use StayReady. Its unrefreshed candidate build therefore fails explicitly with `pale-apps: source integrity mismatch`. Follow the upstream [input-lock instructions](../../../scripts/lifepack/README.md#reproducible-inputs): after committing the final App and its retained reports, refresh only the example manifest's `pale-apps` source revision, source URL and content hash against that retrievable commit. The shared validator, runtime, example behavior and old example evidence remain unchanged.
 
-The retained runner checks the original LifePack example in the independent `2fab224` checkout, identified by `$BASE` in the commands. Its Docker build copies the complete Apps tree into the agent image. Task command output can reveal later events or expected results in the first session. The [runner](../scripts/validate-delivery.cjs) therefore records LifePack command metadata, elapsed time and exit codes while keeping both output streams out of the package. A nonzero exit still fails validation. [Regression tests](../tests/command-evidence.test.cjs) cover success, failure, timeout and renamed commands. The [evidence checker](../scripts/check-evidence.cjs) rejects unexpected fields in those records.
+The retained runner checks the original LifePack example in the independent `a5d737b` checkout, identified by `$BASE` in the commands. Its Docker build copies the complete Apps tree into the agent image. Task command output can reveal later events or expected results in the first session. The [runner](../scripts/validate-delivery.cjs) therefore records LifePack command metadata, elapsed time and exit codes while keeping both output streams out of the package. A nonzero exit still fails validation. [Regression tests](../tests/command-evidence.test.cjs) cover success, failure, timeout and renamed commands. The [evidence checker](../scripts/check-evidence.cjs) rejects unexpected fields in those records.
 
 After the lock refresh, run the Node 18/22 tests and seven scripted paths against the final candidate. For the container check, follow the [upstream Harbor job](../../../.github/workflows/lifepack-example.yml) and run [the upstream checker](../../../tests/lifepack/check-harbor.cjs) on its per-session artifacts. Record candidate results against the final SHA on the PR. Adding the logs here would change the dependency snapshot and expose task data to the agent.
 
