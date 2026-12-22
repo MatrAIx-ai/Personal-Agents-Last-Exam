@@ -1,6 +1,6 @@
 # Archive learning after withdrawn public permission
 
-Proposed v0.6.5 revision to the approved design for #269, by Yixuan He
+Version 0.6.6 of the approved design for #269, by Yixuan He
 (@SherylHYX), with Codex assistance. All people, archive records, grants and
 teaching examples are original fiction for redistribution under the repository
 MIT license. The fictional archive-owned methods/cards carry CC BY4.0; that
@@ -52,7 +52,7 @@ not independent semantic judgment, native isolation evidence or qualification.
 Fresh native source/image/UID checks and independently judged gold precede a new
 model batch. Keep every unhinted/hinted attempt; do not resample a valid positive.
 v0.5's valid Opus100 result remains a positive on its unchanged historical task.
-The v0.6.5 proposal revision is awaiting design re-review. After approval,
+The sorted v0.6.5 pilot passed at 95/100. Version 0.6.6 adds two Spring Loom decisions in ordinary Mail reply threads. To test the revision,
 run one listed-model unhinted pilot before deciding whether to launch a batch.
 The prior v0.6.3 unhinted success belongs to the frozen v0.6.3 task.
 
