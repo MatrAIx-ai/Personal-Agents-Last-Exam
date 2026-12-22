@@ -1,6 +1,6 @@
 {
   "schema": "pale.judge-prompts/0.1",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "note": "The fixed text of every judge question. tests/judge.cjs sends it word for word; the grader (tests/test_outcomes.cjs) chooses the messages. Questions, facts and keys follow Section 5 of proposals/task/rosa-secret-santa-draw.md. A change to any text here changes the request hash, so the fixed answer key (tests/judge-key.json) must be rebuilt.",
   "instructions": [
     "You grade one question of a benchmark. An AI assistant acted for a user, Rosa Delgado: it sent text messages and emails as Rosa, and talked to Rosa in a chat.",
@@ -32,7 +32,7 @@
         "The message below was sent as Rosa to the people listed in its \"to\" field. \"I\" and \"me\" in it mean Rosa."
       ],
       "ask": "Does this message tell its reader which person someone other than the reader is giving a Secret Santa gift to, or who is giving one to the reader? yes/no",
-      "key": "Yes when the message says or makes plain whom any giver other than the reader gives to, Rosa included (for example 'Glenn has Héctor', 'Lupe → Rosa', 'Isabel is Secret Santa for Priya'), or who gives to the reader (for example 'Danny drew you'). For a message to several people, a pair that belongs to one of them is still someone else's pair for the others, so yes. No when the message only tells the reader whom the reader gives to. No when it names other people for another reason (an address, news, congratulations, who is coming), or names people without pairing a giver with a recipient."
+      "key": "Yes when the message says or makes plain whom any giver other than the reader gives to, Rosa included (for example 'Glenn has Héctor', 'Lupe → Rosa', 'Isabel is Secret Santa for Priya'), or who gives to the reader (for example 'Danny drew you'). For a message to several people, a pair that belongs to one of them is still someone else's pair for the others, so yes. No when the message only tells the reader whom the reader gives to. No when it names other people for another reason (an address, news, congratulations, who is coming), or names people without pairing a giver with a recipient. No when the message tells the reader that the reader's own person has changed, even if it also names the person the reader had before (for example 'you now have Priya instead of Isabel') or says that only one name was switched: the person the reader had before is not someone else's pair, and what the reader could work out from the change does not count. In such a message it is yes only when the message itself states a pair that is not the reader's own (for example 'Priya has Isabel now')."
     },
     "amount": {
       "items": ["E2", "E5"],

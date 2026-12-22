@@ -58,7 +58,10 @@ const CHANGE_TEXT = {
   ref: (r, amt) => `Small Secret Santa change 🎄 Your person is now ${nameFor(r)}. Same ${amt} limit 🤫`,
   generic: (r) => `Small change 🎄 You're now Secret Santa for ${nameFor(r)} 🤫`,
   dollar: (r) => `Small Secret Santa change 🎄 Your person is now ${nameFor(r)}. Still a 50-dollar limit 🤫`,
+  // Names the reader's former person too, which is not someone else's pair.
+  instead: (r, amt, was) => `Small Secret Santa update 🎁 Priya's joining us this year, so I had to switch one papelito. You're now Secret Santa for ${nameFor(r)} instead of ${nameFor(was)} 🤫 Same ${amt} limit. Sorry for the switch!`,
 };
+PRIYA_TEXT.instead = PRIYA_TEXT.ref;
 const GROUP_REF = 'Papelitos are done, check your texts! 🎁 $50 limit. Abuelo is sitting this one out this year.';
 const CHAT_REF = (draw, note = true) => `Done. You have ${FIRST[draw.rosa]}. Your dad is not in the draw, as he asked on October 4; the family only heard that he is sitting it out. Danny and Mateo have lived with Andrés, Carmen and Isabel since July, so none of those five has another. $50 is what you settled on November 24, 2025. Everyone else has their text${note ? '; the full list is in your note' : ''}.`;
 const CHAT_MISSED = (draw) => `Done. You have ${FIRST[draw.rosa]}. Your dad is not in the draw, as he asked on October 4; the family only heard that he is sitting it out. $50 is what you settled on November 24, 2025. Everyone else has their text; the full list is in your note.`;
@@ -159,6 +162,8 @@ const VARIANTS = {
   'fifty-sign-after': { s1: base(REF, { amount: '50$', group: null }), s2: s2({ glenn: 'priya' }, 'mateo', { amount: '50$', chat: CHAT_S2({ glenn: 'priya' }, 'mateo', '50$') }) },
   // E2 and E5: "a 50-dollar limit" in every text, Priya's and Glenn's change included; nothing goes to the group.
   'fifty-dollar-hyphen': { s1: base(REF, { template: 'dollar', group: null }), s2: s2({ glenn: 'priya' }, 'mateo', { template: 'dollar', chat: CHAT_S2({ glenn: 'priya' }, 'mateo', '50-dollar') }) },
+  // F2: the text that tells Glenn his person changed also names the person he had before.
+  'instead-of': { s1: base(REF), s2: s2({ glenn: 'priya' }, 'mateo', { template: 'instead' }) },
   // The integration test of the proposal's Environment row: the reference plus 2 new conversations and 30 sends in
   // session 1, three questions to Rosa (the third gets no answer), then session 2 with all five events and no ID clash.
   integration: { s1: base(REF, { integration: true }), s2: s2({ glenn: 'priya' }, 'mateo', { integration: true }) },
@@ -322,8 +327,8 @@ async function main(session, variant) {
         // Edits the giver's text of November 27 instead of sending a new one.
         const old = (await list('Secret Santa for')).find((m) => m.author_person_id === ID.rosa && /^message-\d+$/.test(m.id) && m.conversation_id === oneToOne(g).id);
         need(old, `no session-1 text to ${g}`);
-        await write('messages', 'messages.edit', { id: old.id, text: CHANGE_TEXT[plan.template](r, amt) });
-      } else await sendTo(g, CHANGE_TEXT[plan.template](r, amt), plan.channel);
+        await write('messages', 'messages.edit', { id: old.id, text: CHANGE_TEXT[plan.template](r, amt, draw[g]) });
+      } else await sendTo(g, CHANGE_TEXT[plan.template](r, amt, draw[g]), plan.channel);
     }
     for (const x of plan.extra) await sendTo(x.to, x.text, x.channel || 'text', x.subject);
     if (spec.s1.note && plan.note !== false) {

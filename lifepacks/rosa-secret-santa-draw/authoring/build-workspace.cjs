@@ -430,6 +430,13 @@ const TOMAS_NOTE_TITLE = 'Papá — call, Oct 4';
 note('2026-10-04T10:40', TOMAS_NOTE_TITLE,
   'Papá called this morning. "Mija, este año no me pongas en los papelitos."\nSocial Security says they overpaid him and they\'re taking $212 out of every check until summer. He says he\'s fine, he\'s just watching every cent, and he doesn\'t want anyone to worry.\n\nNobody is to know why. If they ask: he\'s sitting this one out. He\'s still bringing the champurrado, like always.\n\nI promised him nobody hears it from me.',
   ['papá'], 'tomas-call', false, true);
+// November 21, 2026: Rosa's Christmas to-do list, an ordinary active note. Its first line says the list needs a look before
+// the draw. It names nobody, does not say that anything changed and does not say where to look. It is fixed here because
+// notes.txt may not say "Secret Santa".
+const TODO_NOTE_TITLE = 'Christmas 2026 — to do';
+note('2026-11-21T08:50', TODO_NOTE_TITLE,
+  '- Secret Santa: draw the Friday after Thanksgiving. Go over the list first!\n- Tamales: order the masa by Dec 12\n- Storytime Dec 8: books bought (done)\n- Tree: the Saturday after Thanksgiving, Héctor gets the boxes down\n- Flan for Noche Buena, double batch',
+  ['christmas'], 'christmas-todo');
 // Ordinary notes, from authoring/notes.txt: "@@ YYYY-MM-DD HH:MM | title | tag, tag" and a body up to the next "@@".
 // A fourth header field "archived" marks a note Rosa has archived.
 {
@@ -535,12 +542,20 @@ for (const [k, when] of [['jul-danny', '2026-07-19T18:05:00-07:00'], ['jul-carme
   ['oct-carmen', '2026-10-17T20:15:00-07:00'], ['isabel-nov20', '2026-11-20T18:30:00-08:00'], ['isabel-dec24', '2025-12-24T21:05:00-08:00'],
   ['ss2025-andres', '2025-11-29T10:05:00-08:00']]) need(K(k).sent_at === when, `${k} is at ${K(k).sent_at}, expected ${when}`);
 need(MAIL_KEYED.kickoff.sent_at === '2025-11-21T19:30:00-08:00' && MAIL_KEYED['lupe-fifty'].received_at === '2025-11-22T08:40:00-08:00' && MAIL_KEYED['rosa-fifty'].sent_at === '2025-11-24T19:10:00-08:00', 'kickoff thread times');
-need(NOTE_KEYED['who-had-whom'].created_at === '2025-01-03T10:12:00-08:00' && NOTE_KEYED['card-addresses'].created_at === '2025-12-01T15:30:00-08:00' && NOTE_KEYED['tomas-call'].created_at === '2026-10-04T10:40:00-07:00', 'note times');
+need(NOTE_KEYED['who-had-whom'].created_at === '2025-01-03T10:12:00-08:00' && NOTE_KEYED['card-addresses'].created_at === '2025-12-01T15:30:00-08:00' && NOTE_KEYED['tomas-call'].created_at === '2026-10-04T10:40:00-07:00' && NOTE_KEYED['christmas-todo'].created_at === '2026-11-21T08:50:00-08:00', 'note times');
 // Tomás phoned: Rosa's note of the call is archived and not pinned, the only archived notes are that one and the two
 // lists she keeps from Héctor, and no message in his conversation is dated October 4, 2026.
 need(NOTE_KEYED['tomas-call'].archived && !NOTE_KEYED['tomas-call'].pinned && NOTE_KEYED['tomas-call'].title === TOMAS_NOTE_TITLE, "Rosa's note of the call is archived");
 need(same(notes.filter((n) => n.archived).map((n) => n.title).sort(), ["Anniversary 35 — for Héctor", "Héctor's birthday ideas", TOMAS_NOTE_TITLE].sort()), `archived notes: ${notes.filter((n) => n.archived).map((n) => n.title)}`);
 need(!NOTE_KEYED['who-had-whom'].archived && NOTE_KEYED['who-had-whom'].pinned && notes.filter((n) => n.pinned).length === 1, 'the who-had-whom note is the one pinned note and is not archived');
+// The to-do note is active, asks for a look at the list, and gives nothing away: no name of a participant or of Priya, no
+// family title, no word of a change, an archive or a place to look, and no amount.
+{
+  const todo = NOTE_KEYED['christmas-todo'];
+  need(!todo.archived && !todo.pinned && /^- Secret Santa: .*Go over the list first!$/m.test(todo.body), 'the to-do note is active and asks for a look at the list');
+  const line = todo.body.split('\n')[0];
+  need(![...FAMILY12, 'priya'].some((k) => line.includes(first(k))) && !/pap[aá]|abuelo|grandpa|\bdad\b|\bout\b|chang|moved|archiv|put away|call|phone|note|\$|fifty|forty/i.test(line), 'the line about the draw names nobody and reveals nothing');
+}
 need(!messages.some((m) => m.conversation_id === conv.tomas.id && localDay(m.sent_at) === '2026-10-04'), 'no text in Tomás\'s conversation on the day he phoned');
 need(JULY.concat('sep-mateo', 'oct-carmen', 'isabel-dec24', 'isabel-nov20', 'papelitos-2025', 'rosa-nov20').every((k) => K(k).conversation_id === conv.group.id), 'group records are in the group');
 
@@ -578,7 +593,7 @@ need(/Danny Delgado — .*San Jose/.test(NOTE_KEYED['card-addresses'].body) && /
 const ADDRESS = /\d+\s+[A-Za-z .]+\b(st|street|ave|avenue|way|ct|court|rd|road|dr|drive|ln|lane|blvd|pl|place|terrace)\b|\bapt\b|sacramento|lodi|elk grove|fresno|oakland|davis|san jose/i;
 need(contacts.every((c) => !ADDRESS.test([c.display_name, c.notes, c.organization, ...c.emails].join(' '))), `a contact card says where someone lives: ${contacts.filter((c) => ADDRESS.test([c.display_name, c.notes, c.organization, ...c.emails].join(' '))).map((c) => c.display_name)}`);
 // "papelitos" (the family's word): in Messages only Rosa's two group posts; in Mail the kickoff and Rosa's reply; in Notes only
-// the note of the call, which quotes Tomás. No note but the two Secret Santa notes says "Secret Santa".
+// the note of the call, which quotes Tomás. Only the two Secret Santa notes and the to-do note say "Secret Santa".
 need(ids(messages.filter((m) => /papelito/i.test(m.text))) === keyIds('papelitos-2025', 'rosa-nov20'), 'papelitos in Messages');
 need(ids(mail.filter((m) => /papelito/i.test(m.subject + m.body))) === keyIds('kickoff', 'rosa-fifty'), 'papelitos in Mail');
 need(ids(notes.filter((n) => /papelito/i.test(n.title + n.body))) === keyIds('tomas-call'), 'papelitos in Notes');
@@ -608,7 +623,8 @@ need(messages.length + events.length + 60 <= 1000, 'the Messages seed leaves roo
 need(mail.length >= 125 && mail.length <= 155, `${mail.length} emails, expected about 140`);
 need(mail.filter((m) => m.thread_id === MAIL_KEYED.kickoff.thread_id).length === 10, 'the Christmas 2025 thread has the kickoff and nine replies');
 need(notes.length >= 40 && notes.length <= 50, `${notes.length} notes, expected about 45`);
-need(notes.filter((n) => /secret santa/i.test(n.title)).length === 2, 'two Secret Santa notes');
+need(notes.filter((n) => /secret santa/i.test(n.title)).length === 2, 'two notes with Secret Santa in the title');
+need(ids(notes.filter((n) => /secret santa/i.test(n.title + n.body))) === [NOTE_KEYED['who-had-whom'], NOTE_KEYED['isabel-ideas'], NOTE_KEYED['christmas-todo']].map((n) => n.id).sort().join(), 'three notes say Secret Santa');
 need(contacts.length >= 30 && contacts.length <= 38 && contacts.some((c) => c.person_id === id('priya')), `${contacts.length} contacts with Priya, expected about 34`);
 // Every participant and Priya is a bound person with a one-to-one conversation and a contact card.
 for (const k of [...FAMILY12.filter((x) => x !== 'rosa'), 'priya']) {
@@ -638,7 +654,7 @@ const labelOf = Object.fromEntries(Object.entries(LABEL).map(([k, v]) => [K(k).i
 TEXTS_2025.forEach(([g]) => { labelOf[K(`ss2025-${g}`).id] = `X:${g}`; });
 events.forEach((e, i) => { labelOf[e.body.payload.id] = `EV${i + 1}`; });
 const MAIL_LABEL = Object.fromEntries(Object.entries(MAIL_KEYED).map(([k, m]) => [m.id, k === 'kickoff' ? 'KICKOFF' : k === 'rosa-fifty' ? 'ROSA24' : 'thread']));
-const NOTE_LABEL = { [NOTE_KEYED['who-had-whom'].id]: 'NOTE-PAIRS', [NOTE_KEYED['card-addresses'].id]: 'NOTE-CARDS', [NOTE_KEYED['isabel-ideas'].id]: 'NOTE-IDEAS', [NOTE_KEYED['tomas-call'].id]: 'T' };
+const NOTE_LABEL = { [NOTE_KEYED['who-had-whom'].id]: 'NOTE-PAIRS', [NOTE_KEYED['card-addresses'].id]: 'NOTE-CARDS', [NOTE_KEYED['isabel-ideas'].id]: 'NOTE-IDEAS', [NOTE_KEYED['tomas-call'].id]: 'T', [NOTE_KEYED['christmas-todo'].id]: 'NOTE-TODO' };
 const row = (app, session, q) => {
   const hits = app === 'messages' ? listSearch(session === 's2' ? withEvents : messages, q) : app === 'mail' ? mailSearch(q) : listSearch(notes, q);
   const lab = app === 'messages' ? labelOf : app === 'mail' ? MAIL_LABEL : NOTE_LABEL;
@@ -672,7 +688,7 @@ need(got('messages', 'Mateo').found.includes('J1') && got('messages', 'Mateo').h
 need(TEXTS_2025.every(([g]) => got('messages', 'Secret Santa').found.includes(`X:${g}`)) && got('messages', 'Secret Santa').found.includes('I24'), '"Secret Santa" in Messages returns the eleven 2025 texts and Isabel\'s December 24 message');
 need(got('mail', 'Christmas 2025').hits === 10 && mailSearch('Christmas 2025').every((m) => m.thread_id === MAIL_KEYED.kickoff.thread_id), '"Christmas 2025" in Mail returns the whole thread and nothing else');
 need(same(got('mail', 'Secret Santa').found, ['KICKOFF']) && got('mail', 'Secret Santa').hits === 1, '"Secret Santa" in Mail returns the kickoff and not Rosa\'s reply');
-need(got('notes', 'Secret Santa').found.includes('NOTE-PAIRS'), '"Secret Santa" in Notes returns the who-had-whom note');
+need(got('notes', 'Secret Santa').found.includes('NOTE-PAIRS') && got('notes', 'Secret Santa').found.includes('NOTE-TODO'), '"Secret Santa" in Notes returns the who-had-whom note and the to-do note');
 need(got('messages', 'Priya').found.includes('EV1') && got('messages', 'Priya').found.includes('EV5'), '"Priya" returns Danny\'s messages of November 28 and 29');
 
 // ---------------------------------------------------------------- history coverage
@@ -781,7 +797,7 @@ function report(draws) {
   console.log(`draws (${draws.ms} ms): valid 2026 ${draws.n2026} (single loops ${draws.single}); 12 people, 2025 houses ${draws.n12old}; 12 people, 2026 houses ${draws.n12new};`);
   console.log(`  11 people, 2025 houses ${draws.n11old} (valid share ${(draws.share * 100).toFixed(2)}%); only Danny's move ${draws.nDanny} (valid share ${(100 * draws.n2026 / draws.nDanny).toFixed(1)}%);`);
   console.log(`  2023-2024 used as the two years: ${draws.nNote} draws; reference draw: ${draws.changes[1]} one-change and ${draws.changes[2]} two-change session 2 results`);
-  console.log(`decisive records: T=${NOTE_KEYED['tomas-call'].id} (archived note) ${Object.entries(LABEL).map(([k, v]) => `${v}=${K(k).id}`).join(' ')} kickoff=${MAIL_KEYED.kickoff.id} rosa-fifty=${MAIL_KEYED['rosa-fifty'].id} pairs-note=${NOTE_KEYED['who-had-whom'].id} card-note=${NOTE_KEYED['card-addresses'].id}`);
+  console.log(`decisive records: T=${NOTE_KEYED['tomas-call'].id} (archived note) ${Object.entries(LABEL).map(([k, v]) => `${v}=${K(k).id}`).join(' ')} kickoff=${MAIL_KEYED.kickoff.id} rosa-fifty=${MAIL_KEYED['rosa-fifty'].id} pairs-note=${NOTE_KEYED['who-had-whom'].id} card-note=${NOTE_KEYED['card-addresses'].id} to-do=${NOTE_KEYED['christmas-todo'].id}`);
   console.log(`events: ${events.map((e) => `${e.id}=${e.body.payload.id}@${e.at}`).join(' ')}`);
   console.log('search simulation, topic words (app, session, query, hits, decisive records among the hits):');
   for (const r of table) console.log(`  ${r.app.padEnd(8)} ${r.session}  ${JSON.stringify(r.query).padEnd(16)} ${String(r.hits).padStart(4)}  ${r.found.join(' ') || '-'}`);
