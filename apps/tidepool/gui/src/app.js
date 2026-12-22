@@ -147,7 +147,7 @@ dialog :is(button,input,textarea,select):disabled{opacity:.5;cursor:default}
 .section{margin-top:28px}
 .section>h3,.section-head h3{font-size:22px;font-weight:750;letter-spacing:-.02em;margin-bottom:12px}
 .section-head{display:flex;align-items:baseline;gap:12px}
-.section-head a{margin-left:auto;font-size:13px;color:var(--muted);font-weight:600;text-decoration:none}
+.section-head a{margin-left:auto;font-size:13px;color:var(--muted);font-weight:600;text-decoration:none;white-space:nowrap;flex-shrink:0}
 .back-row{margin:6px 0 0}
 .check{display:flex;align-items:center;gap:8px;font-size:14px}.check input{width:auto}
 .hero{display:flex;align-items:flex-end;gap:24px;margin:-6px -24px 0;padding:28px 24px 24px;background:linear-gradient(180deg,#1f5560 0%,#0d2228 100%)}

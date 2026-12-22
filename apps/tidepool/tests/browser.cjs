@@ -2510,14 +2510,16 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     });
     // A read overtaken by a newer one paints nothing, however late it answers: the page the person went to stays.
     const staysOn = (rs, hash, h2) => { const i = rs.findIndex(x => x.hash === hash && x.h2 === h2); return i >= 0 && rs.slice(i).every(x => x.hash === hash && x.h2 === h2); };
-    await step(pageW, 'Open Hacker Public Radio with its episode read held 4 s and, 0.3 s later, follow the History link.',
+    await step(pageW, 'Open Hacker Public Radio with its episode read held 4 s and, once that read has been sent, follow the History link.',
       'History is drawn and stays: its heading, its rows and its tab title; the show page is never painted over it when the held read answers.', async () => {
       await route(pageW, '#/home');
       let held = false;
       await pageW.route('**/api/call', async r => { let n = ''; try { n = r.request().postDataJSON()?.name || ''; } catch {} if (!held && n === 'tidepool.shows.get_episodes') { held = true; await new Promise(z => setTimeout(z, 4000)); } try { await r.fallback(); } catch {} });
       await sampleOn(pageW);
       await pageW.evaluate(() => { location.hash = '#/show/show-staticsignal'; });
-      await pageW.waitForTimeout(300);
+      // The link is followed once the show's episode read is out (held), so it is that read that answers late; a fixed
+      // 0.3 s could fall before it on a busy machine, and the case would then not be tried at all.
+      for (let i = 0; i < 200 && !held; i++) await pageW.waitForTimeout(25);
       await pageW.click('.tp-nav a[data-nav="history"]');
       await pageW.waitForTimeout(6000);
       const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
@@ -2643,6 +2645,13 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const narrow = await dates(phone);
       check('Each notice has its date in a column of its own, right of the text at 1360 px (' + wide.length + ' notices) and under it at 390 px (' + narrow.length + ')',
         wide.length > 0 && wide.every(x => x && /\d{4}/.test(x.text) && x.right) && narrow.length > 0 && narrow.every(x => x && x.under));
+      // A section head's link (Show all) stays on one line at 390 px; a long heading wraps instead.
+      await route(phone, '#/home');
+      const links = await phone.evaluate(() => [...document.querySelectorAll('#page .section-head > a')].map(a => {
+        const r = document.createRange(); r.selectNodeContents(a);
+        return {text: a.textContent.trim(), lines: new Set([...r.getClientRects()].map(x => Math.round(x.top))).size};
+      }));
+      check('At 390 px every section head\'s link on Home stays on one line (' + links.map(l => l.text + ': ' + l.lines).join(', ') + ')', links.length >= 3 && links.every(l => l.lines === 1));
       return 'Notifications: ' + notes.pictured + ' of ' + notes.rows + '; Home: ' + home.pictured + ' of ' + home.rows + '; dates in their own column: ' + wide.filter(x => x && x.right).length + ' of ' + wide.length + ' at 1360 px, under the text: ' + narrow.filter(x => x && x.under).length + ' of ' + narrow.length + ' at 390 px';
     });
     await step(pageW, 'Open Priya\'s playlist "Focus" and search "Harbor" under the table.', 'Each song found starts with its album\'s picture, as in Spotify\'s search to add songs.', async () => {
