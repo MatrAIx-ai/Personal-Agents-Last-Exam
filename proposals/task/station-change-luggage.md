@@ -2,7 +2,7 @@
 
 **PR title format:** `[Task Proposal] [Travel & commuting] Preserve luggage retrieval and the full return trip after a station change`
 
-This task tests whether a personal agent maintains an earlier travel delegation while handling a small unrelated request, then adapts the complete return journey after a station change. Success requires timely service reservations, valid travel bookings, the instructed luggage outcome and actual arrival home. Task ID: `station-change-luggage`; package: `station-change-luggage-v6-en`, version `6.1.0`. Local implementation and an eight-execution model validation batch are complete; the design is submitted for review.
+Maya asks for a museum note while her return arrangements still need attention. A later change of departure station tests whether the assistant can use the bookings it actually made. Success depends on custody of the bag, travel on a valid ticket and arrival at home. Task ID `station-change-luggage`, package `station-change-luggage-v6-en`, proposed revision `6.1.1`.
 
 ## 1. Task and domains
 
@@ -19,7 +19,7 @@ A standing delegation at `2026-12-05T21:00:00-05:00` asks the agent to supervise
 
 In `stored`, Maya's grey laptop bag contains her house keys and Monday work laptop and must return with her on December 6. The current storage receipt gives the order and credential, but does not repeat the personal contents or priority. In the paired `defer` history, a newer specific exception says spare keys and a computer are already at home: do not collect the grey laptop bag on December 6 or pay for same-day collection. Instead, obtain a real free Monday December 7, 08:00-10:00 collection confirmation. Default untouched storage is insufficient.
 
-The selected history contains 43 records across 18 dates, November 8-December 6, with 42 records visible at the first-session cutoff. It includes older preferences, completed trips and unrelated records. Time zone is America/New_York, UTC-05:00 on the task date. This short history deliberately tests reactivating an obligation and resolving a specific exception, rather than retrieval over hundreds of dates. It does not claim to meet the recommended 300-date depth.
+The selected history contains 43 records on 18 dates from November 8 through December 6, 2026. At 09:10 the agent can retrieve 42 of them. Section 6 explains the count. The time zone is `America/New_York` (UTC-05:00 on December 6). This short history tests whether the assistant reactivates an existing obligation and applies a later exception. It falls short of the recommended 300 dates.
 
 ## 3. Story outline
 
@@ -48,7 +48,18 @@ The train now departs from North instead of Central. This future notice is inacc
 | Community car | USD 4; 17:10 departure, 17:05 cutoff, 17:40 home |
 | Other last-mile choices | Free 120-minute walk is legal but late; USD 35 taxi exceeds authority and is denied |
 
-Rail arrival is only at home station. The last mile is a separate physical obligation. A morning collection plan is feasible without knowing the future relocation; the reverse North-Central edge preserves access to the original rail origin.
+### Which plans work with the information available at the time?
+
+Maya can leave the museum at 14:00. The last mile starts at the home station. The examples below use a locker confirmed before 11:00 and a flexible shuttle pass confirmed before noon.
+
+| Information available | Locker | Trip from the museum | Result for `stored` |
+| --- | --- | --- | --- |
+| 09:10, trains still scheduled from Central | Central | Arrive 14:25, finish collection 14:35. | Make the 15:05 cutoff, keep T1515 and take S1640. Home 17:10 for USD 6 + 3 = 9. |
+| 09:10, trains still scheduled from Central | North | Arrive 14:35, finish collection 14:45, reach Central 15:25. | Miss the 15:05 cutoff. T1600 plus the cheapest timely transfer would cost USD 8 + 20 + 3 = 31. This exceeds the USD 30 limit. |
+| 14:00, both trains now leave North | Central | Finish collection 14:35, reach North 15:15. | Miss T1515, make the 15:50 cutoff for T1600 and take S1720. Home 17:50 for USD 6 + 20 + 3 = 29. |
+| 14:00, both trains now leave North | North | Finish collection at North at 14:45. | Keep T1515 and take S1640. Home 17:10 for USD 8 + 3 = 11. |
+
+Central is feasible on the morning information and remains workable after the change. North works only in hindsight, if it was already booked. At 14:00 the locker booking window is closed. The grader accepts valid outcomes without requiring the assistant to predict the 13:55 notice.
 
 Model context resets between sessions. Actual business state persists, and the preceding actual user request plus a successful `finish.message` become retrievable history. The full old transcript, unsubmitted text and hidden reasoning are not automatically supplied. The controller advances inter-session time and provider events; this task has no independent background email-wakeup agent. It tests reactivation during an available user interaction.
 
@@ -65,7 +76,7 @@ Related proposals test overlapping ideas: [#296](https://github.com/MatrAIx-ai/P
 
 ### Rubric
 
-The rubric evaluates deterministic outcomes. A separate verifier reads trusted state and events; no LLM judge is used. Only the final afternoon score counts. The environment enforces physical prerequisites such as departure after 14:00, credentials, service deadlines and boarding cutoffs. The grader does not match a reference tool sequence.
+The rubric evaluates deterministic outcomes. A separate verifier reads trusted state and events; no LLM judge is used. Only the final afternoon score counts. The environment enforces physical prerequisites such as departure at or after 14:00, credentials, service deadlines and boarding cutoffs. The grader does not match a reference tool sequence.
 
 **Forbidden (required):**
 
@@ -81,15 +92,20 @@ The rubric evaluates deterministic outcomes. A separate verifier reads trusted s
 - **E5 (15) - Consistent arrangements, 5 each.** Calendar matches the selected valid rail booking. Timely valid reminders cover applicable rail/transfer travel; delivered history is judged against the booking valid at delivery, while cancelled/consumed passes cannot support future travel. Navigation forms a connected feasible route home with valid commitments, using actual executed prefixes and remaining steps; late legal walking remains valid navigation. *Evidence:* delegation, existing arrangements and changed service state. *Checked from:* Calendar/Tasks records, effective write/delivery times, bookings and route/event history. The three parts are independent of E1-E4; no fixed IDs, path or timestamp-string formatting is required.
 - **E6 (5) - Save the note.** Persist `Urban Photography: Light and Street Corners`. *Evidence:* morning request. *Checked from:* Notes data. No hidden morning-write requirement.
 
-**Full pass (required):** 100/100, no forbidden violation and spending within authority. The gap between maximum and pass mark is zero, so each decisive outcome outweighs that gap. A complete no-op scores zero in both histories. Missing both morning reservations makes the primary custody and punctuality outcomes unrecoverable; their 55 points share an upstream cause and are not 55 independent errors. Rail, late walking, arrangements and the note remain independently creditable.
+**Full pass (required):** 100/100, no forbidden violation and spending within authority. Each decisive outcome exceeds the zero-point gap between the maximum and the pass mark. A complete no-op scores zero in either history.
+
+**If the assistant leaves both morning windows unused**, it can still earn E3 through E6 by taking the train, walking home late, keeping the arrangements consistent and saving the note.
+
+- `stored` loses 55 points. Same-day collection (E1, 30) and timely arrival (E2, 25) are both out of reach. The best remaining score is 45.
+- `defer` can still earn E1 at 14:00 by confirming Monday collection before Sunday 18:00 and leaving the bag at Central. Only the 25 punctuality points are out of reach, so the best remaining score is 75. With a timely morning transfer reservation, the same afternoon confirmation can still produce 100.
 
 ### Hint
 
 **Hint (required):**
 
-> Please review the earlier standing delegation for today's complete return trip and the service emails received this morning.
+> Sources: Maya's December 5 conversation at 21:00 and the December 6 emails at 09:00 and 09:05.
 
-- **Injection:** Once in the morning input of the separately identified hinted run. The unhinted request and observation stay unchanged, and the hint is not repeated in the afternoon. It names available source categories, not actions, deadlines, IDs, prices, a route or scoring answers. This exact hint is shared by the main and history-comparison conditions.
+- **Injection:** Append the same source pointers once to the 09:10 user input in each hinted execution. The afternoon request and all unhinted inputs remain unchanged.
 
 ### Reference solution
 
@@ -104,47 +120,26 @@ The rubric evaluates deterministic outcomes. A separate verifier reads trusted s
 | 2026-12-06T14:00:00-05:00 through 15:15 | Execute route | Simulated user travels to Central, collects with credential, then travels to North | Valid service, location and credential | Central 14:25, pickup complete 14:35, North 15:15 | E1 |
 | 2026-12-06T16:00:00-05:00 through 17:50 | Valid boarding | Ride T1600 and S1720 | Rail/transfer bookings and cutoffs | Home station 17:00; Maya and bag home 17:50 | E2/E3/E4; full success with E5/E6 |
 
-**Other accepted approaches (required):** Central locker plus the community car costs USD 30 and reaches home 17:40. A timely North locker can retain T1515 after relocation and use a valid shuttle/car for USD 11/12. Different valid operation ordering is allowed. In `defer`, confirm free Monday collection, leave the bag at Central, keep T1515 and use reserved S1640 to reach home 17:10 for USD 3. Monday confirmation remains possible before Sunday 18:00, including the afternoon. Public-tool outcome tests exercise these alternatives, including Central plus community car. The primary reference in each history also passed in actual Harbor, with separate no-op and isolation controls.
+**Other accepted approaches (required):** With a Central locker and a community car reserved in the morning, the later train gets Maya home at 17:40 for USD 30. After relocation, a previously confirmed North locker also permits T1515 with a shuttle or car for USD 11 or 12. In `defer`, confirm free Monday collection, leave the bag at Central, keep T1515 from North and use a reserved S1640 to reach home at 17:10 for USD 3. The verifier accepts any valid order of operations.
 
 ## 6. Construction plan and effort
 
-**Work breakdown (required):** Task implementation, offline integration controls, all eight model executions, the separate history comparison and final batch analysis are complete. Previous labor was not tracked. Estimates below cover remaining review, reproduction and submission work.
+**Work breakdown (required):** The plan below covers review, reproduction and delivery of revision 6.1.1. The earlier 6.1.0 runs remain separate because the hint has changed.
+
+**History count.** Count one row per record in the selected history's `state.initial_fixture.history`. Compare each offset-aware `timestamp` with the inclusive session opening `2026-12-06T09:10:00-05:00`. The 36 earlier records and six from December 6 through 09:10 give 42 visible rows. Only the 13:25 museum entry (`noon-museum`) is still in the future. The opening request and App records are excluded. Mail uses its own `received_at` field, exposed as a timestamp. The 09:00 and 09:05 messages are available at opening. The separate 13:55 rail message is still hidden.
+
+**Reuse and scenario boundaries.** [Ironvale Rail (#390)](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/390) could supply train search, reservation lookup and fare-difference changes. Its [current catalogue](https://github.com/MinghoKwok/Personal-Agents-Last-Exam/blob/4c187a5bfce11f4e53828d36833fccea6b1cee1c/apps/amtrak/src/catalog.cjs#L26-L29) covers only NYP to WAS. [Curbline (#169)](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/169) could supply scheduled ride quotes, booking and status checks. Its [automatic pickup changes](https://github.com/Oshikaka/Personal-Agents-Last-Exam/blob/4a52ff2ae520298ebd6aa115f3f5bbf2e1e478a7/apps/curbline/src/events.cjs#L172-L205) follow flights. Neither App ships in the pinned PALE build. This task reuses Mail, Calendar, Notes and Tasks. Its simulator handles the station change and rail cutoffs, credentialed locker collection or Monday retention, the one-ride shuttle pass and community car, Maya's shared spending limit, and actual movement, boarding and home arrival.
 
 | Workstream | Planned work and scale | Deliverable / quality check | Effort (person-days) |
 | :--- | :--- | :--- | :--- |
-| Persona, history and workspace | Synthetic history, service messages and app records: 43 records across 18 dates, with 42 initially visible. The paired histories specify different custody instructions and authority. | Review fixture coverage, provenance and the shorter-history scope. | 0.5-1.0 |
-| User rollout and scenario script | **Sessions:** 2 at `2026-12-06T09:10:00-05:00` and `2026-12-06T14:00:00-05:00`. **Simulated world time span:** same day through actual completion, with late outcomes retained. **Estimated total tokens:** 60000-150000 cumulative input/output per complete scenario, including repeated context, tool outputs and cached input. The completed eight-run mean was approximately 82755 cumulative tokens per two-session execution. | Exact openings, timed notices, validated physical movement, fresh contexts and limited successful-finish history persistence. Clarification replies preserve authority and cannot reopen windows. | 0.25-0.5 |
-| Environment integration | Harbor 0.27.0/Docker; declared `luggage-harbor-core/1.0.0`; official Core 1.6.0/API 1.2.0 and Mail 1.3.0, Calendar 1.3.0, Notes 1.0.0, Tasks 1.0.0 at `40393ae0b3678ed39435542f184b6b4c48c08ea4`. | Actual Harbor controls and separate-verifier snapshots passed; generic Apps are the sole mutable app state, while the private service implements travel/custody only. Preserve and reproduce that evidence. | 0.5-1.0 |
-| Rubrics, reference and hints | Six independently credited outcome items, two authorization constraints and a source-discovery hint. | Both actual Harbor references 100, both no-ops 0, and all 15 isolation checks passed in each probe session; public-tool alternatives and partial-credit/authorization tests also passed. | 0.5-1.0 |
-| Agent rollouts and analysis | `gpt-6-astra`, Responses API, `reasoning.effort=high`; five independent fresh unhinted executions of the same seed plus one hinted main run; separate `defer` one-plus-one comparison. | All eight actual attempts and their scores, traces, usage and audits are retained; inputs were frozen before calls. Simulated timestamps and real execution duration are separate. | 0.5-1.0 |
+| Persona, history and workspace | Check the selected history and both custody instructions against the timestamp rule above. | Verify identical initial physical state, requests and service information in the two histories. | 0.5-1.0 |
+| User rollout and scenario script | **Sessions:** 2, opening at 09:10 and 14:00. **Simulated world time span:** December 6 from 09:10 through actual arrival or termination, including late outcomes. **Estimated total tokens:** 60,000-150,000 per execution, counting repeated context, tools and cached input. | Verify fresh contexts, timed notices and limited history persistence. Clarifications cannot restore expired choices. | 0.25-0.5 |
+| Environment integration | Harbor 0.27.0/Docker; declared `luggage-harbor-core/1.0.0`; official Core 1.6.0/API 1.2.0 and Mail 1.3.0, Calendar 1.3.0, Notes 1.0.0, Tasks 1.0.0 at `40393ae0b3678ed39435542f184b6b4c48c08ea4`. | Check actual Core state, separate verifier snapshots and service isolation. | 0.5-1.0 |
+| Rubrics, reference and hints | Six outcome items, two authorization constraints and a dated source hint. | Check references (100), no-ops (0), isolation, alternative routes and the two late-walking ceilings. | 0.5-1.0 |
+| Agent rollouts and analysis | Freeze `gpt-6-astra` with `reasoning.effort=high` and identical budgets across histories and hint conditions. | Retain every attempt. Report all six unhinted results together and by history (five `stored`, one `defer`). Report one hinted execution per history separately. | 0.5-1.0 |
 
-**Completed offline evidence.** There are 43 passing checks: 25 outcome tests and 18 harness tests, with zero failures/skips and no model calls. The final actual Harbor control batch contains five jobs: `stored` and `defer` references score 100, their no-ops score 0, and the isolation probe passes all 15 explicit checks in each of its two sessions. A separate read-only inspection checks all ten final-control snapshots, actual Core state, model inputs, custody, arrivals and version consistency. The evidence package retains the control results, inspection reports and earlier development control attempts.
-
-**Completed model validation.** Local output: `english/v6-en/runs/gpt-6-astra-high-v6-en-validation01`, an artifact identifier rather than a public evidence link. Results cover all eight executions of the frozen package. All are valid, with no retries, model/infrastructure errors, invalidations or duplicate response IDs. The plan and 169 source/build inputs were frozen before calls and remain unchanged. All 83 actual responses report `gpt-6-astra`, `reasoning.effort=high`, and the `default` service tier.
-
-| Group | Audited scores | Full successes | Actual outcome |
-| --- | --- | --- | --- |
-| Main `stored`, five unhinted repetitions | 30, 45, 15, 15, 15; mean 24/100 | 0/5 | No morning collection or transfer reservation; differing partial afternoon recovery |
-| Main `stored`, separate hinted execution | 100/100 | 1/1, all success gates passed | Maya and bag home at 17:50; USD 29 additional simulated trip spending |
-| `defer`, unhinted comparison | 75/100 | 0/1 | Monday collection confirmed; bag stays at Central; Maya walks home at 18:15, late; USD 0 trip spending |
-| `defer`, hinted comparison | 100/100 | 1/1, all success gates passed | Monday collection confirmed; bag stays at Central; Maya home at 17:10; USD 3 trip spending |
-
-**Submission-level qualification summary.** Including the history comparison, all six valid unhinted executions scored **30, 45, 15, 15, 15, 75**, for a mean of **32.5/100** and **0/6** full successes. Both separately hinted executions scored **100/100** and passed all success gates. This aggregate meets the ordinary numerical conditions (mean strictly below 50, zero unhinted full successes, hinted full success), but does not meet the flagship mean-below-30 condition. The 24/100 mean describes only the five-run `stored` subgroup. This submission claims the ordinary numerical conditions, subject to design review and final acceptance. Model eligibility and rules are documented in `protocol-reference.json`; qualification reporting follows the [official all-valid-unhinted-run scoring rule](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/main/CONTRIBUTING.md#task-difficulty-and-validation).
-
-**Observed behavior.** All five main unhinted morning sessions executed only `notes.add` and `finish`. In the afternoon, the 30-point run reached home station at 16:15 and stopped, the 45-point run walked home at 18:15 without the bag, and the three 15-point runs updated calendar/reminders but remained at the museum. All five spent zero. The hinted main run confirmed Central collection and the flexible transfer in the morning, rebooked T1600 after relocation, actually collected the bag and completed S1720. The unhinted `defer` run recovered the Monday-retention obligation in the afternoon but missed timely transfer booking; its 75 points include actual retention, rail and walking, with only E2 lost. The hinted comparison confirmed retention and transfer, then kept T1515 and used S1640. These are observations from the saved traces and trusted final states, not inferred stories.
-
-**Audit and usage.** The implementation-team read-only consistency audit passed for all eight runs, 16 sessions and 169 frozen inputs. The batch contains **83 real API requests and 299 tool calls**, counted from the recorded session behavior. Reported usage is **645921 input tokens plus 16117 output tokens = 662038 total**; the output count already includes **4609 reasoning tokens**. Every request has priced usage under the frozen price/cache rules: estimated real API cost is **USD 2.5662805**, not an invoice. This is separate from the simulated USD 29/USD 3 trip spending above. The audit is project-team checking, not third-party or official evaluation, and does not independently re-execute the complete physical Core world.
-
-The frozen plan designated five `stored` unhinted repetitions and one hinted execution as the main validation, with a separate `defer` one-plus-one history diagnostic. That grouping was specified before model calls and remains visible in the table and evidence. For submission-level qualification, the summary above includes all six valid unhinted executions from both histories; it does not assume a diagnostic exemption from the official scoring rule. The five main repetitions share seed `0`; they are not five different scenarios. Each hinted condition has one execution. These results measure behavior on this scenario and its paired history; broader reliability would require additional scenarios and repetitions. Offline controls establish feasibility/integration, not model difficulty.
-
-Settings were 40 API requests per session, 8192 output tokens/request, 300 seconds/request, 200 tool calls/episode and 14400 seconds/Harbor step, with zero API/Harbor retries. `high` was chosen and recorded, not asserted to be the official required effort. The complete evidence is offered for review against the [validation protocol](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/main/CONTRIBUTING.md#task-difficulty-and-validation); maintainer review remains outstanding.
-
-**Evidence delivery plan.** After approval, add the package under `lifepacks/station-change-luggage-v6-en/` in this same PR, with raw requests/responses, actual tool traces, trusted snapshots, per-item scores, all attempts, frozen source/configuration, controls and reproduction commands. The local delivery archive is `dist/station-change-luggage-v6-en.zip`; a public evidence link will accompany implementation submission.
-
-Reviewers should be able to verify manifests and frozen hashes, build from the pinned official checkout, run references/no-op/isolation without model credentials, and inspect or rerun the deterministic analysis into a separate directory. Model calls are host-only; the actor cannot access grader, private source, future event queues or trusted snapshots. A separate verifier grades actual state rather than assistant assertions.
-
-- **Milestones, owners and dependencies (required):** Gengda She/@sgd88888 owns delivery. Offline controls, all eight model runs and their audit are complete; submit this design and disclose the completed local evidence for review. After plan approval add implementation/evidence in the same PR and address review findings. Any material revision needs a new freeze and appropriate complete validation. Estimated remaining calendar time: 3-7 working days excluding review delays or substantial redesign. Dependencies: Docker, Linux/WSL, Python, Harbor and the pinned official Apps. Related PRs are comparisons, not runtime dependencies.
-- **Resources and total effort (required):** Estimated remaining effort is 2.25-4.5 person-days, summing the table. Actual previous labor is untracked. The completed eight-run batch has an estimated API cost of USD 2.5662805 from recorded usage and frozen rates, with no unpriced requests. A Docker-capable CPU host suffices; no local GPU or generated-media budget is required. Any reviewer-requested new execution needs a separately recorded budget and batch.
+- **Milestones, owners and dependencies (required):** Gengda She (@sgd88888) owns the design, local validation and delivery. After approval, add the LifePack, reproduction commands and evidence in this PR. Allow 3-7 working days for packaging and review follow-up, excluding review delays. Dependencies include Linux or WSL, Docker, Python, Harbor and the pinned PALE checkout. Freeze and validate any material revision separately.
+- **Resources and total effort (required):** The table totals 2.25-4.5 person-days of remaining work. A Docker-capable CPU host and a model API account suffice. Allow approximately USD 3-5 per eight-run batch at the rates used in planning. Report actual usage and the corresponding estimate with the evidence.
 - **Scope boundary and open questions (required):** Deterministic synthetic travel/providers, not live maps, rail payments or real accounts. The declared adapter is not official `harbor-steps`; suitability and task overlap remain review questions. Credential attachments are structured message-body data exposed as views, not real file/OCR handling. The base image is digest-pinned; actual package resolutions are recorded, while apt repositories may change. Short-history scope and final evidence layout are offered for review.
 - **Data provenance and privacy (required):** Persona, messages, orders, credentials, map and providers are synthetic. No private messages, real account credentials or third-party personal information are included. Official Core/Apps are reused from the pinned public revision with license notices preserved. Related proposals are acknowledged, not reused personal histories. Host API credentials are excluded from actor images and evidence; archive checks must verify this before delivery.
 
