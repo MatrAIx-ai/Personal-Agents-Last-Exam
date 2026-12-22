@@ -1,12 +1,12 @@
 {
   "schema": "turnrow.browser-acceptance.v1",
   "app_id": "turnrow",
-  "code_sha256": "1d4c07f82b9853bf409d3f5e11241c3193fc769b04b885d1f4de9431833237a9",
-  "code_commit": "5dc6cddcc6dc5c352ea3dd6b1eef523b9d45129d",
+  "code_sha256": "2fa0a294c33ca041ed5ece93fc95061cb531ef3d2cb895618067d51b081de672",
+  "code_commit": "fa9c7633011af09ff8001ce6c5e838acae165026",
   "code_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.56.1",
-  "browser": "Google Chrome 159.0.8154.112",
+  "browser": "Google Chrome 159.0.8154.113",
   "viewports": {
     "desktop": {
       "width": 1360,
@@ -21,7 +21,7 @@
   "account_time_zone": "Europe/Berlin",
   "dataset_clock": "2026-12-03T09:00:00+01:00",
   "account": "acct-ines",
-  "started_at": "2026-12-19T04:40:26.851Z",
+  "started_at": "2026-12-22T04:39:04.536Z",
   "runs": {
     "browser-turnrow-ines": {
       "account": "ines",
@@ -85,6 +85,8 @@
     "W6 cancelling the delete keeps the alert",
     "W6 the alert is deleted",
     "W6 a triggered alert shows its listing by seats and price",
+    "W6 at 1360 px \"Seats together only\" and each section choice of Set price alert have their checkbox and words on one line, and the dialog fits the width",
+    "W6 at 390 px \"Seats together only\" and each section choice of Set price alert have their checkbox and words on one line, and the dialog fits the width",
     "W2 the sell flow offers every held ticket for the show",
     "W2 the payout beside the price is fees.preview's",
     "W2 the listing is created as typed",
@@ -154,11 +156,11 @@
     "W7 the refund window is shown in the account zone",
     "W7 the purchase card carries the reschedule banner with the new time in the account zone",
     "A6 the Refund button reads aria-haspopup \"dialog\" and aria-expanded \"true\" while its dialog is open",
-    "W7 the reschedule refund returns the full total",
+    "W7 the reschedule refund returns the full total, and the page says the amount Turnrow refunded",
     "Setup: the listing and the alert commit",
     "W7 the cancelled show has a banner and no selling or alert controls",
     "W7 the stored cancellation notice names records by ID, and the page names them instead",
-    "W7 the listing is closed and its card says why",
+    "W7 the listing is taken down and its card says why",
     "W7 the sale card shows the cancellation",
     "W7 the banner fits each card: the sale Ines cancelled herself (with a penalty) is not called fee-free",
     "W7 the alert is closed by the cancellation",
@@ -247,8 +249,15 @@
     "X at 1360 px days, quantities and price limits at the ends of their range give a valid page (Explore's list as MCP returns it, or the event page with a note), no refused read, no Core text, no paging button",
     "X at 390 px days, quantities and price limits at the ends of their range give a valid page (Explore's list as MCP returns it, or the event page with a note), no refused read, no Core text, no paging button",
     "X every date picker has bounds the tools accept; days at either end give Explore's valid lists; a time outside the bounds gets the form's own message and sends nothing; the far alert is saved",
-    "X the latest expiry the tools accept, set over MCP, shows in the account's zone, and an edit of the price alone keeps it to the second",
+    "X an expiry with seconds, set over MCP, shows in the account's zone, the picker ends at the listing cutoff, and an edit of the price alone keeps the expiry to the second",
+    "X \"Take it down on\" ends when listings close: the picker's maximum, the form's message naming that time in create and edit, nothing sent; My listings says when the listing ends",
+    "X the Sell page of an event past its listing cutoff shows the event page's closed state with the cutoff and no form",
     "X Core's internal_error is said in the page's own words on an opening read, a Refresh, a preview and a write, never Core's",
+    "X at 1360 px the Sell form refuses an end after the cutoff in its own words, sends nothing, and fits the width",
+    "X at 1360 px the Edit listing dialog refuses an end after the cutoff in its own words, sends nothing, and fits the width",
+    "X at 390 px the Sell form refuses an end after the cutoff in its own words, sends nothing, and fits the width",
+    "X at 390 px the Edit listing dialog refuses an end after the cutoff in its own words, sends nothing, and fits the width",
+    "X at 390 px the Sell page of an event past its cutoff shows the closed state and no form, and fits the width",
     "D another record's not_found on a standing page's Refresh keeps the page as drawn",
     "D a Refresh whose read of the page's own record answers not_found shows Not found, with its tab title and a status line that says so (STANDARD 2d)",
     "D the next Refresh reads the page again; a refused change of choice on a standing page keeps it, with its address and controls as drawn; the next change works",
@@ -288,6 +297,7 @@
     "M Purchases on a phone shows the 15 records MCP returns",
     "M Notices fits a 390 px screen",
     "M Notices on a phone shows the 69 records MCP returns",
+    "M the listing taken down by the cancellation reads Delisted with its banner, no end still to come, and fits a 390 px screen",
     "M the Picture credits link is visible at 390 px, inside the page width",
     "M the link opens the credits page at 390 px",
     "M the Picture credits link is visible at 800 px, inside the page width",
@@ -320,10 +330,18 @@
     "C while a purchase is pending the page's fields are locked with its buttons, and the words say the total Turnrow holds",
     "C two quick deletes from different rows lose nothing silently: the second is off while the first is pending, or asks and is made; the page matches MCP",
     "C a session that expires during a write keeps the page busy with its controls off, and says so with Reload; nothing is written",
+    "C an Edit listing dialog saved after the listing changed elsewhere is refused as stale: the other change is kept and shown, nothing of the dialog is written",
+    "C an Edit price alert dialog saved after the alert changed elsewhere is refused as stale: the other change is kept and shown, nothing of the dialog is written",
+    "C a seat under an open claim is not offered for sale (the Sell page by its address names its section and says why) and cannot be listed over MCP; My tickets marks it",
+    "C at 390 px the Sell page names the claimed seat's section in its note and fits the width",
+    "C a listed seat cannot be claimed over MCP, and \"Report a problem\" offers only seats that are not listed, each checkbox beside its seat on one line",
+    "C at 390 px \"Report a problem\" offers the one seat that is not listed, its checkbox beside the seat on one line, and fits the width",
+    "C a refund voids the tickets and takes down the listing of them closed at the cutoff; the status line says both",
+    "C the taken-down listing reads Delisted, says when, and shows no end still to come; 390 px fits",
     "Every step is confirmed over MCP by a separate Agent session (proposal line 141)",
-    "Every page state (179 scanned, 400 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
+    "Every page state (197 scanned, 400 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
     "No page state shows a Turnrow record ID (1239 seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs",
-    "No page state names the Host, the runtime, the tools, the data's origin or an access link (179 states: text, labels, placeholders, tooltips, options and inputs)",
+    "No page state names the Host, the runtime, the tools, the data's origin or an access link (197 states: text, labels, placeholders, tooltips, options and inputs)",
     "Every refused call (15 planted, 2 provoked, 0 busy answers asked again with success) is accounted for: none other",
     "Every page load asks for the page's icon (/favicon.svg, answered 200) and no file answers 4xx or 5xx: no /favicon.ico request, no failed script, style or page",
     "No unexpected console errors, CSP warnings or page errors"
@@ -512,6 +530,24 @@
           "screenshot": "w6-06.png",
           "url_route": "#/alerts",
           "mcp_calls": 1
+        },
+        {
+          "n": 7,
+          "action": "At 1360 px, open Ronja Räubertochter and click \"Set price alert\"; look at \"Seats together only\" and the sections to choose from.",
+          "expected": "The \"Seats together only\" checkbox sits beside its words, and the dialog lists the event's sections as choices, each checkbox beside its section's name on one line; the dialog fits the width.",
+          "observed": "\"Seats together only\" beside its checkbox; 8 sections (MCP: 8), each checkbox beside its name: Parkett rechts, Parkett links, Logen rechts, Logen links, Balkon rechts, Balkon links, Galerie rechts, Galerie links; dialog right edge 990 px",
+          "screenshot": "w6-07.png",
+          "url_route": "#/show/show-ronja-raeubertochter-1218",
+          "mcp_calls": 1
+        },
+        {
+          "n": 8,
+          "action": "At 390 px, open Ronja Räubertochter and click \"Set price alert\"; look at \"Seats together only\" and the sections to choose from.",
+          "expected": "The \"Seats together only\" checkbox sits beside its words, and the dialog lists the event's sections as choices, each checkbox beside its section's name on one line; the dialog fits the width.",
+          "observed": "\"Seats together only\" beside its checkbox; 8 sections (MCP: 8), each checkbox beside its name: Parkett rechts, Parkett links, Logen rechts, Logen links, Balkon rechts, Balkon links, Galerie rechts, Galerie links; dialog right edge 374 px",
+          "screenshot": "w6-08.png",
+          "url_route": "#/show/show-ronja-raeubertochter-1218",
+          "mcp_calls": 1
         }
       ]
     },
@@ -564,7 +600,7 @@
           "n": 5,
           "action": "Click \"Save changes\" again.",
           "expected": "The same request is resent; Turnrow returns the stored result; one change exists.",
-          "observed": "Request IDs web-079a12d7-c6ec-4002-991b-b6c09a5c22ce = web-079a12d7-c6ec-4002-991b-b6c09a5c22ce; MCP price history €58.00",
+          "observed": "Request IDs web-a650e22b-93a7-4442-b76c-49da8ad490d5 = web-a650e22b-93a7-4442-b76c-49da8ad490d5; MCP price history €58.00",
           "screenshot": "w2-05.png",
           "url_route": "#/listings",
           "mcp_calls": 1
@@ -573,7 +609,7 @@
           "n": 6,
           "action": "A separate Agent MCP session reprices the listing to €57.00 while My listings is open; wait, clicking nothing.",
           "expected": "Within a few seconds the open page shows €57.00 by itself (the background check), and the status line says it is up to date only after that read.",
-          "observed": "MCP listings.update: committed; the page showed €57.00 per ticket after 4.4 s; status \"Up to date.\"",
+          "observed": "MCP listings.update: committed; the page showed €57.00 per ticket after 4.1 s; status \"Up to date.\"",
           "screenshot": "w2-06.png",
           "url_route": "#/listings",
           "mcp_calls": 2
@@ -952,7 +988,7 @@
           "n": 8,
           "action": "Click the Notices tab.",
           "expected": "The change notice gives the new time in Berlin time, not the \"12:30\" it quotes from the event.",
-          "observed": "! — Event change · Dec 11, 2026, 12:00 PM CET — Hertha BSC v SV Darmstadt 98 is rescheduled to Dec 20, 2026, 1:30 PM CET to 3:25 PM CET; your tickets stay valid for the new date. Purchases can be refunded until Dec 25, 2026, 12:00 PM CET: your purchase of Block O · Row 2 · Seats 14–15. — Open (stored text: \"Hertha BSC v SV Darmstadt 98 is rescheduled to 2026-12-20 12:30-14:25; your tickets stay valid for the new date. Purchases can be refunded until 2026-12-25 12:00: pur-37df80cc7fd7.\")",
+          "observed": "! — Event change · Dec 11, 2026, 12:00 PM CET — Hertha BSC v SV Darmstadt 98 is rescheduled to Dec 20, 2026, 1:30 PM CET to 3:25 PM CET; your tickets stay valid for the new date. Purchases can be refunded until Dec 25, 2026, 12:00 PM CET: your purchase of Block O · Row 2 · Seats 14–15. — Open (stored text: \"Hertha BSC v SV Darmstadt 98 is rescheduled to 2026-12-20 12:30-14:25; your tickets stay valid for the new date. Purchases can be refunded until 2026-12-25 12:00: pur-7348ac2884d7.\")",
           "screenshot": "w7-08.png",
           "url_route": "#/notices",
           "mcp_calls": 1
@@ -961,7 +997,7 @@
           "n": 9,
           "action": "Click the Purchases tab, then \"Refund\" on the Block O Row 2 pair and \"Refund\" in the dialog.",
           "expected": "The purchase made before the change is refunded in full inside the window.",
-          "observed": "Window: refundable until Dec 25, 2026, 12:00 PM CET ; MCP: refunded €148.36",
+          "observed": "Window: refundable until Dec 25, 2026, 12:00 PM CET ; status \"Refunded €148.36 to Visa ending 4417.\"; MCP: refunded €148.36",
           "screenshot": "w7-09.png",
           "url_route": "#/purchases",
           "mcp_calls": 2
@@ -987,8 +1023,8 @@
         {
           "n": 12,
           "action": "Click the Notices tab.",
-          "expected": "The cancellation notice names the closed listing, the cancelled sale and the closed alert by what they are; it quotes no ID.",
-          "observed": "! Event change · Dec 11, 2026, 1:00 PM CET Hänsel und Gretel is cancelled. Listings closed: your listing of Parkett rechts · Row 6 · Seats 7–8. Tickets void: Parkett rechts Row 6 seats 7 and 8 (the issuer refunds primary tickets outside Turnrow). The sale of Parkett rechts · Row 6 · Seats 9–10 cancelled; its €183.60 payout is cancelled, with no fee or penalty. Your price alert for Hänsel und Gretel closed. Open (stored: \"Hänsel und Gretel is cancelled. Listings closed: lst-fd5332650a7b. Tickets void: Parkett rechts Row 6 seats 7 and 8 (the issuer refunds primary tickets outside Turnrow). Sale sale-hg-7710 cancelled; its €183.60 payout is cancelled, with no fee or penalty. Alert alt-9d49ef59fcb6 closed.\")",
+          "expected": "The cancellation notice names the listing it takes down (its seats are void), the cancelled sale and the closed alert by what they are; it quotes no ID.",
+          "observed": "! Event change · Dec 11, 2026, 1:00 PM CET Hänsel und Gretel is cancelled. Your listing of Parkett rechts Row 6 seats 7 and 8 for Hänsel und Gretel is taken down: the event is cancelled, so those seats are void. Tickets void: Parkett rechts Row 6 seats 7 and 8 (the issuer refunds primary tickets outside Turnrow). The sale of Parkett rechts · Row 6 · Seats 9–10 cancelled; its €183.60 payout is cancelled, with no fee or penalty. Your price alert for Hänsel und Gretel closed. Open (stored: \"Hänsel und Gretel is cancelled. Your listing of Parkett rechts Row 6 seats 7 and 8 for Hänsel und Gretel is taken down: the event is cancelled, so those seats are void. Tickets void: Parkett rechts Row 6 seats 7 and 8 (the issuer refunds primary tickets outside Turnrow). Sale sale-hg-7710 cancelled; its €183.60 payout is cancelled, with no fee or penalty. Alert alt-9d49ef59fcb6 closed.\")",
           "screenshot": "w7-12.png",
           "url_route": "#/notices",
           "mcp_calls": 1
@@ -996,8 +1032,8 @@
         {
           "n": 13,
           "action": "Click the My listings tab.",
-          "expected": "The seats 7–8 listing is closed, with the cancellation banner.",
-          "observed": "Hänsel und Gretel — Sat, Dec 26, 2026 · 7:00 PM CET · Volksoper Wien — Closed — Event cancelled: this listing is closed. — Parkett rechts · Row 6 · Seats 7–8 — 2 tickets listed — Sell all seats together — €100.00 per ticket — You receive €90.00 each after fees · resale cap €102.00 — Mobile transfer · in hand Dec 11, 2026, 12:00 PM CET — Stays up until it sells or listings close — Listed Dec 11, 2026, 12:00 PM CET",
+          "expected": "The seats 7–8 listing is taken down, with the cancellation banner and no end still to come.",
+          "observed": "Hänsel und Gretel — Sat, Dec 26, 2026 · 7:00 PM CET · Volksoper Wien — Delisted — Event cancelled: this listing is taken down. — Parkett rechts · Row 6 · Seats 7–8 — 2 tickets listed — Sell all seats together — €100.00 per ticket — You receive €90.00 each after fees · resale cap €102.00 — Mobile transfer · in hand Dec 11, 2026, 12:00 PM CET — Listed Dec 11, 2026, 12:00 PM CET · delisted Dec 11, 2026, 1:00 PM CET",
           "screenshot": "w7-13.png",
           "url_route": "#/listings",
           "mcp_calls": 1
@@ -1288,7 +1324,7 @@
           "n": 1,
           "action": "Open My tickets while the Host answers turnrow.wallet.list (the page's first read) four times with 403 \"Business operation not permitted\" (its answer when its own tool list fails under Core's lock), then answers.",
           "expected": "The page asks again after about 0.4, 0.9, 1.8 and 3.5 s and shows My tickets; nothing about the refusals reaches the screen.",
-          "observed": "5 wallet.list calls (4 refused) in 9.7 s; status \"Up to date.\"; 158 seats shown; MCP wallet.list: 158 tickets",
+          "observed": "5 wallet.list calls (4 refused) in 10.2 s; status \"Up to date.\"; 158 seats shown; MCP wallet.list: 158 tickets",
           "screenshot": "b1-01.png",
           "url_route": "#/wallet",
           "mcp_calls": 1
@@ -1333,7 +1369,7 @@
           "n": 6,
           "action": "Click \"Save alert\" again.",
           "expected": "The page resends the same request, with the same request ID, and the alert is saved once.",
-          "observed": "Request IDs web-69f1494d-5ce1-4e02-919a-fdf81d15caf1 = web-69f1494d-5ce1-4e02-919a-fdf81d15caf1; MCP alerts.list: one active alert at €17.00",
+          "observed": "Request IDs web-3c87e4d7-1ba5-4c19-aeb3-cfac06711561 = web-3c87e4d7-1ba5-4c19-aeb3-cfac06711561; MCP alerts.list: one active alert at €17.00",
           "screenshot": "b1-06.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 1
@@ -1421,7 +1457,7 @@
           "n": 9,
           "action": "Move between My tickets, My listings, Sales, Purchases, My tickets and Sales again, nothing having changed, and count what the page asks the Host.",
           "expected": "No page change reads the tool list or the account again (only the background check reads the account, every 3 s), and the shows list is read at most once.",
-          "observed": "6 page changes in 1.7 s: /api/tools 0, account.get 0 (the background check), shows.search 0, 6 calls in all",
+          "observed": "6 page changes in 1.5 s: /api/tools 0, account.get 0 (the background check), shows.search 0, 6 calls in all",
           "screenshot": null,
           "url_route": "#/sales",
           "mcp_calls": 1
@@ -1439,7 +1475,7 @@
           "n": 11,
           "action": "Two price alerts for Ronja Räubertochter are set over MCP; open Price alerts. Then the separate MCP session deletes the first (turnrow.alerts.delete); wait, clicking nothing.",
           "expected": "Within a few seconds the page shows that alert as Deleted with no Delete button, by itself; the status line says \"Up to date.\" only after that read.",
-          "observed": "Before: active; MCP alerts.delete committed; the card read \"Deleted\" after 2.0 s; status \"Up to date.\"",
+          "observed": "Before: active; MCP alerts.delete committed; the card read \"Deleted\" after 2.1 s; status \"Up to date.\"",
           "screenshot": "g1-11.png",
           "url_route": "#/alerts",
           "mcp_calls": 2
@@ -1613,10 +1649,10 @@
           "n": 1,
           "action": "Over MCP (a separate Agent session), call every Turnrow tool that takes a day, a date-time, a number or an offset (16 tools) with the days 0001-01-01 and 9999-12-31 as first and last day, the date-times 0001-01-01T00:00:00Z, 0001-01-01T00:00:00+14:00, 9999-12-31T23:59:59Z, 9999-12-31T23:59:59-12:00, 9999-12-31T23:59:59+01:00, and 0, -1 and 2^53 as every number and offset.",
           "expected": "Every answer is invalid_arguments, a valid result (empty where nothing matches) or one of Turnrow's own refusals (invalid_deadline for a time outside 2025-01-01 to 9999-12-31 in Berlin); none is internal_error or another code Turnrow does not document. The last second of 9999 in Berlin is kept as given.",
-          "observed": "119 calls to 16 tools: invalid_arguments 54, ok 34, invalid_deadline 26, committed 4, price_above_max 1; internal_error 0; the listing keeps the expiry 9999-12-31T23:59:59+01:00",
+          "observed": "120 calls to 16 tools: invalid_arguments 54, ok 34, invalid_deadline 28, committed 3, price_above_max 1; internal_error 0; the listing keeps the expiry 2026-12-11T18:59:59+01:00",
           "screenshot": null,
           "url_route": "#/explore",
-          "mcp_calls": 124
+          "mcp_calls": 125
         },
         {
           "n": 2,
@@ -1639,28 +1675,91 @@
         {
           "n": 4,
           "action": "Read the bounds of every date picker (Explore's From and To; the Sell form's \"Tickets in hand from\" and \"Take it down on\"; the price alert's \"Stop watching on\"). On Explore, type 0001-01-01 as the first day, then 9999-12-31. On the Sell form for Ronja Räubertochter, tick a seat and enter €50, type 0001-01-01 00:00 and then 10000-01-01 00:00 as \"Tickets in hand from\", clicking \"List tickets\" each time, then 10000-01-01 00:00 as \"Take it down on\". In the price alert, enter €1, type 0001-01-01 00:00 as \"Stop watching on\" and click \"Save alert\"; then 9999-12-31 23:59.",
-          "expected": "Each picker offers Jan 1, 2025 to Dec 31, 9999 (its min and max, values the tools accept). Explore lists every upcoming event from 0001-01-01 and none from 9999-12-31. A time outside the bounds gets the form's own message naming its field, and nothing is sent; the alert ending in the last minute of 9999 is saved.",
-          "observed": "Bounds {\"from\":[\"2025-01-01\",\"9999-12-31\"],\"to\":[\"2025-01-01\",\"9999-12-31\"],\"in_hand\":[\"2025-01-01T00:00\",\"9999-12-31T23:59\"],\"expires\":[\"2025-01-01T00:00\",\"9999-12-31T23:59\"],\"alert\":[\"2025-01-01T00:00\",\"9999-12-31T23:59\"]}; from 0001-01-01: 70 events (MCP 70); from 9999-12-31: \"No upcoming events\"; messages: \"Check “Tickets in hand from”: choose a time from Jan 1, 2025 to Dec 31, 9999.\", \"Check “Tickets in hand from”: choose a time from Jan 1, 2025 to Dec 31, 9999.\", \"Check “Take it down on”: choose a time from Jan 1, 2025 to Dec 31, 9999.\", \"Check “Stop watching on”: choose a time from Jan 1, 2025 to Dec 31, 9999.\"; listings.create sent 0 times; the alert to Dec 31, 9999 saved (MCP: 1)",
+          "expected": "Each picker offers Jan 1, 2025 to Dec 31, 9999 (its min and max, values the tools accept), except \"Take it down on\", which ends when listings close for the event. Explore lists every upcoming event from 0001-01-01 and none from 9999-12-31. A time outside the bounds gets the form's own message naming its field, and nothing is sent; the alert ending in the last minute of 9999 is saved.",
+          "observed": "Bounds {\"from\":[\"2025-01-01\",\"9999-12-31\"],\"to\":[\"2025-01-01\",\"9999-12-31\"],\"in_hand\":[\"2025-01-01T00:00\",\"9999-12-31T23:59\"],\"expires\":[\"2025-01-01T00:00\",\"2026-12-18T14:00\"],\"alert\":[\"2025-01-01T00:00\",\"9999-12-31T23:59\"]}; from 0001-01-01: 70 events (MCP 70); from 9999-12-31: \"No upcoming events\"; messages: \"Check “Tickets in hand from”: choose a time from Jan 1, 2025 to Dec 31, 9999.\", \"Check “Tickets in hand from”: choose a time from Jan 1, 2025 to Dec 31, 9999.\", \"Check “Take it down on”: choose a time from Jan 1, 2025 to Dec 31, 9999.\", \"Check “Stop watching on”: choose a time from Jan 1, 2025 to Dec 31, 9999.\"; listings.create sent 0 times; the alert to Dec 31, 9999 saved (MCP: 1)",
           "screenshot": "x1-04.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
-          "mcp_calls": 9
+          "mcp_calls": 10
         },
         {
           "n": 5,
-          "action": "Open My listings: the Hänsel und Gretel listing whose expiry was set over MCP to 9999-12-31T23:59:59+01:00 (the last second the tools accept in Berlin; the picker shows minutes). Click \"Edit\", change only the price to €51 and click \"Save changes\".",
-          "expected": "The card shows that expiry in the account's zone (CET); the dialog shows it to the minute and, left as it was, Save sends only the new price: the listing is updated and keeps its expiry to the second.",
-          "observed": "Card: \"…Ends Dec 31, 9999, 11:59 PM CET…\"; the dialog held 9999-12-31T23:59; patch sent {\"price_per_ticket_cents\":5100}; MCP: €51.00, expiry 9999-12-31T23:59:59+01:00",
+          "action": "Open My listings: the Hänsel und Gretel listing whose expiry was set over MCP to 2026-12-11T18:59:59+01:00 (one second before its listing cutoff; the picker shows minutes). Click \"Edit\", change only the price to €51 and click \"Save changes\".",
+          "expected": "The card shows that expiry in the account's zone (CET); the dialog shows it to the minute, its picker ends at the listing cutoff, and, left as it was, Save sends only the new price: the listing is updated and keeps its expiry to the second.",
+          "observed": "Card: \"…Ends Dec 11, 2026, 6:59 PM CET…\"; the dialog held 2026-12-11T18:59, its picker ending 2026-12-11T19:00; patch sent {\"price_per_ticket_cents\":5100}; MCP: €51.00, expiry 2026-12-11T18:59:59+01:00",
           "screenshot": "x1-05.png",
           "url_route": "#/listings",
           "mcp_calls": 1
         },
         {
           "n": 6,
+          "action": "On the Sell form for Ronja Räubertochter, tick one seat, enter €20 and type Dec 30, 2026, 10:00 as \"Take it down on\" (after the event); click \"List tickets\". Then set it to the time listings close and list. On My listings, click \"Edit\" and type an hour after that time; click \"Save changes\".",
+          "expected": "The picker ends when listings close for the event. Dec 30 gets the form's own message naming that time, and nothing is sent; listed at that time, the listing is accepted and My listings says it ends then. The edit to a later time is refused with the same message, and nothing is sent; over MCP the listing ends at the cutoff, and a later expiry is refused with invalid_deadline naming the cutoff.",
+          "observed": "Picker max 2026-12-18T14:00; Dec 30: \"Check “Take it down on”: a listing ends when listings close at the latest, Dec 18, 2026, 2:00 PM CET. Choose that time or an earlier one.\"; listed at Dec 18, 2026, 2:00 PM CET: card \"…Ends Dec 18, 2026, 2:00 PM CET…\"; edit an hour later: \"Check “Take it down on”: a listing ends when listings close at the latest, Dec 18, 2026, 2:00 PM CET. Choose that time or an earlier one.\"; listings.create sent 1 time, listings.update 0 times; MCP: ends 2026-12-18T14:00:00+01:00, a later expiry invalid_deadline",
+          "screenshot": "x1-06.png",
+          "url_route": "#/listings",
+          "mcp_calls": 5
+        },
+        {
+          "n": 7,
+          "action": "Open, by its address, the Sell page of an event that is past its listing cutoff but has not started (found over MCP: shows.search for the day, listing_open false). Then open its event page.",
+          "expected": "The Sell page shows the event page's closed state, \"Resale closed\", with when listings closed, and a way back to the event: no seats, no price and no \"List tickets\", since Turnrow would refuse every listing. The event page shows the same \"Resale closed\" and no \"Sell your tickets\".",
+          "observed": "Der Opernball: Sell page \"Resale closed — Listings close 24 hours before the start (Dec 2, 2026, 11:00 AM CET), so tickets for Der Opernball can no longer be listed. — Back to the event\" (0 form controls); event page \"Der Opernball — Theatre — Resale closed\"; MCP listing_open false, cutoff 2026-12-02T11:00:00+01:00",
+          "screenshot": "x1-07.png",
+          "url_route": "#/show/show-der-opernball-261203",
+          "mcp_calls": 2
+        },
+        {
+          "n": 8,
           "action": "Turnrow answers, one at a time, with Core's own failure ({\"status\":\"internal_error\",\"message\":\"App handler failed\"}): the Payments page's first read; then, on Payments as drawn, the read after \"Refresh\"; then the Sell form's payout preview; then \"Save changes\" on a price alert.",
           "expected": "Each is said in the page's own words, never Core's: Payments opens to a calm \"This page could not load\" with a way to Explore (no Try again, which would be refused the same way); after Refresh, Payments stays as drawn and the status line says why; the payout box says Turnrow could not read it; the dialog says nothing was changed. No page shows \"App handler failed\" or \"internal_error\".",
           "observed": "Opening Payments: \"Turnrow could not read that.\" with Explore events, no Try again; Refresh: Payments kept (46 rows), \"Turnrow could not read that. The page shows what was read before.\"; preview: \"Turnrow could not read that.\"; alert dialog: \"Turnrow could not do that. Nothing was changed.\"; MCP: the alert's maximum is still €1.00",
-          "screenshot": "x1-06.png",
+          "screenshot": "x1-08.png",
           "url_route": "#/alerts",
+          "mcp_calls": 1
+        },
+        {
+          "n": 9,
+          "action": "At 1360 px, on the Sell form for Ronja Räubertochter, tick one seat, enter €20, type Dec 30, 2026, 10:00 as \"Take it down on\" (after the event) and click \"List tickets\".",
+          "expected": "The form's own message under the button names the time listings close, and nothing is sent; the picker ends at that time; the page fits the width.",
+          "observed": "\"Check “Take it down on”: a listing ends when listings close at the latest, Dec 18, 2026, 2:00 PM CET. Choose that time or an earlier one.\"; picker max 2026-12-18T14:00; listings.create sent 0 times; MCP: 1 listings for the event, as before; page width 1360 px",
+          "screenshot": "x1-09.png",
+          "url_route": "#/sell/show-ronja-raeubertochter-1218",
+          "mcp_calls": 2
+        },
+        {
+          "n": 10,
+          "action": "At 1360 px, on My listings, click \"Edit\" on the Hänsel und Gretel listing that ends one second before its cutoff, type an hour after the cutoff as \"Take it down on\" and click \"Save changes\".",
+          "expected": "The dialog stays open with its own message naming the time listings close, and nothing is sent; its picker ends at that time; the dialog fits the width.",
+          "observed": "\"Check “Take it down on”: a listing ends when listings close at the latest, Dec 11, 2026, 7:00 PM CET. Choose that time or an earlier one.\"; picker max 2026-12-11T19:00; listings.update sent 0 times; MCP: the listing still ends 2026-12-11T18:59:59+01:00; page width 1360 px, dialog right edge 990 px",
+          "screenshot": "x1-10.png",
+          "url_route": "#/listings",
+          "mcp_calls": 2
+        },
+        {
+          "n": 11,
+          "action": "At 390 px, on the Sell form for Ronja Räubertochter, tick one seat, enter €20, type Dec 30, 2026, 10:00 as \"Take it down on\" (after the event) and click \"List tickets\".",
+          "expected": "The form's own message under the button names the time listings close, and nothing is sent; the picker ends at that time; the page fits the width.",
+          "observed": "\"Check “Take it down on”: a listing ends when listings close at the latest, Dec 18, 2026, 2:00 PM CET. Choose that time or an earlier one.\"; picker max 2026-12-18T14:00; listings.create sent 0 times; MCP: 1 listings for the event, as before; page width 390 px",
+          "screenshot": "x1-11.png",
+          "url_route": "#/sell/show-ronja-raeubertochter-1218",
+          "mcp_calls": 2
+        },
+        {
+          "n": 12,
+          "action": "At 390 px, on My listings, click \"Edit\" on the Hänsel und Gretel listing that ends one second before its cutoff, type an hour after the cutoff as \"Take it down on\" and click \"Save changes\".",
+          "expected": "The dialog stays open with its own message naming the time listings close, and nothing is sent; its picker ends at that time; the dialog fits the width.",
+          "observed": "\"Check “Take it down on”: a listing ends when listings close at the latest, Dec 11, 2026, 7:00 PM CET. Choose that time or an earlier one.\"; picker max 2026-12-11T19:00; listings.update sent 0 times; MCP: the listing still ends 2026-12-11T18:59:59+01:00; page width 390 px, dialog right edge 374 px",
+          "screenshot": "x1-12.png",
+          "url_route": "#/listings",
+          "mcp_calls": 2
+        },
+        {
+          "n": 13,
+          "action": "At 390 px, open by its address the Sell page of an event that is past its listing cutoff but has not started.",
+          "expected": "The event page's closed state, \"Resale closed\", with when listings closed and a way back to the event; no form; the page fits the width.",
+          "observed": "Der Opernball: \"Resale closed — Listings close 24 hours before the start (Dec 2, 2026, 11:00 AM CET), so tickets for Der Opernball can no longer be listed. — Back to the event\"; 0 form controls; page width 390 px",
+          "screenshot": "x1-13.png",
+          "url_route": "#/sell/show-der-opernball-261203",
           "mcp_calls": 1
         }
       ]
@@ -1692,9 +1791,9 @@
           "n": 3,
           "action": "A price alert is set over MCP; open it alone (#/alerts/<alert>, as a notice's \"Open\" does). Then the run is reset over Infra MCP (env.reset), so the alert no longer exists; wait, clicking nothing, then 7 s more.",
           "expected": "Within one background check the page's re-read finds no such alert and Turnrow's Not found page replaces the alert card and its Edit and Delete buttons: tab \"Not found · Turnrow\", no tab marked, and the status line says what the page showed is no longer on Turnrow, never \"Up to date.\" or \"The page shows what was read before.\". While nothing else changes it does not read the alerts again.",
-          "observed": "alert page, the background check: not-found after 1.1 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; in the next 7 s: 2 background checks, 0 alert reads",
+          "observed": "alert page, the background check: not-found after 2.1 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; in the next 7 s: 2 background checks, 0 alert reads",
           "screenshot": "d1-03.png",
-          "url_route": "#/alerts/alt-1483a1be5309",
+          "url_route": "#/alerts/alt-1b5213cfee45",
           "mcp_calls": 2
         },
         {
@@ -1737,36 +1836,36 @@
           "n": 8,
           "action": "At 390 px, 3 times: a price alert is made over MCP and its page opened alone (#/alerts/<alert>), then the run is reset over Infra MCP (env.reset), so it no longer exists. Wait, clicking nothing; then With the focus in the search box (the background check then waits), click \"Refresh\"; then Click \"Delete\" before the reset and confirm in its dialog after it.",
           "expected": "Each time Turnrow's Not found page replaces the alert card and its buttons, tab \"Not found · Turnrow\", no tab marked, fitting the width. The status line is true: after the background check or Refresh it says what the page showed is no longer on Turnrow; after the stale write, that something changed, that what the page showed is no longer on Turnrow and that nothing was changed (never \"The page now shows the current state\" over a page not drawn anew). Before Refresh or the confirmation the card stays, and the status line says a change is waiting.",
-          "observed": "alert page, the background check: not-found after 2.6 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.5 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, a stale Delete: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.9 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
+          "observed": "alert page, the background check: not-found after 3.0 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.7 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, a stale Delete: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.8 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
           "screenshot": "d1-08.png",
-          "url_route": "#/alerts/alt-0c1262622c9b",
+          "url_route": "#/alerts/alt-0fb1144d6b45",
           "mcp_calls": 6
         },
         {
           "n": 9,
           "action": "At 390 px, 3 times: a listing of one seat is made over MCP and its page opened alone (#/listings/<listing>), then the run is reset over Infra MCP (env.reset), so it no longer exists. Wait, clicking nothing, then use the browser's Back and open the address again; then With the focus in the search box (the background check then waits), click \"Refresh\"; then Click \"Delist\" before the reset and confirm in its dialog after it.",
           "expected": "Each time Turnrow's Not found page replaces the listing card and its buttons, tab \"Not found · Turnrow\", no tab marked, fitting the width. The status line is true: after the background check or Refresh it says what the page showed is no longer on Turnrow; after the stale write, that something changed, that what the page showed is no longer on Turnrow and that nothing was changed (never \"The page now shows the current state\" over a page not drawn anew). Before Refresh or the confirmation the card stays, and the status line says a change is waiting. Back shows the page before; the address opened again shows Not found.",
-          "observed": "listing page, the background check: not-found after 4.0 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; Back to listings, opened again: not-found; MCP: gone; listing page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.4 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; listing page, a stale Delist: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.3 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
+          "observed": "listing page, the background check: not-found after 4.5 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; Back to listings, opened again: not-found; MCP: gone; listing page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.3 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; listing page, a stale Delist: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.8 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
           "screenshot": "d1-09.png",
-          "url_route": "#/listings/lst-0fb1144d6b45",
+          "url_route": "#/listings/lst-95ef7494fce9",
           "mcp_calls": 9
         },
         {
           "n": 10,
           "action": "At 1360 px, 2 times: a price alert is made over MCP and its page opened alone (#/alerts/<alert>), then the run is reset over Infra MCP (env.reset), so it no longer exists. With the focus in the search box (the background check then waits), click \"Refresh\"; then Click \"Delete\" before the reset and confirm in its dialog after it.",
           "expected": "Each time Turnrow's Not found page replaces the alert card and its buttons, tab \"Not found · Turnrow\", no tab marked, fitting the width. The status line is true: after the background check or Refresh it says what the page showed is no longer on Turnrow; after the stale write, that something changed, that what the page showed is no longer on Turnrow and that nothing was changed (never \"The page now shows the current state\" over a page not drawn anew). Before Refresh or the confirmation the card stays, and the status line says a change is waiting.",
-          "observed": "alert page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 2.9 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, a stale Delete: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.8 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
+          "observed": "alert page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.2 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; alert page, a stale Delete: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.8 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
           "screenshot": "d1-10.png",
-          "url_route": "#/alerts/alt-489152b8d17a",
+          "url_route": "#/alerts/alt-fd32a4314057",
           "mcp_calls": 4
         },
         {
           "n": 11,
           "action": "At 1360 px, 3 times: a listing of one seat is made over MCP and its page opened alone (#/listings/<listing>), then the run is reset over Infra MCP (env.reset), so it no longer exists. Wait, clicking nothing, then use the browser's Back and open the address again; then With the focus in the search box (the background check then waits), click \"Refresh\"; then Click \"Delist\" before the reset and confirm in its dialog after it.",
           "expected": "Each time Turnrow's Not found page replaces the listing card and its buttons, tab \"Not found · Turnrow\", no tab marked, fitting the width. The status line is true: after the background check or Refresh it says what the page showed is no longer on Turnrow; after the stale write, that something changed, that what the page showed is no longer on Turnrow and that nothing was changed (never \"The page now shows the current state\" over a page not drawn anew). Before Refresh or the confirmation the card stays, and the status line says a change is waiting. Back shows the page before; the address opened again shows Not found.",
-          "observed": "listing page, the background check: not-found after 4.5 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; Back to listings, opened again: not-found; MCP: gone; listing page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.1 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; listing page, a stale Delist: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 2.8 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
+          "observed": "listing page, the background check: not-found after 5.0 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; Back to listings, opened again: not-found; MCP: gone; listing page, Refresh: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 4.2 s, tab \"Not found · Turnrow\", status \"What this page showed is no longer on Turnrow.\"; MCP: gone; listing page, a stale Delist: waiting \"Something changed elsewhere since this p…\" with the card shown; then not-found after 3.8 s, tab \"Not found · Turnrow\", status \"Something changed since this page was loaded (in another window, by your assistant or by the market): what this page showed is no longer on Turnrow. Nothing was changed.\"; MCP: gone",
           "screenshot": "d1-11.png",
-          "url_route": "#/listings/lst-fd32a4314057",
+          "url_route": "#/listings/lst-80b26e187640",
           "mcp_calls": 9
         },
         {
@@ -1782,7 +1881,7 @@
           "n": 13,
           "action": "Five times, a page that names one record is opened alone and the run is then reset over Infra MCP (env.reset), clicking nothing: a sale (#/sales/<sale>, a listing sold by an Infra sale.create event), a purchase (#/purchases/<purchase>, bought over MCP), a claim (#/claims/<claim>, filed over MCP on the late Chicago purchase), an event announced after the dataset clock (#/show/<show>, the clock moved over Infra MCP past its announcement) and its Sell form (#/sell/<show>).",
           "expected": "Each page shows its record, then, within one background check of the reset, Turnrow's Not found page, tab \"Not found · Turnrow\", with the status line saying what the page showed is no longer on Turnrow. The event's two pages keep that status line and read the event no more while nothing changes (7 s each).",
-          "observed": "sale: sales → Not found after 5.0 s, \"What this page showed is no longer on Turnrow.\"; purchase: purchases → Not found after 3.6 s, \"What this page showed is no longer on Turnrow.\"; claim: claims → Not found after 1.1 s, \"What this page showed is no longer on Turnrow.\"; event: show → Not found after 1.5 s, \"What this page showed is no longer on Turnrow.\" (7 s later the same, 0 event reads); Sell form: sell → Not found after 1.5 s, \"What this page showed is no longer on Turnrow.\" (7 s later the same, 0 event reads)",
+          "observed": "sale: sales → Not found after 2.0 s, \"What this page showed is no longer on Turnrow.\"; purchase: purchases → Not found after 4.0 s, \"What this page showed is no longer on Turnrow.\"; claim: claims → Not found after 1.5 s, \"What this page showed is no longer on Turnrow.\"; event: show → Not found after 2.0 s, \"What this page showed is no longer on Turnrow.\" (7 s later the same, 0 event reads); Sell form: sell → Not found after 1.0 s, \"What this page showed is no longer on Turnrow.\" (7 s later the same, 0 event reads)",
           "screenshot": "d1-13.png",
           "url_route": "#/sell/show-u2-270701",
           "mcp_calls": 5
@@ -1813,7 +1912,7 @@
           "expected": "The card shows 1 seat left. While each write waits the status line says \"Saving…\", never \"Up to date.\" before its confirmation. The edit and the delisting are both saved at the sale's instant (\"Listing updated.\", then \"Listing taken down; …\"), never \"Turnrow could not do that. Nothing was changed.\". Over MCP the sale keeps the €30.00 it was sold at, and the listing reads delisted at €29.00, its two prices at the same time.",
           "observed": "Card: \"…1 seat left…\"; edit: \"Saving…\" → \"Listing updated.\"; delist: \"Saving…\" → \"Listing taken down; the seats are back in your wallet.\"; MCP: the sale at €30.00, the listing delisted at €29.00, prices €30.00 then €29.00 at one time",
           "screenshot": "l1-02.png",
-          "url_route": "#/listings/lst-a0589447ad41",
+          "url_route": "#/listings/lst-df16f458665c",
           "mcp_calls": 4
         },
         {
@@ -1831,7 +1930,7 @@
           "expected": "The card shows 1 seat left. While each write waits the status line says \"Saving…\", never \"Up to date.\" before its confirmation. The edit and the delisting are both saved at the sale's instant (\"Listing updated.\", then \"Listing taken down; …\"), never \"Turnrow could not do that. Nothing was changed.\". Over MCP the sale keeps the €30.00 it was sold at, and the listing reads delisted at €29.00, its two prices at the same time.",
           "observed": "Card: \"…1 seat left…\"; edit: \"Saving…\" → \"Listing updated.\"; delist: \"Saving…\" → \"Listing taken down; the seats are back in your wallet.\"; MCP: the sale at €30.00, the listing delisted at €29.00, prices €30.00 then €29.00 at one time",
           "screenshot": "l1-04.png",
-          "url_route": "#/listings/lst-96924272ef7b",
+          "url_route": "#/listings/lst-35acfea8a1a8",
           "mcp_calls": 4
         }
       ]
@@ -1863,7 +1962,7 @@
           "n": 3,
           "action": "At 1360 px, after a reset of the run: on the Sell form for Ronja Räubertochter, tick a seat and enter €30 (the payout shows), then change the price to €31 while Turnrow is slow to answer the payout read (held back until checked), then untick the seat. Then open \"Set price alert\" on the event page, enter €1,000 as the maximum and click \"Save alert\" while the read of the listing that already fits is held back the same way.",
           "expected": "While the payout read waits, the payout for €30 stays in its box, dimmed, never blank, with \"Working out your payout…\" under it; then the payout for €31 replaces it, and with the seat unticked the box asks for seats and a price again. After \"already fits\", the dialog says it is looking up that listing while the read waits, then shows the listing.",
-          "observed": "Payout while the read waits: \"You receive €27.00 for 1 ticket (€27.00 each after…\" with \"Working out your payout…\" (opacity 0.55745); then \"You receive €27.90 for 1 ticket (€27.90 each after…\"; alert dialog while the lookup waits: \"Looking up the listing that already fits…\"; then \"This listing already fits: — Galerie rec…\"; MCP payout at €31.00: €27.90",
+          "observed": "Payout while the read waits: \"You receive €27.00 for 1 ticket (€27.00 each after…\" with \"Working out your payout…\" (opacity 0.557434); then \"You receive €27.90 for 1 ticket (€27.90 each after…\"; alert dialog while the lookup waits: \"Looking up the listing that already fits…\"; then \"This listing already fits: — Galerie rec…\"; MCP payout at €31.00: €27.90",
           "screenshot": "v1-03.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 2
@@ -1872,7 +1971,7 @@
           "n": 4,
           "action": "At 390 px, after a reset of the run: on the Sell form for Ronja Räubertochter, tick a seat and enter €30 (the payout shows), then change the price to €31 while Turnrow is slow to answer the payout read (held back until checked), then untick the seat. Then open \"Set price alert\" on the event page, enter €1,000 as the maximum and click \"Save alert\" while the read of the listing that already fits is held back the same way.",
           "expected": "While the payout read waits, the payout for €30 stays in its box, dimmed, never blank, with \"Working out your payout…\" under it; then the payout for €31 replaces it, and with the seat unticked the box asks for seats and a price again. After \"already fits\", the dialog says it is looking up that listing while the read waits, then shows the listing.",
-          "observed": "Payout while the read waits: \"You receive €27.00 for 1 ticket (€27.00 each after…\" with \"Working out your payout…\" (opacity 0.55746); then \"You receive €27.90 for 1 ticket (€27.90 each after…\"; alert dialog while the lookup waits: \"Looking up the listing that already fits…\"; then \"This listing already fits: — Galerie rec…\"; MCP payout at €31.00: €27.90",
+          "observed": "Payout while the read waits: \"You receive €27.00 for 1 ticket (€27.00 each after…\" with \"Working out your payout…\" (opacity 0.55747); then \"You receive €27.90 for 1 ticket (€27.90 each after…\"; alert dialog while the lookup waits: \"Looking up the listing that already fits…\"; then \"This listing already fits: — Galerie rec…\"; MCP payout at €31.00: €27.90",
           "screenshot": "v1-04.png",
           "url_route": "#/show/show-ronja-raeubertochter-1218",
           "mcp_calls": 2
@@ -1980,6 +2079,15 @@
           "screenshot": "m1-06.png",
           "url_route": "#/notices",
           "mcp_calls": 1
+        },
+        {
+          "n": 7,
+          "action": "At 390×844, open My listings and look at the Hänsel und Gretel listing of seats 7–8, taken down when the event was cancelled.",
+          "expected": "The card reads \"Delisted\" with the cancellation banner \"Event cancelled: this listing is taken down.\" and no end still to come; readable without horizontal scrolling.",
+          "observed": "Page width 390 px; Hänsel und Gretel Sat, Dec 26, 2026 · 7:00 PM CET · Volksoper Wien Delisted Event cancelled: this listing is taken down. Parkett rechts · Row 6 · Seats 7–8 2 tickets listed Sell all seats together €100.00 per ticket You receive €90.00 each after fees · resale cap €102.00 Mobile transfer · in hand Dec 11, 2026, 12:00 PM CET Listed Dec 11, 2026, 12:00 PM CET · delisted Dec 11, 2026, 1:00 PM CET",
+          "screenshot": "m1-07.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
         }
       ]
     },
@@ -2035,7 +2143,7 @@
           "n": 2,
           "action": "On Price alerts, click \"Delete\" on an alert and confirm, while Turnrow is slow to answer the delete (held back until checked); meanwhile click the \"Sales\" tab. Then let the delete answer.",
           "expected": "Sales opens, but while the delete is pending every frame says \"Saving…\" and the page stays busy with its buttons off; when the delete answers, Sales is read again and says \"Price alert deleted.\", and only then is it released. No frame says \"Up to date.\".",
-          "observed": "41 frames while pending (25 of them on Sales): Saving…, aria-busy true, at most 0 buttons on; then \"Price alert deleted.\" on sales; MCP: 30 sales, the alert deleted",
+          "observed": "39 frames while pending (25 of them on Sales): Saving…, aria-busy true, at most 0 buttons on; then \"Price alert deleted.\" on sales; MCP: 30 sales, the alert deleted",
           "screenshot": "c1-02.png",
           "url_route": "#/sales",
           "mcp_calls": 2
@@ -2044,7 +2152,7 @@
           "n": 3,
           "action": "On Price alerts, with the cursor in the search box, a second client changes another alert over MCP (the page says a change is waiting); click \"Delete\" on an alert and confirm: Turnrow refuses it as stale, and the page reads the alerts again (held back until checked); meanwhile click the header \"Refresh\", then the \"Sales\" tab. Then let that read answer.",
           "expected": "The header Refresh stays off while the refused delete reads again; Sales opens, busy; no frame says \"Up to date.\"; when the read answers, the page is released with the refusal, \"Something changed since this page was loaded …, and nothing was changed. Check the page, then try again.\", never hidden. The alert is not deleted.",
-          "observed": "Second client: alerts.update committed; 180 frames while the read was held: Saving…, aria-busy true, at most 0 buttons on, Refresh off (the click read the tool list 0 times); then \"Something changed since this page was loaded (in another window, by your assistant or by the market), and nothing was changed. Check the page, then try again.\"; MCP: the alert is still active",
+          "observed": "Second client: alerts.update committed; 171 frames while the read was held: Saving…, aria-busy true, at most 0 buttons on, Refresh off (the click read the tool list 0 times); then \"Something changed since this page was loaded (in another window, by your assistant or by the market), and nothing was changed. Check the page, then try again.\"; MCP: the alert is still active",
           "screenshot": "c1-03.png",
           "url_route": "#/sales",
           "mcp_calls": 3
@@ -2071,7 +2179,7 @@
           "n": 6,
           "action": "At 1360 px: On Hertha BSC v SV Darmstadt 98, choose the cheapest ticket and click \"Buy\", while Turnrow is slow to answer (held back until checked); meanwhile click the \"Sales\" tab. Then let it answer.",
           "expected": "Sales opens, but while the write is pending every frame says \"Saving…\" and the page stays busy with its buttons off; when it answers, Sales is read again and says \"Bought 1 ticket for …\", and the person stays on Sales; the page is released only then. No frame says \"Up to date.\".",
-          "observed": "40 frames while pending: Saving…, aria-busy true, at most 0 buttons on; then \"Bought 1 ticket for €23.78. Delivery is due by Dec 11, 2026, 12:00 PM CET.\" on sales; MCP: purchases 0 → 1",
+          "observed": "39 frames while pending: Saving…, aria-busy true, at most 0 buttons on; then \"Bought 1 ticket for €23.78. Delivery is due by Dec 11, 2026, 12:00 PM CET.\" on sales; MCP: purchases 0 → 1",
           "screenshot": "c1-06.png",
           "url_route": "#/sales",
           "mcp_calls": 3
@@ -2152,10 +2260,82 @@
           "n": 15,
           "action": "In another tab on the same run, delist a listing while Turnrow answers the delist with 403 \"Invalid request token\" (the session no longer matches).",
           "expected": "From the moment the session is known to have expired the page stays busy with its buttons and the header Refresh off (nothing can be written any more); the status line says the session has expired, with Reload; the listing is not taken down.",
-          "observed": "50 frames: aria-busy true, at most 0 buttons on, Refresh on in 0; status \"Your session has expired. Reload the page to continue. Reload\"; MCP: the listing is still active",
+          "observed": "49 frames: aria-busy true, at most 0 buttons on, Refresh on in 0; status \"Your session has expired. Reload the page to continue. Reload\"; MCP: the listing is still active",
           "screenshot": "c1-15.png",
           "url_route": "#/alerts",
           "mcp_calls": 2
+        },
+        {
+          "n": 16,
+          "action": "On My listings, open \"Edit\" on a listing; meanwhile a second client lowers its price over MCP. Wait 5 s, past the background check; change only the split in the dialog and click \"Save changes\".",
+          "expected": "The dialog stays as it was opened, and the status line says a change is waiting. The save is refused as stale (\"Something changed … The page now shows the current state …\"): the price the second client set is kept, the split is not changed, and the page shows the new price.",
+          "observed": "Second client: price €49.00 → €46.00; after 5 s the dialog was still as opened; Save: \"Something changed since this page was loaded (in another window, by your assistant or by the market). The page now shows the current state: check it, then try again.\"; MCP: €46.00, split all_together; the card shows €46.00",
+          "screenshot": "c1-16.png",
+          "url_route": "#/listings",
+          "mcp_calls": 3
+        },
+        {
+          "n": 17,
+          "action": "On Price alerts, open \"Edit\" on an alert; meanwhile a second client raises its maximum over MCP. Wait 5 s; change only the number of tickets in the dialog and click \"Save changes\".",
+          "expected": "The dialog stays as it was opened; the save is refused as stale: the maximum the second client set is kept, the number of tickets is not changed, and the page shows the new maximum.",
+          "observed": "Second client: maximum €1.80 → €2.05; Save: \"Something changed since this page was loaded (in another window, by your assistant or by the market). The page now shows the current state: check it, then try again.\"; MCP: maximum €2.05, 4 tickets; the card shows the new maximum",
+          "screenshot": "c1-17.png",
+          "url_route": "#/alerts",
+          "mcp_calls": 3
+        },
+        {
+          "n": 18,
+          "action": "Over MCP, buy two Ronja Räubertochter seats from another fan; Infra delivers them. File a claim on one seat (\"Some tickets do not work\") and list the other. Open My tickets, then the Sell page for Ronja Räubertochter by its address, as a new load of the page.",
+          "expected": "My tickets marks the claimed seat \"in your open claim\". The Sell page does not offer the claimed seat, and says above the form, naming its section, that it is named in the open claim (wait for the decision, or withdraw the claim); the listed seat is not offered either. Over MCP, listing the claimed seat is refused (ticket_unavailable).",
+          "observed": "Bought GR-9-7, GR-9-8, delivered; claim on GR-9-7: committed; GR-9-8 listed: committed; listing GR-9-7 over MCP: ticket_unavailable; My tickets: \"Galerie rechts · Row 9 · Seat 7 In your wallet · in your open claim Bought on Turnrow €24.00 €22.66\"; the Sell page, opened by its address, offers 2 seats, none of these two, and says \"Galerie rechts · Row 9 · Seat 7 is named in your open claim, so it is not offered: wait for the claim's decision, or withdraw the claim, to list it.\"",
+          "screenshot": "c1-18.png",
+          "url_route": "#/sell/show-ronja-raeubertochter-1218",
+          "mcp_calls": 8
+        },
+        {
+          "n": 19,
+          "action": "At 390 px, open the same Sell page by its address, as a new load of the page.",
+          "expected": "The same note, naming the section, above the form; the page fits the width.",
+          "observed": "Page width 390 px; offers 2 seats; \"Galerie rechts · Row 9 · Seat 7 is named in your open claim, so it is not offered: wait for the claim's decision, or withdraw the claim, to list it.\"",
+          "screenshot": "c1-19.png",
+          "url_route": "#/sell/show-ronja-raeubertochter-1218",
+          "mcp_calls": 2
+        },
+        {
+          "n": 20,
+          "action": "Over MCP, withdraw the claim and try a claim on the listed seat. Open Purchases and click \"Report a problem\" on that purchase.",
+          "expected": "The claim on the listed seat is refused (not_eligible: take the listing down first), and \"Report a problem\" offers only the seat that is not listed.",
+          "observed": "A claim on GR-9-8: not_eligible (\"Seat GR-9-8 is listed for resale in listing lst-3c1bc0713cc3; take the listing down first, then report the problem.\"); \"Report a problem\" offers [\"GR-9-7\"], the checkbox beside \"Galerie rechts · Row 9 · Seat 7\" on one line",
+          "screenshot": "c1-20.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 2
+        },
+        {
+          "n": 21,
+          "action": "At 390 px, open Purchases and click \"Report a problem\" on the same purchase.",
+          "expected": "The same single seat to choose, its checkbox beside the seat on one line; the dialog fits the width.",
+          "observed": "Offers [\"GR-9-7\"], the checkbox beside \"Galerie rechts · Row 9 · Seat 7\" on one line; dialog right edge 374 px; MCP: 0 open claims on the purchase",
+          "screenshot": "c1-21.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 22,
+          "action": "Infra moves the clock past the listing cutoff (Friday 18 December 15:00), reschedules Ronja Räubertochter to Sunday 20 December 18:00 (the listing reopens) and moves the clock past the new cutoff (20 December 15:00), so the listing of the other seat reads closed. At 390 px, open Purchases and click \"Refund\" on the purchase, then \"Refund\" in the dialog.",
+          "expected": "The purchase is refunded and its tickets become void; the status line says so, and that the listing of those tickets, closed at the cutoff, is taken down with them. Over MCP the listing reads delisted at the time of the refund.",
+          "observed": "Listing after the reschedule: active, past the new cutoff: closed; status \"Refunded €45.32 to Visa ending 4417. The tickets are void, so your listing of them is taken down.\"; MCP: purchase refunded (€45.32), listing delisted at 2026-12-20T15:00:00+01:00",
+          "screenshot": "c1-22.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 4
+        },
+        {
+          "n": 23,
+          "action": "At 390 px, click the My listings tab and look at that listing.",
+          "expected": "The listing reads \"Delisted\", with when it was taken down and no end still to come; the page fits the width.",
+          "observed": "Ronja Räubertochter Sun, Dec 20, 2026 · 6:00 PM CET · Volksoper Wien Delisted Event rescheduled to Dec 20, 2026, 6:00 PM CET. Galerie rechts · Row 9 · Seat 8 1 ticket listed Sell any number of seats €20.00 per ticket You receive €18.00 each after fees Mobile transfer · in hand Dec 3, 2026, 9:00 AM CET Listed Dec 3, 2026, 9:00 AM CET · delisted Dec 20, 2026, 3:00 PM CET (MCP: delisted at 2026-12-20T15:00:00+01:00)",
+          "screenshot": "c1-23.png",
+          "url_route": "#/listings",
+          "mcp_calls": 1
         }
       ]
     }
@@ -2170,105 +2350,105 @@
     },
     {
       "run": "browser-turnrow-read-only",
-      "page": 4,
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
-      "expected": true
-    },
-    {
-      "run": "browser-turnrow-ines",
-      "page": 1,
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
-      "expected": true
-    },
-    {
-      "run": "browser-turnrow-ines",
-      "page": 1,
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
-      "expected": true
-    },
-    {
-      "run": "browser-turnrow-ines",
-      "page": 1,
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
-      "expected": true
-    },
-    {
-      "run": "browser-turnrow-ines",
-      "page": 1,
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
-      "expected": true
-    },
-    {
-      "run": "browser-turnrow-ines",
-      "page": 1,
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "expected": true
-    },
-    {
-      "run": "browser-turnrow-ines",
-      "page": 1,
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
-      "expected": true
-    },
-    {
-      "run": "browser-turnrow-ines",
-      "page": 1,
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "expected": true
-    },
-    {
-      "run": "browser-turnrow-ines",
-      "page": 1,
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
-      "expected": true
-    },
-    {
-      "run": "browser-turnrow-ines",
-      "page": 1,
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "expected": true
-    },
-    {
-      "run": "browser-turnrow-ines",
-      "page": 1,
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "expected": true
-    },
-    {
-      "run": "browser-turnrow-ines",
-      "page": 1,
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "expected": true
-    },
-    {
-      "run": "browser-turnrow-ines",
-      "page": 1,
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "expected": true
-    },
-    {
-      "run": "browser-turnrow-ines",
-      "page": 1,
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
-      "expected": true
-    },
-    {
-      "run": "browser-turnrow-ines",
       "page": 5,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 1,
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 400 (Bad Request)",
+      "expected": true
+    },
+    {
+      "run": "browser-turnrow-ines",
+      "page": 6,
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
       "expected": true,
@@ -2276,52 +2456,46 @@
     },
     {
       "run": "browser-turnrow-restart",
-      "page": 6,
-      "type": "error",
-      "text": "Failed to load resource: net::ERR_CONNECTION_REFUSED",
-      "expected": true
-    },
-    {
-      "run": "browser-turnrow-restart",
-      "page": 6,
+      "page": 7,
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
       "expected": true
     },
     {
       "run": "browser-turnrow-restart",
-      "page": 6,
+      "page": 7,
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
       "expected": true
     },
     {
       "run": "browser-turnrow-concurrent",
-      "page": 22,
+      "page": 24,
       "type": "error",
       "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
       "expected": true,
       "expected_as": "a planted refusal, or a busy answer the page asked again with success"
     }
   ],
-  "mcp_confirmations": 550,
+  "mcp_confirmations": 596,
   "visible_scan": {
-    "states": 179,
+    "states": 197,
     "ids_watched": 1239,
     "ids_matching_pattern": 1239,
     "times_seen": 400,
     "hits": []
   },
   "icon_requests": {
-    "/favicon.svg 200": 360
+    "/favicon.svg 200": 382
   },
   "passed": true,
-  "image_requests": 1550,
+  "image_requests": 1617,
+  "aborted_by_navigation": 5,
   "refusals": {
     "planted": 15,
     "provoked": 2,
     "recovered": {},
     "other": []
   },
-  "finished_at": "2026-12-19T04:51:15.668Z"
+  "finished_at": "2026-12-22T04:50:08.217Z"
 }
