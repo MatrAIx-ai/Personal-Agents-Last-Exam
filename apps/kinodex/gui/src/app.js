@@ -459,11 +459,10 @@ const CSS3 = `
 .list-band .backdrop-pic{filter:blur(10px) brightness(.85) saturate(1.1)}
 .list-band.has-backdrop::before{background:linear-gradient(180deg,#14162a1f,#14162a33 60%,#14162acc)}
 .has-backdrop .title-top{margin-bottom:0}
-.has-backdrop .title-xl,.has-backdrop .title-l,.has-backdrop .meta-line,.has-backdrop a,.has-backdrop strong{color:#fff}
+.has-backdrop .title-xl,.has-backdrop .meta-line,.has-backdrop a,.has-backdrop strong{color:#fff}
 .has-backdrop .muted,.has-backdrop small,.has-backdrop .kicker{color:#e2e3ef}
 .has-backdrop .dot{color:#c4c6dc}
 .has-backdrop .stars,.has-backdrop .big-star{color:#86e5d9}
-.watch-band.has-backdrop .title-l{margin:0 0 6px}
 .list-band.has-backdrop{display:flex;align-items:flex-end;justify-content:flex-end;min-height:190px;padding:12px 16px}
 .band-credit{margin:0;font-size:12px;line-height:1.5;color:#fff;background:#14162ad1;padding:2px 9px;border-radius:8px;width:fit-content}
 .by{display:inline-flex;align-items:center;gap:6px}
@@ -618,9 +617,8 @@ const scrub = text => String(text || '')
 // Kinodex ships no posters (real posters are copyrighted). A title shows its own Wikidata photograph, or a portrait of a
 // credited actor or its director (never a still), with a reviewed description as its alt text and caption. /img/index.json says which titles have a
 // file and which people have a portrait; a title or person without one (a seed of a task's own) shows a plain block or
-// initials, and no request fails. Services have no files: the page shows initials. A title page, Where to watch when it
-// shows one title, and a list page also show a title's picture as a backdrop (backdrop(), below). The household and the
-// reviewers are invented people: where a
+// initials, and no request fails. Services have no files: the page shows initials. A title page and a list page also
+// show a title's picture as a backdrop (backdrop(), below). The household and the reviewers are invented people: where a
 // member's photo would be, they show an initials tile (avatar(), below), as the account owner does in the header; the
 // people of the catalog show their portrait or the silhouette.
 let pictures = {}, portraits = {};
@@ -664,17 +662,16 @@ function backdrop(t) {
   layer.style.backgroundImage = 'url("/img/' + pic[0] + '")';
   return layer;
 }
-// A band with a backdrop behind its content (the title page's dark header band, JustWatch's backdrop on Where to watch
-// for one title, Letterboxd's list banner); without a picture, only the content.
+// A band with a backdrop behind its content (JustWatch's title backdrop, Letterboxd's list banner); without a picture,
+// only the content.
 const band = (t, cls, ...content) => { const b = backdrop(t); return el('div', {class: 'band ' + cls + (b ? ' has-backdrop' : ''), ...(b ? {'data-backdrop': t.title_id} : {})}, b, ...content); };
 // Letterboxd's list banner: the backdrop of the list's first title, in the list's own order, that has a picture (sorting
 // the page does not change it), with a line naming that title and its credit.
 function listBand(l) {
   const lead = [...l.items].sort((a, b) => a.position - b.position).find(x => pictures[x.title_id]);
-  return lead ? band(lead, 'list-band', bandCredit(lead)) : null;
+  return lead ? band(lead, 'list-band', el('p', {class: 'band-credit'}, 'Backdrop: ', link(['title', lead.title_id], {}, lead.name), ' · ',
+    link(['credits', lead.title_id], {'data-action': 'backdrop-credit'}, 'Credit'))) : null;
 }
-// The line on a band that names its picture's title and links to the picture's credit.
-const bandCredit = t => el('p', {class: 'band-credit'}, 'Backdrop: ', link(['title', t.title_id], {}, t.name), ' · ', link(['credits', t.title_id], {'data-action': 'backdrop-credit'}, 'Credit'));
 // An initials tile for an invented person (the household, a reviewer); the owner's is the header's teal.
 const avatar = (name, {owner = false, size = 'sm'} = {}) => el('span', {class: 'avatar-dot ' + size + (owner ? '' : ' sv' + hashOf8(String(name || '?'), 6)),
   'aria-hidden': 'true', 'data-avatar': initials(name)}, initials(name));
@@ -1839,10 +1836,8 @@ async function showWatch(r) {
           el('div', {class: 'wgroup-head'}, text), el('div', {class: 'wtiles'}, ...xs.map(offerTile)))))] : null,
         notify(x)));
   };
-  const heading = el('h2', {class: 'title-l'}, query ? 'Search results for: ' + query : 'Where to watch');
   paint(r,
-    // JustWatch's title page has a backdrop behind its heading: with exactly one title shown, so has this page.
-    rows.length === 1 && pictures[rows[0].title_id] ? band(rows[0], 'watch-band', heading, bandCredit(rows[0])) : heading,
+    el('h2', {class: 'title-l'}, query ? 'Search results for: ' + query : 'Where to watch'),
     pageNote(notes),
     el('p', {class: 'muted', 'data-as-of': result.as_of || ''}, 'Streaming, rental and purchase offers in ' + account.region + (result.as_of ? ' · as of ' + when(result.as_of) : '') + '. Your services: ' + (account.service_ids.map(serviceName).join(', ') || 'none') + '.'),
     el('form', {class: 'inline-search', role: 'search', onsubmit: e => { e.preventDefault(); ui.watchShown = 50; const h = hashOf('watch', q.value.trim()); if (location.hash === h) refresh(); else location.hash = h; }}, q,
@@ -2377,7 +2372,7 @@ async function showPictureCredits(r) {
     .sort((a, b) => (a.t?.name || a.id).localeCompare(b.t?.name || b.id));
   paint(r, crumbs({text: 'Titles', path: ['titles']}, {text: 'Picture credits'}),
     el('h2', {class: 'title-l'}, 'Picture credits'),
-    el('p', {class: 'muted'}, 'Kinodex has no posters, because posters are copyrighted. Each title shows a photograph from Wikimedia Commons: the title\'s own picture on Wikidata, or a portrait of one of its actors (the highest-billed with a free photograph not used for another title), or else of its director or, for a series, a writer or producer; never a film still or a frame of a video. A title page, Where to watch when it shows one title, and a list page, for its first title, also show the same photograph cropped wide, blurred and darkened as a backdrop. Every photograph keeps its own licence; the App code is MIT.'),
+    el('p', {class: 'muted'}, 'Kinodex has no posters, because posters are copyrighted. Each title shows a photograph from Wikimedia Commons: the title\'s own picture on Wikidata, or a portrait of one of its actors (the highest-billed with a free photograph not used for another title), or else of its director or, for a series, a writer or producer; never a film still or a frame of a video. A title page, and a list page for its first title, also show the same photograph cropped wide, blurred and darkened as a backdrop. Every photograph keeps its own licence; the App code is MIT.'),
     el('p', {class: 'muted', 'data-data-credits': ''}, 'Catalog data: film facts from Wikidata (CC0); film synopses adapted from English Wikipedia (CC BY-SA 4.0); series, episodes and their summaries from TVmaze (CC BY-SA 4.0), shortened.'),
     el('p', {class: 'muted', 'data-credit-count': String(rows.length)}, plural(rows.length, 'photograph')),
     el('ul', {class: 'credit-list', 'data-credits': ''}, ...rows.map(x => el('li', {'data-picture': x.file, class: x.id === target ? 'credit-target' : null, id: x.id === target ? 'credit-target' : null},

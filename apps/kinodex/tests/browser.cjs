@@ -1984,10 +1984,10 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return seen.join('; ');
     });
     // Backdrops (2026-12-21): a title's own picture, the file in its poster slot, cropped wide, blurred and darkened, behind
-    // the title page's name block (IMDb's dark title header), behind Where to watch's heading when it shows one title
-    // (JustWatch's title page, which it is paired with) and over a list (Letterboxd's banner); nothing new is loaded.
+    // the title page's name block and over a list (Letterboxd's banner); nothing new is loaded. Where to watch has none,
+    // with one title or many.
     await step(g, 'At 1360 and at 390 px open a film\'s and a series\' title page; search Where to watch for one title with My services and My watchlist off, then for several; open a list, and sort it by title and back. Then open the one title\'s page and search for it in a window whose picture index lacks it.',
-      'The title pages and Where to watch with one title sit on a backdrop made from that title\'s poster file, blurred and darkened, with white text; with several titles there is none; the list page shows a banner from its first title with a picture, unchanged by sorting; the line naming a backdrop\'s title and credit stays at least 4.5:1 over any picture; nothing is cut off or scrolls sideways; a title without a picture has no backdrop and nothing draws its file as a background.', async () => {
+      'The title pages sit on a backdrop made from the title\'s poster file, blurred and darkened, with white text; Where to watch has none, with one title or several; the list page shows a banner from its first title with a picture, unchanged by sorting; the line naming a backdrop\'s title and credit stays at least 4.5:1 over any picture; nothing is cut off or scrolls sideways; a title without a picture has no backdrop and nothing draws its file as a background.', async () => {
       const idx = json('gui/public/img/index.json').titles, bad = [], seen = [], one = TW.name.split(/\s+/).pop().toLowerCase();
       const first = (await a.agent.call('kinodex.lists.get', {list_id: 'ls-01'})).list.items.slice().sort((x, y) => x.position - y.position).find(x => idx[x.title_id]);
       const look = pg => pg.evaluate(() => {
@@ -2026,9 +2026,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         await route(pg, '#/watch/' + TL.name.split(/\s+/)[0].toLowerCase());
         const many = await look(pg);
         await filters(pg, true);
-        if (w1.count !== '1' || !fine(w1, TW.title_id) || w1.text !== 'rgb(255, 255, 255)' || !credited(w1)) bad.push(width + ' one title ' + JSON.stringify(w1));
+        if (w1.count !== '1' || w1.id || w1.sideways) bad.push(width + ' one title ' + JSON.stringify(w1));
         if (Number(many.count) < 2 || many.id || many.sideways) bad.push(width + ' several titles ' + JSON.stringify(many));
-        seen.push(width + ' Where to watch, one title: ' + (w1.url || '').split('/').pop() + ', credit ' + w1.ratio + ':1; ' + many.count + ' titles: none');
+        seen.push(width + ' Where to watch: 1 title, none; ' + many.count + ' titles, none');
         await route(pg, '#/list/ls-01');
         const m = await look(pg);
         await act(pg, () => pg.selectOption('select[name=sort]', 'name'));
@@ -2054,7 +2054,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await ctx.close();
       if (!plainTitle || titleDrawn || !plainWatch || watchDrawn) bad.push('no picture: title page plain ' + plainTitle + ' (file drawn ' + titleDrawn + '), Where to watch plain ' + plainWatch + ' (file drawn ' + watchDrawn + ')');
       seen.push('no picture: no backdrop on the title page or Where to watch, a plain poster slot');
-      check('G12 backdrops at 1360 and 390 px: the title pages, Where to watch with one title and the list page use the title\'s own picture, blurred and darkened, white text, nothing cut off or scrolling sideways; none with several titles; the credit line at least 4.5:1 over any picture; the list banner keeps its first title when sorted; a title without a picture has none (' + (bad.length ? bad.join('; ') : seen.join('; ')) + ')', bad.length === 0);
+      check('G12 backdrops at 1360 and 390 px: the title pages and the list page use the title\'s own picture, blurred and darkened, white text, nothing cut off or scrolling sideways; none on Where to watch, with one title or several; the credit line at least 4.5:1 over any picture; the list banner keeps its first title when sorted; a title without a picture has none (' + (bad.length ? bad.join('; ') : seen.join('; ')) + ')', bad.length === 0);
       return seen.join('; ');
     });
     // Initials tiles (2026-12-21): the household and the reviewers are invented, so where Letterboxd shows a member's photo
