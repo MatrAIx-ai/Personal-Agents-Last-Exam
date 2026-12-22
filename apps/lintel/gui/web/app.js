@@ -157,7 +157,19 @@ function siteFooter() {
 function spinner() { return h('div', { class: 'loading' }, 'Loading…'); }
 
 // ------------------------------------------------------------ illustrations
-// Listing pictures are generated facades, one per listing, never a shared placeholder.
+// Some buildings have photographs from Wikimedia Commons (photos.json: file, author, licence, source).
+// Every photo shows the building it is on. The others get a drawing.
+let photoTable = {};
+const loadPhotos = async () => { photoTable = await fetch('/photos.json').then(r => (r.ok ? r.json() : {})).catch(() => ({})); };
+const photosOf = listing => photoTable[buildingKey(listing)] || [];
+function photograph(p, big = false) {
+  return h('img', { class: 'photo' + (big ? ' big' : ''), src: '/photos/' + encodeURIComponent(p.file), alt: 'Photo of the building: ' + p.title, loading: 'lazy' });
+}
+function photoCredit(p) {
+  const out = (href, text) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
+  return h('span', {}, 'Photo: ', out(p.source, p.title), ' by ' + p.author + ', ', p.license_url ? out(p.license_url, p.license) : p.license, ', resized');
+}
+// Generated facades, one per listing, never a shared placeholder.
 const PALETTES = [['#c9b79c', '#8a6f4d'], ['#b8c4cf', '#56687a'], ['#d8c3b0', '#9a5b3f'], ['#c7cfb7', '#5f7046'], ['#e0d6c8', '#7d6a5a'], ['#c3b8d4', '#5e537a']];
 // The fixture's listings have generated pictures (scripts/build-pictures.cjs); a listing
 // added later by an event falls back to the same drawing in CSS.
@@ -312,12 +324,12 @@ function schematicMap(buildings, neighborhoods) {
 const hoodName = n => n.replace(/--/g, ' – ');   // Austin's planning areas write paired names with two hyphens
 // One card per building: its lowest rent, then the lowest rent of each home size.
 function card(b) {
-  const item = b.first, many = b.homes.length > 1, tours = b.homes.reduce((n, l) => n + l.open_slots, 0);
+  const item = b.first, cover = photosOf(item)[0], many = b.homes.length > 1, tours = b.homes.reduce((n, l) => n + l.open_slots, 0);
   const sizes = [...new Set(b.homes.map(l => l.bedrooms))].sort((x, y) => x - y).map(n => ({ n, homes: b.homes.filter(l => l.bedrooms === n) }));
   const pets = b.homes.find(l => l.pets && l.pets !== 'none'), from = b.homes.map(l => l.available_from).filter(Boolean).sort()[0];
   const highlight = pets ? PETS[pets.pets] : from ? 'Available ' + shortDay(from) : null;
   return h('li', { class: 'card', dataset: { listing: item.id } },
-    link('/listing/' + item.id, { class: 'card-photo', 'aria-label': 'Open ' + (item.building || item.address) }, picture(item, 1),
+    link('/listing/' + item.id, { class: 'card-photo', 'aria-label': 'Open ' + (item.building || item.address) }, cover ? photograph(cover) : picture(item, 1),
       h('div', { class: 'badges' }, highlight ? h('span', { class: 'badge' }, highlight) : null, many ? h('span', { class: 'badge solid' }, b.homes.length + ' available homes') : null)),
     h('div', { class: 'card-body' },
       h('div', { class: 'price-row' }, h('span', { class: 'price' }, startingRent(b)), h('span', { class: 'price-note' }, item.rent_from || many ? 'Starting rent' : 'Before utilities')),
@@ -330,20 +342,22 @@ function card(b) {
 
 // ------------------------------------------------------------- listing
 // One large picture at a time, with arrows and dots, and all of them together in a dialog.
+// A building with photographs shows only those, each with its credit; any other shows three drawings.
 function gallery(listing) {
-  const views = [1, 2, 3]; let at = 0;
-  const stage = h('div', { class: 'gallery-stage' }), dots = views.map((v, i) => h('button', { type: 'button', class: 'dot', 'aria-label': 'Picture ' + v + ' of ' + views.length, onclick: () => show(i) }));
-  const show = i => { at = (i + views.length) % views.length; stage.replaceChildren(picture(listing, views[at], true)); dots.forEach((d, k) => d.setAttribute('aria-current', String(k === at))); };
+  const photos = photosOf(listing), drawn = 'Drawings, not photos of this home', many = photos.length !== 1; let at = 0;
+  const views = photos.length ? photos.map(p => ({ show: () => photograph(p, true), note: () => photoCredit(p) })) : [1, 2, 3].map(v => ({ show: () => picture(listing, v, true), note: () => drawn }));
+  const stage = h('div', { class: 'gallery-stage' }), note = h('span', { class: 'gallery-note' }), dots = views.map((v, i) => h('button', { type: 'button', class: 'dot', 'aria-label': 'Picture ' + (i + 1) + ' of ' + views.length, onclick: () => show(i) }));
+  const show = i => { at = (i + views.length) % views.length; stage.replaceChildren(views[at].show()); note.replaceChildren(views[at].note()); dots.forEach((d, k) => d.setAttribute('aria-current', String(k === at))); };
   show(0);
   const all = () => {
     const close = () => dialog.remove(), dialog = h('dialog', { class: 'modal pictures', 'aria-label': 'All pictures' },
       h('div', { class: 'modal-head' }, h('h2', {}, listing.building || listing.address), h('button', { class: 'icon-button close', type: 'button', 'aria-label': 'Close', onclick: close })),
-      h('div', { class: 'picture-grid' }, views.map(v => h('div', {}, picture(listing, v, true)))), h('p', { class: 'fine' }, 'Drawings, not photos of this home.'));
+      h('div', { class: 'picture-grid' }, views.map(v => h('div', {}, v.show(), photos.length ? h('p', { class: 'fine' }, v.note()) : null))), photos.length ? null : h('p', { class: 'fine' }, drawn + '.'));
     dialog.addEventListener('cancel', close); document.body.append(dialog); dialog.showModal();
   };
   return h('section', { class: 'gallery', 'aria-label': 'Pictures' }, stage,
-    h('button', { type: 'button', class: 'gallery-arrow prev', 'aria-label': 'Previous picture', onclick: () => show(at - 1) }), h('button', { type: 'button', class: 'gallery-arrow next', 'aria-label': 'Next picture', onclick: () => show(at + 1) }),
-    h('button', { type: 'button', class: 'gallery-all', onclick: all }, 'See all pictures (' + views.length + ')'), h('span', { class: 'gallery-note' }, 'Drawings, not photos of this home'), h('div', { class: 'gallery-dots' }, dots));
+    many ? [h('button', { type: 'button', class: 'gallery-arrow prev', 'aria-label': 'Previous picture', onclick: () => show(at - 1) }), h('button', { type: 'button', class: 'gallery-arrow next', 'aria-label': 'Next picture', onclick: () => show(at + 1) }),
+      h('button', { type: 'button', class: 'gallery-all', onclick: all }, 'See all pictures (' + views.length + ')')] : null, note, many ? h('div', { class: 'gallery-dots' }, dots) : null);
 }
 const bedWord = n => (n === 0 ? 'Studio' : plural(n, 'bed'));
 // Every home of the building, by size, with the open one marked.
@@ -762,5 +776,6 @@ window.addEventListener('popstate', route);
     app.replaceChildren(h('div', { class: 'page narrow' }, h('h1', {}, 'Open the access link'), h('p', {}, 'Start the Host and open the link it prints. ' + error.message)));
     return;
   }
+  await loadPhotos();
   await route();
 })();

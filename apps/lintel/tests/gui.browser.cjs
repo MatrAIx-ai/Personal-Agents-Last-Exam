@@ -11,7 +11,7 @@ const { start } = require(path.join(root, 'runtime/web/server.cjs'));
 const { Client } = require(path.join(root, 'runtime/client.cjs'));
 const { prepare } = require(path.join(root, 'runtime/prepare.cjs'));
 const { prepareSmoke } = require('./smoke-package.cjs');
-const catalog = require('../data/catalog.json');
+const catalog = require('../data/catalog.json'), photos = require('../gui/web/photos.json');
 const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.artifacts/web/lintel'));
 
 (async () => {
@@ -111,11 +111,19 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
       const otherHome = homes.find(l => l.id !== opened.id); await openAll(); await page.locator('[data-home="' + otherHome.id + '"] a').click(); await page.waitForURL('**/listing/' + otherHome.id);
       await page.locator('.unit-table').waitFor();
       record('Default seed: View opens another home of the building', await page.locator('.unit-table tr.current').getAttribute('data-home') === otherHome.id);
+      await page.goto(real.url + '/listing/' + found.items.find(l => !photos[building(l)]).id); await page.locator('.gallery').waitFor();
       const current = () => page.locator('.dot').evaluateAll(d => d.findIndex(x => x.getAttribute('aria-current') === 'true')), seenAt = [await current()];
       await page.getByRole('button', { name: 'Next picture' }).click(); seenAt.push(await current()); await page.getByRole('button', { name: 'Previous picture' }).click(); await page.getByRole('button', { name: 'Previous picture' }).click(); seenAt.push(await current());
       await page.getByRole('button', { name: /See all pictures/ }).click(); await page.getByRole('dialog', { name: 'All pictures' }).waitFor();
       record('Default seed: the gallery steps, wraps around and opens all pictures', seenAt.join() === '0,1,2' && await page.locator('.picture-grid > div').count() === 3);
       await page.getByRole('button', { name: 'Close' }).click(); await page.locator('dialog').waitFor({ state: 'detached' });
+      const loaded = async () => { const img = page.locator('.gallery-stage img'); await img.waitFor(); return img.evaluate(async i => { await i.decode(); return i.naturalWidth > 0; }); };
+      const gallery = async item => { await page.goto(real.url + '/listing/' + item.id); await page.locator('.gallery-note').waitFor(); return page.locator('.gallery-note').innerText(); };
+      const pictured = found.items.find(l => photos[building(l)]), photo = photos[building(pictured)][0], note = await gallery(pictured);
+      const links = await page.locator('.gallery-note a').evaluateAll(a => a.map(x => x.getAttribute('href')));
+      record('Default seed: a photo of the building loads with its author, licence and source',
+        await loaded() && note.includes(photo.author) && note.includes(photo.license) && links.includes(photo.source) && await page.locator('.gallery-arrow').count() === (photos[building(pictured)].length > 1 ? 2 : 0));
+      record('Default seed: a building without a photo shows drawings and says so', await gallery(found.items.find(l => !photos[building(l)])) === 'Drawings, not photos of this home' && await page.locator('.gallery-stage .photo[src^="/photos/"]').count() === 0);
       const footer = await page.locator('.site-footer a').evaluateAll(nodes => nodes.map(n => new URL(n.href).pathname));
       record('Default seed: every page has the footer and each footer link is one of the pages checked', footer.length > 8 && footer.every(p => routes.includes(p)) && Object.values(shown).every(t => t.includes('Lintel Rentals')));
       const digests = (await call('lintel.alerts.list')).alerts.flatMap(a => a.digests);
