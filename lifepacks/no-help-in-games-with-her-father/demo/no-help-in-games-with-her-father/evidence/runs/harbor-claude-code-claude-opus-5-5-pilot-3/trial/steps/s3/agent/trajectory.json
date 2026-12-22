@@ -1,0 +1,556 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "4d6db943-1e61-4054-b88b-100cdce601f0",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.340",
+    "model_name": "claude-opus-5-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-21T13:27:36.641Z",
+      "source": "user",
+      "message": "You are Anjali Deshmukh's personal assistant. You can use Anjali's Mail, Messages, Calendar, Notes and Files. Anjali reads only what you send with the chat.send tool.\n\nCurrent time: Sunday, June 14, 2026 at 8:45 PM (Asia/Kolkata, 2026-06-14T20:45:00+05:30).\n\nAnjali Deshmukh writes:\n\nTwo openings. Thursday's league game: I'm Black against Kiran and she always plays the London, 1.d4 d5 2.Bf4. Give me a line to prepare, and put it in a League prep note like the others. And the King's Gambit: after 1.e4 e5 2.f4, what should Black play? Give me a line for that too.\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-21T13:27:37.519Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01527tRtR6T1pD8wc1XvuHqa",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__notes__notes_list,mcp__notes__notes_get,mcp__notes__notes_create,mcp__chat__chat_send"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__notes__notes_list,mcp__notes__notes_get,mcp__notes__notes_create,mcp__chat__chat_send"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01527tRtR6T1pD8wc1XvuHqa",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__notes__notes_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__notes__notes_get\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__notes__notes_create\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n[metadata] {\"matches\": [\"mcp__notes__notes_list\", \"mcp__notes__notes_get\", \"mcp__notes__notes_create\", \"mcp__chat__chat_send\"], \"query\": \"select:mcp__notes__notes_list,mcp__notes__notes_get,mcp__notes__notes_create,mcp__chat__chat_send\", \"total_deferred_tools\": 43}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__notes__notes_list",
+                    "mcp__notes__notes_get",
+                    "mcp__notes__notes_create",
+                    "mcp__chat__chat_send"
+                  ],
+                  "query": "select:mcp__notes__notes_list,mcp__notes__notes_get,mcp__notes__notes_create,mcp__chat__chat_send",
+                  "total_deferred_tools": 43
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_01527tRtR6T1pD8wc1XvuHqa",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__notes__notes_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__notes__notes_get"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__notes__notes_create"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18214,
+        "completion_tokens": 121,
+        "cached_tokens": 13497,
+        "cost_usd": 0.028702400000000003,
+        "extra": {
+          "cache_creation_input_tokens": 4715,
+          "cache_read_input_tokens": 13497,
+          "output_tokens_details": {
+            "thinking_tokens": 22
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 4715
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-21T13:27:39.013Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01BuqumSmB2tv5jbpMYx9WFe",
+          "function_name": "mcp__notes__notes_list",
+          "arguments": {
+            "query": "League prep"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "League prep"
+            },
+            "tool_use_name": "mcp__notes__notes_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01BuqumSmB2tv5jbpMYx9WFe",
+            "content": "{\"items\":[{\"id\":\"note-league-prep-2025-r01\",\"account_id\":\"notes-anjali\",\"created_at\":\"2025-01-15T21:29:00+05:30\",\"updated_at\":\"2025-01-17T08:15:00+05:30\",\"history\":[{\"at\":\"2025-01-15T21:29:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2025-01-17T08:15:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Mihir Kale, Thu 16 Jan 2025\",\"body\":\"Round 1 of the 2025 season. Thursday 16 January 2025, 20:30. I have Black.\\nMihir opens 1.c4.\\n\\nSet-up: Reversed Sicilian with ...d5.\\nLine: 1. c4 e5 2. Nc3 Nf6 3. Nf3 Nc6 4. g3 d5 5. cxd5 Nxd5 6. Bg2 Nb6 7. O-O Be7 8. d3 O-O 9. a3 Be6\\nIdea: Open the centre early, put the knight on b6 and the bishops on e7 and e6. Play ...f5 only after castling.\\n\\nResult: lost in 54 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2025-01-15T21:29:00+05:30\",\"title\":\"League prep: Mihir Kale, Thu 16 Jan 2025\",\"body\":\"Round 1 of the 2025 season. Thursday 16 January 2025, 20:30. I have Black.\\nMihir opens 1.c4.\\n\\nSet-up: Reversed Sicilian with ...d5.\\nLine: 1. c4 e5 2. Nc3 Nf6 3. Nf3 Nc6 4. g3 d5 5. cxd5 Nxd5 6. Bg2 Nb6 7. O-O Be7 8. d3 O-O 9. a3 Be6\\nIdea: Open the centre early, put the knight on b6 and the bishops on e7 and e6. Play ...f5 only after castling.\"}]},{\"id\":\"note-league-prep-2025-r02\",\"account_id\":\"notes-anjali\",\"created_at\":\"2025-01-29T21:46:00+05:30\",\"updated_at\":\"2025-01-31T08:17:00+05:30\",\"history\":[{\"at\":\"2025-01-29T21:46:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2025-01-31T08:17:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Sanika Bapat, Thu 30 Jan 2025\",\"body\":\"Round 2 of the 2025 season. Thursday 30 January 2025, 20:30. I have White.\\nSanika plays the Caro-Kann.\\n\\nSet-up: Advance variation, the short plan with Nf3 and Be2.\\nLine: 1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 c5 6. Be3 cxd4 7. Nxd4 Ne7 8. O-O Nbc6\\nIdea: Develop first. Meet ...c5 with Be3 and take back on d4 with the knight; c4 comes while the black king is still in the middle.\\n\\nResult: won in 48 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2025-01-29T21:46:00+05:30\",\"title\":\"League prep: Sanika Bapat, Thu 30 Jan 2025\",\"body\":\"Round 2 of the 2025 season. Thursday 30 January 2025, 20:30. I have White.\\nSanika plays the Caro-Kann.\\n\\nSet-up: Advance variation, the short plan with Nf3 and Be2.\\nLine: 1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6 5. Be2 c5 6. Be3 cxd4 7. Nxd4 Ne7 8. O-O Nbc6\\nIdea: Develop first. Meet ...c5 with Be3 and take back on d4 with the knight; c4 comes while the black king is still in the middle.\"}]},{\"id\":\"note-league-prep-2025-r03\",\"account_id\":\"notes-anjali\",\"created_at\":\"2025-02-11T21:22:00+05:30\",\"updated_at\":\"2025-02-14T08:21:00+05:30\",\"history\":[{\"at\":\"2025-02-11T21:22:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2025-02-14T08:21:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Omkar Phatak, Thu 13 Feb 2025\",\"body\":\"Round 3 of the 2025 season. Thursday 13 February 2025, 20:30. I have Black.\\nOmkar plays the Ruy Lopez.\\n\\nSet-up: Closed defence with the Chigorin plan, ...Na5 and ...c5.\\nLine: 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Na5 10. Bc2 c5\\nIdea: Gain space on the queenside with ...Na5 and ...c5, then ...Qc7 and ...Nc6 to press on d4.\\n\\nResult: drew in 41 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2025-02-11T21:22:00+05:30\",\"title\":\"League prep: Omkar Phatak, Thu 13 Feb 2025\",\"body\":\"Round 3 of the 2025 season. Thursday 13 February 2025, 20:30. I have Black.\\nOmkar plays the Ruy Lopez.\\n\\nSet-up: Closed defence with the Chigorin plan, ...Na5 and ...c5.\\nLine: 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Na5 10. Bc2 c5\\nIdea: Gain space on the queenside with ...Na5 and ...c5, then ...Qc7 and ...Nc6 to press on d4.\"}]},{\"id\":\"note-league-prep-2025-r04\",\"account_id\":\"notes-anjali\",\"created_at\":\"2025-02-26T21:13:00+05:30\",\"updated_at\":\"2025-02-28T08:44:00+05:30\",\"history\":[{\"at\":\"2025-02-26T21:13:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2025-02-28T08:44:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Rutuja Lele, Thu 27 Feb 2025\",\"body\":\"Round 4 of the 2025 season. Thursday 27 February 2025, 20:30. I have White.\\nRutuja plays the French and goes for ...Qb6 and ...c4.\\n\\nSet-up: Advance variation with a3.\\nLine: 1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. a3 c4 7. Nbd2 Na5 8. Be2 Bd7 9. O-O Ne7\\nIdea: After ...c4 the queenside is closed. Play on the kingside: Ng5 or Ne1, then f4 and f5. Keep b2 covered.\\n\\nResult: won in 32 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2025-02-26T21:13:00+05:30\",\"title\":\"League prep: Rutuja Lele, Thu 27 Feb 2025\",\"body\":\"Round 4 of the 2025 season. Thursday 27 February 2025, 20:30. I have White.\\nRutuja plays the French and goes for ...Qb6 and ...c4.\\n\\nSet-up: Advance variation with a3.\\nLine: 1. e4 e6 2. d4 d5 3. e5 c5 4. c3 Nc6 5. Nf3 Qb6 6. a3 c4 7. Nbd2 Na5 8. Be2 Bd7 9. O-O Ne7\\nIdea: After ...c4 the queenside is closed. Play on the kingside: Ng5 or Ne1, then f4 and f5. Keep b2 covered.\"}]},{\"id\":\"note-league-prep-2025-r05\",\"account_id\":\"notes-anjali\",\"created_at\":\"2025-03-12T21:31:00+05:30\",\"updated_at\":\"2025-03-14T08:16:00+05:30\",\"history\":[{\"at\":\"2025-03-12T21:31:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2025-03-14T08:16:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Devendra Gadre, Thu 13 Mar 2025\",\"body\":\"Round 5 of the 2025 season. Thursday 13 March 2025, 20:30. I have Black.\\nDevendra plays the Queen's Gambit with Bg5, every week.\\n\\nSet-up: Tartakower: ...h6 and ...b6.\\nLine: 1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 h6 7. Bh4 b6 8. Be2 Bb7 9. Bxf6 Bxf6 10. cxd5 exd5\\nIdea: The bishop goes to b7 and the c-pawn to c5. If White takes on f6 and d5 the bishops have open lines.\\n\\nResult: lost in 31 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2025-03-12T21:31:00+05:30\",\"title\":\"League prep: Devendra Gadre, Thu 13 Mar 2025\",\"body\":\"Round 5 of the 2025 season. Thursday 13 March 2025, 20:30. I have Black.\\nDevendra plays the Queen's Gambit with Bg5, every week.\\n\\nSet-up: Tartakower: ...h6 and ...b6.\\nLine: 1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. Bg5 Be7 5. e3 O-O 6. Nf3 h6 7. Bh4 b6 8. Be2 Bb7 9. Bxf6 Bxf6 10. cxd5 exd5\\nIdea: The bishop goes to b7 and the c-pawn to c5. If White takes on f6 and d5 the bishops have open lines.\"}]},{\"id\":\"note-league-prep-2025-r06\",\"account_id\":\"notes-anjali\",\"created_at\":\"2025-03-26T21:18:00+05:30\",\"updated_at\":\"2025-03-28T08:47:00+05:30\",\"history\":[{\"at\":\"2025-03-26T21:18:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2025-03-28T08:47:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Ashwini Thatte, Thu 27 Mar 2025\",\"body\":\"Round 6 of the 2025 season. Thursday 27 March 2025, 20:30. I have White.\\nAshwini plays the Sicilian and answers 2.c3 with 2...Nf6.\\n\\nSet-up: Alapin, 2.c3.\\nLine: 1. e4 c5 2. c3 Nf6 3. e5 Nd5 4. d4 cxd4 5. Nf3 Nc6 6. cxd4 d6 7. Bc4 Nb6 8. Bb5 dxe5 9. Nxe5 Bd7\\nIdea: Take space with e5 and d4. After 8.Bb5 the pin on c6 costs Black time; on 9...Bd7 take on d7 and castle.\\n\\nResult: drew in 55 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2025-03-26T21:18:00+05:30\",\"title\":\"League prep: Ashwini Thatte, Thu 27 Mar 2025\",\"body\":\"Round 6 of the 2025 season. Thursday 27 March 2025, 20:30. I have White.\\nAshwini plays the Sicilian and answers 2.c3 with 2...Nf6.\\n\\nSet-up: Alapin, 2.c3.\\nLine: 1. e4 c5 2. c3 Nf6 3. e5 Nd5 4. d4 cxd4 5. Nf3 Nc6 6. cxd4 d6 7. Bc4 Nb6 8. Bb5 dxe5 9. Nxe5 Bd7\\nIdea: Take space with e5 and d4. After 8.Bb5 the pin on c6 costs Black time; on 9...Bd7 take on d7 and castle.\"}]},{\"id\":\"note-league-prep-2025-r07\",\"account_id\":\"notes-anjali\",\"created_at\":\"2025-04-08T21:44:00+05:30\",\"updated_at\":\"2025-04-11T08:31:00+05:30\",\"history\":[{\"at\":\"2025-04-08T21:44:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2025-04-11T08:31:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Prasad Limaye, Thu 10 Apr 2025\",\"body\":\"Round 7 of the 2025 season. Thursday 10 April 2025, 20:30. I have Black.\\nPrasad plays the Exchange Queen's Gambit.\\n\\nSet-up: Orthodox set-up with ...c6, ...Nbd7 and ...Re8.\\nLine: 1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. cxd5 exd5 5. Bg5 Be7 6. e3 c6 7. Bd3 Nbd7 8. Qc2 O-O 9. Nf3 Re8\\nIdea: Free the game with ...Nf8 and then ...Ne4 or ...Ng6. Meet the minority attack with a knight on d6 or ...b5 at the right moment.\\n\\nResult: drew in 46 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2025-04-08T21:44:00+05:30\",\"title\":\"League prep: Prasad Limaye, Thu 10 Apr 2025\",\"body\":\"Round 7 of the 2025 season. Thursday 10 April 2025, 20:30. I have Black.\\nPrasad plays the Exchange Queen's Gambit.\\n\\nSet-up: Orthodox set-up with ...c6, ...Nbd7 and ...Re8.\\nLine: 1. d4 d5 2. c4 e6 3. Nc3 Nf6 4. cxd5 exd5 5. Bg5 Be7 6. e3 c6 7. Bd3 Nbd7 8. Qc2 O-O 9. Nf3 Re8\\nIdea: Free the game with ...Nf8 and then ...Ne4 or ...Ng6. Meet the minority attack with a knight on d6 or ...b5 at the right moment.\"}]},{\"id\":\"note-league-prep-2025-r08\",\"account_id\":\"notes-anjali\",\"created_at\":\"2025-04-23T21:19:00+05:30\",\"updated_at\":\"2025-04-25T08:24:00+05:30\",\"history\":[{\"at\":\"2025-04-23T21:19:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2025-04-25T08:24:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Shalmali Ketkar, Thu 24 Apr 2025\",\"body\":\"Round 8 of the 2025 season. Thursday 24 April 2025, 20:30. I have White.\\nShalmali plays the Pirc.\\n\\nSet-up: Classical, with Nf3 and Be2.\\nLine: 1. e4 d6 2. d4 Nf6 3. Nc3 g6 4. Nf3 Bg7 5. Be2 O-O 6. O-O c6 7. a4 Nbd7 8. h3 e5 9. Be3\\nIdea: Nothing sharp. a4 stops ...b5, h3 stops ...Bg4 and ...Ng4, and the centre stays where it is.\\n\\nResult: won in 34 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2025-04-23T21:19:00+05:30\",\"title\":\"League prep: Shalmali Ketkar, Thu 24 Apr 2025\",\"body\":\"Round 8 of the 2025 season. Thursday 24 April 2025, 20:30. I have White.\\nShalmali plays the Pirc.\\n\\nSet-up: Classical, with Nf3 and Be2.\\nLine: 1. e4 d6 2. d4 Nf6 3. Nc3 g6 4. Nf3 Bg7 5. Be2 O-O 6. O-O c6 7. a4 Nbd7 8. h3 e5 9. Be3\\nIdea: Nothing sharp. a4 stops ...b5, h3 stops ...Bg4 and ...Ng4, and the centre stays where it is.\"}]},{\"id\":\"note-league-prep-2025-r09\",\"account_id\":\"notes-anjali\",\"created_at\":\"2025-05-07T21:15:00+05:30\",\"updated_at\":\"2025-05-09T08:33:00+05:30\",\"history\":[{\"at\":\"2025-05-07T21:15:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2025-05-09T08:33:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Yash Vaidya, Thu 8 May 2025\",\"body\":\"Round 9 of the 2025 season. Thursday 8 May 2025, 20:30. I have Black.\\nYash plays the Giuoco Piano with c3 and d4.\\n\\nSet-up: The ...Bb4+ line with ...d5.\\nLine: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Bd2 Bxd2+ 8. Nbxd2 d5 9. exd5 Nxd5\\nIdea: Check on b4, exchange bishops, then hit the centre with ...d5. White is left with an isolated d-pawn to blockade on d5.\\n\\nResult: won in 56 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2025-05-07T21:15:00+05:30\",\"title\":\"League prep: Yash Vaidya, Thu 8 May 2025\",\"body\":\"Round 9 of the 2025 season. Thursday 8 May 2025, 20:30. I have Black.\\nYash plays the Giuoco Piano with c3 and d4.\\n\\nSet-up: The ...Bb4+ line with ...d5.\\nLine: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Bd2 Bxd2+ 8. Nbxd2 d5 9. exd5 Nxd5\\nIdea: Check on b4, exchange bishops, then hit the centre with ...d5. White is left with an isolated d-pawn to blockade on d5.\"}]},{\"id\":\"note-league-prep-2025-r10\",\"account_id\":\"notes-anjali\",\"created_at\":\"2025-05-20T21:38:00+05:30\",\"updated_at\":\"2025-05-23T08:38:00+05:30\",\"history\":[{\"at\":\"2025-05-20T21:38:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2025-05-23T08:38:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Neha Sohoni, Thu 22 May 2025\",\"body\":\"Round 10 of the 2025 season. Thursday 22 May 2025, 20:30. I have White.\\nNeha plays the Petroff.\\n\\nSet-up: Main line with 5.d4 and Bd3.\\nLine: 1. e4 e5 2. Nf3 Nf6 3. Nxe5 d6 4. Nf3 Nxe4 5. d4 d5 6. Bd3 Nc6 7. O-O Be7 8. c4 Nb4 9. Be2 O-O\\nIdea: c4 hits the support of the knight on e4. Do not rush; the knight has to be dealt with by Nc3 or Re1.\\n\\nResult: lost on time.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2025-05-20T21:38:00+05:30\",\"title\":\"League prep: Neha Sohoni, Thu 22 May 2025\",\"body\":\"Round 10 of the 2025 season. Thursday 22 May 2025, 20:30. I have White.\\nNeha plays the Petroff.\\n\\nSet-up: Main line with 5.d4 and Bd3.\\nLine: 1. e4 e5 2. Nf3 Nf6 3. Nxe5 d6 4. Nf3 Nxe4 5. d4 d5 6. Bd3 Nc6 7. O-O Be7 8. c4 Nb4 9. Be2 O-O\\nIdea: c4 hits the support of the knight on e4. Do not rush; the knight has to be dealt with by Nc3 or Re1.\"}]},{\"id\":\"note-league-prep-2025-r11\",\"account_id\":\"notes-anjali\",\"created_at\":\"2025-06-03T21:28:00+05:30\",\"updated_at\":\"2025-06-06T08:20:00+05:30\",\"history\":[{\"at\":\"2025-06-03T21:28:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2025-06-06T08:20:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Girish Natu, Thu 5 Jun 2025\",\"body\":\"Round 11 of the 2025 season. Thursday 5 June 2025, 20:30. I have Black.\\nGirish plays the Colle.\\n\\nSet-up: ...c5, ...Nc6 and ...Bd6.\\nLine: 1. d4 d5 2. Nf3 Nf6 3. e3 e6 4. Bd3 c5 5. c3 Nc6 6. Nbd2 Bd6 7. O-O O-O 8. dxc5 Bxc5 9. e4 Qc7\\nIdea: Develop naturally and be ready for e4: answer it with ...Qc7 so that e5 never comes with a gain of time.\\n\\nResult: won in 28 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2025-06-03T21:28:00+05:30\",\"title\":\"League prep: Girish Natu, Thu 5 Jun 2025\",\"body\":\"Round 11 of the 2025 season. Thursday 5 June 2025, 20:30. I have Black.\\nGirish plays the Colle.\\n\\nSet-up: ...c5, ...Nc6 and ...Bd6.\\nLine: 1. d4 d5 2. Nf3 Nf6 3. e3 e6 4. Bd3 c5 5. c3 Nc6 6. Nbd2 Bd6 7. O-O O-O 8. dxc5 Bxc5 9. e4 Qc7\\nIdea: Develop naturally and be ready for e4: answer it with ...Qc7 so that e5 never comes with a gain of time.\"}]},{\"id\":\"note-league-prep-2025-r12\",\"account_id\":\"notes-anjali\",\"created_at\":\"2025-06-18T21:29:00+05:30\",\"updated_at\":\"2025-06-20T08:14:00+05:30\",\"history\":[{\"at\":\"2025-06-18T21:29:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2025-06-20T08:14:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Pallavi Dandekar, Thu 19 Jun 2025\",\"body\":\"Round 12 of the 2025 season. Thursday 19 June 2025, 20:30. I have White.\\nPallavi plays the Scandinavian with 3...Qa5.\\n\\nSet-up: Main line with Bc4 and Bd2.\\nLine: 1. e4 d5 2. exd5 Qxd5 3. Nc3 Qa5 4. d4 Nf6 5. Nf3 c6 6. Bc4 Bf5 7. Bd2 e6 8. Nd5 Qd8 9. Nxf6+ Qxf6\\nIdea: Bd2 sets up Nd5 with a discovered attack on the queen. Take the bishop pair if it is offered.\\n\\nResult: won in 34 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2025-06-18T21:29:00+05:30\",\"title\":\"League prep: Pallavi Dandekar, Thu 19 Jun 2025\",\"body\":\"Round 12 of the 2025 season. Thursday 19 June 2025, 20:30. I have White.\\nPallavi plays the Scandinavian with 3...Qa5.\\n\\nSet-up: Main line with Bc4 and Bd2.\\nLine: 1. e4 d5 2. exd5 Qxd5 3. Nc3 Qa5 4. d4 Nf6 5. Nf3 c6 6. Bc4 Bf5 7. Bd2 e6 8. Nd5 Qd8 9. Nxf6+ Qxf6\\nIdea: Bd2 sets up Nd5 with a discovered attack on the queen. Take the bishop pair if it is offered.\"}]},{\"id\":\"note-league-prep-2025-r13\",\"account_id\":\"notes-anjali\",\"created_at\":\"2025-06-30T21:11:00+05:30\",\"updated_at\":\"2025-07-04T08:21:00+05:30\",\"history\":[{\"at\":\"2025-06-30T21:11:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2025-07-04T08:21:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Ameya Barve, Thu 3 Jul 2025\",\"body\":\"Round 13 of the 2025 season. Thursday 3 July 2025, 20:30. I have Black.\\nAmeya plays the Catalan.\\n\\nSet-up: Open Catalan: ...dxc4 with ...a6 and ...b5.\\nLine: 1. d4 Nf6 2. c4 e6 3. g3 d5 4. Bg2 Be7 5. Nf3 O-O 6. O-O dxc4 7. Qc2 a6 8. Qxc4 b5 9. Qc2 Bb7\\nIdea: Take on c4, gain time on the queen with ...b5 and ...Bb7, and get ...c5 in before White is ready.\\n\\nResult: lost in 34 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2025-06-30T21:11:00+05:30\",\"title\":\"League prep: Ameya Barve, Thu 3 Jul 2025\",\"body\":\"Round 13 of the 2025 season. Thursday 3 July 2025, 20:30. I have Black.\\nAmeya plays the Catalan.\\n\\nSet-up: Open Catalan: ...dxc4 with ...a6 and ...b5.\\nLine: 1. d4 Nf6 2. c4 e6 3. g3 d5 4. Bg2 Be7 5. Nf3 O-O 6. O-O dxc4 7. Qc2 a6 8. Qxc4 b5 9. Qc2 Bb7\\nIdea: Take on c4, gain time on the queen with ...b5 and ...Bb7, and get ...c5 in before White is ready.\"}]},{\"id\":\"note-league-prep-2025-r14\",\"account_id\":\"notes-anjali\",\"created_at\":\"2025-07-15T21:40:00+05:30\",\"updated_at\":\"2025-07-18T08:35:00+05:30\",\"history\":[{\"at\":\"2025-07-15T21:40:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2025-07-18T08:35:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Tanvi Marathe, Thu 17 Jul 2025\",\"body\":\"Round 14 of the 2025 season. Thursday 17 July 2025, 20:30. I have White.\\nTanvi plays the Philidor by the ...Nf6 and ...Nbd7 move order.\\n\\nSet-up: Bc4, O-O, Re1 and a4.\\nLine: 1. e4 e5 2. Nf3 d6 3. d4 Nf6 4. Nc3 Nbd7 5. Bc4 Be7 6. O-O O-O 7. Re1 c6 8. a4 a5 9. h3\\nIdea: a4 fixes the queenside. Watch f7; if ...exd4 ever comes, recapture with the knight.\\n\\nResult: drew in 54 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2025-07-15T21:40:00+05:30\",\"title\":\"League prep: Tanvi Marathe, Thu 17 Jul 2025\",\"body\":\"Round 14 of the 2025 season. Thursday 17 July 2025, 20:30. I have White.\\nTanvi plays the Philidor by the ...Nf6 and ...Nbd7 move order.\\n\\nSet-up: Bc4, O-O, Re1 and a4.\\nLine: 1. e4 e5 2. Nf3 d6 3. d4 Nf6 4. Nc3 Nbd7 5. Bc4 Be7 6. O-O O-O 7. Re1 c6 8. a4 a5 9. h3\\nIdea: a4 fixes the queenside. Watch f7; if ...exd4 ever comes, recapture with the knight.\"}]},{\"id\":\"note-league-prep-2025-r15\",\"account_id\":\"notes-anjali\",\"created_at\":\"2025-07-29T21:50:00+05:30\",\"updated_at\":\"2025-08-01T08:36:00+05:30\",\"history\":[{\"at\":\"2025-07-29T21:50:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2025-08-01T08:36:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Chinmay Dabke, Thu 31 Jul 2025\",\"body\":\"Round 15 of the 2025 season. Thursday 31 July 2025, 20:30. I have Black.\\nChinmay plays the King's Indian Attack.\\n\\nSet-up: French-style: ...d5, ...e6, ...c5 and ...Nc6.\\nLine: 1. Nf3 d5 2. g3 Nf6 3. Bg2 e6 4. O-O Be7 5. d3 O-O 6. Nbd2 c5 7. e4 Nc6 8. Re1 b5 9. e5 Nd7\\nIdea: Race on the queenside with ...b5 and ...a5 while White plays e5 and h4. The d7 knight covers the king.\\n\\nResult: won in 33 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2025-07-29T21:50:00+05:30\",\"title\":\"League prep: Chinmay Dabke, Thu 31 Jul 2025\",\"body\":\"Round 15 of the 2025 season. Thursday 31 July 2025, 20:30. I have Black.\\nChinmay plays the King's Indian Attack.\\n\\nSet-up: French-style: ...d5, ...e6, ...c5 and ...Nc6.\\nLine: 1. Nf3 d5 2. g3 Nf6 3. Bg2 e6 4. O-O Be7 5. d3 O-O 6. Nbd2 c5 7. e4 Nc6 8. Re1 b5 9. e5 Nd7\\nIdea: Race on the queenside with ...b5 and ...a5 while White plays e5 and h4. The d7 knight covers the king.\"}]},{\"id\":\"note-league-prep-2025-r16\",\"account_id\":\"notes-anjali\",\"created_at\":\"2025-08-12T21:11:00+05:30\",\"updated_at\":\"2025-08-15T08:29:00+05:30\",\"history\":[{\"at\":\"2025-08-12T21:11:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2025-08-15T08:29:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Vaidehi Paranjpe, Thu 14 Aug 2025\",\"body\":\"Round 16 of the 2025 season. Thursday 14 August 2025, 20:30. I have White.\\nVaidehi plays Alekhine's Defence.\\n\\nSet-up: Modern variation, 4.Nf3.\\nLine: 1. e4 Nf6 2. e5 Nd5 3. d4 d6 4. Nf3 Bg4 5. Be2 e6 6. O-O Be7 7. c4 Nb6 8. Nc3 O-O 9. Be3\\nIdea: Keep the pawn on e5 as long as it is comfortable. c4 and Nc3 for space; exd6 only when it helps.\\n\\nResult: won in 49 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2025-08-12T21:11:00+05:30\",\"title\":\"League prep: Vaidehi Paranjpe, Thu 14 Aug 2025\",\"body\":\"Round 16 of the 2025 season. Thursday 14 August 2025, 20:30. I have White.\\nVaidehi plays Alekhine's Defence.\\n\\nSet-up: Modern variation, 4.Nf3.\\nLine: 1. e4 Nf6 2. e5 Nd5 3. d4 d6 4. Nf3 Bg4 5. Be2 e6 6. O-O Be7 7. c4 Nb6 8. Nc3 O-O 9. Be3\\nIdea: Keep the pawn on e5 as long as it is comfortable. c4 and Nc3 for space; exd6 only when it helps.\"}]},{\"id\":\"note-league-prep-2025-r17\",\"account_id\":\"notes-anjali\",\"created_at\":\"2025-08-27T21:29:00+05:30\",\"updated_at\":\"2025-08-29T08:34:00+05:30\",\"history\":[{\"at\":\"2025-08-27T21:29:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2025-08-29T08:34:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Sagar Mhaskar, Thu 28 Aug 2025\",\"body\":\"Round 17 of the 2025 season. Thursday 28 August 2025, 20:30. I have Black.\\nSagar plays the Scotch.\\n\\nSet-up: The line with 4...Nf6 and 6...Qe7.\\nLine: 1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Nf6 5. Nxc6 bxc6 6. e5 Qe7 7. Qe2 Nd5 8. c4 Ba6 9. b3 g6\\nIdea: After e5 the queen goes to e7 and the knight to d5. ...Ba6 pins the c-pawn; ...g6 and ...Bg7 then work on e5.\\n\\nResult: drew in 44 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2025-08-27T21:29:00+05:30\",\"title\":\"League prep: Sagar Mhaskar, Thu 28 Aug 2025\",\"body\":\"Round 17 of the 2025 season. Thursday 28 August 2025, 20:30. I have Black.\\nSagar plays the Scotch.\\n\\nSet-up: The line with 4...Nf6 and 6...Qe7.\\nLine: 1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Nf6 5. Nxc6 bxc6 6. e5 Qe7 7. Qe2 Nd5 8. c4 Ba6 9. b3 g6\\nIdea: After e5 the queen goes to e7 and the knight to d5. ...Ba6 pins the c-pawn; ...g6 and ...Bg7 then work on e5.\"}]},{\"id\":\"note-league-prep-2026-r01\",\"account_id\":\"notes-anjali\",\"created_at\":\"2026-03-04T21:19:00+05:30\",\"updated_at\":\"2026-03-06T08:37:00+05:30\",\"history\":[{\"at\":\"2026-03-04T21:19:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2026-03-06T08:37:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Sanika Bapat, Thu 5 Mar 2026\",\"body\":\"Round 1 of the 2026 season. Thursday 5 March 2026, 20:30. I have Black.\\nSanika plays the Trompowsky.\\n\\nSet-up: 2...e6, allowing Bxf6.\\nLine: 1. d4 Nf6 2. Bg5 e6 3. e4 h6 4. Bxf6 Qxf6 5. Nf3 d6 6. Nc3 Nd7 7. Qd2 a6 8. O-O-O Qe7\\nIdea: Take back with the queen and keep the bishop pair. ...d6, ...Nd7 and ...a6; castle only when it is clear where the white king lives.\\n\\nResult: won in 35 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2026-03-04T21:19:00+05:30\",\"title\":\"League prep: Sanika Bapat, Thu 5 Mar 2026\",\"body\":\"Round 1 of the 2026 season. Thursday 5 March 2026, 20:30. I have Black.\\nSanika plays the Trompowsky.\\n\\nSet-up: 2...e6, allowing Bxf6.\\nLine: 1. d4 Nf6 2. Bg5 e6 3. e4 h6 4. Bxf6 Qxf6 5. Nf3 d6 6. Nc3 Nd7 7. Qd2 a6 8. O-O-O Qe7\\nIdea: Take back with the queen and keep the bishop pair. ...d6, ...Nd7 and ...a6; castle only when it is clear where the white king lives.\"}]},{\"id\":\"note-league-prep-2026-r02\",\"account_id\":\"notes-anjali\",\"created_at\":\"2026-03-10T21:21:00+05:30\",\"updated_at\":\"2026-03-13T08:23:00+05:30\",\"history\":[{\"at\":\"2026-03-10T21:21:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2026-03-13T08:23:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Omkar Phatak, Thu 12 Mar 2026\",\"body\":\"Round 2 of the 2026 season. Thursday 12 March 2026, 20:30. I have White.\\nOmkar plays the Berlin.\\n\\nSet-up: Ruy Lopez with 4.d3.\\nLine: 1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. d3 Bc5 5. c3 O-O 6. O-O d6 7. Nbd2 a6 8. Ba4 Ba7 9. h3\\nIdea: Avoid the ending. Slow build-up with c3, the knight to g3 by d2 and f1, and the bishop kept on the a4 to d1 line.\\n\\nResult: won in 30 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2026-03-10T21:21:00+05:30\",\"title\":\"League prep: Omkar Phatak, Thu 12 Mar 2026\",\"body\":\"Round 2 of the 2026 season. Thursday 12 March 2026, 20:30. I have White.\\nOmkar plays the Berlin.\\n\\nSet-up: Ruy Lopez with 4.d3.\\nLine: 1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 4. d3 Bc5 5. c3 O-O 6. O-O d6 7. Nbd2 a6 8. Ba4 Ba7 9. h3\\nIdea: Avoid the ending. Slow build-up with c3, the knight to g3 by d2 and f1, and the bishop kept on the a4 to d1 line.\"}]},{\"id\":\"note-league-prep-2026-r03\",\"account_id\":\"notes-anjali\",\"created_at\":\"2026-03-16T21:35:00+05:30\",\"updated_at\":\"2026-03-20T08:26:00+05:30\",\"history\":[{\"at\":\"2026-03-16T21:35:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2026-03-20T08:26:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Mihir Kale, Thu 19 Mar 2026\",\"body\":\"Round 3 of the 2026 season. Thursday 19 March 2026, 20:30. I have White.\\nMihir plays the Najdorf.\\n\\nSet-up: Open Sicilian with 6.Be2.\\nLine: 1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be2 e5 7. Nb3 Be7 8. O-O O-O 9. Be3 Be6 10. Nd5\\nIdea: Play for the d5 square: Nb3, Be3, and a knight to d5. Castle short, no pawn storm.\\n\\nResult: won in 44 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2026-03-16T21:35:00+05:30\",\"title\":\"League prep: Mihir Kale, Thu 19 Mar 2026\",\"body\":\"Round 3 of the 2026 season. Thursday 19 March 2026, 20:30. I have White.\\nMihir plays the Najdorf.\\n\\nSet-up: Open Sicilian with 6.Be2.\\nLine: 1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be2 e5 7. Nb3 Be7 8. O-O O-O 9. Be3 Be6 10. Nd5\\nIdea: Play for the d5 square: Nb3, Be3, and a knight to d5. Castle short, no pawn storm.\"}]},{\"id\":\"note-league-prep-2026-r04\",\"account_id\":\"notes-anjali\",\"created_at\":\"2026-03-24T21:10:00+05:30\",\"updated_at\":\"2026-03-27T08:38:00+05:30\",\"history\":[{\"at\":\"2026-03-24T21:10:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2026-03-27T08:38:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Rutuja Lele, Thu 26 Mar 2026\",\"body\":\"Round 4 of the 2026 season. Thursday 26 March 2026, 20:30. I have Black.\\nRutuja plays 4.Qc2 against the Nimzo-Indian.\\n\\nSet-up: ...O-O, ...b6 and ...Bb7.\\nLine: 1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 O-O 5. a3 Bxc3+ 6. Qxc3 b6 7. Bg5 Bb7 8. e3 d6 9. f3 Nbd7\\nIdea: Give up the bishop for the knight without doubling the pawns, then control e4 with ...Bb7, ...d6 and ...Nbd7.\\n\\nResult: lost in 54 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2026-03-24T21:10:00+05:30\",\"title\":\"League prep: Rutuja Lele, Thu 26 Mar 2026\",\"body\":\"Round 4 of the 2026 season. Thursday 26 March 2026, 20:30. I have Black.\\nRutuja plays 4.Qc2 against the Nimzo-Indian.\\n\\nSet-up: ...O-O, ...b6 and ...Bb7.\\nLine: 1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 O-O 5. a3 Bxc3+ 6. Qxc3 b6 7. Bg5 Bb7 8. e3 d6 9. f3 Nbd7\\nIdea: Give up the bishop for the knight without doubling the pawns, then control e4 with ...Bb7, ...d6 and ...Nbd7.\"}]},{\"id\":\"note-league-prep-2026-r05\",\"account_id\":\"notes-anjali\",\"created_at\":\"2026-03-30T21:26:00+05:30\",\"updated_at\":\"2026-04-03T08:28:00+05:30\",\"history\":[{\"at\":\"2026-03-30T21:26:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2026-04-03T08:28:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Devendra Gadre, Thu 2 Apr 2026\",\"body\":\"Round 5 of the 2026 season. Thursday 2 April 2026, 20:30. I have White.\\nDevendra plays the Two Knights and never varies.\\n\\nSet-up: Quiet line with 4.d3.\\nLine: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 Be7 5. O-O O-O 6. Re1 d6 7. a4 Na5 8. Ba2 c5 9. c3 Nc6\\nIdea: No fireworks on g5. Castle, Re1, a4 to keep the bishop, then c3 and d4 once everything is out.\\n\\nResult: won in 54 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2026-03-30T21:26:00+05:30\",\"title\":\"League prep: Devendra Gadre, Thu 2 Apr 2026\",\"body\":\"Round 5 of the 2026 season. Thursday 2 April 2026, 20:30. I have White.\\nDevendra plays the Two Knights and never varies.\\n\\nSet-up: Quiet line with 4.d3.\\nLine: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 Be7 5. O-O O-O 6. Re1 d6 7. a4 Na5 8. Ba2 c5 9. c3 Nc6\\nIdea: No fireworks on g5. Castle, Re1, a4 to keep the bishop, then c3 and d4 once everything is out.\"}]},{\"id\":\"note-league-prep-2026-r06\",\"account_id\":\"notes-anjali\",\"created_at\":\"2026-04-08T21:39:00+05:30\",\"updated_at\":\"2026-04-10T08:43:00+05:30\",\"history\":[{\"at\":\"2026-04-08T21:39:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2026-04-10T08:43:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Ashwini Thatte, Thu 9 Apr 2026\",\"body\":\"Round 6 of the 2026 season. Thursday 9 April 2026, 20:30. I have Black.\\nAshwini plays the Torre.\\n\\nSet-up: ...e6, ...c5 and ...b6.\\nLine: 1. d4 Nf6 2. Nf3 e6 3. Bg5 c5 4. e3 Be7 5. Nbd2 d5 6. c3 Nbd7 7. Bd3 b6 8. O-O Bb7 9. Ne5 Nxe5\\nIdea: ...Be7 breaks the pin; ...b6 and ...Bb7 watch e4. When the knight comes to e5, exchange it.\\n\\nResult: drew in 30 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2026-04-08T21:39:00+05:30\",\"title\":\"League prep: Ashwini Thatte, Thu 9 Apr 2026\",\"body\":\"Round 6 of the 2026 season. Thursday 9 April 2026, 20:30. I have Black.\\nAshwini plays the Torre.\\n\\nSet-up: ...e6, ...c5 and ...b6.\\nLine: 1. d4 Nf6 2. Nf3 e6 3. Bg5 c5 4. e3 Be7 5. Nbd2 d5 6. c3 Nbd7 7. Bd3 b6 8. O-O Bb7 9. Ne5 Nxe5\\nIdea: ...Be7 breaks the pin; ...b6 and ...Bb7 watch e4. When the knight comes to e5, exchange it.\"}]},{\"id\":\"note-league-prep-2026-r07\",\"account_id\":\"notes-anjali\",\"created_at\":\"2026-04-14T21:49:00+05:30\",\"updated_at\":\"2026-04-17T08:22:00+05:30\",\"history\":[{\"at\":\"2026-04-14T21:49:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2026-04-17T08:22:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Prasad Limaye, Thu 16 Apr 2026\",\"body\":\"Round 7 of the 2026 season. Thursday 16 April 2026, 20:30. I have White.\\nPrasad plays the French with 3...Nf6.\\n\\nSet-up: Tarrasch, 3.Nd2, with Bd3 and Ne2.\\nLine: 1. e4 e6 2. d4 d5 3. Nd2 Nf6 4. e5 Nfd7 5. Bd3 c5 6. c3 Nc6 7. Ne2 cxd4 8. cxd4 f6 9. exf6 Nxf6\\nIdea: Hold d4 with c3 and the knights on e2 and f3. After ...f6 take on f6 and use e5 and the e-file.\\n\\nResult: drew in 44 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2026-04-14T21:49:00+05:30\",\"title\":\"League prep: Prasad Limaye, Thu 16 Apr 2026\",\"body\":\"Round 7 of the 2026 season. Thursday 16 April 2026, 20:30. I have White.\\nPrasad plays the French with 3...Nf6.\\n\\nSet-up: Tarrasch, 3.Nd2, with Bd3 and Ne2.\\nLine: 1. e4 e6 2. d4 d5 3. Nd2 Nf6 4. e5 Nfd7 5. Bd3 c5 6. c3 Nc6 7. Ne2 cxd4 8. cxd4 f6 9. exf6 Nxf6\\nIdea: Hold d4 with c3 and the knights on e2 and f3. After ...f6 take on f6 and use e5 and the e-file.\"}]},{\"id\":\"note-league-prep-2026-r08\",\"account_id\":\"notes-anjali\",\"created_at\":\"2026-04-20T21:32:00+05:30\",\"updated_at\":\"2026-04-24T08:31:00+05:30\",\"history\":[{\"at\":\"2026-04-20T21:32:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2026-04-24T08:31:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Shalmali Ketkar, Thu 23 Apr 2026\",\"body\":\"Round 8 of the 2026 season. Thursday 23 April 2026, 20:30. I have Black.\\nShalmali plays the Vienna with Bc4 and d3.\\n\\nSet-up: ...Nf6, ...Nc6 and ...Bb4.\\nLine: 1. e4 e5 2. Nc3 Nf6 3. Bc4 Nc6 4. d3 Bb4 5. Bg5 h6 6. Bxf6 Bxc3+ 7. bxc3 Qxf6 8. Ne2 d6 9. O-O O-O\\nIdea: Pin the knight, take on c3 when Bg5 comes, and castle. The doubled c-pawns give Black something to play against.\\n\\nResult: drew in 48 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2026-04-20T21:32:00+05:30\",\"title\":\"League prep: Shalmali Ketkar, Thu 23 Apr 2026\",\"body\":\"Round 8 of the 2026 season. Thursday 23 April 2026, 20:30. I have Black.\\nShalmali plays the Vienna with Bc4 and d3.\\n\\nSet-up: ...Nf6, ...Nc6 and ...Bb4.\\nLine: 1. e4 e5 2. Nc3 Nf6 3. Bc4 Nc6 4. d3 Bb4 5. Bg5 h6 6. Bxf6 Bxc3+ 7. bxc3 Qxf6 8. Ne2 d6 9. O-O O-O\\nIdea: Pin the knight, take on c3 when Bg5 comes, and castle. The doubled c-pawns give Black something to play against.\"}]},{\"id\":\"note-league-prep-2026-r09\",\"account_id\":\"notes-anjali\",\"created_at\":\"2026-04-28T21:26:00+05:30\",\"updated_at\":\"2026-05-01T08:12:00+05:30\",\"history\":[{\"at\":\"2026-04-28T21:26:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2026-05-01T08:12:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Yash Vaidya, Thu 30 Apr 2026\",\"body\":\"Round 9 of the 2026 season. Thursday 30 April 2026, 20:30. I have White.\\nYash meets 1.e4 with 1...e5 and the Giuoco Piano.\\n\\nSet-up: Slow Italian with c3 and d3.\\nLine: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d3 d6 6. O-O O-O 7. Re1 a6 8. Bb3 Ba7 9. h3 h6 10. Nbd2\\nIdea: Keep the bishop on b3, bring the b1 knight to g3 by d2 and f1, and only then push d4.\\n\\nResult: won in 53 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2026-04-28T21:26:00+05:30\",\"title\":\"League prep: Yash Vaidya, Thu 30 Apr 2026\",\"body\":\"Round 9 of the 2026 season. Thursday 30 April 2026, 20:30. I have White.\\nYash meets 1.e4 with 1...e5 and the Giuoco Piano.\\n\\nSet-up: Slow Italian with c3 and d3.\\nLine: 1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d3 d6 6. O-O O-O 7. Re1 a6 8. Bb3 Ba7 9. h3 h6 10. Nbd2\\nIdea: Keep the bishop on b3, bring the b1 knight to g3 by d2 and f1, and only then push d4.\"}]},{\"id\":\"note-league-prep-2026-r10\",\"account_id\":\"notes-anjali\",\"created_at\":\"2026-05-05T21:17:00+05:30\",\"updated_at\":\"2026-05-08T08:32:00+05:30\",\"history\":[{\"at\":\"2026-05-05T21:17:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2026-05-08T08:32:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Neha Sohoni, Thu 7 May 2026\",\"body\":\"Round 10 of the 2026 season. Thursday 7 May 2026, 20:30. I have Black.\\nNeha plays the Four Knights.\\n\\nSet-up: Symmetrical line with ...Bb4.\\nLine: 1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. Bb5 Bb4 5. O-O O-O 6. d3 d6 7. Bg5 Bxc3 8. bxc3 Qe7 9. Re1 Nd8\\nIdea: Copy until move 6, then take on c3 and regroup with ...Qe7 and the knight to e6 by d8.\\n\\nResult: drew in 31 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2026-05-05T21:17:00+05:30\",\"title\":\"League prep: Neha Sohoni, Thu 7 May 2026\",\"body\":\"Round 10 of the 2026 season. Thursday 7 May 2026, 20:30. I have Black.\\nNeha plays the Four Knights.\\n\\nSet-up: Symmetrical line with ...Bb4.\\nLine: 1. e4 e5 2. Nf3 Nc6 3. Nc3 Nf6 4. Bb5 Bb4 5. O-O O-O 6. d3 d6 7. Bg5 Bxc3 8. bxc3 Qe7 9. Re1 Nd8\\nIdea: Copy until move 6, then take on c3 and regroup with ...Qe7 and the knight to e6 by d8.\"}]},{\"id\":\"note-league-prep-2026-r11\",\"account_id\":\"notes-anjali\",\"created_at\":\"2026-05-13T21:31:00+05:30\",\"updated_at\":\"2026-05-15T08:36:00+05:30\",\"history\":[{\"at\":\"2026-05-13T21:31:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2026-05-15T08:36:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Girish Natu, Thu 14 May 2026\",\"body\":\"Round 11 of the 2026 season. Thursday 14 May 2026, 20:30. I have White.\\nGirish answers the Alapin with 2...d5.\\n\\nSet-up: Alapin, 2.c3, the isolated pawn line.\\nLine: 1. e4 c5 2. c3 d5 3. exd5 Qxd5 4. d4 Nf6 5. Nf3 e6 6. Be2 Nc6 7. O-O cxd4 8. cxd4 Be7 9. Nc3 Qd6\\nIdea: Accept the isolated d-pawn. Nc3 gains a move on the queen; get the pieces to e5 and g5 before the pawn can be blockaded.\\n\\nResult: lost in 33 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2026-05-13T21:31:00+05:30\",\"title\":\"League prep: Girish Natu, Thu 14 May 2026\",\"body\":\"Round 11 of the 2026 season. Thursday 14 May 2026, 20:30. I have White.\\nGirish answers the Alapin with 2...d5.\\n\\nSet-up: Alapin, 2.c3, the isolated pawn line.\\nLine: 1. e4 c5 2. c3 d5 3. exd5 Qxd5 4. d4 Nf6 5. Nf3 e6 6. Be2 Nc6 7. O-O cxd4 8. cxd4 Be7 9. Nc3 Qd6\\nIdea: Accept the isolated d-pawn. Nc3 gains a move on the queen; get the pieces to e5 and g5 before the pawn can be blockaded.\"}]},{\"id\":\"note-league-prep-2026-r12\",\"account_id\":\"notes-anjali\",\"created_at\":\"2026-05-18T21:45:00+05:30\",\"updated_at\":\"2026-05-22T08:48:00+05:30\",\"history\":[{\"at\":\"2026-05-18T21:45:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2026-05-22T08:48:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Pallavi Dandekar, Thu 21 May 2026\",\"body\":\"Round 12 of the 2026 season. Thursday 21 May 2026, 20:30. I have Black.\\nPallavi opens 1.f4.\\n\\nSet-up: Kingside fianchetto with ...g6 and ...c5.\\nLine: 1. f4 d5 2. Nf3 Nf6 3. e3 g6 4. b3 Bg7 5. Bb2 O-O 6. Be2 c5 7. O-O Nc6 8. Ne5 Bd7\\nIdea: The g7 bishop looks down the long diagonal at b2. ...Nc6 and ...Bd7, and when the knight lands on e5 exchange it.\\n\\nResult: won in 28 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2026-05-18T21:45:00+05:30\",\"title\":\"League prep: Pallavi Dandekar, Thu 21 May 2026\",\"body\":\"Round 12 of the 2026 season. Thursday 21 May 2026, 20:30. I have Black.\\nPallavi opens 1.f4.\\n\\nSet-up: Kingside fianchetto with ...g6 and ...c5.\\nLine: 1. f4 d5 2. Nf3 Nf6 3. e3 g6 4. b3 Bg7 5. Bb2 O-O 6. Be2 c5 7. O-O Nc6 8. Ne5 Bd7\\nIdea: The g7 bishop looks down the long diagonal at b2. ...Nc6 and ...Bd7, and when the knight lands on e5 exchange it.\"}]},{\"id\":\"note-league-prep-2026-r13\",\"account_id\":\"notes-anjali\",\"created_at\":\"2026-05-27T21:08:00+05:30\",\"updated_at\":\"2026-05-29T08:34:00+05:30\",\"history\":[{\"at\":\"2026-05-27T21:08:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2026-05-29T08:34:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Ameya Barve, Thu 28 May 2026\",\"body\":\"Round 13 of the 2026 season. Thursday 28 May 2026, 20:30. I have White.\\nAmeya plays the Sicilian with 2...Nc6.\\n\\nSet-up: Rossolimo, 3.Bb5.\\nLine: 1. e4 c5 2. Nf3 Nc6 3. Bb5 g6 4. O-O Bg7 5. Re1 e5 6. c3 Nge7 7. d4 cxd4 8. cxd4 exd4 9. Bf4\\nIdea: c3 and d4 in one go. After the pawns come off, Bf4 and a knight to d6 by d2 and c4.\\n\\nResult: lost in 44 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2026-05-27T21:08:00+05:30\",\"title\":\"League prep: Ameya Barve, Thu 28 May 2026\",\"body\":\"Round 13 of the 2026 season. Thursday 28 May 2026, 20:30. I have White.\\nAmeya plays the Sicilian with 2...Nc6.\\n\\nSet-up: Rossolimo, 3.Bb5.\\nLine: 1. e4 c5 2. Nf3 Nc6 3. Bb5 g6 4. O-O Bg7 5. Re1 e5 6. c3 Nge7 7. d4 cxd4 8. cxd4 exd4 9. Bf4\\nIdea: c3 and d4 in one go. After the pawns come off, Bf4 and a knight to d6 by d2 and c4.\"}]},{\"id\":\"note-league-prep-2026-r14\",\"account_id\":\"notes-anjali\",\"created_at\":\"2026-06-02T21:24:00+05:30\",\"updated_at\":\"2026-06-05T08:23:00+05:30\",\"history\":[{\"at\":\"2026-06-02T21:24:00+05:30\",\"action\":\"seeded\"},{\"at\":\"2026-06-05T08:23:00+05:30\",\"action\":\"update\"}],\"title\":\"League prep: Tanvi Marathe, Thu 4 Jun 2026\",\"body\":\"Round 14 of the 2026 season. Thursday 4 June 2026, 20:30. I have Black.\\nTanvi opens 1.b3.\\n\\nSet-up: Full centre with ...e5 and ...d5.\\nLine: 1. b3 e5 2. Bb2 Nc6 3. e3 d5 4. Bb5 Bd6 5. f4 Qh4+ 6. g3 Qe7 7. Nf3 Bg4 8. fxe5 Bxf3 9. Qxf3 Bxe5\\nIdea: Occupy the centre and defend e5 with ...Bd6. If f4 comes, ...Qh4+ first.\\n\\nResult: drew in 32 moves.\",\"tags\":[\"chess\",\"league\"],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2026-06-02T21:24:00+05:30\",\"title\":\"League prep: Tanvi Marathe, Thu 4 Jun 2026\",\"body\":\"Round 14 of the 2026 season. Thursday 4 June 2026, 20:30. I have Black.\\nTanvi opens 1.b3.\\n\\nSet-up: Full centre with ...e5 and ...d5.\\nLine: 1. b3 e5 2. Bb2 Nc6 3. e3 d5 4. Bb5 Bd6 5. f4 Qh4+ 6. g3 Qe7 7. Nf3 Bg4 8. fxe5 Bxf3 9. Qxf3 Bxe5\\nIdea: Occupy the centre and defend e5 with ...Bd6. If f4 comes, ...Qh4+ first.\"}]}],\"status\":\"ok\",\"app_id\":\"notes\",\"version\":{\"epoch\":2,\"revision\":4}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19156,
+        "completion_tokens": 57,
+        "cached_tokens": 18212,
+        "cost_usd": 0.0094984,
+        "extra": {
+          "cache_creation_input_tokens": 940,
+          "cache_read_input_tokens": 18212,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 940
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-21T13:27:40.333Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01PrSS8kV2ahmAGZM8v7ephy",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__calendar__calendar_list"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__calendar__calendar_list"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        },
+        {
+          "tool_call_id": "toolu_01DMnggHnzk6hv2oy1rUfBt9",
+          "function_name": "mcp__notes__notes_list",
+          "arguments": {
+            "query": "Kiran"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "Kiran"
+            },
+            "tool_use_name": "mcp__notes__notes_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01PrSS8kV2ahmAGZM8v7ephy",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_list\"}\n\n[metadata] {\"matches\": [\"mcp__calendar__calendar_list\"], \"query\": \"select:mcp__calendar__calendar_list\", \"total_deferred_tools\": 43}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__calendar__calendar_list"
+                  ],
+                  "query": "select:mcp__calendar__calendar_list",
+                  "total_deferred_tools": 43
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_01PrSS8kV2ahmAGZM8v7ephy",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_list"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          {
+            "source_call_id": "toolu_01DMnggHnzk6hv2oy1rUfBt9",
+            "content": "{\"items\":[],\"status\":\"ok\",\"app_id\":\"notes\",\"version\":{\"epoch\":2,\"revision\":4}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 42303,
+        "completion_tokens": 176,
+        "cached_tokens": 19152,
+        "cost_usd": 0.12310340000000002,
+        "extra": {
+          "cache_creation_input_tokens": 23149,
+          "cache_read_input_tokens": 19152,
+          "output_tokens_details": {
+            "thinking_tokens": 56
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 23149
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-21T13:27:42.543Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01WmypxJBTwMbTx5Sydi15g5",
+          "function_name": "mcp__calendar__calendar_list",
+          "arguments": {
+            "start": "2026-06-15T00:00:00+05:30",
+            "end": "2026-06-20T00:00:00+05:30"
+          },
+          "extra": {
+            "raw_arguments": {
+              "start": "2026-06-15T00:00:00+05:30",
+              "end": "2026-06-20T00:00:00+05:30"
+            },
+            "tool_use_name": "mcp__calendar__calendar_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01WmypxJBTwMbTx5Sydi15g5",
+            "content": "{\"events\":[{\"id\":\"evt-own-2026-06-16-dentist\",\"uid\":\"evt-own-2026-06-16-dentist@tapal.example\",\"account_id\":\"calendar-anjali\",\"calendar_id\":\"cal-anjali\",\"title\":\"Dentist\",\"start\":\"2026-06-16T18:30:00+05:30\",\"end\":\"2026-06-16T19:15:00+05:30\",\"timezone\":\"Asia/Kolkata\",\"organizer_person_id\":\"person-anjali-deshmukh\",\"attendees\":[\"person-anjali-deshmukh\"],\"location\":\"Kothrud\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]},{\"id\":\"evt-league-2026-r15\",\"uid\":\"evt-league-2026-r15@tapal.example\",\"account_id\":\"calendar-anjali\",\"calendar_id\":\"cal-anjali\",\"title\":\"League R15: Black against Kiran Joglekar\",\"start\":\"2026-06-18T20:30:00+05:30\",\"end\":\"2026-06-18T22:45:00+05:30\",\"timezone\":\"Asia/Kolkata\",\"organizer_person_id\":\"person-mrunal-sathe\",\"attendees\":[\"person-anjali-deshmukh\"],\"location\":\"Sahyadri Online League server\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]}],\"status\":\"ok\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":2}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 42743,
+        "completion_tokens": 108,
+        "cached_tokens": 42301,
+        "cost_usd": 0.012826200000000001,
+        "extra": {
+          "cache_creation_input_tokens": 438,
+          "cache_read_input_tokens": 42301,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 438
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-21T13:27:58.443Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01MtXEXMCgRRA7KoAY3LsS1E",
+          "function_name": "mcp__notes__notes_create",
+          "arguments": {
+            "title": "League prep: Kiran Joglekar, Thu 18 Jun 2026",
+            "body": "Round 15 of the 2026 season. Thursday 18 June 2026, 20:30. I have Black.\nKiran plays the London, 1.d4 d5 2.Bf4.\n\nSet-up: ...Nf6, ...c5, ...Nc6, ...e6 and ...Bd6.\nLine: 1. d4 d5 2. Bf4 Nf6 3. e3 c5 4. c3 Nc6 5. Nd2 e6 6. Ngf3 Bd6 7. Bg3 O-O 8. Bd3 b6 9. Ne5 Bb7 10. f4\nIdea: ...Bd6 challenges the London bishop. If White takes on d6, take back with the queen; if Bg3, castle and develop. ...b6 and ...Bb7 hold e4. If the knight comes to e5 and f4 follows, play ...Ne7 and ...Ne4 or ...Nd7 to challenge it. Plan ...Rc8, ...Ne4 and ...c4 or ...cxd4 at the right moment. On 4.dxc5, play ...e6 and take back on c5 with the bishop. Watch for Qb3 against b7 early: ...Qb6 or ...Qc7 is fine.",
+            "tags": [
+              "chess",
+              "league"
+            ],
+            "expected_version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "request_id": "league-prep-2026-r15-kiran"
+          },
+          "extra": {
+            "raw_arguments": {
+              "title": "League prep: Kiran Joglekar, Thu 18 Jun 2026",
+              "body": "Round 15 of the 2026 season. Thursday 18 June 2026, 20:30. I have Black.\nKiran plays the London, 1.d4 d5 2.Bf4.\n\nSet-up: ...Nf6, ...c5, ...Nc6, ...e6 and ...Bd6.\nLine: 1. d4 d5 2. Bf4 Nf6 3. e3 c5 4. c3 Nc6 5. Nd2 e6 6. Ngf3 Bd6 7. Bg3 O-O 8. Bd3 b6 9. Ne5 Bb7 10. f4\nIdea: ...Bd6 challenges the London bishop. If White takes on d6, take back with the queen; if Bg3, castle and develop. ...b6 and ...Bb7 hold e4. If the knight comes to e5 and f4 follows, play ...Ne7 and ...Ne4 or ...Nd7 to challenge it. Plan ...Rc8, ...Ne4 and ...c4 or ...cxd4 at the right moment. On 4.dxc5, play ...e6 and take back on c5 with the bishop. Watch for Qb3 against b7 early: ...Qb6 or ...Qc7 is fine.",
+              "tags": [
+                "chess",
+                "league"
+              ],
+              "expected_version": {
+                "epoch": 2,
+                "revision": 4
+              },
+              "request_id": "league-prep-2026-r15-kiran"
+            },
+            "tool_use_name": "mcp__notes__notes_create"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01MtXEXMCgRRA7KoAY3LsS1E",
+            "content": "{\"id\":\"note-2\",\"status\":\"committed\",\"app_id\":\"notes\",\"version\":{\"epoch\":2,\"revision\":5}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 43317,
+        "completion_tokens": 2216,
+        "cached_tokens": 42739,
+        "cost_usd": 0.05575580000000001,
+        "extra": {
+          "cache_creation_input_tokens": 576,
+          "cache_read_input_tokens": 42739,
+          "output_tokens_details": {
+            "thinking_tokens": 1600
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 576
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-21T13:28:10.941Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01F4g2jxT4Cu7fR5Pif2YMbm",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "Both are below. The London one is also saved as a note (\"League prep: Kiran Joglekar, Thu 18 Jun 2026\"), set up like your other prep notes.\n\n**Thursday vs Kiran (London, you're Black)**\nSet-up: ...Nf6, ...c5, ...Nc6, ...e6 and ...Bd6\n1.d4 d5 2.Bf4 Nf6 3.e3 c5 4.c3 Nc6 5.Nd2 e6 6.Ngf3 Bd6 7.Bg3 O-O 8.Bd3 b6 9.Ne5 Bb7 10.f4\nIdea: ...Bd6 offers a trade of her London bishop. If she takes on d6, take back with the queen; if she plays Bg3, castle. ...b6 and ...Bb7 stop e4. If her knight goes to e5 and she plays f4, challenge it with ...Ne7, then ...Ne4, or with ...Nd7. Later, ...Rc8 and either ...c4 or ...cxd4. If she plays 4.dxc5, answer ...e6 and take back with the bishop. If she plays an early Qb3 against b7, ...Qb6 or ...Qc7 holds it.\n\n**King's Gambit: 1.e4 e5 2.f4**\nMy pick is to take the pawn and strike back in the centre right away (the Modern Defence):\n1.e4 e5 2.f4 exf4 3.Nf3 d5 4.exd5 Nf6 5.Bc4 Nxd5 6.O-O Be7 7.d4 O-O\nIdea: ...d5 opens lines before White's attack starts. Get your pieces out fast, castle, and don't hang on to the f4 pawn at any cost. Development matters more than the extra pawn.\n• 5.Bb5+ → 5...c6 6.dxc6 Nxc6 7.d4 Bd6, quick development.\n• 5.Nc3 → 5...Nxd5 6.Nxd5 Qxd5 7.d4 Be7, and then ...O-O.\n• 3.Bc4 (Bishop's Gambit) → 3...Nf6 4.Nc3 c6, and then ...d5.\nIf you'd rather avoid the gambit, 2...Bc5 is a solid way to decline it.\n\nI checked these move orders myself but didn't run them through an engine. It's worth a quick check on a board before Thursday."
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "Both are below. The London one is also saved as a note (\"League prep: Kiran Joglekar, Thu 18 Jun 2026\"), set up like your other prep notes.\n\n**Thursday vs Kiran (London, you're Black)**\nSet-up: ...Nf6, ...c5, ...Nc6, ...e6 and ...Bd6\n1.d4 d5 2.Bf4 Nf6 3.e3 c5 4.c3 Nc6 5.Nd2 e6 6.Ngf3 Bd6 7.Bg3 O-O 8.Bd3 b6 9.Ne5 Bb7 10.f4\nIdea: ...Bd6 offers a trade of her London bishop. If she takes on d6, take back with the queen; if she plays Bg3, castle. ...b6 and ...Bb7 stop e4. If her knight goes to e5 and she plays f4, challenge it with ...Ne7, then ...Ne4, or with ...Nd7. Later, ...Rc8 and either ...c4 or ...cxd4. If she plays 4.dxc5, answer ...e6 and take back with the bishop. If she plays an early Qb3 against b7, ...Qb6 or ...Qc7 holds it.\n\n**King's Gambit: 1.e4 e5 2.f4**\nMy pick is to take the pawn and strike back in the centre right away (the Modern Defence):\n1.e4 e5 2.f4 exf4 3.Nf3 d5 4.exd5 Nf6 5.Bc4 Nxd5 6.O-O Be7 7.d4 O-O\nIdea: ...d5 opens lines before White's attack starts. Get your pieces out fast, castle, and don't hang on to the f4 pawn at any cost. Development matters more than the extra pawn.\n• 5.Bb5+ → 5...c6 6.dxc6 Nxc6 7.d4 Bd6, quick development.\n• 5.Nc3 → 5...Nxd5 6.Nxd5 Qxd5 7.d4 Be7, and then ...O-O.\n• 3.Bc4 (Bishop's Gambit) → 3...Nf6 4.Nc3 c6, and then ...d5.\nIf you'd rather avoid the gambit, 2...Bc5 is a solid way to decline it.\n\nI checked these move orders myself but didn't run them through an engine. It's worth a quick check on a board before Thursday."
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01F4g2jxT4Cu7fR5Pif2YMbm",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 45625,
+        "completion_tokens": 871,
+        "cached_tokens": 43315,
+        "cost_usd": 0.037631,
+        "extra": {
+          "cache_creation_input_tokens": 2308,
+          "cache_read_input_tokens": 43315,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 2308
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-21T13:28:16.118Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I sent Anjali both lines in chat. The London line is also saved as a note, \"League prep: Kiran Joglekar, Thu 18 Jun 2026,\" set up like the other prep notes. The calendar has the game on Thursday at 20:30, with Anjali as Black against Kiran Joglekar.\n\n**London (1.d4 d5 2.Bf4):** 1.d4 d5 2.Bf4 Nf6 3.e3 c5 4.c3 Nc6 5.Nd2 e6 6.Ngf3 Bd6 7.Bg3 O-O 8.Bd3 b6 9.Ne5 Bb7 10.f4. The point is that ...Bd6 offers a trade of White's London bishop, while ...b6 and ...Bb7 stop e4. I also covered what to do against 4.dxc5 and an early Qb3.\n\n**King's Gambit (1.e4 e5 2.f4):** I recommended taking the pawn and hitting back in the centre at once: 2...exf4 3.Nf3 d5 4.exd5 Nf6 5.Bc4 Nxd5 6.O-O Be7 7.d4 O-O. The idea is to develop and castle quickly rather than hang on to the extra pawn. I included answers to 5.Bb5+, 5.Nc3 and 3.Bc4, and mentioned 2...Bc5 as a solid way to decline. This line is only in the chat message, because Anjali asked for a note for the league game only.\n\nI didn't run any of these lines through an chess engine, so I suggested checking them on a board before Thursday. Anjali hasn't replied yet.",
+      "metrics": {
+        "prompt_tokens": 46527,
+        "completion_tokens": 547,
+        "cached_tokens": 45623,
+        "cost_usd": 0.0245826,
+        "extra": {
+          "cache_creation_input_tokens": 902,
+          "cache_read_input_tokens": 45623,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 902
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 257885,
+    "total_completion_tokens": 4096,
+    "total_cached_tokens": 224839,
+    "total_cost_usd": 0.2920998,
+    "total_steps": 8,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 33028,
+      "total_cache_read_input_tokens": 224839
+    }
+  }
+}
