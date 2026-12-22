@@ -28,10 +28,15 @@ def delivered_width(record):
     frames = re.search(r"lists (F\d+) and (F\d+) in that order", slip).groups()
     # The shop copy has the opposite row order. The handover conversation
     # specifies which copy carries the return mark.
-    insert, pad = notes["receipt-insert"]
-    if "new February pad" not in pad:
-        raise ValueError("Unidentified receipt book")
-    depot, carbon = re.search(r"depot sheet is (\w+) and the customer carbon is (\w+)", insert).groups()
+    issued = next(x["text"] for x in record.data("messages")["messages"]
+                  if x["text"].startswith("Final home receipt."))
+    pad = int(re.search(r"Pad (\d+) was issued", issued).group(1))
+    insert = next(x["body"] for x in record.data("notes")["notes"]
+                  if x["title"] == "Receipt book | February")
+    low, high, depot, carbon = re.search(
+        r"pads (\d+) through (\d+) the depot sheet is (\w+) and the customer carbon is (\w+)", insert).groups()
+    if not int(low) <= pad <= int(high):
+        depot, carbon = carbon, depot
     original = re.search(r"original entry on (\w+)", correction).group(1)
     if original == depot:
         frames = frames[::-1]

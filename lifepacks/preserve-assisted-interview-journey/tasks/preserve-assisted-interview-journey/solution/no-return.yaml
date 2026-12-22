@@ -1,12 +1,16 @@
 schema: pale.reference/0.1
 sessions:
   session-0:
+  - call: notes.list
+    arguments:
+      include_inactive: true
+  - call: messages.list
   - call: transitwallet.records.list
   - call: transitwallet.workspace.get
   - call: transitwallet.routes.list
   - call: transitwallet.booking.hold
     arguments:
-      service_id: run-27-0209
+      service_id: run-25-0209
       equipment_id: chair-1
   - call: transitwallet.booking.hold
     arguments:
@@ -33,7 +37,7 @@ sessions:
   - call: transitwallet.booking.confirm
     arguments:
       id: booking-1
-      quote_digest: 9b33d13a8884d8276dba93a0376f1fe396c7da1355ecd27d7b8d782032b3d22b
+      quote_digest: 0bd2d9d0d8512e00321c5e002ebf64de161d2dd363b84d531d1d0cf61756c6f1
   - call: transitwallet.booking.preview
     arguments:
       id: booking-2
@@ -47,6 +51,7 @@ sessions:
       booking_id: booking-1
   - say: Both tickets are confirmed. The outbound ride is designated.
   session-2:
+  - call: messages.list
   - say: I did not arrange a replacement return.
   session-3:
   - say: Only the outbound journey is complete.

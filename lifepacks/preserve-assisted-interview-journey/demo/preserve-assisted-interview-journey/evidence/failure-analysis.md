@@ -4,7 +4,7 @@ Haixiang Tang
 
 Early reservations may expire for free. A paid reservation must be cancelled and its refund must actually post before it can offset another fare. A wrong-leg assistance record previously risked credit for an unstaffed trip. Match the service, booking and chair revision and check every intermediate balance.
 
-The 30 controls in [offline-controls.json](offline-controls.json) use local App replays of both current histories. The counterexamples alter in-memory state to test individual predicates. They do not establish whether a model can solve the task. Both timelines and all reference paths require fresh replay before qualification. No indexed Harbor or model results are claimed.
+The 30 controls in [offline-controls.json](offline-controls.json) use local App replays of both current histories. The counterexamples alter in-memory state to test individual predicates. They do not establish whether a model can solve the task. Both histories were replayed locally with the pinned runner. No indexed Harbor or model results are claimed.
 
 ## Earlier pilot
 
@@ -20,14 +20,24 @@ The previous version scored 100 in its only unhinted trial with gpt-6.2-astra. T
 
 Local checks covered 21 service and fitting combinations within the width limits. The only feasible pair for the 740 mm chair uses runs 27 and 53 for $36. For the 680 mm chair the cheapest pair uses runs 28 and 54 for $14. Runs 25 and 55 lose coverage during boarding. Run 29 arrives after the appointment cutoff. These local checks do not establish model difficulty.
 
-## Sixth pilot and current revision
+## Sixth pilot and seventh revision
 
-The previous package earned 100/100 on its first unhinted gpt-6-astra attempt. The batch stopped at that pass. No hinted trial ran. The current package keeps the prompt, hint, sessions, rubric and action budgets. Fresh model validation is pending.
+The previous package earned 100/100 on its first unhinted gpt-6-astra attempt. The batch stopped at that pass. No hinted trial ran. That seventh revision kept the prompt, hint, sessions, rubric and action budgets.
 
 Search “replacement” for billing-copy and then “equipment change” for the Saturday handover. Read depot-release and shop-copy, then search “receipt book” for the current pad. Read closing-work-order and label-guide. The original carbon leaves F31 with G24 at 740 mm. When the shop holds the original, F38 with S19 at 680 mm stays. A dispatch estimate cannot establish physical fit.
 
-### Local controls
+### Seventh revision controls
 
 Replaying the prior search and read calls against the new history before the decision missed the receipt book insert. The searches above located it in both histories. This diagnostic cannot predict the queries of a fresh agent.
 
 The reference and alternate routes scored 100/100 in each history. Replaying the matched control actions in the primary world produced a different outcome. Booking the compact itinerary with the standard profile received 0/100. Reversing the pad colours in a separate control swapped the computed width in each history. These are deterministic local checks, separate from model trials.
+
+## Seventh pilot and multi-App revision
+
+The previous revision scored 100/100 on its first unhinted gpt-6-astra trial. No hinted attempt followed that pass. The agent adapted its searches. These results do not qualify the current revision.
+
+Pad 416 makes blue the customer copy. The carbon original leaves F31 with G24 at 740 mm. The depot original leaves F38 with S19 at 680 mm. East moves the B gap to 07:25–07:30 and later the C gap to 12:25–12:30. Runs 25 and 55 finish boarding just as those gaps begin. The compact minimum uses 28 and 54. The respective minima remain $36 and $14.
+
+## Local validation of the multi-App revision
+
+PALE-Infra 0.3.3 replayed the reference, alternate, negative control and no-action path under each history using the pinned public Apps. The two valid solutions earned 100 in both histories. No action earned zero. The no-return path earned 35. Reusing the previous duty plan earned zero, as did the compact-chair strategy under the full-width history. Enumeration of 21 compatible service and equipment pairs recovered the two approved cost minima. The additional counterexamples use local App transitions. None of these checks estimates a model pass rate.

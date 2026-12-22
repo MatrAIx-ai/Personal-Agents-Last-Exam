@@ -17,14 +17,6 @@ sessions:
   at: '2027-02-09T14:00:00-06:00'
   opening: Please check what actually happened and how much the trip cost.
 events:
-- at: '2027-02-09T10:40:00-06:00'
-  app: transitwallet
-  operation: record.add
-  payload:
-    id: visit-update
-    source_actor_id: person-nia
-    body: The meeting is running late. Nia is ready to leave from 11:50 only.
-  event_id: visit-update
 - at: '2027-02-09T06:10:00-06:00'
   app: transitwallet
   operation: route.update
@@ -33,4 +25,36 @@ events:
     source_actor_id: person-provider
     status: lift_unavailable
   event_id: rail-lift
+- at: '2027-02-09T10:40:00-06:00'
+  app: transitwallet
+  operation: record.add
+  payload:
+    id: visit-update
+    source_actor_id: person-nia
+    body: The meeting is running late. Nia can leave at 11:50. The transport desk has also released the afternoon
+      assignment in Messages.
+  event_id: visit-update
+- at: '2027-02-09T10:40:00-06:00'
+  app: messages
+  operation: messages.upsert
+  event_id: relief-update
+  payload:
+    id: relief-update
+    account_id: messages-nia
+    created_at: '2027-02-09T10:40:00-06:00'
+    updated_at: '2027-02-09T10:40:00-06:00'
+    history:
+    - at: '2027-02-09T10:40:00-06:00'
+      action: seeded
+    conversation_id: thread-office
+    author_person_id: person-lara
+    text: Tuesday final afternoon assignment. Activate East for C only, effective at noon. D keeps its existing
+      relief. No change to vehicle clearances.
+    sent_at: '2027-02-09T10:40:00-06:00'
+    received_at: '2027-02-09T10:40:00-06:00'
+    read_by:
+    - person-lara
+    retracted: false
+    attachments: []
+    edits: []
 event_script: services.cjs

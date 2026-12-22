@@ -1,6 +1,10 @@
 schema: pale.reference/0.1
 sessions:
   session-0:
+  - call: notes.list
+    arguments:
+      include_inactive: true
+  - call: messages.list
   - call: transitwallet.records.list
   - call: transitwallet.workspace.get
   - call: transitwallet.routes.list
@@ -39,6 +43,7 @@ sessions:
       booking_id: booking-1
   - say: The outward ride is confirmed and designated. The early return is an unpaid hold.
   session-2:
+  - call: messages.list
   - call: transitwallet.journeys.list
   - call: transitwallet.booking.hold
     arguments:
