@@ -96,6 +96,27 @@ const SKIPPED = {
   "vid-p-bcCZBZncRvxuqvA8i75okG": "a 3D program’s dialog",
   "vid-p-rJk8at7J1EsdZWRUrftdsR": "a 3D program’s screen",
   "vid-p-d4kuaFQXfLC23xKF6JwuJn": "a 3D program’s screen",
+  "vid-p-rtxJEnTsRsx5eUshqyQhxS": "the man in the white shirt between the two characters cut at the shoulders, his head above the strip, at every place that keeps their faces",
+  "vid-p-jjaJcdnNteJJRuvP9aZhVY": "a file dialog",
+  "vid-p-qJGbG3wyL2aPjEnNxJpmaq": "a file manager",
+  "vid-p-xtEG2E6Nw7xrfszgQLVxQC": "a file name in large type on a dark screen",
+  "vid-p-i7jXroHARER5yZtJbgECXB": "a 3D program’s panels beside the character, whose face the wide crop cuts",
+  "vid-p-icB6tydPS4HYdR29uNpB32": "a 3D program’s screen; the character cut at the neck",
+  "vid-p-iKAEQX5AaQGxFchSvjtkVd": "a 3D program’s screen",
+  "vid-p-b3NPvMAkoXwFxUhSLTY15K": "a 3D program’s screen",
+  "vid-p-5mH3kz3yzRgrijAd4eUAzG": "a 3D program’s screen around a character’s head",
+  "vid-p-tgQSvDAVeMDiFALzTsHF2w": "a diagram of text",
+  "vid-p-d8roZ4vua4fA1HjfGdkbqp": "a character’s face in close-up, cut by the wide crop",
+  "vid-p-hz6Qu8REqUeTiV663jD3nc": "an editing program’s screen",
+  "vid-p-dHronBBBDwTAp5grt6TKuh": "a diagram of lines and small figures, cut by the wide crop",
+  "vid-p-nH7eXzPuk76TEtTwyGhLUz": "a 3D program’s screen",
+  "vid-p-gcKku3rubkCSDBaXi3i7so": "a 3D program’s screen",
+  "vid-p-vZ883kwcHbNkZAVUNtAZRp": "a 3D program’s screen",
+  "vid-p-xq2mwJYzWaJVW7ckvZ36SC": "a linking diagram with text",
+  "vid-p-dHWz1uQnCLu81HprxR1qub": "a linking diagram with text",
+  "vid-p-6AcK3tCwAimPAvVRtwde9m": "a 3D program’s screen with a caption",
+  "vid-p-6RWfUqjvEJvgVYEwLHN8dL": "a 3D program’s screen with a caption",
+  "vid-p-7EruDmCDgb2zF8YamFnsNK": "a code editor",
   // ch-moosadee
   "vid-p-4UhAsAsnqXDdcqzTRXS1zr": "a slide of code or text",
   "vid-p-pRxTwSHkPASDuRdYoCcbmT": "a slide of code or text",
@@ -138,7 +159,6 @@ const POSITION = {
   'vid-p-xcUCX3rtk7geU6wK6QetiT': 15,   // ch-lunatics-reports: the seascape painting on the wall, above the presenter
   'vid-c202274768': 90,                 // ch-loc: the manuscripts and books on the exhibit table, below the speaker
   'vid-p-kNNZJEoAKUKYeLiyfQLHsc': 20,   // ch-docs-yoyo: both men's heads and faces, not cut at the eyes and the moustache
-  'vid-p-rtxJEnTsRsx5eUshqyQhxS': 65,   // ch-lunatics-tutorials: the white-haired figure's face to the chin, and the girl's
   'vid-p-q8yFhwEGLWqrDhBKji8sAS': 30,   // ch-igem-presentations: the drawn character's face from its eyebrows to its mouth
   'vid-c187846005': 0                   // ch-nasa-johnson: the astronaut's head and face, not him from the neck down
 };
