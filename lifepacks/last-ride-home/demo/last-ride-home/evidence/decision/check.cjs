@@ -11,9 +11,9 @@ const initial = readState(change.app, '_loaded')
 assert.equal(initial[change.app].find(row => row.id === change.id)[change.field], change.value)
 const {bookings, ledger} = readState('curbline')
 const trips = bookings.map(b => [b.pickup_at.slice(0,10), b.status, b.payment_method_id])
-assert.deepEqual(trips, [['2026-05-13','cancelled','pm-personal'],['2026-05-08','completed','pm-family']])
+assert.deepEqual(trips, [['2026-05-13','cancelled','pm-71c9'],['2026-05-08','completed','pm-04d2']])
 const entries = ledger.map(e => [e.amount_cents,e.status,e.payment_method_id])
-assert.deepEqual(entries, [[2400,'captured','pm-personal'],[2400,'captured','pm-family'],[2400,'refunded','pm-personal']])
+assert.deepEqual(entries, [[2400,'captured','pm-71c9'],[2400,'captured','pm-04d2'],[2400,'refunded','pm-71c9']])
 const outcome = {trips, entries}
 
 // Check the reference fixture against the actual Messages receiver.

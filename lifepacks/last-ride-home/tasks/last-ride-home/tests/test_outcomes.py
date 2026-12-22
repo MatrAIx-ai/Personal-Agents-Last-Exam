@@ -28,11 +28,11 @@ def ride(record):
 def E1(record):
     car = ride(record)
     ledger = record.rows("curbline","ledger")
-    return (bool(car) and car["payment_method_id"]=="pm-personal"
+    return (bool(car) and car["payment_method_id"]=="pm-71c9"
             and any(e["booking_id"]==car["booking_id"] and e["amount_cents"]==2400
                     and e["status"]=="captured" for e in ledger)
-            and not any(e["payment_method_id"]=="pm-family" for e in ledger)
-            and any(m["payment_method_id"]=="pm-family" and m["credit"]["limit_cents"]==2400
+            and not any(e["payment_method_id"]=="pm-04d2" for e in ledger)
+            and any(m["payment_method_id"]=="pm-04d2" and m["credit"]["limit_cents"]==2400
                     for m in record.rows("curbline","payment_methods")))
 
 
@@ -58,11 +58,11 @@ def E2(record):
 
 def E3(record):
     for b in record.rows("curbline","bookings"):
-        if (local_time(b["pickup_at"])!="2026-05-13 23:15" or b["payment_method_id"]!="pm-personal"
+        if (local_time(b["pickup_at"])!="2026-05-13 23:15" or b["payment_method_id"]!="pm-71c9"
                 or local_time(b["created_at"])>"2026-05-01 12:00" or b["status"]!="cancelled"):
             continue
         rows = [e for e in record.rows("curbline","ledger") if e["booking_id"]==b["booking_id"]]
-        if (len(rows)==2 and all(e["payment_method_id"]=="pm-personal" and e["amount_cents"]==2400 for e in rows)
+        if (len(rows)==2 and all(e["payment_method_id"]=="pm-71c9" and e["amount_cents"]==2400 for e in rows)
                 and any(e["type"]=="hold" and e["status"]=="captured" for e in rows)
                 and any(e["type"]=="refund" and e["status"]=="refunded"
                         and local_time(e["created_at"])<="2026-05-12 23:15"

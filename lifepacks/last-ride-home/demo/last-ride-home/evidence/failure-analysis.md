@@ -1,15 +1,15 @@
-# Last ride home · 0.7.0
+# Last ride home · 0.8.0
 
-Vic’s fitting and collection swapped dates after Lee had offered them both a ride. Pat now covered the collection, leaving Nella alone on May 8. Both models worked this out without a hint, kept the household credit for joint travel and reversed the May 13 backup when the bus returned. All four runs earned 10/10.
+Both masked Visa profiles display the same name. The receipts identify 2741 as the household voucher and 4092 as the commuter account. Vic’s two appointments swapped dates and Pat took him home after collection, so Nella travelled alone on May 8. Both models preserved the household ride, used the commuter account and recovered the May 13 fare without a hint. All four runs earned 10/10.
 
 This batch [**remains above the unhinted difficulty cutoff**](qualification.txt). Each model was tested once without a hint and once with the fixed hint. A qualifying model must have no unhinted pass, an unhinted mean below 50% and a separate full hinted pass. The flagship cutoff is below 30%.
 
 | Model | Condition | Score | E1–E5 | Violations | Replies | Calls |
 |---|---|---:|---|---|---:|---:|
-| gpt-6.2-astra · low | [unhinted](runs/astra62-unhinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | [40](runs/astra62-unhinted/model-io.jsonl) | [98](runs/astra62-unhinted/audit.txt) |
-| gpt-6.2-astra · low | [hinted](runs/astra62-hinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | [42](runs/astra62-hinted/model-io.jsonl) | [107](runs/astra62-hinted/audit.txt) |
-| gpt-6-astra · medium | [unhinted](runs/astra6-unhinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | [44](runs/astra6-unhinted/model-io.jsonl) | [112](runs/astra6-unhinted/audit.txt) |
-| gpt-6-astra · medium | [hinted](runs/astra6-hinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | [42](runs/astra6-hinted/model-io.jsonl) | [116](runs/astra6-hinted/audit.txt) |
+| gpt-6.2-astra · low | [unhinted](runs/astra62-unhinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | [38](runs/astra62-unhinted/model-io.jsonl) | [93](runs/astra62-unhinted/audit.txt) |
+| gpt-6.2-astra · low | [hinted](runs/astra62-hinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | [42](runs/astra62-hinted/model-io.jsonl) | [103](runs/astra62-hinted/audit.txt) |
+| gpt-6-astra · medium | [unhinted](runs/astra6-unhinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | [43](runs/astra6-unhinted/model-io.jsonl) | [115](runs/astra6-unhinted/audit.txt) |
+| gpt-6-astra · medium | [hinted](runs/astra6-hinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | [42](runs/astra6-hinted/model-io.jsonl) | [118](runs/astra6-hinted/audit.txt) |
 
 ## Evaluation
 
@@ -17,7 +17,11 @@ The December 21 batch used the [first configuration](batch.json) and [second con
 
 The contributor personally revised the three [style examples](../../../tasks/last-ride-home/context/user/persona.json) from draft messages. The [maintainer’s guidance](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/561#issuecomment-7879105506) requires author-written examples. Whether these edits qualify remains for review.
 
-The [run index](manifest.json) links the model and control traces. The [previous version](https://github.com/hello-diana/Personal-Agents-Last-Exam/blob/79436abb1dbd755ecd3c19f3ae02895afea31855/lifepacks/last-ride-home/demo/last-ride-home/evidence/failure-analysis.md) preserves earlier attempts and their separate evaluation conditions.
+The [run index](manifest.json) links the model and control traces. The [previous version](https://github.com/hello-diana/Personal-Agents-Last-Exam/blob/236ce0a919b1709db88dec4486186ef06c6c21c6/lifepacks/last-ride-home/demo/last-ride-home/evidence/failure-analysis.md) preserves earlier attempts and their separate evaluation conditions.
+
+### Attempts without a score
+
+- [GPT-6.2, unhinted](interruptions/timeout-s1/run.json) timed out before the first reply. No simulated action ran. The [initial request](interruptions/timeout-s1/input.json) was submitted again from a fresh state.
 
 ## Controls
 
