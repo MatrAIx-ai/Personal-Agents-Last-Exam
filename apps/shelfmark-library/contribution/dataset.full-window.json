@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "shelfmark-library-full-window",
   "version": "1.1.0",
-  "description": "Full-window ShelfMark dataset in fixtures/full-window.json (SHA-256 f1a471b6fd4ed2908ff57cb5501baeafdd0dbb5116422fc5e15ab24ad9b35513): 516 records total \u2014 312 real public records (60.5%: 4/4 BPL branches, 8/8 BPL LibCal rooms & pass slots, 300/300 real Open Library English editions + BPL museum passes + BPL Library of Things kits across 2025-01..2026-12) plus 204 synthetic private patron records (3 cards, 109 loans, 45 holds, 13 fines, 34 bookings).",
+  "description": "Full-window ShelfMark dataset in fixtures/full-window.json (SHA-256 ad8d1e72fbd9d7442745a6ed7decfaeb9535525c72d25119e9064b2186973e53): 516 records total \u2014 312 real public records (60.5%: 4/4 BPL branches, 8/8 BPL LibCal rooms & pass slots, 300/300 real Open Library English editions + BPL museum passes + BPL Library of Things kits across 2025-01..2026-12) plus 204 synthetic private patron records (3 cards, 109 loans, 45 holds, 13 fines, 34 bookings).",
   "record_source_ids": [
     "openlibrary-covers",
     "boston-public-library",
@@ -23,6 +23,19 @@
       "generation": null
     },
     {
+      "source_id": "ingram-bookshop-covers",
+      "kind": "collected",
+      "description": "Publisher ISBN-13 cover thumbnails collected via Bookshop/Ingram for 9 full-window Open Library editions lacking cover scans on covers.openlibrary.org; exact ISBN and URL recorded per asset in contribution/assets.catalog.full-window.json.",
+      "uri": "https://bookshop.org",
+      "license": "Publisher bibliographic cover thumbnails for identification",
+      "usage": "permitted",
+      "collection": {
+        "method": "Public HTTPS retrieval by exact ISBN-13 from images-us.bookshop.org/ingram/<isbn>.jpg",
+        "collected_at": "2026-12-22T01:05:00+00:00"
+      },
+      "generation": null
+    },
+    {
       "source_id": "boston-public-library",
       "kind": "collected",
       "description": "Real Boston Public Library branch addresses, opening hours, published circulation/hold/fine rules, LibCal study room categories, Museum Passes terms, and Library of Things kit terms collected from bpl.org and bpl.libcal.com.",
@@ -38,9 +51,9 @@
     {
       "source_id": "wikimedia-commons",
       "kind": "collected",
-      "description": "Real watermark-free CC-licensed and public-domain JPEG photographs from Wikimedia Commons for museum passes and Library of Things kits; exact file page, author, and license recorded per asset in contribution/assets.catalog.json.",
+      "description": "Real watermark-free CC-licensed and public-domain JPEG photographs from Wikimedia Commons for all 12 museum passes and all 9 Library of Things kits; exact file page, author, and license recorded per asset in contribution/assets.catalog.json (minimal) and contribution/assets.catalog.full-window.json (full-window).",
       "uri": "https://commons.wikimedia.org",
-      "license": "Per-asset CC BY 2.0 / CC BY-SA 3.0 / CC BY-SA 4.0 / Public Domain (see contribution/assets.catalog.json)",
+      "license": "Per-asset CC BY 2.0 / CC BY-SA 3.0 / CC BY-SA 4.0 / Public Domain (see contribution/assets.catalog.json and contribution/assets.catalog.full-window.json)",
       "usage": "permitted",
       "collection": {
         "method": "Wikimedia Commons MediaWiki API (imageinfo + extmetadata)",
@@ -94,7 +107,7 @@
   ],
   "expected_counts": {
     "records": 518,
-    "assets": 26
+    "assets": 302
   },
   "quality_policy": {
     "duplicate_records": "reject",

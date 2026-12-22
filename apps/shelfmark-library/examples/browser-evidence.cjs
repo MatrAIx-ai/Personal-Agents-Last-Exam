@@ -20,7 +20,6 @@ const webHost = require(path.join(repoRoot, 'runtime/web/server.cjs'));
 function findChrome() {
   const cands = [
     process.env.CHROMIUM_BIN,
-    '/inspire/hdd/global_user/suhaoyang-240107100018/Tools/qzcli_v0821/persistent/browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell',
     '/usr/bin/chromium',
     '/usr/bin/chromium-browser',
     '/usr/bin/google-chrome',
@@ -163,12 +162,37 @@ async function run() {
     // 3. Catalog view on delivered full-window dataset
     await cdp.send('Page.navigate', { url: host.accessUrl });
     await cdp.waitFor('document.querySelectorAll("[data-view=catalog] .record").length >= 20');
+    await cdp.waitFor(`Array.from(document.querySelectorAll('[data-view=catalog] .record img')).every(i => i.complete && i.naturalWidth > 0)`);
     const coverCheck = await cdp.eval(`(() => {
       const imgs = Array.from(document.querySelectorAll('[data-view=catalog] .record img'));
-      return { count: imgs.length, allLoaded: imgs.every(i => i.complete && i.naturalWidth > 0) };
+      const fallbacks = document.querySelectorAll('[data-view=catalog] .sm-cover-fallback').length;
+      return { count: imgs.length, allLoaded: imgs.every(i => i.complete && i.naturalWidth > 0), fallbacks };
     })()`);
-    assert.ok(coverCheck.count >= 20 && coverCheck.allLoaded, 'All catalog rows must render title-bearing cover thumbnails');
+    assert.ok(coverCheck.count >= 20 && coverCheck.allLoaded && coverCheck.fallbacks === 0, 'All catalog page-1 rows must render real loaded cover images with zero fallback boxes');
     await cdp.shot('01-catalog-full-window.png');
+
+    // 3a. Verify catalog pages 2 and 3 (non-minimal titles, museum passes, Library of Things, and Sunrise on the Reaping) also render 100% real covers
+    await cdp.eval(`Array.from(document.querySelectorAll('.sm-pager button')).find(b => b.textContent.includes('Next')).click()`);
+    await cdp.waitFor(`document.querySelector('.collection-count').textContent.includes('21 to 40')`);
+    await cdp.waitFor(`Array.from(document.querySelectorAll('[data-view=catalog] .record img')).every(i => i.complete && i.naturalWidth > 0)`);
+    const page2Covers = await cdp.eval(`(() => {
+      const imgs = Array.from(document.querySelectorAll('[data-view=catalog] .record img'));
+      return { count: imgs.length, allLoaded: imgs.every(i => i.complete && i.naturalWidth > 0), fallbacks: document.querySelectorAll('[data-view=catalog] .sm-cover-fallback').length };
+    })()`);
+    assert.ok(page2Covers.count === 20 && page2Covers.allLoaded && page2Covers.fallbacks === 0, 'Catalog page 2 must render 20/20 real covers');
+    await cdp.eval(`Array.from(document.querySelectorAll('.sm-pager button')).find(b => b.textContent.includes('Next')).click()`);
+    await cdp.waitFor(`document.querySelector('.collection-count').textContent.includes('41 to 60')`);
+    await cdp.waitFor(`Array.from(document.querySelectorAll('[data-view=catalog] .record img')).every(i => i.complete && i.naturalWidth > 0)`);
+    const page3Covers = await cdp.eval(`(() => {
+      const imgs = Array.from(document.querySelectorAll('[data-view=catalog] .record img'));
+      return { count: imgs.length, allLoaded: imgs.every(i => i.complete && i.naturalWidth > 0), fallbacks: document.querySelectorAll('[data-view=catalog] .sm-cover-fallback').length };
+    })()`);
+    assert.ok(page3Covers.count === 20 && page3Covers.allLoaded && page3Covers.fallbacks === 0, 'Catalog page 3 must render 20/20 real covers');
+    // Return to page 1
+    await cdp.eval(`Array.from(document.querySelectorAll('.sm-pager button')).find(b => b.textContent.includes('Prev')).click()`);
+    await cdp.waitFor(`document.querySelector('.collection-count').textContent.includes('21 to 40')`);
+    await cdp.eval(`Array.from(document.querySelectorAll('.sm-pager button')).find(b => b.textContent.includes('Prev')).click()`);
+    await cdp.waitFor(`document.querySelector('.collection-count').textContent.includes('1 to 20')`);
 
     // 3b. Empty search state
     await cdp.eval(`(() => {
