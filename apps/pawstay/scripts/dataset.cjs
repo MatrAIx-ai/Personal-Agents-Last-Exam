@@ -365,6 +365,7 @@ function fullDataset() {
   }
   d.settings.availability_start = "2027-01-01T12:00:00Z";
   d.settings.availability_end = "2027-03-01T12:00:00Z";
+  d.providers = require("./directory.cjs").simulation(d.providers);
   for (const p of d.providers) {
     for (const month of [0, 1]) {
       const day = (month ? 1 : 15) + choose(11);
@@ -395,6 +396,7 @@ function before(full, cutoff) {
     (r) => ids.has(r.booking_id) && D.ms(r.at) < limit,
   );
   d.usage = [];
+  d.providers = d.providers.slice(0, 6);
   d.settings.availability_start = "2026-01-01T12:00:00Z";
   d.settings.availability_end = "2026-01-15T12:00:00Z";
   return d;
@@ -605,6 +607,8 @@ function main() {
     datasetText = JSON.stringify(full, null, 2) + "\n";
   report.source_sha256 = sha(Buffer.from(datasetText));
   outputs["evidence/dataset-coverage.json"] = report;
+  outputs["evidence/data/filter-counts.json"] =
+    require("./directory.cjs").distribution(full);
   const labels = {};
   for (const [kind, rows] of Object.entries(full)) {
     if (!Array.isArray(rows)) continue;
@@ -626,7 +630,7 @@ function main() {
     dataset_id: "pawstay-synthetic-v1",
     version: "1.0.0",
     description:
-      "December 22 revision (PR #250, comment 7971664511). Target at least three cities, 20 or more sitters per city and at least five records per filter value within each city. Keep published neighborhood, city, state, ZIP, rate, home facts, calendar and policy. Show rating, review count and repeat clients. Full reviews and maps are excluded. Use permitted public facts, fictional display names where necessary and synthetic private household history. Report selection, filter counts, product counts and seed request size under 2 MiB. Revised scope 2026-12-17 (PR #250, comment 7826504080): permitted anonymized public sitter directory, individual cancellation terms and 11% booking fee capped at $50. The current six sitter fixtures remain synthetic pending licensed records. Household data is private and simulated. Nine original JPEGs generated with OpenAI ImageGen on 2026-12-07 are distributed under MIT to the extent of contributor rights.",
+      "December 22 revision (PR #250, comment 7971664511). Target at least three cities, 20 or more sitters per city and at least five records per filter value within each city. Keep published neighborhood, city, state, ZIP, rate, home facts, calendar and policy. Show rating, review count and repeat clients. Full reviews and maps are excluded. Use permitted public facts, fictional display names where necessary and synthetic private household history. Report selection, filter counts, product counts and seed request size under 2 MiB. Revised scope 2026-12-17 (PR #250, comment 7826504080): permitted anonymized public sitter directory, individual cancellation terms and 11% booking fee capped at $50. The 60 test listings, ZIP placeholders, summaries and calendar blocks are simulated pending permitted public records. Household data is private and simulated. Nine original JPEGs generated with OpenAI ImageGen on 2026-12-07 and two ImageGen sheets on 2026-12-22 are distributed under MIT to the extent of contributor rights.",
     record_source_ids: ["authored"],
     sources: [
       {

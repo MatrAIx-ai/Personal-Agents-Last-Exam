@@ -559,3 +559,53 @@ test("provider cancellation returns the entire booking fee and unused nights", (
   });
   assert.equal(f.data.charges.at(-1).amount_cents, -14446);
 });
+test("Five samples per directory filter value in each simulated city", () => {
+  const full = require("../fixtures/dataset.json"),
+    report = require("../scripts/directory.cjs").distribution(full);
+  assert.equal(Object.keys(report.cities).length, 3);
+  for (const c of Object.values(report.cities)) {
+    assert.equal(c.total, 20);
+    for (const group of Object.values(c.counts))
+      assert.ok(Object.values(group).every((n) => n >= 5));
+    assert.deepEqual(Object.keys(c.counts.cancellation_days), [
+      "0",
+      "1",
+      "3",
+      "7",
+    ]);
+  }
+  assert.equal(new Set(full.providers.map((p) => p.sitter)).size, 60);
+  assert.ok(
+    full.providers.every(
+      (p) =>
+        /^\d{5}$/.test(p.zip) &&
+        p.rating <= 5 &&
+        p.review_count > p.repeat_clients,
+    ),
+  );
+});
+test("Search intersects city, area, ZIP, nightly band and same-day policy", () => {
+  const f = fixture(
+    require("../fixtures/dataset.json"),
+    "2027-01-01T00:00:00Z",
+  );
+  const search = (q) =>
+    f.call("pawstay.provider_search", {
+      pet_ids: ["pet-01"],
+      start_at: "2027-01-10T12:00:00Z",
+      end_at: "2027-01-12T12:00:00Z",
+      ...q,
+    }).providers;
+  assert.equal(
+    search({ city: "Juniper Falls", cancellation_days: 0 }).length,
+    5,
+  );
+  const q = { city: "Maple Sound", area: "Old Wharf", zip: "00012" };
+  const a = search(q);
+  assert.equal(a.length, 5);
+  assert.deepEqual(
+    search({ ...q, price_band: "Under $50" }),
+    a.filter((p) => p.nightly_cents < 5000),
+  );
+  assert.equal(search({ ...q, zip: "00001" }).length, 0);
+});

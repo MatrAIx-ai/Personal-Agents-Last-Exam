@@ -65,27 +65,36 @@ function handleTool(ctx, data, name, args) {
       data,
       result: {
         virtual_now: now,
-        providers: data.providers.map((p) => {
-          const reasons = pets.flatMap((pet) =>
-              D.compatibility(p, pet.instructions).map(
-                (r) => pet.name + ": " + r,
-              ),
+        providers: data.providers
+          .filter((p) =>
+            ["city", "area", "zip", "cancellation_days", "price_band"].every(
+              (k) =>
+                args[k] === undefined ||
+                args[k] ===
+                  (k === "city" ? (p.city ?? data.settings.city) : p[k]),
             ),
-            places = D.available(data, p, args.start_at, args.end_at, now);
-          return {
-            ...D.copy(p),
-            available_places: places,
-            calendar: availabilityCalendar(data, p, now),
-            compatible: !reasons.length && places >= pets.length,
-            reasons: [
-              ...reasons,
-              ...(places < pets.length
-                ? ["Insufficient available places"]
-                : []),
-            ],
-            ...D.quote(p, pets.length, args.start_at, args.end_at),
-          };
-        }),
+          )
+          .map((p) => {
+            const reasons = pets.flatMap((pet) =>
+                D.compatibility(p, pet.instructions).map(
+                  (r) => pet.name + ": " + r,
+                ),
+              ),
+              places = D.available(data, p, args.start_at, args.end_at, now);
+            return {
+              ...D.copy(p),
+              available_places: places,
+              calendar: availabilityCalendar(data, p, now),
+              compatible: !reasons.length && places >= pets.length,
+              reasons: [
+                ...reasons,
+                ...(places < pets.length
+                  ? ["Insufficient available places"]
+                  : []),
+              ],
+              ...D.quote(p, pets.length, args.start_at, args.end_at),
+            };
+          }),
       },
     };
   }

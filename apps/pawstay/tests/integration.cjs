@@ -318,6 +318,12 @@ async function run() {
       ).status,
       "ready",
     );
+    const seedArgs = trace.at(-1).args;
+    const bytes=Buffer.byteLength(JSON.stringify({jsonrpc:"2.0",id:infra.seq,method:"tools/call",params:{name:"env.load_seed",arguments:seedArgs}})+"\n");
+    check("Full env.load_seed request below 2 MiB ("+bytes+" bytes)",bytes<2097152,true);
+    const market=await call(a,"pawstay.provider_search",{pet_ids:["pet-01"],city:"Juniper Falls",cancellation_days:0,start_at:"2027-01-10T12:00:00Z",end_at:"2027-01-12T12:00:00Z"});
+    check("Agent can filter same-day stays by city", market.providers.length,5);
+    check("Every match exposes ZIP and reputation",market.providers.every(p=>p.city==="Juniper Falls"&&p.cancellation_days===0&&p.rating>0&&p.review_count>0&&p.repeat_clients>=0&&p.zip.length===5),true);
     const history = await call(a, "pawstay.activity_list", {});
     check(
       "All counted history is retrievable",

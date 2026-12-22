@@ -189,7 +189,7 @@ async function run() {
       page,
       "05-search-results",
       "Search for boarding in Cedar Bay",
-      "Six numbered results and the fee note appear.",
+      "Twenty numbered results and the fee note appear.",
     );
     await page.locator('[data-record-id="provider-05"]').click();
     await page
@@ -722,13 +722,14 @@ async function run() {
     }
     await nav(routes, "Find boarding");
     await routes.getByRole("button", { name: "Search providers" }).click();
-    await routes.getByText("Filters", { exact: true }).click();
+    await routes.locator("summary[aria-label=Filters]").click();
     await routes.getByLabel("No resident dogs").check();
     check(
       "Resident-dog filter removes Willow House",
       await routes.locator('[data-record-id="provider-01"]').count(),
       0,
     );
+    await routes.getByRole("button", { name: "Done", exact: true }).click();
     await routes.locator('[data-record-id="provider-02"]').click();
     await routes.locator(".months").waitFor();
     await routes.setViewportSize({ width: 1280, height: 900 });
@@ -759,6 +760,121 @@ async function run() {
       await routes.getByLabel("No resident dogs").isChecked(),
       true,
     );
+    await routes.setViewportSize({ width: 1280, height: 900 });
+    const openFilters = () =>
+      routes.locator("summary[aria-label=Filters]").click();
+    const clearFilters = async () => {
+      await openFilters();
+      await routes
+        .getByRole("button", { name: "Clear filters", exact: true })
+        .click();
+    };
+    const searchIn = async (value, heading) => {
+      await routes.getByLabel("City, neighborhood or ZIP").fill(value);
+      await routes.getByRole("button", { name: "Search providers" }).click();
+      await routes
+        .getByRole("heading", { name: heading, exact: true })
+        .waitFor({ timeout: 7000 });
+    };
+    await clearFilters();
+    await searchIn("Juniper Falls", "20 boarding sitters in Juniper Falls");
+    check(
+      "City switches to a distinct set of sitters",
+      await routes.locator(".listing").count(),
+      20,
+    );
+    await openFilters();
+    await routes
+      .getByLabel("Cancellation policy", { exact: true })
+      .selectOption("0");
+    check(
+      "Same-day policy returns five sitters in Juniper Falls",
+      await routes.locator(".listing").count(),
+      5,
+    );
+    await routes
+      .getByLabel("Nightly price", { exact: true })
+      .selectOption("Under $50");
+    const under = await routes.locator(".listing").count();
+    await routes.reload();
+    await routes.locator(".listing").first().waitFor({ timeout: 7000 });
+    check(
+      "Policy and price filters survive reload",
+      under > 0 &&
+        under < 5 &&
+        (await routes.locator(".listing").count()) === under,
+      true,
+    );
+    await clearFilters();
+    await searchIn("00012", "5 boarding sitters in Maple Sound");
+    await routes.locator(".result-line .heart").first().click();
+    await routes.locator(".listing").first().click();
+    await routes.locator(".gallery").waitFor();
+    check(
+      "Saved heart and review summary follow the sitter",
+      await routes
+        .locator(
+          ".profile-heading .heart[aria-pressed=true], .profile-heading .reputation",
+        )
+        .count(),
+      2,
+    );
+    await routes
+      .getByRole("button", { name: "View photo 3", exact: true })
+      .click();
+    await routes.getByRole("button", { name: "Next photo" }).click();
+    check(
+      "Full gallery advances",
+      await routes
+        .locator(".viewer")
+        .innerText()
+        .then((t) => t.includes("4 / 5")),
+      true,
+    );
+    await routes.getByRole("button", { name: "Close gallery" }).click();
+    for (const label of ["Pets this sitter can host", "All services (1)"])
+      await routes.getByText(label, { exact: true }).click();
+    check(
+      "Service and pet details expand",
+      await routes.locator("#records details[open]").count(),
+      2,
+    );
+    check(
+      "Gallery includes four scene tiles and a sitter portrait",
+      await routes.locator(".gallery button [role=img]").count(),
+      5,
+    );
+    await shot(
+      routes,
+      "27-zip-profile",
+      "Select a sitter by ZIP",
+      "Summary, gallery and both expanded sections are visible.",
+    );
+    await routes.getByRole("button", { name: "See more sitters" }).click();
+    check(
+      "Return to the original ZIP matches",
+      await routes.locator(".listing").count(),
+      5,
+    );
+    await routes.locator(".result-guide button").first().click();
+    check(
+      "Neighborhood buttons update the search location",
+      await routes.getByLabel("City, neighborhood or ZIP").inputValue(),
+      "West Bluff",
+    );
+    await routes.locator(".result-guide button").first().click();
+    await routes
+      .locator(".listing")
+      .filter({ hasText: "✓ Available" })
+      .first()
+      .click();
+    await routes.getByRole("button", { name: "Contact", exact: true }).click();
+    check(
+      "Contact opens the existing request workflow",
+      await routes.locator("dialog[open]").count(),
+      1,
+    );
+    await routes.keyboard.press("Escape");
     const restricted = await setup("browser-denied", "scenario");
     await nav(restricted.page, "My pets");
     await restricted.page

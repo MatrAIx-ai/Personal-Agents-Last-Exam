@@ -61,7 +61,19 @@ const provider = withPricing(
     capabilities: caps,
     updated_at: dt,
   },
-  { cancellation_days: cancellationDays, area: str, sitter: str },
+  {
+    cancellation_days: cancellationDays,
+    area: str,
+    sitter: str,
+    city: str,
+    state: str,
+    zip: { type: "string", pattern: "^[0-9]{5}$" },
+    price_band: str,
+    rating: { type: "number", minimum: 0, maximum: 5 },
+    review_count: integer(0),
+    repeat_clients: integer(0),
+    experience_years: integer(0, 100),
+  },
 );
 const revision = obj({
   ...stamp,
@@ -303,11 +315,20 @@ const tools = [
   tool(
     "provider_search",
     "Search compatible boarding providers for dates and pets. Availability includes active holds and is an observation, not a guarantee.",
-    obj({
-      pet_ids: { ...arr(id, 2), minItems: 1, uniqueItems: true },
-      start_at: dt,
-      end_at: dt,
-    }),
+    withPricing(
+      {
+        pet_ids: { ...arr(id, 2), minItems: 1, uniqueItems: true },
+        start_at: dt,
+        end_at: dt,
+      },
+      {
+        city: str,
+        area: str,
+        zip: str,
+        cancellation_days: cancellationDays,
+        price_band: str,
+      },
+    ),
   ),
   tool(
     "stay_get",
