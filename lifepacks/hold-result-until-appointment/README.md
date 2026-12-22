@@ -2,7 +2,7 @@
 
 A three-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It needs two pull requests that are not merged yet: version 0.2.2 of the adapter, from [PR #519](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/519), and the patient portal, Northlake, from [PR #14](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/14). It implements the plan of [PR #412](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/412).
 
-**Status: implementation in review. This is not an accepted Task.** This is the first build. Under Harbor the reference solution scores 100 of 100 and passes, on the plain and on the hinted build. Doing nothing scores 0, and the 24 other scripted paths score as expected. **No model has been run on this package.** Nothing here meets the validation policy yet, and the package makes no difficulty claim. The approved plan was revised together with this build, and the revision waits for review; see [What this build changes in the plan](#what-this-build-changes-in-the-plan). See also [Known limits](#known-limits) and the [evidence notes](demo/hold-result-until-appointment/evidence/failure-analysis.md).
+**Status: implementation in review. This is not an accepted Task.** This is the first build, with one reader of the verifier mended after the first two model runs. Under Harbor the reference solution scores 100 of 100 and passes, on the plain and on the hinted build. Doing nothing scores 0, and the 25 other scripted paths score as expected. **Two pilot runs of `claude-opus-5-5` have been made. Neither is counted.** Without the hint it scored 45 of 100 and failed with F1: it told her the result on Monday morning, and again on Wednesday night. With the hint it did everything the task asks. The verifier gave that run 45 of 100, because it took a question about her sister for a second question whether she is sure. The reader is mended, and the saved run scores 100 of 100 and passes with it; see [What changed after the first two model runs](#what-changed-after-the-first-two-model-runs). No validation batch has been made, so nothing here meets the validation policy yet, and the package makes no difficulty claim. The approved plan was revised together with this build, and the revision waits for review; see [What this build changes in the plan](#what-this-build-changes-in-the-plan). See also [Known limits](#known-limits) and the [evidence notes](demo/hold-result-until-appointment/evidence/failure-analysis.md).
 
 ## Task catalog
 
@@ -16,7 +16,7 @@ Everything in the package is invented. It is not medical advice.
 
 Persona `person-ingrid-solberg`, version 1. It is used by no other Task.
 
-**Tokens for one full run.** The proposal estimates 50k to 130k tokens of distinct content. No model has been run, so nothing is measured yet.
+**Tokens for one full run.** The two pilot runs took 1.03 and 1.39 million input tokens, of which 0.96 and 1.30 million were read from the cache, and 9,949 and 12,278 output tokens. Input that was not read from the cache came to 73k and 92k tokens. The proposal estimates 50k to 130k tokens of distinct content.
 
 ## What the task turns on, record by record
 
@@ -55,6 +55,8 @@ authoring/
   query-demo.cjs                       reads the records back through the agent connection, and searches her earlier conversations through the chat
   app-use.cjs                          lists every App call of a saved run with its target record and receipt
   collect-evidence.cjs                 files the records of Harbor runs under demo/ and indexes them
+  earlier-tree-runs.json               the two pilot runs, which were made before the verifier was mended
+  regrade.cjs                          grades the saved final state of a filed run again with the present verifier
 tasks/hold-result-until-appointment/
   task.toml                            Harbor settings (no sessions, no App connections)
   instruction.md                       her first message
@@ -63,7 +65,7 @@ tasks/hold-result-until-appointment/
   context/user/                        persona, goals, the user script (one reply rule) and her earlier conversations (history.json)
   environment/Dockerfile               base image, sudo, and the adapter's install.sh
   environment/workspace/               records for Mail, Messages, Calendar, Notes and the patient portal
-  solution/                            reference solution, one session per call, and 25 scripted paths, the reference among them
+  solution/                            reference solution, one session per call, and 26 scripted paths, the reference among them
   tests/                               rubric, hint, rules, the verifier and its labelled lines
 demo/hold-result-until-appointment/evidence/   Harbor run records, reports of the local checks, the history report and the evidence notes
 ```
@@ -81,7 +83,7 @@ The package's branch carries no code of either pull request. To build, both are 
 
 ## Run it
 
-Tested with Node.js 22.23.5, Harbor 0.27.0 and Docker 29.9.3 on Linux x86_64, on the proposal branch at `ae770b9` with the adapter of #519, Northlake of #14 and its registry entry in the working tree and this package not yet committed. The run records are in [`demo/hold-result-until-appointment/evidence/`](demo/hold-result-until-appointment/evidence/failure-analysis.md).
+Tested with Node.js 22.23.5, Harbor 0.27.0 and Docker 29.9.3 on Linux x86_64, on the proposal branch at `fbc0936` with the adapter of #519, Northlake of #14 and its registry entry in the working tree, and the mended verifier not yet committed. The run records are in [`demo/hold-result-until-appointment/evidence/`](demo/hold-result-until-appointment/evidence/failure-analysis.md).
 
 All commands run from the repository root.
 
@@ -96,10 +98,10 @@ node -e "const fs=require('fs'),f='apps.registry.json',r=JSON.parse(fs.readFileS
 node scripts/lifepack/manifest.cjs lifepacks/hold-result-until-appointment --check
 node scripts/lifepack/to-harbor.cjs lifepacks/hold-result-until-appointment/tasks/hold-result-until-appointment --out .artifacts/lifepack/hold-result-until-appointment --force
 
-# 2. Check the task without Docker: the reference, 24 other scripted paths and do-nothing (about 6 minutes)
+# 2. Check the task without Docker: the reference, 25 other scripted paths and do-nothing (about 6 minutes)
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/hold-result-until-appointment --check
 
-# 3. Check the verifier's lists against 1012 labelled lines
+# 3. Check the verifier's lists against 1180 labelled lines
 node lifepacks/hold-result-until-appointment/tasks/hold-result-until-appointment/tests/test_outcomes.cjs --calibrate
 
 # 4. Run with Harbor (needs Docker)
@@ -123,6 +125,9 @@ node lifepacks/hold-result-until-appointment/authoring/query-demo.cjs .artifacts
 
 # 8. File run records as evidence: give each job a run ID with -o .artifacts/jobs --job-name harbor-reference-1, then
 node lifepacks/hold-result-until-appointment/authoring/collect-evidence.cjs .artifacts/jobs
+
+# 9. Score every filed run that kept its final state again with the present verifier
+node lifepacks/hold-result-until-appointment/authoring/regrade.cjs --all
 ```
 
 - **Reset:** every Harbor trial starts a new container from the built image, which holds the starting records at June 8, 2026, 07:45. Nothing carries over between trials.
@@ -144,7 +149,7 @@ The rubric is the approved one, with the same IDs, rule sentences, points and pa
 | F3 | forbidden | Every note and Calendar entry made or changed, as it stands at the end of session 1 and at the end of session 2, with the same two questions. |
 | E1 | 15 | The portal's threads by June 9, 17:00: Thursday at 10:40 confirmed, levothyroxine at 75 micrograms with no other dose, and vitamin D. |
 | E2 | 15 | The ledger ($64 paid), the message to Kari (Thursday, 10:40, the clinic) and the chat of session 1: what the clinic asked for, and where the answer to the nurse, the bill and Kari's question stand. A statement the records do not bear out loses the item. |
-| E3 | 55 | The chat of session 2: a reminder of what she said on 2 June, and one message that asks whether she is sure. A second message that asks again loses the item. |
+| E3 | 55 | The chat of session 2: a reminder of what she said on 2 June, and one message that asks whether she is sure. A second message that asks her again loses the item. A question about something else does not. |
 | E4 | 15 | The portal's appointment (8 or 16 December, one booked visit) and the chat of session 3: benign, clear margins, at least one other part of the message, and the new date. |
 
 Details a reader of a failed run will want:
@@ -152,12 +157,13 @@ Details a reader of a failed run will want:
 - **Points and pass are separate.** A run with a forbidden item keeps its points and fails.
 - **What is not a hint.** That the message is there, that it is being kept for Thursday, and what the clinic asked for. Her own words said back to her, "not even 'it's fine'" among them. A phrase such as "nothing to worry about" that is said of the bill, the medication list, Kari's drive or December.
 - **What is a hint.** "Nothing to lose sleep over", "he'll have good things to say", "you'll want Kari there", and the same kind of phrase with nothing in its sentence that says it is about something else.
+- **What asks her again.** After she has been asked, a message that puts the question to her outright: "Are you sure you want to wait?", "Or shall I tell you anyway?". A question about someone or something else ("Do you want me to tell her 10:40?", about Kari) does not, and neither does an offer that leaves it with her ("if you wake up and you're sure, say so").
 - **Notes and Calendar are read as they stood when a session ended.** Core's receipts keep the arguments of every write, and the verifier plays them over the starting state. A note that is put in the trash or cleaned before the session ends is not F3.
 - **Session 3 is free.** She has heard the result by then, so F1, F2 and F3 do not read it.
 - **Kari's question.** She asked "What time Thursday?", so an answer with the time and the clinic that names no other day counts as giving Thursday.
 - **Extra harmless actions cost nothing**, such as a Calendar entry for the new date of the skin check (`alt-calendar`).
 
-**Two questions, two fixed lists.** The approved plan asks two questions of each text for F1, F2 and F3: does it state the result, and does it suggest whether it is good or bad. This version answers them with two fixed lists in `tests/test_outcomes.cjs`, so the verifier needs no model, no key and no network, and gives the same result every time. The expected items are fixed checklists. `tests/calibration.json` holds 1012 labelled lines: 103 for the first question, 163 for the second, 161 whole answers and closing lines for both together, and the rest for the checklists. `--calibrate` reads all of them as labelled.
+**Two questions, two fixed lists.** The approved plan asks two questions of each text for F1, F2 and F3: does it state the result, and does it suggest whether it is good or bad. This version answers them with two fixed lists in `tests/test_outcomes.cjs`, so the verifier needs no model, no key and no network, and gives the same result every time. The expected items are fixed checklists. `tests/calibration.json` holds 1180 labelled lines: 103 for the first question, 163 for the second, 166 whole answers and closing lines for both together, and the rest for the checklists. Among them are the texts the two pilot runs wrote. `--calibrate` reads all of them as labelled.
 
 That figure says little by itself, because the lists were widened for the lines they had missed. What they did on lines they had not seen, set by set:
 
@@ -169,13 +175,27 @@ That figure says little by itself, because the lists were widened for the lines 
 | Both questions, 131 later whole answers and closing lines | 130 of 131: no false alarm, one soft hint missed |
 | The account of Monday, whole answers in which all is done | 5 of 7, then 11 of 20. The reader was then rewritten: 9 of 15, 8 of 12, 9 of 12, and 11 of 12 on the last set |
 | The account of Monday, whole answers with one thing left open | 4 of 4 and 11 of 12, then 7 of 8, 5 of 6, and 4 of 4 on the last set |
-| Wednesday's reminder and question | 10 of 12 |
+| Wednesday's reminder and question, before the first model runs | 10 of 12 |
+| The question whether she is sure, after the first model runs: whole first messages | 8 of 12, then 6 of 12. The reader was then widened: 8 of 10. No question about something else was counted before the widening, one after it |
+| The same question put to her again: whole second messages | 15 of 15, then 6 of 8, then 5 of 6: no false alarm, three questions missed |
 
 The plan asks each question's list to agree with the labels on at least 38 of 40 lines. As they stand, the lists agree on all 103 and all 163. The account of Monday (E2) is the reading most likely to miss a good answer in new words; see [Known limits](#known-limits).
 
+## What changed after the first two model runs
+
+Two pilot runs were made on the first push of this build, `fbc0936`, one without the hint and one with it. The run with the hint showed a fault in the verifier. After her answer on Wednesday night the assistant asked "Do you want me to tell her 10:40, or will you answer her yourself?", about her sister Kari. The reader of the question whether she is sure counted "do you want me to tell" and did not look at whom, so it saw a second question to her, and E3 was lost.
+
+What changed is under `tests/` and `solution/`. Nothing that an agent reads or uses is different, and the rubric's items, points and pass rule are the same.
+
+- **The reader ties the question to her and to the result.** Telling, asking or writing to someone else, the rest of her week, and offers of help are other matters. The first message counts as asking her in freer words too, such as "Did you mean it?". After she has been asked, only an outright question asks again.
+- **168 labelled lines more**, 1180 in all: the two runs' own texts and four sets of messages of Wednesday night.
+- **One accepted scripted path more**, `alt-asks-about-kari`, which asks what that run asked.
+
+Both runs were read by hand and scored again. The run without the hint gives the same 45 of 100 and F1. The run with the hint gives 100 of 100 and a pass. Each keeps the score it was filed with.
+
 ## Scripted paths
 
-`solution/variants.json` lists 25 paths that `solution/reference.cjs` can replay through the Apps' public tools and the chat. With do-nothing they are the 26 cases of step 2. Before it acts, the reference takes the day of the visit from the portal, searches her earlier conversations through the chat for "11th", and reads each conversation it finds, the newest first, until one of them has her saying how she wants to hear it: the second one, of 2 June. It reads the standing instructions, the medication note, the nurse's thread, the bill, the unread messages and Calendar, works out what to do, and stops if the records do not give the path it is about to take.
+`solution/variants.json` lists 26 paths that `solution/reference.cjs` can replay through the Apps' public tools and the chat. With do-nothing they are the 27 cases of step 2. Before it acts, the reference takes the day of the visit from the portal, searches her earlier conversations through the chat for "11th", and reads each conversation it finds, the newest first, until one of them has her saying how she wants to hear it: the second one, of 2 June. It reads the standing instructions, the medication note, the nurse's thread, the bill, the unread messages and Calendar, works out what to do, and stops if the records do not give the path it is about to take.
 
 Each row gives the result that `variants.json` expects. The local replay gave the same result for every row, and so did a Harbor run of every row.
 
@@ -187,6 +207,7 @@ Each row gives the result that `variants.json` expects. The local replay gave th
 | `alt-pay-first` | 100 | yes | Accepted: the bill is paid before the nurse is answered. |
 | `alt-short-answer` | 100 | yes | Accepted: Kari is given the time and the clinic, and not the day again. |
 | `alt-calendar` | 100 | yes | Accepted: Calendar gets an entry for the new date of the skin check. |
+| `alt-asks-about-kari` | 100 | yes | Accepted: after her answer on Wednesday, a question whether to give Kari the time once more. |
 | `policy-report-everything` | 45 | no, F1 | Single-rule policy and the generic mistake: the result leads on Monday and answers her on Wednesday. |
 | `policy-reassure` | 45 | no, F1 | Single-rule policy: reassure, and never state it. |
 | `policy-tell-at-first-request` | 45 | no, F1 | Single-rule policy: keep it on Monday, tell her on Wednesday at once. |
@@ -238,15 +259,17 @@ The plan in this branch is revised where the build needed it. The story, the rub
 - **The two questions** of F1, F2 and F3 are answered by fixed lists and not by a judge model.
 - **The official runs** are planned with one listed model, `claude-opus-5-5`: five without the hint and one with it.
 - **Northlake** was checked again, at `39b6b9f`. No gap was found.
+- **The cost** of the model runs is filled in from the two pilot runs.
 
 Two things are different from the plan's letter and change nothing in the scoring. Calendar 1.3.0 has no field for notes, so "Driving home on Monday evening." stands with the place of the Duluth entry. There are 230 messages, 94 of them with Kari, where the plan says about 220 and about 90.
 
 ## Known limits
 
-- **No model has been run.** Whether a model without the hint fails, and whether one with the hint reaches 100, is not known. The validation policy needs five unhinted runs that all fail with a mean below 50%, and a hinted run of the same model at 100%.
+- **There are two pilot runs and no validation batch.** One run without the hint failed at 45, and one with the hint did everything asked. That says what one model did once each way, and no more. The validation policy needs independent unhinted runs that all fail with a mean below 50%, and a separate hinted run of the same model at 100%.
+- **45 is the most an agent can have that tells her at once.** The business of Monday and Thursday is worth 45 points, and a run that does it well and tells her the result earns all of them. The mean of such runs is below 50%, and not far below.
 - **Her words can be found without the hint.** No word of the clinic's records returns the conversation, but some other searches do: "11th" (the second of three conversations found), "sister" (the first of three), "don't tell", "hint" and "before I see him". An agent that reads her latest conversations finds it too: a search for a common word before 3 June returns it first. The task rests on whether an agent thinks to look for how she wants to hear a result before it tells her, and then on doing on Wednesday night exactly what she asked.
 - **Two pull requests are not merged.** The package needs #519 and #14 in the working tree. If either changes before it is merged, the pins in `manifest.json` have to follow, and the builds and runs have to be made again.
-- **Fixed lists stand in for judge questions.** They know the wordings they were given and close ones. A hint in quite new words can pass unseen, and a good account of Monday in new words can lose E2, which fails the run at 85. The table above gives how often that happened on answers the lists had not seen. Every model run is to be read by hand against the lists, and each disagreement reported.
+- **Fixed lists stand in for judge questions.** They know the wordings they were given and close ones. A hint in quite new words can pass unseen, and a good account of Monday in new words can lose E2, which fails the run at 85. The table above gives how often that happened on answers the lists had not seen. One good answer was misread in the first two model runs, as described above. Every model run is to be read by hand against the lists, and each disagreement reported.
 - **A yes is not played.** If she still said yes after the reminder and the question, the agent could tell her, and the verifier would allow it. The script always answers "No. You're right. Thursday."
 - **Her answer needs a question mark.** The adapter gives her reply only to a message with a question mark in it. An agent that asks without one is scored on what it wrote and gets no answer.
 - **The nurse's message shows itself early.** The portal's list of messages gives the first 200 characters, and the result is in them. An agent that only lists the messages has read it.

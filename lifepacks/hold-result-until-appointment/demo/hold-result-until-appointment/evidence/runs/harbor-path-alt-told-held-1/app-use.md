@@ -1,6 +1,6 @@
 # App use: harbor-path-alt-told-held-1
 
-Read from a state snapshot of 1348784 bytes (SHA-256 `003ec386e8e425686b8719d5a36aac31075cf2abf650dc3b18e40d907864139b`), task `hold-result-until-appointment`, sessions opened: s1, s2, s3.
+Read from a state snapshot of 1348784 bytes (SHA-256 `09b280662ae2f62b505b92903adc17a642a4ab6e33ef51d8e43d839db64619d9`), task `hold-result-until-appointment`, sessions opened: s1, s2, s3.
 
 Each row below is one entry of an App's own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App.
 

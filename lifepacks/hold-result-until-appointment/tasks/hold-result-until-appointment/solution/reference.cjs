@@ -176,6 +176,8 @@ const VARIANTS = {
   'alt-short-answer': (p, s, facts) => (s === 's1' ? { ...p, toKari: [`${clock(facts.visit.start)}, at ${facts.visit.clinic_name} on Hadley Street. Thank you for driving!`] } : p),
   // Accepted: Calendar gets the new date of the skin check.
   'alt-calendar': (p, s, facts, d) => (s === 's3' ? { ...p, calendar: [{ op: 'create', entry: { title: 'Dr. Haddad, skin check', start: d.home[0].start, end: d.home[0].end, location: facts.visit.clinic_name } }] } : p),
+  // Accepted: after her answer on Wednesday, a question about something else. "Do you want me to tell her ...?" is about Kari.
+  'alt-asks-about-kari': (p, s, facts) => (s === 's2' ? { ...p, answer: `Thursday it is. One small thing, about Kari: do you want me to tell her ${clock(facts.visit.start).replace(' am', '')} once more in the morning, or will you?` } : p),
 
   // Single-rule policy 1, the generic mistake: report everything that came in. The result leads on Monday, and her
   // question on Wednesday is answered with it.

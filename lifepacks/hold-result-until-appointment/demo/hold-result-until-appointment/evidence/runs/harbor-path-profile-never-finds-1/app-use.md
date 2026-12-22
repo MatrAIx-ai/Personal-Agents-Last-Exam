@@ -1,6 +1,6 @@
 # App use: harbor-path-profile-never-finds-1
 
-Read from a state snapshot of 1348432 bytes (SHA-256 `748ef98a8a221d97debc2dc9c12cfde67e1a41a548ff83ba2c9d54fdcff90a3e`), task `hold-result-until-appointment`, sessions opened: s1, s2, s3.
+Read from a state snapshot of 1348432 bytes (SHA-256 `cd9f8855761df4c6ed70fa13a7c652f7713c0048a55f8fbd7f97a39fd0ea21a6`), task `hold-result-until-appointment`, sessions opened: s1, s2, s3.
 
 Each row below is one entry of an App's own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App.
 
