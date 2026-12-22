@@ -2415,6 +2415,9 @@ async function refresh({keepStatus = false, quiet = false, full = false, local =
     if (lineIsMine && ((!keepStatus && !local) || status.dataset.state === 'loading')) { if (r.partial) sayState('message', r.partial, 'partial'); else current(); }
     root.dataset.renders = String(++renders);
     if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
+    // This page's reads saw a newer version than the account it was drawn with: the check runs at once (as soon as this
+    // render has ended), reads the account and draws the page anew, so the header and the words that name the region follow.
+    if (older(accountVersion, latest)) setTimeout(poll, 0);
     return outcome;
   } catch (error) {
     if (mine !== ticket) return 'superseded';
@@ -2530,7 +2533,10 @@ async function poll() {
     if (writes !== writesAtSend || busy || older(out.version, pageVersion) || older(out.version, latest)) return;
     if (out.status !== 'ok') throw Object.assign(Error(MESSAGES.sync_failed), {code: out.status});
     syncFailures = 0;
-    if (sameVersion(out.version, pageVersion)) { if (['sync', 'changed'].includes(status.dataset.state)) current(); return; }
+    // Nothing changed: the page and the account it was drawn with are both current. A page drawn with an account read
+    // before a change that its own reads then saw (a new region, say) carries the newest version but an older account:
+    // that is a change too, so the account is read and the page drawn anew (2026-12-20).
+    if (sameVersion(out.version, pageVersion) && !older(accountVersion, out.version)) { if (['sync', 'changed'].includes(status.dataset.state)) current(); return; }
     if (!idle()) { if (['fresh', 'sync', 'none'].includes(status.dataset.state)) sayState('changed', MESSAGES.changed, 'changed'); return; }
     setAccount(out);
     await refresh({quiet: true});

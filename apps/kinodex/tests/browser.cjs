@@ -2593,6 +2593,32 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return 'Rent alert below $' + threshold.toFixed(2) + ' (US rent $' + us[id].toFixed(2) + ', UK rent £' + uk[id].toFixed(2) + '): "' + saved + '"; Alerts: active, "' + want + '"';
     });
 
+    // A change of region made elsewhere, with a page opened at once (2026-12-20): the header and the words that name the region
+    // follow within one check interval, also when the page was drawn with the account read before the change.
+    await step(g, 'On Titles, a separate Agent MCP session moves the account to the UK; open Alerts at once and wait one check interval.',
+      'Within 3 s the header says UK and every "my services" alert names the UK (al-21, which the move fired on a UK offer, among them); nothing is left saying US.', async () => {
+      await route(g, '#/titles');
+      const acc0 = (await a.agent.call('kinodex.account.get')).account;
+      const moved = await a.write('kinodex.services.update', {patch: {region: 'UK'}, expected_settings_version: acc0.settings_version});
+      const t0 = Date.now();
+      await click(g, '.kx-nav a:text-is("Alerts")');
+      const header = () => g.evaluate(() => (document.querySelector('.kx-header [data-account] small')?.textContent || '').split(' ·')[0]);
+      const followed = await g.waitForFunction(() => (document.querySelector('.kx-header [data-account] small')?.textContent || '').startsWith('UK ')
+        && [...document.querySelectorAll('article[data-kind=available_on_my_services]')].every(x => !/ in US\./.test(x.textContent)), null, {timeout: 3500}).then(() => true, () => false);
+      const took = Date.now() - t0;
+      const mine = await g.$$eval('article[data-kind=available_on_my_services]', xs => xs.map(x => ({id: x.dataset.alertId, uk: / in UK\./.test(x.textContent), us: / in US\./.test(x.textContent)})));
+      // textContent: alerts in the folded Deleted and Expired groups are read too.
+      const al21 = mine.find(x => x.id === 'al-21');
+      const fired = moved.triggered_alerts.map(x => x.alert_id);
+      check('G3 after a change of region made elsewhere, the page opened at once follows within one check interval: the header says UK and the "my services" alerts name the UK'
+        + ' (header ' + JSON.stringify(await header()) + ', ' + took + ' ms, al-21 ' + JSON.stringify(al21) + ')',
+        followed && mine.length > 0 && mine.every(x => x.uk && !x.us) && (!fired.includes('al-21') || (al21 && al21.uk)));
+      const acc1 = (await a.agent.call('kinodex.account.get')).account;
+      await a.write('kinodex.services.update', {patch: {region: acc0.region}, expected_settings_version: acc1.settings_version});
+      await route(g, '#/titles');
+      return 'Header "UK" after ' + took + ' ms; ' + mine.length + ' "my services" alerts in UK' + (al21 ? ' (al-21 among them' + (fired.includes('al-21') ? ', fired by the move' : '') + ')' : '');
+    });
+
     // ---------- B: the busy lock: reads asked again quietly, a calm busy page, writes resent with their request ID ----------
     sequence('b1', 'A busy Host: reads asked again quietly, a calm page when it stays busy, refusals that are not busy', null);
     const busy403 = {status: 403, body: {error: 'Business operation not permitted'}}, lock400 = {status: 400, body: {error: '{"code":-32001,"message":"App is locked; try again"}'}};
