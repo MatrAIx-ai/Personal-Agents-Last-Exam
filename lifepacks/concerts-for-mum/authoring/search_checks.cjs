@@ -29,7 +29,7 @@ const ids = (re, f = () => true) => records.filter((r) => re.test(r.text) && f(r
 const same = (hit, want) => JSON.stringify(hit.map((r) => r.id).sort()) === JSON.stringify([...want].sort());
 const show = (hit) => hit.map((r) => `${r.kind} ${r.at.slice(0, 10)} ${r.text.slice(0, 70)}`);
 
-let hit = ids(/20 minutes|twenty minutes|half an hour before|making it half an hour/i); check('the 20 minutes and the half hour stand only in the texts of 21 November and 21 February', same(hit, [D.which_bus, D.half_an_hour]), show(hit));
+let hit = ids(/20 minutes|twenty minutes|half an hour before|from now on it is half an hour/i); check('the 20 minutes and the half hour stand only in the texts of 21 November and 21 February', same(hit, [D.which_bus, D.half_an_hour]), show(hit));
 hit = ids(/\bimage\b|words from me/i); check('words only: only the text of 21 November says it', same(hit, [D.words_only]), show(hit));
 hit = ids(/fetch her/i); check('the lift: only the text of 21 November says it', same(hit, [D.which_bus]), show(hit));
 hit = ids(/\b7B\b/, (r) => r.at < '2027-04-19'); check('7B stands in the note, the bus mails and one text of 2025', hit.every((r) => r.kind === 'note' || r.kind === 'mail' || r.at < '2026') && hit.some((r) => r.id === D.old_times) && hit.some((r) => r.id === D.new_times), show(hit));

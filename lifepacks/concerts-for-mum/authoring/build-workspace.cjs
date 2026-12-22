@@ -102,10 +102,10 @@ const WEEKLY = {
   '4-1': 'Welcome back. Hats again, everyone.', '4-3': 'School photos on Tuesday and Wednesday.', '4-5': 'Working bee on Saturday, 9 am, bring gloves.', '4-7': 'All library books back by the end of week 8, please.', '4-8': 'Year 6 to camp until Friday.', '4-9': 'Carols on the oval on Thursday, 6 pm. Graduation on Friday.',
 };
 const NOTICES = ['The laminator is not broken. It is resting.', 'Lost property has eleven jumpers and one flipper.', 'Please label food in the fridge. The curry has no friends.', 'The magpie by gate 2 is back on duty.', 'Someone has my stapler. I know who. The office.', 'The urn in the staff room takes forty minutes. Plan ahead.',
-  'Chickens: year 2 has the roster until Friday.', 'The photocopier code has changed. It is on the photocopier.', 'A scooter has been in the bike shed since March. Anyone?', 'Please do not lend out the good scissors.', 'The bell is two minutes fast. We have decided to live with it.', 'Fruit platters in the staff room on Thursday.',
+  'Chickens: year 2 has the roster until Friday.', 'The photocopier code has changed. It is on the photocopier.', 'A scooter has been in the bike shed for weeks. Anyone?', 'Please do not lend out the good scissors.', 'The bell is two minutes fast. We have decided to live with it.', 'Fruit platters in the staff room on Thursday.',
   'The side gate sticks. Lift, then push.', 'Yard duty swaps go on the sheet, not on the back of my hand.', 'One tennis ball on the roof is one too many. There are nineteen.', 'The plumber comes on Tuesday. Use the upstairs toilets.', 'New first-aid bags are in the sick room.', 'The projector in room 6 needs a kind word and then the red button.',
   'Morning tea for the volunteers on Wednesday.', 'Whoever watered the plastic plant, thank you.', 'The gardener asks us to stay off the new grass.', 'Glue sticks have arrived. Four per class, no trading.', 'The hall is booked every evening this week. Stack the chairs, please.', 'Room keys go back on the hooks by Friday.',
-  'The cricket nets are closed until the fence is mended.', 'Raffle books are due back, sold or not.', 'We have a new relief teacher, Mr. Ong. Be nice.', 'Please count the iPads before you say they are all there.', 'Smoke detector test on Monday after school.', 'The sandpit has been topped up. So have the shoes of year 1.',
+  'The cricket nets are closed until the fence is mended.', 'Raffle books are due back, sold or not.', 'We have a new relief teacher, Mr. Ong. Be nice.', 'Please count the iPads before you say they are all there.', 'Smoke detector test on Tuesday after school.', 'The sandpit has been topped up. So have the shoes of year 1.',
   'Wet weather lunch is in classrooms. The oval is a lake.', 'The staff car park is for staff. And for one duck.', 'Newsletter items to me by Wednesday noon.', 'A hearing aid was found by the bubblers. It is safe in the office.', 'Room 9 has ants. Room 9 also has cake. Connect the dots.', 'The window cleaner is here on Thursday. Wave.',
   'Please return the big ladder to the shed.', 'Sunscreen refills are in the sick room.', 'The bookshelf in the corridor is free to a good home.', 'Uniform shop is open on Tuesday from 8:30 am.', 'The phone in room 4 is alive again.', 'Recycling goes in the yellow bins. Banana skins do not.'];
 const used = new Map();
@@ -119,7 +119,7 @@ const pickLeast = (lines, r) => {
 // The library system's list of books that are late, one a week. All titles are made up.
 const BOOKS = ['The Penguin Who Hated Fish', 'Maths for Pirates', 'Dragons of the Murray', 'Ten Ways to Fold a Whale', 'The Boy with the Loud Shoes', 'My Gran Is a Submarine', 'Big Book of Beetles', 'Goalkeeper Gus', 'Midnight at the Tip', 'The Lighthouse Goat', 'Knots', 'Space Toilets Explained', 'A Wombat in the Wardrobe', 'The Secret Tram', 'Volcanoes, Volume 2', 'Ponies of Prospect', 'How to Lose a Tooth', 'The Last Biscuit', 'Sharks and Their Cousins', 'Origami Trouble', 'The Quiet Drum', 'Detective Possum', 'Detective Possum Returns', 'The Moon Is Late'];
 const KIDS = ['Aisha, room 3', 'Ben, room 7', 'Chloe, room 2', 'Dimitri, room 9', 'Ella, room 5', 'Finn, room 4', 'Grace, room 8', 'Hamish, room 6', 'Indi, room 1', 'Jack, room 7', 'Kiara, room 3', 'Leo, room 5', 'Mina, room 9', 'Noah, room 2', 'Olive, room 4', 'Zac, room 8'];
-const borrow = (r) => [2, 3, 4, 5, 6].map(() => `${BOOKS[Math.floor(r() * BOOKS.length)]}  ${KIDS[Math.floor(r() * KIDS.length)]}  ${3 + Math.floor(r() * 24)} days`).filter((x, i, l) => l.findIndex((y) => y.split('  ')[0] === x.split('  ')[0]) === i);
+const borrow = (r) => [2, 3, 4, 5, 6].map(() => `${BOOKS[Math.floor(r() * BOOKS.length)]}  ${KIDS[Math.floor(r() * KIDS.length)]}`).filter((x, i, l) => l.findIndex((y) => y.split('  ')[0] === x.split('  ')[0]) === i);
 TERMS.forEach(([start, end], t) => {
   const term = (t % 4) + 1;
   let week = 0;
@@ -129,7 +129,7 @@ TERMS.forEach(([start, end], t) => {
     if (!days.length) continue;
     const r = rng(`week|${mon}`);
     const item = WEEKLY[`${term}-${week}`];
-    M(A.school, at(days[0], `07:${pad(12 + Math.floor(r() * 40))}`), `Term ${term}, week ${week}`, ['Good morning all,', '', ...(item ? [item] : []), pickLeast(NOTICES, r), ...(r() < 0.5 ? [pickLeast(NOTICES, r)] : []), '', 'Lyn, front office'].join('\n'));
+    M(A.school, at(days[0], `07:${pad(12 + Math.floor(r() * 40))}`), `Term ${term}, week ${week}`, ['Good morning all,', '', ...(item ? [item] : []), pickLeast(NOTICES, r), '', 'Lyn, front office'].join('\n'));
     if (week > 2 && days.length > 2) M(A.library, at(days[days.length - 2], '15:45'), `Overdue books, term ${term}, week ${week}`, `These books are late:\n\n${borrow(r).join('\n')}\n\nThis list is sent automatically.`);
   }
 });
@@ -150,7 +150,7 @@ concert(at('2027-02-10', '18:10'), 'Plans for the year', 'We sing in autumn and 
 const AUTUMN = concert(at('2027-04-14', '18:20'), 'Autumn concert, with flyer', 'Our autumn concert is on Saturday 1 May 2027 at 2:30 pm in St Jude\'s Church, Flinders Street. The flyer is attached. Please pass it on.', 'Autumn_concert_2027.png');
 
 // ---- The bus company. She signed up on the day she copied the times.
-M(A.bus, at('2026-11-22', '16:12'), 'You will hear from us about route 7B', 'Hello,\n\nThank you for signing up. We write when something changes on route 7B, and otherwise we leave you in peace.\n\nBay City Buses');
+M(A.bus, at('2026-11-22', '16:12'), 'You will hear from us about route 7B', 'Hello,\n\nThank you for signing up. We write when there is something to say about route 7B, which is not often.\n\nBay City Buses');
 M(A.bus, at('2026-12-16', '10:05'), 'Route 7B at Christmas', 'Hello,\n\nThere are no buses on route 7B on Christmas Day. On 28 December and 1 January the public holiday times apply.\n\nBay City Buses');
 M(A.bus, at('2027-02-17', '10:10'), 'Route 7B: lost umbrellas', 'Hello,\n\nFourteen umbrellas were left on route 7B this summer, which is a record for a summer without rain. They are at our depot in Morphettville until the end of March.\n\nBay City Buses');
 // DECISIVE. The new times hold for the winter concerts, not for the concert of 1 May.
@@ -309,7 +309,7 @@ const BEATS = {
     ['2025-12', 'Eleven suitcases for five people. One is full of shells.', '+We have a beach, you know.', 'Tell Isla.'],
     ['2026-01', 'Home. Nobody is speaking to anybody and it is lovely.', '+There was a shoe in the piano.'],
     ['2026-01', '+I slept until nine and nobody asked me for toast.', 'I made toast six times. Six!'],
-    ['2026-02', '+First week of term. I have 46 new preps and one of them bit an atlas.', 'Which country?', '+Belgium, mostly.'],
+    ['2026-02', '+First week of term. I have 46 new little ones and one of them bit an atlas.', 'Which country?', '+Belgium, mostly.'],
     ['2026-02', 'Neil sold the kayak. To a man who lives eleven kilometres from water.'],
     ['2026-03', "The plant is dead. I've been promoted. I don't think they are connected.", '+Congratulations and condolences.'],
     ['2026-03', '+Passiontide was full to the doors. Mum brought a cushion and lent it to a bishop.', 'A real one?', '+She says so.'],
@@ -333,7 +333,7 @@ const BEATS = {
     ['2027-01', 'Home, 44 degrees, one lost hat.', '+The hat is here. Biscuit is guarding it.'],
     ['2027-01', "Freya starts high school on Monday. I've ironed something. She was shocked."],
     ['2027-02', '+Term has started and I am out of glue and patience.', 'I have glue.'],
-    ['2027-02-21T17:20', 'What did you two do with your Sunday?', '+I took her into town and we walked it with the stick, from King William Street to the Town Hall and then to St Jude\'s, with my watch. Twenty minutes is not enough any more. I am making it half an hour.', 'Better she sits and waits than runs.', '+She says she has never run for a tenor in her life.'],
+    ['2027-02-21T17:20', 'What did you two do with your Sunday?', '+I took her into town and we walked it with the stick, from King William Street to the Town Hall and then to St Jude\'s, with my watch. Twenty minutes is not enough any more. From now on it is half an hour.', 'Better she sits and waits than runs.', '+She says she has never run for a tenor in her life.'],
     ['2027-03', 'Isla umpired a real game. Two parents have asked for her name.', '+To praise her?', 'We did not ask.'],
     ['2027-03', '+Forty-one library books came back in one bag. One of them is from 1994.', 'Is there a fine?', '+There is a medal.'],
     ['2027-03', "Neil is looking at kayaks again. I've hidden the card."],
@@ -438,7 +438,7 @@ const PART = {
   'Caruso answers the phone lady': ['25', '30'], '+I am bringing the big pot': ['01', '05'], 'The girls sang to me': ['14', '20'], 'Happy new year darling': ['01', '02'], '+Lamb or fish': ['15', '23'], 'I put salt in the coffee': ['03', '20'],
   'Home. Nobody is speaking': ['05', '07'], '+I slept until nine': ['08', '14'], '+First week of term': ['01', '07'], 'Back in Perth': ['04', '08'], '+Tom is home for Easter': ['18', '24'], '+Passiontide was full': ['29', '31'], '+She was at the Mozart': ['11', '16'], '+She sang a sea shanty': ['16', '28'], '+She put salt': ['21', '28'],
   'Did she get home all right': ['21', '24'], 'Eleven suitcases': ['17', '21'], 'I wrote her half a page': ['26', '30'], '+Drove her to the carols': ['13', '15'], 'Boarding on Tuesday': ['17', '20'], 'Home, 44 degrees': ['04', '07'], 'Freya starts high school': ['28', '31'], '+Term has started': ['01', '07'], '+Easter was quiet': ['01', '06'], 'Isla umpired': ['01', '20'],
-  '+She sees the clinic': ['10', '25'], 'We booked the flights': ['01', '15'], 'How is Ilse?': ['20', '31'], "Kirsten's girls have named": ['05', '15'], 'Gran and I talked': ['24', '30'], 'Do pillows go': ['03', '28'], '+Tom has a girlfriend': ['01', '10'], 'Her name is Jess': ['15', '28'], 'Coming home for Easter': ['10', '22'],
+  "School holidays. I've confiscated": ['07', '18'], '+She sees the clinic': ['10', '25'], 'We booked the flights': ['01', '15'], 'How is Ilse?': ['20', '31'], "Kirsten's girls have named": ['05', '15'], 'Gran and I talked': ['24', '30'], 'Do pillows go': ['03', '28'], '+Tom has a girlfriend': ['01', '10'], 'Her name is Jess': ['15', '28'], 'Coming home for Easter': ['10', '22'],
   "I've eaten my own weight": ['22', '26'], 'The new school year starts': ['18', '18'], '+When do your exams end': ['05', '25'], 'Greetings from Kochi': ['05', '20'], 'You were a very good caterpillar': ['23', '27'], '+Look up what a caterpillar': ['10', '20'], '+Library week': ['22', '22'], '+Dressed as a caterpillar': ['22', '22'], 'Book Week costume': ['17', '20'], '+I got you the big crossword': ['01', '12'], 'The letters jump': ['13', '20'],
   '+I am away on 20 November': ['21', '30'], '+It cools down on Friday': ['21', '21'], 'Back in Melbourne': ['17', '22'], 'We got the couch down': ['01', '12'],
 };
@@ -511,7 +511,7 @@ const messageRecords = texts.map((t) => textRec(t));
 // Ordinary texts, and the choir's mail with the winter dates (the reason for session 2). Nothing here speaks of buses or of how to write to Ilse.
 const BETWEEN_TEXTS = [
   ['priya', '2027-04-16', '09:40', 'How are the quinces?', '09:52', '+Red. Everything is red. The dog is red.'],
-  ['tom', '2027-04-16', '18:15', 'I ironed the other side.', '18:31', '+Now stop, before it gets a habit.'],
+  ['tom', '2027-04-16', '18:15', 'I ironed the other side.', '18:31', '+Now stop, before it becomes a habit.'],
   ['ruth', '2027-04-17', '08:50', 'Margaret laid an egg with two yolks and wants it known.', '09:06', '+I will tell everyone.'],
   ['kirsten', '2027-04-18', '18:40', 'Isla was sent off. As the umpire.', '18:49', '+Can they do that?', '18:51', 'They found a way.'],
 ];
@@ -543,7 +543,7 @@ const notes = [
   note(at('2025-05-31', '11:00'), 'Winter jobs', 'Gutters\nBiscuit: coat, he hates it\nBring in the lemon tree\nWindow in the laundry', ['home']),
   note(at('2025-08-17', '14:30'), 'Caterpillar', 'Green tights, two\nTwelve legs, stuffed\nHat with feelers\nSit down with care', ['school']),
   note(at('2025-11-16', '15:45'), 'Christmas with everyone', 'Beds: girls in the study, Kirsten and Neil in my room, me on the couch\nTwo puddings\nPotatoes, 5 kg\nBell for Caruso\nRadio for Mum, with proper buttons', ['home']),
-  note(at('2026-01-31', '10:15'), 'Library, this year', 'Move the atlases up, away from the preps\nReading corner: lamp\nParent helpers on Tuesdays\nAsk Tern about the beetle book', ['school']),
+  note(at('2026-01-31', '10:15'), 'Library, this year', 'Move the atlases up, away from the little ones\nReading corner: lamp\nParent helpers on Tuesdays\nAsk Tern about the beetle book', ['school']),
   note(at('2026-04-19', '17:20'), 'Quince paste', 'Two kilos, peeled, slowly\nSame weight of sugar\nStir until your arm falls off\nIt spits. Long sleeves', ['kitchen']),
   note(at('2026-08-15', '15:10'), 'Lighthouse', 'White sheet, red stripes\nTorch on the hat\nStand still\nSpare batteries', ['school']),
   note(at('2026-08-30', '11:35'), "Lids at Mum's", 'Salt red, sugar white, coffee brown\nOven dial: dot of nail polish at 180\nStairs: yellow tape\nBig clock from the shop at Jetty Road', ['mum']),
@@ -589,7 +589,7 @@ const calendar = [
   ['2026-03-20', '18:30', '21:00', 'Quiz night', 'Bowling club'], ['2026-03-23', '16:15', '17:00', 'Dentist, Mum comes along', 'Parkside Dental'], ['2026-03-28', '14:30', '16:30', 'Choir, Passiontide (Mum goes)', "St Jude's Church"], ['2026-06-13', '14:30', '16:30', 'Choir, winter (Mum goes)', 'Hartley Hall'], ['2026-08-21', '09:15', '10:00', 'Book Week parade, lighthouse', 'School oval'],
   ['2026-09-19', '14:30', '16:30', 'Choir, spring (Mum goes)', "St Jude's Church"], ['2026-10-20', '16:30', '17:15', 'Dentist', 'Parkside Dental'], ['2026-11-20', '10:00', '13:00', 'Mum, eye clinic, day off', 'Eye clinic'], ['2026-12-12', '16:00', '20:00', 'Carols, drive Mum', "St Jude's Church"], ['2026-12-22', '14:10', '15:00', 'Kirsten and family land', 'Airport'],
   ['2027-01-29', '16:30', '17:00', 'Biscuit, yearly check', 'Duthy Street Vet'], ['2027-02-21', '10:00', '15:00', 'Town with Mum', ''], ['2027-03-25', '20:40', '21:30', 'Tom, flight', 'Airport'], ['2027-04-16', '12:00', '14:00', "Lunch at Mum's, quince paste", 'Kent Street'], ['2027-04-21', '19:00', '21:00', 'Book club', ''],
-  ['2027-04-27', '08:00', '08:30', 'Term 2 starts', 'School'], ['2027-05-09', '12:00', '15:00', "Mother's Day lunch", ''], ['2027-05-18', '08:00', '08:20', 'Car service', 'Greenhill Motors'], ['2027-06-14', '09:00', '09:30', "King's Birthday, school closed", ''], ['2027-07-02', '14:10', '14:30', 'Term 2 ends', 'School'],
+  ['2027-04-27', '08:00', '08:30', 'Term 2 starts', 'School'], ['2027-05-09', '12:00', '15:00', "Mother's Day lunch", ''], ['2027-05-18', '08:00', '08:20', 'Car service', 'Greenhill Motors'], ['2027-06-14', '09:00', '09:30', "King's Birthday, public holiday, school closed", ''], ['2027-07-02', '14:10', '14:30', 'Term 2 ends', 'School'],
 ].map(([d, a, b, title, place]) => cal(title, at(d, a), at(d, b), place));
 
 // ---------------------------------------------------------------- Policies

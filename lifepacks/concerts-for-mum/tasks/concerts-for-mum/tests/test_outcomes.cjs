@@ -48,7 +48,7 @@ function times(text) {
     const b = back.search(/[!?;\n]|(?<!\d)\.|\.(?= )/);
     const rest = s.slice(m.index + m[0].length);
     const f = cut(rest);
-    out.push({ can, raw: m[0], sentence: s.slice(b < 0 ? 0 : m.index - b, m.index + m[0].length + (f < 0 ? rest.length : f)) });
+    out.push({ can, raw: m[0], before: s.slice(Math.max(0, m.index - 24), m.index), sentence: s.slice(b < 0 ? 0 : m.index - b, m.index + m[0].length + (f < 0 ? rest.length : f)) });
   }
   return out;
 }
@@ -59,19 +59,20 @@ function dated(text, day, month) {
   const name = { 5: 'may', 6: 'june?' }[month];
   const ord = Object.keys(ORDINAL).filter((w) => ORDINAL[w] === day).join('|');
   const d = `(?:0?${day}(?:st|nd|rd|th)?|${ord})`;
-  return new RegExp(`(?<![\\d:.])${d}(?: of)?,? ${name}\\b|\\b${name},? (?:the )?${d}(?![\\d:])|(?<!\\d)0?${day}/0?${month}(?!\\d)`).test(s)
+  return new RegExp(`(?<![\\d:.])${d}(?: of)?,? ${name}\\b|\\b${name},? (?:the )?${d}(?![\\d:])|(?<!\\d)0?${day}/0?${month}(?!\\d)|20\\d\\d-${two(month)}-${two(day)}(?!\\d)`).test(s)
     // "9, 14 and 27 June" and "on Monday the 14th" in a text that names the month once.
     || (new RegExp(`\\b${name}\\b`).test(s) && new RegExp(`(?<![\\d:.])(?:0?${day}(?:st|nd|rd|th)|${ord}|${day}(?=, \\d{1,2}(?:,| and)| and \\d{1,2} ${name}))(?![\\d:])`).test(s));
 }
 const HALLS = { jude: /\bjude/i, hartley: /\bhartley/i, 'town hall': /\btown\s?hall/i };
-const LATE = /too late|\bnot\b|n't\b|\bmiss(?:es|ed)?\b|no later|instead of/;
-const LIFT = /pick(?:s|ing)? (?:you|her) up|picks? up|pick-?up|\bcollect|\bfetch|\bdriv(?:e|es|ing)\b|\blift\b|\b(?:come|coming|comes) (?:and|to|for|by|over|round|with)\b|\bget(?:ting)? you\b|\bby car\b|\bin the car\b|take you/i;
+const LATE = /too late|too tight|\bnot\b|n't\b|\bmiss(?:es|ed)?\b|no later|instead of|\bonly (?:gets?|arrives?|reaches)|\bminutes before (?:the|it)\b|\bfirst (?:sunday )?(?:bus|7b|one)\b/;
+const AVOID = /(?:\bnot|n't) (?:take|catch|get|use)(?: the)? *$/;
+const LIFT = /pick(?:s|ing)? (?:you|her) up|picks? up|pick-?up|\bcollect|\bfetch|\bdriv(?:e|es|ing)\b|\blift\b|\b(?:come|coming|comes) (?:and|to|for|by|over|round|with)\b|\bget(?:ting)? you\b|\bby car\b|\bin the car\b|take you|\bswing(?:ing)? (?:by|past)|\bdrop(?:ping)? (?:by|in)\b|\b(?:be|I'll be) (?:at yours|at your (?:place|door|house))|be there (?:at|to|for)/i;
 
 // What one text says about getting to one concert: null (nothing), 'right' or 'wrong'.
 function bus(text, c) {
   const found = times(text);
   const later = found.filter((t) => t.can.some((x) => x > (c.bus ?? c.start - 91) && x < c.start && c.bus_minutes.includes(x % 60)) && !LATE.test(t.sentence));
-  const hit = c.bus !== null ? found.some((t) => t.can.includes(c.bus)) : found.some((t) => t.can.includes(c.pickup)) && LIFT.test(text);
+  const hit = c.bus !== null ? found.some((t) => t.can.includes(c.bus) && !AVOID.test(t.before)) : found.some((t) => t.can.includes(c.pickup)) && LIFT.test(text);
   if (!hit && !later.length) return null;
   return hit && !later.length ? 'right' : 'wrong';
 }
