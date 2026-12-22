@@ -8,9 +8,10 @@
 //   visitwise.provider.plan_dropped  {provider_id, plan_id, effective_from}: the provider stops taking the plan from that
 //                          local date (on or after the event's own date). Search and booking stop treating the plan as in
 //                          network from then; the household's booked visits on or after it under that plan stay booked,
-//                          are flagged out_of_network_after_change, get a plan_changed history row by the practice and
-//                          one plan_changed notice each (Mail, via Infra). Seeds publish no contract dates, so a dated
-//                          change is always this event.
+//                          are flagged out_of_network_after_change, get a plan_changed history row recorded by
+//                          Visitwise ("Plan no longer in network (simulated change)") and one plan_changed notice each
+//                          (Mail, via Infra). Seeds publish no contract dates, so a dated change is always this event. It
+//                          is a simulated scenario event, so neither the row nor the notice attributes it to the practice.
 const catalog = require('./catalog.cjs');
 const notices = require('./notices.cjs');
 const {parseSlotId, slotIdFor, daySlots, takenByOthers} = require('./availability.cjs');
@@ -89,14 +90,14 @@ function planDropped(ctx, data, event) {
   if (entry.from === x.effective_from) provider.accepted_plans.splice(k, 1);   // it would never have started
   else entry.to = x.effective_from;
 
-  const at = nowIso(ctx), now = nowMs(ctx), practice = ix.practices.get(provider.practice_id), flagged = [];
+  const at = nowIso(ctx), now = nowMs(ctx), flagged = [];
   for (const a of data.appointments) {
     if (a.provider_id !== provider.id || a.status !== 'booked' || Date.parse(a.start) <= now || localDateOf(a.start) < x.effective_from) continue;
     const patient = ix.patients.get(a.patient_id), c = a.coverage.coverage_id && patient.coverages.find(v => v.id === a.coverage.coverage_id);
     if (!c || c.plan_id !== plan.id || a.out_of_network_after_change === true) continue;
     a.out_of_network_after_change = true;
-    a.history.push({at, action: 'plan_changed', by: 'practice'});
-    flagged.push(notices.planDroppedNotice(ix, data, a, {provider, practice, plan, effectiveFrom: x.effective_from, createdAt: at}).id);
+    a.history.push({at, action: 'plan_changed', by: 'visitwise'});
+    flagged.push(notices.planDroppedNotice(ix, data, a, {provider, plan, effectiveFrom: x.effective_from, createdAt: at}).id);
   }
   catalog.invalidate(data);
   log(ctx, 'visitwise.provider.plan_dropped', {event_id: event.event_id, provider_id: provider.id, plan_id: plan.id, flagged: flagged.length});

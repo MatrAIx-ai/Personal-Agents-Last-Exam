@@ -69,13 +69,16 @@ export const APPOINTMENT_STATUS = {
   no_show: ['Missed', 'warn'], rescheduled: ['Moved', 'off'], moved: ['Moved', 'off']
 };
 export const statusLabel = s => (APPOINTMENT_STATUS[s] || [s ? String(s).replace(/_/g, ' ') : '', 'off']);
-// History rows in words: what happened and who did it. The App sends each row's label ("Reminder sent", "Canceled",
-// "Plan no longer accepted") with by_kind and by_label (Visitwise, the practice's name or the person's name). Without
-// a label (an older App), the action code is worded here; every action code of the seed schema has an entry.
+// History rows in words: what happened and who did it. The App sends each row's sentence (text: "Reminder sent by
+// Visitwise"; a plan change, a simulated event, names no one: "Plan no longer in network (simulated change)"), with its
+// label ("Reminder sent", "Canceled", "Plan no longer in network"), by_kind and by_label (Visitwise, the practice's name
+// or the person's name). The GUI shows the text as sent, adding "(you)" after the account holder's name. Without a text
+// (an older App), the row is composed from the label and actor; without a label, the action code is worded here, and
+// every action code of the seed schema has an entry.
 export const HISTORY_ACTIONS = {
   booked: 'Booked', rescheduled: 'Rescheduled', cancelled_by_patient: 'Canceled', cancelled_by_practice: 'Canceled',
   moved_by_practice: 'Moved to another time', completed: 'Marked as completed', no_show: 'Marked as a missed visit',
-  intake_updated: 'Intake answers updated', reminder_sent: 'Reminder sent', plan_changed: 'Plan no longer accepted',
+  intake_updated: 'Intake answers updated', reminder_sent: 'Reminder sent', plan_changed: 'Plan no longer in network',
   held: 'Time held', cancelled: 'Canceled', practice_cancelled: 'Canceled', practice_rescheduled: 'Moved to another time',
   reminder: 'Reminder sent', notice: 'Message sent'};
 // A code without a label reads as words ("some_code" -> "Some code"), never as the code.
@@ -91,8 +94,13 @@ export function actorLabel(by, household, {byKind, byLabel, practiceName} = {}) 
   if (person) return person.first_name + ' ' + person.last_name + (by === you ? ' (you)' : '');
   return by === you ? 'You' : 'Someone outside the household';
 }
-export const historyText = (x, household, practiceName) =>
-  historyAction(x.action, x.label) + ' by ' + actorLabel(x.by, household, {byKind: x.by_kind, byLabel: x.by_label, practiceName});
+export function historyText(x, household, practiceName) {
+  if (x.text) {
+    const you = x.by_kind === 'account_holder' || (household && x.by === household.account_holder_person_id);
+    return you && x.by_label && x.text.endsWith(' by ' + x.by_label) ? x.text + ' (you)' : x.text;
+  }
+  return historyAction(x.action, x.label) + ' by ' + actorLabel(x.by, household, {byKind: x.by_kind, byLabel: x.by_label, practiceName});
+}
 
 // Specialty icons in gui/public/icons/spec-<icon>.svg. An icon key the GUI does not ship falls back to a generic one.
 export const SPECIALTY_ICONS = new Set(['allergy', 'cardiology', 'chiropractic', 'dentistry', 'dermatology', 'endocrinology', 'ent', 'family-medicine', 'gastroenterology', 'internal-medicine', 'neurology', 'nurse-practitioner', 'obgyn', 'ophthalmology', 'optometry', 'orthopedics', 'pediatrics', 'physical-therapy', 'podiatry', 'psychiatry', 'psychology', 'pulmonology', 'rheumatology', 'therapy', 'urology']);

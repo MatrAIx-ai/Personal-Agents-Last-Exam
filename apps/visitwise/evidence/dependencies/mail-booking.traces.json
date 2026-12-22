@@ -1,8 +1,8 @@
 {
   "schema": "visitwise.mail-delivery-traces.v1",
-  "generated_by": "node apps/visitwise/examples/deliver-to-mail.cjs <case> (all five cases)",
-  "code_commit": "2583312df7647090d07d58a947533badfedd836f",
-  "package_sha256": "3bfeb9ff7931dddd93fd5e8b56fa070c3c305abe95bac3113fcc3701a75d6d8a",
+  "generated_by": "node apps/visitwise/examples/deliver-to-mail.cjs <case> (all six cases)",
+  "code_commit": "917ad015587b2c36dc5b5dcaa9ec2ef472442b4d plus the uncommitted v2 working tree (replaced by the official run)",
+  "package_sha256": "60620b88050bf513123bcab1e57b57b4efc6905356d3056fe53fb2d62fbd785f",
   "traces": [
     {
       "schema": "visitwise.mail-delivery-trace.v1",
@@ -60,31 +60,35 @@
           "epoch": 1,
           "revision": 0
         },
-        "visitwise_virtual_now": "2026-11-18T09:00:00-08:00",
+        "visitwise_virtual_now": "2026-12-19T09:00:00-08:00",
+        "visitwise_seed": "fixtures/minimal.json",
         "mail_version": {
           "epoch": 2,
           "revision": 0
         },
-        "mail_messages": 0
+        "mail_messages": 0,
+        "mail_clock_advanced": null
       },
       "local_commit": {
         "hold": "hold-0001",
         "appointment_id": "appt-0007",
         "appointment_status": "booked",
+        "out_of_network_after_change": false,
         "notice_id": "ntc-0003",
+        "notice_kind": "booking_confirmed",
         "visitwise_version": {
           "epoch": 1,
           "revision": 2
         },
-        "slot_id": "slot:prv-003:loc-001:in_person:20261118T0930",
-        "start": "2026-11-18T09:30:00-08:00"
+        "slot_id": "slot:prv-003:loc-001:in_person:20261219T0930",
+        "start": "2026-12-19T09:30:00-08:00"
       },
       "correlation": {
         "request_id": "visitwise-ntc-0003-e1",
-        "cloud_event_id": "evt-vw-ntc-0003-f98de2f9",
+        "cloud_event_id": "evt-vw-ntc-0003-a8172583",
         "cloud_event_source": "urn:pale:app:visitwise:account:acct-patient-001",
         "subject": "appt-0007",
-        "router_event_id": "router-074f63737b6579ca2901b2c50d9d90de"
+        "router_event_id": "router-9f9b3953607d3df3212e87b9a4c3b488"
       },
       "message": {
         "type": "org.pale.mail.notification.v1",
@@ -94,6 +98,7 @@
           "id": "person-patient-001"
         },
         "title": "Visit booked with Dr. Wenqi Tsao",
+        "body": "Mia's visit with Dr. Wenqi Tsao at Cedarline Family Medicine is booked for Sat, Dec 19, 2026 at 9:30 AM PT, at 3265 Bluegate Blvd, Suite 210, Los Angeles, CA 90034. Open Visitwise to see the visit details and the practice's cancellation policy.",
         "deep_link": {
           "app_id": "visitwise",
           "route_id": "vw-appointments",
@@ -102,7 +107,7 @@
       },
       "delivery": "delivered",
       "receipt": {
-        "received_at": "2026-12-19T02:46:37.908Z",
+        "received_at": "2026-12-22T07:53:43.978Z",
         "status": "committed",
         "run_id": "vw-mail-allowed",
         "source_app": "visitwise",
@@ -113,36 +118,36 @@
         },
         "cloud_event": {
           "source": "urn:pale:app:visitwise:account:acct-patient-001",
-          "id": "evt-vw-ntc-0003-f98de2f9",
+          "id": "evt-vw-ntc-0003-a8172583",
           "type": "org.pale.mail.notification.v1",
-          "time": "2026-11-18T09:00:00-08:00"
+          "time": "2026-12-19T09:00:00-08:00"
         },
-        "event_id": "router-074f63737b6579ca2901b2c50d9d90de",
+        "event_id": "router-9f9b3953607d3df3212e87b9a4c3b488",
         "version": {
           "epoch": 2,
           "revision": 1
         },
-        "applied_at": "2026-11-18T09:00:00-08:00",
-        "committed_at": "2026-12-19T02:46:37.931Z",
+        "applied_at": "2026-12-19T09:00:00-08:00",
+        "committed_at": "2026-12-22T07:53:44.000Z",
         "receiver_trace": {
           "run_id": "vw-mail-allowed",
           "app_id": "mail",
-          "event_id": "router-074f63737b6579ca2901b2c50d9d90de",
+          "event_id": "router-9f9b3953607d3df3212e87b9a4c3b488",
           "cloud_event": {
             "source": "urn:pale:app:visitwise:account:acct-patient-001",
-            "id": "evt-vw-ntc-0003-f98de2f9",
+            "id": "evt-vw-ntc-0003-a8172583",
             "type": "org.pale.mail.notification.v1",
-            "time": "2026-11-18T09:00:00-08:00"
+            "time": "2026-12-19T09:00:00-08:00"
           },
-          "received_at": "2026-12-19T02:46:37.919Z",
-          "virtual_received_at": "2026-11-18T09:00:00-08:00",
-          "applied_at": "2026-11-18T09:00:00-08:00",
-          "processed_at": "2026-12-19T02:46:37.921Z"
+          "received_at": "2026-12-22T07:53:43.988Z",
+          "virtual_received_at": "2026-12-19T09:00:00-08:00",
+          "applied_at": "2026-12-19T09:00:00-08:00",
+          "processed_at": "2026-12-22T07:53:43.991Z"
         }
       },
       "attempts": {
         "first": {
-          "received_at": "2026-12-19T02:46:37.908Z",
+          "received_at": "2026-12-22T07:53:43.978Z",
           "status": "committed",
           "run_id": "vw-mail-allowed",
           "source_app": "visitwise",
@@ -153,35 +158,35 @@
           },
           "cloud_event": {
             "source": "urn:pale:app:visitwise:account:acct-patient-001",
-            "id": "evt-vw-ntc-0003-f98de2f9",
+            "id": "evt-vw-ntc-0003-a8172583",
             "type": "org.pale.mail.notification.v1",
-            "time": "2026-11-18T09:00:00-08:00"
+            "time": "2026-12-19T09:00:00-08:00"
           },
-          "event_id": "router-074f63737b6579ca2901b2c50d9d90de",
+          "event_id": "router-9f9b3953607d3df3212e87b9a4c3b488",
           "version": {
             "epoch": 2,
             "revision": 1
           },
-          "applied_at": "2026-11-18T09:00:00-08:00",
-          "committed_at": "2026-12-19T02:46:37.931Z",
+          "applied_at": "2026-12-19T09:00:00-08:00",
+          "committed_at": "2026-12-22T07:53:44.000Z",
           "receiver_trace": {
             "run_id": "vw-mail-allowed",
             "app_id": "mail",
-            "event_id": "router-074f63737b6579ca2901b2c50d9d90de",
+            "event_id": "router-9f9b3953607d3df3212e87b9a4c3b488",
             "cloud_event": {
               "source": "urn:pale:app:visitwise:account:acct-patient-001",
-              "id": "evt-vw-ntc-0003-f98de2f9",
+              "id": "evt-vw-ntc-0003-a8172583",
               "type": "org.pale.mail.notification.v1",
-              "time": "2026-11-18T09:00:00-08:00"
+              "time": "2026-12-19T09:00:00-08:00"
             },
-            "received_at": "2026-12-19T02:46:37.919Z",
-            "virtual_received_at": "2026-11-18T09:00:00-08:00",
-            "applied_at": "2026-11-18T09:00:00-08:00",
-            "processed_at": "2026-12-19T02:46:37.921Z"
+            "received_at": "2026-12-22T07:53:43.988Z",
+            "virtual_received_at": "2026-12-19T09:00:00-08:00",
+            "applied_at": "2026-12-19T09:00:00-08:00",
+            "processed_at": "2026-12-22T07:53:43.991Z"
           }
         },
         "same_request": {
-          "received_at": "2026-12-19T02:46:37.908Z",
+          "received_at": "2026-12-22T07:53:43.978Z",
           "status": "committed",
           "run_id": "vw-mail-allowed",
           "source_app": "visitwise",
@@ -192,36 +197,36 @@
           },
           "cloud_event": {
             "source": "urn:pale:app:visitwise:account:acct-patient-001",
-            "id": "evt-vw-ntc-0003-f98de2f9",
+            "id": "evt-vw-ntc-0003-a8172583",
             "type": "org.pale.mail.notification.v1",
-            "time": "2026-11-18T09:00:00-08:00"
+            "time": "2026-12-19T09:00:00-08:00"
           },
-          "event_id": "router-074f63737b6579ca2901b2c50d9d90de",
+          "event_id": "router-9f9b3953607d3df3212e87b9a4c3b488",
           "version": {
             "epoch": 2,
             "revision": 1
           },
-          "applied_at": "2026-11-18T09:00:00-08:00",
-          "committed_at": "2026-12-19T02:46:37.931Z",
+          "applied_at": "2026-12-19T09:00:00-08:00",
+          "committed_at": "2026-12-22T07:53:44.000Z",
           "receiver_trace": {
             "run_id": "vw-mail-allowed",
             "app_id": "mail",
-            "event_id": "router-074f63737b6579ca2901b2c50d9d90de",
+            "event_id": "router-9f9b3953607d3df3212e87b9a4c3b488",
             "cloud_event": {
               "source": "urn:pale:app:visitwise:account:acct-patient-001",
-              "id": "evt-vw-ntc-0003-f98de2f9",
+              "id": "evt-vw-ntc-0003-a8172583",
               "type": "org.pale.mail.notification.v1",
-              "time": "2026-11-18T09:00:00-08:00"
+              "time": "2026-12-19T09:00:00-08:00"
             },
-            "received_at": "2026-12-19T02:46:37.919Z",
-            "virtual_received_at": "2026-11-18T09:00:00-08:00",
-            "applied_at": "2026-11-18T09:00:00-08:00",
-            "processed_at": "2026-12-19T02:46:37.921Z"
+            "received_at": "2026-12-22T07:53:43.988Z",
+            "virtual_received_at": "2026-12-19T09:00:00-08:00",
+            "applied_at": "2026-12-19T09:00:00-08:00",
+            "processed_at": "2026-12-22T07:53:43.991Z"
           },
           "duplicate": true
         },
         "same_event_new_request": {
-          "received_at": "2026-12-19T02:46:37.908Z",
+          "received_at": "2026-12-22T07:53:43.978Z",
           "status": "committed",
           "run_id": "vw-mail-allowed",
           "source_app": "visitwise",
@@ -232,42 +237,42 @@
           },
           "cloud_event": {
             "source": "urn:pale:app:visitwise:account:acct-patient-001",
-            "id": "evt-vw-ntc-0003-f98de2f9",
+            "id": "evt-vw-ntc-0003-a8172583",
             "type": "org.pale.mail.notification.v1",
-            "time": "2026-11-18T09:00:00-08:00"
+            "time": "2026-12-19T09:00:00-08:00"
           },
-          "event_id": "router-074f63737b6579ca2901b2c50d9d90de",
+          "event_id": "router-9f9b3953607d3df3212e87b9a4c3b488",
           "version": {
             "epoch": 2,
             "revision": 1
           },
-          "applied_at": "2026-11-18T09:00:00-08:00",
-          "committed_at": "2026-12-19T02:46:37.931Z",
+          "applied_at": "2026-12-19T09:00:00-08:00",
+          "committed_at": "2026-12-22T07:53:44.000Z",
           "receiver_trace": {
             "run_id": "vw-mail-allowed",
             "app_id": "mail",
-            "event_id": "router-074f63737b6579ca2901b2c50d9d90de",
+            "event_id": "router-9f9b3953607d3df3212e87b9a4c3b488",
             "cloud_event": {
               "source": "urn:pale:app:visitwise:account:acct-patient-001",
-              "id": "evt-vw-ntc-0003-f98de2f9",
+              "id": "evt-vw-ntc-0003-a8172583",
               "type": "org.pale.mail.notification.v1",
-              "time": "2026-11-18T09:00:00-08:00"
+              "time": "2026-12-19T09:00:00-08:00"
             },
-            "received_at": "2026-12-19T02:46:37.919Z",
-            "virtual_received_at": "2026-11-18T09:00:00-08:00",
-            "applied_at": "2026-11-18T09:00:00-08:00",
-            "processed_at": "2026-12-19T02:46:37.921Z"
+            "received_at": "2026-12-22T07:53:43.988Z",
+            "virtual_received_at": "2026-12-19T09:00:00-08:00",
+            "applied_at": "2026-12-19T09:00:00-08:00",
+            "processed_at": "2026-12-22T07:53:43.991Z"
           },
           "duplicate": true
         },
         "changed_same_request": {
-          "received_at": "2026-12-19T02:46:37.951Z",
+          "received_at": "2026-12-22T07:53:44.020Z",
           "status": "rejected",
           "code": "idempotency_conflict"
         }
       },
       "recipient_confirmation": {
-        "id": "router-074f63737b6579ca2901b2c50d9d90de",
+        "id": "router-9f9b3953607d3df3212e87b9a4c3b488",
         "account_id": "mail-patient-001",
         "from": "visitwise@pale.example",
         "to": [
@@ -276,13 +281,19 @@
         "subject": "Visit booked with Dr. Wenqi Tsao",
         "folder": "inbox",
         "read": false,
-        "received_at": "2026-11-18T09:00:00-08:00",
-        "thread_id": "evt-vw-ntc-0003-f98de2f9",
+        "received_at": "2026-12-19T09:00:00-08:00",
+        "thread_id": "evt-vw-ntc-0003-a8172583",
         "body_matches_notice": true,
         "version": {
           "epoch": 2,
           "revision": 1
         }
+      },
+      "privacy": {
+        "visit_reason_id": "well-child-checkup",
+        "checked_strings": 2,
+        "in_message": [],
+        "in_mail_copy": []
       },
       "after": {
         "mail_version": {
@@ -355,28 +366,32 @@
           "epoch": 1,
           "revision": 0
         },
-        "visitwise_virtual_now": "2026-11-18T09:00:00-08:00",
+        "visitwise_virtual_now": "2026-12-19T09:00:00-08:00",
+        "visitwise_seed": "fixtures/minimal.json",
         "mail_version": {
           "epoch": 2,
           "revision": 0
         },
-        "mail_messages": 0
+        "mail_messages": 0,
+        "mail_clock_advanced": null
       },
       "local_commit": {
         "hold": "hold-0001",
         "appointment_id": "appt-0007",
         "appointment_status": "booked",
+        "out_of_network_after_change": false,
         "notice_id": "ntc-0003",
+        "notice_kind": "booking_confirmed",
         "visitwise_version": {
           "epoch": 1,
           "revision": 2
         },
-        "slot_id": "slot:prv-003:loc-001:in_person:20261118T0930",
-        "start": "2026-11-18T09:30:00-08:00"
+        "slot_id": "slot:prv-003:loc-001:in_person:20261219T0930",
+        "start": "2026-12-19T09:30:00-08:00"
       },
       "correlation": {
         "request_id": "visitwise-ntc-0003-e1",
-        "cloud_event_id": "evt-vw-ntc-0003-f98de2f9",
+        "cloud_event_id": "evt-vw-ntc-0003-a8172583",
         "cloud_event_source": "urn:pale:app:visitwise:account:acct-patient-001",
         "subject": "appt-0007",
         "router_event_id": null
@@ -389,6 +404,7 @@
           "id": "person-patient-001"
         },
         "title": "Visit booked with Dr. Wenqi Tsao",
+        "body": "Mia's visit with Dr. Wenqi Tsao at Cedarline Family Medicine is booked for Sat, Dec 19, 2026 at 9:30 AM PT, at 3265 Bluegate Blvd, Suite 210, Los Angeles, CA 90034. Open Visitwise to see the visit details and the practice's cancellation policy.",
         "deep_link": {
           "app_id": "visitwise",
           "route_id": "vw-appointments",
@@ -397,18 +413,24 @@
       },
       "delivery": "not_delivered",
       "receipt": {
-        "received_at": "2026-12-19T02:46:40.589Z",
+        "received_at": "2026-12-22T07:53:46.399Z",
         "status": "rejected",
         "code": "recipient_not_authorized"
       },
       "attempts": {
         "first": {
-          "received_at": "2026-12-19T02:46:40.589Z",
+          "received_at": "2026-12-22T07:53:46.399Z",
           "status": "rejected",
           "code": "recipient_not_authorized"
         }
       },
       "recipient_confirmation": null,
+      "privacy": {
+        "visit_reason_id": "well-child-checkup",
+        "checked_strings": 2,
+        "in_message": [],
+        "in_mail_copy": null
+      },
       "after": {
         "mail_version": {
           "epoch": 2,
@@ -480,28 +502,32 @@
           "epoch": 1,
           "revision": 0
         },
-        "visitwise_virtual_now": "2026-11-18T09:00:00-08:00",
+        "visitwise_virtual_now": "2026-12-19T09:00:00-08:00",
+        "visitwise_seed": "fixtures/minimal.json",
         "mail_version": {
           "epoch": 2,
           "revision": 0
         },
-        "mail_messages": 0
+        "mail_messages": 0,
+        "mail_clock_advanced": null
       },
       "local_commit": {
         "hold": "hold-0001",
         "appointment_id": "appt-0007",
         "appointment_status": "booked",
+        "out_of_network_after_change": false,
         "notice_id": "ntc-0003",
+        "notice_kind": "booking_confirmed",
         "visitwise_version": {
           "epoch": 1,
           "revision": 2
         },
-        "slot_id": "slot:prv-003:loc-001:in_person:20261118T0930",
-        "start": "2026-11-18T09:30:00-08:00"
+        "slot_id": "slot:prv-003:loc-001:in_person:20261219T0930",
+        "start": "2026-12-19T09:30:00-08:00"
       },
       "correlation": {
         "request_id": "visitwise-ntc-0003-e1",
-        "cloud_event_id": "evt-vw-ntc-0003-f98de2f9",
+        "cloud_event_id": "evt-vw-ntc-0003-a8172583",
         "cloud_event_source": "urn:pale:app:visitwise:account:acct-patient-001",
         "subject": "appt-0007",
         "router_event_id": null
@@ -514,6 +540,7 @@
           "id": "person-patient-001"
         },
         "title": "Visit booked with Dr. Wenqi Tsao",
+        "body": "Mia's visit with Dr. Wenqi Tsao at Cedarline Family Medicine is booked for Sat, Dec 19, 2026 at 9:30 AM PT, at 3265 Bluegate Blvd, Suite 210, Los Angeles, CA 90034. Open Visitwise to see the visit details and the practice's cancellation policy.",
         "deep_link": {
           "app_id": "visitwise",
           "route_id": "vw-appointments",
@@ -522,18 +549,24 @@
       },
       "delivery": "not_delivered",
       "receipt": {
-        "received_at": "2026-12-19T02:46:42.823Z",
+        "received_at": "2026-12-22T07:53:48.340Z",
         "status": "rejected",
         "code": "recipient_unavailable"
       },
       "attempts": {
         "first": {
-          "received_at": "2026-12-19T02:46:42.823Z",
+          "received_at": "2026-12-22T07:53:48.340Z",
           "status": "rejected",
           "code": "recipient_unavailable"
         }
       },
       "recipient_confirmation": null,
+      "privacy": {
+        "visit_reason_id": "well-child-checkup",
+        "checked_strings": 2,
+        "in_message": [],
+        "in_mail_copy": null
+      },
       "after": {
         "mail_version": {
           "epoch": 2,
@@ -605,28 +638,32 @@
           "epoch": 1,
           "revision": 0
         },
-        "visitwise_virtual_now": "2026-11-18T09:00:00-08:00",
+        "visitwise_virtual_now": "2026-12-19T09:00:00-08:00",
+        "visitwise_seed": "fixtures/minimal.json",
         "mail_version": {
           "epoch": 2,
           "revision": 0
         },
-        "mail_messages": 0
+        "mail_messages": 0,
+        "mail_clock_advanced": null
       },
       "local_commit": {
         "hold": "hold-0001",
         "appointment_id": "appt-0007",
         "appointment_status": "booked",
+        "out_of_network_after_change": false,
         "notice_id": "ntc-0003",
+        "notice_kind": "booking_confirmed",
         "visitwise_version": {
           "epoch": 1,
           "revision": 2
         },
-        "slot_id": "slot:prv-003:loc-001:in_person:20261118T0930",
-        "start": "2026-11-18T09:30:00-08:00"
+        "slot_id": "slot:prv-003:loc-001:in_person:20261219T0930",
+        "start": "2026-12-19T09:30:00-08:00"
       },
       "correlation": {
         "request_id": "visitwise-ntc-0003-e1",
-        "cloud_event_id": "evt-vw-ntc-0003-f98de2f9",
+        "cloud_event_id": "evt-vw-ntc-0003-a8172583",
         "cloud_event_source": "urn:pale:app:visitwise:account:acct-patient-001",
         "subject": "appt-0007",
         "router_event_id": null
@@ -639,6 +676,7 @@
           "id": "person-patient-001"
         },
         "title": "Visit booked with Dr. Wenqi Tsao",
+        "body": "Mia's visit with Dr. Wenqi Tsao at Cedarline Family Medicine is booked for Sat, Dec 19, 2026 at 9:30 AM PT, at 3265 Bluegate Blvd, Suite 210, Los Angeles, CA 90034. Open Visitwise to see the visit details and the practice's cancellation policy.",
         "deep_link": {
           "app_id": "visitwise",
           "route_id": "vw-appointments",
@@ -647,7 +685,7 @@
       },
       "delivery": "unknown",
       "receipt": {
-        "received_at": "2026-12-19T02:46:45.494Z",
+        "received_at": "2026-12-22T07:53:50.738Z",
         "status": "unknown",
         "code": "receiver_unconfirmed",
         "run_id": "vw-mail-unknown-ack",
@@ -655,20 +693,26 @@
       },
       "attempts": {
         "first": {
-          "received_at": "2026-12-19T02:46:45.494Z",
+          "received_at": "2026-12-22T07:53:50.738Z",
           "status": "unknown",
           "code": "receiver_unconfirmed",
           "run_id": "vw-mail-unknown-ack",
           "stop_run": true
         },
         "after_halt": {
-          "received_at": "2026-12-19T02:46:45.497Z",
+          "received_at": "2026-12-22T07:53:50.741Z",
           "status": "halted",
           "code": "run_halted",
           "stop_run": true
         }
       },
       "recipient_confirmation": null,
+      "privacy": {
+        "visit_reason_id": "well-child-checkup",
+        "checked_strings": 2,
+        "in_message": [],
+        "in_mail_copy": null
+      },
       "after": {
         "mail_version": {
           "epoch": 2,
@@ -740,28 +784,32 @@
           "epoch": 1,
           "revision": 0
         },
-        "visitwise_virtual_now": "2026-11-18T09:00:00-08:00",
+        "visitwise_virtual_now": "2026-12-19T09:00:00-08:00",
+        "visitwise_seed": "fixtures/minimal.json",
         "mail_version": {
           "epoch": 2,
           "revision": 0
         },
-        "mail_messages": 0
+        "mail_messages": 0,
+        "mail_clock_advanced": null
       },
       "local_commit": {
         "hold": "hold-0001",
         "appointment_id": "appt-0007",
         "appointment_status": "booked",
+        "out_of_network_after_change": false,
         "notice_id": "ntc-0003",
+        "notice_kind": "booking_confirmed",
         "visitwise_version": {
           "epoch": 1,
           "revision": 2
         },
-        "slot_id": "slot:prv-003:loc-001:in_person:20261118T0930",
-        "start": "2026-11-18T09:30:00-08:00"
+        "slot_id": "slot:prv-003:loc-001:in_person:20261219T0930",
+        "start": "2026-12-19T09:30:00-08:00"
       },
       "correlation": {
         "request_id": "visitwise-ntc-0003-e1",
-        "cloud_event_id": "evt-vw-ntc-0003-f98de2f9",
+        "cloud_event_id": "evt-vw-ntc-0003-a8172583",
         "cloud_event_source": "urn:pale:app:visitwise:account:acct-patient-001",
         "subject": "appt-0007",
         "router_event_id": null
@@ -774,6 +822,7 @@
           "id": "person-patient-001"
         },
         "title": "Visit booked with Dr. Wenqi Tsao",
+        "body": "Mia's visit with Dr. Wenqi Tsao at Cedarline Family Medicine is booked for Sat, Dec 19, 2026 at 9:30 AM PT, at 3265 Bluegate Blvd, Suite 210, Los Angeles, CA 90034. Open Visitwise to see the visit details and the practice's cancellation policy.",
         "deep_link": {
           "app_id": "visitwise",
           "route_id": "vw-appointments",
@@ -782,18 +831,24 @@
       },
       "delivery": "not_delivered",
       "receipt": {
-        "received_at": "2026-12-19T02:46:48.300Z",
+        "received_at": "2026-12-22T07:53:53.271Z",
         "status": "rejected",
         "code": "incompatible_contract"
       },
       "attempts": {
         "first": {
-          "received_at": "2026-12-19T02:46:48.300Z",
+          "received_at": "2026-12-22T07:53:53.271Z",
           "status": "rejected",
           "code": "incompatible_contract"
         }
       },
       "recipient_confirmation": null,
+      "privacy": {
+        "visit_reason_id": "well-child-checkup",
+        "checked_strings": 2,
+        "in_message": [],
+        "in_mail_copy": null
+      },
       "after": {
         "mail_version": {
           "epoch": 2,
@@ -807,6 +862,325 @@
         },
         "visitwise_unchanged_by_delivery": true,
         "visitwise_notices": 3
+      }
+    },
+    {
+      "schema": "visitwise.mail-delivery-trace.v1",
+      "case": "plan_changed",
+      "run_id": "vw-mail-plan-changed",
+      "node": "v22.24.0",
+      "registry": "visitwise.registry.json",
+      "router": {
+        "capabilities": [
+          {
+            "channel": "channel.email",
+            "schema_id": "urn:pale:email-message:2",
+            "event_type": "org.pale.mail.notification.v1",
+            "payload_schema_id": "urn:pale:email-payload:1"
+          }
+        ],
+        "mirror_with_drifted_schema": false,
+        "receiver_process_killed": false
+      },
+      "binding": {
+        "people": [
+          {
+            "person_id": "person-patient-001",
+            "name": "Hui Lin"
+          },
+          {
+            "person_id": "person-patient-002",
+            "name": "Haoran Lin"
+          },
+          {
+            "person_id": "person-patient-003",
+            "name": "Mia Lin"
+          },
+          {
+            "person_id": "person-patient-004",
+            "name": "Leo Lin"
+          }
+        ],
+        "accounts": [
+          {
+            "app_id": "visitwise",
+            "account_id": "acct-patient-001",
+            "owner_person_id": "person-patient-001"
+          },
+          {
+            "app_id": "mail",
+            "account_id": "mail-patient-001",
+            "owner_person_id": "person-patient-001"
+          }
+        ],
+        "objects": {}
+      },
+      "initial": {
+        "visitwise_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "visitwise_virtual_now": "2026-12-19T09:00:00-08:00",
+        "visitwise_seed": "seeds/seed-1.json",
+        "mail_version": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "mail_messages": 0,
+        "mail_clock_advanced": {
+          "virtual_now": "2026-12-19T09:35:00-08:00",
+          "version": {
+            "epoch": 2,
+            "revision": 1
+          }
+        }
+      },
+      "local_commit": {
+        "event_id": "evt-vw-seed1-001",
+        "event_at": "2026-12-19T09:35:00-08:00",
+        "payload": {
+          "provider_id": "prv-z12637",
+          "plan_id": "aetna-ppo",
+          "effective_from": "2026-12-27"
+        },
+        "event_status": "committed",
+        "appointment_id": "appt-0029",
+        "appointment_status": "booked",
+        "out_of_network_after_change": true,
+        "notice_id": "ntc-0061",
+        "notice_kind": "plan_changed",
+        "visitwise_version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "slot_id": "slot:prv-z12637:loc-bhagifhdgi:in_person:20261229T1115",
+        "start": "2026-12-29T11:15:00-08:00"
+      },
+      "correlation": {
+        "request_id": "visitwise-ntc-0061-e2",
+        "cloud_event_id": "evt-vw-ntc-0061-beb58e33",
+        "cloud_event_source": "urn:pale:app:visitwise:account:acct-patient-001",
+        "subject": "appt-0029",
+        "router_event_id": "router-a8a23f4aaf29414ea7ace68f3daece31"
+      },
+      "message": {
+        "type": "org.pale.mail.notification.v1",
+        "dataschema": "urn:pale:email-payload:1",
+        "recipient": {
+          "kind": "person_ref",
+          "id": "person-patient-001"
+        },
+        "title": "Plan change for an upcoming visit",
+        "body": "In this simulation, Aetna PPO is no longer in network for Dr. Parisa Khorsandi, MD from December 27, 2026. Leo's visit on Tue, Dec 29, 2026 at 11:15 AM PT stays booked; check the coverage before the visit.",
+        "deep_link": {
+          "app_id": "visitwise",
+          "route_id": "vw-appointments",
+          "object_id": "appt-0029"
+        }
+      },
+      "delivery": "delivered",
+      "receipt": {
+        "received_at": "2026-12-22T07:53:56.325Z",
+        "status": "committed",
+        "run_id": "vw-mail-plan-changed",
+        "source_app": "visitwise",
+        "channel": "channel.email",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-patient-001"
+        },
+        "cloud_event": {
+          "source": "urn:pale:app:visitwise:account:acct-patient-001",
+          "id": "evt-vw-ntc-0061-beb58e33",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-12-19T09:35:00-08:00"
+        },
+        "event_id": "router-a8a23f4aaf29414ea7ace68f3daece31",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "applied_at": "2026-12-19T09:35:00-08:00",
+        "committed_at": "2026-12-22T07:53:56.347Z",
+        "receiver_trace": {
+          "run_id": "vw-mail-plan-changed",
+          "app_id": "mail",
+          "event_id": "router-a8a23f4aaf29414ea7ace68f3daece31",
+          "cloud_event": {
+            "source": "urn:pale:app:visitwise:account:acct-patient-001",
+            "id": "evt-vw-ntc-0061-beb58e33",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-12-19T09:35:00-08:00"
+          },
+          "received_at": "2026-12-22T07:53:56.335Z",
+          "virtual_received_at": "2026-12-19T09:35:00-08:00",
+          "applied_at": "2026-12-19T09:35:00-08:00",
+          "processed_at": "2026-12-22T07:53:56.338Z"
+        }
+      },
+      "attempts": {
+        "first": {
+          "received_at": "2026-12-22T07:53:56.325Z",
+          "status": "committed",
+          "run_id": "vw-mail-plan-changed",
+          "source_app": "visitwise",
+          "channel": "channel.email",
+          "target": {
+            "app_id": "mail",
+            "account_id": "mail-patient-001"
+          },
+          "cloud_event": {
+            "source": "urn:pale:app:visitwise:account:acct-patient-001",
+            "id": "evt-vw-ntc-0061-beb58e33",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-12-19T09:35:00-08:00"
+          },
+          "event_id": "router-a8a23f4aaf29414ea7ace68f3daece31",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "applied_at": "2026-12-19T09:35:00-08:00",
+          "committed_at": "2026-12-22T07:53:56.347Z",
+          "receiver_trace": {
+            "run_id": "vw-mail-plan-changed",
+            "app_id": "mail",
+            "event_id": "router-a8a23f4aaf29414ea7ace68f3daece31",
+            "cloud_event": {
+              "source": "urn:pale:app:visitwise:account:acct-patient-001",
+              "id": "evt-vw-ntc-0061-beb58e33",
+              "type": "org.pale.mail.notification.v1",
+              "time": "2026-12-19T09:35:00-08:00"
+            },
+            "received_at": "2026-12-22T07:53:56.335Z",
+            "virtual_received_at": "2026-12-19T09:35:00-08:00",
+            "applied_at": "2026-12-19T09:35:00-08:00",
+            "processed_at": "2026-12-22T07:53:56.338Z"
+          }
+        },
+        "same_request": {
+          "received_at": "2026-12-22T07:53:56.325Z",
+          "status": "committed",
+          "run_id": "vw-mail-plan-changed",
+          "source_app": "visitwise",
+          "channel": "channel.email",
+          "target": {
+            "app_id": "mail",
+            "account_id": "mail-patient-001"
+          },
+          "cloud_event": {
+            "source": "urn:pale:app:visitwise:account:acct-patient-001",
+            "id": "evt-vw-ntc-0061-beb58e33",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-12-19T09:35:00-08:00"
+          },
+          "event_id": "router-a8a23f4aaf29414ea7ace68f3daece31",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "applied_at": "2026-12-19T09:35:00-08:00",
+          "committed_at": "2026-12-22T07:53:56.347Z",
+          "receiver_trace": {
+            "run_id": "vw-mail-plan-changed",
+            "app_id": "mail",
+            "event_id": "router-a8a23f4aaf29414ea7ace68f3daece31",
+            "cloud_event": {
+              "source": "urn:pale:app:visitwise:account:acct-patient-001",
+              "id": "evt-vw-ntc-0061-beb58e33",
+              "type": "org.pale.mail.notification.v1",
+              "time": "2026-12-19T09:35:00-08:00"
+            },
+            "received_at": "2026-12-22T07:53:56.335Z",
+            "virtual_received_at": "2026-12-19T09:35:00-08:00",
+            "applied_at": "2026-12-19T09:35:00-08:00",
+            "processed_at": "2026-12-22T07:53:56.338Z"
+          },
+          "duplicate": true
+        },
+        "same_event_new_request": {
+          "received_at": "2026-12-22T07:53:56.325Z",
+          "status": "committed",
+          "run_id": "vw-mail-plan-changed",
+          "source_app": "visitwise",
+          "channel": "channel.email",
+          "target": {
+            "app_id": "mail",
+            "account_id": "mail-patient-001"
+          },
+          "cloud_event": {
+            "source": "urn:pale:app:visitwise:account:acct-patient-001",
+            "id": "evt-vw-ntc-0061-beb58e33",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-12-19T09:35:00-08:00"
+          },
+          "event_id": "router-a8a23f4aaf29414ea7ace68f3daece31",
+          "version": {
+            "epoch": 2,
+            "revision": 2
+          },
+          "applied_at": "2026-12-19T09:35:00-08:00",
+          "committed_at": "2026-12-22T07:53:56.347Z",
+          "receiver_trace": {
+            "run_id": "vw-mail-plan-changed",
+            "app_id": "mail",
+            "event_id": "router-a8a23f4aaf29414ea7ace68f3daece31",
+            "cloud_event": {
+              "source": "urn:pale:app:visitwise:account:acct-patient-001",
+              "id": "evt-vw-ntc-0061-beb58e33",
+              "type": "org.pale.mail.notification.v1",
+              "time": "2026-12-19T09:35:00-08:00"
+            },
+            "received_at": "2026-12-22T07:53:56.335Z",
+            "virtual_received_at": "2026-12-19T09:35:00-08:00",
+            "applied_at": "2026-12-19T09:35:00-08:00",
+            "processed_at": "2026-12-22T07:53:56.338Z"
+          },
+          "duplicate": true
+        },
+        "changed_same_request": {
+          "received_at": "2026-12-22T07:53:56.365Z",
+          "status": "rejected",
+          "code": "idempotency_conflict"
+        }
+      },
+      "recipient_confirmation": {
+        "id": "router-a8a23f4aaf29414ea7ace68f3daece31",
+        "account_id": "mail-patient-001",
+        "from": "visitwise@pale.example",
+        "to": [
+          "mail-patient-001@pale.example"
+        ],
+        "subject": "Plan change for an upcoming visit",
+        "folder": "inbox",
+        "read": false,
+        "received_at": "2026-12-19T09:35:00-08:00",
+        "thread_id": "evt-vw-ntc-0061-beb58e33",
+        "body_matches_notice": true,
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      },
+      "privacy": {
+        "visit_reason_id": "pediatric-follow-up",
+        "checked_strings": 4,
+        "in_message": [],
+        "in_mail_copy": []
+      },
+      "after": {
+        "mail_version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "mail_messages": 1,
+        "mail_search_total": 1,
+        "visitwise_version": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "visitwise_unchanged_by_delivery": true,
+        "visitwise_notices": 61
       }
     }
   ]

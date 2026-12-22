@@ -1,7 +1,7 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "visitwise-minimal",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Visitwise package dataset. Its records are the smoke fixture fixtures/minimal.json (63 hand-authored records, source fixture-authored), which Core loads with this file. Revised scope (agreed with the reviewer on PR #470 on 2026-12-21, under the rule merged in #633): the catalog becomes thousands of providers across Los Angeles County, split across seeds each under the 2 MiB env.load_seed cap, with public business facts (clinician and practice names, street addresses, map points, practice phones) and what Zocdoc publishes about each provider (photograph, rating and sub-ratings, review count, accepted plans and languages, and each review's rating, date and reviewer) kept exactly as displayed; review text and the About text are rewritten with the same meaning (text_policy rewritten, env-real-data rule 10) unless the reviewer asks for them verbatim. Office hours and closures, which Zocdoc's pages do not publish, the open times generated inside them and the household's records stay synthetic, labelled with that reason. How the Zocdoc-published fields may be collected waits for the reviewer's answer; until then the seeds are a development build from the five pages saved on 2026-12-18. The evaluation seeds are seeds/seed-1.json (la-county, 606 records: 5 carriers, 1 plans, 15 practices, 18 locations, 25 providers, 38 templates, 360 exceptions, 50 reviews, 4 patients, 29 appointments, 1 fees, 60 notices; 365,095 bytes), built by tools/build-seeds.cjs from the Zocdoc pages saved in the author's own browser session and the CMS Doctors and Clinicians file; each loads with this file re-scoped to it (tools/coverage.cjs). Labels per record: apps/visitwise/evidence/data/labels.json; the data report is apps/visitwise/evidence/data/record-kinds.md and real-data-report.md.",
   "record_source_ids": [
     "fixture-authored"
@@ -130,7 +130,7 @@
       "generation": {
         "method": "manual",
         "tool": "fixture authoring (apps/visitwise/fixtures/minimal.json)",
-        "tool_version": "1.0.0",
+        "tool_version": "2.0.0",
         "seed": null,
         "parameters": {}
       }

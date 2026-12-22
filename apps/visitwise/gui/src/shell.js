@@ -51,7 +51,7 @@ function navLinks(account) {
   ];
 }
 
-// The folded menu of a narrow window: the App's clock, then the bar's links that open a page (what v1 does not have
+// The folded menu of a narrow window: the App's clock, then the bar's links that open a page (what this version does not have
 // stays in the footer, disabled with its reason).
 const burgerItems = (clockText = '') => [...(clockText ? [{heading: clockText}] : []), {heading: 'Search for care'},
   ['Home', '/'], ['Specialties, A to Z', '/specialties'], ['Search near home', '/search'], ['Video visits', '/search?type=video'],
@@ -59,7 +59,7 @@ const burgerItems = (clockText = '') => [...(clockText ? [{heading: clockText}] 
 const burger = cls => menu('', burgerItems(), {cls: 'nav-burger ' + cls, align: 'right', label: 'Menu',
   labelNode: h('span', {class: 'burger-label'}, icon('menu', 'icon'), h('span', {class: 'sr-only'}, 'Menu'))});
 
-// The footer's link columns. Every link opens a Visitwise page; what v1 does not have is shown disabled with the
+// The footer's link columns. Every link opens a Visitwise page; what this version does not have is shown disabled with the
 // reason. "Top specialties" is filled from the App (setSpecialties).
 function footerColumns(topSpecs) {
   const col = (title, items) => h('div', {class: 'footer-col'}, h('h2', {class: 'footer-head'}, title),

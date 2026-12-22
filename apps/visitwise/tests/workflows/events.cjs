@@ -122,14 +122,17 @@ test('provider.plan_dropped: the plan ends on the date; a booked visit after it 
   assert.deepEqual(entry, {plan_id: 'sunmesa-hmo-bronze', from: '2026-02-01', to: '2026-12-25'});
   const after = f.call(T('appointments.get'), {appointment_id: 'appt-0004'}).appointment;
   assert.deepEqual([after.status, after.out_of_network_after_change, after.slot_id], ['booked', true, before.slot_id]);
-  assert.deepEqual(after.history.at(-1), {at: '2026-12-19T09:30:00-08:00', action: 'plan_changed', by: 'practice', label: 'Plan no longer accepted',
-    by_kind: 'practice', by_label: 'Cedarline Family Medicine', text: 'Plan no longer accepted by Cedarline Family Medicine'});
+  // A simulated scenario event: Visitwise records the change in its own voice and attributes it to no one.
+  assert.deepEqual(after.history.at(-1), {at: '2026-12-19T09:30:00-08:00', action: 'plan_changed', by: 'visitwise', label: 'Plan no longer in network',
+    by_kind: 'visitwise', by_label: 'Visitwise', text: 'Plan no longer in network (simulated change)'});
   assert.equal(f.call(T('appointments.get'), {appointment_id: early.appointment.id}).appointment.out_of_network_after_change, false);
   const notices = f.call(T('notices.list'), {appointment_id: 'appt-0004'}).notices.filter(n => n.kind === 'plan_changed');
   assert.equal(notices.length, 1);
   const n = notices[0];
-  assert.deepEqual([n.recipient_person_id, n.created_at, n.title], [HOLDER, '2026-12-19T09:30:00-08:00', 'Dr. Wenqi Tsao no longer takes Sunmesa HMO Bronze']);
-  assert.match(n.body, /from December 25, 2026\. Mia's visit on Sat, Dec 26, 2026 at 10:00 AM PT is still booked/);
+  assert.deepEqual([n.recipient_person_id, n.created_at, n.title], [HOLDER, '2026-12-19T09:30:00-08:00', 'Plan change for an upcoming visit']);
+  assert.equal(n.body, 'In this simulation, Sunmesa HMO Bronze is no longer in network for Dr. Wenqi Tsao from December 25, 2026. ' +
+    'Mia\'s visit on Sat, Dec 26, 2026 at 10:00 AM PT stays booked; check the coverage before the visit.');
+  assert.ok(!/Cedarline|says/.test(n.title + n.body), 'nothing is attributed to the practice');
   assert.ok(!/sick|well-child|intake/i.test(n.body), 'no visit reason or intake in the notice');
   assert.deepEqual(after.notice_ids.includes(n.id), true);
   const wire = f.call(T('notices.outbound'), {notice_id: n.id}).message;

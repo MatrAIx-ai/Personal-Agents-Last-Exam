@@ -92,7 +92,7 @@ export async function appointmentPage(ctx) {
         h('dt', {}, 'Patient'), h('dd', {}, a.patient.first_name + ' ' + a.patient.last_name + ' (' + (a.patient_status === 'returning' ? 'returning' : 'new') + ' patient)'),
         h('dt', {}, 'Payment'), h('dd', {}, a.coverage.kind === 'self_pay' ? 'Self-pay' : planText(a.coverage.carrier_name, a.coverage.plan_name) + ' · Member ' + a.coverage.member_id),
         h('dt', {}, 'Status'), h('dd', {}, chip(a.status)),
-        a.out_of_network_after_change ? [h('dt', {}, 'Network'), h('dd', {}, 'The practice stopped taking this plan after the visit was booked. The visit stays booked.')] : null,
+        a.out_of_network_after_change ? [h('dt', {}, 'Network'), h('dd', {}, 'In this simulation, this plan is no longer in network since the visit was booked. The visit stays booked; check the coverage before the visit.')] : null,
         h('dt', {}, 'Booked'), h('dd', {}, instantLong(a.booked_at))),
       a.upcoming ? h('div', {class: 'btn-row'}, later('button', {class: 'btn btn-outline', type: 'button'}, 'Reschedule'), later('button', {class: 'btn btn-outline', type: 'button'}, 'Cancel visit')) : null),
     h('section', {class: 'ap-card'}, h('h2', {class: 'ap-card-title'}, 'Answers sent to the practice'),

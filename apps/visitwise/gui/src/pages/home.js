@@ -140,7 +140,7 @@ export async function homePage(ctx) {
       h('span', {class: 'how-icon'}, icon(ic, 'icon')), h('p', {class: 'how-step'}, 'Step ' + (i + 1)),
       h('h3', {class: 'how-title'}, title), h('p', {class: 'how-text'}, text), link(href, {class: 'btn btn-outline'}, label)))));
 
-  // For practices: v1 has no practice accounts, so the band's action is disabled with the reason.
+  // For practices: this version has no practice accounts, so the band's action is disabled with the reason.
   const practices = h('section', {class: 'home-practices section section-band', 'aria-labelledby': 'prac-title'},
     h('div', {class: 'practices-band'},
       h('div', {}, h('h2', {class: 'section-title', id: 'prac-title'}, 'Run a practice?'),

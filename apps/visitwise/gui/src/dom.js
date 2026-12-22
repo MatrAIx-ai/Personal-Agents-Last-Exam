@@ -55,7 +55,7 @@ export function link(href, attrs, ...children) {
   return h('a', {...attrs, href, 'data-link': ''}, ...children);
 }
 
-// A control that is out of scope for v1: visibly disabled (aria-disabled, so hover and focus still reach it), with
+// A control that is out of scope for this version: visibly disabled (aria-disabled, so hover and focus still reach it), with
 // the reason shown as a tooltip on hover and focus (CSS, from data-later) and as its accessible description (one
 // shared hidden element, so the name stays the visible text). Non-button tags get role="link" unless given a role.
 export const LATER = 'Coming in a later version';

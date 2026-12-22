@@ -37,19 +37,21 @@ function bookingNotice(ix, ctx, data, appointment, createdAt) {
   return record;
 }
 
-// A provider's plan change (visitwise.provider.plan_dropped) for one booked visit on or after the change.
+// A provider's plan change (visitwise.provider.plan_dropped) for one booked visit on or after the change. The event is a
+// simulated scenario event that can name a real provider, so the notice speaks in Visitwise's own voice, says it is a
+// simulation and attributes nothing to the practice. Like every notice, it names no visit reason or intake answer.
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
   'November', 'December'];
 const spokenDate = d => MONTH_NAMES[+d.slice(5, 7) - 1] + ' ' + Number(d.slice(8, 10)) + ', ' + d.slice(0, 4);
-function planDroppedNotice(ix, data, appointment, {provider, practice, plan, effectiveFrom, createdAt}) {
+function planDroppedNotice(ix, data, appointment, {provider, plan, effectiveFrom, createdAt}) {
   const patient = ix.patients.get(appointment.patient_id);
   const who = patient.person_id === data.household.account_holder_person_id ? 'Your' : patient.first_name + '\'s';
   const record = {
     id: nextId(data, 'notice'), kind: 'plan_changed', recipient_person_id: recipientFor(data, patient),
-    appointment_id: appointment.id, title: provider.display_name + ' no longer takes ' + plan.name,
-    body: practice.name + ' says ' + provider.display_name + ' stops taking ' + plan.name + ' from ' + spokenDate(effectiveFrom) +
-      '. ' + who + ' visit on ' + spokenTime(appointment.start) + ' PT is still booked, but the plan will not cover it as in ' +
-      'network. Open Visitwise to keep it, cancel it or book a provider who takes the plan.',
+    appointment_id: appointment.id, title: 'Plan change for an upcoming visit',
+    body: 'In this simulation, ' + plan.name + ' is no longer in network for ' + provider.display_name + ' from ' +
+      spokenDate(effectiveFrom) + '. ' + who + ' visit on ' + spokenTime(appointment.start) + ' PT stays booked; check the ' +
+      'coverage before the visit.',
     created_at: createdAt, mail_event_id: null
   };
   record.mail_event_id = mailEventId(record);

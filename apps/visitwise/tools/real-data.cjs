@@ -106,7 +106,7 @@ function datasetDoc(seeds) {
   return {
     schema_version: 'pale.dataset.v1',
     dataset_id: 'visitwise-minimal',
-    version: '1.0.0',
+    version: '2.0.0',
     description: 'Visitwise package dataset. Its records are the smoke fixture fixtures/minimal.json (' + plugin.records(minimal).length +
       ' hand-authored records, source fixture-authored), which Core loads with this file. ' + REVISED_SCOPE(dev) + ' The evaluation seeds are ' + perSeed +
       ', built by tools/build-seeds.cjs from the Zocdoc pages saved in the author\'s own browser session and the CMS Doctors and Clinicians file; each loads ' +
@@ -173,7 +173,7 @@ function datasetDoc(seeds) {
         generation: {method: 'manual', tool: 'apps/visitwise/tools/seed-catalog.cjs (rewrite stage)', tool_version: '2.0.0', seed: null, parameters: {}}},
       {source_id: 'fixture-authored', kind: 'synthetic', description: 'Hand-authored smoke fixture fixtures/minimal.json: fictional providers, practices, plans and one household. No real person.',
         uri: null, license: 'CC0-1.0', usage: 'permitted', collection: null,
-        generation: {method: 'manual', tool: 'fixture authoring (apps/visitwise/fixtures/minimal.json)', tool_version: '1.0.0', seed: null, parameters: {}}}
+        generation: {method: 'manual', tool: 'fixture authoring (apps/visitwise/fixtures/minimal.json)', tool_version: '2.0.0', seed: null, parameters: {}}}
     ],
     transformations: [
       'tools/zocdoc-parse.cjs: the saved pages to parsed records (listings, profiles, specialties, photos) in the raw folder.',

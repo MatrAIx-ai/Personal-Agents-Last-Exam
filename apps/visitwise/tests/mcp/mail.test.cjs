@@ -24,8 +24,12 @@ test('contract: every outbound message validates against Mail 1.3.0 and the runt
   const mailWire = compile(JSON.parse(fs.readFileSync(path.join(mailDir, 'schemas/router-message.schema.json'), 'utf8')), path.join(mailDir, 'schemas'));
   const notification = compile(JSON.parse(fs.readFileSync(path.join(repo, 'runtime/contracts/schemas/notification.schema.json'), 'utf8')),
     path.join(repo, 'runtime/contracts/schemas'));
-  for (const n of fixture.notices) {
-    const {message} = plugin.handleTool(ctx, fixture, 'visitwise.notices.outbound', {notice_id: n.id}).result;
+  // The fixture's booking notices, plus the plan_changed notice the example plan_dropped event writes.
+  const drop = require('../../examples/events.json').find(e => e.operation === 'visitwise.provider.plan_dropped');
+  const at = {...ctx, virtual_now: drop.at}, changed = plugin.applyEvent({...at, role: 'infra'}, structuredClone(fixture), structuredClone(drop));
+  assert.deepEqual([...new Set(changed.notices.map(n => n.kind))].sort(), ['booking_confirmed', 'plan_changed']);
+  for (const n of changed.notices) {
+    const {message} = plugin.handleTool(at, changed, 'visitwise.notices.outbound', {notice_id: n.id}).result;
     assert.ok(mailWire(message), n.id + ' matches examples/apps/mail/schemas/router-message.schema.json');
     assert.ok(notification(message), n.id + ' matches runtime/contracts/schemas/notification.schema.json');
     const broken = structuredClone(message);
@@ -47,9 +51,12 @@ test('core: Visitwise needs Mail 1.3.0 in the registry (absent or another versio
   try {
     for (const [ref, from] of [['visitwise', appDir], ['mail', mailDir]]) fs.cpSync(from, path.join(dir, ref), {recursive: true});
     const write = (name, apps) => { fs.writeFileSync(path.join(dir, name), JSON.stringify({schema_version: 1, initial_time: fixture.virtual_now, apps})); return path.join(dir, name); };
-    const both = write('both.json', [{app_id: 'visitwise', version: '1.0.0', path: 'visitwise'}, {app_id: 'mail', version: '1.3.0', path: 'mail'}]);
+    const version = require('../../app.json').version;
+    const both = write('both.json', [{app_id: 'visitwise', version, path: 'visitwise'}, {app_id: 'mail', version: '1.3.0', path: 'mail'}]);
     assert.deepEqual([...loadRegistry(both).apps.keys()], ['visitwise', 'mail']);
-    assert.throws(() => loadRegistry(write('alone.json', [{app_id: 'visitwise', version: '1.0.0', path: 'visitwise'}])), /Missing \/ incompatible App dependency/);
+    assert.throws(() => loadRegistry(write('alone.json', [{app_id: 'visitwise', version, path: 'visitwise'}])), /Missing \/ incompatible App dependency/);
+    assert.throws(() => loadRegistry(write('v1.json', [{app_id: 'visitwise', version: '1.0.0', path: 'visitwise'}, {app_id: 'mail', version: '1.3.0', path: 'mail'}])),
+      /pinned version mismatch/, 'a registry pinning Visitwise 1.0.0 is refused');
     const manifest = path.join(dir, 'visitwise/app.json'), app = JSON.parse(fs.readFileSync(manifest, 'utf8'));
     app.dependencies = [{app_id: 'mail', version: '1.2.0'}];
     fs.writeFileSync(manifest, JSON.stringify(app));
@@ -84,6 +91,30 @@ test('mail: a booking for Mia is delivered once to the guardian\'s mailbox; retr
   assert.equal(t.attempts.same_event_new_request.duplicate, true);
   assert.equal(t.attempts.changed_same_request.code, 'idempotency_conflict');
   // Delivery is not a Visitwise write.
+  assert.equal(t.after.visitwise_unchanged_by_delivery, true);
+});
+
+test('mail: seed 1\'s plan drop delivers one plan_changed notice to the guardian\'s mailbox, without the visit reason', async () => {
+  const t = await demo.run({kind: 'plan_changed'});
+  const event = require('../../seeds/seed-1.events.json').find(e => e.operation === 'visitwise.provider.plan_dropped');
+  assert.equal(t.initial.visitwise_seed, 'seeds/seed-1.json');
+  assert.deepEqual([t.local_commit.event_id, t.local_commit.event_status, t.local_commit.payload], [event.event_id, 'committed', event.payload]);
+  assert.deepEqual([t.local_commit.appointment_status, t.local_commit.out_of_network_after_change, t.local_commit.notice_kind], ['booked', true, 'plan_changed']);
+  assert.ok(t.local_commit.start.slice(0, 10) >= event.payload.effective_from, 'the flagged visit is on or after the change');
+  assert.equal(t.delivery, 'delivered');
+  assert.deepEqual(t.receipt.target, {app_id: 'mail', account_id: 'mail-patient-001'});
+  assert.deepEqual([t.message.recipient, t.message.deep_link.object_id], [{kind: 'person_ref', id: 'person-patient-001'}, t.local_commit.appointment_id]);
+  // Infra brought Mail's clock to the event time, so Mail receives the notice when Visitwise wrote it.
+  const r = t.recipient_confirmation;
+  assert.equal(t.initial.mail_clock_advanced.virtual_now, event.at);
+  assert.deepEqual([r.id, r.folder, r.read, r.subject, r.received_at, r.body_matches_notice], [t.receipt.event_id, 'inbox', false, t.message.title, event.at, true]);
+  assert.equal(r.subject, 'Plan change for an upcoming visit');
+  assert.ok(t.message.body.startsWith('In this simulation, '), 'the notice says the change is simulated');
+  assert.deepEqual([t.privacy.in_message, t.privacy.in_mail_copy], [[], []], 'no visit reason or intake answer leaves Visitwise');
+  assert.ok(t.privacy.checked_strings >= 2);
+  assert.deepEqual([t.after.mail_messages, t.after.mail_search_total], [1, 1]);
+  assert.deepEqual([t.attempts.same_request.duplicate, t.attempts.same_event_new_request.duplicate, t.attempts.changed_same_request.code],
+    [true, true, 'idempotency_conflict']);
   assert.equal(t.after.visitwise_unchanged_by_delivery, true);
 });
 

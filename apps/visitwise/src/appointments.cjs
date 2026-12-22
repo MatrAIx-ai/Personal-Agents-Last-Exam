@@ -12,13 +12,16 @@ function coverageView(ix, patient, coverage) {
 }
 
 // Human wording for history rows, shared by every reader (the Agent and the GUI see the same text). A row reads
-// "<label> by <by_label>", e.g. "Reminder sent by Visitwise"; by_kind says who acted. US spelling, as the GUI shows it
+// "<label> by <by_label>", e.g. "Reminder sent by Visitwise", except the HISTORY_TEXT rows below; by_kind says who acted. US spelling, as the GUI shows it
 // (the action codes keep theirs).
 const HISTORY_LABELS = {
   booked: 'Booked', rescheduled: 'Rescheduled', cancelled_by_patient: 'Canceled', cancelled_by_practice: 'Canceled',
   moved_by_practice: 'Moved to another time', completed: 'Marked as completed', no_show: 'Marked as a missed visit',
-  intake_updated: 'Intake answers updated', reminder_sent: 'Reminder sent', plan_changed: 'Plan no longer accepted'
+  intake_updated: 'Intake answers updated', reminder_sent: 'Reminder sent', plan_changed: 'Plan no longer in network'
 };
+// Rows whose sentence names no actor: a plan change comes from a simulated scenario event, so the row says so and
+// attributes the change to no one (Visitwise only records it).
+const HISTORY_TEXT = {plan_changed: 'Plan no longer in network (simulated change)'};
 // `by` is "visitwise", "practice" (the appointment's practice), a practice id, or a household member's person id.
 function actor(ix, by, practice) {
   if (by === 'visitwise') return {by_kind: 'visitwise', by_label: 'Visitwise'};
@@ -29,7 +32,7 @@ function actor(ix, by, practice) {
 }
 function historyView(ix, h, practice) {
   const label = HISTORY_LABELS[h.action] || h.action, who = actor(ix, h.by, practice);
-  return {...h, label, ...who, text: label + ' by ' + who.by_label};
+  return {...h, label, ...who, text: HISTORY_TEXT[h.action] || label + ' by ' + who.by_label};
 }
 
 function view(ix, ctx, a) {
