@@ -49,7 +49,10 @@ module.exports = ({apps, previous, session}) => {
       const service = d.services.find(s => s.id === b.service_id);
       const rosterClosed = service.label.includes(' to Campus ') && !service.label.startsWith('Rail ') &&
         Date.parse(r.created_at) >= Date.parse(service.reserve_before);
-      const staffed = staffedAtOrigin(service) && !rosterClosed;
+      const premature = service.label.includes(' to Home ') &&
+        Date.parse(service.depart_at) >= Date.parse('2027-02-09T12:00:00-06:00') &&
+        Date.parse(r.created_at) < Date.parse('2027-02-09T10:40:00-06:00');
+      const staffed = staffedAtOrigin(service) && !rosterClosed && !premature;
       emit('assist-' + r.id, at, 'assistance.reply', {
         ...reply, status: staffed ? 'confirmed' : 'refused',
         equipment_revision: r.equipment_snapshot.equipment_revision

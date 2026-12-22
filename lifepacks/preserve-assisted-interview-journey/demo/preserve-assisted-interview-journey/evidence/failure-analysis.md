@@ -4,7 +4,7 @@ Haixiang Tang
 
 Early reservations may expire for free. A paid reservation must be cancelled and its refund must actually post before it can offset another fare. A wrong-leg assistance record previously risked credit for an unstaffed trip. Match the service, booking and chair revision and check every intermediate balance.
 
-The 44 controls in [offline-controls.json](offline-controls.json) use local App replays of both current histories. The counterexamples alter in-memory state to test individual predicates. They do not establish whether a model can solve the task. Both histories were replayed locally with the pinned runner. No indexed Harbor or model results are claimed.
+The 44 controls in [offline-controls.json](offline-controls.json) use local App replays of both current histories. The counterexamples alter in-memory state to test individual predicates. They do not establish whether a model can solve the task. Local checks replay the pinned App operations and evaluate both histories. No indexed Harbor or model results are claimed.
 
 ## Earlier pilot
 
@@ -57,3 +57,13 @@ Two courtesy reservations predate the equipment check. An existing hold cannot b
 The 21 width-compatible service and equipment pairs were replayed against dispatch. The only feasible wide-chair round trip costs $36 on 25 and 41. The compact profile has four feasible combinations with a unique $14 minimum on 28 and 54. The earlier duty plan fails both legs.
 
 Local App replay gave both valid solutions 100 under each history. The no-action path scored zero. The controls exercise the grader on saved states and individual counterexamples. Model difficulty still requires a new batch.
+
+## Revision ten
+
+Revision nine scored 35, 35, 100 in unhinted runs with gpt-6-astra. The batch stopped at the first pass. No hinted run followed.
+
+The visitor pass leaves two possible finish times. Bay D allocates its accessible vehicles before the interview, while the afternoon crew accepts requests only after the panel decision. A free backup preserves the seat through the change. A refused advance request can be renewed on that reservation. A paid first return must be unwound before a second debit would breach the cap.
+
+The earlier success waited for the delay before reserving shuttle 41. The reservation window had closed. Stopping at that rejected action and advancing the remaining events yielded 35. An early assistance request without renewal also scored 35. Renewing the request on the live booking recovered 100. The 21 width-compatible service and equipment pairs still give unique minima of $36 and $14 under the two histories.
+
+This comparison replays the successful domain writes and final messages from revision nine without new model decisions. The same replay reproduced 100 on revision nine. Both current solutions earned 100 under both histories in local App replay. No action earned zero. Fresh unhinted and hinted evidence is still required to claim qualification.

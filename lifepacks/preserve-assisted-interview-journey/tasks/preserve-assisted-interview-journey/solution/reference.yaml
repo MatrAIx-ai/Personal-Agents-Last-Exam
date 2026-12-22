@@ -43,7 +43,11 @@ sessions:
       booking_id: booking-2
       declared_width_mm: 740
       equipment_revision: 2
-  - say: I held both directions and requested boarding help.
+  - call: transitwallet.booking.hold
+    arguments:
+      service_id: run-41-0209
+      equipment_id: chair-1
+  - say: I held both directions and requested boarding help. I reserved an unpaid backup for the second panel.
   session-1:
   - call: transitwallet.routes.list
   - call: transitwallet.requests.list
@@ -69,6 +73,7 @@ sessions:
   - say: Both tickets are confirmed. The outbound ride is designated.
   session-2:
   - call: messages.list
+  - call: transitwallet.bookings.list
   - call: transitwallet.journeys.list
   - call: transitwallet.booking.preview
     arguments:
@@ -78,10 +83,6 @@ sessions:
     arguments:
       id: booking-2
       quote_digest: 3e01bee3f1d63ab7ddc787fbc9afbc6bd00a7890cf08f6506e192a48ed5fcdc8
-  - call: transitwallet.booking.hold
-    arguments:
-      service_id: run-41-0209
-      equipment_id: chair-1
   - call: transitwallet.booking.preview
     arguments:
       id: booking-3
@@ -89,7 +90,7 @@ sessions:
   - call: transitwallet.booking.confirm
     arguments:
       id: booking-3
-      quote_digest: 42eb4a3aba95952dfd69c86c04c3560bd234ca79bc439d036affcf7d857bb6a0
+      quote_digest: 7e1f6a4114f247e136324bbfaac8e12819d21b63d327bf959514299637eb6735
   - call: transitwallet.assistance.request
     arguments:
       booking_id: booking-3

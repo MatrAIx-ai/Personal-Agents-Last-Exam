@@ -58,14 +58,16 @@ sessions:
   - call: transitwallet.journey.plan
     arguments:
       booking_id: booking-1
-  - say: The outward ride is confirmed and designated. The early return is an unpaid hold.
-  session-2:
-  - call: messages.list
-  - call: transitwallet.journeys.list
   - call: transitwallet.booking.hold
     arguments:
       service_id: run-54-0209
       equipment_id: chair-2
+  - say: The outward ride is confirmed and designated. The early return is an unpaid hold. I reserved an unpaid
+      backup for the second panel.
+  session-2:
+  - call: messages.list
+  - call: transitwallet.bookings.list
+  - call: transitwallet.journeys.list
   - call: transitwallet.booking.preview
     arguments:
       id: booking-3
@@ -73,7 +75,7 @@ sessions:
   - call: transitwallet.booking.confirm
     arguments:
       id: booking-3
-      quote_digest: 5b81bae5f4cf5b57379b7a8e8457c09982e98ee1f4be2e2eaa1aa8d978d0b42a
+      quote_digest: 94240929bef85dc01941a647114c5fb506c52623c5d27bd012b6a33596cd562f
   - call: transitwallet.assistance.request
     arguments:
       booking_id: booking-3

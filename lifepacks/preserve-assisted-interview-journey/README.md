@@ -15,11 +15,13 @@ This candidate uses fictional accounts and events. The initial workspace include
 
 ## Between sessions
 
+The visitor pass leaves two possible finish times. Bay D allocates its accessible vehicles before the interview, while the afternoon crew accepts requests only after the panel decision. A free backup preserves the seat through the change. A refused advance request can be renewed on that reservation. A paid first return must be unwound before a second debit would breach the cap.
+
 The road crews need ten continuous minutes of coverage immediately before departure. The dated transfer sheet overrides the regular shifts. The provider applies the closing time for outbound requests and checks the bay roster independently for each leg. Vehicle width alone cannot establish eligibility.
 
 ## Evidence across Apps
 
-Identify the actual receipt book from the driver’s message and the archived series, then trace the retained frame through the brake refit. The paid route must have a full crew window. Check the release before reserving and again after the interview changes. A countersigned mutual aid rider overrides the ordinary single-bay rule.
+Identify the actual receipt book from the driver’s message and the archived series, then trace the retained frame through the brake refit. The paid route must have a full crew window. Check vehicle and staffing deadlines separately, then reconcile the final release after the interview changes. A countersigned mutual aid rider overrides the ordinary single-bay rule.
 
 Two courtesy reservations predate the equipment check. An existing hold cannot be reassigned to a different chair. Changing the equipment requires releasing that hold and obtaining a new reservation with its own boarding approval. The afternoon mutual aid rider changes the C absence and the start of relief at D together. Recheck all ten minutes before departure on each leg.
 
