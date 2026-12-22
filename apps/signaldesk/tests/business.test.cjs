@@ -56,6 +56,23 @@ test('pass coverage, overlap, reschedule and cancellation',()=>{
   s.change({action:'cancel_pass',target_id:buy.id});s.at('2026-01-05T00:00:00Z');
   assert.equal(s.call('passes').passes.at(-1).status,'cancelled');assert.equal(s.call('statement').charges.length,fixture().charges.length);
 });
+test('pass activations have an independent ledger before and after settlement',()=>{
+  const s=session('scheduled');
+  const before=s.call('statement');
+  s.at('2026-01-03T00:00:00Z');
+  const projected=s.call('statement');
+  assert.deepEqual(projected.monthly_totals_cents,before.monthly_totals_cents);
+  assert.equal(projected.simulated_pass_totals_cents['2026-01'],2800);
+  assert.equal(projected.charges.at(-1).kind,'simulated_pass');
+  assert(s.call('passes').products.every(product=>product.simulation));
+  s.usage('line-02','roaming',1,'JP');
+  const posted=s.call('statement');
+  assert.deepEqual(posted.charges,projected.charges);
+  assert.deepEqual(posted.monthly_totals_cents,projected.monthly_totals_cents);
+  assert.deepEqual(posted.simulated_pass_totals_cents,projected.simulated_pass_totals_cents);
+  assert.equal(posted.notices.length,projected.notices.length+1);
+  assert.deepEqual(session('member').call('statement').monthly_totals_cents,{});
+});
 test('activation, roaming pools and expiry are bounded to line and destination',()=>{
   const s=session('scheduled');s.at('2026-01-03T00:00:00Z');
   assert.equal(s.call('passes').passes.at(-1).status,'active');assert.equal(s.data.charges.length,fixture().charges.length);

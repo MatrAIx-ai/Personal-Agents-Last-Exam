@@ -15,7 +15,7 @@ async function main(){
     infra=new Client('signaldesk','infra',run,stateDir,'signaldesk-verification',{registry});await infra.initialize();
     browser=await chromium.launch({headless:true,...(process.env.SIGNALDESK_BROWSER?{executablePath:process.env.SIGNALDESK_BROWSER}:{})});
     const mobile=process.env.SIGNALDESK_MOBILE==='1';
-    const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1366,height:900}});
+    const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:Number(process.env.SIGNALDESK_WIDTH||1366),height:900}});
     const failures=[];
     page.on('pageerror',error=>failures.push(error.message));
     page.on('response',response=>{if(response.status()>=400)failures.push(response.url());});
@@ -51,7 +51,17 @@ async function main(){
     const admin=async(name,args)=>{const r=await infra.call(name,{expected_version:(await snapshot()).version,...args});assert.ok(['ready','committed'].includes(r.status),JSON.stringify(r));return r;};
     await page.goto(host.accessUrl);await visible('Lee');
     assert.equal((await read('account')).usage.length,require('../fixtures/default.json').usage.length);
-    await shot('account-smoke');await view('Compare plans');await visible('Unlimited Premium');await shot('catalog');
+    await shot('account-smoke');
+    const samActivity=page.getByText('See activity for Sam',{exact:true});
+    await samActivity.click();
+    const samUsage=(await read('account')).usage.filter(u=>u.line_id==='line-02'&&u.occurred_at.startsWith('2026-11'));
+    const days=new Set(samUsage.map(u=>u.occurred_at.slice(0,10)));
+    assert(days.size>0);
+    const daily=samActivity.locator('..').locator('tbody tr');
+    assert.equal(await daily.count(),days.size);
+    for(const day of days)assert.equal(await daily.filter({hasText:day}).count(),1);
+    await shot('member-activity');
+    await view('Compare plans');await visible('Unlimited Premium');await shot('catalog');
     assert.equal(await page.getByLabel('Observation month').inputValue(),'2026-11');
     for(const people of [1,2,3,4,5,6]){
       await click(String(people));
@@ -62,7 +72,7 @@ async function main(){
     await click('Compare all features');
     await page.getByLabel('Compare plan 3').selectOption('global');
     await page.getByLabel('Compare plan 2').selectOption('basic');
-    await click('2');await visible('$110.00');await click('3');
+    await click('2');await visible('$110');await click('3');
     await page.getByLabel('Compare plan 1').selectOption('basic');
     await page.getByLabel('International destination').selectOption('France');
     await visible('France · $0.20/min · Texts included');
@@ -98,13 +108,25 @@ async function main(){
     await admin('env.advance_time',{request_id:'start-pass',virtual_now:'2026-11-20T00:00:00Z'});
     await page.reload();await page.locator('.app-shell[aria-busy="false"]').waitFor();await visible('Active');await shot('pass-09-active');
     const ledgerLength=(await snapshot()).snapshot.data.charges.length;
-    await view('Statements & notices');await visible('Travel pass · Sam');assert.equal((await read('statement')).charges.length,ledgerLength+1);
+    await view('Statements & notices');await page.getByText('Travel pass · Sam',{exact:true}).first().waitFor();assert.equal((await read('statement')).charges.length,ledgerLength+1);
     assert.equal((await snapshot()).snapshot.data.charges.length,ledgerLength);
     const event={...require('../examples/scenario.json'),at:'2026-11-20T00:10:00Z'};
     event.payload={...event.payload,occurred_at:event.at};
     await admin('env.apply_event',{event});
     assert.equal((await snapshot()).snapshot.data.charges.length,ledgerLength+1);
-    await page.reload();await page.locator('.app-shell[aria-busy="false"]').waitFor();await visible('Pass activated');await shot('statement');
+    await page.reload();await page.locator('.app-shell[aria-busy="false"]').waitFor();await visible('Simulation · Pass activated');await shot('statement');
+    const bill=await read('statement');
+    assert.equal(bill.monthly_totals_cents['2026-11'],9000);
+    assert.equal(bill.simulated_pass_totals_cents['2026-11'],2800);
+    const current=page.locator('.bill[open]');
+    assert.equal(await current.getAttribute('data-month'),'2026-11');
+    assert.equal(await current.locator('strong').innerText(),'$90.00');
+    const [file]=await Promise.all([page.waitForEvent('download'),click('Download statement')]);
+    assert.equal(file.suggestedFilename(),'signaldesk-2026-11.txt');
+    const text=fs.readFileSync(await file.path(),'utf8');
+    assert.match(text,/Unlimited Standard monthly plan/);
+    assert.match(text,/Plan total \$90\.00/);
+    assert.doesNotMatch(text,/pass|28\.00|118\.00/i);
     assert.equal((await host.client.call('env.snapshot',{})).status,'permission_denied');
     // Replay the same traffic and change requests from the loaded baseline twice.
     await admin('env.reset',{});
@@ -133,7 +155,10 @@ async function main(){
     await page.goto(host.url+'/');await ready('Account & usage');
     await page.getByRole('link',{name:'View plan',exact:true}).click();await ready('Manage plan');
     await click('Preview plan change');await click('Discard preview');await click('Preview plan change');
-    await click('Confirm change');await click('Preview plan cancellation');await click('Confirm change');
+    await click('Confirm change');
+    await view('Account & usage');await visible('Scheduled switch');await shot('switch-notice');
+    await page.getByRole('link',{name:'Review or cancel switch'}).click();await ready('Manage plan');
+    await click('Preview plan cancellation');await click('Confirm change');
     assert.equal((await read('plan')).pending,null);
     await page.locator('.brand').click();await ready('Account & usage');
     await page.getByRole('link',{name:'View travel passes'}).click();await ready('Roaming passes');
@@ -153,7 +178,11 @@ async function main(){
     const s=(await snapshot()).snapshot;
     s.resources.bundle.dataset.expected_counts.records=require('../plugin.cjs').records(require('../fixtures/build.cjs').fixture('member')).length;
     await admin('env.load_seed',{request_id:'load-member',data:require('../fixtures/build.cjs').fixture('member'),binding:s.binding,policies:require('../fixtures/member-policies.json'),bundle:s.resources.bundle,virtual_now:'2026-01-01T00:00:00Z'});
-    await page.goto(host.url+'/');await visible('Sam');assert.equal(await page.getByText('Lee',{exact:true}).count(),0);
+    await page.goto(host.url+'/');await visible('Sam');
+    await visible('See activity for Sam');
+    await view('Statements & notices');
+    assert.equal(await page.getByRole('button',{name:'Download statement'}).count(),0);
+    await view('Account & usage');assert.equal(await page.getByText('Lee',{exact:true}).count(),0);
     await view('Manage plan');assert.equal(await page.getByRole('button',{name:'Preview plan change'}).count(),0);
     await require('../examples/load-year-end.cjs').load(infra);
     await page.goto(host.url+'/');await visible('Lee');await shot('account-year-end');
@@ -176,6 +205,8 @@ async function main(){
       assert.equal(new URL(page.url()).pathname,route);
       await shot('direct-'+(route.slice(1)||'account'));
     }
+    await page.goto(host.url+'/plan?choice=global');await ready('Manage plan');
+    assert.equal(await page.getByLabel('New plan').inputValue(),'global');
     await view('Compare plans');
     await page.getByLabel('Observation month').selectOption('2026-11');
     await page.getByText('View 27 phones',{exact:true}).click();await visible('Google Pixel 11');await visible('$899.00');

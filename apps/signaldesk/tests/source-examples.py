@@ -42,9 +42,27 @@ def render(private, reports):
                     if visible is None and kind=='phones':
                         visible=raw.locator('fi-device-card[label="'+name+'"]').first
                     assert visible and visible.count(),rid
-                    visible.evaluate("e=>e.scrollIntoView({block:'center'})")
-                    # Legacy custom elements keep the product name in a label attribute.
-                    shot=raw.screenshot()
+                    # A country can occur in both an index and the body. Capture the
+                    # actual text rectangle after layout, even on long archive pages.
+                    raw.evaluate("document.fonts.ready")
+                    if kind == 'rates':
+                        bounds=visible.evaluate('''element => {
+                            const range = document.createRange();
+                            range.selectNodeContents(element);
+                            const box = range.getBoundingClientRect();
+                            return {x: box.x + scrollX, y: box.y + scrollY,
+                                    width: box.width, height: box.height};
+                        }''')
+                        left=max(0, int(bounds['x'])-100)
+                        top=max(0, int(bounds['y'])-200)
+                        assert bounds['width'] > 0 and bounds['height'] > 0, rid
+                        assert bounds['x']+bounds['width'] <= left+700, rid
+                        assert bounds['y']+bounds['height'] <= top+500, rid
+                        shot=raw.screenshot(clip={'x':left,'y':top,'width':700,'height':500},
+                                            full_page=True,animations='disabled')
+                    else:
+                        visible.evaluate("e=>e.scrollIntoView({block:'center'})")
+                        shot=raw.screenshot(animations='disabled')
                     source=sources[month][kind]
                     excerpt=''
                     if kind=='phones':

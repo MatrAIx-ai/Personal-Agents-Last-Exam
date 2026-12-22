@@ -47,14 +47,22 @@ function view(d,name,now,args){
   const lines=d.lines.filter(l=>owner||l.person_id===d.actor_id);
   const visible=r=>owner||lines.some(l=>l.id===r.line_id);
   switch(name){
-    case 'account': return {account_id:d.account_id,role:d.role,cycle:month(now),next_cycle:nextCycle(now),plan_id:d.plan_id,shared_allowance_mb:find(plans,d.plan_id).domestic_mb,plan_name:find(plans,d.plan_id).name,lines:lines.map(l=>({...l,label:'••• ••• ••'+l.id.slice(-2),device:({'line-01':'Google Pixel 9','line-02':'Google Pixel 9 Pro','line-03':'Samsung Galaxy A16 5G'})[l.id]||'Personal phone',...allocation(d,now,l.id)})),usage:d.usage.filter(visible)};
+    case 'account': return {scheduled_plan:owner?d.pending:null,account_id:d.account_id,role:d.role,cycle:month(now),next_cycle:nextCycle(now),plan_id:d.plan_id,shared_allowance_mb:find(plans,d.plan_id).domestic_mb,plan_name:find(plans,d.plan_id).name,lines:lines.map(l=>({...l,label:'••• ••• ••'+l.id.slice(-2),device:({'line-01':'Google Pixel 9','line-02':'Google Pixel 9 Pro','line-03':'Samsung Galaxy A16 5G'})[l.id]||'Personal phone',...allocation(d,now,l.id)})),usage:d.usage.filter(visible)};
     case 'catalog': return {...catalog(now,args.month,d.catalogue),effective:nextCycle(now)};
     case 'plan': return {active:find(plans,d.plan_id),pending:owner?d.pending:null,effective:nextCycle(now),preview:owner?d.previews.find(p=>p.terms.action.endsWith('_plan')):null};
-    case 'passes': return {passes:d.passes.filter(visible).map(p=>({...p,status:stateOf(p,now),coverage:find(products,p.product_id).coverage})),preview:owner?d.previews.find(p=>p.terms.action.endsWith('_pass')):null};
+    case 'passes': return {products:products.map(p=>({...p,simulation:true})),passes:d.passes.filter(visible).map(p=>({...p,status:stateOf(p,now),coverage:find(products,p.product_id).coverage})),preview:owner?d.previews.find(p=>p.terms.action.endsWith('_pass')):null};
     case 'statement': {
-      const charges=d.charges.filter(visible), totals={};
-      for(const row of charges) totals[month(row.at)]=(totals[month(row.at)]||0)+row.cents;
-      return {charges,monthly_totals_cents:totals,notices:d.notices.filter(visible),receipts:owner?d.receipts:[]};
+      const charges=d.charges.filter(visible).map(row=>({
+        ...row,kind:row.line_id?'simulated_pass':'plan'
+      }));
+      const planTotals={}, passTotals={};
+      for(const charge of charges){
+        const cycle=month(charge.at);
+        const totals=charge.kind==='plan'?planTotals:passTotals;
+        totals[cycle]=(totals[cycle]||0)+charge.cents;
+      }
+      return {charges,monthly_totals_cents:planTotals,simulated_pass_totals_cents:passTotals,
+        notices:d.notices.filter(visible),receipts:owner?d.receipts:[]};
     }
     default: fail('invalid_arguments','Unknown view.');
   }

@@ -67,7 +67,7 @@ function catalog(now,month,seed){
       abroad_call_cents_per_minute:rows.find(r=>r.call).call,text_cents:rows[0].text};
     batch[kind]={observed_at:obs.observed_at,records};
   }
-  return {plans:plansAt(now,seed),products,months:keys,selected,observations:batch};
+  return {plans:plansAt(now,seed),products:products.map(p=>({...p,simulation:true})),months:keys,selected,observations:batch};
 }
 // No Fi pass is sold. These two add-ons belong to the approved simulation.
 const products = [

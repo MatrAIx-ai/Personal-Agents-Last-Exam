@@ -1,6 +1,7 @@
-import {el} from '/shared/client.js';
+import {el,download} from '/shared/client.js';
 const pages={account:'Account & usage',catalog:'Compare plans',plan:'Manage plan',passes:'Roaming passes',statement:'Statements & notices'};
 const money=c=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(c/100);
+const wholeDollars=c=>'$'+Math.round(c/100);
 const content=document.querySelector('#content'),status=document.querySelector('#status');
 const pathFor=id=>id==='account'?'/':'/'+id;
 function currentPage(){
@@ -127,6 +128,17 @@ function accountView(d){
       el('span',{class:'avatar','aria-hidden':'true'},lineName(l.id)[0]),
       el('div',{},el('h3',{},lineName(l.id)),note(l.device+' · '+l.label)),
       el('div',{},note(volume(l.hotspot_remaining_mb)+' hotspot left'),note(volume(l.roaming_remaining_mb)+' included roaming left')));
+    const activity=fold('See activity for '+lineName(l.id),()=>{
+      const days=new Map();
+      for(const row of d.usage){
+        if(row.line_id!==l.id||!row.occurred_at.startsWith(d.cycle))continue;
+        const day=row.occurred_at.slice(0,10);
+        days.set(day,(days.get(day)||0)+row.amount_mb);
+      }
+      const rows=Array.from(days,([day,mb])=>[day,volume(mb)]).sort().reverse();
+      return table(['Day (UTC)','Traffic'],rows,'No activity this cycle.');
+    });
+    line.children[1].append(activity);
     members.append(line);
   }
   members.append(el('div',{class:'actions'},routeLink('plan','View plan'),routeLink('passes','View travel passes')));
@@ -161,7 +173,7 @@ function observationsView(d){
       }
       place.onchange=showRate;showRate();
       rows.append(el('h3',{},'Roaming rates · '+date(rates)),field,answer,
-        el('small',{},r.destinations.length+' published destinations. Cellular calls abroad on '+(plans?.records.global.name||'the premium plan')+' and Flexible. Scheduled passes cover six destinations only.'));
+        el('small',{},r.destinations.length+' published destinations. Cellular calls abroad on '+(plans?.records.global.name||'the premium plan')+' and Flexible.'));
     }
     if(phones){
       const devices=Object.entries(phones.records);
@@ -200,8 +212,9 @@ function catalogView(d,active,canEdit){
         selected?el('b',{class:'active-plan'},'Your current plan'):
         canEdit?routeLink('plan','Select this plan','?choice='+p.id):el('small',{},'Owner access required');
       if(action.tagName==='A')action.setAttribute('aria-label','Choose '+title(p.id));
-      return el('article',{class:'card tier'},el('h3',{},p.name),
-        el('strong',{},money(p.prices[count-1])),el('small',{},'per month for '+count+' '+unit+' · '+money(p.prices[count-1]/count)+' per line on average'),action,el('small',{},'Simulated household allowances'),
+      const summaries={global:'Our largest shared data pool',family:'Hotspot access for each line',basic:'Our lowest monthly price'};
+      return el('article',{class:'card tier'},el('h3',{},p.name),el('small',{},summaries[p.id]),
+        el('strong',{},wholeDollars(p.prices[count-1])),el('small',{},'per month for '+count+' '+unit+' · '+wholeDollars(p.prices[count-1]/count)+' per line (rounded)'),action,el('small',{},'Simulated household allowances'),
         el('ul',{},el('li',{},volume(p.domestic_mb)+' of shared mobile data'),
           el('li',{},p.hotspot_mb?volume(p.hotspot_mb)+' of hotspot data per line':'No hotspot data'),
           el('li',{},p.roaming_mb?volume(p.roaming_mb)+' of roaming per line':'Domestic service only')),
@@ -210,7 +223,7 @@ function catalogView(d,active,canEdit){
     }));
     for(const {input,values} of choices){
       const p=d.plans.find(p=>p.id===input.value);
-      values.replaceChildren(...[['Published monthly price',money(p.prices[count-1])],['Published data per person',volume(p.source.data_gb*1000)],['Simulated shared data',volume(p.domestic_mb)],
+      values.replaceChildren(...[['Published monthly price',wholeDollars(p.prices[count-1])],['Published data per person',volume(p.source.data_gb*1000)],['Simulated shared data',volume(p.domestic_mb)],
         ['Simulated hotspot per line',volume(p.hotspot_mb)],['Simulated roaming per line',volume(p.roaming_mb)],['Simulated destinations',coverage(p.coverage)]]
         .map(([key,value])=>el('div',{},el('small',{},key),note(value))));
     }
@@ -221,18 +234,19 @@ function catalogView(d,active,canEdit){
     el('ul',{},el('li',{},'Share high-speed data across your lines.'),
       el('li',{},'Check the published rates for your destination.'),
       el('li',{},'Use your phone as a hotspot on eligible plans.'),
-      el('li',{},'Add a travel pass for one line at a time.'),
+      el('li',{},'Check historical device prices.'),
       el('li',{},'Switch plans at your next billing cycle.'))),
     el('h2',{class:'section-title'},'How many people are on your plan?'),people,
     el('h2',{class:'section-title'},'Select a plan'),
     el('p',{class:'plan-context'},'Compare monthly rates for any group size. Select 3 people to change your household plan.'),
     tiers,button('Compare all features',()=>{comparison.scrollIntoView({block:'start'});choices[0].input.focus({preventScroll:true});}),comparison,
-    panel('Travel passes',el('div',{class:'grid'},...d.products.map(p=>el('article',{class:'card'},el('h3',{},title(p.id)),
-      note(money(p.price)+' · '+volume(p.data_mb)+' for '+p.days+' days'),note(coverage(p.coverage))))),routeLink('passes','Explore roaming passes')),
-    observationsView(d));
+    observationsView(d),
+    panel('SignalDesk simulation',note('Travel passes are fictional add-ons with a separate ledger. Google Fi does not sell them.'),
+      routeLink('passes','Explore roaming passes')));
 }
 function review(p){
   const t=p.terms,items=[];
+  if(t.action.endsWith('_pass'))items.push(['Simulation','Separate from your plan statement']);
   if(!t.plan_id)items.push(['Service',({cancel_plan:'Keep current plan',buy_pass:'Schedule pass',cancel_pass:'Cancel pass',reschedule_pass:'Reschedule pass'})[t.action]]);
   if(t.plan_id)items.push(['New plan',title(t.plan_id)+' · 3 lines']);
   if(t.product_id)items.push(['Pass',title(t.product_id)]);
@@ -242,7 +256,7 @@ function review(p){
   for(const [key,label] of [['effective','Takes effect'],['start','Starts'],['end','Ends']])if(t[key])items.push([label,stamp(t[key])]);
   if(t.replaces)items.push(['Pending change','Replaces your scheduled plan change']);
   if(t.monthly_cents!=null)items.push(['Monthly price',money(t.monthly_cents)]);
-  if(t.charge_cents!=null)items.push(['Charge at activation',money(t.charge_cents)]);
+  if(t.charge_cents!=null)items.push(['Simulated charge at activation',money(t.charge_cents)]);
   content.append(panel('Review change',el('div',{class:'review'},...items.map(([key,value])=>el('div',{},el('small',{},key),el('p',{},value)))),button('Confirm change',async()=>{
     const r=await write('confirm',{preview_id:p.id});history.replaceState(null,'',pathFor(page));await show();status.textContent='Confirmed · '+names[r.terms.action]+'. See your service receipt in Statements & notices.';
   }),button('Discard preview',async()=>{await write('abandon',{preview_id:p.id});await show();status.textContent='Preview discarded.';})));
@@ -262,22 +276,28 @@ async function show(){
   content.replaceChildren();
   if(page==='account'){
     accountView(d);
+    if(d.scheduled_plan){
+      const next=d.scheduled_plan;
+      content.prepend(panel('Scheduled switch',note(title(next.plan_id)+' starts '+stamp(next.effective)),
+        routeLink('plan','Review or cancel switch')));
+    }
   }else if(page==='catalog')catalogView(d,account.plan_id,canEdit);
   else if(page==='plan'){
-    content.append(banner(el('h2',{},d.active.name+' plan'),el('strong',{class:'metric'},money(d.active.price)+' per month'),note('Next billing cycle begins '+stamp(d.effective)),note(d.pending?'Pending change to '+title(d.pending.plan_id):'No plan change scheduled.')));
-    if(canEdit&&!d.preview){const catalog=await call('catalog'),form=panel('Change your plan');
+    content.append(banner(el('h2',{},d.active.name+' plan'),el('strong',{class:'metric'},money(d.active.price)+' per month'),note('SignalDesk schedules all switches at the next cycle, '+stamp(d.effective)+'. Google Fi upgrades from Standard or Essentials to Premium immediately.'),note(d.pending?'Pending change to '+title(d.pending.plan_id):'No plan change scheduled.')));
+    if(canEdit&&!d.preview){const catalog=await call('catalog'),form=panel('Actions',el('h3',{},'Switch plan'));
       const choice=pick(form,'New plan',catalog.plans.filter(p=>p.id!==d.active.id).map(p=>p.id));
       const requested=new URLSearchParams(location.search).get('choice');
       if([...choice.options].some(o=>o.value===requested))choice.value=requested;
       restoreChoice(choice,'planChoice');
       form.append(button('Preview plan change',()=>propose({action:'change_plan',plan_id:choice.value})));
-      if(d.pending)form.append(button('Preview plan cancellation',()=>propose({action:'cancel_plan',target_id:d.pending.id})));
+      if(d.pending)content.prepend(panel('Scheduled switch',
+        note(title(d.pending.plan_id)+' starts '+stamp(d.pending.effective)),
+        button('Preview plan cancellation',()=>propose({action:'cancel_plan',target_id:d.pending.id}))));
       content.append(form);
     }else if(!canEdit)content.append(note('Only the account owner can change the plan.'));
   }else if(page==='passes'){
     const rows=xs=>table(['Pass','Line','Destination','Starts','Ends','Data left','Status'],xs.map(p=>[title(p.product_id),lineName(p.line_id),places.of(p.destination),stamp(p.start),stamp(p.end),volume(p.remaining_mb),title(p.status)]),'No active or upcoming passes.');
-    const catalog=await call('catalog');
-    const destinations=[...new Set(catalog.products.flatMap(p=>p.coverage))];
+    const destinations=[...new Set(d.products.flatMap(p=>p.coverage))];
     const lookup=panel('Where are you traveling?');
     lookup.classList.add('lookup');
     const country=pick(lookup,'Check coverage',destinations,v=>places.of(v));
@@ -302,11 +322,11 @@ async function show(){
       requestAnimationFrame(()=>choice.focus({preventScroll:true}));
     }
     function coverageResult(){
-      const eligible=catalog.products.filter(p=>p.coverage.includes(country.value));
+      const eligible=d.products.filter(p=>p.coverage.includes(country.value));
       result.textContent=places.of(country.value)+' is covered by '+eligible.map(p=>title(p.id)).join(' and ')+'.';
-      offers.replaceChildren(...catalog.products.map(p=>el('article',{class:'card tier'},
+      offers.replaceChildren(...d.products.map(p=>el('article',{class:'card tier'},
         el('h3',{},title(p.id)+' pass'),el('strong',{},money(p.price)),
-        el('small',{},'one-time charge at activation'),
+        el('small',{},'simulated charge at activation'),
         canEdit&&!d.preview&&eligible.includes(p)
           ?button('Choose '+title(p.id),()=>openEditor(p.id)):el('b',{class:'active-plan'},eligible.includes(p)?'Covered':'Outside coverage'),
         el('ul',{},el('li',{},volume(p.data_mb)+' for '+p.days+' days'),el('li',{},coverage(p.coverage)),
@@ -314,16 +334,16 @@ async function show(){
     }
     country.onchange=coverageResult;
     coverageResult();
-    content.append(banner(el('h2',{},'Stay connected abroad'),
-      el('ul',{},el('li',{},'Schedule a simulated pass for one mobile line.'),
+    content.append(banner(el('h2',{},'SignalDesk travel simulation'),
+      el('ul',{},el('li',{},'These fictional passes are separate from Google Fi service.'),
         el('li',{},'Use your monthly roaming allowance first.'),
-        el('li',{},'Pay once, when your pass activates.')),routeLink('catalog','Compare plan allowances')),
+        el('li',{},'Activation posts to the simulation ledger only.')),routeLink('catalog','Compare plan allowances')),
       el('h2',{class:'section-title'},'International data passes'),lookup,offers);
     const past=d.passes.filter(p=>['expired','cancelled'].includes(p.status));
     content.append(panel('Active and upcoming',rows(d.passes.filter(p=>!past.includes(p)))));
     function buildOrderForm(){
       const form=panel('Schedule a travel pass');
-      const l=pick(form,'Mobile line',[...lineNames.keys()],lineName),product=pick(form,'Pass product',catalog.products.map(x=>x.id)),dest=pick(form,'Destination',destinations,v=>places.of(v));
+      const l=pick(form,'Mobile line',[...lineNames.keys()],lineName),product=pick(form,'Pass product',d.products.map(x=>x.id)),dest=pick(form,'Destination',destinations,v=>places.of(v));
       const fields=el('div',{class:'schedule-fields'});
       for(const control of [l,product,dest])fields.append(control.parentElement);
       form.append(fields);
@@ -350,15 +370,24 @@ async function show(){
     if(past.length)content.append(fold('Past passes ('+past.length+')',()=>rows(past.slice().reverse())));
   }else{
     const cycles=Object.keys(d.monthly_totals_cents).sort().reverse();
-    content.append(banner(el('h2',{},'Billing activity'),note('Review monthly charges, travel pass activations and service changes for your account.')));
+    content.append(banner(el('h2',{},'Billing activity'),note('Download a sample household plan statement by month. Simulated pass activity has a separate ledger.')));
     const ledger=panel('Monthly statement');
     if(cycles.length){
       const selected=history.state?.statementMonth??cycles[0];
       for(const m of cycles){
+        const rows=d.charges.filter(c=>c.kind==='plan'&&c.at.startsWith(m)).map(c=>{
+          const legacy={family:'Simply Unlimited',global:'Unlimited Plus'};
+          const name=c.at<'2025-05'&&legacy[c.source]||title(c.source);
+          return [stamp(c.at),name+' monthly plan',money(c.cents)];
+        });
+        const total=money(d.monthly_totals_cents[m]);
+        const save=()=>download('signaldesk-'+m+'.txt','text/plain;charset=utf-8',[
+          'SignalDesk sample household statement',monthName(m),'Date (UTC) | Service | Amount',
+          ...rows.map(row=>row.join(' | ')),'Plan total '+total
+        ].join('\n'));
         const month=el('details',{class:'bill','data-month':m,open:m===selected},
-          el('summary',{},monthName(m),el('strong',{},money(d.monthly_totals_cents[m]))),
-          table(['Date','Service','Amount'],d.charges.filter(c=>c.at.startsWith(m)).map(c=>
-            [stamp(c.at),c.line_id?'Travel pass · '+lineName(c.line_id):(c.at<'2025-05'&&c.source==='family'?'Simply Unlimited':c.at<'2025-05'&&c.source==='global'?'Unlimited Plus':title(c.source))+' monthly plan',money(c.cents)])));
+          el('summary',{},monthName(m),el('strong',{},total)),
+          button('Download statement',save),table(['Date','Service','Amount'],rows));
         month.querySelector('summary').onclick=event=>{
           // Persist before an immediate reload. Native toggle events are queued.
           event.preventDefault();
@@ -372,8 +401,16 @@ async function show(){
     }else ledger.append(note('No charges on this account view.'));
     const recent=(list,headers,map,empty)=>table(headers,list.slice().reverse().slice(0,8).map(map),empty);
     const notices=['When','Notice'],receiptHeaders=['When','Service','Receipt'];
-    const noticeRow=n=>[stamp(n.at),names[n.text]||n.text],receiptRow=r=>[stamp(r.at),names[r.terms.action],'SD '+r.at.slice(2,10).replaceAll('-','')+' '+r.id.split('-').at(-1).padStart(5,'0')];
-    content.append(ledger,panel('Recent notices',recent(d.notices,notices,noticeRow,'No service notices yet.')),
+    const activityLabel=label=>/pass/i.test(label)?'Simulation · '+label:label;
+    const noticeRow=n=>[stamp(n.at),activityLabel(names[n.text]||n.text)];
+    const receiptRow=r=>[stamp(r.at),activityLabel(names[r.terms.action]),'SD '+r.at.slice(2,10).replaceAll('-','')+' '+r.id.split('-').at(-1).padStart(5,'0')];
+    content.append(ledger);
+    const simulated=d.charges.filter(c=>c.kind==='simulated_pass').reverse();
+    if(simulated.length)content.append(panel('SignalDesk pass simulation',
+      note('These fictional charges are excluded from plan totals and downloads.'),
+      table(['Activation','Service','Simulated charge'],simulated.map(c=>
+        [stamp(c.at),'Travel pass · '+lineName(c.line_id),money(c.cents)]))));
+    content.append(panel('Recent notices',recent(d.notices,notices,noticeRow,'No service notices yet.')),
       panel('Service receipts',recent(d.receipts,receiptHeaders,receiptRow,'No changes to show.')));
     if(d.notices.length>8)content.append(fold('Earlier notices',table(notices,d.notices.slice(0,-8).reverse().map(noticeRow))));
     if(d.receipts.length>8)content.append(fold('Earlier receipts',table(receiptHeaders,d.receipts.slice(0,-8).reverse().map(receiptRow))));

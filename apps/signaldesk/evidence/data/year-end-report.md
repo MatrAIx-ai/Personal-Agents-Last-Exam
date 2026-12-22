@@ -98,7 +98,7 @@ Collected sources (dataset.json): fi-plans (2026-12-08), fi-rates (2026-12-08), 
 
 - fixtures/year-end.json: 2026-12-31T18:00:00.000Z
 
-## Examples: the saved original page (names masked) beside the stored record, one picture each
+## Examples: the saved page with personal data redacted beside the stored record
 
 - phones: 2025-08-phone-10
 - rates: 2025-11-rate-180, 2025-01-rate-0

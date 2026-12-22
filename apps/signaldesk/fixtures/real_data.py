@@ -54,7 +54,8 @@ def main(private):
     full=load('fixtures/year-end.json')
     public_kinds=[dict(kind=k,path='catalogue.'+k,id_field='id',date_field='at',public=True,
                        catalogue=True,time_sensitive=True,text_policy='facts-only',
-                       identifying_fields=['page_url','archive_url']) for k in SOURCE_KIND]
+                       public_fields=['source.name' if k=='plans' else 'name'],
+                       identifying_fields=[]) for k in SOURCE_KIND]
     kinds=public_kinds+[dict(kind=k,path=k,id_field='id',date_field=PRIVATE_DATES.get(k),
                             public=False,reason=v,people='invented') for k,v in REASONS.items()]
     labels={}

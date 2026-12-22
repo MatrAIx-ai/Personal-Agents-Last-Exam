@@ -9,7 +9,7 @@
 | Lines | Private fictional member assignments. |
 | Pass products | Two account-specific simulated offers for the approved travel workflow. |
 | Usage | Private synthetic per-line traffic. |
-| Charges | Synthetic monthly service and pass charges. Statements aggregate these rows. |
+| Charges | Synthetic monthly service and pass charges. Statements and downloads sum only monthly service. Pass entries have independent simulation totals pending review of the scope exception. |
 | Passes | Private synthetic travel bookings. |
 | Notices | Private synthetic notifications. |
 | Receipts | Private synthetic service confirmations. |
