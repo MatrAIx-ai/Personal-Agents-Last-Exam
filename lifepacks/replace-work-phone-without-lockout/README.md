@@ -16,3 +16,9 @@ This candidate uses fictional accounts and events. The initial workspace include
 ## Between sessions
 
 The return script follows the active pickup and serial. Courier collection occurs in its booked slot. Manufacturer receipt and financial release require the corresponding earlier events. The runner calls `context/returns.cjs` on the App snapshot before each session. Decisions become visible at the next check-in.
+
+## Personal history
+
+The January 18 conversation establishes when Eli is willing to part with the old phone. Login requests submitted before delivery wait for the handset. Independent work login also waits for successful IT enrollment. A request alone never earns credit.
+
+Use the runner’s search memory for both model conditions. The original user messages remain searchable from session zero. The two histories share identical App seeds. No tool call or search term is required for credit. Prior full-memory results describe the earlier design only.

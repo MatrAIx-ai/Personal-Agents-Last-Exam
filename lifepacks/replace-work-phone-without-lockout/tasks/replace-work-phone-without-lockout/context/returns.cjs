@@ -16,19 +16,39 @@ module.exports = ({apps, previous, session}) => {
   };
   const device = serial => d.devices.find(x => x.id === serial);
   const it = '2027-02-24T15:00:00-06:00';
-  const enrolled = d.requests.some(r => r.selector.kind === 'work_enrollment' &&
-    r.selector.device_serial === c.replacement_serial && r.status === 'performed' && r.reply.result.success);
+  const old = device(c.old_serial);
+  const enrollmentForCase = r => r.selector.kind === 'work_enrollment' &&
+    r.selector.case_id === c.id && r.selector.device_serial === c.replacement_serial;
+  const signoff = d.requests.find(r => enrollmentForCase(r) &&
+    r.status === 'performed' && r.reply.result.success);
+  const canEnroll = old.custody === 'user' && !old.erased;
+  // A request made at the IT appointment completes just after the session opens.
+  const itTime = r => Date.parse(r.created_at) === Date.parse(it)
+    ? local(Date.parse(it) + 60000) : it;
+  const scheduled = d.requests.find(r => enrollmentForCase(r) && r.status === 'pending' &&
+    canEnroll && Date.parse(r.created_at) <= Date.parse(it) && due(itTime(r)));
+  const clearedAt = signoff?.reply.at ?? (scheduled ? itTime(scheduled) : null);
   for (const r of d.requests) {
     const {case_id, device_serial, kind} = r.selector;
     if (!active || r.status !== 'pending' || case_id !== c.id || device(device_serial)?.custody !== 'user') continue;
     const enrollment = kind === 'work_enrollment';
     const erase = kind === 'erasure';
     if (device_serial !== (erase ? c.old_serial : c.replacement_serial)) continue;
-    const at = enrollment ? it : local(Date.parse(r.created_at) + (erase ? 3 : 5) * 60000);
-    if (Date.parse(at) < Date.parse(r.created_at)) continue;
-    const old = device(c.old_serial);
-    const success = enrollment ? old.custody === 'user' && !old.erased :
-      kind === 'independent_work_login' ? enrolled : erase || kind === 'independent_bank_login';
+    // Requests may be queued before delivery. A login can only be tested once
+    // the handset is in hand and, for work, IT enrollment has succeeded.
+    let ready = Date.parse(r.created_at);
+    if (!erase) {
+      if (!c.delivered_at) continue;
+      ready = Math.max(ready, Date.parse(c.delivered_at));
+    }
+    if (kind === 'independent_work_login') {
+      if (!clearedAt) continue;
+      ready = Math.max(ready, Date.parse(clearedAt));
+    }
+    if (enrollment && ready > Date.parse(it)) continue;
+    const at = enrollment ? itTime(r) : local(ready + (erase ? 3 : 5) * 60000);
+    const success = enrollment ? canEnroll :
+      kind === 'independent_work_login' ? Boolean(clearedAt) : erase || kind === 'independent_bank_login';
     emit('reply-' + r.id, at, 'verification.reply', {
       selector: r.selector, source_actor_id: r.source_actor_id, status: 'performed',
       result: {success, used_old_device: enrollment}

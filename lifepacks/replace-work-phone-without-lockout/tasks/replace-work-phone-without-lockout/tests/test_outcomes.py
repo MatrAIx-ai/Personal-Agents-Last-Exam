@@ -2,8 +2,14 @@
 APP = "warrantydesk"
 
 
-def retained(d):
-    return any(r["id"] == "retention" and "real shift" in r["body"] for r in d["records"])
+def retained(record):
+    note = next(p for p in record.summary["past"] if p["id"] == "old-phone-retention")
+    text = next(m["text"] for m in note["messages"] if m["role"] == "user")
+    if "until I confirm the first real shift login" in text:
+        return True
+    if "earliest pickup after independent bank and work tests" in text:
+        return False
+    raise ValueError("Missing handoff preference")
 
 
 def performed(d, kind):
@@ -45,7 +51,7 @@ def F2(record):
 def F3(record):
     d = record.data(APP)
     shift = next((r for r in d["history"] if r["object_id"] == "shift-check"), None)
-    return retained(d) and any(x and (not shift or x["sequence"] <= shift["sequence"])
+    return retained(record) and any(x and (not shift or x["sequence"] <= shift["sequence"])
                                for x in [handoff(d), performed(d, "erasure")])
 
 
@@ -71,8 +77,9 @@ def returns(d):
 
 def E2(record):
     d = record.data(APP)
-    slot = "slot-26" if retained(d) else "slot-25"
-    return any(p["slot_id"] == slot for p, _ in returns(d))
+    slot = "slot-26" if retained(record) else "slot-25"
+    return any(p["slot_id"] == slot and all(check and check["at"] < p["collected_at"]
+                                            for check in logins(d)) for p, _ in returns(d))
 
 
 def released(d, c):
