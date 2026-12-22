@@ -127,6 +127,7 @@ const put = (node, ...children) => node.replaceChildren(...children.flat(Infinit
 const buttons = (...nodes) => el('div', {class: 'actions lb-actions'}, nodes.filter(Boolean));
 const yesNo = [['true', 'On'], ['false', 'Off']];
 const RATINGS = ['all', '7+', '13+', '16+', '18+'].map(r => [r, rated(r)]);
+const fill = share => { const bar = el('span', {class: 'lb-bar-fill'}); bar.style.width = share + '%'; return bar; };
 const progressText = (p, runtime) => !p ? 'not started' : p.completed ? 'watched' + (p.set_by === 'agent' ? ' (marked by hand)' : '') : p.position_seconds === 0 ? 'back at the start' + (p.set_by === 'agent' ? ' (set by hand)' : '')
   : 'at ' + clock(p.position_seconds) + ' of ' + minutes(runtime) + (p.set_by === 'agent' ? ' (set by hand)' : '');
 
@@ -249,7 +250,11 @@ async function showProfiles(profiles) {
           note: 'This removes ' + counted(counts.history_rows, 'viewing') + ', ' + playedCount(counts.progress_rows) + ', and ' + counted(counts.watchlist_entries, 'title') + ' in My List. It cannot be undone.', build: () => ({name: 'profiles.delete', args: {id}})}))))),
     el('h2', {class: 'lb-section'}, 'Watchlist'), watchlist.length ? el('div', {class: 'lb-listed'}, watchlist.map(w => el('div', {class: 'lb-card', 'data-list-title': w.title_id}, link('title/' + w.title_id, {class: 'lb-poster'}, art(w.title, 196, 258)), el('p', {}, w.title.name, chip(label(w.title.availability))),
       buttons(act('Remove', 'watchlist.remove', () => ({heading: 'Remove “' + w.title.name + '” from ' + p.name + '’s watchlist?', submit: 'Remove', build: () => ({name: 'watchlist.remove', args: {id, title_id: w.title_id}})})))))) : el('p', {class: 'muted lb-pad'}, 'Nothing listed.'),
-    el('h2', {class: 'lb-section'}, 'Continue Watching'), started.progress.length ? el('div', {class: 'lb-table'}, started.progress.map(r => el('p', {class: 'muted', 'data-progress-id': r.playable_id}, r.title_name + (r.season ? ' · S' + r.season + ' E' + r.number + ' ' + r.playable_name : '') + ' · ' + progressText(r, r.runtime_seconds))))
+    // As on the original, each title in Continue Watching shows its still with a bar for the time watched.
+    el('h2', {class: 'lb-section'}, 'Continue Watching'), started.progress.length ? el('div', {class: 'lb-continue'}, started.progress.map(r => { const share = Math.max(0, Math.min(100, Math.round(100 * r.position_seconds / r.runtime_seconds)));
+      return el('div', {class: 'lb-cw', 'data-continue': r.playable_id}, link('title/' + r.title_id, {class: 'lb-cw-still'}, art({title_id: r.title_id, name: r.title_name}, 300, 169, {label: false, id: r.playable_id}),
+        el('span', {class: 'lb-bar', role: 'progressbar', 'aria-label': 'Watched', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(share)}, fill(share))),
+        el('p', {class: 'muted', 'data-progress-id': r.playable_id}, r.title_name + (r.season ? ' · S' + r.season + ' E' + r.number + ' ' + r.playable_name : '') + ' · ' + progressText(r, r.runtime_seconds))); }))
       : el('p', {class: 'muted lb-pad'}, 'Nothing in progress.'),
     el('h2', {class: 'lb-section'}, 'Viewing history'), el('p', {class: 'lb-pad'}, el('label', {for: 'show-hidden'}, toggle, ' Show hidden viewings'), el('span', {class: 'muted'}, ' · Showing ' + history.length + ' of ' + total + ', newest first.')),
     el('div', {class: 'lb-table'}, history.map(h => el('div', {class: 'lb-activity', 'data-history-id': h.history_id}, el('p', {class: 'muted'}, when(h.started_at)), el('p', {}, h.title_name + (h.season ? ' · S' + h.season + ' E' + h.number + ' ' + h.playable_name : ''), h.hidden ? chip('Hidden') : null),
@@ -301,8 +306,12 @@ async function showPlans() {
 
 async function showNotifications() {
   const {notifications} = await call('notifications.list', {limit: 100}), names = new Map((await call('profiles.list')).profiles.map(p => [p.profile_id, p.name]));
+  // A notice about a title shows that title's picture beside it (an episode's own still for a new episode), as on the original.
+  const titles = new Map((await call('catalog.search', {limit: 100})).titles.map(t => [t.title_id, t]));
   collection.replaceChildren();
-  put(detail, el('h2', {class: 'lb-section'}, 'Notifications'), notifications.length ? el('div', {class: 'lb-table'}, [...notifications].reverse().map(n => el('article', {class: 'lb-note'}, el('p', {'data-notification-id': n.notification_id}, n.text), el('p', {class: 'muted'}, (NOTICES[n.kind] || label(n.kind)) + (n.profile_id && names.has(n.profile_id) ? ' · For ' + names.get(n.profile_id) : '') + ' · ' + when(n.at))))) : el('p', {class: 'empty'}, 'No notifications.'));
+  put(detail, el('h2', {class: 'lb-section'}, 'Notifications'), notifications.length ? el('div', {class: 'lb-table'}, [...notifications].reverse().map(n => { const t = n.title_id && titles.get(n.title_id);
+    return el('article', {class: 'lb-note' + (t ? ' lb-note-pic' : '')}, t ? link('title/' + t.title_id, {class: 'lb-note-still'}, art(t, 160, 90, {label: false, id: n.playable_id})) : null,
+      el('div', {}, el('p', {'data-notification-id': n.notification_id}, n.text), el('p', {class: 'muted'}, (NOTICES[n.kind] || label(n.kind)) + (n.profile_id && names.has(n.profile_id) ? ' · For ' + names.get(n.profile_id) : '') + ' · ' + when(n.at)))); })) : el('p', {class: 'empty'}, 'No notifications.'));
 }
 // A Wikidata basis is written in plain words, with the link on the word Wikidata.
 const basis = text => { const m = /^Wikidata records its copyright status as public domain \((https:\/\/www\.wikidata\.org\/wiki\/Q\d+), P\d+\)\.$/.exec(text);
