@@ -54,7 +54,7 @@ Each step: where it starts → the control → what the form or page confirms �
 | 3 | Home, viewing as Sana | select Private Snafu | "Next up: nothing new to watch" | "As Sana, every released episode is watched: nothing is next" (0) | `w1-03-series-as-sana.png` |
 | 4 | the same title | Viewing as → Dele | "Next up: Season 2, episode 4 · A Lecture on Camouflage" | "As Dele, the same series is next up at season 2, episode 4" (0) | `w1-04-series-as-dele.png` |
 | 5 | Home | Viewing as → Timi (kids) | 19 titles, none above 7+ | "As the kids profile the catalog leaves out everything above 7+" (4) | `w1-05-kids-catalog.png` |
-| 6 | Infra applies `examples/scenario.json` (a new episode) | Notifications | the notice, newest first, with its label | "The event's notification appears after a refresh" (16) | `w1-06-notifications.png` |
+| 6 | Infra applies `examples/scenario.json` (a new episode) | Notifications | the notice, newest first, with its label and the episode's still beside it | "The event's notification appears after a refresh" (16); "Each notice about a title shows its picture, and only those" | `w1-06-notifications.png` |
 | 7 | Plan and billing | resize to 390 px | nothing overflows | "At 390 px nothing overflows sideways" (21) | `w1-07-narrow.png` |
 | 7a | a title page | resize to 390 px | the billboard text and its tags stay inside the page | "At 390 px the billboard text and its tags stay inside the page" (19) | `w1-10-title-narrow.png` |
 | 7b | Home, No longer available | read | each name under a card is shown whole | "On expired titles the name under the card is shown whole" | `w1-11-expired-cards.png` |
@@ -81,6 +81,7 @@ Each step: where it starts → the control → what the form or page confirms �
 | Step | Start | Control | Confirmation | Result (browser check, revision) | Screenshot |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1, not possible | Profiles (4 of 4) | New profile | the button is disabled, and beside it: "New profile is not possible now: the Standard plan allows 4 profiles. Delete one, or move to a plan with more." | "With four of four profiles New profile cannot be pressed, and the page says why beside it" (4) | `w3-01-refused-fifth-profile.png` |
+| 1a | Auntie Bisi | read Continue Watching | each title in progress shows its still with a bar filled to the share watched, and the line of text under it | "Continue Watching shows a still of its own for each title in progress"; "Each still has a bar filled to the share watched" | `w3-07-continue-watching.png` |
 | 2, confirmation | Auntie Bisi | Delete profile | "This removes 31 viewings, 9 watched or started episodes and films, and 4 titles in My List. It cannot be undone." | "The delete form says what it will remove" (4) | `w3-02-delete-profile-confirm.png` |
 | 3 | the form | Delete profile | — | "Delete profile removes the profile with its rows and records the counts" (5) | — |
 | 4 | Profiles (3 of 4) | New profile → Kids → Create | the new profile has the 7+ ceiling | "New profile creates a kids profile with the 7+ ceiling" (`prof-r1`, 6) | — |
