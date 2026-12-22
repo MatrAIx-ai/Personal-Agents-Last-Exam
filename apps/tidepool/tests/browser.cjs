@@ -2661,6 +2661,23 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('Every song found under "Add songs" starts with its album\'s picture (' + found.pictured + ' of ' + found.rows + ')', found.rows > 0 && found.pictured === found.rows && found.glyphs === 0);
       return found.pictured + ' of ' + found.rows + ' songs with a picture';
     });
+    await step(pageW, 'At 1360 and at 390 px, open each page with a checkbox or radio: a playlist\'s details, New playlist, Family plan (the invitation) and Downloads (Clean up).',
+      'Every checkbox and radio keeps its size (13 × 13 px) and sits on one line with its words; none is alone on a line or squeezed by a long description.', async () => {
+      const boxes = pg => pg.evaluate(() => [...document.querySelectorAll('#page input[type=checkbox], #page input[type=radio]')].map(i => {
+        const lab = i.closest('label'), a = i.getBoundingClientRect(), r = document.createRange();
+        r.selectNodeContents(lab);
+        const words = [...r.getClientRects()].filter(x => x.width > 2 && !(x.left >= a.left - 1 && x.right <= a.right + 1 && x.top >= a.top - 1 && x.bottom <= a.bottom + 1)).sort((p, q) => p.top - q.top || p.left - q.left)[0];
+        return {name: (i.name || i.type) + (i.value && i.value !== 'on' ? '=' + i.value : ''), w: Math.round(a.width), h: Math.round(a.height), oneLine: !!words && words.left >= a.right - 1 && words.top < a.bottom && words.bottom > a.top};
+      }));
+      const phone = await open(a, PHONE), seen = [];
+      for (const [pg, width] of [[pageW, 1360], [phone, 390]]) for (const h of ['#/playlist/pl-family-car/settings', '#/playlist-new', '#/family', '#/downloads']) {
+        await route(pg, h);
+        for (const b of await boxes(pg)) seen.push({...b, width, page: h});
+      }
+      const bad = seen.filter(b => !b.oneLine || b.w !== 13 || b.h !== 13);
+      check('Every checkbox and radio on those pages, at 1360 and 390 px, is 13 × 13 px and shares a line with its words (' + seen.length + ' boxes' + (bad.length ? '; not: ' + JSON.stringify(bad) : '') + ')', seen.length >= 20 && !bad.length);
+      return seen.length + ' boxes, ' + (seen.length - bad.length) + ' at 13 × 13 px on one line with their words';
+    });
     const carBefore = (await a.agent.call('tidepool.playlists.get', {id: PRIYA, playlist_id: 'pl-family-car'})).playlist;
     await step(pageW, 'Open "Family car songs" → Edit details and sharing; choose Private (the collaborator boxes close) and Save.', 'Saved, and the page says who can no longer edit it; the playlist page no longer lists them, and Tidepool holds no collaborators for it.', async () => {
       await route(pageW, '#/playlist/pl-family-car/settings'); await pageW.waitForSelector('[data-action=save-playlist]');

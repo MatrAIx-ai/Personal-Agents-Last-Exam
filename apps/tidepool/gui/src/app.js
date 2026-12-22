@@ -149,7 +149,7 @@ dialog :is(button,input,textarea,select):disabled{opacity:.5;cursor:default}
 .section-head{display:flex;align-items:baseline;gap:12px}
 .section-head a{margin-left:auto;font-size:13px;color:var(--muted);font-weight:600;text-decoration:none;white-space:nowrap;flex-shrink:0}
 .back-row{margin:6px 0 0}
-.check{display:flex;align-items:center;gap:8px;font-size:14px}.check input{width:auto}
+.check{display:flex;align-items:center;gap:8px;font-size:14px}.check input{width:auto;flex-shrink:0}
 .hero{display:flex;align-items:flex-end;gap:24px;margin:-6px -24px 0;padding:28px 24px 24px;background:linear-gradient(180deg,#1f5560 0%,#0d2228 100%)}
 .hero[data-hue="0"]{background:linear-gradient(180deg,#6d3a35 0%,#0d2228 100%)}
 .hero[data-hue="2"]{background:linear-gradient(180deg,#5f4a2a 0%,#0d2228 100%)}
@@ -309,7 +309,7 @@ tr.flash td{background:#5ed3c31f}
 .field>span{font-weight:600;color:var(--soft-ink)}
 .choice{display:flex;flex-direction:column;gap:6px}
 .choice label{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:8px;background:var(--pane-2);cursor:pointer}
-.choice input{width:auto;margin-top:3px}
+.choice input{width:auto;margin-top:3px;flex-shrink:0}
 .choice small{font-size:12.5px}
 .form-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;justify-content:flex-start}
 .form-actions button,.btn{border-radius:999px;padding:8px 18px;font-weight:700}
