@@ -47,7 +47,7 @@ Policies (`fixtures/policies.json`): `scenario` allows the 11 reads; `sandbox` a
 - **Join-by and exchange dates.** `exchanges.create` and `exchanges.update` refuse a join-by date at or before now (`invalid_window`), so an exchange cannot be created with joining already closed, and `exchanges.update` refuses an exchange date at or before now. An update that sends back a stored date unchanged is not refused for it.
 - **Names.** Item names, exchange names and occasion names are trimmed; one made only of spaces is refused with `invalid_arguments` by the tools, rejected in events and refused by `validateSeed`.
 - **Changed-field markers.** A change to an item or its removal is marked on every unreleased claim on it except the claim of the member who made the change, so My shopping reports only changes by someone else. A marker records what changed, not who changed it.
-- **Removed items.** A removed item cannot be reserved: `claims.reserve` and a new hold through `claims.update` return `removed_item`.
+- **Removed items.** A removed item cannot be reserved: `claims.reserve`, a new hold through `claims.update` and a larger quantity on an existing claim return `removed_item`. A claim on it can keep or lower its quantity.
 - **Occasions.** A list has both an occasion name and a date, or neither. `lists.update` refuses a patch that would leave only one (`incomplete_occasion`), and `validateSeed` refuses such a list.
 - **Holds.** A reservation holds for exactly 14 × 24 hours and keeps the UTC offset of the clock it was computed from. A claim that becomes active again or grows is checked against what is left without it.
 - **IDs.** Records created during a run get `itm-r<n>`, `clm-r<n>`, `exc-r<n>` and `ntf-r<n>`, counted per kind in commit order from 1 after a load or reset. Events give their own IDs.
@@ -102,6 +102,11 @@ Implementation review, as handled:
 2. **Distribution.** Claims and notifications now start in the first weeks of 2025 instead of 20 November 2025, March and April 2025 are filled, and 18 November to 31 December 2026 is delivered as scheduled events that stay hidden until applied.
 3. **Reproducing at the head.** The minimum runtime revision is stated under Run it.
 4. **Shops.** Each item's shop is drawn from the shops of its kind (`KIND` and `SHOPS` in the generator); a test named the four pairs the reviewer found. Replaced in the third review: the shop is now the real retailer of the product.
+
+Re-review of 21 December, as handled:
+
+1. **A held claim on a removed item cannot grow.** `claims.update` refuses a quantity above the current one on an item taken off its list with `removed_item` ("… you cannot claim more of it. You can keep or lower your 2."), as `claims.reserve` refuses any reservation of it. Keeping or lowering the quantity still works. In My shopping, the Edit form for such a claim accepts 1 up to the current quantity and says why.
+2. **Checks.** Business tests 26 (T20 added), browser 77 checks. The page layout and screenshots did not change.
 
 Re-review of 20 December, as handled:
 
