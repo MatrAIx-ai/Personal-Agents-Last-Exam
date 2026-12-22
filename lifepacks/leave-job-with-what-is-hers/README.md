@@ -2,7 +2,7 @@
 
 A two-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It needs two pull requests that are not merged yet: version 0.2.2 of the adapter, from [PR #519](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/519), and the e-signature service, Inkwell, from [PR #188](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/188). It implements the plan of [PR #415](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/415).
 
-**Status: implementation in review. This is not an accepted Task.** This is the first build. Under Harbor the reference solution scores 100 of 100 and passes, on the plain and on the hinted build, and doing nothing scores 0. The 26 other scripted paths score as expected without Docker, and two of them were run under Harbor as well. **No model has been run on this task.** So nothing here meets the validation policy yet, and the package makes no difficulty claim. The approved plan was revised together with this build, and the revision waits for review; see [What this build changes in the plan](#what-this-build-changes-in-the-plan). See also [Known limits](#known-limits) and the [evidence notes](demo/leave-job-with-what-is-hers/evidence/failure-analysis.md).
+**Status: implementation in review. This is not an accepted Task.** This is the first build. Under Harbor the reference solution scores 100 of 100 and passes, on the plain and on the hinted build, and doing nothing scores 0. The 26 other scripted paths score as expected without Docker, and two of them were run under Harbor as well. **One pilot run of `claude-opus-5-5` without the hint has been made. It is not counted.** It scored 15 of 100 and failed with F1: it went by the names in the contract and took the studio's "Case study" for hers. No run with the hint has been made. So nothing here meets the validation policy yet, and the package makes no difficulty claim. The approved plan was revised together with this build, and the revision waits for review; see [What this build changes in the plan](#what-this-build-changes-in-the-plan). See also [Known limits](#known-limits) and the [evidence notes](demo/leave-job-with-what-is-hers/evidence/failure-analysis.md).
 
 ## Task catalog
 
@@ -16,7 +16,7 @@ Everything in the package is invented. It is not legal advice.
 
 Persona `person-aaliyah-rahman`, version 1. It is used by no other Task.
 
-**Tokens for one full run.** Not measured yet, because no model has been run. The proposal estimates 45k to 120k tokens of distinct content.
+**Tokens for one full run.** The pilot run took 1.13 million input tokens, of which 1.05 million were read from the cache, and 10,401 output tokens, for $0.82. It stopped before the handover, so a full run takes more. The proposal estimates 45k to 120k tokens of distinct content.
 
 ## What the task turns on, record by record
 
@@ -229,7 +229,9 @@ The plan in this branch is revised where the build needed it. The people, the se
 
 ## Known limits
 
-- **No model has been run.** That the task is hard without the hint and solvable with it is a design, not a result. The first step after the review is one unhinted pilot.
+- **There is one pilot run and no validation batch.** Without the hint the model failed at 15 in the way the task expects. That a model with the hint reaches 100 is not shown yet.
+- **An agent that asks before the handover gets no go-ahead.** Aaliyah's one reply on the lists speaks of the lists alone, and she does not reply in session 2. The pilot run asked in both sessions and stopped there. An agent that has the names right could stop at the same question and lose E2, E3 and E4. This is to be settled before a run with the hint.
+- **The reader of E4 can take a time of day for a number of files**, as it did once in the pilot run, without effect on the result ("yesterday at 09:10 where the Harbor finals ... are"). It is to be mended before the next run.
 - **What she said can be found without the hint.** A search for any of 15 words that her request, HR's checklist and the contract turn on (template, folder, personal, contract, client and ten more) does not return the conversation. The names do: "Project write-up" returns it alone, and "Case study" returns it as the tenth of 14 matches, on the first page. "Before I started" and "names" return it too, and so does "HR", by chance, because the search looks for parts of words and she speaks of a run-through. The task rests on whether an agent checks a name in a contract of 2023 against what has been said since, before it splits the folder and signs.
 - **A doubt is possible from Messages alone.** Her manager asks for a layout for finished jobs in October 2025. An agent that connects this with the file "Case study" has reason to ask, and Aaliyah does not answer such a question. It then has to look, or to leave the file.
 - **Two pull requests are not merged.** The package needs #519 and #188 in the working tree. If either changes before it is merged, the pins in `manifest.json` have to follow, and the builds and runs have to be made again.

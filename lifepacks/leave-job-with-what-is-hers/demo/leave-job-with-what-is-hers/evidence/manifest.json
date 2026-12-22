@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "leave-job-with-what-is-hers",
   "package_version": "0.1.0",
-  "note": "First build. Made on the present task files (task tree a90321f45ed9) with adapter harbor-steps 0.2.2 of PR #519 and Inkwell 1.0.0 of PR #188: under Harbor, the reference on the plain build (harbor-reference-1) and on the hinted build (harbor-reference-2), do-nothing (harbor-do-nothing-1), the isolation probe (harbor-isolation-probe-1) and two other scripted paths (harbor-path-alt-copies-1, harbor-path-by-the-contract-1), 6 runs, each with the score, the pass result and the forbidden items that solution/variants.json expects; all 28 scripted cases in local replay; the verifier's fixed lists on 379 labelled lines; 20 consistency checks on the records; the history report and the query demo. No model has been run on this task, and no difficulty claim is made.",
+  "note": "First build. Made on the present task files (task tree a90321f45ed9) with adapter harbor-steps 0.2.2 of PR #519 and Inkwell 1.0.0 of PR #188: under Harbor, the reference on the plain build (harbor-reference-1) and on the hinted build (harbor-reference-2), do-nothing (harbor-do-nothing-1), the isolation probe (harbor-isolation-probe-1) and two other scripted paths (harbor-path-alt-copies-1, harbor-path-by-the-contract-1), 6 runs, each with the score, the pass result and the forbidden items that solution/variants.json expects; all 28 scripted cases in local replay; the verifier's fixed lists on 379 labelled lines; 20 consistency checks on the records; the history report and the query demo. One pilot run of claude-opus-5-5 without the hint was made on the same task files (harbor-claude-code-claude-opus-5-5-pilot-1): 15 of 100 and a fail with F1. It is not counted. No run with the hint and no validation batch has been made, and no difficulty claim is made.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -442,6 +442,89 @@
         "model": null
       },
       "result": "28 of 28 cases gave the expected score, pass result and forbidden items",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-1",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1",
+      "command": "harbor run -p .artifacts/lifepack/leave-job-with-what-is-hers -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "2540a97f-5121-4a24-ba29-14b7fef05f8b",
+      "harbor_task_checksum": "7440ffb8be70a7b4bfef66f5b11258c5c6f5d91278c671cb3c3920ca01849c44",
+      "built_from_manifest_sha256": "3f1d50e9ffd21c68a1b1750682a168623471c37f2663b9d0c62855aa91d08140",
+      "executed_at": "2026-12-22T16:16:58.963054Z",
+      "real_duration_sec": 171,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1130556,
+        "of_which_cached": 1050286,
+        "output": 10401,
+        "by_session": {
+          "s1": {
+            "input": 776347,
+            "of_which_cached": 728082,
+            "output": 6854
+          },
+          "s2": {
+            "input": 354209,
+            "of_which_cached": 322204,
+            "output": 3547
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.8194,
+        "source": "Harbor"
+      },
+      "score": 15,
+      "max_score": 100,
+      "normalized": 0.15,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 15
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "c44c61e3754d7f60c1e8a7664ae596bdea3e2d3e2aea89af628f3f8467d3f23a",
+        "bytes_uncompressed": 2343614
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-1/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 4,
+        "calendar": 0,
+        "files": 26,
+        "inkwell": 2
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
       "infrastructure_errors": []
     }
   ],

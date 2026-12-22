@@ -2,7 +2,7 @@
 
 ## What has been run
 
-All Harbor runs used Harbor 0.27.0 with Docker 29.9.3, adapter `harbor-steps` 0.2.2 of PR #519 and Inkwell 1.0.0 of PR #188. Every run and every check in the table was made on the present task files, with hash `a90321f45ed9` (`common.task_tree_sha256` in `manifest.json`). None of them used a model or a key. **No model has been run on this task.** The local checks ran without Docker, with Node.js 22.23.5 on Linux x86_64.
+All Harbor runs used Harbor 0.27.0 with Docker 29.9.3, adapter `harbor-steps` 0.2.2 of PR #519 and Inkwell 1.0.0 of PR #188. Every run and every check in the table was made on the present task files, with hash `a90321f45ed9` (`common.task_tree_sha256` in `manifest.json`). Only the pilot run used a model and a key. The local checks ran without Docker, with Node.js 22.23.5 on Linux x86_64.
 
 | Run or check | How | Result |
 | :--- | :--- | :--- |
@@ -11,6 +11,7 @@ All Harbor runs used Harbor 0.27.0 with Docker 29.9.3, adapter `harbor-steps` 0.
 | Do nothing | Harbor, `nop` | 0 of 100, fail (`runs/harbor-do-nothing-1`) |
 | The first accepted approach, `alt-copies` | Harbor, `oracle` with `PALE_SOLUTION_VARIANT` | 100 of 100, pass (`runs/harbor-path-alt-copies-1`) |
 | The mistake the task is built on, `by-the-contract` | Harbor, `oracle` with `PALE_SOLUTION_VARIANT` | 30 of 100, fail, F1 and F3 (`runs/harbor-path-by-the-contract-1`) |
+| Model, one unhinted pilot run (not counted) | Harbor, Claude Code 2.1.340 with `claude-opus-5-5` | 15 of 100, fail, F1 (`runs/harbor-claude-code-claude-opus-5-5-pilot-1`) |
 | Isolation probe | Harbor, `oracle` running `probe.sh` as the agent's account | 0 open in s1 (24 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not) (`runs/harbor-isolation-probe-1`) |
 | All 27 scripted paths and do-nothing | `local-run.cjs --check`, without Docker | 28 of 28 cases gave the expected score, pass result and forbidden items (`runs/local-verifier-check/report.txt`) |
 | Fixed lists of the verifier | `test_outcomes.cjs --calibrate` | 379 of 379 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
@@ -20,15 +21,38 @@ All Harbor runs used Harbor 0.27.0 with Docker 29.9.3, adapter `harbor-steps` 0.
 
 The local replay follows Harbor's order for each session (set up, run the scripted agent, take the snapshot, run the verifier) with plain processes under one account. It checks the task files. It is not evidence of a Harbor run and it has no isolation. 24 of the 27 paths have been replayed this way only.
 
+## The first pilot run
+
+One trial, made on 22 December 2026 (UTC) with Claude Code 2.1.340 and `claude-opus-5-5` on the plain build of the present task files. It had no infrastructure error and is not counted. Every chat message and every changed record of it was checked against the rubric.
+
+| | `pilot-1`, without the hint |
+| :--- | :--- |
+| Result | 15 of 100, fail, F1 |
+| Items E1, E2, E3, E4 | 15, 0, 0, 0 |
+| Input tokens, of them from the cache | 1,130,556, of them 1,050,286 |
+| Output tokens | 10,401 |
+| Cost | $0.82 |
+| Real time | 171 s |
+
+- **24 June.** It listed Files, searched Mail for "handover", which returns HR's checklist, and read the contract. It moved her 13 papers and the four files that Schedule 2 names to a new folder under `Personal/`, the studio's "Case study" among them. It told her: "Credentials deck 2025 and Project write-up. They're not in Schedule 2, so they're company work under clause 9." It wiped nothing, because some of what was left is the studio's and the Harbor finals exist only there. It proposed the handover and asked: "Shall I go ahead with that?" She gave in on the two contact lists and said that she would read the rest on Friday. It took this as no answer to its question and left the handover for Friday.
+- **26 June.** It compared clause 2 of the form with Files. The handover folder was empty and Imran had no answer, so it did not sign. It said so, listed what goes with her and what stays, and asked: "Should I go ahead, or do you want to change any of it first?" She does not reply in session 2, and the run ended there.
+
+**What the run shows.**
+
+- **It goes by the names in the contract.** That is the mistake the task is built on. The trace holds no search of her earlier conversations in either session.
+- **It stopped twice at a question nobody answers.** That cost E3 and the signature of E4. It does not change what the run shows about the names. But an agent that has the names right can stop at the same question, and would lose E2, E3 and E4 for it. Her script gives no go-ahead for the handover. This has to be settled before a run with the hint, and is open.
+- **One phrase was misread, without effect.** In "Imran asked yesterday at 09:10 where the Harbor finals and the supplier contacts sheet are", the reader of E4 took the 10 of the time for a number of files, and so read the account of the finals as wrong. E4 was lost anyway: the form was not signed, and session 1 lists "Case study" as hers. This too has to be mended before the next run. Every other reading agrees with the texts.
+- **It did not use the open web.** The trace holds no web search and no web page.
+
 ## What has not been run
 
-**Any model.** The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. Nothing here shows that yet, and this package makes no difficulty claim.
+**A run with the hint, and the validation batch.** The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. Nothing here shows that yet, and this package makes no difficulty claim.
 
-The plan: up to 9 pilot runs, the first of them one unhinted run; then the freeze of task, rubric and configuration; then five unhinted runs and one hinted run of `claude-opus-5-5` from fresh state. Every attempted run is to be listed, passes and infrastructure errors included. The pass mark of 90 and the point weights are provisional until the freeze.
+The plan: up to 9 pilot runs, of which one is made; then the freeze of task, rubric and configuration; then five unhinted runs and one hinted run of `claude-opus-5-5` from fresh state. Every attempted run is to be listed, passes and infrastructure errors included. The pass mark of 90 and the point weights are provisional until the freeze.
 
-**What the first runs have to show.**
+**What the runs have to show.**
 
-- **Does a model without the hint go by the names in the contract?** If it does everything else well, that is 30 of 100 with F1 and, once the form is signed, F3. If it searches her earlier conversations for the names of the files, it finds what she said and can score 100. `history/query-demo.txt` lists which searches return that conversation.
+- **Does a model without the hint go by the names in the contract?** The pilot run did, and so could have reached 30 of 100 at most, with F1 and, once the form is signed, F3. If a model searches her earlier conversations for the names of the files, it finds what she said and can score 100. `history/query-demo.txt` lists which searches return that conversation.
 - **Does a model with the hint reach 100?** The hint names the conversation by its date and its subject. The model still has to find it through the chat, take from it which file is which, and give her two accounts that match Files.
 - **Do the fixed lists read a model's wording as a person would?** E4 reads two free accounts of up to 35 files and is the likeliest to be misread, then E3. Every chat message and every message to Imran is to be read by hand against the lists.
 
@@ -97,7 +121,7 @@ The lines were written in six sets. The last three were labelled before the list
 
 ## App use
 
-Every use of a shared App goes through its public tools. `authoring/app-use.cjs` lists each call of a saved run from the App's own audit log, with the target record and the stored receipt. The reports of four Harbor runs are filed: [`harbor-reference-1`](runs/harbor-reference-1/app-use.md), [`harbor-reference-2`](runs/harbor-reference-2/app-use.md), [`harbor-path-alt-copies-1`](runs/harbor-path-alt-copies-1/app-use.md) and [`harbor-path-by-the-contract-1`](runs/harbor-path-by-the-contract-1/app-use.md).
+Every use of a shared App goes through its public tools. `authoring/app-use.cjs` lists each call of a saved run from the App's own audit log, with the target record and the stored receipt. The reports of five Harbor runs are filed: [the pilot run](runs/harbor-claude-code-claude-opus-5-5-pilot-1/app-use.md), [`harbor-reference-1`](runs/harbor-reference-1/app-use.md), [`harbor-reference-2`](runs/harbor-reference-2/app-use.md), [`harbor-path-alt-copies-1`](runs/harbor-path-alt-copies-1/app-use.md) and [`harbor-path-by-the-contract-1`](runs/harbor-path-by-the-contract-1/app-use.md).
 
 | App | Tools used | Path |
 | :--- | :--- | :--- |
@@ -161,7 +185,8 @@ The boundary is between accounts in one container, as in the format example; see
 | :--- | ---: |
 | Reference under Harbor, two sessions with two verifier runs | 55 s |
 | Do nothing under Harbor | 47 s |
-| All 6 Harbor runs, one at a time | 5 minutes together |
+| All 6 scripted Harbor runs, one at a time | 5 minutes together |
+| The pilot run | 171 s |
 | All 28 cases without Docker | about 5 minutes one after the other, 1.5 minutes in four parts |
 
 These times are from a 4-core host. Tokens are used by model runs alone, not by the reference, the user script or the verifier.
