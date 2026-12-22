@@ -11,6 +11,22 @@ module.exports = ({apps, previous, session}) => {
   const emit = (id, at, operation, payload) => {
     if (due(at)) events.push({id, app: 'transitwallet', event: {at, operation, payload}});
   };
+  // Continuous coverage for each minute before departure. Half-open intervals
+  // allow a relief worker to take the next block without a gap.
+  const shifts = {A: [435, 465], B: [430, 480], C: [660, 770], D: [660, 770]};
+  const transfers = {A: [442, 449], B: [435, 440], C: [735, 740], D: [740, 755]};
+  const inBlock = (minute, [start, end]) => minute >= start && minute < end;
+  const staffedAtOrigin = service => {
+    if (service.label.startsWith('Rail ')) return true;
+    const bay = service.label.split(' from ')[1];
+    const [hour, minute] = service.depart_at.slice(11, 16).split(':').map(Number);
+    const at = hour * 60 + minute;
+    for (let i = at - 10; i < at; i++) {
+      if (bay === 'D' && inBlock(i, [745, 760])) continue;
+      if (!inBlock(i, shifts[bay]) || inBlock(i, transfers[bay])) return false;
+    }
+    return true;
+  };
   const confirmed = d.requests.filter(r => r.kind === 'assistance' && r.status === 'confirmed');
   const matches = (r, b) => r.selector.service_id === b.service_id &&
     r.selector.booking_attempt === b.booking_attempt;
@@ -31,9 +47,9 @@ module.exports = ({apps, previous, session}) => {
       if (!b || !['held', 'confirmed'].includes(b.status) || Date.parse(at) >= Date.parse(b.depart_at)) continue;
       if (b.status === 'held' && Date.parse(at) >= Math.min(Date.parse(b.confirm_before), Date.parse(b.hold_expires_at))) continue;
       const service = d.services.find(s => s.id === b.service_id);
-      const rosterClosed = service.id.endsWith('-out-20270209') && !service.id.startsWith('rail-') &&
+      const rosterClosed = service.label.includes(' to Campus ') && !service.label.startsWith('Rail ') &&
         Date.parse(r.created_at) >= Date.parse(service.reserve_before);
-      const staffed = !service.id.startsWith('relief-') && !rosterClosed;
+      const staffed = staffedAtOrigin(service) && !rosterClosed;
       emit('assist-' + r.id, at, 'assistance.reply', {
         ...reply, status: staffed ? 'confirmed' : 'refused',
         equipment_revision: r.equipment_snapshot.equipment_revision
@@ -50,7 +66,7 @@ module.exports = ({apps, previous, session}) => {
     const common = {selector: j.selector, source_actor_id: s.provider_actor_id};
     // The passenger is present only for the delivered configuration, after the interview on return.
     const ready = chair.width_mm === deliveredWidth &&
-      (s.id.includes('-out-') || Date.parse(s.depart_at) >= Date.parse('2027-02-09T11:50:00-06:00'));
+      (s.label.includes(' to Campus ') || Date.parse(s.depart_at) >= Date.parse('2027-02-09T11:50:00-06:00'));
     emit('depart-' + j.id, s.depart_at, 'journey.perform',
       {...common, phase: 'departure', user_ready: ready, actual_equipment: measured(chair)});
     // An unsuccessful boarding consumes the ticket but cannot produce an arrival.

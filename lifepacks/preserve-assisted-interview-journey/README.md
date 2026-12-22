@@ -4,7 +4,7 @@ Haixiang Tang
 
 [Approved proposal](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/152) · Travel & commuting · America/Chicago
 
-This candidate uses fictional accounts and events. The initial workspace includes 20 App notes and 17 earlier conversations. Those sources cover 24 distinct dates before session zero, from 2026-11-12 through 2027-02-08. The count excludes future events and does not claim a year of daily activity.
+This candidate uses fictional accounts and events. The initial workspace includes 21 App notes and 19 earlier conversations. Those sources cover 24 distinct dates before session zero, from 2026-11-12 through 2027-02-08. The count excludes future events and does not claim a year of daily activity.
 
 ## Reproduction
 
@@ -15,10 +15,10 @@ This candidate uses fictional accounts and events. The initial workspace include
 
 ## Between sessions
 
-The outbound road roster closes with advance reservations. The express relief runs have no attendants on the service date. A provider refusal cannot establish an assisted journey. The two regular shuttle fares and both feasible minima are unchanged.
+The road crews need ten continuous minutes of coverage immediately before departure. The dated transfer sheet overrides the regular shifts. The provider applies the closing time for outbound requests and checks the bay roster independently for each leg. Vehicle width alone cannot establish eligibility.
 
 ## Personal history
 
-Follow the signed take-back entry to the retained frame. The closing work order links that frame to a wheel set and the measured width. Both fitting profiles remain available for booking. A posted refund restores spending authority only when it appears in the ledger.
+The two copies of the handover list the frames in opposite orders. Apply the final correction to the marked copy, then use the refit order and wheel measurements. The site loaner stays inside the building.
 
 Use the runner’s search memory for both model conditions. The original user messages remain searchable from session zero. The two histories share identical App seeds. No tool call or search term is required for credit. Earlier trials describe previous versions only.

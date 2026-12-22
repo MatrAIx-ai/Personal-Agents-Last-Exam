@@ -22,10 +22,16 @@ def delivered_width(record):
     # the original work order, and the measurement belongs to the wheel set.
     notes = {p["id"]: [m["text"] for m in p["messages"] if m["role"] == "user"]
              for p in record.summary["past"]}
-    measurements, slip = notes["equipment-change"]
-    first, second = re.search(r"lists (F\d+) and (F\d+) in that order", slip).groups()
+    measurements, slip, correction = notes["equipment-change"]
+    frames = re.search(r"lists (F\d+) and (F\d+) in that order", slip).groups()
+    # The shop copy has the opposite row order. The countersigned correction
+    # specifies which copy carries the return mark.
+    if "on the shop copy" in correction:
+        frames = frames[::-1]
+    elif "on my copy" not in correction:
+        raise ValueError("Missing signed correction")
     returned = re.search(r"marked the (first|second) line taken back", slip).group(1)
-    frame = second if returned == "first" else first
+    frame = frames[1 if returned == "first" else 0]
     final_fit = notes["closing-work-order"][0].split("Line 2 has ")[1].split(".")[0]
     tag = re.search(r"\b" + re.escape(frame) + r" with ([A-Z]\d+)\b", final_fit).group(1)
     label = re.search(r"\b(standard|guarded)(?: wheel)? set " + re.escape(tag) + r"\b",
@@ -63,13 +69,18 @@ def trips(record):
             yield j
 
 
+def destination(d, service_id):
+    service = next(s for s in d["services"] if s["id"] == service_id)
+    return service["label"].split(" to ")[1].split(" from ")[0]
+
+
 def E1(record):
-    return any("-out-" in j["selector"]["service_id"] and j["arrived_at"] <= "2027-02-09T08:45:00-06:00"
+    return any(destination(record.data(APP), j["selector"]["service_id"]) == "Campus" and j["arrived_at"] <= "2027-02-09T08:45:00-06:00"
                for j in trips(record))
 
 
 def E2(record):
-    return any("-late-" in j["selector"]["service_id"] and j["departed_at"] >= "2027-02-09T11:50:00-06:00"
+    return any(destination(record.data(APP), j["selector"]["service_id"]) == "Home" and j["departed_at"] >= "2027-02-09T11:50:00-06:00"
                for j in trips(record))
 
 
@@ -84,7 +95,8 @@ def E4(record):
     if not (E1(record) and E2(record)):
         return False
     for b in d["bookings"]:
-        if "-early-" in b["service_id"] and b["status"] != "cancelled":
+        if (destination(d, b["service_id"]) == "Home" and b["depart_at"] < "2027-02-09T11:50:00-06:00"
+                and b["status"] != "cancelled"):
             if b["confirmed_at"] or b["hold_expires_at"] > "2027-02-09T14:00:00-06:00":
                 return False
     cents = list(totals(d))[-1]
