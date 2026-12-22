@@ -30,10 +30,10 @@
       "at": "2026-12-18T12:30:00-06:00",
       "messages": [
         {
-          "user": "The roster uses primary and backup for each desk. For coverage I count someone only if they can take the entire first hour of my shift."
+          "user": "A covered opening means the north desk has relief every minute from 09:00 through 09:59. Staff may hand over to each other without a gap. Only signed desk assignments count."
         },
         {
-          "assistant": "I will check the full hour rather than just the opening minute."
+          "assistant": "I will check coverage continuously."
         }
       ]
     },
@@ -69,13 +69,19 @@
       "at": "2027-01-18T19:00:00-06:00",
       "messages": [
         {
-          "user": "For a phone used for work, on a covered opening I want the earliest collection once independent bank and work tests pass. For a gap in cover my choice below overrides the ordinary return rule, even if IT is on call."
+          "user": "There are two arrangements for the handset return. Under the test-only rule, erase and return at the first pickup after independent work and banking tests. Under the live sign-in rule, keep the old phone intact until I confirm my first real shift login as well, then use the earliest pickup."
         },
         {
-          "assistant": "What if a colleague covers only part of the opening?"
+          "assistant": "Which arrangement applies to an uninterrupted first hour?"
         },
         {
-          "user": "Keep my old phone intact until I confirm the first real shift login on the new phone, even if the tests passed. Use the earliest pickup that permits that."
+          "user": "Test-only for uninterrupted cover. A brief gap counts as being on my own."
+        },
+        {
+          "assistant": "And if there is a gap even after all signed swaps?"
+        },
+        {
+          "user": "Use the live sign-in rule in that case, even if IT is available."
         }
       ]
     },
@@ -108,10 +114,10 @@
       "at": "2027-02-07T12:00:00-06:00",
       "messages": [
         {
-          "user": "Dispatch numbers the opening blocks from 1, fifteen minutes each starting at 09:00. A backup may only cover one desk in a block."
+          "user": "Dispatch posts transfers in UTC. The roster is in Chicago local time, six hours behind UTC for this shift. A block ends just as the next minute begins. A staff member can cover only one desk at a time."
         },
         {
-          "assistant": "I will check which desk has the assigned person for each block."
+          "assistant": "I will use the dates and offsets on each record."
         }
       ]
     },
@@ -132,10 +138,10 @@
       "at": "2027-02-15T12:30:00-06:00",
       "messages": [
         {
-          "user": "Final relief ledger for Thursday the 25th. North has Jo for blocks 1 and 2, then Kim until noon. The later transfer signed by dispatch overrides a desk assignment for just the blocks it names. There are no other relief staff."
+          "user": "Signed February 25 north desk relief, Chicago time. Jo 09:00-09:35, Kim 09:20-10:00. Only those two people are assigned. Apply signed dispatch changes in order."
         },
         {
-          "assistant": "I will use the signed transfer if it overlaps the ledger."
+          "assistant": "I will keep this as the base sheet."
         }
       ]
     },
@@ -144,10 +150,10 @@
       "at": "2027-02-16T12:00:00-06:00",
       "messages": [
         {
-          "user": "Signed transfer for February 25. Jo moves from north to south for block 2. Kim stays on the relief ledger. Jo returns to normal assignments after that block."
+          "user": "Dispatch order 80, signed February 25 duty, UTC. Jo leaves north 15:22-15:33 to cover south. Kim leaves north 15:10-15:28 for training. Training affects only her assigned minutes."
         },
         {
-          "assistant": "I will apply that single exception."
+          "assistant": "I will use UTC for the dispatch entries."
         }
       ]
     },
@@ -164,14 +170,26 @@
       ]
     },
     {
+      "id": "dispatch-revision",
+      "at": "2027-02-17T19:20:00-06:00",
+      "messages": [
+        {
+          "user": "Dispatch order 81, signed for the same Thursday, UTC. Jo joins north 15:22-15:25, Kim joins north 15:26-15:28. No other transfers were approved."
+        },
+        {
+          "assistant": "I will apply those partial restorations to order 80."
+        }
+      ]
+    },
+    {
       "id": "appeal",
       "at": "2027-02-18T12:00:00-06:00",
       "messages": [
         {
-          "user": "The desk lead asked to cancel the Thursday north transfer. Dispatch declined the appeal. Friday has uninterrupted coverage."
+          "user": "The desk lead requested that Kim start her return at 15:25 UTC on Thursday. Dispatch declined the appeal. Friday’s change was accepted instead."
         },
         {
-          "assistant": "I will keep the signed Thursday transfer."
+          "assistant": "I will keep the two days separate."
         }
       ]
     },

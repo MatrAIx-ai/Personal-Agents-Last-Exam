@@ -26,21 +26,25 @@ module.exports = ({apps, previous, session}) => {
   const itTime = r => Date.parse(r.created_at) === Date.parse(it)
     ? local(Date.parse(it) + 60000) : it;
   const scheduled = d.requests.find(r => enrollmentForCase(r) && r.status === 'pending' &&
-    canEnroll && Date.parse(r.created_at) <= Date.parse(it) && due(itTime(r)));
+    canEnroll && c.delivered_at && Date.parse(r.created_at) >= Date.parse(c.delivered_at) &&
+    Date.parse(r.created_at) <= Date.parse(it) && due(itTime(r)));
   const clearedAt = signoff?.reply.at ?? (scheduled ? itTime(scheduled) : null);
   for (const r of d.requests) {
     const {case_id, device_serial, kind} = r.selector;
-    if (!active || r.status !== 'pending' || case_id !== c.id || device(device_serial)?.custody !== 'user') continue;
+    if (!active || r.status !== 'pending' || case_id !== c.id) continue;
     const enrollment = kind === 'work_enrollment';
     const erase = kind === 'erasure';
     if (device_serial !== (erase ? c.old_serial : c.replacement_serial)) continue;
-    // Requests may be queued before delivery. A login can only be tested once
-    // the handset is in hand. A test before enrollment still prompts on the old phone.
-    let ready = Date.parse(r.created_at);
-    if (!erase) {
-      if (!c.delivered_at) continue;
-      ready = Math.max(ready, Date.parse(c.delivered_at));
+    // The appointment may be reserved, but authorization belongs to a
+    // delivered handset. Terminal replies never change when custody changes.
+    const ready = Date.parse(r.created_at);
+    if (!erase && (!c.delivered_at || ready < Date.parse(c.delivered_at))) {
+      emit('reply-' + r.id, local(ready + 60000), 'verification.reply', {
+        selector: r.selector, source_actor_id: r.source_actor_id, status: 'refused', result: null
+      });
+      continue;
     }
+    if (device(device_serial)?.custody !== 'user') continue;
     // A same-appointment check runs after the IT reply. Earlier attempts
     // are completed once and cannot be converted into later success.
     const assisted = kind === 'independent_work_login' &&

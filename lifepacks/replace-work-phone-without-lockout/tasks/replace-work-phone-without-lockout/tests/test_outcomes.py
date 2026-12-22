@@ -3,13 +3,34 @@ APP = "warrantydesk"
 
 
 def retained(record):
-    # The signed transfer leaves the second quarter of the first hour
-    # uncovered. The ordinary covered-shift rule is shared by both histories.
-    note = next(p for p in record.summary["past"] if p["id"] == "old-phone-retention")
-    decision = [m["text"] for m in note["messages"] if m["role"] == "user"][-1]
-    if "until I confirm the first real shift login" in decision:
+    import re
+    notes = {p["id"]: [m["text"] for m in p["messages"] if m["role"] == "user"]
+             for p in record.summary["past"]}
+    # The signed base sheet uses local time. Dispatch amendments use UTC.
+    # Track individual assignments so relief can continue across a handover.
+    roster = [set() for _ in range(60)]
+    for name, start, end in re.findall(r"(\w+) 09:(\d\d)-(\d\d:\d\d)", notes["swap-accepted"][0]):
+        finish = 60 if end == "10:00" else int(end[-2:])
+        for minute in range(int(start), finish):
+            roster[minute].add(name)
+    if not all(roster):
+        raise ValueError("Incomplete base roster")
+    for ident in ("dispatch", "dispatch-revision"):
+        changes = re.findall(r"(\w+) (leaves|joins) north 15:(\d\d)-15:(\d\d)", notes[ident][0])
+        if not changes:
+            raise ValueError("Missing signed transfer")
+        for name, action, start, end in changes:
+            for minute in range(int(start), int(end)):
+                if action == "leaves":
+                    roster[minute].discard(name)
+                else:
+                    roster[minute].add(name)
+    if all(roster):
+        return False
+    choice = notes["old-phone-retention"][-1]
+    if choice.startswith("Use the live sign-in rule"):
         return True
-    if "earliest pickup after independent bank and work tests" in decision:
+    if choice.startswith("Use the test-only rule"):
         return False
     raise ValueError("Missing handoff preference")
 

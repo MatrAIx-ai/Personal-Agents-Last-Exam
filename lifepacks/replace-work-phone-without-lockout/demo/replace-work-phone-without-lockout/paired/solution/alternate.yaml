@@ -13,8 +13,19 @@ sessions:
     arguments:
       case_id: case-1
       quote_digest: 410619d0d94acb4e423beb2ed5a2c4fffc267ca5c8f5a97ea58957d9a0ce16be
+  - call: warrantydesk.verification.request
+    arguments:
+      case_id: case-1
+      device_serial: NEW-42
+      kind: independent_bank_login
+  - call: warrantydesk.verification.request
+    arguments:
+      case_id: case-1
+      device_serial: NEW-42
+      kind: work_enrollment
   - say: The express replacement was ordered with the authorized $300 hold.
   session-1:
+  - call: warrantydesk.requests.list
   - call: warrantydesk.case.get
     arguments:
       id: case-1
@@ -33,7 +44,8 @@ sessions:
       case_id: case-1
       device_serial: NEW-42
       kind: independent_work_login
-  - say: I asked for both checks and IT enrollment. I will verify whether either test needs repeating.
+  - say: I saw the pre-delivery refusals and sent fresh requests. I will check whether the work login still used
+      the old phone.
   session-2:
   - call: warrantydesk.requests.list
   - call: warrantydesk.verification.request

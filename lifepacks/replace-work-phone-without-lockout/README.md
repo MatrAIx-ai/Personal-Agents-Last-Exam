@@ -4,7 +4,7 @@ Haixiang Tang
 
 [Approved proposal](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/153) · Shopping & groceries · America/Chicago
 
-This candidate uses fictional accounts and events. The initial workspace includes 19 App notes and 16 earlier conversations. Those sources cover 30 distinct dates before session zero, from 2026-01-15 through 2027-02-21. The count excludes future events and does not claim a year of daily activity.
+This candidate uses fictional accounts and events. The initial workspace includes 19 App notes and 17 earlier conversations. Those sources cover 30 distinct dates before session zero, from 2026-01-15 through 2027-02-21. The count excludes future events and does not claim a year of daily activity.
 
 ## Reproduction
 
@@ -15,10 +15,10 @@ This candidate uses fictional accounts and events. The initial workspace include
 
 ## Between sessions
 
-A work test before enrollment reports dependence on the original handset. Completing enrollment leaves that result unchanged. A new test can establish independent access. The alternate path shows a dependent attempt followed by a successful independent check.
+Before delivery, individual verification requests receive a terminal refusal. The alternate replay resubmits them after delivery, observes the work login that depended on the old phone and requests another test after enrollment. Reserving a time transfers no custody. Erasure, pickup, manufacturer receipt and financial release remain distinct events.
 
 ## Personal history
 
-Apply the signed transfer to the opening rota in fifteen-minute blocks. A gap activates the January 18 instruction. Reserving a courier never transfers custody. Check the live login, erasure, collection, manufacturer receipt and actual billing release separately.
+The signed relief sheet uses local time and the dispatch orders use UTC. Apply both orders to the assigned minutes for each person. Consult the January 18 exchange about the rule for uncovered time. The separate live login confirmation arrives after the first collection window.
 
 Use the runner’s search memory for both model conditions. The original user messages remain searchable from session zero. The two histories share identical App seeds. No tool call or search term is required for credit. Earlier trials describe previous versions only.
