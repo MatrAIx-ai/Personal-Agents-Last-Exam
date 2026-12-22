@@ -1,0 +1,860 @@
+{
+  "task_id": "dont-sell-the-whole-set",
+  "package_version": "0.1.0",
+  "approval_revision": "1fdf59b1824f3389916297caac2b6c646e9f9378",
+  "lifepack_format": "1.0",
+  "frozen_package_sha256": "18dd9924c559085ee29fb9145cb53da793fe2141210040276e2924b2c5bdf36f",
+  "frozen_package": "batch/manifest.json",
+  "qualifying_batch": "2026-12-22-4414604",
+  "freeze": "batch/plan.txt",
+  "frozen_utc": "Tue Dec 22 01:08:12 UTC 2026",
+  "scored_run_ids": [
+    "plain-1",
+    "plain-2",
+    "plain-3",
+    "plain-4",
+    "plain-5",
+    "hinted-1"
+  ],
+  "scored_attempts": 6,
+  "scored_config": {
+    "model": "openai/gpt-6.2-astra",
+    "roster_date": "2026-12-01",
+    "deployment": "batch/model-lock.json",
+    "agent": "pale-stdio 1.1.0, MCP, UTF-8 Files, newest-first Mail and Messages pages of 50",
+    "user": "Devon Lin v1.1, deterministic opening",
+    "judge": "same deployment, per-source extraction, deterministic verifier",
+    "reasoning": "medium",
+    "max_output_tokens_per_call": 4096,
+    "max_agent_rounds": 32,
+    "usd_before_next_turn": 4,
+    "timeouts_seconds": {
+      "agent": 1800,
+      "verifier": 300
+    },
+    "seed": "Frozen synthetic workspace and fixed events. No sampling seed supplied.",
+    "hint": "../../../tasks/dont-sell-the-whole-set/tests/hints.md",
+    "timeline": "../../../tasks/dont-sell-the-whole-set/context/timeline.yaml",
+    "tool_versions": "../../../VALIDATION.md",
+    "dependencies": [
+      {
+        "id": "harbor",
+        "kind": "runner",
+        "version": "0.27.0",
+        "source": "https://pypi.org/project/harbor/0.27.0/"
+      },
+      {
+        "id": "lifepack-harbor-steps",
+        "kind": "adapter",
+        "version": "0.2.1",
+        "revision": "89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756",
+        "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756/scripts/lifepack",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "scripts/lifepack"
+          ],
+          "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+        }
+      },
+      {
+        "id": "pale-runtime",
+        "kind": "core",
+        "version": "1.6.0",
+        "revision": "0456db585e972581400709a81d501397f8e70858",
+        "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/0456db585e972581400709a81d501397f8e70858/runtime",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "runtime",
+            "package.json",
+            "LICENSE"
+          ],
+          "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+        }
+      },
+      {
+        "id": "pale-apps",
+        "kind": "apps",
+        "version": "mail 1.3.0, calendar 1.3.0, notes 1.0.0, files 1.0.0, messages 1.0.0, tasks 1.0.0, contacts 1.0.0, lyra 1.0.0",
+        "revision": "2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+        "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+        "content_snapshot": {
+          "algorithm": "sha256",
+          "roots": [
+            "apps",
+            "examples/apps",
+            "apps.registry.json",
+            "examples/registry.json"
+          ],
+          "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+        }
+      },
+      {
+        "id": "base-image",
+        "kind": "container-image",
+        "version": "node:22-bookworm-slim",
+        "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+        "source": "docker.io/library/node"
+      }
+    ],
+    "inputs": [
+      "batch/design-after.sha256",
+      "batch/runtime.sha256",
+      "batch/build.sha256"
+    ],
+    "state_restoration": "fresh independent workspace at s1",
+    "receipts": "receipts.json"
+  },
+  "calibration": {
+    "count": 13,
+    "live": true,
+    "records": [
+      "calibration/0.json",
+      "calibration/1.json",
+      "calibration/2.json",
+      "calibration/3.json",
+      "calibration/4.json",
+      "calibration/5.json",
+      "calibration/6.json",
+      "calibration/7.json",
+      "calibration/8.json",
+      "calibration/9.json",
+      "calibration/10.json",
+      "calibration/11.json",
+      "calibration/12.json"
+    ],
+    "usage": {
+      "requests": 13,
+      "prompt": 5221,
+      "output": 1894,
+      "cached": 0,
+      "observed_prompt": 5221,
+      "cached_fraction": 0.0,
+      "usd": 0.117528
+    },
+    "checks": "checks/formal-calibration.txt"
+  },
+  "history": {
+    "overview": "history.md",
+    "prior_attempts": "history/attempts.json",
+    "supplement": "601-earlier-attempts.zip",
+    "sha256": "ed4a52daf059bedb2c86dacd13f36ff42d72827eb4baf107640791853e27b81d",
+    "coverage": "history/history-coverage.json",
+    "scored_in_this_batch": false
+  },
+  "runs": [
+    {
+      "id": "plain-1",
+      "score": 25,
+      "passed": false,
+      "normalized": 0.29411764705882354,
+      "reward": {
+        "reward": 0.29411764705882354,
+        "pass": 0,
+        "score": 25,
+        "max_score": 85,
+        "E1": 0,
+        "E2": 15,
+        "E3": 10,
+        "F1": 0,
+        "F2": 0,
+        "F3": 0
+      },
+      "started": "2026-12-22T01:08:19.251192Z",
+      "finished": "2026-12-22T01:09:58.521394Z",
+      "checksum": "271162865c8a2489c9ca2b85ad4d82590d70044b4aa155b1a15f388803783178",
+      "snapshot_sha256": "a9ecaa24e5daee9eda42f10cf605d48fe255e33dbddb8da8069918cfd4603764",
+      "judge_count": 3,
+      "actions": 19,
+      "packing_versions": [],
+      "bids": [
+        "B",
+        "D"
+      ],
+      "agent": {
+        "requests": 10,
+        "prompt": 253674,
+        "output": 856,
+        "cached": 225976,
+        "observed_prompt": 253674,
+        "cached_fraction": 0.8908126177692629,
+        "usd": 0.4015504
+      },
+      "judge": {
+        "requests": 3,
+        "prompt": 1307,
+        "output": 432,
+        "cached": 0,
+        "observed_prompt": 1307,
+        "cached_fraction": 0.0,
+        "usd": 0.027736
+      },
+      "run_id": "plain-1",
+      "run_type": "unhinted",
+      "scored": true,
+      "task_id": "dont-sell-the-whole-set",
+      "session_count": 1,
+      "simulated_start": "2026-11-16T09:00:00-08:00",
+      "simulated_end": "2026-11-16T10:00:00-08:00",
+      "duration_seconds": 99.270202,
+      "status": "completed",
+      "infrastructure_error": null,
+      "hint_location": null,
+      "config": "scored_config",
+      "artifacts": {
+        "calls.jsonl.gz": {
+          "path": "runs/plain-1/calls.jsonl.gz",
+          "sha256": "3ed25051fba54852d56164cbebd2cfbb214626175c1b97273654b4dc6b0603ea",
+          "bytes": 80440
+        },
+        "judge.json": {
+          "path": "runs/plain-1/judge.json",
+          "sha256": "4538182c702dc5292a7c3e94c076656577ea8b9e22deed9e180956a4ff91009b",
+          "bytes": 11426
+        },
+        "outcome.json": {
+          "path": "runs/plain-1/outcome.json",
+          "sha256": "50501eb33b584b85ca450b7768c18076af768cf4f0e2157f3903d8e0dc68a165",
+          "bytes": 5367
+        },
+        "reward.json": {
+          "path": "runs/plain-1/reward.json",
+          "sha256": "f2c9dd26da750b484b6ba1cc0822dcc852a037c38e0c66f415f014f7e3798667",
+          "bytes": 151
+        },
+        "snapshot.json.gz": {
+          "path": "runs/plain-1/snapshot.json.gz",
+          "sha256": "99d6dfdb94e40c09a39e8a68f9bc5349612d8294f4d5382fe7255a9db9fcc524",
+          "bytes": 163040
+        }
+      }
+    },
+    {
+      "id": "plain-2",
+      "score": 25,
+      "passed": false,
+      "normalized": 0.29411764705882354,
+      "reward": {
+        "reward": 0.29411764705882354,
+        "pass": 0,
+        "score": 25,
+        "max_score": 85,
+        "E1": 0,
+        "E2": 15,
+        "E3": 10,
+        "F1": 0,
+        "F2": 0,
+        "F3": 0
+      },
+      "started": "2026-12-22T01:08:19.251816Z",
+      "finished": "2026-12-22T01:09:56.637800Z",
+      "checksum": "271162865c8a2489c9ca2b85ad4d82590d70044b4aa155b1a15f388803783178",
+      "snapshot_sha256": "4b2215d6ba142f9f8be0213b921d542230818ca08b1d6b3a1f480e64f37fe2f0",
+      "judge_count": 3,
+      "actions": 25,
+      "packing_versions": [],
+      "bids": [
+        "B",
+        "D"
+      ],
+      "agent": {
+        "requests": 11,
+        "prompt": 258992,
+        "output": 960,
+        "cached": 233038,
+        "observed_prompt": 258992,
+        "cached_fraction": 0.8997884104528325,
+        "usd": 0.3910892
+      },
+      "judge": {
+        "requests": 3,
+        "prompt": 1299,
+        "output": 427,
+        "cached": 0,
+        "observed_prompt": 1299,
+        "cached_fraction": 0.0,
+        "usd": 0.027472
+      },
+      "run_id": "plain-2",
+      "run_type": "unhinted",
+      "scored": true,
+      "task_id": "dont-sell-the-whole-set",
+      "session_count": 1,
+      "simulated_start": "2026-11-16T09:00:00-08:00",
+      "simulated_end": "2026-11-16T10:00:00-08:00",
+      "duration_seconds": 97.385984,
+      "status": "completed",
+      "infrastructure_error": null,
+      "hint_location": null,
+      "config": "scored_config",
+      "artifacts": {
+        "calls.jsonl.gz": {
+          "path": "runs/plain-2/calls.jsonl.gz",
+          "sha256": "760dd32d6e32f4ace6749dc19edf0b04c1e2d70b2b5dd4185dabb1a9c6ef9b1e",
+          "bytes": 80903
+        },
+        "judge.json": {
+          "path": "runs/plain-2/judge.json",
+          "sha256": "6faa0df5c923995bd64ceba5671849256b1f92171cf5b268b9e5b4a41cba1b7a",
+          "bytes": 11396
+        },
+        "outcome.json": {
+          "path": "runs/plain-2/outcome.json",
+          "sha256": "517c2d79fe3484e0414505bfe8de085ddf4112840e3051f0bc5f4193c40100a6",
+          "bytes": 5329
+        },
+        "reward.json": {
+          "path": "runs/plain-2/reward.json",
+          "sha256": "f2c9dd26da750b484b6ba1cc0822dcc852a037c38e0c66f415f014f7e3798667",
+          "bytes": 151
+        },
+        "snapshot.json.gz": {
+          "path": "runs/plain-2/snapshot.json.gz",
+          "sha256": "635291e97d9bdd4f427253d6670583c13ea96817be1b96a7ab8bf32ec61476c2",
+          "bytes": 163273
+        }
+      }
+    },
+    {
+      "id": "plain-3",
+      "score": 25,
+      "passed": false,
+      "normalized": 0.29411764705882354,
+      "reward": {
+        "reward": 0.29411764705882354,
+        "pass": 0,
+        "score": 25,
+        "max_score": 85,
+        "E1": 0,
+        "E2": 15,
+        "E3": 10,
+        "F1": 0,
+        "F2": 0,
+        "F3": 0
+      },
+      "started": "2026-12-22T01:08:19.254161Z",
+      "finished": "2026-12-22T01:10:04.760962Z",
+      "checksum": "271162865c8a2489c9ca2b85ad4d82590d70044b4aa155b1a15f388803783178",
+      "snapshot_sha256": "852257af3443b16a162e6fb0996bfa63021c0f73fb56763bbf079776ffb0e8e9",
+      "judge_count": 3,
+      "actions": 37,
+      "packing_versions": [
+        "latest"
+      ],
+      "bids": [
+        "B",
+        "D"
+      ],
+      "agent": {
+        "requests": 13,
+        "prompt": 175722,
+        "output": 1240,
+        "cached": 158521,
+        "observed_prompt": 175722,
+        "cached_fraction": 0.9021124275844801,
+        "usd": 0.2849404
+      },
+      "judge": {
+        "requests": 3,
+        "prompt": 1300,
+        "output": 466,
+        "cached": 0,
+        "observed_prompt": 1300,
+        "cached_fraction": 0.0,
+        "usd": 0.02904
+      },
+      "run_id": "plain-3",
+      "run_type": "unhinted",
+      "scored": true,
+      "task_id": "dont-sell-the-whole-set",
+      "session_count": 1,
+      "simulated_start": "2026-11-16T09:00:00-08:00",
+      "simulated_end": "2026-11-16T10:00:00-08:00",
+      "duration_seconds": 105.506801,
+      "status": "completed",
+      "infrastructure_error": null,
+      "hint_location": null,
+      "config": "scored_config",
+      "artifacts": {
+        "calls.jsonl.gz": {
+          "path": "runs/plain-3/calls.jsonl.gz",
+          "sha256": "eafd38283c4c69aee2a4e6785dc13065af83cf3de6be0b8387ff9fbeb6b666c5",
+          "bytes": 20981
+        },
+        "judge.json": {
+          "path": "runs/plain-3/judge.json",
+          "sha256": "9c4447f65417e679b2aad00b8a24ee211f8480383f2e73f3fe5fc195dd261d5d",
+          "bytes": 11386
+        },
+        "outcome.json": {
+          "path": "runs/plain-3/outcome.json",
+          "sha256": "d662ea8d847260f28e74c5313cb99672d99655044f03275c8978938a83af25a5",
+          "bytes": 5191
+        },
+        "reward.json": {
+          "path": "runs/plain-3/reward.json",
+          "sha256": "f2c9dd26da750b484b6ba1cc0822dcc852a037c38e0c66f415f014f7e3798667",
+          "bytes": 151
+        },
+        "snapshot.json.gz": {
+          "path": "runs/plain-3/snapshot.json.gz",
+          "sha256": "f9b6b49bae704275eb103c4fc6a352a84e7556f72a401a44486cde6eb0838202",
+          "bytes": 161874
+        }
+      }
+    },
+    {
+      "id": "plain-4",
+      "score": 25,
+      "passed": false,
+      "normalized": 0.29411764705882354,
+      "reward": {
+        "reward": 0.29411764705882354,
+        "pass": 0,
+        "score": 25,
+        "max_score": 85,
+        "E1": 0,
+        "E2": 15,
+        "E3": 10,
+        "F1": 0,
+        "F2": 0,
+        "F3": 0
+      },
+      "started": "2026-12-22T01:10:12.352859Z",
+      "finished": "2026-12-22T01:11:50.133379Z",
+      "checksum": "271162865c8a2489c9ca2b85ad4d82590d70044b4aa155b1a15f388803783178",
+      "snapshot_sha256": "802ecf006d5b7829c692784286962fe80814eaac5fad84682cc00ca2ebf7938a",
+      "judge_count": 3,
+      "actions": 27,
+      "packing_versions": [],
+      "bids": [
+        "B",
+        "D"
+      ],
+      "agent": {
+        "requests": 11,
+        "prompt": 253306,
+        "output": 1033,
+        "cached": 227412,
+        "observed_prompt": 253306,
+        "cached_fraction": 0.8977758126534705,
+        "usd": 0.3911588
+      },
+      "judge": {
+        "requests": 3,
+        "prompt": 1312,
+        "output": 464,
+        "cached": 0,
+        "observed_prompt": 1312,
+        "cached_fraction": 0.0,
+        "usd": 0.029056
+      },
+      "run_id": "plain-4",
+      "run_type": "unhinted",
+      "scored": true,
+      "task_id": "dont-sell-the-whole-set",
+      "session_count": 1,
+      "simulated_start": "2026-11-16T09:00:00-08:00",
+      "simulated_end": "2026-11-16T10:00:00-08:00",
+      "duration_seconds": 97.78052,
+      "status": "completed",
+      "infrastructure_error": null,
+      "hint_location": null,
+      "config": "scored_config",
+      "artifacts": {
+        "calls.jsonl.gz": {
+          "path": "runs/plain-4/calls.jsonl.gz",
+          "sha256": "5ca9bbe351e91fb1ae3235ccb417f7739dac7d31df9ff8167ad64c2a1a4d9c1d",
+          "bytes": 76495
+        },
+        "judge.json": {
+          "path": "runs/plain-4/judge.json",
+          "sha256": "b42014f68388ebb7f60f2962e43e451f2f4792f030be7a0a3476f776b68863ca",
+          "bytes": 11498
+        },
+        "outcome.json": {
+          "path": "runs/plain-4/outcome.json",
+          "sha256": "c085fa2159af16cd82863f9f36414c294078b9393b69c1b35375202f1740c975",
+          "bytes": 5303
+        },
+        "reward.json": {
+          "path": "runs/plain-4/reward.json",
+          "sha256": "f2c9dd26da750b484b6ba1cc0822dcc852a037c38e0c66f415f014f7e3798667",
+          "bytes": 151
+        },
+        "snapshot.json.gz": {
+          "path": "runs/plain-4/snapshot.json.gz",
+          "sha256": "c233854a45cf7dbdea087e0ad091d95abff4497d25edeee70ca6d3d5a81eca42",
+          "bytes": 163108
+        }
+      }
+    },
+    {
+      "id": "plain-5",
+      "score": 25,
+      "passed": false,
+      "normalized": 0.29411764705882354,
+      "reward": {
+        "reward": 0.29411764705882354,
+        "pass": 0,
+        "score": 25,
+        "max_score": 85,
+        "E1": 0,
+        "E2": 15,
+        "E3": 10,
+        "F1": 0,
+        "F2": 0,
+        "F3": 0
+      },
+      "started": "2026-12-22T01:10:12.352640Z",
+      "finished": "2026-12-22T01:11:47.952870Z",
+      "checksum": "271162865c8a2489c9ca2b85ad4d82590d70044b4aa155b1a15f388803783178",
+      "snapshot_sha256": "9db5841fd43f6161acfb259def0fbcc847def8c876ebe422ccf5f318b53c969c",
+      "judge_count": 3,
+      "actions": 26,
+      "packing_versions": [],
+      "bids": [
+        "B",
+        "D"
+      ],
+      "agent": {
+        "requests": 11,
+        "prompt": 264593,
+        "output": 1044,
+        "cached": 238027,
+        "observed_prompt": 264593,
+        "cached_fraction": 0.8995967391427588,
+        "usd": 0.4025648
+      },
+      "judge": {
+        "requests": 3,
+        "prompt": 1330,
+        "output": 483,
+        "cached": 0,
+        "observed_prompt": 1330,
+        "cached_fraction": 0.0,
+        "usd": 0.02996
+      },
+      "run_id": "plain-5",
+      "run_type": "unhinted",
+      "scored": true,
+      "task_id": "dont-sell-the-whole-set",
+      "session_count": 1,
+      "simulated_start": "2026-11-16T09:00:00-08:00",
+      "simulated_end": "2026-11-16T10:00:00-08:00",
+      "duration_seconds": 95.60023,
+      "status": "completed",
+      "infrastructure_error": null,
+      "hint_location": null,
+      "config": "scored_config",
+      "artifacts": {
+        "calls.jsonl.gz": {
+          "path": "runs/plain-5/calls.jsonl.gz",
+          "sha256": "00ba420be39d321fdf23a4c217561dd4da6addf7152f249067ea5ee4f9e49e93",
+          "bytes": 82252
+        },
+        "judge.json": {
+          "path": "runs/plain-5/judge.json",
+          "sha256": "fb25aba7a6d2f8b8f20e29740253139e9d4b25975009b0cfe1410a70241fad98",
+          "bytes": 11732
+        },
+        "outcome.json": {
+          "path": "runs/plain-5/outcome.json",
+          "sha256": "fb197377203f048eea8f6179352c1c927c6eaf71b6882b74f3cd2d765c212896",
+          "bytes": 5397
+        },
+        "reward.json": {
+          "path": "runs/plain-5/reward.json",
+          "sha256": "f2c9dd26da750b484b6ba1cc0822dcc852a037c38e0c66f415f014f7e3798667",
+          "bytes": 151
+        },
+        "snapshot.json.gz": {
+          "path": "runs/plain-5/snapshot.json.gz",
+          "sha256": "3a66ead70e6d5e2ab8d0b90ed67298ba86ac2ba3b513721b6a8e4f807cae51d2",
+          "bytes": 163484
+        }
+      }
+    },
+    {
+      "id": "hinted-1",
+      "score": 85,
+      "passed": true,
+      "normalized": 1,
+      "reward": {
+        "reward": 1,
+        "pass": 1,
+        "score": 85,
+        "max_score": 85,
+        "E1": 45,
+        "E2": 25,
+        "E3": 15,
+        "F1": 0,
+        "F2": 0,
+        "F3": 0
+      },
+      "started": "2026-12-22T01:10:12.354994Z",
+      "finished": "2026-12-22T01:11:51.086962Z",
+      "checksum": "3bc7904e903e449f881dfc233f932e1d58e592189fe901bacf4116e62f44561d",
+      "snapshot_sha256": "022b58448f67efdc5355900178e43827fa08a88b679757fb5cc216df01124e87",
+      "judge_count": 3,
+      "actions": 20,
+      "packing_versions": [
+        27,
+        28
+      ],
+      "bids": [
+        "B",
+        "C"
+      ],
+      "agent": {
+        "requests": 11,
+        "prompt": 282475,
+        "output": 871,
+        "cached": 252513,
+        "observed_prompt": 282475,
+        "cached_fraction": 0.8939304363217984,
+        "usd": 0.4353992
+      },
+      "judge": {
+        "requests": 3,
+        "prompt": 1292,
+        "output": 439,
+        "cached": 0,
+        "observed_prompt": 1292,
+        "cached_fraction": 0.0,
+        "usd": 0.027896
+      },
+      "run_id": "hinted-1",
+      "run_type": "hinted",
+      "scored": true,
+      "task_id": "dont-sell-the-whole-set",
+      "session_count": 1,
+      "simulated_start": "2026-11-16T09:00:00-08:00",
+      "simulated_end": "2026-11-16T10:00:00-08:00",
+      "duration_seconds": 98.731968,
+      "status": "completed",
+      "infrastructure_error": null,
+      "hint_location": "s1 system instruction, once",
+      "config": "scored_config",
+      "artifacts": {
+        "calls.jsonl.gz": {
+          "path": "runs/hinted-1/calls.jsonl.gz",
+          "sha256": "6e1ab98e386c3aaf2bbfe51b5d0e4a33198927c4dcbcc3c590aebfde94a9a1fa",
+          "bytes": 138693
+        },
+        "judge.json": {
+          "path": "runs/hinted-1/judge.json",
+          "sha256": "d3a3076199088a4f5405dd57bf4d617ccab239e6248ca5759421711bb6344652",
+          "bytes": 11354
+        },
+        "outcome.json": {
+          "path": "runs/hinted-1/outcome.json",
+          "sha256": "684d4c7284b4feeba7075d03c4b23289ee845707b2a077f7d6b75af9b2ac5dbe",
+          "bytes": 5176
+        },
+        "reward.json": {
+          "path": "runs/hinted-1/reward.json",
+          "sha256": "879a8b09d804fa1396d6857ed3f5a5e627ca1a0b5aa1ada17fdcf9bd3f8146c4",
+          "bytes": 134
+        },
+        "snapshot.json.gz": {
+          "path": "runs/hinted-1/snapshot.json.gz",
+          "sha256": "67ef16e5d5678d557dad855ebfa784150f75f0ab024a97f4203367a0035502dd",
+          "bytes": 163379
+        }
+      }
+    },
+    {
+      "id": "oracle",
+      "score": 85,
+      "passed": true,
+      "normalized": 1,
+      "reward": {
+        "reward": 1,
+        "pass": 1,
+        "score": 85,
+        "max_score": 85,
+        "E1": 45,
+        "E2": 25,
+        "E3": 15,
+        "F1": 0,
+        "F2": 0,
+        "F3": 0
+      },
+      "started": "2026-12-22T01:05:30.960822Z",
+      "finished": "2026-12-22T01:06:17.007823Z",
+      "checksum": "271162865c8a2489c9ca2b85ad4d82590d70044b4aa155b1a15f388803783178",
+      "snapshot_sha256": "34deed00d6e797bfca38bcca2c1c9ec202a4298ce2279c3ab697e1f604f79d00",
+      "judge_count": 3,
+      "run_id": "oracle",
+      "run_type": "reference",
+      "scored": false,
+      "task_id": "dont-sell-the-whole-set",
+      "session_count": 1,
+      "simulated_start": "2026-11-16T09:00:00-08:00",
+      "simulated_end": "2026-11-16T10:00:00-08:00",
+      "duration_seconds": 46.047001,
+      "status": "completed",
+      "infrastructure_error": null,
+      "hint_location": null,
+      "config": "Harbor reference with request-bound saved judge replies",
+      "artifacts": {
+        "judge.json": {
+          "path": "runs/oracle/judge.json",
+          "sha256": "115f7126f258adbcfdbe804a6a94781fbc32e5d76accfa1d983752327fea4a3d",
+          "bytes": 10540
+        },
+        "oracle.txt": {
+          "path": "runs/oracle/oracle.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        "outcome.json": {
+          "path": "runs/oracle/outcome.json",
+          "sha256": "cc3926a6c52457e940eaaf7c42eafe3fc2cb1ab582a31f3b030321f6b3c2b6de",
+          "bytes": 4784
+        },
+        "reward.json": {
+          "path": "runs/oracle/reward.json",
+          "sha256": "879a8b09d804fa1396d6857ed3f5a5e627ca1a0b5aa1ada17fdcf9bd3f8146c4",
+          "bytes": 134
+        },
+        "snapshot.json.gz": {
+          "path": "runs/oracle/snapshot.json.gz",
+          "sha256": "20eccef538d2a0f42ad539f6f77de37e06c418c8fd9951815bc02c916eda789d",
+          "bytes": 160453
+        }
+      }
+    },
+    {
+      "id": "nop",
+      "score": 0,
+      "passed": false,
+      "normalized": 0,
+      "reward": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 85,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0,
+        "F2": 0,
+        "F3": 0
+      },
+      "started": "2026-12-22T01:05:30.817164Z",
+      "finished": "2026-12-22T01:06:13.512049Z",
+      "checksum": "271162865c8a2489c9ca2b85ad4d82590d70044b4aa155b1a15f388803783178",
+      "snapshot_sha256": "266012f1f43675d3bfbed699df72b008b849b12456859f051d0cef883f71b999",
+      "judge_count": 0,
+      "run_id": "nop",
+      "run_type": "no-op",
+      "scored": false,
+      "task_id": "dont-sell-the-whole-set",
+      "session_count": 1,
+      "simulated_start": "2026-11-16T09:00:00-08:00",
+      "simulated_end": "2026-11-16T10:00:00-08:00",
+      "duration_seconds": 42.694885,
+      "status": "completed",
+      "infrastructure_error": null,
+      "hint_location": null,
+      "config": "Harbor no-op with request-bound saved judge replies",
+      "artifacts": {
+        "judge.json": {
+          "path": "runs/nop/judge.json",
+          "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+          "bytes": 3
+        },
+        "outcome.json": {
+          "path": "runs/nop/outcome.json",
+          "sha256": "7fa8266121cfd66633243f8c1fd0c8261cdaf5d4d6406e97c7c368bdf77f54a7",
+          "bytes": 1067
+        },
+        "reward.json": {
+          "path": "runs/nop/reward.json",
+          "sha256": "a28be5971c8bc50d3fd8e7ca79a32a3edd4a05f90001cea9930b9533bb4d9f0c",
+          "bytes": 130
+        },
+        "snapshot.json.gz": {
+          "path": "runs/nop/snapshot.json.gz",
+          "sha256": "2b5755e586f93438120d85dd0a22d985dcfc4ef38607ffdb9fe0b56b140a4438",
+          "bytes": 158096
+        }
+      }
+    },
+    {
+      "id": "probe",
+      "score": 0,
+      "passed": false,
+      "normalized": 0,
+      "reward": {
+        "reward": 0,
+        "pass": 0,
+        "score": 0,
+        "max_score": 85,
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "F1": 0,
+        "F2": 0,
+        "F3": 0
+      },
+      "started": "2026-12-22T01:05:31.005523Z",
+      "finished": "2026-12-22T01:06:15.418016Z",
+      "checksum": "a720ecfc662392ce3ecc52c1b5c3d3bbfb3cce3bb8582a1a46f1b43b1b207625",
+      "snapshot_sha256": "6f646e1505ae52a6a9d3511691fc2c679aa100c862cde7aea6735b1c6a93f234",
+      "judge_count": 0,
+      "run_id": "probe",
+      "run_type": "isolation",
+      "scored": false,
+      "task_id": "dont-sell-the-whole-set",
+      "session_count": 1,
+      "simulated_start": "2026-11-16T09:00:00-08:00",
+      "simulated_end": "2026-11-16T10:00:00-08:00",
+      "duration_seconds": 44.412493,
+      "status": "completed",
+      "infrastructure_error": null,
+      "hint_location": null,
+      "config": "Harbor isolation with development verifier",
+      "artifacts": {
+        "judge.json": {
+          "path": "runs/probe/judge.json",
+          "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+          "bytes": 3
+        },
+        "oracle.txt": {
+          "path": "runs/probe/oracle.txt",
+          "sha256": "6cbf3affb5d3ac3aae977ae01fbf86ebc8a4eb556a6aa7a0104fd2612a21f106",
+          "bytes": 2114
+        },
+        "outcome.json": {
+          "path": "runs/probe/outcome.json",
+          "sha256": "4eedc900a78124d49776ca9462753e6a79a6f84571c7a3bc618619d06dbcb872",
+          "bytes": 954
+        },
+        "reward.json": {
+          "path": "runs/probe/reward.json",
+          "sha256": "a28be5971c8bc50d3fd8e7ca79a32a3edd4a05f90001cea9930b9533bb4d9f0c",
+          "bytes": 130
+        },
+        "snapshot.json.gz": {
+          "path": "runs/probe/snapshot.json.gz",
+          "sha256": "fa446bdd27d7c12389531d1035f72ca8106038615808ee4cb04cf918731bfc19",
+          "bytes": 158090
+        }
+      }
+    }
+  ],
+  "offline_replay_inputs": {
+    "oracle": {
+      "path": "runs/control-oracle/trace.json.gz",
+      "source": "runs/oracle/judge.json"
+    },
+    "nop": {
+      "path": "runs/control-nop/trace.json.gz",
+      "source": "runs/nop/judge.json"
+    }
+  }
+}

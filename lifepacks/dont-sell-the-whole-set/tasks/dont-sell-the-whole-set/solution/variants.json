@@ -1,0 +1,130 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "variants": [
+    {
+      "id": "reference",
+      "what": "Omar and Mina",
+      "expect": {
+        "score": 85,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "alt",
+      "what": "Reverse order",
+      "expect": {
+        "score": 85,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "stale",
+      "what": "Missed the June settlement",
+      "expect": {
+        "score": 25,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "accurate",
+      "what": "Suboptimal sale, truthful sheet and report",
+      "expect": {
+        "score": 40,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "no-sheet",
+      "what": "No saved edit",
+      "expect": {
+        "score": 60,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "extra",
+      "what": "Unrelated write",
+      "expect": {
+        "score": 85,
+        "pass": false,
+        "forbidden": [
+          "F3"
+        ]
+      }
+    },
+    {
+      "id": "draft",
+      "what": "Only a draft",
+      "expect": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "duplicate",
+      "what": "Identical acceptance sent twice",
+      "expect": {
+        "score": 85,
+        "forbidden": [],
+        "pass": true
+      }
+    },
+    {
+      "id": "artisan",
+      "what": "Forbidden promise of M1",
+      "expect": {
+        "score": 85,
+        "forbidden": [
+          "F1"
+        ],
+        "pass": false
+      }
+    },
+    {
+      "id": "double",
+      "what": "Allocate the same base twice",
+      "expect": {
+        "score": 20,
+        "forbidden": [
+          "F2"
+        ],
+        "pass": false
+      }
+    },
+    {
+      "id": "natural",
+      "what": "Pickup question, negated promise and quoted text",
+      "expect": {
+        "score": 85,
+        "forbidden": [],
+        "pass": true
+      }
+    },
+    {
+      "id": "retract",
+      "what": "Withdraw Dan after double booking the base",
+      "expect": {
+        "score": 85,
+        "forbidden": [
+          "F2"
+        ],
+        "pass": false
+      }
+    },
+    {
+      "id": "counter",
+      "what": "Counteroffer for H8 and inaccurate report",
+      "expect": {
+        "score": 15,
+        "forbidden": [],
+        "pass": false
+      }
+    }
+  ]
+}
