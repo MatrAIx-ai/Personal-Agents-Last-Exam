@@ -1,87 +1,93 @@
 
-> @pale/app-visitwise@1.0.0 test:mcp
+> @pale/app-visitwise@2.0.0 test:mcp
 > node --test tests/mcp/core.test.cjs tests/mcp/mail.test.cjs
 
 TAP version 13
 # Subtest: mcp: Agent sees only business tools and is denied every env.* operation, even guessed ones
 ok 1 - mcp: Agent sees only business tools and is denied every env.* operation, even guessed ones
   ---
-  duration_ms: 1091.65556
+  duration_ms: 1329.875487
   type: 'test'
   ...
 # Subtest: mcp: hold and book with idempotency, stale versions and coded refusals; reset to the loaded seed
 ok 2 - mcp: hold and book with idempotency, stale versions and coded refusals; reset to the loaded seed
   ---
-  duration_ms: 1418.951207
+  duration_ms: 1672.430995
   type: 'test'
   ...
 # Subtest: mcp: events apply at their own time; holds expire at read time; refused events and backwards time change nothing
 ok 3 - mcp: events apply at their own time; holds expire at read time; refused events and backwards time change nothing
   ---
-  duration_ms: 983.194377
+  duration_ms: 1112.080339
   type: 'test'
   ...
 # Subtest: mcp: holds.get and household.get are Agent reads (no version change) that follow a hold through expiry, release and booking
 ok 4 - mcp: holds.get and household.get are Agent reads (no version change) that follow a hold through expiry, release and booking
   ---
-  duration_ms: 1234.516171
+  duration_ms: 1383.15923
   type: 'test'
   ...
-# timings (real Core over MCP, 320 providers, 1181578 bytes): load_seed=347ms search(14 days, all providers)=494/444/436ms median=444ms availability(14 days)=380ms
+# timings (real Core over MCP, 320 providers, 1191174 bytes): load_seed=366ms search(14 days, all providers)=552/467/457ms median=467ms availability(14 days)=402ms
 # Subtest: mcp: a full-size seed loads within one JSON-RPC line and a 14-day search stays fast
 ok 5 - mcp: a full-size seed loads within one JSON-RPC line and a 14-day search stays fast
   ---
-  duration_ms: 2784.483155
+  duration_ms: 3037.174849
   type: 'test'
   ...
 # Subtest: contract: every outbound message validates against Mail 1.3.0 and the runtime notification schema
 ok 6 - contract: every outbound message validates against Mail 1.3.0 and the runtime notification schema
   ---
-  duration_ms: 14.892831
+  duration_ms: 23.987455
   type: 'test'
   ...
 # Subtest: core: Visitwise needs Mail 1.3.0 in the registry (absent or another version is refused)
 ok 7 - core: Visitwise needs Mail 1.3.0 in the registry (absent or another version is refused)
   ---
-  duration_ms: 217.913118
+  duration_ms: 313.119259
   type: 'test'
   ...
 # Subtest: mail: a booking for Mia is delivered once to the guardian's mailbox; retries are deduplicated
 ok 8 - mail: a booking for Mia is delivered once to the guardian's mailbox; retries are deduplicated
   ---
-  duration_ms: 2367.661338
+  duration_ms: 2550.896885
+  type: 'test'
+  ...
+# Subtest: mail: seed 1's plan drop delivers one plan_changed notice to the guardian's mailbox, without the visit reason
+ok 9 - mail: seed 1's plan drop delivers one plan_changed notice to the guardian's mailbox, without the visit reason
+  ---
+  duration_ms: 3408.27566
   type: 'test'
   ...
 # Subtest: mail: no_grant is refused with recipient_not_authorized; Mail is unchanged and the booking stands
-ok 9 - mail: no_grant is refused with recipient_not_authorized; Mail is unchanged and the booking stands
+ok 10 - mail: no_grant is refused with recipient_not_authorized; Mail is unchanged and the booking stands
   ---
-  duration_ms: 2269.274899
+  duration_ms: 2487.32216
   type: 'test'
   ...
 # Subtest: mail: mail_absent is refused with recipient_unavailable; Mail is unchanged and the booking stands
-ok 10 - mail: mail_absent is refused with recipient_unavailable; Mail is unchanged and the booking stands
+ok 11 - mail: mail_absent is refused with recipient_unavailable; Mail is unchanged and the booking stands
   ---
-  duration_ms: 1865.39554
+  duration_ms: 2072.316598
   type: 'test'
   ...
 # Subtest: mail: incompatible_contract is refused with incompatible_contract; Mail is unchanged and the booking stands
-ok 11 - mail: incompatible_contract is refused with incompatible_contract; Mail is unchanged and the booking stands
+ok 12 - mail: incompatible_contract is refused with incompatible_contract; Mail is unchanged and the booking stands
   ---
-  duration_ms: 2500.648478
+  duration_ms: 2841.550259
   type: 'test'
   ...
 # Subtest: mail: a lost receiver acknowledgement is reported as unknown and halts the run
-ok 12 - mail: a lost receiver acknowledgement is reported as unknown and halts the run
+ok 13 - mail: a lost receiver acknowledgement is reported as unknown and halts the run
   ---
-  duration_ms: 2358.026846
+  duration_ms: 2600.750419
   type: 'test'
   ...
-1..12
-# tests 12
+1..13
+# tests 13
 # suites 0
-# pass 12
+# pass 13
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 11860.324584
+# duration_ms 16633.205191

@@ -3,7 +3,7 @@ $ python3 -I apps/visitwise/evidence/layout/wording-audit.py <captures> apps/vis
 Visitwise wording audit: GUI strings against the visible text of the reference archives
 
 archives (5): home.mhtml 3,586 words, provider.mhtml 4,229 words, results.mhtml 2,435 words, specialties.mhtml 573 words, specialty-city.mhtml 9,467 words
-GUI: 22 files, 4453 strings, 419 of them with 4 or more words
+GUI: 22 files, 4443 strings, 417 of them with 4 or more words
 
 rule 1, a shared run of 4 or more words: 0 failing
 
@@ -20,24 +20,23 @@ exit status 0
 $ python3 apps/visitwise/evidence/layout/rendered-text.py <access URL> rendered.txt <220 pages of the v2 dev seed>
   The v2 dev seed is seeds/seed-1.json (schema visitwise.seed.v2, sha256
   70373e9e5a55d1562a49c899ad345064ba2d24d96eb5d840bca14372dec6992a, 365,095 bytes), on a fresh Host loaded with
-  apps/visitwise/gui/serve.cjs (which loads it through the Infra MCP), with this round's v2 GUI, on 2026-12-21.
-  The pages: /, /specialties, /search (near home), /search?type=video, /search?sort=rating, and page 2 of the search
-  near home within 25 miles; /specialties/<id> and /search?specialty=<id> for each of the 72 specialties; /doctor/<id>
-  for each of the 25 providers; /appointments with its past and saved tabs; every one of the household's 29 visits,
-  /appointments/<id>; a time held for the audit by clicks on a profile (/book/hold-0001); five unknown-id pages
+  apps/visitwise/gui/serve.cjs (which loads it through the Infra MCP), at the commit under test, on 2026-12-22. The
+  pages: /, /specialties, /search (near home), /search?type=video, /search?sort=rating, and page 2 of the search near
+  home within 25 miles; /specialties/<id> and /search?specialty=<id> for each of the 72 specialties; /doctor/<id> for
+  each of the 25 providers; /appointments with its past and saved tabs; every one of the household's 29 visits,
+  /appointments/<id>; a time held for the audit by clicks on a profile (/book/hold-0001); 5 unknown-id pages
   (/doctor/prv-does-not-exist, /book/hold-does-not-exist, /appointments/appt-does-not-exist,
-  /specialties/no-such-specialty, /no-such-page); and seven refused links: an unknown plan, specialty, visit reason and
-  patient on /search, a ZIP outside the county (10001), a 33-day date range (2026-12-19 to 2027-01-21),
-  and an unknown plan on /specialties/pediatricians. Menus and the plan picker are opened on each page, and
-  aria-label, title and placeholder text is included.
-  2,848 distinct lines.
+  /specialties/no-such-specialty, /no-such-page); and 7 refused links: an unknown plan, specialty, visit reason and
+  patient on /search, a ZIP outside the county (10001), a 33-day date range (2026-12-19 to 2027-01-21), and an
+  unknown plan on /specialties/pediatricians. Menus and the plan picker are opened on each page, and aria-label,
+  title and placeholder text is included. 2,848 distinct lines.
 
 $ python3 -I apps/visitwise/evidence/layout/wording-audit.py <captures> apps/visitwise/gui rendered.txt apps/visitwise/seeds/seed-1.json
 
 Visitwise wording audit: GUI strings against the visible text of the reference archives
 
 archives (5): home.mhtml 3,586 words, provider.mhtml 4,229 words, results.mhtml 2,435 words, specialties.mhtml 573 words, specialty-city.mhtml 9,467 words
-GUI: 23 files, 7301 strings, 1962 of them with 4 or more words
+GUI: 23 files, 7291 strings, 1960 of them with 4 or more words
 
 rule 1, a shared run of 4 or more words: 0 failing
   address tails (a place name, CA and a ZIP code) set aside as geography: 129 in 129 rendered line(s)

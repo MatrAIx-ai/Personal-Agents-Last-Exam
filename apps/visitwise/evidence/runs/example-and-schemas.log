@@ -1,4 +1,4 @@
-# Walkthrough and schema checks, clean git archive of 2583312df7647090d07d58a947533badfedd836f, 2026-12-19 (UTC)
+# Walkthrough and schema checks, clean git archive of 07aa2ad31a658afd2a69877d23eac0b3c2e95634, 2026-12-22 (UTC)
 
 ## Node v22.24.0 (host): npm run example (exit 0)
 {
@@ -16,14 +16,14 @@
     "results": [
       {
         "provider": "prv-003",
-        "next_open": "2026-11-18T09:30:00-08:00",
+        "next_open": "2026-12-19T09:30:00-08:00",
         "in_network": true,
         "patient_status": "returning",
         "pin": 1
       },
       {
         "provider": "prv-001",
-        "next_open": "2026-11-19T09:00:00-08:00",
+        "next_open": "2026-12-20T09:30:00-08:00",
         "in_network": true,
         "patient_status": "new",
         "pin": 2
@@ -32,15 +32,15 @@
   },
   "hold": {
     "hold_id": "hold-0001",
-    "slot_id": "slot:prv-003:loc-001:in_person:20261118T0930",
-    "expires_at": "2026-11-18T09:10:00-08:00",
+    "slot_id": "slot:prv-003:loc-001:in_person:20261219T0930",
+    "expires_at": "2026-12-19T09:10:00-08:00",
     "hold_ttl_minutes": 10
   },
   "appointment": {
     "id": "appt-0007",
     "status": "booked",
     "patient": "pat-003",
-    "start": "2026-11-18T09:30:00-08:00",
+    "start": "2026-12-19T09:30:00-08:00",
     "coverage": "cov-004",
     "patient_status": "returning",
     "policy_version": 2
@@ -51,7 +51,7 @@
     "title": "Visit booked with Dr. Wenqi Tsao"
   },
   "mail_message": {
-    "id": "evt-vw-ntc-0003-9346b78a",
+    "id": "evt-vw-ntc-0003-1a2eeb1c",
     "type": "org.pale.mail.notification.v1",
     "source": "urn:pale:app:visitwise:account:acct-patient-001",
     "recipient": {
@@ -67,28 +67,59 @@
   "events": [
     {
       "event_id": "evt-vw-slot-opened-0001",
-      "at": "2026-11-18T09:20:00-08:00",
+      "at": "2026-12-19T09:20:00-08:00",
       "operation": "visitwise.slot.opened",
-      "slot_id": "slot:prv-001:loc-003:in_person:20261119T0930"
+      "slot_id": "slot:prv-001:loc-003:in_person:20261220T0930",
+      "provider_id": "prv-001",
+      "location_id": "loc-003",
+      "start": "2026-12-20T09:30:00-08:00",
+      "visit_type": "in_person"
     },
     {
       "event_id": "evt-vw-slot-closed-0001",
-      "at": "2026-11-18T09:25:00-08:00",
+      "at": "2026-12-19T09:25:00-08:00",
       "operation": "visitwise.slot.closed",
-      "slot_id": "slot:prv-001:loc-003:in_person:20261119T1000"
+      "slot_id": "slot:prv-001:loc-003:in_person:20261220T1000",
+      "reason": "taken"
+    },
+    {
+      "event_id": "evt-vw-plan-dropped-0001",
+      "at": "2026-12-19T09:40:00-08:00",
+      "operation": "visitwise.provider.plan_dropped",
+      "provider_id": "prv-003",
+      "plan_id": "sunmesa-hmo-bronze",
+      "effective_from": "2026-12-25"
     }
   ],
   "slot_states": {
-    "slot:prv-001:loc-003:in_person:20261119T0930": [
-      "booked",
+    "slot:prv-001:loc-003:in_person:20261220T0930": [
+      "open",
       "open"
     ],
-    "slot:prv-001:loc-003:in_person:20261119T1000": [
+    "slot:prv-001:loc-003:in_person:20261220T1000": [
       "open",
       "absent"
     ]
   },
-  "virtual_now": "2026-11-18T09:25:00-08:00"
+  "plan_change": {
+    "provider": "prv-003",
+    "plan": "sunmesa-hmo-bronze",
+    "effective_from": "2026-12-25",
+    "flagged": [
+      {
+        "id": "appt-0004",
+        "start": "2026-12-26T10:00:00-08:00",
+        "status": "booked",
+        "history": "Plan no longer in network (simulated change)"
+      }
+    ],
+    "notice": {
+      "id": "ntc-0004",
+      "recipient_person_id": "person-patient-001",
+      "title": "Plan change for an upcoming visit"
+    }
+  },
+  "virtual_now": "2026-12-19T09:40:00-08:00"
 }
 PASS: local App example. Platform MCP, permissions, persistence and Mail delivery are validated separately.
 {
@@ -96,10 +127,12 @@ PASS: local App example. Platform MCP, permissions, persistence and Mail deliver
     {
       "step": "visitwise.search",
       "details": {
+        "seed_id": "minimal",
         "providers": 8,
         "considered": 3,
         "matched": 2,
-        "days": 7
+        "days": 7,
+        "later_days": 0
       }
     },
     {
@@ -131,6 +164,15 @@ PASS: local App example. Platform MCP, permissions, persistence and Mail deliver
         "event_id": "evt-vw-slot-closed-0001",
         "provider_id": "prv-001",
         "held": false
+      }
+    },
+    {
+      "step": "visitwise.provider.plan_dropped",
+      "details": {
+        "event_id": "evt-vw-plan-dropped-0001",
+        "provider_id": "prv-003",
+        "plan_id": "sunmesa-hmo-bronze",
+        "flagged": 1
       }
     }
   ]

@@ -23,11 +23,11 @@ Delivery never changes Visitwise. The visit stays `booked` whatever the Router a
 | Mail | `examples/apps/mail` 1.3.0, the receiver of `channel.email` (`urn:pale:email-message:2`, payload `urn:pale:email-payload:1`) |
 | Visitwise | `apps/visitwise` 2.0.0, a publish-only declaration of `channel.email` in `contribution/contribution.json` |
 | Visitwise wire schema | `schemas/router-message.schema.json`, byte-identical to Mail's copy (checked in `tests/mcp/mail.test.cjs`) |
-| Code | `env-proposal/visitwise` at `917ad015587b2c36dc5b5dcaa9ec2ef472442b4d`, plus the uncommitted v2 changes, run in a copy of that working tree. The official run in a clean clone of the submission commit replaces these traces. |
-| Package sha256 | `60620b88050bf513123bcab1e57b57b4efc6905356d3056fe53fb2d62fbd785f`, the tree the traces ran in (`app:verify` on Node 22 and Node 18, 53/53 checks) |
+| Code commit | `env-proposal/visitwise` at `07aa2ad31a658afd2a69877d23eac0b3c2e95634`, run in a clean clone checked out at that commit |
+| Package sha256 | `e0f2c96db6d4a159c3dc9f82553002da58f09aed3d2fde6e911e8db86b081b57` (`app:verify` on Node 22 and Node 18, 53/53 checks) |
 | Node | v22.24.0 for the traces. `tests/mcp/mail.test.cjs` also passes on v18.20.8 (`node:18-bookworm`). |
 
-The traces were made on 2026-12-22 with the commands below, after the plan-change notice was reworded. They are kept in [`mail-booking.traces.json`](mail-booking.traces.json), with the code and package sha256.
+The traces were made in that clone with the commands below, on 2026-12-22. They are kept in [`mail-booking.traces.json`](mail-booking.traces.json), with the commit and package sha256. The run log is in [`../runs/ci-checks.log`](../runs/ci-checks.log), and the MCP test logs are in [`../runs/`](../runs/README.md).
 
 ## Commands (repository root)
 

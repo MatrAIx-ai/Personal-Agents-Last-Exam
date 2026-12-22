@@ -1,10 +1,10 @@
-clean clone /tmp/visitwise-tests-clean (git clone --no-hardlinks <worktree> /tmp/visitwise-tests-clean && git -C /tmp/visitwise-tests-clean checkout 2583312df7647090d07d58a947533badfedd836f)
-HEAD 2583312df7647090d07d58a947533badfedd836f (Describe the reference captures as saved from the author's own browser session)
-base 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a (git merge-base HEAD upstream/main in the worktree: 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a)
+clean clone /tmp/visitwise-tests-v3/ci (git clone --no-hardlinks <worktree> /tmp/visitwise-tests-v3/ci && git -C /tmp/visitwise-tests-v3/ci checkout 07aa2ad31a658afd2a69877d23eac0b3c2e95634)
+HEAD 07aa2ad31a658afd2a69877d23eac0b3c2e95634 (Visitwise browser sweep: count the controls not in this version by the same text the rows carry)
+base a5d737b532bbe3713d831ac755a0a163953011ff (upstream/main, the pull request's base: 2026-12-20 Merge pull request #647 from MatrAIx-ai/maintenance/task-reviewer-linfeng-du); merge-base with HEAD 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a
 --- git status of the clean clone
-HEAD detached at 2583312d
+HEAD detached at 07aa2ad3
 nothing to commit, working tree clean
---- started 2026-12-19T02:45:57Z; host node v22.24.0, git 2.47.3
+--- started 2026-12-22T09:06:58Z; host node v22.24.0, git 2.47.3
 --- app:verify, Node 22 (host)
 exit 0
 --- app:verify, Node 18 (docker node:18-bookworm)
@@ -13,28 +13,36 @@ exit 0
 --- npm test (apps/visitwise), Node 22
 v22.24.0
 exit 0
-# tests 61 # pass 61 # fail 0 # cancelled 0 # skipped 0 # todo 0 # duration_ms 2243.232086 
+# tests 76 # pass 76 # fail 0 # cancelled 0 # skipped 0 # todo 0 # duration_ms 3032.514867 
 --- npm run test:mcp (tests/mcp/core.test.cjs, tests/mcp/mail.test.cjs), Node 22
 exit 0
-# tests 12 # pass 12 # fail 0 # cancelled 0 # skipped 0 # todo 0 # duration_ms 11860.324584 
+# tests 13 # pass 13 # fail 0 # cancelled 0 # skipped 0 # todo 0 # duration_ms 16633.205191 
 --- npm test (apps/visitwise), Node 18
 v18.20.8
 exit 0
-# tests 61 # pass 61 # fail 0 # cancelled 0 # skipped 0 # todo 0 # duration_ms 1935.313169 
+# tests 76 # pass 76 # fail 0 # cancelled 0 # skipped 0 # todo 0 # duration_ms 2665.650399 
 --- npm run test:mcp (tests/mcp/core.test.cjs, tests/mcp/mail.test.cjs), Node 18
 exit 0
-# tests 12 # pass 12 # fail 0 # cancelled 0 # skipped 0 # todo 0 # duration_ms 7516.843611 
---- the five Mail delivery cases, Node 22 (host): node apps/visitwise/examples/deliver-to-mail.cjs <case> <trace>
+# tests 13 # pass 13 # fail 0 # cancelled 0 # skipped 0 # todo 0 # duration_ms 10675.478567 
+--- the Mail delivery cases (CASES of examples/deliver-to-mail.cjs: allowed no_grant mail_absent unknown_ack incompatible_contract plan_changed), Node 22 (host): node apps/visitwise/examples/deliver-to-mail.cjs <case> <trace>
 allowed exit 0
-  delivery delivered | receipt committed  | booking booked | mail messages after 1
+  DONE: case allowed, delivery delivered.
+  delivery delivered | receipt committed  | visit booked | notice booking_confirmed | privacy in_message [] in_mail_copy [] | mail messages after 1
 no_grant exit 0
-  delivery not_delivered | receipt rejected recipient_not_authorized | booking booked | mail messages after 0
+  DONE: case no_grant, delivery not_delivered.
+  delivery not_delivered | receipt rejected recipient_not_authorized | visit booked | notice booking_confirmed | privacy in_message [] in_mail_copy null | mail messages after 0
 mail_absent exit 0
-  delivery not_delivered | receipt rejected recipient_unavailable | booking booked | mail messages after 0
+  DONE: case mail_absent, delivery not_delivered.
+  delivery not_delivered | receipt rejected recipient_unavailable | visit booked | notice booking_confirmed | privacy in_message [] in_mail_copy null | mail messages after 0
 unknown_ack exit 0
-  delivery unknown | receipt unknown receiver_unconfirmed | booking booked | mail messages after 0
+  DONE: case unknown_ack, delivery unknown.
+  delivery unknown | receipt unknown receiver_unconfirmed | visit booked | notice booking_confirmed | privacy in_message [] in_mail_copy null | mail messages after 0
 incompatible_contract exit 0
-  delivery not_delivered | receipt rejected incompatible_contract | booking booked | mail messages after 0
+  DONE: case incompatible_contract, delivery not_delivered.
+  delivery not_delivered | receipt rejected incompatible_contract | visit booked | notice booking_confirmed | privacy in_message [] in_mail_copy null | mail messages after 0
+plan_changed exit 0
+  DONE: case plan_changed, delivery delivered.
+  delivery delivered | receipt committed  | visit booked | notice plan_changed | privacy in_message [] in_mail_copy [] | mail messages after 1
 --- select-apps + verify-submissions, Node 22 (host)
 {"full":false,"ids":["visitwise"]}
 visitwise: PASS
@@ -47,7 +55,31 @@ exit 0
 --- base-runtime compatibility: the base revision's verify-submissions.cjs against the candidate
 visitwise: PASS
 exit 0
+--- SEED's checks, Node 22 (host), from apps/visitwise; the raw folder (<raw>) is read, never written
+--- (apps/visitwise) node tools/build-seeds.cjs --raw <raw> --dev --single --check 
+build-seeds --check: seeds, data files and photos are current; the clock is one
+exit 0, 2 s
+--- (apps/visitwise) node tools/build-geo.cjs --census <raw>/census --check 
+data/slices.json: 0.9 KB
+gui/src/geo/la-westside.js: 210.9 KB
+gui/src/geo/la-county.js: 160.9 KB
+la-westside: water 29, land 1, zcta 86, roads 26 (I-5 I-10 I-105 I-110 I-405 US-101 CA-1 CA-2 CA-42 CA-90 CA-110 CA-134 CA-170 CA-187), places 11
+la-county: water 37, land 6, zcta 0, roads 129 (I-5 I-10 I-105 I-110 I-210 I-405 I-605 I-710 US-101 CA-1 CA-2 CA-14 CA-18 CA-19 CA-22 CA-23 CA-27 CA-39 CA-42 CA-47 CA-55 CA-57 CA-60 CA-66 CA-71 CA-72 CA-73 CA-83 CA-90 CA-91 CA-103 CA-107 CA-110 CA-118 CA-126 CA-133 CA-134 CA-138 CA-142 CA-170 CA-187 CA-210 CA-213 CA-241 CA-261), places 192
+check: rebuild is identical to the committed files
+exit 0, 8 s
+--- (apps/visitwise) node tools/coverage.cjs --check 
+{"seed":"seed-1","cross_checks":31,"failed":0,"stale":0,"loaded":606}
+exit 0, 10 s
+--- (apps/visitwise) node tools/real-data.cjs --check 
+{"check_real_data_exit":0,"result":"check_real_data: PASS","stale_or_failed":0}
+exit 0, 1 s
+--- leak check, Node 22 (host): (apps/visitwise) node tools/leak-check.cjs --raw <raw> --report <out>/leak-check.txt
+exit 0
+Visitwise leak check v2 (tools/leak-check.cjs): household, raw-text, session
+terms: saved pages 5, raw texts 119, text runs 2620, short texts 4, session terms 8, real clinician names 62124, reviewer labels 34, household people 4
+files scanned: 256
+hits: 0
 --- files under apps/visitwise changed while these checks ran (want: none)
 none
 --- git status --porcelain of the clean clone at the end (want: empty)
---- finished 2026-12-19T02:47:04Z
+--- finished 2026-12-22T09:08:53Z

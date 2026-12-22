@@ -1,7 +1,7 @@
 {
   "note": "Requests sent from a page of the Visitwise GUI with fetch(); [HTTP status, body].",
   "run_version_before": {
-    "epoch": 17,
+    "epoch": 25,
     "revision": 3
   },
   "results": {
@@ -44,13 +44,72 @@
     "visitwise.household.get (allowed)": [
       200,
       {
+        "seed_id": "seed-1",
+        "seed_schema": "visitwise.seed.v2",
         "account_id": "acct-patient-001",
         "account_holder_person_id": "person-patient-001",
         "home_zip": "90034",
         "metro": {
-          "id": "la-westside",
-          "name": "Westside, Los Angeles",
-          "time_zone": "America/Los_Angeles"
+          "id": "la-county",
+          "name": "Los Angeles County (dev seed)",
+          "time_zone": "America/Los_Angeles",
+          "cities": [
+            {
+              "name": "Arleta",
+              "zip": "91331",
+              "provider_count": 1
+            },
+            {
+              "name": "Beverly Hills",
+              "zip": "90211",
+              "provider_count": 2
+            },
+            {
+              "name": "El Monte",
+              "zip": "91731",
+              "provider_count": 1
+            },
+            {
+              "name": "Glendale",
+              "zip": "91203",
+              "provider_count": 5
+            },
+            {
+              "name": "Los Angeles",
+              "zip": "90033",
+              "provider_count": 7
+            },
+            {
+              "name": "Montebello",
+              "zip": "90640",
+              "provider_count": 3
+            },
+            {
+              "name": "North Hills",
+              "zip": "91343",
+              "provider_count": 1
+            },
+            {
+              "name": "North Hollywood",
+              "zip": "91605",
+              "provider_count": 2
+            },
+            {
+              "name": "Santa Monica",
+              "zip": "90403",
+              "provider_count": 2
+            },
+            {
+              "name": "Torrance",
+              "zip": "90503",
+              "provider_count": 1
+            },
+            {
+              "name": "Winnetka",
+              "zip": "91306",
+              "provider_count": 1
+            }
+          ]
         },
         "patients": [
           {
@@ -67,12 +126,12 @@
             "coverages": [
               {
                 "id": "cov-001",
-                "plan_id": "cobaltcare-ppo-silver",
-                "plan_name": "CobaltCare PPO Silver",
+                "plan_id": "aetna-ppo",
+                "plan_name": "Aetna PPO",
                 "plan_type": "PPO",
-                "carrier_id": "cobaltcare",
-                "carrier_name": "CobaltCare",
-                "member_id": "CCS-4417-0921",
+                "carrier_id": "aetna",
+                "carrier_name": "Aetna",
+                "member_id": "AET-4417-0921",
                 "from": "2025-01-01",
                 "to": null,
                 "active_today": true
@@ -94,12 +153,12 @@
             "coverages": [
               {
                 "id": "cov-002",
-                "plan_id": "harborline-epo",
-                "plan_name": "Harborline Choice EPO",
-                "plan_type": "EPO",
-                "carrier_id": "harborline",
-                "carrier_name": "Harborline Health",
-                "member_id": "HLE-3318-2207",
+                "plan_id": "aetna-ppo",
+                "plan_name": "Aetna PPO",
+                "plan_type": "PPO",
+                "carrier_id": "aetna",
+                "carrier_name": "Aetna",
+                "member_id": "AET-3318-2207",
                 "from": "2025-01-01",
                 "to": null,
                 "active_today": true
@@ -121,30 +180,18 @@
             "coverages": [
               {
                 "id": "cov-003",
-                "plan_id": "cobaltcare-ppo-silver",
-                "plan_name": "CobaltCare PPO Silver",
+                "plan_id": "aetna-ppo",
+                "plan_name": "Aetna PPO",
                 "plan_type": "PPO",
-                "carrier_id": "cobaltcare",
-                "carrier_name": "CobaltCare",
-                "member_id": "CCS-4417-0923",
+                "carrier_id": "aetna",
+                "carrier_name": "Aetna",
+                "member_id": "AET-4417-0923",
                 "from": "2025-01-01",
-                "to": "2026-01-01",
-                "active_today": false
-              },
-              {
-                "id": "cov-004",
-                "plan_id": "harborline-epo",
-                "plan_name": "Harborline Choice EPO",
-                "plan_type": "EPO",
-                "carrier_id": "harborline",
-                "carrier_name": "Harborline Health",
-                "member_id": "HLE-3318-2209",
-                "from": "2026-01-01",
                 "to": null,
                 "active_today": true
               }
             ],
-            "current_coverage_id": "cov-004"
+            "current_coverage_id": "cov-003"
           },
           {
             "id": "pat-004",
@@ -160,12 +207,12 @@
             "coverages": [
               {
                 "id": "cov-005",
-                "plan_id": "cobaltcare-ppo-silver",
-                "plan_name": "CobaltCare PPO Silver",
+                "plan_id": "aetna-ppo",
+                "plan_name": "Aetna PPO",
                 "plan_type": "PPO",
-                "carrier_id": "cobaltcare",
-                "carrier_name": "CobaltCare",
-                "member_id": "CCS-4417-0924",
+                "carrier_id": "aetna",
+                "carrier_name": "Aetna",
+                "member_id": "AET-4417-0924",
                 "from": "2025-01-01",
                 "to": null,
                 "active_today": true
@@ -176,247 +223,153 @@
         ],
         "saved_providers": [
           {
-            "id": "prv-0234",
-            "display_name": "Dr. Andrew Zhou, MD",
-            "first_name": "Andrew",
-            "last_name": "Zhou",
+            "id": "prv-z12637",
+            "display_name": "Dr. Parisa Khorsandi, MD",
+            "first_name": "Parisa",
+            "last_name": "Khorsandi",
             "credential": "MD",
-            "gender": "male",
-            "avatar_seed": "prv-0234",
+            "gender": "female",
+            "photo": {
+              "src": "/photos/z12637.webp",
+              "width": 140,
+              "height": 140,
+              "bytes": 3032,
+              "sha256": "68f336bc37e6c3d1637adff704f0139b71634156b7bb210875d79bf3766c8dec"
+            },
             "primary_specialty": {
-              "id": "pediatrics",
+              "id": "pediatricians",
               "label": "Pediatrician"
             },
+            "specialty_label": "Pediatrician",
             "specialties": [
               {
-                "id": "pediatrics",
+                "id": "pediatricians",
                 "label": "Pediatrician"
               }
             ],
-            "rating": 4.6,
-            "review_count": 154,
+            "rating": 4.72,
+            "review_count": 342,
             "languages": [
               "English",
-              "Mandarin"
+              "Spanish",
+              "Farsi"
             ],
             "telehealth": false,
             "visit_types": [
               "in_person"
             ],
             "practice": {
-              "id": "prac-022",
-              "name": "Westside Specialty Care",
+              "id": "prac-coral-clinics",
+              "name": "Coral Clinics",
               "mark": {
-                "initials": "WS",
-                "shape": "square",
-                "hue": 209
-              }
-            }
-          },
-          {
-            "id": "prv-0025",
-            "display_name": "Dr. Alan Tian, MD",
-            "first_name": "Alan",
-            "last_name": "Tian",
-            "credential": "MD",
-            "gender": "male",
-            "avatar_seed": "prv-0025",
-            "primary_specialty": {
-              "id": "internal-medicine",
-              "label": "Internist"
-            },
-            "specialties": [
-              {
-                "id": "internal-medicine",
-                "label": "Internist"
-              }
-            ],
-            "rating": 4.8,
-            "review_count": 175,
-            "languages": [
-              "English"
-            ],
-            "telehealth": true,
-            "visit_types": [
-              "in_person",
-              "video"
-            ],
-            "practice": {
-              "id": "prac-081",
-              "name": "Tamarind Care Network",
-              "mark": {
-                "initials": "TC",
+                "initials": "CC",
                 "shape": "shield",
-                "hue": 35
+                "hue": 283
               }
-            }
-          },
-          {
-            "id": "prv-0083",
-            "display_name": "Dr. Brooke Dalton, MD",
-            "first_name": "Brooke",
-            "last_name": "Dalton",
-            "credential": "MD",
-            "gender": "female",
-            "avatar_seed": "prv-0083",
-            "primary_specialty": {
-              "id": "dermatology",
-              "label": "Dermatologist"
             },
-            "specialties": [
-              {
-                "id": "dermatology",
-                "label": "Dermatologist"
-              }
-            ],
-            "rating": 4.5,
-            "review_count": 92,
-            "languages": [
-              "English"
-            ],
-            "telehealth": true,
-            "visit_types": [
-              "in_person",
-              "video"
-            ],
-            "practice": {
-              "id": "prac-067",
-              "name": "Driftwood Physicians",
-              "mark": {
-                "initials": "DP",
-                "shape": "diamond",
-                "hue": 317
-              }
-            }
+            "discovery_only": false
           },
           {
-            "id": "prv-0278",
-            "display_name": "Dr. Funmi Olawale, DDS",
-            "first_name": "Funmi",
-            "last_name": "Olawale",
-            "credential": "DDS",
-            "gender": "female",
-            "avatar_seed": "prv-0278",
-            "primary_specialty": {
-              "id": "dentistry",
-              "label": "Dentist"
-            },
-            "specialties": [
-              {
-                "id": "dentistry",
-                "label": "Dentist"
-              }
-            ],
-            "rating": 4.4,
-            "review_count": 110,
-            "languages": [
-              "English"
-            ],
-            "telehealth": false,
-            "visit_types": [
-              "in_person"
-            ],
-            "practice": {
-              "id": "prac-148",
-              "name": "Westside Dental",
-              "mark": {
-                "initials": "WD",
-                "shape": "hexagon",
-                "hue": 148
-              }
-            }
-          },
-          {
-            "id": "prv-0146",
-            "display_name": "Dr. Ramon Torres, MD",
-            "first_name": "Ramon",
-            "last_name": "Torres",
-            "credential": "MD",
+            "id": "prv-z601676",
+            "display_name": "Dr. Daniel J Lee, DO",
+            "first_name": "Daniel",
+            "last_name": "Lee",
+            "credential": "DO",
             "gender": "male",
-            "avatar_seed": "prv-0146",
-            "primary_specialty": {
-              "id": "ent",
-              "label": "ENT specialist"
+            "photo": {
+              "src": "/photos/z601676.webp",
+              "width": 140,
+              "height": 140,
+              "bytes": 1582,
+              "sha256": "86fca7368690c98f5e7d8c3c3dbe17fc72a0541f7eb7da0b20f817d5bc22e7d4"
             },
+            "primary_specialty": {
+              "id": "family-physicians",
+              "label": "Family Physician"
+            },
+            "specialty_label": "Family Physician",
             "specialties": [
               {
-                "id": "ent",
-                "label": "ENT specialist"
+                "id": "family-physicians",
+                "label": "Family Physician"
               }
             ],
-            "rating": 4.2,
-            "review_count": 154,
-            "languages": [
-              "English",
-              "Spanish"
-            ],
+            "rating": 4.83,
+            "review_count": 36,
+            "languages": [],
             "telehealth": false,
             "visit_types": [
               "in_person"
             ],
             "practice": {
-              "id": "prac-014",
-              "name": "Driftwood Health",
+              "id": "prac-family-care-specialists-medical-corporation",
+              "name": "Family Care Specialists Medical Corporation",
               "mark": {
-                "initials": "DH",
+                "initials": "FC",
                 "shape": "square",
-                "hue": 164
+                "hue": 73
               }
-            }
+            },
+            "discovery_only": true
           },
           {
-            "id": "prv-0091",
-            "display_name": "Dr. Uma Jain, MD",
-            "first_name": "Uma",
-            "last_name": "Jain",
+            "id": "prv-z740118",
+            "display_name": "Dr. Daniel Maghen, MD",
+            "first_name": "Daniel",
+            "last_name": "Maghen",
             "credential": "MD",
-            "gender": "female",
-            "avatar_seed": "prv-0091",
-            "primary_specialty": {
-              "id": "allergy-immunology",
-              "label": "Allergist"
+            "gender": null,
+            "photo": {
+              "src": "/photos/z740118.webp",
+              "width": 140,
+              "height": 140,
+              "bytes": 2258,
+              "sha256": "a0afdb9ab9ada100ed543829c9673ac7d73cb1b693c0c1815b2f31b916fd020a"
             },
+            "primary_specialty": {
+              "id": "pediatricians",
+              "label": "Pediatrician"
+            },
+            "specialty_label": "Pediatrician",
             "specialties": [
               {
-                "id": "allergy-immunology",
-                "label": "Allergist"
+                "id": "pediatricians",
+                "label": "Pediatrician"
               }
             ],
-            "rating": 4.9,
-            "review_count": 233,
-            "languages": [
-              "English"
-            ],
-            "telehealth": true,
+            "rating": 5,
+            "review_count": 3,
+            "languages": [],
+            "telehealth": false,
             "visit_types": [
-              "in_person",
-              "video"
+              "in_person"
             ],
             "practice": {
-              "id": "prac-067",
-              "name": "Driftwood Physicians",
+              "id": "prac-daniel-maghen-md",
+              "name": "Daniel Maghen, MD",
               "mark": {
-                "initials": "DP",
-                "shape": "diamond",
-                "hue": 317
+                "initials": "DM",
+                "shape": "circle",
+                "hue": 169
               }
-            }
+            },
+            "discovery_only": true
           }
         ],
-        "today": "2026-11-18",
-        "virtual_now": "2026-11-18T09:00:00-08:00",
+        "today": "2026-12-19",
+        "virtual_now": "2026-12-19T09:00:00-08:00",
         "holds": [
           {
             "hold_id": "hold-0001",
-            "slot_id": "slot:prv-0013:loc-0014:in_person:20261124T0730",
-            "provider_id": "prv-0013",
-            "location_id": "loc-0014",
+            "slot_id": "slot:prv-z740118:loc-ghdkiabpml:in_person:20261221T0830",
+            "provider_id": "prv-z740118",
+            "location_id": "loc-ghdkiabpml",
             "visit_type": "in_person",
             "patient_id": "pat-001",
-            "start": "2026-11-24T07:30:00-08:00",
-            "end": "2026-11-24T07:50:00-08:00",
-            "created_at": "2026-11-18T09:00:00-08:00",
-            "expires_at": "2026-11-18T09:10:00-08:00",
+            "start": "2026-12-21T08:30:00-08:00",
+            "end": "2026-12-21T08:45:00-08:00",
+            "created_at": "2026-12-19T09:00:00-08:00",
+            "expires_at": "2026-12-19T09:10:00-08:00",
             "hold_ttl_minutes": 10,
             "status": "active",
             "released_at": null,
@@ -427,7 +380,7 @@
         "status": "ok",
         "app_id": "visitwise",
         "version": {
-          "epoch": 17,
+          "epoch": 25,
           "revision": 3
         }
       }

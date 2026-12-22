@@ -8,10 +8,10 @@ pages at 1920, 0.89 over 5 pages at 1280 and 0.87 over 4 pages at 390, pass mark
 review's 390 px item is closed. The rows at 1280 and 390 are in [At 1280 and 390 px](#at-1280-and-390-px).
 
 The measurements were taken on the v2 dev seed, `seeds/seed-1.json` (schema `visitwise.seed.v2`, sha256
-`5cac0ad70032dab59b323e79c1e6d302109ba1c06a60c9d3f1f644a4c65de1a2`, 365,253 bytes), loaded through the Infra MCP on
-fresh state with `node apps/visitwise/gui/serve.cjs`, in Chromium 141 (Playwright 1.56). The code measured is this
-round's v2 work (GUI, BACKEND and SEED) as it stood on 12-21, on top of commit `ea871b1a`, copied whole into a fresh
-folder outside the checkout, so nothing but the package was served. The profile measured is `prv-z12637`, a pediatrician with a
+`70373e9e5a55d1562a49c899ad345064ba2d24d96eb5d840bca14372dec6992a`, 365,095 bytes), loaded through the Infra MCP on
+fresh state with `node apps/visitwise/gui/serve.cjs`, in Chromium 141 (Playwright 1.56). The code measured is the
+submission commit `07aa2ad31a658afd2a69877d23eac0b3c2e95634`, in a clean clone of it, as part of the official run
+([`../runs/README.md`](../runs/README.md)), so nothing but the package was served. The profile measured is `prv-z12637`, a pediatrician with a
 published photo and two offices; the results and specialty pages are for pediatricians near the household's ZIP,
 90034. Each page is in its natural state: nothing was typed or filtered to stage a comparison. The dev seed holds 25
 clinicians, 7 of them pediatricians, and the default search near 90034 finds 3 of those: several rows below are about
@@ -27,10 +27,10 @@ pictures are `shots-app-full/<pair>.jpg`.
 | Pair | Visitwise page | Reference archive | Round 1 | Now (similarity) | Worst rows now | Reads as the same page |
 | --- | --- | --- | --- | --- | --- | --- |
 | home | `/` | `home.mhtml` | 1.00 | 1.00 (0.985) | content width 91% | **Yes.** The same hero with a three-part search bar (care, ZIP, plan), carrier tiles, two carousels of six clinician cards with their photos, popular specialties, and now a link footer. Still differs: the household's next visits and saved clinicians (the plan's household scope); no app-download or practice-marketing bands. |
-| results | `/search?specialty=pediatricians` | `results.mhtml` | 0.99 | 0.97 (0.942) | content width 76%, cells per row 77% | **Yes.** The same filter chips, list of provider rows (photo, name, rating, address, facts, a day grid of open-slot counts with More) and a map column with numbered pins. Still differs: 10 day cells and More per row, each the count of open slots on that day, where the capture shows times; and 3 rows, where the capture lists 44 (the dev seed's 3 pediatricians near 90034; see below). |
+| results | `/search?specialty=pediatricians` | `results.mhtml` | 0.99 | 0.98 (0.951) | content width 84%, cells per row 77% | **Yes.** The same filter chips, list of provider rows (photo, name, rating, address, facts, a day grid of open-slot counts with More) and a map column with numbered pins. Still differs: 10 day cells and More per row, each the count of open slots on that day, where the capture shows times; and 3 rows, where the capture lists 44 (the dev seed's 3 pediatricians near 90034; see below). |
 | provider | `/doctor/prv-z12637` | `provider.mhtml` | 0.51 | 0.67 (0.648) | list row height 20%, cells per row 0%, picture share 0% | **Yes.** A wide sheet over a dimmed results page, built as Zocdoc builds it: back link and mark on top, header row with photo, name, specialty, address, Share and Save, rating box with a quoted review, tabs, highlights, and the booking card (reason, plan, new or returning, location, a two-week day grid); then About (with education, affiliations, certifications and awards), the plan check, accepted insurers, visit reasons, locations with a map and reviews. The three low rows are explained below; none is visible as a difference. |
 | specialties | `/specialties` | `specialties.mhtml` | 0.99 | 0.99 (0.962) | picture share 86% | **Yes.** The same hero with art on the right and a wide search bar, then an A to Z list of all 72 specialties in four columns. |
-| specialty-city | `/specialties/pediatricians` | `specialty-city.mhtml` | 0.96 | 0.82 (0.800) | content starts at 47%, cells per row 58%, widest column 65%, content width 71% | **Yes.** The same "N clinicians in place" hero with carrier tiles and a plan picker, rows with a 7-day grid, the accepted carriers ("Accepts …, + N more") and a map, a pager, then places and visit reasons. The score fell because the dev seed's list is 3 rows, so the places and visit reasons start inside the measured band (below). Still differs: 7 day cells and More per row where the capture shows 12 time cells. |
+| specialty-city | `/specialties/pediatricians` | `specialty-city.mhtml` | 0.96 | 0.81 (0.788) | content starts at 37%, cells per row 58%, widest column 65%, content width 70% | **Yes.** The same "N clinicians in place" hero with carrier tiles and a plan picker, rows with a 7-day grid, the accepted carriers ("Accepts …, + N more") and a map, a pager, then places and visit reasons. The score fell because the dev seed's list is 3 rows, so the places and visit reasons start inside the measured band (below). Still differs: 7 day cells and More per row where the capture shows 12 time cells. |
 
 ## The provider pair
 
@@ -88,10 +88,10 @@ in the same places.
 dev seed that is 3 of its 7 (the heading counts the seed's 7). The tool measures the first 2,400 px. On the reference
 that band is all clinician rows beside the map, so its widest column is the 1,324 px list. On ours, the 3 rows end
 at y 1,867 and the two-column block of places and visit reasons starts inside the band. The tool then takes the
-864 px rows column as the widest, our content from x 101 (the reference's from 216) and our text edges out to the
-visit-reason chips at the right (content width 1,619 against 1,150). A county-size seed fills the band with rows, as
+864 px rows column as the widest, our content from x 80 (the reference's from 216) and our text edges out to the
+visit-reason chips at the right (content width 1,640 against 1,150). A county-size seed fills the band with rows, as
 on the v1 seed (0.96). Cells per row: 7 day cells and More against 12 time cells, as in round 1. The results page's
-content width (76%) is the same effect: with 3 rows on a 1,843 px page, 10 of the page's 197 texts are the map
+content width (84%) is the same effect: with 3 rows on a 1,843 px page, 8 of the page's 195 texts are the map
 column's place labels and pin numbers, which the tool reads as text (the reference's labels are inside its map tiles);
 without them the content width is 916, against the reference's 927.
 
@@ -154,8 +154,9 @@ full-width cards on the results and specialty pages. The rows left are below.
 
 ## App calls per page
 
-These figures are from the v1 seed and this round's GUI before its v2 pages. The browser tests write the calls and
-times per route on each run to `evidence/runs/page-load-<seed>.json`; the v2 figures come with the official run.
+The calls and times of this version, on the dev seed, are in [`../runs/README.md`](../runs/README.md#page-load-times)
+and [`../runs/page-load-seed-1.json`](../runs/page-load-seed-1.json). The figures in this section are older: they are
+from the v1 seed and the GUI before its v2 pages, and show how the number of calls was brought down.
 
 A page's time is mostly its App calls. Through the Host, a call on an earlier seed 1 took about 0.7 s: Core takes
 about 0.45 s, and the Host lists the tools before every call. The Host serves one call at a time, so calls sent

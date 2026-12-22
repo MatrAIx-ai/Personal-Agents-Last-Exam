@@ -1,29 +1,41 @@
-✔ the access link opens the home page and leaves no token in the address bar (7251.678299ms)
-✔ search: home, specialty + ZIP + plan, one result for list and map, Mandarin and Saturday, sort, page 2 (39570.098685ms)
-ℹ search on seed-1: 18 providers
-✔ profile and availability: the profile sheet over the results, locations, plans, reviews, availability by location and the next two weeks (56040.212017ms)
-✔ book for a dependent: hold, booking page, Mia with her plan and intake, confirm, appointments, notice and Mail (31902.840766ms)
-✔ slot taken: hold, Infra closes the slot, Book is stale, Reload shows the slot was taken and the three alternatives, pick one, booked (30650.564798ms)
-✔ hold expired: hold, Infra advances the clock 11 minutes, Book is stale, Reload shows the hold ended, hold again and book (30069.579683ms)
-✔ out of network: the patient’s plan is not taken on the visit date, out_of_network, switch to self-pay, booked (30060.848087ms)
-✔ stale form: two tabs on one booking and on one profile; the second write is refused, reload recovers, nothing written twice (43980.320596ms)
-✔ duplicate submit: a double click sends one booking; a lost reply is resent with the same request_id and Core answers duplicate (37854.05071ms)
-✔ navigation: reload, back/forward and a direct visit to every route return the same page; unknown ids show a not-found page; a released hold (98323.677911ms)
-✔ independent update: Infra opens and closes slots and an Agent saves a provider while the page is open; the page shows them on its next read (25076.619942ms)
-✔ error codes: each booking error has its own message; the App’s real replies by clicks, or through the bridge where the GUI guards against it (38250.755134ms)
-✔ refusals: an unknown plan and a range over 14 days in the address, an unknown clinician; the availability refusals no page sends, through MCP (17234.285147ms)
-✔ saved providers: save from a profile, see it in the saved list and on the home page, remove it (19598.73186ms)
-✔ control sweep: every control on every page responds, with no console error (1268186.1979ms)
-✔ accessibility: one h1 per page, labelled controls, focus visible, and a booking made with the keyboard only (62515.723734ms)
-✔ the browser gets no management access: env.* through /api/call is refused (403) and changes nothing (7098.687474ms)
-✔ no console errors on any page the tests opened, except the expected ones (0.280687ms)
-✔ no page or dialog the tests opened showed the text “null”, “undefined” or “NaN” (0.256709ms)
-ℹ tests 19
+✔ the access link opens the home page and leaves no token in the address bar (2970.559254ms)
+✔ search: home, specialty + ZIP + plan, one result for list and map, a language and Saturday, sort, page 2 (20863.814256ms)
+ℹ language and Saturday on seed-1: Farsi, 2026-12-26
+ℹ search on seed-1: 25 providers
+ℹ approved example on seed-1: {"plan":"aetna-ppo","radius":5,"lang":"Farsi","day":"2026-12-26"}
+✔ profile and availability: the profile sheet over the results, locations, plans, reviews, availability by location and the next two weeks (17678.458287ms)
+✔ book for a dependent: hold, booking page, Mia with her plan and intake, confirm, appointments, notice and Mail (12565.364562ms)
+✔ slot taken: hold, Infra closes the slot, Book is stale, Reload shows the slot was taken and the three alternatives, pick one, booked (9820.922864ms)
+✔ hold expired: hold, Infra advances the clock 11 minutes, Book is stale, Reload shows the hold ended, hold again and book (9786.721975ms)
+✔ out of network: the patient’s plan is not taken on the visit date, out_of_network, switch to self-pay, booked (10075.268894ms)
+✔ stale form: two tabs on one booking and on one profile; the second write is refused, reload recovers, nothing written twice (14635.989525ms)
+✔ duplicate submit: a double click sends one booking; a lost reply is resent with the same request_id and Core answers duplicate (10787.423791ms)
+✔ navigation: reload, back/forward and a direct visit to every route return the same page; unknown ids show a not-found page; a released hold (35530.607682ms)
+✔ independent update: Infra opens and closes slots and an Agent saves a provider while the page is open; the page shows them on its next read (7633.981309ms)
+✔ error codes: each booking error has its own message; the App’s real replies by clicks, or through the bridge where the GUI guards against it (10707.024269ms)
+✔ refusals: an unknown plan and a range over 14 days in the address, an unknown clinician; the availability refusals no page sends, through MCP (5676.970529ms)
+✔ saved providers: save from a profile, see it in the saved list and on the home page, remove it (6985.717929ms)
+✔ phone width (390 × 844): every page fits the window, no text is cut off, every control is in reach, and the header menu opens the site’s pages (34166.139552ms)
+✔ link footer: every page ends with the site’s links; each opens a Visitwise page, and the links this version does not have say why they do nothing (22748.274577ms)
+✔ specialty directory: /specialties lists all 72 specialties of the App, with their counts, in at least four columns, and each opens its page (6520.882341ms)
+✔ specialty page rows: each row names the carriers its clinician accepts, and a clinician with no open time this week offers “Next available”, which opens that day (9665.041057ms)
+✔ pagers: the page numbers mark each gap with “…”, which is not a control, on the first, a middle and the last page of the results and of a specialty page (5903.313465ms)
+✔ visit history in words: every history row is a sentence from the App, with no action code and no “by visitwise” (6956.899333ms)
+✔ language filter: More filters offers exactly the languages the listed clinicians speak, as their profiles name them, and each option finds them all (3488.168055ms)
+✔ photos: each clinician shows the photo the listing published, served by the App with the recorded bytes; one without shows the plain no-photo outline (7599.130098ms)
+✔ every seed: each seeds/seed-<n>.json loads on its own Host and shows its own region’s clinicians on the home, results and profile pages (1.22028ms) # the county catalog's region seeds wait for the reviewer's answer on the collection method (README, Remaining work)
+ℹ seeds/ holds 1 seed (seed-1): no other seed to load; todo until the region seeds land
+✔ control sweep: every control on every page responds, with no console error (968382.425558ms)
+✔ accessibility: one h1 per page, labelled controls, focus visible, and a booking made with the keyboard only (24937.038392ms)
+✔ the browser gets no management access: env.* through /api/call is refused (403) and changes nothing (1857.587071ms)
+✔ no console errors on any page the tests opened, except the expected ones (0.401986ms)
+✔ no page or dialog the tests opened showed the text “null”, “undefined” or “NaN” (0.220944ms)
+ℹ tests 28
 ℹ suites 0
-ℹ pass 19
+ℹ pass 27
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 1844258.824641
-# started 2026-12-19T01:44:26Z, exit 0, 1845 s wall
+ℹ todo 1
+ℹ duration_ms 1268660.713509
+# started 2026-12-22T09:06:57Z, exit 0, 1277 s wall
