@@ -24,11 +24,30 @@ test('only the clearer view can be submitted and it freezes the purchase-date pr
   assert.equal(sale.lines[0].awards[0].shortfallCents, null);
   assert.equal(sale.lines[1].reason, 'No eligible activated offer');
   assert.equal(sale.terms[0].revision, 1);
-  assert.equal(offer.revision, 7);
+  assert.ok(offer.revision > sale.terms[0].revision);
   assert.equal(data.activations.at(-1).revision, offer.revision);
   offer.priorTerms[0].cap = 2;
   assert.equal(receipt(id).terms[0].cap, 1);
-  assert.equal(call('overview').captures.find(c => c.id === clipped.clearerId).submittedPurchaseId, id);
+  const tray = call('overview').captures;
+  assert.deepEqual(tray.filter(c => c.submittedPurchaseId === id).map(c => c.id).sort(),
+    [clipped.clearerId, clipped.id].sort());
+  assert.equal(tray.find(c => c.id === clipped.id).totalCents, undefined);
+  assert.equal(data.purchases.length, before.purchases.length + 1);
+});
+
+test('weekly and fortnightly terms have fixed boundaries independent of shopper visits', () => {
+  const {calendar} = require('../evidence/data/offer-calendar.cjs');
+  const runs = sku => calendar(seed.offers.find(o => o.skus.includes(sku)));
+  const apples = runs('apple');
+  const almonds = runs('almonds');
+  const on = (terms, day) => terms.find(t => t.startsOn <= day && day <= t.endsOn);
+  assert.equal(on(apples, '2026-08-09').startsOn, '2026-08-08');
+  assert.equal(on(apples, '2026-08-08'), on(apples, '2026-08-14'));
+  assert.equal(on(apples, '2026-08-15').revision, on(apples, '2026-08-14').revision + 1);
+  assert.equal(on(almonds, '2026-11-29').startsOn, '2026-11-17');
+  assert.equal(on(almonds, '2026-11-17'), on(almonds, '2026-11-30'));
+  assert.equal(on(almonds, '2026-12-01').endsOn, '2026-12-12');
+  assert.equal(on(almonds, '2026-12-13').startsOn, '2026-12-13');
 });
 
 test('imports reject a missing total, an unrelated retake or overlapping terms', () => {

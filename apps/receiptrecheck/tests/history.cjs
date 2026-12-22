@@ -31,6 +31,9 @@ async function replay(account, dir) {
     const sample = [data.purchases[0], data.purchases[Math.floor(data.purchases.length / 2)], data.purchases.at(-1)];
     const crossing = data.purchases.find(p => p.id === 'trip-d848686d');
     if (crossing) sample.push(crossing);
+    for (const p of data.purchases) {
+      if (['trip-02daa83c', 'trip-1a534cfe'].includes(p.id) && !sample.includes(p)) sample.push(p);
+    }
     const examples = [];
     for (const {id} of sample) {
       const response = await agent.call('receiptrecheck.reconcile', {id});
@@ -39,6 +42,8 @@ async function replay(account, dir) {
       assert.equal(receipt.postedCents, data.ledger.filter(e => e.purchaseId === id).reduce((n, e) => n + e.amountCents, 0));
       assert.equal(receipt.lines.flatMap(l => l.awards).reduce((n, a) => n + a.postedCents, 0), receipt.postedCents);
       const record = {id, purchasedAt: receipt.purchasedAt, postedCents: receipt.postedCents};
+      assert.deepEqual(receipt.terms, data.purchases.find(p => p.id === id).terms);
+      record.promotions = receipt.terms.map(({id, revision, startsOn, endsOn}) => ({id, revision, startsOn, endsOn}));
       if (crossing?.id === id) {
         const claim = receipt.claims.find(c => c.id === 'correction-d848686d-2');
         const credit = receipt.entries.find(e => e.claimId === claim.id);

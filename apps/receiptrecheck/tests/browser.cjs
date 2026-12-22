@@ -22,7 +22,7 @@ async function main() {
   const infra = new Client(host.app, 'infra', run, stateDir, 'browser-events', {registry});
   const agent = new Client(host.app, 'agent', run, stateDir, 'browser-countercheck', {registry});
   let browser;
-  const errors = [], steps = [];
+  const errors = [], steps = [], review = {};
   try {
     await Promise.all([infra.initialize(), agent.initialize()]);
     browser = await chromium.launch({headless: true, executablePath: process.env.RECEIPT_BROWSER || undefined});
@@ -62,11 +62,17 @@ async function main() {
       await page.getByText(expected, {exact: false}).first().waitFor({state: 'visible'});
       await page.evaluate(async () => {
         await document.fonts.ready;
-        await Promise.all(Array.from(document.images, image => image.decode()));
+        // Off-screen lazy images may not load until scrolled into view.
+        const visible = Array.from(document.images).filter(image => {
+          const rect = image.getBoundingClientRect();
+          return rect.bottom > 0 && rect.top < innerHeight;
+        });
+        await Promise.all(visible.map(image => image.decode()));
       });
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), name + ' overflows');
       const {value, version} = await overview();
-      steps.push({name, route: new URL(page.url()).pathname, version, balanceCents: value.balanceCents,
+      const url = new URL(page.url());
+      steps.push({name, route: url.pathname + url.search, version, balanceCents: value.balanceCents,
         viewport: page.viewportSize(), observed: expected});
       if (save) {
         fs.mkdirSync(shots, {recursive: true});
@@ -107,6 +113,7 @@ async function main() {
     await click(locate('nav a[href="/receipts"]'));
     await click(locate('[data-capture-id="capture-clipped"]'));
     await capture('02d-clipped', 'A clearer photo is needed');
+    review.cropWarning = await locate('.warning').innerText();
     assert.equal(await action('preview-receipt').count(), 0);
     assert.doesNotMatch(await locate('main').innerText(), /29\.02/);
     const captureResponse = page.waitForResponse(response =>
@@ -140,6 +147,14 @@ async function main() {
     await capture('06-submitted-tray', 'Submitted · View transaction');
     const tray = (await overview()).value.captures.find(c => c.id === 'capture-1');
     assert.equal(tray.submittedPurchaseId, submitted);
+    review.cropPurchase = (await overview()).value.captures.find(c => c.id === 'capture-clipped').submittedPurchaseId ?? null;
+    review.cropTrayLink = await locate('[data-capture-id="capture-clipped"]').getAttribute('href');
+    review.cropTrayText = await locate('[data-capture-id="capture-clipped"]').innerText();
+    await go('/receipts/capture-clipped');
+    await capture('06b-submitted-copy', 'Check your receipt');
+    review.cropDetailLink = await locate('main .actions .primary').getAttribute('href');
+    review.cropStillRequestsPhoto = (await locate('main .warning').count()) > 0;
+    await go('/receipts');
     await click(locate('[data-capture-id="capture-1"]'));
     assert.equal(new URL(page.url()).pathname, '/earnings/' + submitted);
     await go('/receipts/capture-1');
@@ -264,6 +279,11 @@ async function main() {
     const part = {decisionId: 'partial-review', awardId: 'one-tub'};
     await event('claim.decided', {...part, claimId: partialClaim, units: 1, note: 'One tub verified.'});
     await capture('26-partial-approved', '1 of 2 approved');
+    const claimAmount = () => locate('[data-claim-id="' + partialClaim + '"] > strong').innerText();
+    await go('/claims');
+    await capture('26b-approval-list', 'Partly approved');
+    review.approvedList = await claimAmount();
+    await go('/claims/' + partialClaim);
     await event('reward.posted', {...part, amountCents: 75});
     await page.reload();
     await capture('27-partial-paid', 'Partly approved · Paid');
@@ -276,9 +296,63 @@ async function main() {
     await capture('28-mobile-tray', 'Submitted · View transaction');
     await go('/claims/' + partialClaim);
     await capture('29-mobile-partial', '1 item not approved');
+    await go('/claims');
+    await capture('30-payment-list', 'Partly approved');
+    review.paidList = await claimAmount();
+
+    // Reset the same account so the yogurt correction is available before the clock advances.
+    const reset = await infra.call('env.reset', {profile: 'sandbox', expected_version: (await overview()).version});
+    assert.equal(reset.status, 'ready');
+    await page.setViewportSize(viewport);
+    await go('/earnings/yogurt');
+    await capture('31-before-cutoff', 'Claim by Dec 12');
+    const advance = await infra.call('env.advance_time', {expected_version: reset.version,
+      request_id: 'dec-13', virtual_now: '2026-12-13T10:00:00-08:00'});
+    assert.equal(advance.status, 'committed', advance.message);
+    await click(action('claim'));
+    await click(action('preview-claim'));
+    await page.getByText('The correction deadline has passed.', {exact: true}).first().waitFor();
+    if (await locate('dialog[open]').count()) await page.keyboard.press('Escape');
+    await wait();
+    review.staleClaimButtons = await action('claim').count();
+    review.deadlineText = await locate('main .panel').last().innerText();
+    await capture('32-after-cutoff', 'Cash back');
+    const expired = (await agent.call('receiptrecheck.reconcile', {id: 'yogurt'})).value;
+    assert.equal(expired.claimableCents, 0);
+    assert.equal(expired.claims.length, 0);
+    await go('/offers?sort=ending');
+    await capture('33-live-offers', 'All offers');
+    const shown = await cards.evaluateAll(nodes => nodes.map(n => n.dataset.offerId));
+    const live = (await overview()).value.offers.filter(o => o.startsOn <= '2026-12-13' && o.endsOn >= '2026-12-13')
+      .sort((a, b) => a.endsOn.localeCompare(b.endsOn)).map(o => o.id);
+    review.offerCount = await locate('.count').innerText();
+    review.endedBeforeLive = shown.findIndex(id => live.includes(id));
+    review.liveOffers = live.length;
+    const dates = require('../data/history.json').purchases.flatMap(p =>
+      p.terms.map(t => t.startsOn === p.purchasedAt.slice(0, 10)));
+    review.sameDayStarts = dates.filter(Boolean).length;
+    review.frozenTerms = dates.length;
+    console.log(JSON.stringify(review, null, 2));
+    assert.doesNotMatch(review.cropWarning, /example/i);
+    assert.equal(review.cropPurchase, submitted);
+    assert.equal(review.cropTrayLink, '/earnings/' + submitted);
+    assert.equal(review.cropDetailLink, review.cropTrayLink);
+    assert.doesNotMatch(review.cropTrayText, /unclear|check image/i);
+    assert.equal(review.cropStillRequestsPhoto, false);
+    assert.equal(review.approvedList, '$0.75 of $1.50');
+    assert.equal(review.paidList, review.approvedList);
+    assert.equal(review.staleClaimButtons, 0);
+    assert.match(review.deadlineText, /deadline has passed/);
+    assert.doesNotMatch(review.deadlineText, /Claim by/);
+    assert.deepEqual(shown, live);
+    assert.equal(review.offerCount, live.length + ' offers');
+    await locate('#store').selectOption('walmart');
+    const count = live.filter(id => id.startsWith('offer-walmart-')).length;
+    assert.equal(await locate('.count').innerText(), count + ' offers');
+    assert.equal(await cards.count(), count);
     assert.deepEqual(errors, []);
     const report = {runtime: require(path.join(runtime, 'package.json')).version,
-      browser: browser.version(), account: 'shopper-1', run, steps, claimId, postedEntryIds: item.entries.map(e => e.id),
+      browser: browser.version(), account: 'shopper-1', run, steps, review, claimId, postedEntryIds: item.entries.map(e => e.id),
       submitted, partialClaim, partialPostedCents: partial.postedCents, postedCents: item.postedCents, shortfallCents: item.shortfallCents,
       paper: {imageSha256, paperClaim, entry: posted.entries[0].id, postedCents: posted.postedCents,
         shortfallCents: posted.shortfallCents}, errors};

@@ -1,12 +1,12 @@
 {
   "runtime": "1.6.0",
-  "browser": "158.0.8127.109",
+  "browser": "159.0.8154.110",
   "account": "shopper-1",
   "run": "receipt-walkthrough",
   "steps": [
     {
       "name": "01-offers",
-      "route": "/offers",
+      "route": "/offers?store=walmart",
       "version": {
         "epoch": 1,
         "revision": 0
@@ -20,7 +20,7 @@
     },
     {
       "name": "01b-ending",
-      "route": "/offers",
+      "route": "/offers?store=walmart&sort=ending",
       "version": {
         "epoch": 1,
         "revision": 0
@@ -34,7 +34,7 @@
     },
     {
       "name": "02-saved",
-      "route": "/offers",
+      "route": "/offers?store=walmart&sort=reward&q=hummus",
       "version": {
         "epoch": 1,
         "revision": 1
@@ -143,6 +143,20 @@
         "height": 960
       },
       "observed": "Submitted · View transaction"
+    },
+    {
+      "name": "06b-submitted-copy",
+      "route": "/receipts/capture-clipped",
+      "version": {
+        "epoch": 1,
+        "revision": 4
+      },
+      "balanceCents": 1410,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "observed": "Check your receipt"
     },
     {
       "name": "07-excluded",
@@ -425,6 +439,20 @@
       "observed": "1 of 2 approved"
     },
     {
+      "name": "26b-approval-list",
+      "route": "/claims",
+      "version": {
+        "epoch": 1,
+        "revision": 24
+      },
+      "balanceCents": 1535,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "observed": "Partly approved"
+    },
+    {
       "name": "27-partial-paid",
       "route": "/claims/case-7",
       "version": {
@@ -465,8 +493,81 @@
         "height": 844
       },
       "observed": "1 item not approved"
+    },
+    {
+      "name": "30-payment-list",
+      "route": "/claims",
+      "version": {
+        "epoch": 1,
+        "revision": 25
+      },
+      "balanceCents": 1610,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "observed": "Partly approved"
+    },
+    {
+      "name": "31-before-cutoff",
+      "route": "/earnings/yogurt",
+      "version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "balanceCents": 1410,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "observed": "Claim by Dec 12"
+    },
+    {
+      "name": "32-after-cutoff",
+      "route": "/earnings/yogurt",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "balanceCents": 1410,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "observed": "Cash back"
+    },
+    {
+      "name": "33-live-offers",
+      "route": "/offers?sort=ending",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "balanceCents": 1410,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "observed": "All offers"
     }
   ],
+  "review": {
+    "cropWarning": "A clearer photo is needed for the total.",
+    "cropPurchase": "receipt-16",
+    "cropTrayLink": "/earnings/receipt-16",
+    "cropTrayText": "✓\nWalmart\n\nSep 8, 2021, 9:03 PM · Cropped photo\n\nSubmitted · View transaction\n$29.02\n›",
+    "cropDetailLink": "/earnings/receipt-16",
+    "cropStillRequestsPhoto": false,
+    "approvedList": "$0.75 of $1.50",
+    "paidList": "$0.75 of $1.50",
+    "staleClaimButtons": 0,
+    "deadlineText": "Cash back\nEligible\n$1.50\nPosted\n$0.75\nShortfall\n$0.75\nAvailable to claim\n$0.00\n\nThe correction deadline has passed.\n\nReceipt image unavailable\n\nPosted credits\nOffer credit\n\nDec 5, 2026, 10:24 AM\n\n+$0.75",
+    "offerCount": "13 offers",
+    "endedBeforeLive": 0,
+    "liveOffers": 13,
+    "sameDayStarts": 41,
+    "frozenTerms": 331
+  },
   "claimId": "case-3",
   "postedEntryIds": [
     "entry-yogurt",

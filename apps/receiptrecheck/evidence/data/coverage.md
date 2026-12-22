@@ -299,7 +299,18 @@ Retailer sign-in prevented collection of offer terms. Catalog prices illustrate 
 | 2026-11 | 17 | 0 | 0 | 0 | 17 | 0.00% |
 | 2026-12 | 13 | 0 | 0 | 0 | 13 | 0.00% |
 
-The 216 purchases embed 299 distinct synthetic offer revisions. Each is identified by offer and revision. These snapshots explain earlier awards and do not add offers to the live catalog.
+The 216 purchases embed 313 distinct synthetic offer revisions. Each is identified by offer and revision. These snapshots explain earlier awards and do not add offers to the live catalog.
+
+## Fixed promotion windows
+
+The [calendar](offer-calendar.cjs) uses the catalog alone. Each frozen term must match exactly one run on the printed store date. 41 of 331 terms start on that day. The seven demo history purchases use the same terms as their imports.
+
+| Purchase | Store date | Offer | Revision | Start | End |
+| --- | --- | --- | --- | --- | --- |
+| trip-02daa83c | 2026-08-09 | offer-walmart-apple | 85 | 2026-08-08 | 2026-08-14 |
+| trip-02daa83c | 2026-08-09 | offer-walmart-butter | 85 | 2026-08-06 | 2026-08-12 |
+| trip-1a534cfe | 2026-11-29 | offer-fieldbrook-almonds | 50 | 2026-11-17 | 2026-11-30 |
+| trip-1a534cfe | 2026-11-29 | offer-fieldbrook-milk | 101 | 2026-11-27 | 2026-12-03 |
 
 ## Account partitions
 
@@ -332,8 +343,8 @@ Text files use UTF-8 with LF line endings. Photo digests cover the exact JPEG by
 
 | File | SHA-256 |
 | --- | --- |
-| data/catalog.json | 0dd8a60277bc5e8954a202e611f8a5040868d7a1c80c02a9cdd130e8dcc1bb9d |
-| data/history.json | b8e56f20bd8d5a3156924d41a4f4e274d34ea55c4a7ef43ad8bc01745fe9dc56 |
+| data/catalog.json | f073c79b0772930eaede63e15f352d15e429b3d5d08d85769467ea2849ef3555 |
+| data/history.json | 8f08507c76059e8ecff6a244c862623cc82a73cce0fcce03602eac2c73304dff |
 | data/captures.json | 5b83a5dd58f6923e40ee1ee0182d0738e6f8beaf9ecae47ac72c5cc580b3bd72 |
 | evidence/data/photos.json | b0a01a3bd52c2431515af2099767967a846225c49f505cee0903d665fe87faec |
 

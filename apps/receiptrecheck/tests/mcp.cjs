@@ -138,8 +138,13 @@ async function testSubmission(infra, agent) {
   const receipt = await call(agent, tool('submit_receipt'),
     {id, request_id: 'submit-paper', expected_version: preview.version}, 'committed');
   const purchaseId = receipt.value.id;
-  const row = (await call(agent, tool('overview'))).value.captures.find(c => c.id === id);
+  const after = (await call(agent, tool('overview'))).value;
+  const row = after.captures.find(c => c.id === id);
+  const copy = after.captures.find(c => c.id === cropped.id);
   assert.equal(row.submittedPurchaseId, purchaseId);
+  assert.equal(copy.submittedPurchaseId, purchaseId);
+  assert.equal(copy.totalCents, undefined);
+  assert.equal(after.purchases.length, initial.value.purchases.length + 1);
   const pending = (await call(agent, tool('reconcile'), {id: purchaseId})).value;
   assert.equal(pending.shortfallCents, null);
   assert.equal(pending.lines[1].reason, 'No eligible activated offer');
@@ -180,7 +185,7 @@ async function testSubmission(infra, agent) {
   await call(infra, 'env.reset', {expected_version: closed.version}, 'ready');
   return {id, purchaseId, offerId, subtotal, otherItemsCents, taxCents, totalCents,
     clipped: clip.id, clearer: clip.clearerId, processingShortfall: pending.shortfallCents,
-    submittedPurchaseId: row.submittedPurchaseId, unmatched: pending.lines[1].reason,
+    submittedPurchaseId: row.submittedPurchaseId, cropPurchaseId: copy.submittedPurchaseId, unmatched: pending.lines[1].reason,
     frozenRevision: originalTerms.revision, currentRevision: currentTerms.revision,
     claimableCents: final.claimableCents, history};
 }

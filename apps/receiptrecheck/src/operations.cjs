@@ -9,6 +9,7 @@ function nextId(rows, prefix) {
 }
 
 function overview(ctx, data) {
+  const submitted = new Map(data.purchases.filter(p => p.captureId).map(p => [p.captureId, p.id]));
   const purchases = data.purchases.map(purchase => {
     const record = reconcile(data, purchase, ctx.virtual_now);
     const {id, storeId, purchasedAt, totalCents, postedCents, shortfallCents, claimableCents, status} = record;
@@ -21,7 +22,7 @@ function overview(ctx, data) {
       ctx.policy.constraints['receiptrecheck.get_capture'].ids.includes(c.id))
       .map(({id, storeId, purchasedAt, totalCents, unreadable, clearerId}) => ({
         id, storeId, purchasedAt, totalCents, unreadable, clearerId,
-        submittedPurchaseId: data.purchases.find(p => p.captureId === id)?.id
+        submittedPurchaseId: submitted.get(id) ?? submitted.get(clearerId)
       }))};
 }
 

@@ -93,9 +93,16 @@ function showError(error) {
 }
 
 async function run(action) {
+  const pageId = loadingId;
   try {
     await action();
   } catch (error) {
+    if (error.code === 'deadline_passed' || error.code === 'expired') {
+      if (pageId !== loadingId) return;
+      await load();
+      showNotice(error.message, true);
+      return;
+    }
     showError(error);
   }
 }
@@ -233,7 +240,10 @@ function offerPage() {
   const tabs = switcher('list', [['', 'All offers'], ['saved', 'Your list (' + data.active.length + ')']]);
   function filter() {
     const term = search.value.trim().toLowerCase();
+    const today = data.now.slice(0, 10);
+    const visible = o => sort.value !== 'ending' || (o.startsOn <= today && today <= o.endsOn);
     const rows = data.offers.filter(o =>
+      visible(o) &&
       (!retailer.value || o.storeId === retailer.value) &&
       (params.get('list') !== 'saved' || active(o.id)) &&
       [store(o.storeId), ...o.skus.map(sku => nameOf(sku) + ' ' + product(sku).size + ' ' + sku)]
@@ -250,6 +260,7 @@ function offerPage() {
     }
     history.replaceState(null, '', '/offers' + (params.size ? '?' + params : ''));
     const links = tabs.querySelectorAll('a');
+    links[1].textContent = 'Your list (' + data.offers.filter(o => active(o.id) && visible(o)).length + ')';
     links[0].href = queryLink('list', '');
     links[1].href = queryLink('list', 'saved');
   }
@@ -282,12 +293,14 @@ function offerDetail(offer) {
 function receiptPage() {
   const captures = data.captures.map(capture => {
     const submitted = capture.submittedPurchaseId;
+    const total = submitted ? byId(data.purchases, submitted).totalCents : capture.totalCents;
     const entry = recordLink('receipts', capture, 'record',
       text('receipt-mark', submitted ? '✓' : '•'),
-      box('grow', el('strong', {}, store(capture.storeId)), muted(printedTime(capture.purchasedAt)),
+      box('grow', el('strong', {}, store(capture.storeId)), muted(printedTime(capture.purchasedAt) +
+        (submitted && capture.clearerId ? ' · Cropped photo' : '')),
         submitted ? pill('Submitted · View transaction', 'positive') :
           capture.unreadable ? pill('Cropped photo · Check image', 'attention') : null),
-      el('strong', {}, capture.totalCents == null ? 'Total unclear' : money(capture.totalCents)), text('arrow', '›'));
+      el('strong', {}, total == null ? 'Total unclear' : money(total)), text('arrow', '›'));
     if (submitted) entry.href = path('earnings', submitted);
     return entry;
   });
@@ -307,6 +320,7 @@ function receiptLine(line) {
 }
 
 function capturePage({capture, file}) {
+  const submitted = byId(data.captures, capture.id)?.submittedPurchaseId;
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file?.mime_type) || !file.base64) {
     throw new Error('Receipt image unavailable.');
   }
@@ -368,7 +382,6 @@ function capturePage({capture, file}) {
     args.allocations = [];
     review.replaceChildren();
     actions.replaceChildren(link('/receipts', 'secondary', 'Choose another photo'));
-    const submitted = byId(data.captures, capture.id)?.submittedPurchaseId;
     if (submitted) {
       review.append(pill('Submitted', 'positive'));
       actions.replaceChildren(link(path('earnings', submitted), 'primary', 'View transaction'));
@@ -387,12 +400,12 @@ function capturePage({capture, file}) {
   return box('wrap', back('receipts'), heading('Check your receipt'),
     box('split', box('photo-stage', viewer, text('muted', 'Select the receipt to enlarge it')),
       box('panel', title(store(capture.storeId)), muted(printedTime(capture.purchasedAt)),
-        capture.unreadable ? box('warning', 'A clearer photo is needed for the ' + capture.unreadable + '.',
-          capture.clearerId ? muted('This cropped example uses the same paper as the full photo.') : null) : null,
+        capture.unreadable && !submitted ? box('warning', 'A clearer photo is needed for the ' + capture.unreadable + '.') : null,
         ...capture.lines.map(receiptLine),
         capture.otherItemsCents ? row('Other items', money(capture.otherItemsCents)) : null,
         capture.taxCents ? row('Tax', money(capture.taxCents)) : null,
-        row('Receipt total', capture.totalCents == null ? 'Unreadable' : money(capture.totalCents)),
+        submitted && capture.clearerId ? row('Transaction total', money(byId(data.purchases, submitted).totalCents)) :
+          row('Receipt total', capture.totalCents == null ? 'Unreadable' : money(capture.totalCents)),
         link('/offers?list=saved', 'text-button', 'Check your saved offers →'), review, actions)));
 }
 
@@ -526,9 +539,13 @@ function claimRow(claim) {
   const purchase = byId(data.purchases, claim.purchaseId);
   const offer = byId(data.offers, claim.offerId);
   const label = offer ? nameOf(offer.skus[0]) : store(purchase.storeId);
+  const amount = claim.status === 'posted'
+    ? total(data.ledger.filter(entry => entry.claimId === claim.id), 'amountCents')
+    : claim.approvedCents ?? claim.requestedCents;
   return recordLink('claims', claim, 'record', box('grow', el('strong', {}, label),
     muted(store(purchase.storeId) + ' · ' + date(claim.createdAt))),
-    claimStatus(claim), el('strong', {}, money(claim.requestedCents)), text('arrow', '›'));
+    claimStatus(claim), el('strong', {}, amount === claim.requestedCents ? money(amount) :
+      money(amount) + ' of ' + money(claim.requestedCents)), text('arrow', '›'));
 }
 
 function claimsPage() {

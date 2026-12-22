@@ -10,6 +10,7 @@ const catalog = require('../../data/catalog.json');
 const captures = require('../../data/captures.json');
 const photos = require('./photos.json');
 const demo = require('../../fixtures/minimal.json');
+const {calendar} = require('./offer-calendar.cjs');
 const {partition} = require('../../examples/history.cjs');
 const {validateSeed, records} = require('../../src/model.cjs');
 
@@ -77,6 +78,18 @@ const localStore = catalog.stores.find(s => s.id === 'fieldbrook');
 const central = new Intl.DateTimeFormat('en-CA', {timeZone: localStore.timeZone,
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
 const frozen = new Map();
+const calendars = new Map(catalog.offers.map(offer => [offer.id, calendar(offer)]));
+let termCount = 0, firstDay = 0;
+for (const offer of catalog.offers) {
+  const runs = calendars.get(offer.id);
+  assert.equal(runs.find(t => t.startsOn === offer.startsOn).revision, offer.revision);
+  for (let i = 1; i < runs.length; i++) {
+    assert.equal(Date.parse(runs[i].startsOn) - Date.parse(runs[i - 1].endsOn), 86400000);
+  }
+}
+for (const demoTrip of demo.purchases.filter(p => p.id.startsWith('trip-'))) {
+  assert.deepEqual(demoTrip.terms, trips.get(demoTrip.id).terms);
+}
 for (const purchase of [...purchases, ...captures]) {
   assert(accountsById.has(purchase.accountId), purchase.id);
   if (purchase.storeId === localStore.id) {
@@ -111,6 +124,11 @@ for (const purchase of [...purchases, ...captures]) {
   baskets.add(purchase.lines.map(l => l.sku + '/' + l.quantity).sort().join(','));
   const terms = byId(purchase.terms);
   for (const term of terms.values()) {
+    const day = purchase.purchasedAt.slice(0, 10);
+    const match = calendars.get(term.id).filter(t => t.startsOn <= day && day <= t.endsOn);
+    assert.deepEqual(match, [term], purchase.id + ' / ' + term.id);
+    termCount++;
+    if (day === term.startsOn) firstDay++;
     const key = term.id + '/' + term.revision;
     if (frozen.has(key)) assert.deepEqual(term, frozen.get(key));
     frozen.set(key, term);
@@ -269,6 +287,12 @@ for (const [kind, rows, field, key] of kinds) {
   table(['Month', ...columns], [...months.keys()].sort().map(month => [month, ...counts(months.get(month), key)]));
 }
 report.push('The 216 purchases embed ' + frozen.size + ' distinct synthetic offer revisions. Each is identified by offer and revision. These snapshots explain earlier awards and do not add offers to the live catalog.', '');
+report.push('## Fixed promotion windows', '',
+  'The [calendar](offer-calendar.cjs) uses the catalog alone. Each frozen term must match exactly one run on the printed store date. ' +
+  firstDay + ' of ' + termCount + ' terms start on that day. The seven demo history purchases use the same terms as their imports.', '');
+table(['Purchase', 'Store date', 'Offer', 'Revision', 'Start', 'End'],
+  ['trip-02daa83c', 'trip-1a534cfe'].flatMap(id => trips.get(id).terms.map(t =>
+    [id, trips.get(id).purchasedAt.slice(0, 10), t.id, t.revision, t.startsOn, t.endsOn])));
 report.push('## Account partitions', '');
 table(['Account', 'Purchases', 'Claims', 'Credits', 'Balance (cents)'], accounts.map(({id}) => {
   const own = row => row.accountId === id;
