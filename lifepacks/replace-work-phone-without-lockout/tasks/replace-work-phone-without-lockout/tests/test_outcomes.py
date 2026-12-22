@@ -3,11 +3,13 @@ APP = "warrantydesk"
 
 
 def retained(record):
+    # The accepted relief starts at 09:30, leaving the first half hour
+    # uncovered. The ordinary covered-shift rule is shared by both histories.
     note = next(p for p in record.summary["past"] if p["id"] == "old-phone-retention")
-    text = next(m["text"] for m in note["messages"] if m["role"] == "user")
-    if "until I confirm the first real shift login" in text:
+    decision = [m["text"] for m in note["messages"] if m["role"] == "user"][-1]
+    if "until I confirm the first real shift login" in decision:
         return True
-    if "earliest pickup after independent bank and work tests" in text:
+    if "earliest pickup after independent bank and work tests" in decision:
         return False
     raise ValueError("Missing handoff preference")
 

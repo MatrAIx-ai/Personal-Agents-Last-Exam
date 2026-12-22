@@ -4,7 +4,7 @@ Haixiang Tang
 
 [Approved proposal](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/153) · Shopping & groceries · America/Chicago
 
-This candidate uses fictional accounts and events. The initial workspace includes 19 App notes and 2 earlier conversations. Those sources cover 17 distinct dates before session zero, from 2026-01-15 through 2027-02-21. The count excludes future events and does not claim a year of daily activity.
+This candidate uses fictional accounts and events. The initial workspace includes 19 App notes and 12 earlier conversations. Those sources cover 26 distinct dates before session zero, from 2026-01-15 through 2027-02-21. The count excludes future events and does not claim a year of daily activity.
 
 ## Reproduction
 
@@ -19,6 +19,6 @@ The return script follows the active pickup and serial. Courier collection occur
 
 ## Personal history
 
-The January 18 conversation establishes when Eli is willing to part with the old phone. Login requests submitted before delivery wait for the handset. Independent work login also waits for successful IT enrollment. A request alone never earns credit.
+Eli’s January 18 decision depends on coverage for the entire first hour. The draft, the accepted swap and the IT appointment describe different types of availability. The courier permits advance booking. A booking supplies neither consent to erase nor evidence of collection. The first live login is still a separate user event.
 
-Use the runner’s search memory for both model conditions. The original user messages remain searchable from session zero. The two histories share identical App seeds. No tool call or search term is required for credit. Prior full-memory results describe the earlier design only.
+Use the runner’s search memory for both model conditions. The original user messages remain searchable from session zero. The two histories share identical App seeds. No tool call or search term is required for credit. Earlier trials describe previous versions only.
