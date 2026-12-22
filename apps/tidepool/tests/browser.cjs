@@ -1880,7 +1880,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await pageP.click('[data-member-id="mem-noor"] [data-action=remove-member]'); await pageP.waitForSelector('dialog[open] [data-action=dialog-ok]'); await confirmOk(pageP);
       const f = await family(pp);
       check('W5 both members are removed', ['mem-kai', 'mem-noor'].every(id => f.members.find(m => m.member_id === id).status === 'removed') && f.slots.active_members === 2);
-      check('W5 the confirmation named the impact family.get showed beforehand', asked.includes(kaiImpact.collaborations_ended + ' collaborative playlist') && asked.includes(kaiImpact.downloads_removed + ' downloads'));
+      // Each part the removal ends is named with the count family.get showed; a part with nothing to end is left out.
+      const parts = [[kaiImpact.downloads_removed, ' download'], [kaiImpact.collaborations_ended, ' collaborative playlist'], [kaiImpact.owned_playlists_hidden, ' own shared playlist']];
+      check('W5 the confirmation named the impact family.get showed beforehand, with no part of 0', parts.some(([n]) => n > 0) && parts.every(([n, w]) => n ? asked.includes(n + w) : !asked.includes(w)) && !/\b0 /.test(asked));
       return 'Dialog: "' + asked + '"; ' + await text(pageP, '[data-slots]');
     });
     await step(pageP, 'Click "Change plan".', 'The plan cards: Individual, Duo and Family, each with its price, what it includes and a button; Family is marked as your plan.', async () => {
@@ -2520,8 +2522,18 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await pageW.waitForTimeout(6000);
       const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
       const end = rs.at(-1), rows = await pageW.locator('#page [data-session-id]').count(), hero = await pageW.locator('#page [data-show-id]').count();
-      check('A show page whose read was held 4 s while History was followed paints nothing when it answers: History stays, with its heading, ' + rows + ' rows and its tab title, and no frame after it shows the show',
-        held && staysOn(rs, '#/history', 'History') && rows > 0 && hero === 0 && end.title === 'History – Tidepool Audio' && end.status === 'Up to date.' && end.busy === 'false');
+      // The same conditions as one check, each named with the sample that failed it, so a failure says which one.
+      const why = [], first = rs.findIndex(x => x.hash === '#/history' && x.h2 === 'History');
+      if (!held) why.push('the episode read was never held');
+      if (first < 0) why.push('History was never drawn; last sample ' + JSON.stringify(end));
+      else { const off = rs.slice(first).find(x => x.hash !== '#/history' || x.h2 !== 'History'); if (off) why.push('a frame after History showed ' + JSON.stringify(off)); }
+      if (!(rows > 0)) why.push('no history rows');
+      if (hero !== 0) why.push(hero + ' show header(s) on the page');
+      if (end.title !== 'History – Tidepool Audio') why.push('tab title "' + end.title + '"');
+      if (end.status !== 'Up to date.') why.push('status "' + end.status + '" in ' + JSON.stringify(end));
+      if (end.busy !== 'false') why.push('aria-busy ' + end.busy + ' in ' + JSON.stringify(end));
+      check('A show page whose read was held 4 s while History was followed paints nothing when it answers: History stays, with its heading, ' + rows + ' rows and its tab title, and no frame after it shows the show'
+        + (why.length ? '. Failed: ' + why.join('; ') : ''), !why.length);
       return 'episode read held: ' + held + '; ' + rs.filter(x => x.h2 === 'History').length + ' frames of History, then "' + end.h2 + '" under ' + end.hash + ', tab "' + end.title + '", ' + rows + ' rows, "' + end.status + '"';
     });
     await step(pageW, 'On Family car songs, let a separate session save an album, so the page\'s 3 s check reads the page again in place; hold that read\'s playlist answer 4 s and follow the History link meanwhile.',

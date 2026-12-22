@@ -1814,15 +1814,23 @@ async function showNotifications(r) {
 }
 
 // ---------- Family plan: the plan, members and their filters, invitations; change plan with a preview ----------
+// What removing a member ends, each part stated only when there is one: a count of 0 (a collaboration already ended by a
+// playlist made private, say) would say nothing true about the removal. With nothing to end, one plain sentence says so.
 function memberImpact(m) {
   const x = m.if_removed;
-  if (!x) return '';
-  return [plural(x.downloads_removed, 'download') + ' removed (' + size(x.bytes_freed) + ')', 'edit access to ' + plural(x.collaborations_ended, 'collaborative playlist') + ' ends',
-    plural(x.owned_playlists_hidden, 'own shared playlist') + ' leaves the family view'].join(', ');
+  if (!x) return [];
+  return [x.downloads_removed ? plural(x.downloads_removed, 'download') + ' removed (' + size(x.bytes_freed) + ')' : null,
+    x.collaborations_ended ? 'edit access to ' + plural(x.collaborations_ended, 'collaborative playlist') + ' ends' : null,
+    x.owned_playlists_hidden ? plural(x.owned_playlists_hidden, 'own shared playlist') + ' leaves the family view' : null].filter(Boolean);
 }
+const NOTHING_ENDS = ' has no downloads, collaborator places or shared playlists of their own, so nothing else ends.';
 async function removeMember(m) {
-  if (await confirmDialog({title: 'Remove ' + m.display_name + ' from the plan?', text: m.display_name + ' loses Tidepool ' + fam.plan.name + ': ' + memberImpact(m) + '. Tracks they added to playlists stay.', ok: 'Remove ' + m.display_name}))
-    write(T.removeMember, {id: m.member_id}, {done: res => m.display_name + ' was removed: ' + plural(res.downloads_removed, 'download') + ' removed, ' + plural(res.collaborations_ended, 'collaboration') + ' ended.'});
+  if (await confirmDialog({title: 'Remove ' + m.display_name + ' from the plan?', text: m.display_name + ' loses Tidepool ' + fam.plan.name + (memberImpact(m).length ? ': ' + memberImpact(m).join(', ') + '.' : '. ' + m.display_name + NOTHING_ENDS)
+    + ' Tracks they added to playlists stay.', ok: 'Remove ' + m.display_name}))
+    write(T.removeMember, {id: m.member_id}, {done: res => {
+      const ended = [res.downloads_removed ? plural(res.downloads_removed, 'download') + ' removed' : null, res.collaborations_ended ? plural(res.collaborations_ended, 'collaboration') + ' ended' : null].filter(Boolean);
+      return m.display_name + ' was removed' + (ended.length ? ': ' + ended.join(', ') + '.' : '. Nothing else needed to end.');
+    }});
   else say(m.display_name + ' stays on the plan.');
 }
 const filterSwitch = m => el('button', {type: 'button', class: 'switch', role: 'switch', 'aria-checked': String(m.explicit_filter), 'data-write': '', 'data-action': 'filter', 'data-member': m.member_id,
@@ -1908,7 +1916,7 @@ async function showMember(r) {
       el('p', {class: 'muted'}, m.explicit_filter ? 'Filtered: explicit tracks are marked in search, kept in shared playlists and skipped when ' + m.display_name + ' listens.' : 'Allowed.'),
       m.status === 'active' && can(T.filter) ? el('div', {class: 'action-row'}, filterSwitch(m)) : null),
     mgr && m.status === 'active' && m.member_id !== fam.manager_member_id && can(T.removeMember) ? el('section', {class: 'card section'}, el('h3', {}, 'Remove from the plan'),
-      el('p', {class: 'muted'}, 'If removed: ' + memberImpact(m) + '.'), el('div', {class: 'action-row'}, button('Remove ' + m.display_name, {class: 'pill danger', 'data-action': 'remove-member', ...POPUP}, () => removeMember(m)))) : null);
+      el('p', {class: 'muted'}, memberImpact(m).length ? 'If removed: ' + memberImpact(m).join(', ') + '.' : m.display_name + NOTHING_ENDS), el('div', {class: 'action-row'}, button('Remove ' + m.display_name, {class: 'pill danger', 'data-action': 'remove-member', ...POPUP}, () => removeMember(m)))) : null);
 }
 const PLAN_IDS = ['individual', 'duo', 'family'];
 const BLOCKED = {

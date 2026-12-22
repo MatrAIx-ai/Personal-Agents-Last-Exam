@@ -16,7 +16,9 @@ function deviceTimes(seed) {
   for (const x of seed.downloads) {
     const d = devices.get(x.device_id);
     if (ms(x.requested_at) < ms(d.registered_at)) problems.push(x.download_id + ' requested before ' + d.device_id + ' was registered');
-    if (ms(x.completes_at) > ms(d.last_checkin_at)) problems.push(x.download_id + ' completes after ' + d.device_id + ' last checked in');
+    // A download removed before it completed never finished, so it is no check-in (as the App's checkedIn() reads it).
+    const completed = !x.removed_at || ms(x.removed_at) >= ms(x.completes_at);
+    if (completed && ms(x.completes_at) > ms(d.last_checkin_at)) problems.push(x.download_id + ' completes after ' + d.device_id + ' last checked in');
   }
   return problems;
 }
