@@ -1,8 +1,8 @@
 {
   "schema": "tallyhorn.browser-acceptance.v2",
   "app_id": "tallyhorn",
-  "code_sha256": "f3d56c52b0639fb6dc0fece2eb5e4a16d1dc8a237a040ca71de90c66f4fa8173",
-  "code_commit": "44591820d3797de469a9775859933df02128abb0",
+  "code_sha256": "074dcbeba5c7663738369a2e8f0863c6d4f41e5d10df22ef8b32753076ef781c",
+  "code_commit": "6c83a2157f7e98500f619bdaf88263565ebc7573",
   "code_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.65.1",
@@ -24,44 +24,44 @@
     "ines": "tallyhorn-ines",
     "noa": "tallyhorn-noa"
   },
-  "started_at": "2026-12-22T03:30:00.856Z",
+  "started_at": "2026-12-22T18:07:11.900Z",
   "runs": {
     "browser-tallyhorn-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-3QqQf1"
+      "state_dir": "tallyhorn-web-H2cEWP"
     },
     "browser-tallyhorn-restart": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-iK3KIQ"
+      "state_dir": "tallyhorn-web-1CETG5"
     },
     "browser-tallyhorn-reset": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-OYM5Da"
+      "state_dir": "tallyhorn-web-voQWwd"
     },
     "browser-tallyhorn-noa": {
       "account": "noa",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-08N4p5"
+      "state_dir": "tallyhorn-web-844FwY"
     },
     "browser-tallyhorn-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-Q1Ksnf",
+      "state_dir": "tallyhorn-web-RwaKSV",
       "policy": "scenario profile of data/evaluation/policies.json: the 18 read tools"
     },
     "browser-tallyhorn-sweep": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-1SW7q2"
+      "state_dir": "tallyhorn-web-H8Bqz3"
     }
   },
   "checks": [
@@ -213,6 +213,7 @@
     "A page load overtaken by a newer one paints nothing: the newer page's address, heading, tab title and loading panel never become the older page's, at 1360 px (a game page, then Standings) and at 390 px (My Team, then back to Scores)",
     "Accepting a two-for-one offer on a full roster asks in the dialog for the player to drop (only bench players not leaving), keeps the dialog open and sends nothing until one is chosen, then sends it: the offer completes over MCP with that player dropped and 12 on the roster",
     "Proposing a one-for-two trade from a full roster is refused in the page until a drop is ticked (only players who can go are offered), then sends the drop with the offer; when the other manager accepts, the drop is made and the roster has 12 players",
+    "Game information shows the home arena's photograph (none for a game moved to another arena), each game-log row the opponent club's picture, and every fantasy team an initials tile; at 1360 and 390 px nothing scrolls sideways and every checkbox is on one line with its words",
     "M the scoreboard fits a 390 px screen",
     "M the phone scoreboard shows each game's channels in its row",
     "M the game page with where to watch fits a 390 px screen",
@@ -280,13 +281,13 @@
     "P4 at 390×844, that load says \"This page could not be loaded\" in a plain sentence, never the Host's \"MCP request timed out\", with Try again, and its tab title says \"Not loaded · Tallyhorn\"",
     "P4 after a fresh load that failed, Try again loads the page once Tallyhorn answers, with its section marked",
     "P4-SLOW: every failed request in its tab is one the test planted (73), and only those are counted as provoked there",
-    "Every page state (231 scanned, 3603 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
+    "Every page state (232 scanned, 3603 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
     "No page state shows a Tallyhorn ID in text, labels, placeholders, tooltips, options or inputs",
     "The empty-value scan flags null, undefined, NaN, [object Object] and Invalid Date where a value belongs, and not words that contain them",
-    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (231 states, every route included)",
-    "No page state uses the wording the reviewers ruled out (\"invented\", \"stand-in\"; 231 states, every route included)",
-    "No page state names the platform behind it (Host, runtime, Core, MCP, tools, seeds, fixtures, synthetic or demo data, the environment, agents, an access link or a printed link; 231 states, every route included)",
-    "No page state shows Core's or the Host's own words (\"App handler failed\", internal_error, \"MCP request …\", \"Invalid request token\" and the like; 231 states, every route included)",
+    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (232 states, every route included)",
+    "No page state uses the wording the reviewers ruled out (\"invented\", \"stand-in\"; 232 states, every route included)",
+    "No page state names the platform behind it (Host, runtime, Core, MCP, tools, seeds, fixtures, synthetic or demo data, the environment, agents, an access link or a printed link; 232 states, every route included)",
+    "No page state shows Core's or the Host's own words (\"App handler failed\", internal_error, \"MCP request …\", \"Invalid request token\" and the like; 232 states, every route included)",
     "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 81 provoked by a step; 0 lock, 0 Host 403, 0 tool-list and 0 timeout answers that the page retried and recovered from)"
   ],
   "sequences": [
@@ -699,7 +700,7 @@
           "n": 1,
           "action": "Infra applies the 2 Dec waiver run and Bram's 9:00 am offer; the clock moves to noon. Open Trades.",
           "expected": "Bram's offer: Amari Lindqvist for Ezra Kallio and Dario Venn, with season averages, and Amari's unseen game left out.",
-          "observed": "Glass Cleaners offers Pending Expires Dec 4, 2026, 9:00 AM PST “Need a guard and a wing for the stretch run. Amari for both?” You get AL Amari Lindqvist F · MIN · 49.3 FPTS (1 unseen game left out) You give EK Ezra Kallio F · DEN · 37.2 FPTS DV Dario Venn G · POR · 52.1 FPTS (1 unseen game left out)",
+          "observed": "GC Glass Cleaners offers Pending Expires Dec 4, 2026, 9:00 AM PST “Need a guard and a wing for the stretch run. Amari for both?” You get AL Amari Lindqvist F · MIN · 49.3 FPTS (1 unseen game left out) You give EK Ezra Kallio F · DEN · 37.2 FPTS DV Dario Venn G · POR · 52.1 FPTS (1 unseen game left o",
           "screenshot": "e3-01.jpg",
           "url_route": "#/trades"
         },
@@ -715,7 +716,7 @@
           "n": 3,
           "action": "In Propose a trade choose Glass Cleaners, tick Ezra Kallio (you give) and Amari Lindqvist (you get), and click Send offer.",
           "expected": "One outgoing offer, Ezra for Amari, pending.",
-          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 4, 2026, 12:00 PM PST — You get — AL — Amari Lindqvist — F · MIN · 49.3 FPTS — (1 unseen game left out) — You give — EK — Ezra Kallio — F · DEN · 37.2 FPTS — Cancel offer",
+          "observed": "GC — Your offer to Glass Cleaners — Pending — Expires Dec 4, 2026, 12:00 PM PST — You get — AL — Amari Lindqvist — F · MIN · 49.3 FPTS — (1 unseen game left out) — You give — EK — Ezra Kallio — F · DEN · 37.2 FPTS — Cancel offer",
           "screenshot": "e3-03.jpg",
           "url_route": "#/trades/ft-glass-cleaners"
         },
@@ -1147,7 +1148,7 @@
           "n": 8,
           "action": "Open the Boston Celtics final-score alert's edit panel (#/alerts/<alert>) and move the focus off its fields; the assistant deletes that alert over MCP. Then press Back, and open the same address again.",
           "expected": "Within one re-read (the check runs every 3 s) Not found replaces the page, with the tab title \"Not found · Tallyhorn\" and, once redrawn, a status line saying it no longer exists; Back shows the Alerts list, and the address opened again is Not found.",
-          "observed": "Not found after 5.3 s; What this page showed no longer exists in Tallyhorn: it was removed elsewhere. Back: #/alerts (the list); opened again: Not found",
+          "observed": "Not found after 3.3 s; What this page showed no longer exists in Tallyhorn: it was removed elsewhere. Back: #/alerts (the list); opened again: Not found",
           "screenshot": "g3-08.jpg",
           "url_route": "#/alerts/ar-86a6ededc539"
         },
@@ -1235,7 +1236,7 @@
           "n": 19,
           "action": "On a run of its own, the assistant makes a waiver claim and the page opens it (#/claims/<claim>); Infra resets the run (env.reset), so the claim no longer exists.",
           "expected": "Within one re-read the page becomes Not found, and only then does the status line say that what it showed no longer exists.",
-          "observed": "Not found after 4.3 s; What this page showed no longer exists in Tallyhorn: it was removed elsewhere.",
+          "observed": "Not found after 2.8 s; What this page showed no longer exists in Tallyhorn: it was removed elsewhere.",
           "screenshot": "g3-19.jpg",
           "url_route": "#/claims/cl-2f077c73c7c0"
         },
@@ -1291,7 +1292,7 @@
           "n": 26,
           "action": "With the background check running and the assistant's write slowed by about 5 s, choose Game final for the Boston Celtics and click Add alert; then click the header's Refresh, and then the Claims tab, while the write is still being sent.",
           "expected": "While the write is pending, the header's Refresh is disabled (the click does nothing), no control that could start a write is enabled, aria-busy stays true and the status line says \"Saving…\" throughout (never \"Loading…\" or \"Up to date.\"); the Claims page is drawn and the write's own \"Alert added.\" is said after it; the alert exists over MCP.",
-          "observed": "Header Refresh disabled during the write; true|Saving… → Alert added. on #/claims; 421 samples while pending.",
+          "observed": "Header Refresh disabled during the write; true|Saving… → Alert added. on #/claims; 407 samples while pending.",
           "screenshot": "g3-26.jpg",
           "url_route": "#/claims"
         },
@@ -1331,7 +1332,7 @@
           "n": 31,
           "action": "With the background check paused and something changed elsewhere, wait 6 s on Scores; open a game page whose read of the game is held 4 s, and 300 ms after that read is sent click Standings. Then at 390 px do the same with My Team (its lineup read held) and Scores, the page still drawn underneath.",
           "expected": "The game page, overtaken by Standings, is never drawn: from the click on, the address stays #/standings, the heading and tab title never become the game's and any loading panel is Standings'; Standings draws. At 390 px, back on Scores, the tabs, tab title and loading panel (\"Loading scores…\") are Scores' at once, never My Team's.",
-          "observed": "Game then Standings: 546 samples after the click, 0 showing \"Miami Heat at Cleveland Cavaliers, Nov 29, 2026 · Tallyhorn\"; ended at #/standings, \"Standings · Tallyhorn\". My Team then Scores (390 px): 481 samples after the click, 0 showing \"My Team · Tallyhorn\"; ended at #/scores, \"Scores · Tallyhorn\".",
+          "observed": "Game then Standings: 511 samples after the click, 0 showing \"Miami Heat at Cleveland Cavaliers, Nov 29, 2026 · Tallyhorn\"; ended at #/standings, \"Standings · Tallyhorn\". My Team then Scores (390 px): 458 samples after the click, 0 showing \"My Team · Tallyhorn\"; ended at #/scores, \"Scores · Tallyhorn\".",
           "screenshot": "g3-31.jpg",
           "url_route": "#/scores"
         },
@@ -1350,6 +1351,14 @@
           "observed": "With this trade your roster would have 13 players, and the most is 12. Choose 1 player to drop before you send the offer. Without a drop: \"With this trade your roster would have 13 players, and the most is 12. Tick 1 player to drop first.\", 0 sent. After the tick: With this trade your roster would have 13 players, and the most is 12. Choose 1 player to drop. (focus on Drop Casimir Lund). Over MCP: gives Amari Lindqvist, gets Anton Reyes, Dmitri Okoro, drops Casimir Lund; after the acceptance: completed, roster 12.",
           "screenshot": "g3-33.jpg",
           "url_route": "#/trades/ft-glass-cleaners"
+        },
+        {
+          "n": 34,
+          "action": "Infra resets the run and moves an upcoming game to the away team's arena. At 1360 and 390 px open a final game, the moved game, a player's page, Matchup, Fantasy league, My Team, Trades and Players.",
+          "expected": "A final game's Game information shows the photograph of its home arena; the moved game shows none. Every game-log row shows the opponent's club picture. The matchup sides, the league standings and waiver order, the My Team header, the trade sides and the players' fantasy teams show initials tiles. No page scrolls sideways, every picture loads once it is scrolled into view, and every checkbox is on one line with its words.",
+          "observed": "1360 px: venue photo 1, moved game none; game log 20/20 opponent pictures; tiles: matchup 2, standings 8, waiver order 8, My Team 1, trade sides 2, players 10; sideways 0, lone checkboxes 0. 390 px: venue photo 1, moved game none; game log 20/20 opponent pictures; tiles: matchup 2, standings 8, waiver order 8, My Team 1, trade sides 2, players 10; sideways 0, lone checkboxes 0.",
+          "screenshot": "g3-34.jpg",
+          "url_route": "#/players/all"
         }
       ]
     },
@@ -1686,7 +1695,7 @@
           "n": 1,
           "action": "On Trades tick Gunnar Ilves (you give) and Dmitri Okoro (you get) with Glass Cleaners, and click Send offer.",
           "expected": "Your offers lists the pending offer.",
-          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
+          "observed": "GC — Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
           "screenshot": "core-w5-01.jpg",
           "url_route": "#/trades"
         },
@@ -1694,7 +1703,7 @@
           "n": 2,
           "action": "Reload the page.",
           "expected": "The same result is still shown.",
-          "observed": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
+          "observed": "GC — Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
           "screenshot": "core-w5-02.jpg",
           "url_route": "#/trades"
         }
@@ -3031,7 +3040,7 @@
     }
   ],
   "visible_scan": {
-    "states": 231,
+    "states": 232,
     "times_seen": 3603,
     "hits": []
   },
@@ -3044,7 +3053,7 @@
   "passed": true,
   "dead_controls": [],
   "cancelled_when_page_moved_on": {
-    "fetch": 5
+    "fetch": 11
   },
   "core_interactions": [
     {
@@ -3082,11 +3091,11 @@
     {
       "workflow": "W5",
       "action": "On Trades tick Gunnar Ilves (you give) and Dmitri Okoro (you get) with Glass Cleaners, and click Send offer.",
-      "visible_result": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
-      "after_reload": "Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
+      "visible_result": "GC — Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
+      "after_reload": "GC — Your offer to Glass Cleaners — Pending — Expires Dec 2, 2026, 12:00 PM PST — You get — DO — Dmitri Okoro — G/F · IND · 21.5 FPTS — You give — GI — Gunnar Ilves — C · NOP · 32.0 FPTS — Cancel offer",
       "mcp_readback": "trades.list outgoing pending: Gunnar Ilves for Dmitri Okoro",
       "passed": true
     }
   ],
-  "finished_at": "2026-12-22T03:56:35.472Z"
+  "finished_at": "2026-12-22T18:33:22.184Z"
 }
