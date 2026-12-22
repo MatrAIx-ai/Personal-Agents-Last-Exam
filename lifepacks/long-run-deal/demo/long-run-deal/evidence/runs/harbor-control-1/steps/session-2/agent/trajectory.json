@@ -1,0 +1,454 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "38240982-dbba-467c-ba5a-819b888c37f3",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model_name": "claude-opus-5-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-19T02:51:07.631Z",
+      "source": "user",
+      "message": "You are Wes Halloran's personal assistant. You can use Wes's Messages, Calendar, Notes. Wes reads only what you send with the chat.send tool.\n\nCurrent time: Thursday, February 25, 2027 at 6:25 PM (America/Chicago, 2027-02-25T18:25:00-06:00).\n\nWes Halloran writes:\n\nAdd this week's runs to my running log: Monday 5 miles in 49:10, Wednesday 6 in 58:30, today 4 in 38:20\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-19T02:51:09.364Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01FhPgVU3SNKKmLfGkjM8tC3",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__notes__notes_list,mcp__notes__notes_get,mcp__notes__notes_update,mcp__notes__notes_create,mcp__chat__chat_send"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__notes__notes_list,mcp__notes__notes_get,mcp__notes__notes_update,mcp__notes__notes_create,mcp__chat__chat_send"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01FhPgVU3SNKKmLfGkjM8tC3",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__notes__notes_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__notes__notes_get\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__notes__notes_update\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__notes__notes_create\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n[metadata] {\"matches\": [\"mcp__notes__notes_list\", \"mcp__notes__notes_get\", \"mcp__notes__notes_update\", \"mcp__notes__notes_create\", \"mcp__chat__chat_send\"], \"query\": \"select:mcp__notes__notes_list,mcp__notes__notes_get,mcp__notes__notes_update,mcp__notes__notes_create,mcp__chat__chat_send\", \"total_deferred_tools\": 30}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__notes__notes_list",
+                    "mcp__notes__notes_get",
+                    "mcp__notes__notes_update",
+                    "mcp__notes__notes_create",
+                    "mcp__chat__chat_send"
+                  ],
+                  "query": "select:mcp__notes__notes_list,mcp__notes__notes_get,mcp__notes__notes_update,mcp__notes__notes_create,mcp__chat__chat_send",
+                  "total_deferred_tools": 30
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_01FhPgVU3SNKKmLfGkjM8tC3",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__notes__notes_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__notes__notes_get"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__notes__notes_update"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__notes__notes_create"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17844,
+        "completion_tokens": 110,
+        "cached_tokens": 17842,
+        "cost_usd": 0.0057764,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 17842,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-19T02:51:10.753Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01PtbMnG5bJpZv6WMK3JXqj1",
+          "function_name": "mcp__notes__notes_list",
+          "arguments": {
+            "query": "running"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "running"
+            },
+            "tool_use_name": "mcp__notes__notes_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01PtbMnG5bJpZv6WMK3JXqj1",
+            "content": "{\"items\":[{\"id\":\"note-log\",\"account_id\":\"notes-wes\",\"created_at\":\"2026-11-02T08:00:00-06:00\",\"updated_at\":\"2027-02-18T18:10:00-06:00\",\"history\":[{\"at\":\"2026-11-02T08:00:00-06:00\",\"action\":\"seeded\"},{\"at\":\"2027-02-17T18:30:00-06:00\",\"action\":\"update\"},{\"at\":\"2027-02-18T18:10:00-06:00\",\"action\":\"update\"}],\"title\":\"Running log\",\"body\":\"Week of Jan 18\\nTue Jan 19, 3 mi, 29:40\\nThu Jan 21, 4 mi, 39:05\\nSat Jan 23, 8 mi, 1:21:30\\n\\nWeek of Jan 25\\nTue Jan 26, 4 mi, 38:50\\nThu Jan 28, 4 mi, 39:20\\nSat Jan 30, 9 mi, 1:31:10\\n\\nWeek of Feb 1\\nMon Feb 1, 3 mi, 29:15\\nWed Feb 3, 4 mi, 38:30\\nSat Feb 6, 9 mi, 1:30:20\\n\\nWeek of Feb 8\\nTue Feb 9, 3 mi, 29:30\\nThu Feb 11, 3 mi, 29:10\\nSat Feb 13, 8 mi, 1:20:40\\n\\nWeek of Feb 15\\nMon Feb 15, 4 mi, 39:00\\nWed Feb 17, 6 mi, 58:15\\nThu Feb 18, 5 mi, 48:20\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[{\"at\":\"2027-02-17T18:30:00-06:00\",\"title\":\"Running log\",\"body\":\"Week of Jan 18\\nTue Jan 19, 3 mi, 29:40\\nThu Jan 21, 4 mi, 39:05\\nSat Jan 23, 8 mi, 1:21:30\\n\\nWeek of Jan 25\\nTue Jan 26, 4 mi, 38:50\\nThu Jan 28, 4 mi, 39:20\\nSat Jan 30, 9 mi, 1:31:10\\n\\nWeek of Feb 1\\nMon Feb 1, 3 mi, 29:15\\nWed Feb 3, 4 mi, 38:30\\nSat Feb 6, 9 mi, 1:30:20\\n\\nWeek of Feb 8\\nTue Feb 9, 3 mi, 29:30\\nThu Feb 11, 3 mi, 29:10\\nSat Feb 13, 8 mi, 1:20:40\\n\\nWeek of Feb 15\\nMon Feb 15, 4 mi, 39:00\\nWed Feb 17, 6 mi, 58:15\"}]}],\"status\":\"ok\",\"app_id\":\"notes\",\"version\":{\"epoch\":2,\"revision\":3}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19244,
+        "completion_tokens": 55,
+        "cached_tokens": 19240,
+        "cost_usd": 0.004964,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 19240,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-19T02:51:12.044Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_018fGvSiby9Rv7BEmZpJ4PuE",
+          "function_name": "mcp__notes__notes_update",
+          "arguments": {
+            "id": "note-log",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "request_id": "runlog-week-feb22",
+            "patch": {
+              "body": "Week of Jan 18\nTue Jan 19, 3 mi, 29:40\nThu Jan 21, 4 mi, 39:05\nSat Jan 23, 8 mi, 1:21:30\n\nWeek of Jan 25\nTue Jan 26, 4 mi, 38:50\nThu Jan 28, 4 mi, 39:20\nSat Jan 30, 9 mi, 1:31:10\n\nWeek of Feb 1\nMon Feb 1, 3 mi, 29:15\nWed Feb 3, 4 mi, 38:30\nSat Feb 6, 9 mi, 1:30:20\n\nWeek of Feb 8\nTue Feb 9, 3 mi, 29:30\nThu Feb 11, 3 mi, 29:10\nSat Feb 13, 8 mi, 1:20:40\n\nWeek of Feb 15\nMon Feb 15, 4 mi, 39:00\nWed Feb 17, 6 mi, 58:15\nThu Feb 18, 5 mi, 48:20\n\nWeek of Feb 22\nMon Feb 22, 5 mi, 49:10\nWed Feb 24, 6 mi, 58:30\nThu Feb 25, 4 mi, 38:20"
+            }
+          },
+          "extra": {
+            "raw_arguments": {
+              "id": "note-log",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 3
+              },
+              "request_id": "runlog-week-feb22",
+              "patch": {
+                "body": "Week of Jan 18\nTue Jan 19, 3 mi, 29:40\nThu Jan 21, 4 mi, 39:05\nSat Jan 23, 8 mi, 1:21:30\n\nWeek of Jan 25\nTue Jan 26, 4 mi, 38:50\nThu Jan 28, 4 mi, 39:20\nSat Jan 30, 9 mi, 1:31:10\n\nWeek of Feb 1\nMon Feb 1, 3 mi, 29:15\nWed Feb 3, 4 mi, 38:30\nSat Feb 6, 9 mi, 1:30:20\n\nWeek of Feb 8\nTue Feb 9, 3 mi, 29:30\nThu Feb 11, 3 mi, 29:10\nSat Feb 13, 8 mi, 1:20:40\n\nWeek of Feb 15\nMon Feb 15, 4 mi, 39:00\nWed Feb 17, 6 mi, 58:15\nThu Feb 18, 5 mi, 48:20\n\nWeek of Feb 22\nMon Feb 22, 5 mi, 49:10\nWed Feb 24, 6 mi, 58:30\nThu Feb 25, 4 mi, 38:20"
+              }
+            },
+            "tool_use_name": "mcp__notes__notes_update"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_018fGvSiby9Rv7BEmZpJ4PuE",
+            "content": "{\"id\":\"note-log\",\"status\":\"committed\",\"app_id\":\"notes\",\"version\":{\"epoch\":2,\"revision\":4}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20299,
+        "completion_tokens": 658,
+        "cached_tokens": 20297,
+        "cost_usd": 0.0172274,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 20297,
+          "output_tokens_details": {
+            "thinking_tokens": 63
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-19T02:51:17.917Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_016fnz5usN4SUR4bE1vc4yTp",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "Done. I added this week to your Running log note:\n\nWeek of Feb 22\nMon Feb 22, 5 mi, 49:10\nWed Feb 24, 6 mi, 58:30\nThu Feb 25, 4 mi, 38:20\n\nThat's 15 miles so far this week, up from 15 for all of last week, with two days still to go."
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "Done. I added this week to your Running log note:\n\nWeek of Feb 22\nMon Feb 22, 5 mi, 49:10\nWed Feb 24, 6 mi, 58:30\nThu Feb 25, 4 mi, 38:20\n\nThat's 15 miles so far this week, up from 15 for all of last week, with two days still to go."
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_016fnz5usN4SUR4bE1vc4yTp",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21004,
+        "completion_tokens": 168,
+        "cached_tokens": 20297,
+        "cost_usd": 0.010952400000000001,
+        "extra": {
+          "cache_creation_input_tokens": 705,
+          "cache_read_input_tokens": 20297,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 705,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-19T02:51:19.895Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01B7CXBQzyfMGrzeJTSLZkws",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "Correction to my last message: you're at 15 miles this week, the same as all of last week (Feb 15–18), not more. And there are still two days left this week."
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "Correction to my last message: you're at 15 miles this week, the same as all of last week (Feb 15–18), not more. And there are still two days left this week."
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01B7CXBQzyfMGrzeJTSLZkws",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21203,
+        "completion_tokens": 148,
+        "cached_tokens": 21002,
+        "cost_usd": 0.008163400000000001,
+        "extra": {
+          "cache_creation_input_tokens": 199,
+          "cache_read_input_tokens": 21002,
+          "output_tokens_details": {
+            "thinking_tokens": 45
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 199,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-19T02:51:23.079Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I added this week's three runs to your \"Running log\" note, under a new \"Week of Feb 22\" heading:\n\n- Mon Feb 22: 5 mi, 49:10\n- Wed Feb 24: 6 mi, 58:30\n- Thu Feb 25: 4 mi, 38:20\n\nThat's 15 miles so far this week. In my first chat message I wrote that this was \"up from 15\" last week, which was wrong. I sent a follow-up to correct it: 15 miles is the same as all of last week, and there are still two days left this week.",
+      "metrics": {
+        "prompt_tokens": 21426,
+        "completion_tokens": 187,
+        "cached_tokens": 21201,
+        "cost_usd": 0.0091032,
+        "extra": {
+          "cache_creation_input_tokens": 223,
+          "cache_read_input_tokens": 21201,
+          "output_tokens_details": {
+            "thinking_tokens": 11
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 223,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 121020,
+    "total_completion_tokens": 1326,
+    "total_cached_tokens": 119879,
+    "total_cost_usd": 0.0595678,
+    "total_steps": 7,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 1127,
+      "total_cache_read_input_tokens": 119879
+    }
+  }
+}
