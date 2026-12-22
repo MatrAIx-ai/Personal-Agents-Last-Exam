@@ -30,9 +30,11 @@ export async function call(name, args = {}) {
 
 export const currentVersion = () => version;
 
-// A write carries the version the page last read and a request ID, so a retry cannot apply twice.
-// When something else changed the account first (a bonus ended, points arrived), the page reads
-// the new version and sends the same request once more, so the answer shown is the business one.
+// A write carries a version and a request ID, so a retry cannot apply twice. The version is `seen`:
+// the one of the reading the terms on the page came from. When something else changed the account
+// first (a bonus ended, points arrived), `reread` reads the new state and the same request is sent
+// once more, so the answer shown is the business one; `reread` throws to stop instead, when what
+// the member agreed to is no longer what is offered.
 //
 // A write whose answer never arrives (the connection dropped) may still have been applied, and a
 // transfer cannot be taken back. It is kept exactly as it was sent, with its version and request
@@ -46,9 +48,9 @@ function keep(key, sent) {
   try { sessionStorage.setItem(KEPT, JSON.stringify(all)); } catch { /* storage is closed: the request is still sent */ }
 }
 
-export async function write(name, args, reread) {
+export async function write(name, args, reread, seen = version) {
   const key = JSON.stringify([name, args]);
-  let sent = kept()[key] || {...args, expected_version:version, request_id:'waypoint-web-' + crypto.randomUUID()};
+  let sent = kept()[key] || {...args, expected_version:seen, request_id:'waypoint-web-' + crypto.randomUUID()};
   for (let first = true; ; first = false) {
     keep(key, sent);
     try { const r = await call(name, sent); keep(key, null); return r; }

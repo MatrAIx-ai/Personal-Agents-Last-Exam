@@ -66,6 +66,15 @@ Thirteen points were raised on `3a1b5a6c`. Five were already handled in that com
 - **Pages.** A write whose answer is lost is kept and sent again with the same request ID when the member confirms again (Waypoint transfers, Harbor bookings), so nothing is applied twice. Harbor asks again before booking when the price changed while the page was open. Skyline's activity page shows a redemption as points spent. Harbor no longer shows "expired" for an account whose points were forfeited earlier.
 - **Dataset.** A hotel stay starts the day the outbound flight lands on the hotel's calendar (12 stays lose an unused first night); record counts and balances are unchanged.
 
+## Changes after the automated review of 0a3bfd05
+
+Four points were raised on `0a3bfd05`. All four were right; each has a check that failed before the change:
+
+- **Waypoint, a bonus that ends during the review.** The transfer is sent against the reading its quote came from. If the terms changed since, nothing is sent: the page shows the new amount and asks for the confirmation again. Harbor already did this for its prices.
+- **Skyline, a booking whose answer is lost.** The search gives the same flights a new option ID after the account changes, so confirming again could book twice. The request is now kept as it was sent, and the review page offers only to finish it, or to check the account without booking, until it is settled.
+- **All three sites, a refresh that fails after the change went through.** The page reported a failure and offered the button again. It now reports the change as done and opens the list, which has no such button. The finding named Waypoint; Skyline's and Harbor's bookings, changes and cancellations had the same fault.
+- **Dataset 1.3.0, hotels after an accepted schedule change.** Three stays no longer fitted their flights (the review named two; the new check in `coverage.cjs` found the third). The member now books the extra night, or cancels and books again without the night the trip lost. Harbor has 87 reservations instead of 84; points balances are unchanged.
+
 ## Not covered yet
 
 - No package is added to `apps.registry.json` (`runtime/tests/clock.test.cjs` expects exactly seven Apps there); `registry.points.json` assembles them. Adding them is a maintainer decision.

@@ -270,6 +270,36 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     errors.splice(noise, errors.length, ...errors.slice(noise).filter(m => !m.includes('net::ERR_ABORTED'))); // the browser's own line for the dropped answer
     check('Confirming again finishes that same transfer instead of sending a second one, as MCP reads back', asked === 2 && (await transfers()).length === before11.length + 1 && (await me()).balance === held11 - 1000 &&
       new URL(page.url()).pathname === '/transfers/' + applied[0].id);
+    // 11c. A bonus that ends while the review is open: the new amount is shown and agreed again before anything is sent.
+    await open('/transfer/skyline/review?points=1000&ok=1');
+    const before11c = await transfers(), held11c = (await me()).balance, received = () => page.locator('.quote .big').textContent();
+    check('The review quotes the bonus that is running', (await received()) === '1,150');
+    await agree.focus(); // a control in use keeps the page from redrawing on its own
+    assert.equal((await infra.call('env.advance_time', {expected_version:(await infra.call('env.snapshot')).version, virtual_now:'2027-01-11T23:01:00-06:00', request_id:'browser-clock-bonus'})).status, 'committed');
+    await send.click(); await page.locator('.toast').waitFor();
+    check('When the bonus ended meanwhile nothing is sent at the new terms: the page says they changed and asks again', (await page.locator('.toast').getAttribute('class')).includes('bad') &&
+      (await page.locator('.toast').textContent()).includes('changed while you were reviewing') && (await transfers()).length === before11c.length && (await me()).balance === held11c && (await received()) === '1,000' && !(await agree.isChecked()));
+    await agree.check(); await page.waitForURL(/ok=1/); await settled();
+    await send.click(); await page.locator('.toast.good', {hasText:'Skyline Miles will add 1,000 miles.'}).waitFor();
+    check('Confirming the new terms sends the transfer at them', (await transfers()).length === before11c.length + 1 && (await me()).balance === held11c - 1000);
+
+    // 11d. The transfer goes through and the reads after it fail: it stays done and is not offered again.
+    await open('/transfer/skyline/review?points=1000&ok=1');
+    const before11d = await transfers(), noise11d = errors.length;
+    let lost = false;
+    await page.route('**/api/call', async route => {
+      if (lost) return route.abort('aborted'); // every read after the write fails until the route is lifted
+      const name = route.request().postDataJSON().name, response = await route.fetch();
+      if (name === 'waypoint.transfer') lost = true;
+      await route.fulfill({response});
+    });
+    await send.click(); await page.locator('.toast').waitFor();
+    check('A transfer that went through is reported as sent although the account could not be read again', (await page.locator('.toast').getAttribute('class')).includes('good') &&
+      (await page.locator('.toast').textContent()).includes('1,000 points are on their way') && new URL(page.url()).pathname === '/transfers' && await send.count() === 0);
+    await page.unroute('**/api/call'); errors.splice(noise11d, errors.length, ...errors.slice(noise11d).filter(m => !m.includes('net::ERR_ABORTED')));
+    const sent11d = (await transfers()).filter(t => !before11d.some(b => b.id === t.id));
+    await page.locator('a[href="/transfers/' + sent11d[0].id + '"]').waitFor({timeout:15000});
+    check('The transfer was made once and the page lists it when reads work again', sent11d.length === 1);
     check('No script errors and no failed requests during the whole run', errors.length === 0 && failed.length === 0);
     if (errors.length || failed.length) throw Error(JSON.stringify({errors, failed}));
 

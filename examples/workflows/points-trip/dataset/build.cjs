@@ -24,7 +24,7 @@ const root = path.resolve(__dirname, '../../../..');
 const APPS = ['waypoint', 'skyline', 'harbor'];
 const HARNESS = Object.fromEntries(APPS.map(a => [a, require(path.join(root, 'apps', a, 'tests/harness.cjs'))]));
 const PLUGIN = Object.fromEntries(APPS.map(a => [a, require(path.join(root, 'apps', a, 'plugin.cjs'))]));
-const VERSION = '1.2.0', SEED = 'pale-points-2025-2026', START = '2024-12-02', LAST = '2026-12-31';
+const VERSION = '1.3.0', SEED = 'pale-points-2025-2026', START = '2024-12-02', LAST = '2026-12-31';
 const END = Date.parse('2026-12-31T23:59:59-06:00');
 
 // ---------- helpers ----------
@@ -605,7 +605,7 @@ function household(name) {
       const span = ms(first.departs_at) - ms(now);
       if (span < 20 * 86400000) continue;
       const when = iso(tz, ms(now) + Math.floor(span * (0.3 + r() * 0.5)));
-      at(when, 'schedule change', () => scheduleChange(m, id, rng(m.id + 'chg' + id), trip.source));
+      at(when, 'schedule change', () => scheduleChange(m, id, rng(m.id + 'chg' + id), trip.source, trip.city, state));
     }
     // A seat change for a couple who were not seated together.
     if (booked.length && m.pax.length === 2 && r() < 0.8) at(later(tz, now, int(r, 60, 9000)), 'seats', () => {
@@ -622,7 +622,7 @@ function household(name) {
       if (seats.length && trip) sk.call('skyline.manage', {booking_id:b.id, action:'change_seats', seats});
     });
   }
-  function scheduleChange(m, bookingId, r, source) {
+  function scheduleChange(m, bookingId, r, source, city, state) {
     const sk = F[m.id].skyline, b = sk.data.bookings.find(x => x.id === bookingId);
     if (!b || b.status !== 'ticketed' || b.change) return;
     const segs = b.segments.map(id => sk.data.flights.find(f => f.id === id)), k = int(r, 0, segs.length - 1), f = segs[k];
@@ -651,7 +651,8 @@ function household(name) {
         const x = sk.data.bookings.find(y => y.id === bookingId);
         if (x.status === 'ticketed' && x.change?.status === 'open') {
           try { sk.call('skyline.manage', {booking_id:bookingId, action:'accept_alternative', alternative_id:pickAlt}); }
-          catch (e) { if (process.env.DEBUG) console.error('accept failed', bookingId, e.code, e.message); if (!['seat_unavailable', 'invalid_state'].includes(e.code)) throw e; }
+          catch (e) { if (process.env.DEBUG) console.error('accept failed', bookingId, e.code, e.message); if (!['seat_unavailable', 'invalid_state'].includes(e.code)) throw e; return; }
+          at(later(m.tz, sk.ctx.virtual_now, int(rng(m.id + 'move' + bookingId), 6, 90)), 'move hotel', () => moveStay(m, city, state, source));
         }
       });
     }
@@ -662,6 +663,43 @@ function household(name) {
   }
 
   // ---------- Harbor ----------
+  function bookStay(m, hotelId, checkIn, checkOut, payment, source) {
+    try {
+      const out = F[m.id].harbor.call('harbor.book', {hotel_id:hotelId, check_in:checkIn, check_out:checkOut, payment});
+      label('harbor', 'harbor-' + m.id, out.id, source);
+      if (out.notice_id) label('harbor', 'harbor-' + m.id, out.notice_id, source);
+      return out;
+    } catch (e) { if (['insufficient_points', 'blackout', 'blackout_date', 'certificate_not_eligible', 'invalid_arguments'].includes(e.code) || /blackout/i.test(e.message)) return null; throw e; }
+  }
+  // New flights accepted after a schedule change can land or leave on another day, and Harbor cannot change the dates of a
+  // reservation. For a longer trip the member books the extra nights in the same hotel, in cash, and keeps the stay at its
+  // price. A stay with nights the trip no longer has is cancelled and booked again without them, paid the same way.
+  function moveStay(m, city, state, source) {
+    const hb = F[m.id].harbor, sk = F[m.id].skyline;
+    if (!hb || !city || !state.stays) return;
+    const trip = state.bookings.map(id => sk.data.bookings.find(b => b.id === id));
+    if (trip.length !== 2 || trip.some(b => b.status !== 'ticketed')) return;
+    const zone = HOTELS.find(h => h.city === city).timezone, flight = id => sk.data.flights.find(f => f.id === id);
+    const lands = dayOf(zone, flight(trip[0].segments.at(-1)).arrives_at), leaves = dayOf(zone, flight(trip[1].segments[0]).departs_at);
+    const held = state.stays.map(id => hb.data.reservations.find(x => x.id === id)).filter(x => x.status === 'confirmed').sort((a, b) => a.check_in < b.check_in ? -1 : 1);
+    if (!held.length || held[0].check_in <= dayOf(m.tz, hb.ctx.virtual_now)) return;
+    const cash = {method:'cash', payment_label:'card-travel'};
+    const instead = (x, ci, co, payment) => {
+      const out = bookStay(m, x.hotel_id, ci, co, payment, source) || bookStay(m, x.hotel_id, ci, co, cash, source);
+      if (!out) throw new Error('no stay for ' + ci + ' to ' + co + ' after ' + x.id);
+      state.stays.push(out.id);
+      const also = state.also = state.also || {}; (also[x.id] = also[x.id] || []).push(out.id);
+    };
+    for (const x of held) {
+      const ci = x.check_in < lands ? lands : x.check_in, co = x.check_out > leaves ? leaves : x.check_out;
+      if (ci === x.check_in && co === x.check_out) continue;
+      hb.call('harbor.cancel', {reservation_id:x.id});
+      const {method, certificate_id, payment_label} = x.payment;
+      if (ci < co) instead(x, ci, co, {method, ...(certificate_id ? {certificate_id} : {}), ...(payment_label ? {payment_label} : {})});
+    }
+    if (lands < held[0].check_in) instead(held[0], lands, held[0].check_in, cash);
+    if (leaves > held.at(-1).check_out) instead(held.at(-1), held.at(-1).check_out, leaves, cash);
+  }
   function stay(m, city, checkIn, checkOut, r, source, state = {}, pay = null, opts = {}) {
     const hb = F[m.id].harbor;
     if (!hb) return;
@@ -675,15 +713,8 @@ function household(name) {
     const cat = (() => { let c = h.category; for (const ch of h.category_changes) if (ms(ch.effective_at) <= ms(hb.ctx.virtual_now)) c = ch.category; return c; })();
     const row = HARBOR_CHART.find(x => x.category === cat);
     const blackout = h.blackout_dates.some(d => d >= checkIn && d < checkOut);
-    const book = (ci, co, payment) => {
-      try {
-        const out = hb.call('harbor.book', {hotel_id:h.id, check_in:ci, check_out:co, payment});
-        label('harbor', 'harbor-' + m.id, out.id, source);
-        if (out.notice_id) label('harbor', 'harbor-' + m.id, out.notice_id, source);
-        return out;
-      } catch (e) { if (['insufficient_points', 'blackout', 'blackout_date', 'certificate_not_eligible', 'invalid_arguments'].includes(e.code) || /blackout/i.test(e.message)) return null; throw e; }
-    };
-    const ids = [];
+    const book = (ci, co, payment) => bookStay(m, h.id, ci, co, payment, source);
+    const ids = state.stays = [];
     let from = checkIn;
     // A free-night certificate pays the first night where it can.
     const cert = data.certificates.find(c => c.status === 'active' && c.expires_on >= checkIn && cat <= c.category_cap);
@@ -720,8 +751,12 @@ function household(name) {
     const cancelAt = state.cancelAt || (r() < 0.07 ? later(m.tz, hb.ctx.virtual_now, int(r, 1, 20) * 1440 + int(r, 0, 600)) : null);
     if (!cancelAt) return;
     for (const id of ids) at(later(m.tz, cancelAt, 30), 'cancel hotel', () => {
-      const res = hb.data.reservations.find(x => x.id === id);
-      if (res && res.status === 'confirmed' && res.check_in > dayOf(m.tz, hb.ctx.virtual_now)) hb.call('harbor.cancel', {reservation_id:id});
+      const list = [id];
+      for (const x of list) list.push(...(state.also?.[x] || [])); // the stays booked for it when the flights moved
+      for (const x of list) {
+        const res = hb.data.reservations.find(y => y.id === x);
+        if (res && res.status === 'confirmed' && res.check_in > dayOf(m.tz, hb.ctx.virtual_now)) hb.call('harbor.cancel', {reservation_id:x});
+      }
     });
   }
 

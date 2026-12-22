@@ -23,7 +23,7 @@ export const can = name => tools.includes(name);
 
 export async function call(name, args = {}) {
   const r = await request('/api/call', 'POST', {name, arguments:args});
-  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(r.message || r.status), {code:r.status});
+  if (!['ok', 'committed', 'ready'].includes(r.status)) throw Object.assign(Error(r.message || r.status), {code:r.status, answered:true});
   if (r.version) version = r.version;
   return r;
 }
@@ -35,10 +35,49 @@ export const currentVersion = () => version;
 // the new version and sends the same request once more, so the answer shown is the business one.
 export async function write(name, args, reread) {
   const request_id = 'skyline-web-' + crypto.randomUUID();
-  try { return await call(name, {...args, expected_version:version, request_id}); }
+  try { return await send(name, {...args, expected_version:version, request_id}); }
   catch (e) {
     if (e.code !== 'stale_version') throw e;
     await reread();
-    return call(name, {...args, expected_version:version, request_id});
+    return send(name, {...args, expected_version:version, request_id});
   }
+}
+async function send(name, sent) {
+  try { return await call(name, sent); }
+  catch (e) {
+    if (!e.answered && e.code !== 'no_session') throw Object.assign(Error('Skyline Miles did not answer, so this may or may not have gone through. Check the booking before you try again.'), {code:'no_answer'});
+    throw e;
+  }
+}
+
+// A booking whose answer never arrives (the connection dropped) may still have been made, and a second one would take
+// points again. The search gives the same flights a new option ID once the account has changed, so a new request could not be recognized
+// as the same booking. The request is therefore kept exactly as it was sent, with its version, option and request ID, and
+// with what it was for (`about`), until an answer comes; the page offers no other booking until then. Sending it again is
+// safe: Core answers a request it has already applied with its first result instead of booking twice.
+const KEPT = 'skyline-unanswered';
+let open = null; // the same record, for a page whose storage is closed
+function keep(record) {
+  open = record;
+  try { if (record) sessionStorage.setItem(KEPT, JSON.stringify(record)); else sessionStorage.removeItem(KEPT); } catch { /* storage is closed: `open` holds it */ }
+}
+export const unanswered = () => { if (!open) try { open = JSON.parse(sessionStorage.getItem(KEPT)); } catch { /* nothing readable is kept */ } return open; };
+export const forget = () => keep(null);
+
+export async function book(args, about, reread) {
+  let sent = {...args, expected_version:version, request_id:'skyline-web-' + crypto.randomUUID()};
+  for (let first = true; ; first = false) {
+    keep({sent, about});
+    try { return await finish(); }
+    catch (e) {
+      if (e.code !== 'stale_version' || !first) throw e;
+      await reread();
+      sent = {...sent, expected_version:version};
+    }
+  }
+}
+// Sends the kept booking as it was sent before. Any answer settles it: an error means it was never applied.
+export async function finish() {
+  try { const r = await send('skyline.book', unanswered().sent); forget(); return r; }
+  catch (e) { if (e.code !== 'no_answer') forget(); throw e; }
 }

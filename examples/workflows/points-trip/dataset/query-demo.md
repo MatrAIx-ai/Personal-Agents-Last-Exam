@@ -1562,7 +1562,7 @@ env.load_seed: ready, 32 objects, clock 2026-12-31T23:59:59-06:00 (the end of th
 
 Marcus's upcoming and past work stays, paid with cash on the company card, points, Points + Cash and his free-night certificates.
 
-env.load_seed: ready, 153 objects, clock 2026-12-31T23:59:59-06:00 (the end of the dataset)
+env.load_seed: ready, 155 objects, clock 2026-12-31T23:59:59-06:00 (the end of the dataset)
 
 ### harbor.reservations {}
 
@@ -1670,10 +1670,10 @@ env.load_seed: ready, 153 objects, clock 2026-12-31T23:59:59-06:00 (the end of t
     "today": "2027-01-01"
    }
   },
-  "… 56 more",
+  "… 57 more",
   {
-   "id": "res-60",
-   "confirmation": "HH0AEAA910",
+   "id": "res-61",
+   "confirmation": "HH84FE7768",
    "hotel_id": "hotel-minneapolis",
    "check_in": "2026-12-28",
    "check_out": "2026-12-29",
@@ -1704,8 +1704,8 @@ env.load_seed: ready, 153 objects, clock 2026-12-31T23:59:59-06:00 (the end of t
    }
   },
   {
-   "id": "res-61",
-   "confirmation": "HH84FE7768",
+   "id": "res-62",
+   "confirmation": "HHCD0ECD17",
    "hotel_id": "hotel-minneapolis",
    "check_in": "2026-12-29",
    "check_out": "2026-12-31",

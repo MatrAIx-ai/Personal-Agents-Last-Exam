@@ -4,7 +4,7 @@
 // every change is one of those tools. Seats sold to other customers, schedule changes, expired
 // alternatives and points arriving from Waypoint are Infra events: the pages show their results
 // and cannot cause them.
-import {connect, call, write, can} from '/bridge.js';
+import {connect, call, write, can, book, finish, unanswered, forget} from '/bridge.js';
 
 const root = document.getElementById('app');
 const idPart = value => encodeURIComponent(value).replace(/\./g, '%2E');
@@ -75,6 +75,13 @@ async function together(read) {
 async function reread() {
   const [me, list] = await together(() => Promise.all([call('skyline.balance'), call('skyline.trips', {})]));
   Object.assign(state, {ready:true, me, trips:list.trips, now:list.as_of, stamp:JSON.stringify([me.version, list.version, list.as_of])});
+}
+// A change Core has applied stays applied when the account cannot be read again right after it. The page then opens
+// `list`, which has no control for sending the change again, and says so; a later poll redraws it.
+async function applied(text, url, list) {
+  const read = await reread().then(() => true, () => false);
+  state.toast = {kind:'good', text:read ? text : text + ' Skyline Miles cannot be read right now, so the list below may not show it yet.'};
+  go(read ? url : list);
 }
 const today = () => state.now.slice(0, 10);
 const departed = flight => ms(flight.departs_at) <= ms(state.now);
@@ -297,7 +304,39 @@ async function flightsPage(query) {
     {band, wide:true, flow:true});
 }
 
+// A booking that got no answer is settled before another one is offered (see bridge.js).
+function unansweredPage({sent, about}) {
+  const s = searchParams(new URLSearchParams(about.query)), review = '/book' + about.query;
+  const booked = out => applied('Your flight reward is booked. Booking reference ' + out.locator + '.', '/trips/' + idPart(out.id), '/trips');
+  const again = async event => {
+    event.target.disabled = true;
+    try { await booked(await finish()); }
+    catch (e) {
+      await reread().catch(() => {});
+      state.toast = {kind:'bad', text:e.code === 'no_answer' ? NO_ANSWER : 'Nothing was booked: your account or these flights changed before the request arrived. Check the flights and seats below, then book again.'};
+      go(e.code === 'no_answer' ? location.pathname + location.search : review, true);
+    }
+  };
+  // Not wanted any more: the account shows whether it was made. If not, letting it go is safe, also if it arrives late:
+  // it carries the version it was sent with, so Core refuses it once anything else has changed the account.
+  const check = async event => {
+    event.target.disabled = true;
+    try { await reread(); } catch (e) { state.toast = {kind:'bad', text:e.message}; render(); return; }
+    const made = state.trips.find(t => !about.trips.includes(t.id) && t.flights.map(f => f.flight_id).join('+') === about.flights && t.passenger_ids.join() === sent.passenger_ids.join());
+    forget();
+    if (made) { await booked(made); return; }
+    state.toast = {kind:'good', text:'Nothing was booked.'}; go('/', true);
+  };
+  return frame('/', 'Finish your booking', h('section', {class:'panel narrow'},
+    h('h2', {}, city(s.from) + ' to ' + city(s.to)), h('p', {class:'muted'}, dayFull(s.date) + ' · ' + CABIN[s.cabin] + ' · ' + sent.passenger_ids.map(paxName).join(', ')),
+    h('dl', {class:'refund'}, h('dt', {}, 'Flight reward'), h('dd', {}, points(about.points) + ' pts'), h('dt', {}, 'Fees and taxes on ' + cardName(sent.payment_label)), h('dd', {}, money(about.fees))),
+    h('p', {class:'notice warn'}, 'Skyline Miles did not answer this booking, so it may or may not have been made. Finish it, or check without booking, before you book anything else. It will not be booked twice.'),
+    h('div', {class:'actions'}, h('button', {type:'button', class:'button primary', onclick:again}, 'Finish this booking'), h('button', {type:'button', class:'button', onclick:check}, 'Check without booking'))));
+}
+const NO_ANSWER = 'Skyline Miles did not answer, so your booking may or may not have been made. Finish it below: it will not be booked twice.';
+
 async function bookPage(query) {
+  if (can('skyline.book') && unanswered()) return unansweredPage(unanswered());
   const s = searchParams(query), key = query.get('flights') || '';
   const back = withQuery('/flights', '', {from:s.from, to:s.to, date:s.date, pax:s.pax, cabin:s.cabin});
   if (!validSearch(s) || !key) return frame('/', 'Review your trip', empty('This page needs a flight chosen from the results.', '/', 'New search'));
@@ -315,15 +354,15 @@ async function bookPage(query) {
   const fees = option.total.partner_fee_cents + option.total.taxes_cents, short = option.total.points - state.me.balance;
   const ready = who.length === s.pax && short <= 0 && can('skyline.book');
   const formError = h('p', {class:'notice bad', role:'alert', hidden:true});
-  const book = async event => {
+  const redeem = async event => {
     event.target.disabled = true;
     try {
-      const out = await write('skyline.book', {option_id:option.option_id, passenger_ids:who, payment_label:pay, ...(chosen.length ? {seats:chosen} : {})}, reread);
-      await reread();
-      state.toast = {kind:'good', text:'Your flight reward is booked. Booking reference ' + out.locator + '.'};
-      go('/trips/' + idPart(out.id));
+      const out = await book({option_id:option.option_id, passenger_ids:who, payment_label:pay, ...(chosen.length ? {seats:chosen} : {})},
+        {query:location.search, flights:key, points:option.total.points, fees, trips:state.trips.map(t => t.id)}, reread);
+      await applied('Your flight reward is booked. Booking reference ' + out.locator + '.', '/trips/' + idPart(out.id), '/trips');
     } catch (e) {
       await reread().catch(() => {});
+      if (e.code === 'no_answer') { state.toast = {kind:'bad', text:NO_ANSWER}; render(); return; }
       formError.textContent = e.code === 'stale_version' ? 'Seats on these flights changed while you were choosing. Check the flights and seats below and try again.' : e.message;
       formError.hidden = false; event.target.disabled = false;
       if (e.code === 'stale_version' || e.code === 'seat_unavailable') { state.toast = {kind:'bad', text:formError.textContent}; render(); }
@@ -350,7 +389,7 @@ async function bookPage(query) {
         h('dt', {}, 'After this booking'), h('dd', {}, short > 0 ? '—' : points(state.me.balance - option.total.points))),
       short > 0 ? h('p', {class:'notice bad'}, 'You need ' + points(short) + ' more points for this reward.') : null,
       formError,
-      can('skyline.book') ? h('button', {type:'button', class:'button primary wide', disabled:!ready, onclick:book}, 'Redeem points and book') : h('p', {class:'notice'}, 'Booking is not open in this view.'),
+      can('skyline.book') ? h('button', {type:'button', class:'button primary wide', disabled:!ready, onclick:redeem}, 'Redeem points and book') : h('p', {class:'notice'}, 'Booking is not open in this view.'),
       h('p', {class:'fine'}, 'Points and taxes are returned if you cancel before departure. The partner booking fee is kept.')))),
     {back:[back, 'Flight results'], wide:true, flow:true});
 }
@@ -384,9 +423,7 @@ function changeBox(t, query) {
     event.target.disabled = true;
     try {
       const out = await write('skyline.manage', {booking_id:t.id, action:'accept_alternative', alternative_id:picked}, reread);
-      await reread();
-      state.toast = {kind:'good', text:'Your new flights are confirmed.' + (out.reassigned && out.reassigned.length ? ' Some travellers could not be seated together: check the seats below.' : '')};
-      go('/trips/' + idPart(t.id), true);
+      await applied('Your new flights are confirmed.' + (out.reassigned && out.reassigned.length ? ' Some travellers could not be seated together: check the seats of this booking.' : ''), '/trips/' + idPart(t.id), '/trips');
     } catch (e) { await reread().catch(() => {}); state.toast = {kind:'bad', text:e.code === 'alternative_expired' ? 'The free change option has ended.' : e.message}; render(); }
   };
   return h('section', {class:'panel alert'}, h('h2', {}, 'Your flight schedule has changed'),
@@ -446,7 +483,7 @@ function seatsPage(id, query) {
     event.target.disabled = true;
     try {
       await write('skyline.manage', {booking_id:t.id, action:'change_seats', seats:changed}, reread);
-      await reread(); state.toast = {kind:'good', text:'Your seats are saved.'}; go(here);
+      await applied('Your seats are saved.', here, '/trips');
     } catch (e) { await reread().catch(() => {}); state.toast = {kind:'bad', text:e.code === 'seat_unavailable' ? 'One of these seats was just taken. Choose again.' : e.message}; go(here + '/seats', true); }
   };
   return frame('/trips', 'Change seats', [
@@ -467,7 +504,7 @@ function cancelPage(id) {
     event.target.disabled = true;
     try {
       await write('skyline.manage', {booking_id:t.id, action:'cancel'}, reread);
-      await reread(); state.toast = {kind:'good', text:'Booking ' + t.locator + ' is cancelled. ' + points(t.points) + ' points are back in your account.'}; go(here);
+      await applied('Booking ' + t.locator + ' is cancelled. ' + points(t.points) + ' points are back in your account.', here, '/trips');
     } catch (e) { await reread().catch(() => {}); state.toast = {kind:'bad', text:e.message}; go(here, true); }
   };
   return frame('/trips', 'Cancel booking', h('section', {class:'panel narrow'},

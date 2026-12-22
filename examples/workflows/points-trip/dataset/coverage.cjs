@@ -102,6 +102,31 @@ function count(results) {
   return {rows, errors, fields};
 }
 
+// Trips: a hotel stay between the two directions of a booked round trip starts the day the outbound lands and ends the day
+// the return leaves, on the hotel's calendar, also after a schedule change moved a direction to another day.
+function trips(results) {
+  const of = id => new Map((results.find(r => r.appId === id) || {loaded:[]}).loaded.map(s => [s.seed.slice(id.length + 1), s.data]));
+  const harbor = of('harbor'), errors = [];
+  let stays = 0;
+  for (const [member, sk] of of('skyline')) {
+    const hb = harbor.get(member); if (!hb) continue;
+    const flight = id => sk.flights.find(f => f.id === id), city = code => sk.airports.find(a => a.code === code).city;
+    const legs = sk.bookings.filter(b => b.status === 'ticketed').map(b => ({id:b.id, first:flight(b.segments[0]), last:flight(b.segments.at(-1))})).sort((a, b) => Date.parse(a.first.departs_at) - Date.parse(b.first.departs_at));
+    for (const out of legs) {
+      const back = legs.find(x => x.first.origin === out.last.dest && x.last.dest === out.first.origin && Date.parse(x.first.departs_at) > Date.parse(out.last.arrives_at));
+      if (!back || Date.parse(back.first.departs_at) - Date.parse(out.last.arrives_at) > 30 * 86400000) continue;
+      const hotels = hb.hotels.filter(h => h.city === city(out.last.dest)); if (!hotels.length) continue;
+      const on = value => new Intl.DateTimeFormat('en-CA', {timeZone:hotels[0].timezone}).format(new Date(value)), lands = on(out.last.arrives_at), leaves = on(back.first.departs_at);
+      const near = (day, n) => new Date(Date.parse(day) + n * 86400000).toISOString().slice(0, 10);
+      const own = hb.reservations.filter(r => r.status === 'confirmed' && hotels.some(h => h.id === r.hotel_id) && r.check_in >= near(lands, -2) && r.check_out <= near(leaves, 2)).sort((a, b) => a.check_in < b.check_in ? -1 : 1);
+      if (!own.length) continue;
+      stays++;
+      if (own[0].check_in !== lands || own.at(-1).check_out !== leaves) errors.push(member + ': ' + own.map(r => r.id).join(', ') + ' is ' + own[0].check_in + ' to ' + own.at(-1).check_out + ', but ' + out.id + ' lands ' + lands + ' and ' + back.id + ' leaves ' + leaves);
+    }
+  }
+  return {stays, errors};
+}
+
 // Repeated values: rows of one type in one account whose compared value is identical.
 // Fixed intervals: within one account and type (at least 8 rows), the share of consecutive gaps equal to the most common gap.
 function quality(rows) {
@@ -131,6 +156,7 @@ function quality(rows) {
 }
 
 function report(results, {rows, errors, fields}) {
+  const stays = trips(results);
   const inside = rows.filter(r => r.day >= FROM && r.day <= TO), before = rows.filter(r => r.day < FROM), after = rows.filter(r => r.day > TO);
   const distinct = list => new Set(list.map(r => r.day)).size;
   const by = (list, f) => list.reduce((m, r) => { const k = f(r); (m[k] = m[k] || []).push(r); return m; }, {});
@@ -156,7 +182,8 @@ function report(results, {rows, errors, fields}) {
       days_in_window:730, days_with_rows:distinct(inside), days_with_rows_by_app:Object.fromEntries(APPS.map(a => [a, distinct(inside.filter(r => r.app === a))]))},
     quality:{repeated, intervals, flagged_intervals:intervals.filter(x => x.flagged).map(x => x.type)},
     trip_plans:require('./plans.json').plans,
-    errors
+    trip_stays:stays.stays,
+    errors:[...errors, ...stays.errors]
   };
 }
 
@@ -230,6 +257,7 @@ function markdown(s) {
     '- Dated rows (App records plus ledger entries): ' + s.dated_rows + '; in the window ' + s.in_window + ', before it ' + s.before_window + ' (December 2024, and Hannah\'s opening Harbor balance from May 2024), after it ' + s.after_window + '.',
     '- Distinct dates in the window: **' + s.distinct_dates.global + ' of 730** (Waypoint ' + s.distinct_dates.waypoint + ', Skyline ' + s.distinct_dates.skyline + ', Harbor ' + s.distinct_dates.harbor + '). Earliest ' + s.earliest + ', latest ' + s.latest + '.',
     '- By provenance (rows in the window): ' + Object.entries(s.by_kind).map(([k, n]) => k + ' ' + n).join(', ') + '. Labels: mixed = a fictional member\'s booking, notice or ledger entry for a trip dated by a real federal holiday; synthetic = generated. No row states an observed real-world record.',
+    '- Trips with a Harbor stay between two booked directions: ' + s.trip_stays + '; each stay starts the day the outbound lands and ends the day the return leaves, also after an accepted schedule change.',
     '- Errors: ' + (s.errors.length ? s.errors.join('; ') : 'none') + '.', '');
   L.push('## Real share', '', 'Every record of every kind, counted from each App\'s provenance file (the counts above are the dated rows only). The tables by record kind and by month, with the reason each kind is not real, are in the linked reports.', '');
   t(['App', 'Rows', 'Real', 'Mixed', 'Synthetic', 'Public rows', 'Public real or mixed', 'By record kind and month'],

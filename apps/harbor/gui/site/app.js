@@ -69,6 +69,13 @@ async function reread() {
   const [me, list] = await together(() => Promise.all([call('harbor.account'), call('harbor.reservations', {})]));
   Object.assign(state, {ready:true, me, stays:list.items, now:list.as_of, stamp:JSON.stringify([me.version, list.version, list.as_of])});
 }
+// A change Core has applied stays applied when the account cannot be read again right after it. The page then opens
+// `list`, which has no control for sending the change again, and says so; a later poll redraws it.
+async function applied(text, url, list) {
+  const read = await reread().then(() => true, () => false);
+  state.toast = {kind:'good', text:read ? text : text + ' Harbor Hotels cannot be read right now, so the list below may not show it yet.'};
+  go(read ? url : list);
+}
 const stayOf = id => state.stays.find(r => r.id === id);
 // A stay is ahead while its check-in date is after today at the hotel; that is also how long it can be cancelled.
 const phase = r => r.status === 'cancelled' ? 'cancelled' : r.check_out <= r.hotel.today ? 'past' : 'upcoming';
@@ -359,7 +366,7 @@ async function bookPage(query) {
     };
     try {
       const out = await write('harbor.book', {hotel_id:o.hotel_id, check_in:s.in, check_out:s.out, payment}, samePrice, found.version);
-      await reread(); state.toast = {kind:'good', text:'Your stay is booked. Confirmation ' + out.confirmation + '.'}; go('/stays/' + idPart(out.id));
+      await applied('Your stay is booked. Confirmation ' + out.confirmation + '.', '/stays/' + idPart(out.id), '/stays');
     } catch (e) { await reread().catch(() => {}); state.toast = {kind:'bad', text:e.message}; go(here({}), true); }
   };
   return frame('/', 'Review your stay', h('div', {class:'two'},
@@ -429,7 +436,7 @@ function cancelPage(id) {
     event.target.disabled = true;
     try {
       await write('harbor.cancel', {reservation_id:r.id}, reread);
-      await reread(); state.toast = {kind:'good', text:'Reservation ' + r.confirmation + ' is cancelled.'}; go(here);
+      await applied('Reservation ' + r.confirmation + ' is cancelled.', here, '/stays');
     } catch (e) { await reread().catch(() => {}); state.toast = {kind:'bad', text:e.message}; go(here, true); }
   };
   return frame('/stays', 'Cancel reservation', h('section', {class:'panel narrow'},

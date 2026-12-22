@@ -246,7 +246,7 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     const after10 = await me();
     check('The card is refunded, as MCP reads back', after10.balance === 48300 && after10.charges.at(-1).amount_cents === -20000 && after10.charges.at(-1).label === 'card-everyday' && (await page.locator('.main-col').textContent()).includes('Refund to Everyday card$200.00'));
     await open('/stays/' + mixStay.id + '/cancel'); await page.getByText('This reservation is already cancelled.').waitFor();
-    await open('/stays/res-6/cancel'); await page.getByText('Cancellation closed on the check-in date at the hotel.').waitFor();
+    await open('/stays/res-7/cancel'); await page.getByText('Cancellation closed on the check-in date at the hotel.').waitFor();
     check('The cancel address of a cancelled or completed stay says so instead of offering it');
 
     // 11. The account: points activity, awards, card charges.
@@ -341,6 +341,25 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
     errors.splice(noise, errors.length, ...errors.slice(noise).filter(m => !m.includes('net::ERR_ABORTED'))); // the browser's own line for the dropped answer
     check('Completing it again finishes that same booking instead of making a second one, as MCP reads back', asked === 2 && (await stays()).length === before13c.length + 1 && new URL(page.url()).pathname === '/stays/' + made[0].id &&
       (await me()).charges.filter(c => c.ref && c.ref.reservation_id === made[0].id).length === 1);
+
+    // 13a (continued). The booking goes through and the reads after it fail: it stays booked and is not offered again.
+    await open('/book?hotel=hotel-atlanta&in=2027-06-05&out=2027-06-06&pay=cash');
+    const before13d = await stays(), noise13d = errors.length;
+    let lost = false;
+    await page.route('**/api/call', async route => {
+      if (lost) return route.abort('aborted'); // every read after the write fails until the route is lifted
+      const name = route.request().postDataJSON().name, response = await route.fetch();
+      if (name === 'harbor.book') lost = true;
+      await route.fulfill({response});
+    });
+    await complete().click(); await page.locator('.toast').waitFor();
+    check('A booking that went through is reported as booked although the account could not be read again', (await page.locator('.toast').getAttribute('class')).includes('good') &&
+      (await page.locator('.toast').textContent()).includes('Your stay is booked.') && new URL(page.url()).pathname === '/stays' && await complete().count() === 0);
+    await page.unroute('**/api/call'); errors.splice(noise13d, errors.length, ...errors.slice(noise13d).filter(m => !m.includes('net::ERR_ABORTED')));
+    const made13d = (await stays()).filter(r => !before13d.some(b => b.id === r.id));
+    await page.locator('.pager').first().waitFor({timeout:15000}); await open('/stays?page=2');
+    await page.locator('a[href="/stays/' + made13d[0].id + '"]').first().waitFor({timeout:15000});
+    check('The stay was booked once and the page lists it when reads work again', made13d.length === 1);
 
     // 13b. Points that expired, then new points: the pages show when the new points expire, not the old expiry.
     const lapse = (await me()).expires_at, hero = () => page.locator('.hero').textContent();

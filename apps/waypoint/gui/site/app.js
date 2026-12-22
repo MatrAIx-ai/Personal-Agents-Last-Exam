@@ -75,7 +75,15 @@ async function together(read) {
 const stampOf = (partners, bonuses) => JSON.stringify([partners.version, partners.items.map(p => p.bonus_pct_now), bonuses.items.map(b => b.state)]);
 async function reread() {
   const [me, partners, bonuses, transfers] = await together(() => Promise.all([call('waypoint.balance'), call('waypoint.partners'), call('waypoint.bonuses'), call('waypoint.transfers.list', {})]));
-  Object.assign(state, {ready:true, me, partners:partners.items, bonuses:bonuses.items, transfers:transfers.items, stamp:stampOf(partners, bonuses)});
+  Object.assign(state, {ready:true, me, partners:partners.items, bonuses:bonuses.items, transfers:transfers.items, version:partners.version, stamp:stampOf(partners, bonuses)});
+}
+// A change Core has applied stays applied when the account cannot be read again right after it. The page then opens
+// `list`, which has no control for sending the change again, and says so; a later poll redraws it.
+async function applied(text, url, list) {
+  const read = await reread().then(() => true, () => false);
+  if (!read) state.stamp = null; // the partner and bonus lists do not show the change, so the next poll reads everything
+  state.toast = {kind:'good', text:read ? text : text + ' Waypoint Rewards cannot be read right now, so the list below may not show it yet.'};
+  go(read ? url : list);
 }
 
 // ---------- routes ----------
@@ -264,14 +272,20 @@ function reviewPage(kind, id, query) {
   if (!can(d.tool)) return frame(d.nav, 'Review and confirm', empty(d.closed, '/', 'Overview'), {back:d.back});
   const bad = problem(d, n);
   if (bad) return frame(d.nav, 'Review and confirm', [errorNode(bad), h('a', {class:'button', href:amount}, 'Change the amount')], {back});
-  const here = d.base + '/review', agreed = query.get('ok') === '1';
+  const here = d.base + '/review', agreed = query.get('ok') === '1', seen = state.version;
+  // The points credited are set when Core commits, and a transfer cannot be taken back. It is sent against the reading this
+  // quote came from; if the account has moved on since, it goes only at the terms shown here. New terms are shown and agreed first.
+  const terms = x => JSON.stringify([x.pct, x.arrives, credited(x.ratio, n, x.pct)]);
+  const sameTerms = async () => {
+    await reread();
+    const now = destination(kind, id);
+    if (!now || terms(now) !== terms(d)) throw Object.assign(Error('What ' + d.name + ' would receive changed while you were reviewing. Nothing was sent: check the new terms, then confirm again.'), {code:'terms_changed'});
+  };
   const confirm = async event => {
     event.target.disabled = true;
     try {
-      const out = await write(d.tool, d.args(n), reread);
-      await reread();
-      state.toast = {kind:'good', text:kind === 'transfer' ? points(n) + ' points are on their way to ' + d.name + '. ' + d.name + ' will add ' + points(out.points) + ' ' + d.short + '.' : points(n) + ' points are on their way to ' + d.name + '.'};
-      go('/transfers/' + idPart(out.id));
+      const out = await write(d.tool, d.args(n), sameTerms, seen);
+      await applied(kind === 'transfer' ? points(n) + ' points are on their way to ' + d.name + '. ' + d.name + ' will add ' + points(out.points) + ' ' + d.short + '.' : points(n) + ' points are on their way to ' + d.name + '.', '/transfers/' + idPart(out.id), '/transfers');
     } catch (e) { await reread().catch(() => {}); state.toast = {kind:'bad', text:e.message}; go(withQuery(here, query, {ok:null}), true); }
   };
   return frame(d.nav, 'Review and confirm', h('section', {class:'panel narrow'},

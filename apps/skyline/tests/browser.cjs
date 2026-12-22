@@ -287,6 +287,62 @@ const {prepare, plan, registry} = require('../examples/gui-demo.cjs');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), 'sideways scroll at ' + route);
     }
     check('At phone width no page scrolls sideways'); await page.goto(host.url + RESULTS); await page.locator('.result').first().waitFor(); await shot('12-phone-results');
+    // 12b. A booking whose answer is lost on the way back is finished with the same request before any other booking is offered.
+    await page.setViewportSize({width:1280, height:800});
+    const REVIEW = f => host.url + '/book?from=HND&to=MSP&date=2027-04-06&pax=1&cabin=economy&flights=' + encodeURIComponent(f), ONE = 'PC1980-2027-04-06+PC915-2027-04-06', TWO = 'PC2453-2027-04-06+PC1232-2027-04-06';
+    const redeem = page.getByRole('button', {name:'Redeem points and book'}), finish = page.getByRole('button', {name:'Finish this booking'});
+    const tripsNow = async () => (await host.client.call('skyline.trips', {})).trips, pointsNow = async () => (await host.client.call('skyline.balance')).balance;
+    const added = async list => (await tripsNow()).filter(t => !list.some(b => b.id === t.id)), noise = errors.length;
+    const quiet = () => errors.splice(noise, errors.length, ...errors.slice(noise).filter(m => !m.includes('net::ERR_ABORTED'))); // the browser's own lines for the dropped answers
+    const before12 = await tripsNow(), held12 = await pointsNow();
+    assert.ok(held12 >= 70000, 'points for two bookings, so a second one would go through: ' + held12);
+    let asked = 0;
+    await page.goto(REVIEW(ONE)); await redeem.waitFor();
+    await page.route('**/api/call', async route => {
+      if (route.request().postDataJSON().name !== 'skyline.book' || asked++) return route.continue();
+      await route.fetch(); await route.abort('aborted'); // Core booked the flights; the page never hears of it
+    });
+    await redeem.click(); await page.locator('.toast.bad, .notice.bad:not([hidden])').first().waitFor();
+    const made = await added(before12);
+    check('A booking whose answer is lost was made once, and the page says it got no answer and offers to finish it', made.length === 1 && (await pointsNow()) === held12 - made[0].points &&
+      (await page.locator('.toast.bad').count()) === 1 && (await page.locator('.toast.bad').textContent()).includes('did not answer') && await finish.count() === 1 && await redeem.count() === 0);
+    await page.goto(REVIEW(TWO)); await finish.waitFor();
+    await shot('13-unanswered');
+    check('Until it is finished no other booking can be sent, also after a reload', await redeem.count() === 0 && (await page.locator('main').textContent()).includes('Tokyo to Minneapolis'));
+    await finish.click(); await page.locator('.toast.good', {hasText:'Booking reference ' + made[0].locator}).waitFor();
+    await page.unroute('**/api/call'); quiet();
+    check('Finishing it returns that same booking, charged once, as MCP reads back', asked === 2 && (await added(before12)).length === 1 && (await pointsNow()) === held12 - made[0].points && new URL(page.url()).pathname === '/trips/' + made[0].id);
+
+    // 12c. A request that never arrived, on an account that changed since: nothing is booked and the flights can be reviewed again.
+    const before12c = await tripsNow();
+    await page.goto(REVIEW(TWO)); await redeem.waitFor();
+    await page.route('**/api/call', route => route.request().postDataJSON().name === 'skyline.book' ? route.abort('aborted') : route.continue());
+    await redeem.click(); await finish.waitFor(); await page.unroute('**/api/call'); quiet();
+    await event({event_id:'browser-sold-late', at:(await host.client.call('skyline.trips', {})).as_of, operation:'skyline.inventory.sold', payload:{flight_id:'PC2453-2027-04-06', cabin:'economy', seats:1}});
+    await finish.click(); await redeem.waitFor();
+    check('A request that never arrived is not sent on a changed account: the page says nothing was booked and shows the review again', (await added(before12c)).length === 0 &&
+      (await page.locator('.toast.bad').textContent()).includes('Nothing was booked') && new URL(page.url()).searchParams.get('flights') === TWO);
+
+    await page.route('**/api/call', route => route.request().postDataJSON().name === 'skyline.book' ? route.abort('aborted') : route.continue());
+    await redeem.click(); await finish.waitFor(); await page.unroute('**/api/call'); quiet();
+    await page.getByRole('button', {name:'Check without booking'}).click(); await page.locator('.toast.good', {hasText:'Nothing was booked.'}).waitFor();
+    await page.goto(REVIEW(TWO)); await redeem.waitFor();
+    check('A member who no longer wants it can check without booking and then book as usual', (await added(before12c)).length === 0 && await finish.count() === 0);
+
+    // 12d. The booking goes through and the reads after it fail: it stays booked and is not offered again.
+    let lost = false;
+    await page.route('**/api/call', async route => {
+      if (lost) return route.abort('aborted'); // every read after the write fails until the route is lifted
+      const name = route.request().postDataJSON().name, response = await route.fetch();
+      if (name === 'skyline.book') lost = true;
+      await route.fulfill({response});
+    });
+    await redeem.click(); await page.locator('.toast.good, .notice.bad:not([hidden])').first().waitFor();
+    check('A booking that went through is reported as booked although the account could not be read again', await page.locator('.toast.good', {hasText:'Your flight reward is booked.'}).count() === 1 &&
+      new URL(page.url()).pathname === '/trips' && await redeem.count() === 0);
+    await page.unroute('**/api/call'); quiet();
+    const made12d = await added(before12c); await page.locator('a[href="/trips/' + made12d[0].id + '"]').first().waitFor({timeout:15000});
+    check('It was booked once and the page lists it when reads work again', made12d.length === 1);
     check('No script errors and no failed requests during the whole run', errors.length === 0 && failed.length === 0);
     if (errors.length || failed.length) throw Error(JSON.stringify({errors, failed}));
 
