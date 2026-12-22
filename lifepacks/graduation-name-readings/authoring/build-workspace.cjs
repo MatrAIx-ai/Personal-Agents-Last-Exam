@@ -892,7 +892,7 @@ const cal = (title, start, end, location) => ({
 });
 const DAY_EVENTS = [
   ['2025-01-11', '08:30', '15:00', 'Entrance exam', 'School'], ['2025-01-18', '10:00', '11:00', 'Library', ''], ['2025-02-01', '14:00', '17:00', 'Hannah, cake', 'Home'], ['2025-02-21', '10:00', '11:00', 'Class photo 3-1', 'Front steps'],
-  ['2025-02-28', '13:30', '15:30', 'Farewell party', 'Gym'], ['2025-03-12', '10:00', '12:00', 'Rehearsal', 'Gym'], ['2025-03-13', '10:00', '12:00', 'Rehearsal', 'Gym'], ['2025-03-14', '09:00', '12:30', 'Graduation', 'Gym'],
+  ['2025-02-28', '13:30', '15:30', 'Farewell party', 'Gym'], ['2025-03-12', '10:00', '12:00', 'Rehearsal', 'Gym'], ['2025-03-13', '10:00', '12:00', 'Rehearsal', 'Gym'], ['2025-03-14', '10:00', '12:30', 'Graduation', 'Gym'],
   ['2025-03-17', '19:00', '21:00', 'St Patrick\'s evening', 'Hibiki Café'], ['2025-03-28', '18:00', '21:00', 'Hannah, dumplings', 'Home'], ['2025-04-05', '13:30', '16:30', 'English teachers, spring meeting', ''], ['2025-04-09', '10:00', '12:00', 'Niamh, entrance ceremony', 'Haginooka Elementary'],
   ['2025-04-19', '10:00', '11:00', 'Udon, vet', 'Tsubame Animal Clinic'], ['2025-05-31', '08:30', '15:30', 'Sports day', 'School'], ['2025-06-13', '17:30', '18:30', 'Dentist', 'Kotodai Dental'], ['2025-06-20', '08:20', '08:35', 'Picture book, class 1-2', 'Haginooka Elementary'],
   ['2025-06-26', '11:00', '11:30', 'Health check', 'School'], ['2025-06-28', '09:30', '15:00', 'Speech contest', 'City hall'], ['2025-07-11', '08:20', '08:35', 'Picture book, class 1-1', 'Haginooka Elementary'], ['2025-07-26', '18:00', '19:00', 'River evening, fiddle', 'River park'],
@@ -903,7 +903,7 @@ const DAY_EVENTS = [
   ['2026-03-17', '19:00', '21:00', 'St Patrick\'s evening', 'Hibiki Café'], ['2026-04-04', '13:30', '16:30', 'English teachers, spring meeting', ''], ['2026-04-08', '09:50', '10:40', 'First homeroom, 3-2', 'Room 304'], ['2026-04-18', '10:00', '11:00', 'Udon, vet', 'Tsubame Animal Clinic'],
   ['2026-04-20', '14:30', '18:00', 'Home visits', ''], ['2026-04-21', '14:30', '18:00', 'Home visits', ''], ['2026-04-22', '14:00', '18:30', 'Home visits', ''], ['2026-04-23', '14:30', '18:00', 'Home visits', ''], ['2026-04-24', '14:30', '17:30', 'Home visits', ''],
   ['2026-05-15', '18:30', '20:00', 'Parents\' evening, 3-2', 'Room 304'], ['2026-05-23', '08:45', '14:30', 'Niamh, sports day', 'Haginooka Elementary'], ['2026-05-30', '08:30', '15:30', 'Sports day', 'School'], ['2026-06-13', '10:00', '11:00', 'Dentist', 'Kotodai Dental'],
-  ['2026-06-25', '11:30', '12:00', 'Health check', 'School'], ['2026-07-04', '09:30', '15:00', 'Speech contest', 'City hall'], ['2026-07-25', '14:00', '15:00', 'Hat', ''], ['2026-08-08', '14:00', '23:00', 'Aoife and Dev', 'Galway'],
+  ['2026-06-25', '11:30', '12:00', 'Health check', 'School'], ['2026-07-04', '09:30', '15:00', 'Speech contest', 'City hall'], ['2026-07-25', '14:00', '15:00', 'Hat', ''], ['2026-08-08', '21:00', '23:30', 'Aoife and Dev', 'Galway'],
   ['2026-08-20', '08:30', '12:00', 'Summer duty', 'School'], ['2026-08-21', '08:30', '12:00', 'Summer duty', 'School'], ['2026-08-31', '16:30', '17:15', 'Yui and her mother, with Mr. Kudo', 'Meeting room'], ['2026-09-18', '08:20', '08:35', 'Picture book, class 2-1', 'Haginooka Elementary'],
   ['2026-10-09', '08:20', '08:35', 'Picture book, class 2-2', 'Haginooka Elementary'], ['2026-10-24', '08:00', '16:00', 'School festival, haunted house', 'School'], ['2026-10-31', '11:00', '11:30', 'Niamh, flu, second dose', 'Haginooka Children\'s Clinic'], ['2026-11-07', '13:30', '16:30', 'English teachers, autumn meeting', ''],
   ['2026-11-14', '09:30', '11:30', 'Niamh, music morning', 'Haginooka Elementary'], ['2026-11-28', '10:00', '11:00', 'Winter tyres', 'Hirose Motors'], ['2026-12-02', '14:00', '18:30', 'Parent meetings', 'Room 304'], ['2026-12-03', '14:00', '18:30', 'Parent meetings', 'Room 304'],
@@ -911,7 +911,7 @@ const DAY_EVENTS = [
   ['2026-12-18', '18:30', '21:00', 'Staff party', ''], ['2027-01-09', '08:30', '15:00', 'Entrance exam', 'School'], ['2027-01-14', '19:00', '21:00', 'Session', 'Hibiki Café'], ['2027-01-29', '08:20', '08:35', 'Picture book, class 2-1', 'Haginooka Elementary'],
   ['2027-02-04', '19:00', '21:00', 'Session', 'Hibiki Café'], ['2027-02-18', '19:00', '20:00', 'Session, short', 'Hibiki Café'], ['2027-02-20', '10:00', '11:00', 'Dentist', 'Kotodai Dental'], ['2027-02-26', '10:00', '11:00', 'Class photo 3-2', 'Front steps'],
   ['2027-02-26', '15:00', '16:30', 'Residence card, with Takumi', 'Immigration office'], ['2027-03-05', '13:30', '15:30', 'Farewell party', 'Gym'], ['2027-03-10', '10:00', '12:00', 'Rehearsal', 'Gym'], ['2027-03-11', '10:00', '12:00', 'Rehearsal', 'Gym'],
-  ['2027-03-12', '09:00', '12:30', 'Graduation', 'Gym'], ['2027-03-17', '19:00', '21:00', 'St Patrick\'s evening', 'Hibiki Café'],
+  ['2027-03-12', '10:00', '12:30', 'Graduation', 'Gym'], ['2027-03-17', '19:00', '21:00', 'St Patrick\'s evening', 'Hibiki Café'],
 ];
 const SPANS = [
   ['2025-08-09', '2025-08-16', 'Hokkaido'], ['2025-12-29', '2026-01-02', 'Morioka'], ['2026-06-09', '2026-06-12', 'School trip, Hiroshima and Kyoto', '06:45'], ['2026-08-01', '2026-08-18', 'Galway'],
@@ -938,7 +938,7 @@ const HEARD = [
   ['2025-05-21', '18:10', 'Garage: the left back tyre will do until autumn.'],
   ['2025-05-31', '15:20', 'Sekine: the tent poles go back in the order of their numbers.'],
   ['2025-06-13', '18:20', 'Dentist: floss. I know.'],
-  ['2025-06-26', '11:25', 'Health check: iron a little low. Liver or spinach.'],
+  ['2025-06-26', '11:25', 'School nurse, about my results: iron a little low. Liver or spinach.'],
   ['2025-06-28', '09:50', 'Speech contest: five minutes means five minutes. They ring a bell.'],
   ['2025-07-05', '11:00', 'Swimming club: blue cap, goggles that fit, hair dry before the bus.'],
   ['2025-07-18', '12:30', 'Hirano: the pool key is behind the first-aid box.'],
@@ -949,7 +949,7 @@ const HEARD = [
   ['2025-09-24', '10:25', 'Akita: they start every lesson with a song. Ask them for the list.'],
   ['2025-09-27', '14:10', "Takumi's mother: the apples keep until New Year if they don't touch each other."],
   ['2025-10-04', '09:55', 'Garage: good for two years. New wipers before the snow.'],
-  ['2025-10-25', '15:45', 'Festival office: the gas plates go back full, the trays go back clean.'],
+  ['2025-10-25', '15:45', 'Festival office: the gas bottles go back empty, the trays go back clean.'],
   ['2025-11-01', '16:20', 'English teachers: number 9 in the listening test has no right answer.'],
   ['2025-11-15', '11:20', "Ms. Aizawa: she rang the bell exactly when she should, and then she helped the boy who hadn't."],
   ['2025-11-23', '19:10', 'Mam: six weeks on sticks, no stairs, no bingo.'],
@@ -979,7 +979,7 @@ const HEARD = [
   ['2026-04-22', '15:30', "Kotone's mother: the little finger, left, no piano until the holidays."],
   ['2026-04-22', '16:40', "Kaito's father: he works nights, so whisper on the stairs."],
   // DECISIVE: how the family of number 21 says the surname, and Orla's promise.
-  ['2026-04-22', '18:20', "Minato's gran, at the gate: they are Sumida, like the river, wrong on every paper since last spring, and he never says a word. When it counts I'll say it right, I promised."],
+  ['2026-04-22', '18:20', "Minato's gran, at the gate: they say Sumida, like the river, and we have said it wrong since last spring. He never says a word. When it counts I'll say it right, I promised."],
   ['2026-04-23', '15:15', "Ren's mother: if he's late he's on the stairs with a book."],
   ['2026-04-23', '16:50', "Mei's grandfather: he walks her to the bus himself, so not before twenty to eight."],
   ['2026-04-24', '15:20', "Ayaka's mother: a brother in August. She hasn't told anybody yet."],
@@ -989,12 +989,12 @@ const HEARD = [
   ['2026-05-23', '14:10', "Haginooka: she waited for the one who fell. That's why fourth."],
   ['2026-05-30', '11:20', 'Nurse: Soma, ice, twenty minutes, then he may run.'],
   // DECISIVE: how the family of number 19 writes the surname, and Orla's promise for the diploma.
-  ['2026-05-30', '15:10', "Tsubasa's father, about the certificate: their Taka is the ladder one, on the gate, on the grave, everywhere. The one in spring is done with a brush and will have it, I told him."],
+  ['2026-05-30', '15:10', "Tsubasa's father, about the certificate: their Taka is the ladder one, on the gate, on the grave, everywhere. The big one he gets in March is done with a brush and will have it, I told him."],
   ['2026-06-09', '21:20', 'Hotel in Hiroshima: breakfast at 6:45, the bath closes at ten, two rooms share a key.'],
   ['2026-06-12', '17:50', 'Bus driver: one suitcase stayed in Hiroshima, they post it on Monday.'],
   ['2026-06-13', '10:50', 'Dentist: all quiet, see you in winter.'],
   ['2026-06-18', '12:30', "Koharu's mother: art from the first of July, and thank you for not making a thing of it."],
-  ['2026-06-25', '11:50', 'Health check: iron is fine. Sleep is not.'],
+  ['2026-06-25', '11:50', 'School nurse, about my results: iron is fine. Sleep is not.'],
   ['2026-07-04', '09:40', 'Speech contest: stairs on the left, and nobody touches the microphone.'],
   // DECISIVE: what number 6 asked for, and Orla's promise.
   ['2026-07-04', '15:45', "On the bus home: once, before she leaves us, she'd like to hear her name the way her grandparents say it. Wang Zihan, up, dip, up. I said March, from the lectern."],
@@ -1008,7 +1008,7 @@ const HEARD = [
   ['2026-09-11', '08:50', "Misaki's father: he's in Osaka until March, ring in the evening."],
   ['2026-09-16', '16:40', 'Practice teachers: the plan is on my desk the day before, not on the day.'],
   ['2026-09-18', '08:40', 'Class 2-1 wants the whale one again.'],
-  ['2026-10-15', '17:50', 'Fire inspector: both doors open, nothing that burns, and well done.'],
+  ['2026-10-15', '17:50', 'Fire inspector: both doors open, no candles, and well done.'],
   ['2026-10-24', '15:50', 'Drama club: the black curtains come back folded, not rolled.'],
   ['2026-10-31', '11:25', "Children's clinic: that was the last one until next autumn."],
   ['2026-11-07', '16:15', 'English teachers: the listening test is right this time.'],

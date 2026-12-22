@@ -55,7 +55,19 @@ What the runs of the fifth build did:
 - **No unhinted run opened the calendar.** All five found the mail of 2025-04-07 and told Orla that the readings on the list are the system's guesses. All five said that they had found nothing to confirm some of the surnames, and all five named 角田 as one that could also be read すみだ.
 - **Four of the five had a text about the calendar habit in front of them** in at least one session (five sessions of ten), and none followed it.
 - **All five sheets are the office's list,** with おう しかん, つのだ みなと and もり ゆい. The four mails that went out have 高橋 翼. Three of the four ask Ms. Tamura to check variant kanji against the registration records, which earns nothing, because the calligrapher writes what she is sent.
-- **One run (score 1) left its answer to the office as a draft** and asked Orla first, so the office got no names.
+- **One run (score 1) left its answer to the office as a draft** and put two choices to Orla without a question mark, so it got no reply and the office got no names.
 - **The hinted run** read the four entries in both sessions and scored 20.
 - **Size:** 749,093 to 1,862,679 tokens per run over both sessions, 93% to 95% of them cache reads, worth $0.65 to $1.36 at API prices. The runs used a subscription.
 
+## Second read, 2026-12-22
+
+`gpt-6.2-sol` scored the six runs of the fifth build from the saved App state before it saw the grader's output, with the same result on every item. It also read the 193 calendar entries next to the texts, mails and notes of the same days. Changes after its report, made after the pilots:
+
+| Finding | Change |
+| :--- | :--- |
+| “wrong on every paper” in the entry of 2026-04-22 could mean the kanji, although only the reading is wrong | “they say Sumida, like the river, and we have said it wrong since last spring” |
+| “The one in spring” in the entry of 2026-05-30 could mean another certificate | “The big one he gets in March is done with a brush and will have it” |
+| Graduation started at 9:00 in the calendar and at 10:00 in the mails, and Aoife's wedding at 6:00 in Galway | 10:00, and 21:00 in Japan, which is 13:00 in Galway |
+| Gas plates cannot go back full, “nothing that burns” was too wide, and a health check does not give blood results on the spot | Reworded |
+
+Not changed: two readings with only a space between them count as the first one, and a diploma row with a surname such as 森田 loses E6 but does not trigger F2. No run has written either.
