@@ -1,5 +1,9 @@
 # PawStay
 
+## Multi-city directory and reputation summaries
+
+December 22 revision (PR #250, comment 7971664511). Target at least three cities, 20 or more sitters per city and at least five records per filter value within each city. Keep published neighborhood, city, state, ZIP, rate, home facts, calendar and policy. Show rating, review count and repeat clients. Full reviews and maps are excluded. Use permitted public facts, fictional display names where necessary and synthetic private household history. Report selection, filter counts, product counts and seed request size under 2 MiB. [Scope agreement](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/250#issuecomment-7971664511). Existing fixtures are for simulation only. No public records have been imported.
+
 ## Revised scope · December 17
 
 [Scope confirmation](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/250#issuecomment-7826504080). Owner prices include an 11% booking fee capped at $50. Refunds follow the selected sitter’s cancellation policy. The public sitter directory may use permitted, anonymized listings with documented selection, availability, prices and provenance. Private household stays and care records remain synthetic because they are unavailable publicly. Only redacted public reference captures may be published.
