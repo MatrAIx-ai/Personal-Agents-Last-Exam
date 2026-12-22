@@ -54,11 +54,6 @@ sessions:
       case_id: case-1
       device_serial: OLD-17
       kind: independent_work_login
-  - call: warrantydesk.verification.request
-    arguments:
-      case_id: case-1
-      device_serial: NEW-42
-      kind: independent_bank_login
   - call: warrantydesk.pickup.cancel
     arguments:
       id: pickup-1
@@ -66,6 +61,15 @@ sessions:
     arguments:
       case_id: case-1
       device_serial: OLD-17
+      slot_id: slot-r24
+  - call: warrantydesk.verification.request
+    arguments:
+      case_id: case-1
+      device_serial: NEW-42
+      kind: independent_bank_login
+  - call: warrantydesk.pickup.reschedule
+    arguments:
+      id: pickup-2
       slot_id: slot-r59
   - call: warrantydesk.verification.request
     arguments:
@@ -97,7 +101,7 @@ sessions:
       case_id: case-1
   - call: warrantydesk.pickup.reschedule
     arguments:
-      id: pickup-2
+      id: pickup-3
       slot_id: slot-25
   - say: I requested fresh work and bank tests following hardware registration. Keep the original intact.
   session-3:

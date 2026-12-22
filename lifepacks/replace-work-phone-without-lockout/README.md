@@ -15,6 +15,8 @@ This candidate uses fictional accounts and events. The initial workspace include
 
 ## Between sessions
 
+The current bank rider supersedes the previous return for the delivered handset. The source proof stays on dispatch. The replacement endorsement needs a temporary personal reservation on the released line before payroll intake. Work sponsorship and registration retain their own counterfoils.
+
 An on-device login and transferable proof now have separate consequences. The carrier snapshots the live booking at each scan. The provider joins these snapshots to the booking number at each verification request, using journal order even within a single timestamp. A later cancellation does not erase a valid earlier scan.
 
 Underwriting records the feeder reservation at dispatch. Employer intake later requires a bonded transfer to the signed payroll pouch. The two reservations are snapshots of one changing return obligation. After registration the employee must replace the provisional depot allocation with the first authorized home visit. Both a direct reschedule and a cancellation followed by a replacement between snapshots are supported.

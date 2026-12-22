@@ -95,3 +95,15 @@ The fixed hint in tests/hints.md appears in each hinted session. New trial score
 ### Offline checks for revision thirteen
 
 All 120 permutations of the four delivery checks and one transfer were tested on the primary route. Four worked, allowing either ordering on each side. Cancelling and reissuing an unbound pending request under the correct reservation also worked. Rebooking the same slot without refreshing its proof failed. The four previously passing write sequences earned 25 each and triggered premature erasure. Both solutions reached 100 on both histories in the local App simulation. The no-action control earned zero. Replays hold actions fixed and do not measure how a model adapts.
+
+## Revision fourteen
+
+All five unhinted trials succeeded with two booking numbers at transfer. The new rider separates a personal endorsement from employer custody. A valid personal booking is determined by the signed exchange and line release together. Later rebooking cannot repair the tag of an earlier request.
+
+The current bank rider supersedes the previous return for the delivered handset. The source proof stays on dispatch. The replacement endorsement needs a temporary personal reservation on the released line before payroll intake. Work sponsorship and registration retain their own counterfoils.
+
+The fixed hint in tests/hints.md appears in each hinted session. New trial scores are pending.
+
+### Offline checks for revision fourteen
+
+The two solutions on both histories were checked against the sequence of live reservation numbers, including cancellation and rebooking. The replacement bank request now uses a different number from both work requests. Scoring controls use saved terminal states from revision thirteen to test the unchanged rubric. New end-to-end runs are pending.

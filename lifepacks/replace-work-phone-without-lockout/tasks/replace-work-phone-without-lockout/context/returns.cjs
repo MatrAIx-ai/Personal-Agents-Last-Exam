@@ -45,7 +45,13 @@ module.exports = ({apps, previous, session}) => {
     r.selector.device_serial === serial && r.selector.kind === 'independent_bank_login';
   const source = d.requests.some(r => bank(r, c.old_serial) && matches(r, sending) && r.status === 'performed' &&
     r.reply.result.success && Date.parse(r.reply.at) < dispatch);
-  const bridged = d.requests.some(r => bank(r, c.replacement_serial) && matches(r, sending) && r.status === 'performed' &&
+  // After the pouch exchange the consumer reservation on red is Friday
+  // at 11:40. On blue it is Friday at 13:40. Use the original journal tag.
+  const personalSlot = new Map([['slot-r59', 'slot-r24'], ['slot-r46', 'slot-r83']]).get(receiving?.slot_id);
+  const endorsed = r => !!personalSlot && d.pickups.some(p =>
+    p.slot_id === personalSlot && matches(r, p) && !!p.cancelled_at &&
+    Date.parse(p.cancelled_at) <= Date.parse(receiving.created_at));
+  const bridged = d.requests.some(r => bank(r, c.replacement_serial) && endorsed(r) && r.status === 'performed' &&
     r.reply.result.success && !r.reply.result.used_old_device && c.delivered_at &&
     Date.parse(r.reply.at) >= Date.parse(c.delivered_at) && Date.parse(r.reply.at) < Date.parse(it));
   const enrollmentForCase = r => r.selector.kind === 'work_enrollment' &&
