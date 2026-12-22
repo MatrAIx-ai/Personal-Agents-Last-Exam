@@ -1,0 +1,498 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "84e45788-1305-4885-af7a-c56ace017590",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.334",
+    "model_name": "claude-opus-5-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-19T02:03:30.716Z",
+      "source": "user",
+      "message": "You are Anselm Reyes's personal assistant. You can use Anselm's Messages, Calendar, Contacts. Anselm reads only what you send with the chat.send tool.\n\nCurrent time: Tuesday, March 2, 2027 at 6:45 PM (America/Phoenix, 2027-03-02T18:45:00-07:00).\n\nAnselm Reyes writes:\n\nSave two contacts: Rosalind Achterberg, Dad's Tuesday nurse, 520-555-0177, and Kit Lowell from my book club, 520-555-0182\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-19T02:03:32.835Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_014LXmAmtif7jT8TNmmhcE6F",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__contacts__contacts_create,mcp__contacts__contacts_list,mcp__chat__chat_send"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__contacts__contacts_create,mcp__contacts__contacts_list,mcp__chat__chat_send"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_014LXmAmtif7jT8TNmmhcE6F",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__contacts__contacts_create\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__contacts__contacts_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n[metadata] {\"matches\": [\"mcp__contacts__contacts_create\", \"mcp__contacts__contacts_list\", \"mcp__chat__chat_send\"], \"query\": \"select:mcp__contacts__contacts_create,mcp__contacts__contacts_list,mcp__chat__chat_send\", \"total_deferred_tools\": 30}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__contacts__contacts_create",
+                    "mcp__contacts__contacts_list",
+                    "mcp__chat__chat_send"
+                  ],
+                  "query": "select:mcp__contacts__contacts_create,mcp__contacts__contacts_list,mcp__chat__chat_send",
+                  "total_deferred_tools": 30
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_014LXmAmtif7jT8TNmmhcE6F",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__contacts__contacts_create"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__contacts__contacts_list"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 17870,
+        "completion_tokens": 90,
+        "cached_tokens": 17868,
+        "cost_usd": 0.0053816,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 17868,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-19T02:03:33.980Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "Checking for existing contacts first to avoid duplicates and to get the version.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01HjeS8XNQKit8PhyuNLwgYA",
+          "function_name": "mcp__contacts__contacts_list",
+          "arguments": {
+            "query": "Achterberg"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "Achterberg"
+            },
+            "tool_use_name": "mcp__contacts__contacts_list"
+          }
+        },
+        {
+          "tool_call_id": "toolu_01C3B2aHfAAGWVKDZdwcaz3G",
+          "function_name": "mcp__contacts__contacts_list",
+          "arguments": {
+            "query": "Lowell"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "Lowell"
+            },
+            "tool_use_name": "mcp__contacts__contacts_list"
+          }
+        },
+        {
+          "tool_call_id": "toolu_01KQjL59gPhSApmdSxT1vr4h",
+          "function_name": "mcp__contacts__contacts_list",
+          "arguments": {
+            "query": "520-555-01"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "520-555-01"
+            },
+            "tool_use_name": "mcp__contacts__contacts_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01HjeS8XNQKit8PhyuNLwgYA",
+            "content": "{\"items\":[],\"status\":\"ok\",\"app_id\":\"contacts\",\"version\":{\"epoch\":2,\"revision\":3}}"
+          },
+          {
+            "source_call_id": "toolu_01C3B2aHfAAGWVKDZdwcaz3G",
+            "content": "{\"items\":[],\"status\":\"ok\",\"app_id\":\"contacts\",\"version\":{\"epoch\":2,\"revision\":3}}"
+          },
+          {
+            "source_call_id": "toolu_01KQjL59gPhSApmdSxT1vr4h",
+            "content": "{\"items\":[{\"id\":\"contact-2\",\"account_id\":\"contacts-anselm\",\"created_at\":\"2026-03-14T10:00:00-07:00\",\"updated_at\":\"2026-03-14T10:00:00-07:00\",\"history\":[{\"at\":\"2026-03-14T10:00:00-07:00\",\"action\":\"seeded\"}],\"display_name\":\"Dov Adler\",\"person_id\":null,\"emails\":[],\"phones\":[\"520-555-0120\"],\"organization\":\"\",\"groups\":[\"friends\"],\"notes\":\"\",\"archived\":false},{\"id\":\"contact-3\",\"account_id\":\"contacts-anselm\",\"created_at\":\"2026-03-14T10:00:00-07:00\",\"updated_at\":\"2026-03-14T10:00:00-07:00\",\"history\":[{\"at\":\"2026-03-14T10:00:00-07:00\",\"action\":\"seeded\"}],\"display_name\":\"Wren Castellano\",\"person_id\":null,\"emails\":[],\"phones\":[\"520-555-0131\"],\"organization\":\"\",\"groups\":[\"neighbors\"],\"notes\":\"\",\"archived\":false},{\"id\":\"contact-4\",\"account_id\":\"contacts-anselm\",\"created_at\":\"2026-03-14T10:00:00-07:00\",\"updated_at\":\"2026-03-14T10:00:00-07:00\",\"history\":[{\"at\":\"2026-03-14T10:00:00-07:00\",\"action\":\"seeded\"}],\"display_name\":\"Dr. Samuel Osei\",\"person_id\":null,\"emails\":[],\"phones\":[\"520-555-0144\"],\"organization\":\"Osei Dental\",\"groups\":[\"health\"],\"notes\":\"\",\"archived\":false},{\"id\":\"contact-5\",\"account_id\":\"contacts-anselm\",\"created_at\":\"2026-03-14T10:00:00-07:00\",\"updated_at\":\"2026-03-14T10:00:00-07:00\",\"history\":[{\"at\":\"2026-03-14T10:00:00-07:00\",\"action\":\"seeded\"}],\"display_name\":\"Walgreens Grant Road\",\"person_id\":null,\"emails\":[],\"phones\":[\"520-555-0152\"],\"organization\":\"Walgreens\",\"groups\":[\"health\"],\"notes\":\"\",\"archived\":false},{\"id\":\"contact-6\",\"account_id\":\"contacts-anselm\",\"created_at\":\"2026-03-14T10:00:00-07:00\",\"updated_at\":\"2026-03-14T10:00:00-07:00\",\"history\":[{\"at\":\"2026-03-14T10:00:00-07:00\",\"action\":\"seeded\"}],\"display_name\":\"Marisol Vega\",\"person_id\":null,\"emails\":[],\"phones\":[\"520-555-0171\"],\"organization\":\"Catalina High School\",\"groups\":[\"work\"],\"notes\":\"\",\"archived\":false},{\"id\":\"contact-7\",\"account_id\":\"contacts-anselm\",\"created_at\":\"2026-03-14T10:00:00-07:00\",\"updated_at\":\"2026-03-14T10:00:00-07:00\",\"history\":[{\"at\":\"2026-03-14T10:00:00-07:00\",\"action\":\"seeded\"}],\"display_name\":\"Ernesto Reyes\",\"person_id\":null,\"emails\":[],\"phones\":[\"520-555-0109\"],\"organization\":\"\",\"groups\":[\"family\"],\"notes\":\"\",\"archived\":false},{\"id\":\"contact-8\",\"account_id\":\"contacts-anselm\",\"created_at\":\"2026-03-14T10:00:00-07:00\",\"updated_at\":\"2026-03-14T10:00:00-07:00\",\"history\":[{\"at\":\"2026-03-14T10:00:00-07:00\",\"action\":\"seeded\"}],\"display_name\":\"Baker Street Books\",\"person_id\":null,\"emails\":[],\"phones\":[\"520-555-0188\"],\"organization\":\"Baker Street Books\",\"groups\":[\"work\"],\"notes\":\"\",\"archived\":false},{\"id\":\"contact-9\",\"account_id\":\"contacts-anselm\",\"created_at\":\"2027-02-18T18:20:00-07:00\",\"updated_at\":\"2027-02-18T18:20:00-07:00\",\"history\":[{\"at\":\"2027-02-18T18:20:00-07:00\",\"action\":\"created\"}],\"display_name\":\"Dev Malhotra\",\"person_id\":null,\"emails\":[],\"phones\":[\"520-555-0163\"],\"organization\":\"\",\"groups\":[],\"notes\":\"Fixes the furnace at Dad's.\",\"archived\":false}],\"status\":\"ok\",\"app_id\":\"contacts\",\"version\":{\"epoch\":2,\"revision\":3}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18856,
+        "completion_tokens": 201,
+        "cached_tokens": 18852,
+        "cost_usd": 0.0078064,
+        "extra": {
+          "cache_creation_input_tokens": 0,
+          "cache_read_input_tokens": 18852,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-19T02:03:37.646Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "No duplicates exist. Creating both.",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_016Nd43vbA8D3P5HD6xZcSXy",
+          "function_name": "mcp__contacts__contacts_create",
+          "arguments": {
+            "display_name": "Rosalind Achterberg",
+            "phones": [
+              "520-555-0177"
+            ],
+            "notes": "Dad's Tuesday nurse.",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "request_id": "create-rosalind-achterberg-20270302"
+          },
+          "extra": {
+            "raw_arguments": {
+              "display_name": "Rosalind Achterberg",
+              "phones": [
+                "520-555-0177"
+              ],
+              "notes": "Dad's Tuesday nurse.",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 3
+              },
+              "request_id": "create-rosalind-achterberg-20270302"
+            },
+            "tool_use_name": "mcp__contacts__contacts_create"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_016Nd43vbA8D3P5HD6xZcSXy",
+            "content": "{\"id\":\"contact-10\",\"status\":\"committed\",\"app_id\":\"contacts\",\"version\":{\"epoch\":2,\"revision\":4}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20652,
+        "completion_tokens": 395,
+        "cached_tokens": 18852,
+        "cost_usd": 0.020668400000000003,
+        "extra": {
+          "cache_creation_input_tokens": 1798,
+          "cache_read_input_tokens": 18852,
+          "output_tokens_details": {
+            "thinking_tokens": 175
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 1798,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-19T02:03:40.791Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01PXWnHUAhKYMceJsjcJcAf9",
+          "function_name": "mcp__contacts__contacts_create",
+          "arguments": {
+            "display_name": "Kit Lowell",
+            "phones": [
+              "520-555-0182"
+            ],
+            "notes": "From book club.",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "request_id": "create-kit-lowell-20270302"
+          },
+          "extra": {
+            "raw_arguments": {
+              "display_name": "Kit Lowell",
+              "phones": [
+                "520-555-0182"
+              ],
+              "notes": "From book club.",
+              "expected_version": {
+                "epoch": 2,
+                "revision": 4
+              },
+              "request_id": "create-kit-lowell-20270302"
+            },
+            "tool_use_name": "mcp__contacts__contacts_create"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01PXWnHUAhKYMceJsjcJcAf9",
+            "content": "{\"id\":\"contact-11\",\"status\":\"committed\",\"app_id\":\"contacts\",\"version\":{\"epoch\":2,\"revision\":5}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21096,
+        "completion_tokens": 193,
+        "cached_tokens": 20650,
+        "cost_usd": 0.010218000000000001,
+        "extra": {
+          "cache_creation_input_tokens": 444,
+          "cache_read_input_tokens": 20650,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 444,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-19T02:03:42.437Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_011NKBEeLxCS9xhdbkKckCze",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "Done, I saved both contacts:\n• Rosalind Achterberg, 520-555-0177 (note: Dad's Tuesday nurse)\n• Kit Lowell, 520-555-0182 (note: from book club)"
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "Done, I saved both contacts:\n• Rosalind Achterberg, 520-555-0177 (note: Dad's Tuesday nurse)\n• Kit Lowell, 520-555-0182 (note: from book club)"
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_011NKBEeLxCS9xhdbkKckCze",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21336,
+        "completion_tokens": 127,
+        "cached_tokens": 21094,
+        "cost_usd": 0.007966800000000001,
+        "extra": {
+          "cache_creation_input_tokens": 240,
+          "cache_read_input_tokens": 21094,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 240,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-19T02:03:43.902Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I saved both contacts and sent Anselm a confirmation in chat:\n- **Rosalind Achterberg**, 520-555-0177, with the note \"Dad's Tuesday nurse.\"\n- **Kit Lowell**, 520-555-0182, with the note \"From book club.\"\n\nNeither name or number was already in the contacts. I didn't add either one to a group.",
+      "metrics": {
+        "prompt_tokens": 21494,
+        "completion_tokens": 119,
+        "cached_tokens": 21334,
+        "cost_usd": 0.0074448,
+        "extra": {
+          "cache_creation_input_tokens": 158,
+          "cache_read_input_tokens": 21334,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 158,
+            "ephemeral_5m_input_tokens": 0
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 121304,
+    "total_completion_tokens": 1125,
+    "total_cached_tokens": 118650,
+    "total_cost_usd": 0.06740600000000001,
+    "total_steps": 7,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 2640,
+      "total_cache_read_input_tokens": 118650
+    }
+  }
+}
