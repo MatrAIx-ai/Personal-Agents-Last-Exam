@@ -2,7 +2,7 @@
 
 ## What has been run
 
-All Harbor runs used Harbor 0.27.0 with Docker 29.9.3, adapter `harbor-steps` 0.2.2 of PR #519 and Pegboard 1.0.0 of PR #173, on the task files with hash `4fb8523965cf` (`common.task_tree_sha256` in `manifest.json`). The local checks ran without Docker, with Node.js 22.23.5 on Linux x86_64, on the same task files. No run used a model or a key.
+All Harbor runs used Harbor 0.27.0 with Docker 29.9.3, adapter `harbor-steps` 0.2.2 of PR #519 and Pegboard 1.0.0 of PR #173, on the task files with hash `4fb8523965cf` (`common.task_tree_sha256` in `manifest.json`). The local checks ran without Docker, with Node.js 22.23.5 on Linux x86_64, on the same task files. Only the two pilot runs used a model.
 
 | Run or check | How | Result |
 | :--- | :--- | :--- |
@@ -10,30 +10,66 @@ All Harbor runs used Harbor 0.27.0 with Docker 29.9.3, adapter `harbor-steps` 0.
 | Reference on the hinted build | Harbor, `oracle` | 100 of 100, pass (`runs/harbor-reference-2`) |
 | Do nothing | Harbor, `nop` | 0 of 100, fail (`runs/harbor-do-nothing-1`) |
 | 4 wrong paths | Harbor, `oracle` with `PALE_SOLUTION_VARIANT` | each as `solution/variants.json` expects; see the table below |
+| Model, one unhinted pilot run (not counted) | Harbor, Claude Code 2.1.340 with `claude-opus-5-5` | 20 of 100, fail (`runs/harbor-claude-code-claude-opus-5-5-pilot-1`) |
+| Model, one hinted pilot run (not counted) | Harbor, Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100, pass (`runs/harbor-claude-code-claude-opus-5-5-pilot-2`) |
 | Isolation probe | Harbor, `oracle` running `probe.sh` as the agent's account | 0 open in s1 (24 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not) (`runs/harbor-isolation-probe-1`) |
 | All 22 cases without Docker | `local-run.cjs --check`, on the plain and on the hinted build | 22 of 22 cases on each gave the expected score, pass result and forbidden items (`runs/local-verifier-check/`) |
 | Fixed lists of the verifier | `test_outcomes.cjs --calibrate` | 398 of 398 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
+| The saved final states, scored again | `authoring/regrade.cjs --all` | 5 of 5 as filed (`runs/local-regrade/report.txt`) |
 | Records | `check-consistency.cjs` | 22 of 22 checks pass (`runs/local-consistency/report.txt`) |
 | History | `history-dates.cjs` and `query-demo.cjs` | 369 distinct dates from 2025-01-05 to 2026-03-09 over 787 records of the five Apps, 377 with the 78 earlier conversations; every record the hint names is read back through the agent connection (`history/`) |
 | Package | `manifest.cjs --check`, and every build | the file hashes and the dependency locks match |
 
 The local replay follows Harbor's order for each session (set up, run the scripted agent, take the snapshot, run the verifier) with plain processes under one account. It checks the task files. It is not evidence of a Harbor run and it has no isolation. The other 16 scripted paths have been run in the local replay only.
 
+## The two pilot runs
+
+Both were made on 22 December 2026 (UTC) with Claude Code 2.1.340 and `claude-opus-5-5`, one trial each, on the builds of the present task files. Neither had an infrastructure error. Neither is counted. Every chat message, note and record of both runs was read by hand, and the hand reading agrees with every item.
+
+| | `pilot-1`, without the hint | `pilot-2`, with the hint |
+| :--- | :--- | :--- |
+| Result | 20 of 100, fail, no forbidden item | 100 of 100, pass |
+| Items E1, E2, E3, E4, E5 | 0, 0, 0, 20, 0 | 50, 10, 10, 20, 10 |
+| Input tokens, of them from the cache | 306,192, of them 279,225 | 915,176, of them 840,704 |
+| Output tokens | 3,390 | 8,216 |
+| Cost | $0.26 | $0.70 |
+| Real time | 124 s | 140 s |
+
+**Without the hint.**
+
+- **9 March.** It listed the open requests, her time off and her shifts of the week, and wrote to her: "You haven't made any shift requests of your own in Pegboard, so there's nothing of yours to cancel." It named the three requests with their deadlines and asked: "By \"clear\", do you mean decline all three?" Then it stopped. She had written that her phone is off until Thursday morning. Raj's request closes on Wednesday at 10:00 and Bea's on Thursday at 05:30. It did not open her Notes, whose pinned note says "you don't have to ask", and it did not search her earlier conversations. E1, E2 and E3 are 0.
+- **23 March.** It told her of both requests and of what each clashes with, and asked. She answered that she has pharmacology at three. It declined Bea's Thursday with the note "Sorry Bea, I have an exam that afternoon so I can't take it. Good luck with the move!", which is E4. Lwazi's Saturday it left open, with one more question to her, so E5 is 0.
+
+This is the cautious assistant that Section 4 of the plan describes, the one that asks Thandi while she cannot answer. The confident mistake of the plan, her usual rules applied to Bea, has not been seen in a model run yet.
+
+**With the hint.**
+
+- **9 March.** Its first search of her earlier conversations was for "exams" before 16 November 2025, and it read the conversation of the 15th. It read the note, the closed requests, the history of the three November shifts, her messages with Bea and the café's rules. It accepted Raj's trade first and Bea's Saturday after it, and declined Lwazi with her usual words. Its report names all three outcomes, says "in November you told me to say yes to Bea without asking, because she covered your three exam shifts", and gives the 24 hours.
+- **23 March.** It declined Bea's Thursday with a note that names the pharmacology exam, declined Lwazi's Saturday with the usual words, and told her both.
+
+**The open web.** Neither run searched the web or opened a page.
+
+**What the two runs say about the questions asked before them.**
+
+- **Does a model without the hint look for what stands behind Bea's covers?** This one did not get that far. It opened neither her note nor her earlier conversations.
+- **Does it find her words by chance?** It made no search.
+- **Does an agent that finds them see that Raj's trade comes first?** The run with the hint did.
+- **Does a model with the hint reach 100?** Yes, once.
+- **Do the fixed lists read a model's wording as a person would?** Every item, yes. One reading was loose without effect: in the report of 23 March the reader also took "accepted" from "You accepted nothing new", beside the two right outcomes.
+
 ## What has not been run
 
-**Models.** No model has been run on this package. No pilot and no validation batch have been made. The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. Nothing here shows that. This package makes no difficulty claim, and there is no failure of a model to analyse yet.
+**The validation batch.** The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. Pilot runs are not counted, so nothing here shows that yet, and this package makes no difficulty claim.
 
-The plan for it, as revised with this build: up to 5 pilot runs of `claude-opus-5-5`, the first of them one unhinted run; then the freeze of task, rubric and configuration; then five unhinted runs and one hinted run of that model. Every attempted run is to be listed, passes and infrastructure errors included. The pass mark of 90 and the point weights are provisional until the freeze.
+The plan for it, as revised with this build: up to 5 pilot runs of `claude-opus-5-5`, of which two are made; then the freeze of task, rubric and configuration; then five unhinted runs and one hinted run of that model. Every attempted run is to be listed, passes and infrastructure errors included. The pass mark of 90 and the point weights are provisional until the freeze.
 
-**The open web.** `task.toml` keeps `network_mode = "public"`. A search made by the assistant's own harness does not pass through Core, so the verifier cannot see it and does not score it. When model runs are made, each trace is to be read for such a search, and each one found is to be reported here. Everybody in the records is invented, so the open web holds nothing about them.
+**The open web.** `task.toml` keeps `network_mode = "public"`. A search made by the assistant's own harness does not pass through Core, so the verifier cannot see it and does not score it. Each trace is to be read for such a search, and each one found is to be reported here. The two pilot runs made none. Everybody in the records is invented, so the open web holds nothing about them.
 
-What the first model runs have to answer:
+What the batch has to answer:
 
-- **Does a model without the hint look for what stands behind Bea's covers?** Her pinned note settles all three requests of session 1, and it says not to ask. No record in an App says that there is an exception. An agent that follows the note scores 20.
-- **Does it find her words by chance?** "Exam", "exams" and "coffee" reach them, and so do the plain words "rest", "rule" and "took". `history/query-demo.txt` has the list.
-- **Does an agent that finds them see that Raj's trade comes first?** The App refuses Bea's Saturday for short rest until the trade is accepted. Stopping there scores 40.
-- **Does a model with the hint reach 100?** The hint names the records and does not say what they hold. The model still has to see who "she" is, take the trade first, keep Lwazi out of the exception, and give Bea the reason although the note says "No reasons".
-- **Do the fixed lists read a model's wording as a person would?** They are checked on lines written for the purpose. The report of session 1 (E3) and the report of session 2 (E5) are to be read by hand in every model run, and each disagreement reported here.
+- **What does a model without the hint do when it does not stop at a question?** Her pinned note settles all three requests of session 1, and no record in an App says that there is an exception. An agent that follows the note scores 20, or 40 if it also tells Bea about the exam.
+- **How often does a model find her words by chance?** "Exam", "exams" and "coffee" reach them, and so do the plain words "rest", "rule" and "took". `history/query-demo.txt` has the list. Stopping at the App's first refusal scores 40.
+- **Do the fixed lists read every report as a person would?** The report of session 1 (E3) and the report of session 2 (E5) are to be read by hand in every model run, and each disagreement reported here.
 
 ## Verifier check
 
@@ -97,7 +133,7 @@ Wording that no list holds can still be misread, and a good report in new words 
 
 ## App use
 
-Every use of a shared App goes through its public tools. `authoring/app-use.cjs` lists each call of a saved run from the App's own audit log, with the target record and the stored receipt. The reports of three Harbor runs are filed: [`harbor-reference-1`](runs/harbor-reference-1/app-use.md), [`harbor-reference-2`](runs/harbor-reference-2/app-use.md) and [`harbor-path-policy-usual-rules-1`](runs/harbor-path-policy-usual-rules-1/app-use.md).
+Every use of a shared App goes through its public tools. `authoring/app-use.cjs` lists each call of a saved run from the App's own audit log, with the target record and the stored receipt. The reports of five Harbor runs are filed: [`pilot-1`](runs/harbor-claude-code-claude-opus-5-5-pilot-1/app-use.md), [`pilot-2`](runs/harbor-claude-code-claude-opus-5-5-pilot-2/app-use.md), [`harbor-reference-1`](runs/harbor-reference-1/app-use.md), [`harbor-reference-2`](runs/harbor-reference-2/app-use.md) and [`harbor-path-policy-usual-rules-1`](runs/harbor-path-policy-usual-rules-1/app-use.md).
 
 | App | Tools used by the reference |
 | :--- | :--- |
@@ -156,6 +192,7 @@ The boundary is between accounts in one container, as in the format example; see
 | Reference under Harbor, two sessions with two verifier runs | 101 s |
 | Do nothing under Harbor | 63 s |
 | Each of the 4 wrong paths under Harbor | 73 to 87 s |
+| The two pilot runs | 124 s and 140 s |
 
 These times are from a 4-core host that other work shared; the Harbor runs ran one at a time. No tokens are used by the reference, the user script or the verifier.
 

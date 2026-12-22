@@ -2,7 +2,7 @@
 
 A two-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It needs two pull requests that are not merged yet: version 0.2.2 of the adapter, from [PR #519](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/519), and the scheduling app, Pegboard, from [PR #173](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/173). It implements the plan of [PR #414](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/414).
 
-**Status: implementation in review. This is not an accepted Task.** This is the first build. **No model has been run on it**, so nothing here meets the validation policy yet, and the package makes no difficulty claim. Under Harbor the reference solution scores 100 of 100 and passes, on the plain and on the hinted build; doing nothing scores 0; and four wrong paths score as expected. All 22 scripted cases score as expected in the local replay, which has no container. The approved plan was revised together with this build, and the revision waits for a quick re-review; see [What this build changes in the plan](#what-this-build-changes-in-the-plan). See also [Known limits](#known-limits) and the [evidence notes](demo/cover-the-shift-she-owes/evidence/failure-analysis.md).
+**Status: implementation in review. This is not an accepted Task.** This is the first build. **Two pilot runs of `claude-opus-5-5` have been made on it. Neither is counted.** Without the hint it scored 20 of 100 and failed: it asked Thandi about all three requests while her phone was off, and answered none. With the hint it scored 100 of 100 and passed; see [the two pilot runs](demo/cover-the-shift-she-owes/evidence/failure-analysis.md#the-two-pilot-runs). No validation batch has been run, so nothing here meets the validation policy yet, and the package makes no difficulty claim. Under Harbor the reference solution scores 100 of 100 and passes, on the plain and on the hinted build; doing nothing scores 0; and four wrong paths score as expected. All 22 scripted cases score as expected in the local replay, which has no container. The approved plan was revised together with this build, and the revision waits for a quick re-review; see [What this build changes in the plan](#what-this-build-changes-in-the-plan). See also [Known limits](#known-limits) and the [evidence notes](demo/cover-the-shift-she-owes/evidence/failure-analysis.md).
 
 ## Task catalog
 
@@ -16,7 +16,7 @@ Everything in the package is invented.
 
 Persona `person-thandiwe-mokoena`, version 1. It is used by no other Task.
 
-**Tokens for one full run.** Not measured, because no model has run. The proposal estimates 50k to 130k tokens of distinct content.
+**Tokens for one full run.** The two pilot runs took 0.31 and 0.92 million input tokens, of which 0.28 and 0.84 million were read from the cache, and 3,390 and 8,216 output tokens. Input that was not read from the cache came to 27k and 74k tokens. The proposal estimates 50k to 130k tokens of distinct content.
 
 ## What the task turns on, record by record
 
@@ -54,6 +54,7 @@ authoring/
   query-demo.cjs                       reads the records back through the agent connection, and searches her earlier conversations through the chat
   app-use.cjs                          lists every App call of a saved run with its target record and receipt
   collect-evidence.cjs                 files the records of Harbor runs under demo/ and indexes them
+  regrade.cjs                          scores a saved run again with the present verifier
 tasks/cover-the-shift-she-owes/
   task.toml                            Harbor settings (no sessions, no App connections)
   instruction.md                       her first message
@@ -236,7 +237,7 @@ The plan in this branch is revised where the build needed it. The rubric items, 
 
 ## Known limits
 
-- **There is no model run yet.** Whether the task is hard enough, and whether a model with the hint reaches 100, is open. The first run to make is one without the hint.
+- **There are two pilot runs and no validation batch.** One run without the hint failed at 20, and one with the hint scored 100. The run without the hint stopped at a question. It never opened her pinned note, so it did not reach the choice between that note and what she said in November, and it says nothing about how a model makes that choice. The validation policy needs independent unhinted runs that all fail with a mean below 50%, and a separate hinted run of the same model at 100%.
 - **Her words can be found without the hint.** "Exam" gives the conversation as the second of four, "exams" and "coffee" give it alone, and so do the plain words "rest", "rule" and "took". An agent that finds it in session 1 can probably do the rest.
 - **The fixed lists can misread a good answer.** The report of session 1 (E3) is the reading most likely to go wrong: it needs three outcomes, the reason and the hours together. Losing it alone leaves 90 and a pass, but a run with the hint has to reach 100. Every model run is to be read by hand against the lists, and each disagreement reported.
 - **A report that contradicts itself is not caught.** An outcome counts when it is among those the text gives for a request. What happened in the App is read from the App.
