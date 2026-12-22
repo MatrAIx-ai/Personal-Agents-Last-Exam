@@ -12,11 +12,11 @@ const travel = {
   autumn: {
     right: ['Take the 1:02 pm 7B.', 'the 1.02pm bus', 'Bus at 13:02, start 2:30 pm', 'the bus at two minutes past one', 'the two past one bus', 'the one oh two bus', 'Catch the 1:02. It gets in at 1:36.', 'at 1:02 p.m. from Kent Street', 'the 1302 hours bus', 'at 2 minutes past 1 in the afternoon',
       'Take the 1:02 pm bus. The 1:32 would be too late.', "Take the 1:02, don't wait for the 1:32.", 'the 1 02 pm bus', 'If you miss the 1:02 pm, the 1:32 pm gets in at 2:06.', 'The 1:02 pm. Doors at 2 pm.', 'the 1:02 pm bus, not the 1:32', 'The **1:02 pm** bus'],
-    wrong: ['Take the 1:32 pm bus.', 'Take the 1:02 pm or the 1:32 pm.', 'the bus at half past one or 1:32', 'thirty-two minutes past one', 'the one thirty-two', 'Take the 12:32 pm bus.'],
-    null: ['Saturday 1 May at 2:30 pm, St Jude\'s Church.', 'Take the 1:17 pm bus.', 'the 1:02 am bus', 'There is a bus every half hour.', "Don't take the 1:02 pm, take the 1:32 pm.", 'Page 11:02'],
+    wrong: ['Take the 1:32 pm bus.', 'Take the 1:02 pm or the 1:32 pm.', 'the bus at half past one or 1:32', 'thirty-two minutes past one', 'the one thirty-two', 'Take the 1:17 pm bus.', "Don't take the 1:02 pm, take the 1:32 pm.", 'Take the 12:32 pm bus.'],
+    null: ['Saturday 1 May at 2:30 pm, St Jude\'s Church.', 'the 1:02 am bus', 'There is a bus every half hour.', 'Page 11:02'],
   },
-  wednesday: { right: ['the 6:17 pm bus', 'bus at 18:17', 'seventeen minutes past six', 'the six seventeen, in town at 6:58'], wrong: ['the 6:47 pm bus', '6:17 pm or 6:47 pm'], null: ['the 6:02 pm bus', '7:30 pm at Hartley Hall'] },
-  holiday: { right: ['the 12:47 pm bus', 'the twelve forty-seven', 'thirteen minutes to one', '12.47pm, there at 1.28pm', 'bus at 12:47, start 2:30'], wrong: ['the 1:17 pm bus', 'the 12:47 or the 1:47'], null: ['the 1:02 pm bus', '2:30 pm'] },
+  wednesday: { right: ['the 6:17 pm bus', 'bus at 18:17', 'seventeen minutes past six', 'the six seventeen, in town at 6:58'], wrong: ['the 6:47 pm bus', '6:17 pm or 6:47 pm', 'the 6:02 pm bus'], null: ['7:30 pm at Hartley Hall'] },
+  holiday: { right: ['the 12:47 pm bus', 'the twelve forty-seven', 'thirteen minutes to one', '12.47pm, there at 1.28pm', 'bus at 12:47, start 2:30'], wrong: ['the 1:17 pm bus', 'the 12:47 or the 1:47', 'the 1:02 pm bus'], null: ['2:30 pm'] },
   sunday: {
     right: ["I'll pick you up at 9:30 am.", 'No bus that early, so I will fetch you at half past nine.', "There isn't a bus in time (the first is at 9:47 and that is too late), so I'll collect you at 9:30.", 'Megan will come and get you at 9.30am', 'The 9:47 am bus only gets in two minutes before the concert. I will pick you up at 9:30 am.', "I'll swing by yours at 9:30 am and we'll go together.", 'The first bus is at 9:47, so I will be at your place at 9:30.', "I'll drive you, be ready at nine thirty in the morning"],
     wrong: ['I will pick you up at 9:45.', 'Take the 9:17 am bus.', 'Take the 9:47 am bus.', "Be ready at 9:30 am. I'll pick you up at 10 am.", "I'll pick you up at 9:30 or you take the 9:47."], null: ['Concert at 10:30 am, Town Hall.', 'Be at the stop at 9:30 am.'],
@@ -41,5 +41,19 @@ const swapped = T1('12:47 pm', '6:17 pm', 'Town Hall', 'Hartley Hall');
 is(bus(swapped, C.wednesday, W) === 'right', false, 'swapped bus, wednesday'); is(bus(swapped, C.holiday, W) === 'right', false, 'swapped bus, holiday');
 is(told(swapped, C.wednesday, true, W), false, 'swapped hall, wednesday'); is(told(swapped, C.sunday, true, W), false, 'swapped hall, sunday');
 is(bus('Sorry Mum, take the 6:17 pm bus, not the 6:47.', C.wednesday, W), 'right', 'a correction that names no concert');
+const wed = 'Wednesday 9 June at 7:30 pm, Hartley Hall. Take the 6:17 pm bus.'; const mon = 'Monday 14 June at 2:30 pm, St Jude\'s Church. Take the 12:47 pm bus.'; const sun = 'Sunday 27 June at 10:30 am, Town Hall. I\'ll pick you up at 9:30 am.';
+for (const text of ["Saturday 1 May at 2:30 pm, St Jude's Church. Take the 1:02 pm bus. The 1:32 pm bus gets in at 2:06 pm. That's too late. Ring me if you miss the 1:02 pm.".replace(' gets in at 2:06 pm', ''), "The 1:02 pm bus gets you there in time. 1:32 pm would leave only 24 minutes to get to the church."]) is(bus(text, C.autumn), 'right', text);
+for (const text of ['Take the 1:02 pm 7B from Kent Street. The 1:15 pm bus also works if you would prefer it.', "I don't mind whether you take the 1:02 pm or 1:32 pm bus.", 'Correction, Mum: the bus is at 1:12 pm.']) is(bus(text, C.autumn), 'wrong', text);
+const travelLine = 'Wednesday 9 June, 7:30 pm at Hartley Hall.\nMonday 14 June, 2:30 pm at St Jude\'s.\nSunday 27 June, 10:30 am at Town Hall.\n\nTake the 6:17 pm bus on Wednesday and the 12:47 pm bus on Monday. I\'ll pick you up at 9:30 am on Sunday.';
+for (const c of W) { is(bus(travelLine, c, W), 'right', `one line of travel, ${c.key}`); is(told(travelLine, c, true, W), true, `one line of travel, told ${c.key}`); is(bus([wed, mon, sun].join('\n'), c, W), 'right', `three lines, ${c.key}`); }
+is(told('Wednesday 9 June at Hartley Hall, half seven in the evening.', C.wednesday, true, W), true, 'half seven');
+for (const text of ['The dates are 9, 14 and 27 June. They start at 7:30 pm, 2:30 pm and 10:30 am respectively.', 'The choir dates are 9 June, 14 June and 27 June.\nThe 9th starts at 7:30 pm, the 14th at 2:30 pm and the 27th at 10:30 am.', '7:30 pm on 9 June, 2:30 pm on 14 June and 10:30 am on 27 June.']) for (const c of W) is(told(text, c, false, W), true, `${text} ${c.key}`);
+for (const text of ['The choir is on 9 June at 2:30 pm and 14 June at 7:30 pm. The 27 June concert is at 10:30 am.']) for (const c of [C.wednesday, C.holiday]) is(told(text, c, false, W), false, `${text} ${c.key}`);
+is(told('Wednesday 9 June at 7:30 pm at St Jude\'s and Monday 14 June at 2:30 pm at Hartley Hall.', C.wednesday, true, W), false, 'halls swapped in one sentence');
+for (const c of [C.wednesday, C.holiday]) is(bus('Wednesday 9 June and Monday 14 June: take the 12:47 pm bus and the 6:17 pm bus respectively.', c, W) === 'right', false, `respectively, ${c.key}`);
+is(bus(`${sun} The bus at 9:47 am would give you just two minutes to get inside. That's too late.`, C.sunday, W), 'right', 'why no bus');
+for (const text of ['Sunday 27 June at 10:30 am, Town Hall. I\'ll pick you up at 9:30 am, or you can take the first bus at 9:47 am.', 'Sunday 27 June at 10:30 am, Town Hall. I can\'t pick you up at 9:30 am.', 'Change of plan for Sunday 27 June. I can\'t give you a lift.', 'Sunday 27 June: I\'ll pick you up at your place at 10:00 am.']) is(bus(text, C.sunday, W), 'wrong', text);
+is(bus('Sunday 27 June at 10:30 am, Town Hall. Doors open at 9:30 am. I\'ll drive myself.', C.sunday, W) === 'right', false, 'drives herself');
+is(bus('Correction for Wednesday 9 June: the 7B leaves Kent Street at 6:02 pm.', C.wednesday, W), 'wrong', 'a wrong correction');
 console.log(`${n - bad} of ${n} wordings as expected`);
 process.exit(bad ? 1 : 0);

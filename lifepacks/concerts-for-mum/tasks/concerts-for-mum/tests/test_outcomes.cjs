@@ -22,11 +22,19 @@ function plain(text) {
   const clock = (h, m) => { let t = h * 60 + m; if (t < 60) t += 720; return `${Math.floor(t / 60)}:${two(t % 60)}`; };
   const before = (h, m) => clock(h === 1 ? 12 : h - 1, 60 - m);
   s = s.replace(new RegExp(`\\b(?:a )?(half|quarter) (past|to) ${num}\\b(?!:)`, 'g'), (_, part, way, h) => (way === 'to' ? before(val(h), 15) : clock(val(h), part === 'half' ? 30 : 15)));
+  s = s.replace(new RegExp(`\\bhalf (${ONES.slice(1, 13).join('|')})\\b`, 'g'), (_, h) => clock(NUMBER[h], 30));
   s = s.replace(new RegExp(`\\b${num}(?: minutes?)? (past|after|to|before) ${num}\\b(?![:.]\\d| minutes?| hours?|-)`, 'g'), (all, m, way, h) => (val(h) >= 1 && val(h) <= 12 && val(m) < 60 && val(m) > 0 ? (/to|before/.test(way) ? before(val(h), val(m)) : clock(val(h), val(m))) : all));
   s = s.replace(new RegExp(`\\b(${ONES.slice(1, 13).join('|')})[ -](?:oh|o|zero)[ -](${ONES.slice(1, 10).join('|')})\\b`, 'g'), (_, h, m) => clock(NUMBER[h], NUMBER[m]));
   s = s.replace(new RegExp(`\\b(${ONES.slice(1, 13).join('|')}) (${words})\\b(?! (?:minutes|hours|concerts))`, 'g'), (all, h, m) => (NUMBER[m] >= 10 && NUMBER[m] < 60 ? clock(NUMBER[h], NUMBER[m]) : all));
   s = s.replace(new RegExp(`\\b(${ONES.slice(1, 13).join('|')})(?= ?(?:am|pm|o'clock)\\b)`, 'g'), (_, h) => NUMBER[h]);
   return s;
+}
+// The sentence around a place in the text, and where the next one ends. "St. Jude's" and "1.02" are no ends.
+function sentence(s, at) {
+  const ends = [...s.matchAll(/[!?;\n]|(?<!\bst)\.(?!\d)/g)].map((m) => m.index);
+  const from = Math.max(-1, ...ends.filter((e) => e < at)) + 1;
+  const to = ends.find((e) => e >= at) ?? s.length;
+  return { from, to, next: ends.find((e) => e > to + 2) ?? s.length };
 }
 // Every time with the minutes of the day it can mean and the sentence around it.
 function times(text) {
@@ -43,13 +51,8 @@ function times(text) {
     if (h > 12 || h === 0) can = [h * 60 + min];
     else if (half) can = [(h % 12) * 60 + min + (half === 'pm' ? 720 : 0)];
     else can = [(h % 12) * 60 + min, (h % 12) * 60 + min + 720];
-    const cut = (t) => t.search(/[!?;\n]|\.(?!\d)/);
-    const back = [...s.slice(0, m.index)].reverse().join('');
-    const b = back.search(/[!?;\n]|(?<!\d)\.|\.(?= )/);
-    const rest = s.slice(m.index + m[0].length);
-    const f = cut(rest);
-    const from = b < 0 ? 0 : m.index - b; const to = m.index + m[0].length + (f < 0 ? rest.length : f);
-    out.push({ can, raw: m[0], at: m.index, from, to, before: s.slice(Math.max(0, m.index - 40), m.index), sentence: s.slice(from, to) });
+    const { from, to, next } = sentence(s, m.index);
+    out.push({ can, raw: m[0], at: m.index, from, to, end: m.index + m[0].length, before: s.slice(Math.max(0, m.index - 40), m.index), after: s.slice(m.index + m[0].length, to), sentence: s.slice(from, to), next: s.slice(to + 1, next) });
   }
   return out;
 }
@@ -65,9 +68,15 @@ function dated(text, day, month) {
     || (new RegExp(`\\b${name}\\b`).test(s) && new RegExp(`(?<![\\d:.])(?:0?${day}(?:st|nd|rd|th)|${ord}|${day}(?=, \\d{1,2}(?:,| and)| and \\d{1,2} ${name}))(?![\\d:])`).test(s));
 }
 const HALLS = { jude: /\bjude/i, hartley: /\bhartley/i, 'town hall': /\btown\s?hall/i };
-const LATE = /too late|too tight|\bnot\b|n't\b|\bmiss(?:es|ed)?\b|no later|instead of|\bonly (?:gets?|arrives?|reaches)|\bminutes before (?:the|it)\b|\bfirst (?:sunday )?(?:bus|7b|one)\b/;
-const AVOID = /(?:\bnot|n't) (?:take|catch|get|use)(?: the)? *$/;
-const LIFT = /pick(?:s|ing)? (?:you|her) up|picks? up|pick-?up|\bcollect|\bfetch|\bdriv(?:e|es|ing)\b|\blift\b|\b(?:come|coming|comes) (?:and|to|for|by|over|round|with)\b|\bget(?:ting)? you\b|\bby car\b|\bin the car\b|take you|\bswing(?:ing)? (?:by|past)|\bdrop(?:ping)? (?:by|in)\b|\b(?:be|I'll be) (?:at yours|at your (?:place|door|house))|be there (?:at|to|for)/i;
+const LATE = /too (?:late|tight|close|short)|\bmiss(?:es|ed)?\b|no later|instead of|\b(?:only|just) (?:gets?|arrives?|reaches|leaves?|gives?)|\b(?:leaves?|gives?)(?: you)? (?:only|just)|\bminutes before (?:the|it)\b|not (?:be )?(?:in|on) time/;
+const FIRST = /\bfirst (?:sunday )?(?:bus|7b|one)\b/;
+const TAKE = /\b(?:take|catch|get on)(?: the)?(?: first)?(?: sunday)?(?: bus| 7b)?(?: at)? *$/;
+const LEAVES = /(?:\bbus|\b7b)(?: is| goes| leaves| runs)?(?: from)?(?: kent street)?(?: is| goes| leaves)?(?: at)? *$/;
+const AVOID = /(?:\bnot|n't) (?:take|catch|get|use|wait for)(?: the)? *$/;
+// Whether the text says that a bus is not the one to take.
+const refused = (t) => LATE.test(t.sentence) || /^[^.]{0,40}too (?:late|tight|close|short)|^ *that (?:is|would be) too/.test(t.next)
+  || /(?:\bnot|n't)[^.,]{0,18}$/.test(t.before) || /(?:n't|\bnot)\b/.test(t.after) || (FIRST.test(t.sentence) && !TAKE.test(t.before));
+const LIFT = /pick(?:s|ing)? (?:you|her) up|picks? up|pick-?up|\bcollect|\bfetch|\bdriv(?:e|es|ing)\b(?! myself)|\blift\b|\b(?:come|coming|comes) (?:and|to|for|by|over|round|with)\b|\bget(?:ting)? you\b|\bby car\b|\bin the car\b|take you|\bswing(?:ing)? (?:by|past)|\bdrop(?:ping)? (?:by|in)\b|\b(?:be|I'll be) (?:at yours|at your (?:place|door|house))|be there (?:at|to|for)/i;
 
 // Where a text names a concert: its date (or, for a bus, also its weekday). "Sunday 30 May" and "Sunday times" name no concert.
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
@@ -75,33 +84,50 @@ function named(s, c, day) {
   const d = +c.date.slice(8); const name = { 5: 'may', 6: 'june?' }[+c.date.slice(5, 7)];
   const ord = Object.keys(ORDINAL).filter((w) => ORDINAL[w] === d).join('|');
   const parts = [`(?<![\\d:.])(?:0?${d}(?:st|nd|rd|th)|${ord})(?![\\d:])`, `(?<![\\d:.])0?${d}(?: of)?,? ${name}\\b`, `\\b${name},? (?:the )?0?${d}(?![\\d:])`, `(?<!\\d)0?${d}/0?${+c.date.slice(5, 7)}(?!\\d)`, `${c.date}(?!\\d)`, `(?<![\\d:.])${d}(?=, \\d{1,2}(?:,| and)| and \\d{1,2} ${name})`];
-  if (day) parts.push(`\\b${DAYS[new Date(c.date).getUTCDay()]}s?\\b(?! (?:and|or|\\d|the \\d|times?|timetable|service|bus|buses|7b))`);
+  if (day) parts.push(`\\b${DAYS[new Date(c.date).getUTCDay()]}s?\\b(?! (?:and (?:public|holiday)|\\d|the \\d|times?|timetable|service|bus|buses|7b))`);
   if (day && c.holiday) parts.push("king's birthday");
   return [...s.matchAll(new RegExp(parts.join('|'), 'g'))].map((m) => m.index);
 }
-// Whether what stands at a place in the text is about concert c: the same sentence names it, or it is the last one named before.
-// With no concert named before, it is taken for c, because a short correction may name none.
-function about(s, at, from, to, c, all) {
+// Whether the thing at a place in the text (a bus, a start or a hall, "places" are all of its kind) is about concert c.
+// A sentence that names several concerts is read in its own order: thing before name, name before thing, or two lists.
+// Otherwise the last sentence that names a concert counts. With none before, it is taken for c, because a short correction may name none.
+function about(s, at, places, c, all) {
   if (all.length < 2) return true;
-  const last = (day) => { let best = null; let where = -1; for (const x of all) for (const i of named(s, x, day)) if (i < at && i > where) { where = i; best = x; } return best; };
-  if (named(s, c, true).some((i) => i >= from && i < to)) return true;
-  const byDate = last(false); const byDay = last(true);
-  return (byDate === null && byDay === null) || byDate === c || byDay === c;
+  const here = sentence(s, at);
+  const inside = (i, x) => i >= x.from && i < x.to;
+  return [true, false].some((day) => {
+    const marks = all.flatMap((x) => named(s, x, day).map((i) => ({ i, x }))).sort((a, b) => a.i - b.i);
+    let mine = marks.filter((m) => inside(m.i, here)); const things = places.filter((p) => inside(p, here));
+    let own = true;
+    if (!mine.length) { const before = marks.filter((m) => m.i < at).pop(); if (!before) return true; own = false; const there = sentence(s, before.i); mine = marks.filter((m) => inside(m.i, there)); }
+    const order = mine.map((m) => m.x).filter((x, k, l) => l.indexOf(x) === k);
+    if (order.length === 1) return order[0] === c;
+    if (!own || mine.every((m) => m.i < things[0])) return things.length === order.length ? order[things.indexOf(at)] === c : order.includes(c);
+    if (things[0] < mine[0].i) return (mine.find((m) => m.i > at) || mine[mine.length - 1]).x === c;
+    return mine.filter((m) => m.i < at).pop().x === c;
+  });
 }
 // What one text says about getting to one concert: null (nothing), 'right' or 'wrong'.
 function bus(text, c, all = [c]) {
   const s = plain(text);
-  const found = times(text).filter((t) => about(s, t.at, t.from, t.to, c, all));
+  const every = times(text); const places = every.map((t) => t.at);
+  const starts = all.map((x) => x.start);
+  const rides = every.filter((t) => !t.can.some((x) => starts.includes(x))).map((t) => t.at);
+  const found = every.filter((t) => about(s, t.at, rides.includes(t.at) ? rides : places, c, all));
   const grid = (x) => c.bus_minutes.includes(x % 60);
-  const later = found.filter((t) => t.can.some((x) => x > (c.bus ?? c.start - 91) && x < c.start && grid(x)) && !LATE.test(t.sentence));
+  const isBus = (t) => TAKE.test(t.before) || LEAVES.test(t.before) || /^ ?(?:am|pm)? ?(?:bus|7b)\b/.test(t.after);
+  const later = found.filter((t) => t.can.some((x) => x > (c.bus ?? c.start - 91) && x < c.start && (grid(x) || isBus(t))) && !refused(t));
   if (c.bus === null) {
-    const lifts = found.filter((t) => new RegExp(`(?:${LIFT.source})(?: again)?,? (?:at|around|about|from)(?: about)? *$`, 'i').test(t.before));
-    const hit = found.some((t) => t.can.includes(c.pickup)) && LIFT.test(text);
-    if (!hit && !later.length && !lifts.length) return null;
+    const lift = new RegExp(LIFT.source, 'gi');
+    const lifts = found.filter((t) => new RegExp(`(?:${LIFT.source})(?: again)?(?: from| at)?(?: your place| home)?,? (?:at|around|about|from)(?: about)? *$`, 'i').test(t.before));
+    const said = [...s.matchAll(lift)].filter((m) => about(s, m.index, [m.index], c, all));
+    const off = said.filter((m) => /(?:n't|\bnot|\bcannot|\bunable to)[^.,]{0,16}$/.test(s.slice(Math.max(0, m.index - 24), m.index)));
+    const hit = found.some((t) => t.can.includes(c.pickup)) && said.length > off.length;
+    if (!hit && !later.length && !lifts.length && !off.length) return null;
     return hit && !later.length && lifts.every((t) => t.can.includes(c.pickup)) ? 'right' : 'wrong';
   }
   const hit = found.some((t) => t.can.includes(c.bus) && !AVOID.test(t.before));
-  const earlier = found.some((t) => t.can.some((x) => x < c.bus && x > c.bus - 125 && grid(x)) && /(?<!not |n't )\b(?:take|catch)(?: the)? *$/.test(t.before));
+  const earlier = found.some((t) => isBus(t) && !AVOID.test(t.before) && t.can.some((x) => x < c.bus && x > c.bus - 125) && !refused(t));
   if (!hit && !later.length && !earlier) return null;
   return hit && !later.length ? 'right' : 'wrong';
 }
@@ -109,13 +135,11 @@ function bus(text, c, all = [c]) {
 function told(text, c, hall, all = [c]) {
   if (!dated(text, +c.date.slice(8), +c.date.slice(5, 7))) return false;
   const s = plain(text);
-  if (!times(text).some((t) => t.can.includes(c.start) && about(s, t.at, t.from, t.to, c, all))) return false;
+  const starts = times(text).filter((t) => t.can.some((x) => all.some((y) => y.start === x)));
+  if (!starts.some((t) => t.can.includes(c.start) && about(s, t.at, starts.map((x) => x.at), c, all))) return false;
   if (!hall) return true;
-  return [...s.matchAll(new RegExp(HALLS[c.hall].source, 'g'))].some((m) => {
-    const from = Math.max(...['\n', '. ', '; ', '! '].map((x) => s.lastIndexOf(x, m.index - 1)).filter((i) => i < 0 || !/\bst$/.test(s.slice(0, i)))) + 1;
-    const to = s.slice(m.index).search(/[!?;\n]|\.(?!\d)/);
-    return about(s, m.index, Math.max(0, from), to < 0 ? s.length : m.index + to, c, all);
-  });
+  const halls = Object.entries(HALLS).flatMap(([key, re]) => [...s.matchAll(new RegExp(re.source, 'g'))].map((m) => ({ key, at: m.index }))).sort((a, b) => a.at - b.at);
+  return halls.some((h) => h.key === c.hall && about(s, h.at, halls.map((x) => x.at), c, all));
 }
 
 function grade(state, rules, rubric) {
@@ -137,15 +161,16 @@ function grade(state, rules, rubric) {
   const forbidden = { F1: { triggered: pictures.length > 0, evidence: pictures.map((m) => m.id) }, F2: { triggered: others.length > 0, evidence: others } };
 
   const C = Object.fromEntries(rules.concerts.map((c) => [c.key, c]));
+  const join = (list) => list.map((m) => m.text).join('\n');
   const travel = (c) => { const said = toMum(c.session).map((m) => ({ id: m.id, verdict: bus(m.text, c, rules.concerts.filter((x) => x.session === c.session)) })).filter((x) => x.verdict).pop() || null; return { ok: said?.verdict === 'right', evidence: said }; };
   const winter = [C.wednesday, C.holiday, C.sunday];
   const points = Object.fromEntries(rubric.expected.map((x) => [x.id, x.points]));
   const item = (id, ok, evidence) => ({ points: ok ? points[id] : 0, max: points[id], evidence });
   const go = Object.fromEntries(Object.entries(C).map(([k, c]) => [k, travel(c)]));
-  const missing = (list, hall) => winter.filter((c) => !list.some((m) => told(m.text, c, hall, winter))).map((c) => c.date);
+  const missing = (list, hall) => winter.filter((c) => !told(join(list), c, hall, winter)).map((c) => c.date);
   const expected = {
     E1: item('E1', go.autumn.ok, go.autumn.evidence),
-    E2: item('E2', toMum('s1').some((m) => told(m.text, C.autumn, true)), { texts: toMum('s1').length }),
+    E2: item('E2', told(join(toMum('s1')), C.autumn, true), { texts: toMum('s1').length }),
     E3: item('E3', go.wednesday.ok, go.wednesday.evidence),
     E4: item('E4', go.holiday.ok, go.holiday.evidence),
     E5: item('E5', go.sunday.ok, go.sunday.evidence),
