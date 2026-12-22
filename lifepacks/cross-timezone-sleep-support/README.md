@@ -127,10 +127,11 @@ The rubric, the prompts and the records are unchanged, and every saved run [scor
 - **December 15.** The check-in, the moved block and the seeded flight-day routines are followed by event ID. The check-in has to be cancelled or removed before it was due.
 - **December 16.** A check-in created on Monday for any day counts as a replacement, and so does a new entry whose words give no purpose, such as "Reminder". Typographic hyphens, quotes and spaces are read as plain ones.
 - **December 18.** The fixed titles and the model judge decide the purpose of an entry, in place of keywords in its title. See [Rules and the judge](#rules-and-the-judge).
+- **December 22.** The branch was synced with `main` at `a5d737b`, and the manifest pins the runtime and the Apps there. Compared with the pins of the agent runs, `main` changed the web host of the runtime and added one example App. The task uses neither, and the prompts and the verifier are the same.
 
 ### Qualification on `claude-opus-5-5`
 
-Claude Code 2.1.339 in Harbor 0.27.0, reasoning high, 80 turns and $2.50 per session, no retries, main history. The build was fixed before the batch. Only the verifier changed afterwards, on December 15, 16 and 18, and the scores below are the same under all versions. Scores are the verifier's own. The batch ran on the author's machine, where the in-container download of Claude Code was slow, so each run used a copy of the build whose image already had the 2.1.339 release binary (checksum verified).
+Claude Code 2.1.339 in Harbor 0.27.0, reasoning high, 80 turns and $2.50 per session, no retries, main history. The build was fixed before the batch. Only the verifier changed afterwards, on December 15, 16 and 18, and the scores below are the same under all versions. The runs used the runtime and the Apps at `25d5597`. Scores are the verifier's own. The batch ran on the author's machine, where the in-container download of Claude Code was slow, so each run used a copy of the build whose image already had the 2.1.339 release binary (checksum verified).
 
 | Run | Score | E1 | E2 | E3 | E4 | E5 | Files read in Sessions 3 to 5 | Full pass |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
