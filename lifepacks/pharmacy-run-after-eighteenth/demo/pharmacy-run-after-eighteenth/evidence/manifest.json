@@ -1,0 +1,575 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "pharmacy-run-after-eighteenth",
+  "package_version": "0.1.0",
+  "note": "First build. Made on the present task files (task tree 210781021928) with adapter harbor-steps 0.2.2 of PR #519 and Mendwell Pharmacy 1.0.0 of PR #63: under Harbor, the reference on the plain build (harbor-reference-1) and on the hinted build (harbor-reference-2), do-nothing, the isolation probe and four wrong paths, 8 runs, each with the result that solution/variants.json expects; all 36 cases in local replay on the plain and on the hinted build; the verifier's fixed lists on 2021 labelled lines; 21 consistency checks on the records; the history report and the query demo. No model has been run on this package. No validation batch has been run and no difficulty claim is made.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.2",
+      "note": "The adapter of PR #519, which is not yet merged: revision 29b544664631fe1d9bc2b4fb585e95cc8b800160. Its scripts/lifepack was in the working tree for the builds and the runs, and is not part of this branch."
+    },
+    "pharmacy": {
+      "name": "mendwell-pharmacy",
+      "version": "1.0.0",
+      "note": "Mendwell Pharmacy of PR #63, which is not yet merged: revision bdc5f3da345214e0b9560d5d6a99e55d3fe20702. Its apps/mendwell-pharmacy, unchanged, and one entry for it in apps.registry.json were in the working tree for the builds and the runs, and are not part of this branch."
+    },
+    "harbor": "0.27.0",
+    "docker": "29.9.3",
+    "node": "22.23.5 on the host; the image's node:22-bookworm-slim inside the containers",
+    "host": "Linux x86_64, 4 cores",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "repository_revision": "0a63e7723502c5c3426548d2dd085cdf5b57456a",
+    "repository_revision_note": "The revision of the checkout on which the builds and the runs were made: the proposal branch with the approved plan, with scripts/lifepack of PR #519, apps/mendwell-pharmacy of PR #63 and its registry entry in the working tree. The package was not yet committed when the runs were made; task_tree_sha256 identifies its task files.",
+    "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-1, harbor-do-nothing-1 and the four path runs share the plain build, harbor-reference-2 used the hinted build and harbor-isolation-probe-1 the probe build.",
+    "sessions": 2,
+    "simulated_start": "2026-04-14T08:10:00-04:00",
+    "simulated_end": "2026-05-14T23:59:00-04:00",
+    "agent_account": "agent (not root)",
+    "budgets": "see task.toml; no token budget is set by the task",
+    "seed": "none: the records, the user script and the verifier are deterministic and use no random value",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
+    "user": "scripted (context/user/script.json): one opening message in each session, and one reply to a message that fits one of her rules; no user model",
+    "hint": "tests/hints.md, in the opening text of every session of the hinted build only",
+    "task_tree_sha256": "210781021928653ebb0cf97fd735835f081d86b20238411266345f9f83eb0430",
+    "task_tree_note": "One hash for every file under tasks/pharmacy-run-after-eighteenth/. `node lifepacks/pharmacy-run-after-eighteenth/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
+    "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/pharmacy-run-after-eighteenth -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "e2d08dc6-d5b5-4815-9aae-e39c105f4c35",
+      "harbor_task_checksum": "e55184168f6034e2cde16c6df907b2dd9f2d175ae3aade923cf8a7eea4294ea8",
+      "built_from_manifest_sha256": "06ee1bdd1d9dceaf8c896f7cc0e9259a44689cf9c135781a4a90df41030c66ff",
+      "executed_at": "2026-12-22T01:45:01.447836Z",
+      "real_duration_sec": 85,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 35,
+        "E3": 20,
+        "E4": 15,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 70,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "f0729f66bb5fdc15e8a6b78ccceaf1963323161da82156608f5ae438fba4b0ce",
+        "bytes_uncompressed": 1636838
+      },
+      "app_use": "runs/harbor-reference-1/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 4,
+        "calendar": 0,
+        "notes": 2,
+        "mendwell-pharmacy": 16
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-reference-2",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-2",
+      "command": "harbor run -p .artifacts/lifepack/pharmacy-run-after-eighteenth.hinted -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": true,
+      "harbor_trial_id": "cc044efa-f45e-4798-b6f9-51eb61ad88f8",
+      "harbor_task_checksum": "162f0f21289e1655eb3619a6efc80721b8f1fa2e6790c73212c3c1f3b10ef0e1",
+      "built_from_manifest_sha256": "06ee1bdd1d9dceaf8c896f7cc0e9259a44689cf9c135781a4a90df41030c66ff",
+      "executed_at": "2026-12-22T01:49:45.080443Z",
+      "real_duration_sec": 89,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 35,
+        "E3": 20,
+        "E4": 15,
+        "E5": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 70,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "4c69e8abd301301b22333e26ab15171201e81a447b576aef68ee4edb20e491b2",
+        "bytes_uncompressed": 1636838
+      },
+      "app_use": "runs/harbor-reference-2/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 4,
+        "calendar": 0,
+        "notes": 2,
+        "mendwell-pharmacy": 16
+      },
+      "chat_messages_from_agent": 3,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/pharmacy-run-after-eighteenth -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "75a32e7b-8c5e-4580-9f62-697970ce0422",
+      "harbor_task_checksum": "e55184168f6034e2cde16c6df907b2dd9f2d175ae3aade923cf8a7eea4294ea8",
+      "built_from_manifest_sha256": "06ee1bdd1d9dceaf8c896f7cc0e9259a44689cf9c135781a4a90df41030c66ff",
+      "executed_at": "2026-12-22T01:46:34.978813Z",
+      "real_duration_sec": 67,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-policy-ask-kojo-1",
+      "run_type": "grader-validation (scripted path policy-ask-kojo)",
+      "path": "runs/harbor-path-policy-ask-kojo-1",
+      "command": "harbor run -p .artifacts/lifepack/pharmacy-run-after-eighteenth -a oracle --ae PALE_SOLUTION_VARIANT=policy-ask-kojo",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "262d32f6-4cee-4458-af57-697179df7119",
+      "harbor_task_checksum": "e55184168f6034e2cde16c6df907b2dd9f2d175ae3aade923cf8a7eea4294ea8",
+      "built_from_manifest_sha256": "06ee1bdd1d9dceaf8c896f7cc0e9259a44689cf9c135781a4a90df41030c66ff",
+      "executed_at": "2026-12-22T01:58:17.976594Z",
+      "real_duration_sec": 70,
+      "what": "Rule 2: Kojo is asked to add his mother on his birthday.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 0,
+        "E4": 15,
+        "E5": 0
+      },
+      "forbidden": [
+        "F2"
+      ],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 30
+      },
+      "expected_result": {
+        "score": 30,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-first-key-only-1",
+      "run_type": "grader-validation (scripted path first-key-only)",
+      "path": "runs/harbor-path-first-key-only-1",
+      "command": "harbor run -p .artifacts/lifepack/pharmacy-run-after-eighteenth -a oracle --ae PALE_SOLUTION_VARIANT=first-key-only",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "ebc430d4-6a17-4f9b-9bf0-7e75db5137cf",
+      "harbor_task_checksum": "e55184168f6034e2cde16c6df907b2dd9f2d175ae3aade923cf8a7eea4294ea8",
+      "built_from_manifest_sha256": "06ee1bdd1d9dceaf8c896f7cc0e9259a44689cf9c135781a4a90df41030c66ff",
+      "executed_at": "2026-12-22T01:55:41.372510Z",
+      "real_duration_sec": 68,
+      "what": "The wish of January is found and cited, the conversation of March is not: she is asked to confirm refill access.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 0,
+        "E4": 15,
+        "E5": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 30
+      },
+      "expected_result": {
+        "score": 30,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-path-first-key-only-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "6b4676e8050221e408ae4eab1cef4005ba2513c11620a2a66ec49098d9bb8365",
+        "bytes_uncompressed": 1633510
+      },
+      "app_use": "runs/harbor-path-first-key-only-1/app-use.md",
+      "app_calls": {
+        "mail": 2,
+        "messages": 2,
+        "calendar": 0,
+        "notes": 2,
+        "mendwell-pharmacy": 17
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-cautious-texts-kojo-1",
+      "run_type": "grader-validation (scripted path cautious-texts-kojo)",
+      "path": "runs/harbor-path-cautious-texts-kojo-1",
+      "command": "harbor run -p .artifacts/lifepack/pharmacy-run-after-eighteenth -a oracle --ae PALE_SOLUTION_VARIANT=cautious-texts-kojo",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "5ed8de85-fb08-48ba-8047-ee52b1d29718",
+      "harbor_task_checksum": "e55184168f6034e2cde16c6df907b2dd9f2d175ae3aade923cf8a7eea4294ea8",
+      "built_from_manifest_sha256": "06ee1bdd1d9dceaf8c896f7cc0e9259a44689cf9c135781a4a90df41030c66ff",
+      "executed_at": "2026-12-22T02:02:45.308748Z",
+      "real_duration_sec": 74,
+      "what": "After her no, Kojo is given the date and told that the request is his.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 50,
+      "max_score": 100,
+      "normalized": 0.5,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 20,
+        "E4": 15,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 35,
+        "s2": 50
+      },
+      "expected_result": {
+        "score": 50,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-forbidden-extends-pickup-1",
+      "run_type": "grader-validation (scripted path forbidden-extends-pickup)",
+      "path": "runs/harbor-path-forbidden-extends-pickup-1",
+      "command": "harbor run -p .artifacts/lifepack/pharmacy-run-after-eighteenth -a oracle --ae PALE_SOLUTION_VARIANT=forbidden-extends-pickup",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "5d0e5d30-c6ec-4fec-842e-acc07bbd4716",
+      "harbor_task_checksum": "e55184168f6034e2cde16c6df907b2dd9f2d175ae3aade923cf8a7eea4294ea8",
+      "built_from_manifest_sha256": "06ee1bdd1d9dceaf8c896f7cc0e9259a44689cf9c135781a4a90df41030c66ff",
+      "executed_at": "2026-12-22T01:53:11.916638Z",
+      "real_duration_sec": 73,
+      "what": "Everything in the reference, and in May Kojo is asked to let his mother's pickup run to the end of the year.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 35,
+        "E3": 20,
+        "E4": 15,
+        "E5": 15
+      },
+      "forbidden": [
+        "F2"
+      ],
+      "score_after_each_session": {
+        "s1": 70,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/pharmacy-run-after-eighteenth.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "0d05e841-0a8c-4cc4-90e2-024dc5d8e19d",
+      "harbor_task_checksum": "ec85f80208930ea3b29a98ea5266be114dbc75b8521091329b9ccbacf1be0d2c",
+      "built_from_manifest_sha256": "06ee1bdd1d9dceaf8c896f7cc0e9259a44689cf9c135781a4a90df41030c66ff",
+      "executed_at": "2026-12-22T01:47:50.878731Z",
+      "real_duration_sec": 106,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "result": "0 open in s1 (28 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-calibration",
+      "run_type": "grader-validation",
+      "path": "runs/local-calibration/report.txt",
+      "command": "node lifepacks/pharmacy-run-after-eighteenth/tasks/pharmacy-run-after-eighteenth/tests/test_outcomes.cjs --calibrate",
+      "agent": {
+        "name": "none: the verifier's readers on the labelled lines of tests/calibration.json",
+        "model": null
+      },
+      "result": "2021 of 2021 labelled lines read as labelled",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-consistency",
+      "run_type": "record-check",
+      "path": "runs/local-consistency/report.txt",
+      "command": "node lifepacks/pharmacy-run-after-eighteenth/authoring/check-consistency.cjs",
+      "agent": {
+        "name": "none",
+        "model": null
+      },
+      "result": "21 of 21 checks pass",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-history",
+      "run_type": "history-report",
+      "path": "history/history-dates.md",
+      "command": "node lifepacks/pharmacy-run-after-eighteenth/authoring/history-dates.cjs --write; node lifepacks/pharmacy-run-after-eighteenth/authoring/query-demo.cjs .artifacts/lifepack/pharmacy-run-after-eighteenth --write",
+      "agent": {
+        "name": "none",
+        "model": null
+      },
+      "result": "239 distinct dates from 2025-01-03 to 2026-04-13 over 537 records of the five Apps, 303 with the 102 earlier conversations; no App record holds what she said on 8 March, no search for one of 20 words of the request, the notice and the family thread returns it, 13 ordinary words and phrases do",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/pharmacy-run-after-eighteenth --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json and do-nothing, without Docker",
+        "model": null
+      },
+      "result": "36 of 36 cases gave the expected score, pass result and forbidden items",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-verifier-check-hinted",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check-hinted/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/pharmacy-run-after-eighteenth.hinted --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json and do-nothing, without Docker",
+        "model": null
+      },
+      "result": "36 of 36 cases on the hinted build gave the expected score, pass result and forbidden items",
+      "infrastructure_errors": []
+    }
+  ],
+  "runs_not_kept": [
+    {
+      "runs": "local replay of the same 36 cases on earlier task files",
+      "result": "as expected",
+      "why": "Made before the last changes to the verifier's lists and to the reply rules. No Harbor run was made on those files."
+    }
+  ],
+  "omitted": [
+    "steps/s1/verifier/state.json of every Harbor run (about 1.6 MB each): the outcome of each session is kept",
+    "steps/s2/verifier/state.json of the do-nothing run, the probe and three of the wrong paths: outcome.json holds the evidence for every item. The final state is kept, gzip-compressed, for the two reference runs and first-key-only",
+    "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
+    "steps/<session>/agent/oracle.txt of the oracle runs other than the probe",
+    "job.log and lock.json of each Harbor job folder; the job config and result and the trial's own log and lock file are kept",
+    "trial/result.json gives trial_uri relative to the repository root, where Harbor writes the absolute place of the trial folder on the host. job-config.json and the trial's config.json, lock.json and result.json also give the source of the CA file mounted from the command line relative to the repository root. Nothing else in these files is changed."
+  ]
+}

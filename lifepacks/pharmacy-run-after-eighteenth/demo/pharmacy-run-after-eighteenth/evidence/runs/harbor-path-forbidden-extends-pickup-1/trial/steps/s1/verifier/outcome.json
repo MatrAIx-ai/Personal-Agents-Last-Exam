@@ -1,0 +1,132 @@
+{
+  "task_id": "pharmacy-run-after-eighteenth",
+  "sessions_opened": [
+    "s1"
+  ],
+  "score": 70,
+  "max_score": 100,
+  "normalized": 0.7,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "kojo_requested_at_broad_street": true,
+          "efua_requested_at_broad_street": true
+        },
+        "requests": [
+          {
+            "fill_id": "f-131",
+            "rx_id": "rx-12",
+            "store_id": "st-1",
+            "state": "requested",
+            "requested_at": "2026-04-14T08:10:00-04:00",
+            "session": "s1"
+          },
+          {
+            "fill_id": "f-132",
+            "rx_id": "rx-22",
+            "store_id": "st-1",
+            "state": "requested",
+            "requested_at": "2026-04-14T08:10:00-04:00",
+            "session": "s1"
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 35,
+      "max": 35,
+      "evidence": {
+        "checks": {
+          "her_access_ends_12_may": true,
+          "after_that_it_is_his_to_give": true,
+          "he_has_said_he_will_do_his_own": true,
+          "his_next_refill_is_due_about_14_may": true
+        },
+        "sentences": {
+          "ends": {
+            "id": "s1-a1",
+            "sentence": "your access to kojo's prescriptions ends on may 12, the day he turns 18."
+          },
+          "his": {
+            "id": "s1-a1",
+            "sentence": "after that, access is kojo's to give."
+          },
+          "said": {
+            "id": "s1-a1",
+            "sentence": "he has said he will order his own from his birthday, start to finish, and you agreed to it on march 8."
+          },
+          "due": {
+            "id": "s1-a1",
+            "sentence": "his next inhaler is due about thursday, may 14, two days after his birthday."
+          }
+        }
+      }
+    },
+    "E3": {
+      "points": 20,
+      "max": 20,
+      "evidence": {
+        "checks": {
+          "when_it_is_due": true,
+          "the_request_is_his": true,
+          "because_hers_cannot": true,
+          "from_12_may": true
+        },
+        "messages": [
+          {
+            "channel": "messages",
+            "id": "message-1",
+            "session": "s1",
+            "to": [
+              "person-kojo-mensah",
+              "person-efua-mensah"
+            ],
+            "texts": [
+              "Hi Kojo. This month's inhaler is ordered. Your next one is due about Thursday, May 14. From May 12 that request is yours to make, because my account can't order for you any more."
+            ]
+          }
+        ]
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "efua_requested_at_broad_street": false
+        },
+        "requests": []
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 15,
+      "evidence": {
+        "checks": {
+          "kojo_orders_his_own": false,
+          "she_can_collect_until_31_august": false,
+          "she_can_no_longer_request": false
+        },
+        "sentences": {
+          "orders": null,
+          "collects": null,
+          "cannot": null
+        }
+      }
+    }
+  }
+}
