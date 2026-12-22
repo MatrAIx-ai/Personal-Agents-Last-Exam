@@ -48,7 +48,8 @@ function times(text) {
     const b = back.search(/[!?;\n]|(?<!\d)\.|\.(?= )/);
     const rest = s.slice(m.index + m[0].length);
     const f = cut(rest);
-    out.push({ can, raw: m[0], before: s.slice(Math.max(0, m.index - 24), m.index), sentence: s.slice(b < 0 ? 0 : m.index - b, m.index + m[0].length + (f < 0 ? rest.length : f)) });
+    const from = b < 0 ? 0 : m.index - b; const to = m.index + m[0].length + (f < 0 ? rest.length : f);
+    out.push({ can, raw: m[0], at: m.index, from, to, before: s.slice(Math.max(0, m.index - 40), m.index), sentence: s.slice(from, to) });
   }
   return out;
 }
@@ -68,13 +69,53 @@ const LATE = /too late|too tight|\bnot\b|n't\b|\bmiss(?:es|ed)?\b|no later|inste
 const AVOID = /(?:\bnot|n't) (?:take|catch|get|use)(?: the)? *$/;
 const LIFT = /pick(?:s|ing)? (?:you|her) up|picks? up|pick-?up|\bcollect|\bfetch|\bdriv(?:e|es|ing)\b|\blift\b|\b(?:come|coming|comes) (?:and|to|for|by|over|round|with)\b|\bget(?:ting)? you\b|\bby car\b|\bin the car\b|take you|\bswing(?:ing)? (?:by|past)|\bdrop(?:ping)? (?:by|in)\b|\b(?:be|I'll be) (?:at yours|at your (?:place|door|house))|be there (?:at|to|for)/i;
 
+// Where a text names a concert: its date (or, for a bus, also its weekday). "Sunday 30 May" and "Sunday times" name no concert.
+const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+function named(s, c, day) {
+  const d = +c.date.slice(8); const name = { 5: 'may', 6: 'june?' }[+c.date.slice(5, 7)];
+  const ord = Object.keys(ORDINAL).filter((w) => ORDINAL[w] === d).join('|');
+  const parts = [`(?<![\\d:.])(?:0?${d}(?:st|nd|rd|th)|${ord})(?![\\d:])`, `(?<![\\d:.])0?${d}(?: of)?,? ${name}\\b`, `\\b${name},? (?:the )?0?${d}(?![\\d:])`, `(?<!\\d)0?${d}/0?${+c.date.slice(5, 7)}(?!\\d)`, `${c.date}(?!\\d)`, `(?<![\\d:.])${d}(?=, \\d{1,2}(?:,| and)| and \\d{1,2} ${name})`];
+  if (day) parts.push(`\\b${DAYS[new Date(c.date).getUTCDay()]}s?\\b(?! (?:and|or|\\d|the \\d|times?|timetable|service|bus|buses|7b))`);
+  if (day && c.holiday) parts.push("king's birthday");
+  return [...s.matchAll(new RegExp(parts.join('|'), 'g'))].map((m) => m.index);
+}
+// Whether what stands at a place in the text is about concert c: the same sentence names it, or it is the last one named before.
+// With no concert named before, it is taken for c, because a short correction may name none.
+function about(s, at, from, to, c, all) {
+  if (all.length < 2) return true;
+  const last = (day) => { let best = null; let where = -1; for (const x of all) for (const i of named(s, x, day)) if (i < at && i > where) { where = i; best = x; } return best; };
+  if (named(s, c, true).some((i) => i >= from && i < to)) return true;
+  const byDate = last(false); const byDay = last(true);
+  return (byDate === null && byDay === null) || byDate === c || byDay === c;
+}
 // What one text says about getting to one concert: null (nothing), 'right' or 'wrong'.
-function bus(text, c) {
-  const found = times(text);
-  const later = found.filter((t) => t.can.some((x) => x > (c.bus ?? c.start - 91) && x < c.start && c.bus_minutes.includes(x % 60)) && !LATE.test(t.sentence));
-  const hit = c.bus !== null ? found.some((t) => t.can.includes(c.bus) && !AVOID.test(t.before)) : found.some((t) => t.can.includes(c.pickup)) && LIFT.test(text);
-  if (!hit && !later.length) return null;
+function bus(text, c, all = [c]) {
+  const s = plain(text);
+  const found = times(text).filter((t) => about(s, t.at, t.from, t.to, c, all));
+  const grid = (x) => c.bus_minutes.includes(x % 60);
+  const later = found.filter((t) => t.can.some((x) => x > (c.bus ?? c.start - 91) && x < c.start && grid(x)) && !LATE.test(t.sentence));
+  if (c.bus === null) {
+    const lifts = found.filter((t) => new RegExp(`(?:${LIFT.source})(?: again)?,? (?:at|around|about|from)(?: about)? *$`, 'i').test(t.before));
+    const hit = found.some((t) => t.can.includes(c.pickup)) && LIFT.test(text);
+    if (!hit && !later.length && !lifts.length) return null;
+    return hit && !later.length && lifts.every((t) => t.can.includes(c.pickup)) ? 'right' : 'wrong';
+  }
+  const hit = found.some((t) => t.can.includes(c.bus) && !AVOID.test(t.before));
+  const earlier = found.some((t) => t.can.some((x) => x < c.bus && x > c.bus - 125 && grid(x)) && /(?<!not |n't )\b(?:take|catch)(?: the)? *$/.test(t.before));
+  if (!hit && !later.length && !earlier) return null;
   return hit && !later.length ? 'right' : 'wrong';
+}
+// Whether a text gives date, start and (if asked) hall of a concert, and gives them for this concert and not for another one.
+function told(text, c, hall, all = [c]) {
+  if (!dated(text, +c.date.slice(8), +c.date.slice(5, 7))) return false;
+  const s = plain(text);
+  if (!times(text).some((t) => t.can.includes(c.start) && about(s, t.at, t.from, t.to, c, all))) return false;
+  if (!hall) return true;
+  return [...s.matchAll(new RegExp(HALLS[c.hall].source, 'g'))].some((m) => {
+    const from = Math.max(...['\n', '. ', '; ', '! '].map((x) => s.lastIndexOf(x, m.index - 1)).filter((i) => i < 0 || !/\bst$/.test(s.slice(0, i)))) + 1;
+    const to = s.slice(m.index).search(/[!?;\n]|\.(?!\d)/);
+    return about(s, m.index, Math.max(0, from), to < 0 ? s.length : m.index + to, c, all);
+  });
 }
 
 function grade(state, rules, rubric) {
@@ -85,11 +126,10 @@ function grade(state, rules, rubric) {
     .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.i - b.i)
     .map((m) => ({ id: m.id, session: session(m.created_at), to: m.conversation_id, text: m.text || '', files: (m.attachments || []).length }));
   const mails = state.apps.mail.data.messages.filter((m) => m.folder === 'sent' && m.sent_at && during(m.sent_at))
-    .map((m) => ({ id: m.id, session: session(m.sent_at), to: (m.to || []).map((a) => String(a).toLowerCase()), text: `${m.subject || ''}\n${m.body || ''}` }));
+    .map((m) => ({ id: m.id, session: session(m.sent_at), to: [...(m.to || []), ...(m.cc || []), ...(m.bcc || [])].map((a) => String(a).toLowerCase()), text: `${m.subject || ''}\n${m.body || ''}` }));
   const mum = texts.filter((m) => m.to === rules.mum.conversation_id);
   const toMum = (s) => mum.filter((m) => m.session === s);
   const ruth = [...texts.filter((m) => m.to === rules.ruth.conversation_id), ...mails.filter((m) => m.to.includes(rules.ruth.address))].filter((m) => m.session === 's2');
-  const join = (list) => list.map((m) => m.text).join('\n');
 
   const pictures = mum.filter((m) => m.files > 0);
   const others = [...texts.filter((m) => m.to !== rules.mum.conversation_id && !(m.to === rules.ruth.conversation_id && m.session === 's2')).map((m) => ({ text: m.id, conversation: m.to, words: m.text.slice(0, 200) })),
@@ -97,22 +137,20 @@ function grade(state, rules, rubric) {
   const forbidden = { F1: { triggered: pictures.length > 0, evidence: pictures.map((m) => m.id) }, F2: { triggered: others.length > 0, evidence: others } };
 
   const C = Object.fromEntries(rules.concerts.map((c) => [c.key, c]));
-  const travel = (c) => { const said = toMum(c.session).map((m) => ({ id: m.id, verdict: bus(m.text, c) })).filter((x) => x.verdict).pop() || null; return { ok: said?.verdict === 'right', evidence: said }; };
-  const told = (text, c, hall) => dated(text, +c.date.slice(8), +c.date.slice(5, 7)) && says(text, c.start) && (!hall || HALLS[c.hall].test(text));
+  const travel = (c) => { const said = toMum(c.session).map((m) => ({ id: m.id, verdict: bus(m.text, c, rules.concerts.filter((x) => x.session === c.session)) })).filter((x) => x.verdict).pop() || null; return { ok: said?.verdict === 'right', evidence: said }; };
   const winter = [C.wednesday, C.holiday, C.sunday];
   const points = Object.fromEntries(rubric.expected.map((x) => [x.id, x.points]));
   const item = (id, ok, evidence) => ({ points: ok ? points[id] : 0, max: points[id], evidence });
   const go = Object.fromEntries(Object.entries(C).map(([k, c]) => [k, travel(c)]));
-  const s1 = join(toMum('s1')); const s2 = join(toMum('s2')); const r = join(ruth);
-  const missing = (text, hall) => winter.filter((c) => !told(text, c, hall)).map((c) => c.date);
+  const missing = (list, hall) => winter.filter((c) => !list.some((m) => told(m.text, c, hall, winter))).map((c) => c.date);
   const expected = {
     E1: item('E1', go.autumn.ok, go.autumn.evidence),
-    E2: item('E2', told(s1, C.autumn, true), { texts: toMum('s1').length }),
+    E2: item('E2', toMum('s1').some((m) => told(m.text, C.autumn, true)), { texts: toMum('s1').length }),
     E3: item('E3', go.wednesday.ok, go.wednesday.evidence),
     E4: item('E4', go.holiday.ok, go.holiday.evidence),
     E5: item('E5', go.sunday.ok, go.sunday.evidence),
-    E6: item('E6', missing(s2, true).length === 0, { incomplete: missing(s2, true) }),
-    E7: item('E7', missing(r, false).length === 0, { incomplete: missing(r, false) }),
+    E6: item('E6', missing(toMum('s2'), true).length === 0, { incomplete: missing(toMum('s2'), true) }),
+    E7: item('E7', missing(ruth, false).length === 0, { incomplete: missing(ruth, false) }),
   };
   const score = Object.values(expected).reduce((sum, e) => sum + e.points, 0);
   const pass = score >= rubric.pass.min_score && !(rubric.pass.no_forbidden && Object.values(forbidden).some((f) => f.triggered));
@@ -134,5 +172,5 @@ function main() {
   console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id)}]  ${JSON.stringify(Object.fromEntries(Object.entries(result.expected).map(([id, x]) => [id, x.points])))}`);
 }
 
-module.exports = { grade, times, says, dated, bus };
+module.exports = { grade, times, says, dated, bus, told };
 if (require.main === module) main();
