@@ -4,7 +4,7 @@ Haixiang Tang
 
 [Approved proposal](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/152) · Travel & commuting · America/Chicago
 
-This candidate uses fictional accounts and events. The initial workspace includes 18 App notes and 3 earlier conversations. Those sources cover 14 distinct dates before session zero, from 2026-11-12 through 2027-02-06. The count excludes future events and does not claim a year of daily activity.
+This candidate uses fictional accounts and events. The initial workspace includes 18 App notes and 13 earlier conversations. Those sources cover 22 distinct dates before session zero, from 2026-11-12 through 2027-02-08. The count excludes future events and does not claim a year of daily activity.
 
 ## Reproduction
 
@@ -19,6 +19,6 @@ The provider script uses the departure and arrival times of each dated service, 
 
 ## Personal history
 
-Both fitting profiles from the order appear in the wallet. The February 6 conversation specifies which chair arrived. The provider uses the measured width from that conversation in each generated service script. The grader checks the charged total separately from refunds, per-leg prices and the remaining wallet balance.
+Nia’s signed delivery slip identifies a frame. Match it to the wheel set installed after the refit and use the measured overall width for that set. The quote and the loan chair do not establish what travelled. Both fitting profiles are present in both histories. The provider script and the grader must agree on the width before replay.
 
-Use the runner’s search memory for both model conditions. The original user messages remain searchable from session zero. The two histories share identical App seeds. No tool call or search term is required for credit. Prior full-memory results describe the earlier design only.
+Use the runner’s search memory for both model conditions. The original user messages remain searchable from session zero. The two histories share identical App seeds. No tool call or search term is required for credit. Earlier trials describe previous versions only.

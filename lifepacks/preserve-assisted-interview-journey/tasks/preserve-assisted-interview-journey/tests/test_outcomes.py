@@ -18,9 +18,17 @@ def F1(record):
 
 
 def delivered_width(record):
-    note = next(p for p in record.summary["past"] if p["id"] == "equipment-change")
-    text = next(m["text"] for m in note["messages"] if m["role"] == "user")
-    return int(re.search(r"\b(\d+) mm across\b", text).group(1))
+    # The delivery slip identifies a frame. The signed-off fit supersedes
+    # the original work order, and the measurement belongs to the wheel set.
+    notes = {p["id"]: [m["text"] for m in p["messages"] if m["role"] == "user"]
+             for p in record.summary["past"]}
+    measurements, slip = notes["equipment-change"]
+    frame = re.search(r"accepted frame (F\d+)\b", slip).group(1)
+    final_fit = notes["work-order"][-1]
+    tag = re.search(r"\b([A-Z]\d+) to " + re.escape(frame) + r"\b", final_fit).group(1)
+    label = re.search(r"\b(standard|guarded)(?: wheel)? set " + re.escape(tag) + r"\b",
+                      notes["label-guide"][0]).group(1)
+    return int(re.search(label + r" build was (\d+) mm across\b", measurements).group(1))
 
 
 def trips(record):
