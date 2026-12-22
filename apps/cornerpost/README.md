@@ -90,7 +90,7 @@ node apps/cornerpost/scripts/gui-demos.cjs
 `data/` holds the full evaluation dataset (`seed.json`, `dataset.json`, `catalog.json`, `clock.json`, `assets/`):
 
 - **Window & timezone:** `2025-01-01` through `2026-12-31` in `America/Los_Angeles` (`virtual_now: 2027-01-01T00:00:00-08:00`).
-- **Scale & coverage:** 24 fictional listings across 3 categories (`auto_transport_moving`, `home_repair`, `clinics`), 600 reviewers, 1,381 dated reviews (155 not recommended), 192 owner replies, 90 questions (70 answered), 62 dated listing changes, and 20 openly licensed review photo assets (`411.1 KiB` total decoded). Covers all 24/24 months (`1,873` dated records across `683` distinct calendar dates, zero empty months), with summer moving/auto-transport peak volume.
+- **Scale & coverage:** 24 fictional listings across 3 categories (`auto_transport_moving`, `home_repair`, `clinics`), 600 reviewers, 1,381 dated reviews (139 not recommended), 216 owner replies, 90 questions (70 answered), 62 dated listing changes, and 20 openly licensed review photo assets (`422.7 KiB` total decoded). Covers all 24/24 months (`1,889` dated records across `669` distinct calendar dates, zero empty months), with summer moving/auto-transport peak volume.
 - **Load size:** Full `env.load_seed` request with all 20 base64-encoded photo assets stays strictly under the Host's `2 MiB` limit, verified end-to-end by `scripts/load-query-check.cjs`.
 - **Provenance & rubric:** See [`data/coverage.md`](data/coverage.md), [`data/anchor/README.md`](data/anchor/README.md), [`evidence/data/record-kinds.md`](evidence/data/record-kinds.md), [`evidence/data/real-data-report.md`](evidence/data/real-data-report.md) (`PASS`), and [`evidence/data/human-review-audit.md`](evidence/data/human-review-audit.md).
 
@@ -109,4 +109,4 @@ Full delivery evidence index and reports: [`evidence/README.md`](evidence/README
 ## Platform registration & remaining items
 
 - `runtime/registrations/cornerpost.json` proposes the resource-access mapping `{"app_id":"cornerpost","resource_access":{"review":"cornerpost.reviews.get"}}` for Infra review so `cornerpost.reviews.photo.get` serves verified photo bytes through Core resource access.
-- `evidence/layout/candidate.json` records the measured structure of all 5 public Cornerpost pages at `1280x900`. Because live headless access to `yelp.com` hits an anti-bot challenge, the matching 5 `yelp.com` MHTML captures should be saved from a real user browser session and scored with the commands in [`evidence/layout/README.md`](evidence/layout/README.md).
+- `evidence/layout/candidate.json` records the measured structure of all 5 public Cornerpost pages at `1280x900`. The matching 5 logged-out `yelp.com` MHTML captures (2026-12-21) were measured at the same viewport; the five pairs average **0.66** (pass mark 0.50). See [`evidence/layout/README.md`](evidence/layout/README.md) for scores and the re-run commands.

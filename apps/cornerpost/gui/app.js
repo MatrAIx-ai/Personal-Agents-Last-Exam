@@ -72,7 +72,81 @@ function formatMonthYear(iso) {
   if (!iso) return '';
   const d = new Date(Date.parse(iso));
   if (Number.isNaN(d.getTime())) return '';
-  return `${SHORT_MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: 'numeric' }).formatToParts(d);
+  const month = Number(parts.find((p) => p.type === 'month')?.value || 1);
+  const year = parts.find((p) => p.type === 'year')?.value || '';
+  return `${SHORT_MONTHS[month - 1]} ${year}`;
+}
+const DAY_LABELS = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' };
+function humanize(slug) {
+  return String(slug || '')
+    .split(/[_-]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+function categoryLabel(slug) {
+  return Object.hasOwn(CATEGORY_LABELS, slug) ? CATEGORY_LABELS[slug] : humanize(slug);
+}
+function reportReasonLabel(value) {
+  return REPORT_REASONS.find((r) => r.value === value)?.label || humanize(value);
+}
+
+// ---- Accessible form fields: every control gets a real <label for> ----
+let fieldSeq = 0;
+function ensureId(control) {
+  if (!control.id) control.id = 'cp-f-' + ++fieldSeq;
+  return control.id;
+}
+function field(labelText, control, ...rest) {
+  return el('div', { class: 'cp-field' }, el('label', { for: ensureId(control) }, labelText), control, ...rest);
+}
+function filterGroup(labelText, control) {
+  return el('div', { class: 'cp-filter-group' }, el('label', { for: ensureId(control) }, labelText), control);
+}
+
+// ---- Human error messages (never raw codes, internal IDs, or tool names) ----
+const ERROR_MESSAGES = {
+  already_reviewed: 'You have already reviewed this business. Use "Edit Your Review" to change it.',
+  already_in_list: 'This business is already saved in that list.',
+  already_exists: 'A saved list with that name already exists. Choose a different name.',
+  already_reported: 'You already have an open report on this review.',
+  report_closed: 'This report is already closed and can no longer be withdrawn.',
+  not_author: 'Only the author can change or delete this item.',
+  invalid_state: 'This review was removed by moderation and can no longer be edited or deleted.',
+  invalid_attachment: 'That photo could not be read. Please upload a valid PNG or JPEG image.',
+  not_found: 'That item no longer exists. Refresh the page to see the latest information.',
+  stale_version: 'Cornerpost changed in another session. Refresh to load the latest version before retrying.',
+  permission_denied: 'That action is not available in this session.',
+  unsupported_capability: 'Photo uploads are not available in this session.',
+};
+function friendlyError(err) {
+  const code = String(err?.code || '');
+  if (ERROR_MESSAGES[code]) return ERROR_MESSAGES[code];
+  if (code.startsWith('http_')) return 'That action is not available in this session.';
+  const msg = String(err?.message || '');
+  if (code === 'invalid_arguments' || /inputSchema|Arguments do not match/i.test(msg)) {
+    if (/at most 4 photos/i.test(msg)) return 'A review can hold at most 4 photos.';
+    if (/No changes/i.test(msg)) return 'No changes to save. Update the rating, text, or photo first.';
+    if (/report your own/i.test(msg)) return 'You cannot report your own review.';
+    return 'Some details are missing or too long. Please check the form and try again.';
+  }
+  if (!code && msg && !/\b[a-z]+_[a-z_]+\b|\b(rv|pl|lst|qn|rp|ph|u)-[\w-]+|cornerpost\./i.test(msg)) return msg;
+  return 'Something went wrong. Please try again.';
+}
+
+// Stable short hash of a payload for idempotent retry keys (FNV-1a 32-bit)
+function hashKey(value) {
+  const str = typeof value === 'string' ? value : JSON.stringify(value);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0') + ':' + str.length;
+}
+function confirmAction(message) {
+  return window.confirm(message);
 }
 function formatStatus(status) {
   if (status === 'open') return { text: 'Open', cls: 'open' };
@@ -109,6 +183,7 @@ const state = {
   photoCredits: null,
   banner: null, // { kind: 'ok'|'warn'|'error', text, stale?: boolean }
   activeBlobUrls: [],
+  viewer: null,
   activeDialogOpen: false,
   formDirty: false,
   pendingReqIds: new Map(),
@@ -148,7 +223,14 @@ async function callTool(name, args = {}) {
     headers: { 'Content-Type': 'application/json', 'X-Pale-CSRF': state.csrf },
     body: JSON.stringify({ name, arguments: args }),
   });
-  const out = await r.json();
+  let out = null;
+  try {
+    out = await r.json();
+  } catch {
+    // A proxy or gateway may answer with HTML; keep the HTTP status so the retry rules can use it.
+    if (!r.ok) throw Object.assign(new Error('Request failed'), { code: 'http_' + r.status });
+    throw new Error('Unreadable response from the Host.');
+  }
   if (!r.ok) {
     throw Object.assign(new Error(out.error || 'Request failed'), { code: 'http_' + r.status });
   }
@@ -163,25 +245,52 @@ async function callTool(name, args = {}) {
   return out;
 }
 
-function stableRequestId(key) {
-  if (!state.pendingReqIds.has(key)) {
-    const rand = crypto.randomUUID ? crypto.randomUUID().slice(0, 12) : String(Date.now());
-    state.pendingReqIds.set(key, 'gui-' + rand);
-  }
-  return state.pendingReqIds.get(key);
+// A retry after a lost response must replay the exact request Core already fingerprinted, so the pending entry
+// keeps the request id, the version the first attempt carried and the arguments it was built from. If the user
+// changed the arguments (a different caption or note), the request is a new one and gets a new id and version.
+const PENDING_REQUEST_TTL_MS = 2 * 60 * 1000;
+function stableRequest(key, args) {
+  const fingerprint = JSON.stringify(args);
+  const now = Date.now();
+  const existing = state.pendingReqIds.get(key);
+  // An entry older than the TTL is a stale lost-response record: replaying it could hide a newer, deliberate write.
+  if (existing && existing.fingerprint === fingerprint && now - existing.created_at < PENDING_REQUEST_TTL_MS) return existing;
+  const rand = crypto.randomUUID ? crypto.randomUUID().slice(0, 12) : String(now);
+  const entry = { id: 'gui-' + rand, version: state.version, fingerprint, created_at: now };
+  state.pendingReqIds.set(key, entry);
+  return entry;
 }
-function clearRequestId(key) {
-  state.pendingReqIds.delete(key);
+// Only the attempt that owns the entry may clear it; a slower earlier attempt must not drop a newer one.
+function clearRequestId(key, owner) {
+  if (!owner || state.pendingReqIds.get(key) === owner) state.pendingReqIds.delete(key);
+}
+
+// True when the write may have committed even though the page got no answer: a network failure, a timeout or a
+// server error. A 4xx answer or a Core status such as stale_version is a definite "not applied".
+function outcomeUnknown(err) {
+  if (!err.code) return true;
+  return /^http_(5\d\d|408)$/.test(String(err.code));
 }
 
 async function writeTool(name, args, reqKey) {
-  const request_id = stableRequestId(reqKey || name + JSON.stringify(args));
-  const payload = { ...args, request_id, expected_version: state.version };
+  const key = reqKey || name + JSON.stringify(args);
+  const pending = stableRequest(key, args);
+  const payload = { ...args, request_id: pending.id, expected_version: pending.version };
+  pending.inFlight = true;
   try {
     const res = await callTool(name, payload);
-    clearRequestId(reqKey || name + JSON.stringify(args));
+    pending.inFlight = false;
+    clearRequestId(key, pending);
+    // The user has moved on: a lost-response record for any other write is no longer something to replay, or a later
+    // deliberate repeat of it would be answered with its old receipt instead of being applied. Writes still waiting
+    // for their own answer keep their entry.
+    for (const [otherKey, entry] of state.pendingReqIds) {
+      if (entry !== pending && !entry.inFlight) state.pendingReqIds.delete(otherKey);
+    }
     return res;
   } catch (err) {
+    pending.inFlight = false;
+    if (!outcomeUnknown(err)) clearRequestId(key, pending);
     if (err.code === 'stale_version') {
       state.banner = {
         kind: 'warn',
@@ -208,6 +317,7 @@ async function loadCreditsOnce() {
 async function refreshListsSummary() {
   const res = await callTool('cornerpost.lists.list', {});
   state.listsSummary = res.lists || [];
+  if (res.viewer) state.viewer = res.viewer;
 }
 
 async function encodeImageFile(file) {
@@ -313,7 +423,7 @@ function renderHeader(currentPath, initialQuery = '', initialArea = '') {
     type: 'text',
     class: 'cp-search-area',
     name: 'area',
-    placeholder: 'Area (e.g. Harbor City, Bayview)',
+    placeholder: 'Neighborhood or area',
     'aria-label': 'Area filter',
     value: initialArea,
   });
@@ -354,10 +464,12 @@ function renderHeader(currentPath, initialQuery = '', initialArea = '') {
         { class: 'cp-nav', 'aria-label': 'Primary navigation' },
         link('/search', { class: currentPath === '/search' ? 'active' : '' }, 'Browse'),
         link('/lists', { class: currentPath.startsWith('/lists') ? 'active' : '' }, `Saved Lists (${listCount})`),
-        link('/reviewers/u-ana', { class: 'cp-user-pill', title: 'Signed-in reviewer profile' },
-          el('span', { class: 'cp-avatar-xs', 'aria-hidden': 'true' }, 'AM'),
-          'Ana M.'
-        )
+        state.viewer
+          ? link('/reviewers/' + encodeURIComponent(state.viewer.reviewer_id), { class: 'cp-user-pill', title: 'Your reviewer profile' },
+              el('span', { class: 'cp-avatar-xs', 'aria-hidden': 'true' }, initials(state.viewer.display_name)),
+              state.viewer.display_name
+            )
+          : null
       )
     )
   );
@@ -443,13 +555,22 @@ function renderReviewCard(review, { showPlaceLink = false, onReport, onWithdrawR
         ...review.photos.map((ph) => {
           const img = el('img', { alt: ph.caption || 'Customer review photo', 'data-photo-id': ph.photo_id });
           loadReviewPhotoInto(img, review.review_id, ph.photo_id);
-          img.addEventListener('click', () => {
-            if (img.src) openPhotoLightbox(img.src, ph.caption, ph.credit);
-          });
+          const openBtn = el(
+            'button',
+            {
+              type: 'button',
+              class: 'cp-photo-open',
+              'aria-label': 'Open photo: ' + (ph.caption || 'review photo'),
+              onclick: () => {
+                if (img.src) openPhotoLightbox(img.src, ph.caption, ph.credit);
+              },
+            },
+            img
+          );
           return el(
             'figure',
             { class: 'cp-review-photo-card' },
-            img,
+            openBtn,
             el('figcaption', { class: 'cp-review-photo-cap' },
               ph.caption || 'Review photo',
               ph.credit ? el('div', {}, ph.credit) : null
@@ -474,7 +595,7 @@ function renderReviewCard(review, { showPlaceLink = false, onReport, onWithdrawR
       reportControl = el(
         'span',
         { class: 'cp-review-foot' },
-        el('span', { class: 'cp-pill warn', 'data-testid': 'report-status-pill' }, `Reported (${review.my_report.reason.replace(/_/g, ' ')}) · Open`),
+        el('span', { class: 'cp-pill warn', 'data-testid': 'report-status-pill' }, `Reported: ${reportReasonLabel(review.my_report.reason)} · Open`),
         el(
           'button',
           {
@@ -490,7 +611,7 @@ function renderReviewCard(review, { showPlaceLink = false, onReport, onWithdrawR
       reportControl = el(
         'span',
         { class: 'cp-pill', 'data-testid': 'report-status-pill' },
-        `Report resolved: ${review.my_report.outcome}`
+        review.my_report.outcome === 'removed' ? 'Your report was resolved: review removed' : 'Your report was resolved: review kept'
       );
     } else {
       reportControl = el(
@@ -536,7 +657,7 @@ function renderReviewCard(review, { showPlaceLink = false, onReport, onWithdrawR
           'div',
           { class: 'cp-review-rating-line' },
           link('/places/' + encodeURIComponent(review.place_id), { class: 'cp-author-name' }, review.place_name),
-          el('span', {}, `· ${CATEGORY_LABELS[review.place_category] || review.place_category} · ${review.place_area}`),
+          el('span', {}, `· ${categoryLabel(review.place_category)} · ${review.place_area}`),
           !review.recommended ? el('span', { class: 'cp-pill warn' }, 'Not recommended') : null
         )
       : null,
@@ -561,6 +682,7 @@ function openAskQuestionDialog(place, onDone) {
   const textarea = el('textarea', {
     rows: 4,
     required: true,
+    maxlength: 1200,
     placeholder: `Ask ${place.name} or the community a public question…`,
     'data-testid': 'question-input',
   });
@@ -578,19 +700,19 @@ function openAskQuestionDialog(place, onDone) {
         if (!text) return;
         submitBtn.disabled = true;
         try {
-          await writeTool('cornerpost.questions.ask', { place_id: place.place_id, text }, 'ask:' + place.place_id + ':' + text);
+          await writeTool('cornerpost.questions.ask', { place_id: place.place_id, text }, 'ask:' + place.place_id + ':' + hashKey(text));
           dlg.close();
           setBanner('ok', 'Your public question was posted.');
           await onDone();
         } catch (err) {
-          errP.textContent = err.message;
+          errP.textContent = friendlyError(err);
           errP.hidden = false;
         } finally {
           submitBtn.disabled = false;
         }
       },
     },
-    el('div', { class: 'cp-field' }, el('label', {}, 'Your Question'), textarea),
+    field('Your Question', textarea),
     errP,
     el('div', { class: 'cp-dialog-foot' },
       el('button', { type: 'button', class: 'cp-btn', onclick: () => dlg.close() }, 'Cancel'),
@@ -622,6 +744,7 @@ function openReportReviewDialog(review, onDone) {
   );
   const detail = el('textarea', {
     rows: 3,
+    maxlength: 1000,
     placeholder: 'Optional details explaining why this review should be checked…',
     'data-testid': 'report-detail-input',
   });
@@ -646,15 +769,15 @@ function openReportReviewDialog(review, onDone) {
           setBanner('ok', 'Review report submitted.');
           await onDone();
         } catch (err) {
-          errP.textContent = err.message;
+          errP.textContent = friendlyError(err);
           errP.hidden = false;
         } finally {
           submitBtn.disabled = false;
         }
       },
     },
-    el('div', { class: 'cp-field' }, el('label', {}, 'Reason'), select),
-    el('div', { class: 'cp-field' }, el('label', {}, 'Details (optional)'), detail),
+    field('Reason', select),
+    field('Details (optional)', detail),
     errP,
     el('div', { class: 'cp-dialog-foot' },
       el('button', { type: 'button', class: 'cp-btn', onclick: () => dlg.close() }, 'Cancel'),
@@ -682,21 +805,25 @@ function openSaveToListDialog(place, onDone) {
   errP.hidden = true;
   const noteInput = el('textarea', {
     rows: 2,
+    maxlength: 2000,
     placeholder: 'Optional private note for this listing…',
     'data-testid': 'save-note-input',
   });
   const listSelect = el(
     'select',
     { 'data-testid': 'save-list-select' },
-    ...state.listsSummary.map((l) =>
-      el(
+    ...state.listsSummary.map((l) => {
+      const already = l.place_ids.includes(place.place_id);
+      return el(
         'option',
-        { value: l.list_id },
-        `${l.name} (${l.item_count} saved)${l.place_ids.includes(place.place_id) ? ' — already saved' : ''}`
-      )
-    )
+        { value: l.list_id, disabled: already },
+        `${l.name} (${l.item_count} saved)${already ? ' — already saved here' : ''}`
+      );
+    })
   );
-  const newListName = el('input', { type: 'text', placeholder: 'Or type a new list name…', 'data-testid': 'save-new-list-name' });
+  const firstOpen = state.listsSummary.find((l) => !l.place_ids.includes(place.place_id));
+  listSelect.value = firstOpen ? firstOpen.list_id : '';
+  const newListName = el('input', { type: 'text', maxlength: 100, placeholder: 'Or type a new list name…', 'data-testid': 'save-new-list-name' });
   const submitBtn = el('button', { type: 'submit', class: 'cp-btn primary', 'data-testid': 'save-list-submit' }, 'Save to List');
 
   const form = el(
@@ -710,8 +837,17 @@ function openSaveToListDialog(place, onDone) {
           let targetListId = listSelect.value;
           const freshName = newListName.value.trim();
           if (freshName) {
-            const created = await writeTool('cornerpost.lists.create', { name: freshName, description: '' }, 'create-list:' + freshName);
-            targetListId = created.list.list_id;
+            try {
+              const created = await writeTool('cornerpost.lists.create', { name: freshName, description: '' }, 'create-list:' + freshName);
+              targetListId = created.list.list_id;
+            } catch (createErr) {
+              // The list may exist already because an earlier attempt committed and its response was lost.
+              if (createErr.code !== 'already_exists') throw createErr;
+              await refreshListsSummary();
+              const existing = state.listsSummary.find((l) => l.name.toLowerCase() === freshName.toLowerCase());
+              if (!existing) throw createErr;
+              targetListId = existing.list_id;
+            }
           }
           if (!targetListId) throw new Error('Choose an existing list or enter a new list name.');
           await writeTool(
@@ -724,16 +860,16 @@ function openSaveToListDialog(place, onDone) {
           setBanner('ok', `Saved ${place.name} to your list.`);
           await onDone();
         } catch (err) {
-          errP.textContent = err.message;
+          errP.textContent = friendlyError(err);
           errP.hidden = false;
         } finally {
           submitBtn.disabled = false;
         }
       },
     },
-    state.listsSummary.length ? el('div', { class: 'cp-field' }, el('label', {}, 'Choose a list'), listSelect) : null,
-    el('div', { class: 'cp-field' }, el('label', {}, 'Or create a new list'), newListName),
-    el('div', { class: 'cp-field' }, el('label', {}, 'Private note (optional)'), noteInput),
+    state.listsSummary.length ? field('Choose a list', listSelect) : null,
+    field('Or create a new list', newListName),
+    field('Private note (optional)', noteInput),
     errP,
     el('div', { class: 'cp-dialog-foot' },
       el('button', { type: 'button', class: 'cp-btn', onclick: () => dlg.close() }, 'Cancel'),
@@ -775,7 +911,7 @@ async function renderHome() {
       'div',
       { class: 'cp-hero-content' },
       el('h1', {}, 'Read every side before you book'),
-      el('p', {}, 'Independent local listings, chronological customer reviews, reviewer histories, owner replies, and not-recommended reviews across Harbor City.'),
+      el('p', {}, 'Independent local listings, chronological customer reviews, reviewer histories, owner replies, and not-recommended reviews in your neighborhood.'),
       el(
         'div',
         { class: 'cp-hero-actions' },
@@ -811,7 +947,7 @@ async function renderHome() {
       'div',
       { class: 'cp-section-head' },
       el('h2', {}, 'Most Reviewed Local Businesses'),
-      link('/search', {}, 'Browse all 24 businesses →')
+      link('/search', {}, `Browse all ${topPlaces.total} businesses →`)
     ),
     el(
       'div',
@@ -827,7 +963,7 @@ async function renderHome() {
             { class: 'cp-place-card-body' },
             link('/places/' + encodeURIComponent(p.place_id), { class: 'cp-place-card-title' }, p.name),
             starWidget(p.rating_average, { showNum: true, countText: `(${p.review_count} reviews)` }),
-            el('div', { class: 'cp-place-card-meta' }, `${p.price_tier} · ${CATEGORY_LABELS[p.category] || p.category} · ${p.area}`),
+            el('div', { class: 'cp-place-card-meta' }, `${p.price_tier} · ${categoryLabel(p.category)} · ${p.area}`),
             el('div', { class: 'cp-place-card-meta' },
               el('span', { class: 'cp-pill ' + st.cls }, st.text),
               p.not_recommended_count > 0 ? ` · ${p.not_recommended_count} not recommended` : ''
@@ -878,7 +1014,8 @@ async function renderSearch(params) {
     'select',
     { 'aria-label': 'Filter by category', onchange: (e) => pushFilters({ category: e.target.value }) },
     el('option', { value: '', selected: category === '' }, 'All categories'),
-    ...Object.entries(CATEGORY_LABELS).map(([k, lbl]) => el('option', { value: k, selected: category === k }, lbl))
+    ...Object.entries({ ...CATEGORY_LABELS, ...(category && !Object.hasOwn(CATEGORY_LABELS, category) ? { [category]: humanize(category) } : {}) })
+      .map(([k, lbl]) => el('option', { value: k, selected: category === k }, lbl))
   );
   const priceSel = el(
     'select',
@@ -893,16 +1030,16 @@ async function renderSearch(params) {
     el('option', { value: 'reviews', selected: sort === 'reviews' }, 'Most Reviewed'),
     el('option', { value: 'name', selected: sort === 'name' }, 'Name (A–Z)')
   );
-  const openChk = el('input', { type: 'checkbox', checked: openOnly, onchange: (e) => pushFilters({ open: e.target.checked }) });
+  const openChk = el('input', { type: 'checkbox', id: 'cp-open-only', checked: openOnly, onchange: (e) => pushFilters({ open: e.target.checked }) });
 
   const rail = el(
     'aside',
     { class: 'cp-filter-rail', 'aria-label': 'Search filters' },
     el('h2', {}, 'Filters'),
-    el('div', { class: 'cp-filter-group' }, el('label', {}, 'Category'), catSel),
-    el('div', { class: 'cp-filter-group' }, el('label', {}, 'Price'), priceSel),
-    el('div', { class: 'cp-filter-group' }, el('label', {}, 'Sort By'), sortSel),
-    el('div', { class: 'cp-filter-group' }, el('label', { class: 'cp-check-row' }, openChk, 'Open businesses only')),
+    filterGroup('Category', catSel),
+    filterGroup('Price', priceSel),
+    filterGroup('Sort By', sortSel),
+    el('div', { class: 'cp-filter-group' }, el('label', { class: 'cp-check-row', for: 'cp-open-only' }, openChk, 'Open businesses only')),
     (category || query || area || price || openOnly)
       ? el('button', { type: 'button', class: 'cp-btn sm', onclick: () => navigate('/search') }, 'Clear all filters')
       : null
@@ -910,7 +1047,7 @@ async function renderSearch(params) {
 
   const headingParts = [];
   if (query) headingParts.push(`"${query}"`);
-  else if (category) headingParts.push(CATEGORY_LABELS[category] || category);
+  else if (category) headingParts.push(categoryLabel(category));
   else headingParts.push('All Local Businesses');
   if (area) headingParts.push(`in ${area}`);
 
@@ -1038,11 +1175,13 @@ async function renderPlaceDetail(placeId, params) {
   const actionBar = el(
     'div',
     { class: 'cp-action-bar' },
-    link(
-      '/places/' + encodeURIComponent(place.place_id) + '/review',
-      { class: 'cp-btn primary', 'data-testid': 'write-review-link' },
-      place.my_review_id ? '★ Edit Your Review' : '★ Write a Review'
-    ),
+    !place.my_review_id && place.my_removed_review_id
+      ? el('span', { class: 'cp-pill closed', 'data-testid': 'review-removed-note' }, 'Your review was removed by moderation')
+      : link(
+          '/places/' + encodeURIComponent(place.place_id) + '/review',
+          { class: 'cp-btn primary', 'data-testid': 'write-review-link' },
+          place.my_review_id ? '★ Edit Your Review' : '★ Write a Review'
+        ),
     el(
       'button',
       {
@@ -1063,7 +1202,7 @@ async function renderPlaceDetail(placeId, params) {
       },
       'Ask a Question'
     ),
-    link('/search?category=' + encodeURIComponent(place.category), { class: 'cp-btn' }, `More in ${CATEGORY_LABELS[place.category]}`)
+    link('/search?category=' + encodeURIComponent(place.category), { class: 'cp-btn' }, `More in ${categoryLabel(place.category)}`)
   );
 
   // Rating Distribution
@@ -1143,7 +1282,7 @@ async function renderPlaceDetail(placeId, params) {
       setBanner('ok', 'Report withdrawn.');
       await renderRoute();
     } catch (err) {
-      setBanner('error', err.message);
+      setBanner('error', friendlyError(err));
     }
   };
 
@@ -1201,12 +1340,13 @@ async function renderPlaceDetail(placeId, params) {
                     class: 'cp-btn sm danger',
                     'data-testid': 'delete-question-btn',
                     onclick: async () => {
+                      if (!confirmAction('Delete your public question? This cannot be undone.')) return;
                       try {
                         await writeTool('cornerpost.questions.delete', { question_id: q.question_id }, 'del-q:' + q.question_id);
                         setBanner('ok', 'Question deleted.');
                         await renderRoute();
                       } catch (err) {
-                        setBanner('error', err.message);
+                        setBanner('error', friendlyError(err));
                       }
                     },
                   },
@@ -1245,7 +1385,7 @@ async function renderPlaceDetail(placeId, params) {
     'table',
     { class: 'cp-hours-table' },
     ...['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) =>
-      el('tr', {}, el('td', {}, d), el('td', {}, place.hours[d] || 'Closed'))
+      el('tr', {}, el('td', {}, DAY_LABELS[d]), el('td', {}, place.hours[d] || 'Closed'))
     )
   );
 
@@ -1297,8 +1437,8 @@ async function renderPlaceDetail(placeId, params) {
       ? el(
           'div',
           { class: 'cp-info-row' },
-          el('div', { class: 'cp-info-label' }, 'External Reference'),
-          el('div', { class: 'cp-author-meta' }, `${place.external_ref.app_id} / ${place.external_ref.object_type}: ${place.external_ref.object_id}`)
+          el('div', { class: 'cp-info-label' }, 'Linked Record'),
+          el('div', { class: 'cp-author-meta', 'data-testid': 'external-ref' }, `Linked to a ${humanize(place.external_ref.object_type).toLowerCase()} record in ${humanize(place.external_ref.app_id)}`)
         )
       : null,
     savedBox,
@@ -1359,7 +1499,7 @@ async function renderNotRecommended(placeId, params) {
     navigate('/places/' + encodeURIComponent(placeId) + '/not-recommended' + (next.toString() ? '?' + next.toString() : ''));
   };
 
-  const qInput = el('input', { type: 'search', placeholder: 'Search not-recommended reviews…', value: revQ });
+  const qInput = el('input', { type: 'search', maxlength: 200, 'aria-label': 'Search not-recommended reviews', placeholder: 'Search not-recommended reviews…', value: revQ });
   const toolbar = el(
     'form',
     {
@@ -1392,9 +1532,13 @@ async function renderNotRecommended(placeId, params) {
         renderReviewCard(r, {
           onReport: (rev) => openReportReviewDialog(rev, () => renderRoute()),
           onWithdrawReport: async (rp) => {
-            await writeTool('cornerpost.reviews.report.withdraw', { report_id: rp.report_id }, 'withdraw:' + rp.report_id);
-            setBanner('ok', 'Report withdrawn.');
-            await renderRoute();
+            try {
+              await writeTool('cornerpost.reviews.report.withdraw', { report_id: rp.report_id }, 'withdraw:' + rp.report_id);
+              setBanner('ok', 'Report withdrawn.');
+              await renderRoute();
+            } catch (err) {
+              setBanner('error', friendlyError(err));
+            }
           },
         })
       )
@@ -1456,6 +1600,16 @@ async function renderWriteReview(placeId) {
   if (place.my_review_id) {
     existing = (await callTool('cornerpost.reviews.get', { review_id: place.my_review_id })).review;
   }
+  if (!existing && place.my_removed_review_id) {
+    document.title = `Review removed — ${place.name} — Cornerpost`;
+    return el(
+      'div',
+      { class: 'cp-form-card' },
+      el('p', {}, link('/places/' + encodeURIComponent(place.place_id), {}, `← Back to ${place.name}`)),
+      el('h1', { class: 'cp-section-title' }, `Your review of ${place.name} was removed`),
+      el('p', {}, 'Cornerpost moderation removed your earlier review of this business, so it can no longer be edited, deleted, or replaced from this account.')
+    );
+  }
   document.title = `${existing ? 'Edit Review' : 'Write a Review'} — ${place.name} — Cornerpost`;
 
   let rating = existing ? existing.rating : 0;
@@ -1484,6 +1638,7 @@ async function renderWriteReview(placeId) {
   const textarea = el('textarea', {
     rows: 6,
     required: true,
+    maxlength: 5000,
     placeholder: `Share concrete details about your experience with ${place.name} (timing, written quotes, communication, quality)…`,
     value: existing ? existing.text : '',
     'data-testid': 'review-text-input',
@@ -1495,7 +1650,7 @@ async function renderWriteReview(placeId) {
   const charCounter = el('div', { class: 'cp-author-meta' }, `${(existing ? existing.text : '').length} characters`);
 
   const fileInput = el('input', { type: 'file', accept: 'image/png,image/jpeg', 'data-testid': 'review-photo-file' });
-  const captionInput = el('input', { type: 'text', placeholder: 'Optional photo caption…', 'data-testid': 'review-photo-caption' });
+  const captionInput = el('input', { type: 'text', maxlength: 240, placeholder: 'Optional photo caption…', 'data-testid': 'review-photo-caption' });
   const errBox = el('p', { class: 'cp-banner error', role: 'alert' });
   errBox.hidden = true;
 
@@ -1528,27 +1683,27 @@ async function renderWriteReview(placeId) {
           if (existing) {
             const payload = { review_id: existing.review_id, rating, text };
             if (photo) payload.photo = photo;
-            await writeTool('cornerpost.reviews.update', payload, 'rev-upd:' + existing.review_id + ':' + rating + ':' + text.length);
+            await writeTool('cornerpost.reviews.update', payload, 'rev-upd:' + existing.review_id + ':' + hashKey({ rating, text, photo: photo?.sha256 || null }));
             setBanner('ok', 'Your review has been updated.');
           } else {
             const payload = { place_id: place.place_id, rating, text };
             if (photo) payload.photo = photo;
-            await writeTool('cornerpost.reviews.create', payload, 'rev-new:' + place.place_id + ':' + rating + ':' + text.length);
+            await writeTool('cornerpost.reviews.create', payload, 'rev-new:' + place.place_id + ':' + hashKey({ rating, text, photo: photo?.sha256 || null }));
             setBanner('ok', 'Your review has been posted.');
           }
           navigate('/places/' + encodeURIComponent(place.place_id));
         } catch (err) {
-          errBox.textContent = err.message;
+          errBox.textContent = friendlyError(err);
           errBox.hidden = false;
         } finally {
           submitBtn.disabled = false;
         }
       },
     },
-    el('div', { class: 'cp-field' }, el('label', {}, 'Overall Rating'), el('div', { class: 'cp-star-picker' }, ...starButtons), ' ', ratingLabel),
-    el('div', { class: 'cp-field' }, el('label', {}, 'Your Review'), textarea, charCounter),
-    el('div', { class: 'cp-field' }, el('label', {}, 'Attach Photo (optional PNG or JPEG)'), fileInput),
-    el('div', { class: 'cp-field' }, el('label', {}, 'Photo Caption (optional)'), captionInput),
+    el('fieldset', { class: 'cp-field cp-fieldset' }, el('legend', {}, 'Overall Rating'), el('div', { class: 'cp-star-picker' }, ...starButtons), ' ', ratingLabel),
+    field('Your Review', textarea, charCounter),
+    field('Attach Photo (optional PNG or JPEG)', fileInput),
+    field('Photo Caption (optional)', captionInput),
     errBox,
     el(
       'div',
@@ -1563,12 +1718,13 @@ async function renderWriteReview(placeId) {
               class: 'cp-btn danger',
               'data-testid': 'delete-review-btn',
               onclick: async () => {
+                if (!confirmAction('Delete your review? This cannot be undone.')) return;
                 try {
                   await writeTool('cornerpost.reviews.delete', { review_id: existing.review_id }, 'rev-del:' + existing.review_id);
                   setBanner('ok', 'Your review was deleted.');
                   navigate('/places/' + encodeURIComponent(place.place_id));
                 } catch (err) {
-                  errBox.textContent = err.message;
+                  errBox.textContent = friendlyError(err);
                   errBox.hidden = false;
                 }
               },
@@ -1593,8 +1749,8 @@ async function renderListsIndex() {
   document.title = 'Saved Lists — Cornerpost';
   await refreshListsSummary();
 
-  const nameInput = el('input', { type: 'text', required: true, placeholder: 'e.g. Moving shortlist', 'data-testid': 'new-list-name' });
-  const descInput = el('input', { type: 'text', placeholder: 'Optional description…', 'data-testid': 'new-list-desc' });
+  const nameInput = el('input', { type: 'text', required: true, maxlength: 100, placeholder: 'e.g. Moving shortlist', 'data-testid': 'new-list-name' });
+  const descInput = el('input', { type: 'text', maxlength: 400, placeholder: 'Optional description…', 'data-testid': 'new-list-desc' });
   const errBox = el('p', { class: 'cp-banner error', role: 'alert' });
   errBox.hidden = true;
 
@@ -1613,14 +1769,14 @@ async function renderListsIndex() {
           setBanner('ok', `Created list "${name}".`);
           await renderRoute();
         } catch (err) {
-          errBox.textContent = err.message;
+          errBox.textContent = friendlyError(err);
           errBox.hidden = false;
         }
       },
     },
     el('h2', {}, 'Create a Saved List'),
-    el('div', { class: 'cp-field' }, el('label', {}, 'List Name'), nameInput),
-    el('div', { class: 'cp-field' }, el('label', {}, 'Description (optional)'), descInput),
+    field('List Name', nameInput),
+    field('Description (optional)', descInput),
     errBox,
     el('button', { type: 'submit', class: 'cp-btn primary', 'data-testid': 'create-list-btn' }, 'Create List')
   );
@@ -1644,13 +1800,14 @@ async function renderListsIndex() {
                 class: 'cp-btn sm danger',
                 'data-testid': 'delete-list-btn',
                 onclick: async () => {
+                  if (!confirmAction(`Delete the saved list "${l.name}" and its private notes?`)) return;
                   try {
                     await writeTool('cornerpost.lists.delete', { list_id: l.list_id }, 'list-del:' + l.list_id);
                     await refreshListsSummary();
                     setBanner('ok', `Deleted list "${l.name}".`);
                     await renderRoute();
                   } catch (err) {
-                    setBanner('error', err.message);
+                    setBanner('error', friendlyError(err));
                   }
                 },
               },
@@ -1680,8 +1837,8 @@ async function renderListDetail(listId) {
   const list = listRes.list;
   document.title = `${list.name} — Saved Lists — Cornerpost`;
 
-  const renameInput = el('input', { type: 'text', value: list.name, 'aria-label': 'List name', 'data-testid': 'rename-list-input' });
-  const descInput = el('input', { type: 'text', value: list.description, 'aria-label': 'List description', 'data-testid': 'edit-list-desc-input' });
+  const renameInput = el('input', { type: 'text', maxlength: 100, value: list.name, 'aria-label': 'List name', 'data-testid': 'rename-list-input' });
+  const descInput = el('input', { type: 'text', maxlength: 400, value: list.description, 'aria-label': 'List description', 'data-testid': 'edit-list-desc-input' });
   const renameForm = el(
     'form',
     {
@@ -1698,7 +1855,7 @@ async function renderListDetail(listId) {
           setBanner('ok', 'List details updated.');
           await renderRoute();
         } catch (err) {
-          setBanner('error', err.message);
+          setBanner('error', friendlyError(err));
         }
       },
     },
@@ -1711,7 +1868,7 @@ async function renderListDetail(listId) {
   const savedIds = new Set(list.items.map((x) => x.place_id));
   const addable = allPlacesRes.places.filter((p) => !savedIds.has(p.place_id));
   const addSel = el('select', { 'aria-label': 'Choose a business to add', 'data-testid': 'add-place-select' }, ...addable.map((p) => el('option', { value: p.place_id }, `${p.name} (${p.area})`)));
-  const addNote = el('input', { type: 'text', placeholder: 'Optional private note…', 'data-testid': 'add-place-note' });
+  const addNote = el('input', { type: 'text', maxlength: 2000, 'aria-label': 'Optional private note', placeholder: 'Optional private note…', 'data-testid': 'add-place-note' });
   const addForm = addable.length
     ? el(
         'form',
@@ -1729,7 +1886,7 @@ async function renderListDetail(listId) {
               setBanner('ok', 'Added business to list.');
               await renderRoute();
             } catch (err) {
-              setBanner('error', err.message);
+              setBanner('error', friendlyError(err));
             }
           },
         },
@@ -1744,6 +1901,7 @@ async function renderListDetail(listId) {
         const p = it.place;
         const noteArea = el('textarea', {
           rows: 2,
+          maxlength: 2000,
           value: it.note,
           placeholder: 'Write a private note about this business…',
           'data-testid': 'item-note-input-' + p.place_id,
@@ -1767,13 +1925,14 @@ async function renderListDetail(listId) {
                 class: 'cp-btn sm danger',
                 'data-testid': 'remove-item-btn-' + p.place_id,
                 onclick: async () => {
+                  if (!confirmAction(`Remove ${p.name} from this list?`)) return;
                   try {
                     await writeTool('cornerpost.lists.item.remove', { list_id: list.list_id, place_id: p.place_id }, 'rem:' + list.list_id + ':' + p.place_id);
                     await refreshListsSummary();
                     setBanner('ok', `Removed ${p.name} from list.`);
                     await renderRoute();
                   } catch (err) {
-                    setBanner('error', err.message);
+                    setBanner('error', friendlyError(err));
                   }
                 },
               },
@@ -1790,17 +1949,17 @@ async function renderListDetail(listId) {
                   await writeTool(
                     'cornerpost.lists.item.note',
                     { list_id: list.list_id, place_id: p.place_id, note: noteArea.value.trim() },
-                    'note:' + list.list_id + ':' + p.place_id + ':' + noteArea.value.trim()
+                    'note:' + list.list_id + ':' + p.place_id + ':' + hashKey(noteArea.value.trim())
                   );
                   state.formDirty = false;
                   setBanner('ok', `Saved private note for ${p.name}.`);
                   await renderRoute();
                 } catch (err) {
-                  setBanner('error', err.message);
+                  setBanner('error', friendlyError(err));
                 }
               },
             },
-            el('div', { class: 'cp-field' }, el('label', {}, 'Private Note'), noteArea),
+            field('Private Note', noteArea),
             el('button', { type: 'submit', class: 'cp-btn sm', 'data-testid': 'save-note-btn-' + p.place_id }, 'Save Private Note')
           )
         );
@@ -1871,7 +2030,7 @@ async function renderRoute({ silent = false } = {}) {
     root.replaceChildren(
       header,
       bannerSlot,
-      el('main', { class: 'cp-main' }, el('h1', { class: 'cp-section-title' }, 'Unable to load'), el('div', { class: 'cp-banner error', role: 'alert' }, el('span', {}, err.message || 'Unable to load Cornerpost.')))
+      el('main', { class: 'cp-main' }, el('h1', { class: 'cp-section-title' }, 'Unable to load'), el('div', { class: 'cp-banner error', role: 'alert' }, el('span', {}, friendlyError(err))))
     );
   }
 }

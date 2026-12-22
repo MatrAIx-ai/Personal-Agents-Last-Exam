@@ -131,6 +131,15 @@ function latestReportForReview(data, reviewId) {
   return matches.slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || cmpStr(b.report_id, a.report_id))[0];
 }
 
+function viewerSummary(data) {
+  const user = data.reviewers.find((u) => u.reviewer_id === data.user_reviewer_id);
+  return {
+    reviewer_id: data.user_reviewer_id,
+    display_name: user ? user.display_name : 'Account User',
+    area: user ? user.area : '',
+  };
+}
+
 function reviewView(data, review, virtualNow) {
   const place = data.places.find((p) => p.place_id === review.place_id);
   const reviewer = data.reviewers.find((u) => u.reviewer_id === review.reviewer_id);
@@ -140,7 +149,7 @@ function reviewView(data, review, virtualNow) {
     review_id: review.review_id,
     place_id: review.place_id,
     place_name: place ? place.name : review.place_id,
-    place_category: place ? place.category : 'auto_transport_moving',
+    place_category: place ? place.category : 'general',
     place_area: place ? place.area : '',
     reviewer: {
       reviewer_id: reviewer.reviewer_id,
@@ -154,7 +163,13 @@ function reviewView(data, review, virtualNow) {
     text: review.text,
     posted_at: review.posted_at,
     edited_at: review.edited_at,
-    edit_history: review.edit_history.map((e) => ({ rating: e.rating, text: e.text, edited_at: e.edited_at })),
+    edit_history: review.edit_history.map((e) => ({
+      rating: e.rating,
+      text: e.text,
+      edited_at: e.edited_at,
+      ...(e.request_id !== undefined ? { request_id: e.request_id } : {}),
+      ...(e.event_id !== undefined ? { event_id: e.event_id } : {}),
+    })),
     recommended: review.recommended,
     status: review.status,
     removed_at: review.removed_at,
@@ -217,12 +232,16 @@ function placeDetailView(data, place) {
   const myReview = data.reviews.find(
     (r) => r.place_id === place.place_id && r.reviewer_id === data.user_reviewer_id && r.status === 'active'
   );
+  const myRemovedReview = data.reviews.find(
+    (r) => r.place_id === place.place_id && r.reviewer_id === data.user_reviewer_id && r.status === 'removed'
+  );
   return {
     ...placeSummaryView(data, place),
     gallery_photos: [...place.gallery_photos],
     history: place.history.map((h) => ({ ...h, fields: [...h.fields] })),
     rating_distribution: agg.rating_distribution,
     my_review_id: myReview ? myReview.review_id : null,
+    my_removed_review_id: myRemovedReview ? myRemovedReview.review_id : null,
     saved_in_lists: saved,
   };
 }
@@ -289,6 +308,7 @@ module.exports = {
   sortReviews,
   reportView,
   latestReportForReview,
+  viewerSummary,
   reviewView,
   savedListsForPlace,
   placeSummaryView,

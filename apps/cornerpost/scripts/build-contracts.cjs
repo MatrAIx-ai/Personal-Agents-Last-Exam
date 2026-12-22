@@ -7,7 +7,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const APP = path.resolve(__dirname, '..');
-const REPO = path.resolve(APP, '../..');
+const RUNTIME_DIR = process.env.PALE_RUNTIME_ROOT
+  ? path.resolve(process.env.PALE_RUNTIME_ROOT)
+  : path.resolve(APP, '../../runtime');
+const REPO = path.resolve(RUNTIME_DIR, '..');
 const checkOnly = process.argv.includes('--check');
 
 const ISO_OFFSET = '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$';
@@ -30,7 +33,7 @@ const VERSION = obj({
   revision: { type: 'integer', minimum: 0 },
 });
 
-const CATEGORY_ENUM = ['auto_transport_moving', 'home_repair', 'clinics'];
+const CATEGORY_SLUG = { type: 'string', pattern: '^[a-z][a-z0-9_]{1,40}$' };
 const PRICE_ENUM = ['$', '$$', '$$$', '$$$$'];
 const PLACE_STATUS_ENUM = ['open', 'closed', 'temporarily_closed'];
 const REVIEW_SECTION_ENUM = ['recommended', 'not_recommended'];
@@ -67,7 +70,7 @@ const PLACE_HISTORY_ENTRY = obj({
 const PLACE_RECORD = obj({
   place_id: idStr(),
   name: str({ minLength: 1, maxLength: 140 }),
-  category: { type: 'string', enum: CATEGORY_ENUM },
+  category: CATEGORY_SLUG,
   subcategories: { type: 'array', items: str({ minLength: 1, maxLength: 60 }), minItems: 1, maxItems: 6 },
   area: str({ minLength: 1, maxLength: 80 }),
   address: str({ minLength: 1, maxLength: 200 }),
@@ -104,7 +107,9 @@ const EDIT_HISTORY_ENTRY = obj({
   rating: { type: 'integer', minimum: 1, maximum: 5 },
   text: str({ minLength: 1, maxLength: 5000 }),
   edited_at: tsStr(),
-});
+  request_id: nullable(str({ minLength: 1, maxLength: 120 })),
+  event_id: nullable(idStr()),
+}, ['rating', 'text', 'edited_at']);
 
 const OWNER_REPLY = obj({
   reply_id: idStr(),
@@ -130,7 +135,15 @@ const REVIEW_RECORD = obj({
   owner_reply: nullable(OWNER_REPLY),
   created_by_request_id: nullable(str({ minLength: 1, maxLength: 120 })),
   created_by_event_id: nullable(idStr()),
-});
+  edited_by_request_id: nullable(str({ minLength: 1, maxLength: 120 })),
+  edited_by_event_id: nullable(idStr()),
+  removed_by_event_id: nullable(idStr()),
+  recommendation_changed_by_event_id: nullable(idStr()),
+}, [
+  'review_id', 'place_id', 'reviewer_id', 'rating', 'text', 'posted_at', 'edited_at',
+  'edit_history', 'recommended', 'status', 'removed_at', 'removed_reason', 'photos',
+  'owner_reply', 'created_by_request_id', 'created_by_event_id',
+]);
 
 const QUESTION_AUTHOR = obj({
   kind: { type: 'string', enum: ['user', 'reviewer', 'owner'] },
@@ -169,7 +182,11 @@ const REPORT_RECORD = obj({
   withdrawn_at: nullable(tsStr()),
   created_by_request_id: nullable(str({ minLength: 1, maxLength: 120 })),
   resolved_by_event_id: nullable(idStr()),
-});
+  withdrawn_by_request_id: nullable(str({ minLength: 1, maxLength: 120 })),
+}, [
+  'report_id', 'review_id', 'reason', 'detail', 'status', 'outcome', 'resolution_note',
+  'created_at', 'resolved_at', 'withdrawn_at', 'created_by_request_id', 'resolved_by_event_id',
+]);
 
 const LIST_ITEM_RECORD = obj({
   place_id: idStr(),
@@ -177,7 +194,8 @@ const LIST_ITEM_RECORD = obj({
   note: str({ maxLength: 2000 }),
   note_updated_at: nullable(tsStr()),
   added_by_request_id: nullable(str({ minLength: 1, maxLength: 120 })),
-});
+  note_updated_by_request_id: nullable(str({ minLength: 1, maxLength: 120 })),
+}, ['place_id', 'added_at', 'note', 'note_updated_at', 'added_by_request_id']);
 
 const LIST_RECORD = obj({
   list_id: idStr(),
@@ -187,7 +205,8 @@ const LIST_RECORD = obj({
   updated_at: tsStr(),
   items: { type: 'array', items: LIST_ITEM_RECORD },
   created_by_request_id: nullable(str({ minLength: 1, maxLength: 120 })),
-});
+  updated_by_request_id: nullable(str({ minLength: 1, maxLength: 120 })),
+}, ['list_id', 'name', 'description', 'created_at', 'updated_at', 'items', 'created_by_request_id']);
 
 const NOTIFICATION_RECORD = obj({
   notification_id: idStr(),
@@ -208,6 +227,23 @@ const APPLIED_EVENT_RECORD = obj({
   at: tsStr(),
 });
 
+const DELETED_RECORD = obj({
+  kind: { type: 'string', enum: ['list', 'review', 'question', 'answer', 'photo'] },
+  id: idStr(),
+  deleted_at: tsStr(),
+  request_id: nullable(str({ minLength: 1, maxLength: 120 })),
+});
+
+const ID_COUNTERS = obj({
+  list: { type: 'integer', minimum: 0, maximum: 1000000000000 },
+  review: { type: 'integer', minimum: 0, maximum: 1000000000000 },
+  photo: { type: 'integer', minimum: 0, maximum: 1000000000000 },
+  question: { type: 'integer', minimum: 0, maximum: 1000000000000 },
+  report: { type: 'integer', minimum: 0, maximum: 1000000000000 },
+  notification: { type: 'integer', minimum: 0, maximum: 1000000000000 },
+  change: { type: 'integer', minimum: 0, maximum: 1000000000000 },
+}, []);
+
 // ---- Seed Schema ----
 const seedSchema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
@@ -227,7 +263,12 @@ const seedSchema = {
     lists: { type: 'array', items: LIST_RECORD },
     notifications: { type: 'array', items: NOTIFICATION_RECORD },
     applied_event_ids: { type: 'array', items: APPLIED_EVENT_RECORD },
-  }),
+    deleted_records: { type: 'array', items: DELETED_RECORD },
+    id_counters: ID_COUNTERS,
+  }, [
+    'account_id', 'owner_person_id', 'user_reviewer_id', 'settings', 'places',
+    'reviewers', 'reviews', 'questions', 'reports', 'lists', 'notifications', 'applied_event_ids',
+  ]),
 };
 
 // ---- Events Schema (8 incoming operations) ----
@@ -309,11 +350,17 @@ const eventsSchema = {
   ],
 };
 
+const VIEWER_SUMMARY = obj({
+  reviewer_id: idStr(),
+  display_name: str(),
+  area: str(),
+});
+
 // ---- Shared View Output Shapes for Tools ----
 const PLACE_SUMMARY = obj({
   place_id: idStr(),
   name: str(),
-  category: { type: 'string', enum: CATEGORY_ENUM },
+  category: CATEGORY_SLUG,
   subcategories: { type: 'array', items: str() },
   area: str(),
   address: str(),
@@ -355,6 +402,7 @@ const PLACE_DETAIL = obj({
   history: { type: 'array', items: PLACE_HISTORY_ENTRY },
   rating_distribution: RATING_DIST,
   my_review_id: nullable(idStr()),
+  my_removed_review_id: nullable(idStr()),
   saved_in_lists: { type: 'array', items: SAVED_IN_LIST_ITEM },
 });
 
@@ -384,7 +432,7 @@ const REVIEW_VIEW = obj({
   review_id: idStr(),
   place_id: idStr(),
   place_name: str(),
-  place_category: { type: 'string', enum: CATEGORY_ENUM },
+  place_category: CATEGORY_SLUG,
   place_area: str(),
   reviewer: REVIEWER_SUMMARY,
   rating: { type: 'integer', minimum: 1, maximum: 5 },
@@ -485,7 +533,7 @@ const tools = [
     resource_target: 'place',
     description: 'Search local business listings by category, free-text query, area label, price tier, or open status. Returns computed rating averages and review counts from visible recommended reviews.',
     inputSchema: obj({
-      category: { type: 'string', enum: CATEGORY_ENUM },
+      category: CATEGORY_SLUG,
       query: str({ maxLength: 200 }),
       area: str({ maxLength: 80 }),
       price_tier: { type: 'string', enum: PRICE_ENUM },
@@ -495,12 +543,13 @@ const tools = [
       offset: { type: 'integer', minimum: 0 },
     }, []),
     outputSchema: readOut({
+      viewer: VIEWER_SUMMARY,
       places: { type: 'array', items: PLACE_SUMMARY },
       total: { type: 'integer', minimum: 0 },
       limit: { type: 'integer', minimum: 1 },
       offset: { type: 'integer', minimum: 0 },
       facets: obj({
-        categories: { type: 'array', items: obj({ category: { type: 'string', enum: CATEGORY_ENUM }, count: { type: 'integer', minimum: 0 } }) },
+        categories: { type: 'array', items: obj({ category: CATEGORY_SLUG, count: { type: 'integer', minimum: 0 } }) },
         areas: { type: 'array', items: obj({ area: str(), count: { type: 'integer', minimum: 0 } }) },
       }),
     }),
@@ -626,6 +675,7 @@ const tools = [
     description: 'List all saved lists owned by the account, including item counts and saved listing IDs.',
     inputSchema: obj({}, []),
     outputSchema: readOut({
+      viewer: VIEWER_SUMMARY,
       lists: { type: 'array', items: LIST_SUMMARY },
     }),
   },

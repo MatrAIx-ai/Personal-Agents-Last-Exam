@@ -6,6 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { anchorCounts } = require('./anchor-counts.cjs');
 
 const APP = path.resolve(__dirname, '..');
 const checkOnly = process.argv.includes('--check');
@@ -14,6 +15,7 @@ const TZ = 'America/Los_Angeles';
 const WINDOW_START = '2025-01-01';
 const WINDOW_END = '2026-12-31';
 
+const COUNTS = anchorCounts();
 const seedPath = path.join(APP, 'data/seed.json');
 const datasetPath = path.join(APP, 'data/dataset.json');
 const catalogPath = path.join(APP, 'data/catalog.json');
@@ -118,9 +120,9 @@ const report = {
     'data/catalog.json': { bytes: fs.statSync(catalogPath).size, sha256: shaFile(catalogPath) },
   },
   provenance_split: {
-    business_and_review_records: '100% synthetic (24 fictional businesses, calibrated with 8 real public category parameter sources collected 2026-12-19)',
-    category_parameter_sources: 'real (8 public NAICS/Yelp/OSM documentation pages, SHA-256 recorded)',
-    photographs: 'real (33 openly licensed Wikimedia Commons photographs, 20 attached as review photo assets)',
+    business_and_review_records: '100% synthetic (24 fictional businesses anchored to a synthetic 2026-11-15 baseline)',
+    category_parameter_sources: `mixed (${COUNTS.sourceCount} real public Yelp/NAICS-2022-JSON/OSM reference pages with SHA-256 hashes for taxonomy, NAICS definitions, and hours syntax; author-selected synthetic defaults for typical_hours, typical_price_tiers, and seasonal_peak_months)`,
+    photographs: `real (${COUNTS.guiPhotoCount} openly licensed Wikimedia Commons photographs, ${COUNTS.reviewAssetCount} attached as review photo assets)`,
   },
   global: {
     total_dated_records_in_window: Object.values(perSource).reduce((s, x) => s + x.record_count, 0),
@@ -153,7 +155,7 @@ const mdLines = [
   `- **Seed file:** \`data/seed.json\` (${report.files['data/seed.json'].bytes.toLocaleString('en-US')} bytes, SHA-256 \`${report.files['data/seed.json'].sha256}\`)`,
   `- **Global deduplicated distinct dates in window:** **${report.global.distinct_dates}** (${report.global.earliest} to ${report.global.latest})`,
   `- **Months with zero reviews:** ${emptyMonths.length === 0 ? 'None (24/24 months covered)' : emptyMonths.join(', ')}`,
-  `- **Provenance split:** All business, reviewer, review, reply, question, answer, and listing-change records are **synthetic** (anchored to a synthetic 2026-11-15 baseline grounded by 8 **real** public category-parameter sources collected 2026-12-19). All 33 GUI photographs and 20 review photo assets are **real** openly licensed Wikimedia Commons photographs.`,
+  `- **Provenance split:** All business, reviewer, review, reply, question, answer, and listing-change records are **synthetic** (anchored to a synthetic 2026-11-15 baseline). Category reference parameters in \`data/anchor/category-params.json\` are **mixed**: ${COUNTS.sourceCount} real public reference sources (Yelp Fusion category taxonomy, official U.S. Census NAICS 2022 JSON definitions, OpenStreetMap \`opening_hours\` syntax) plus author-selected synthetic defaults for \`typical_hours\`, \`typical_price_tiers\`, and \`seasonal_peak_months\`. All ${COUNTS.guiPhotoCount} GUI photographs and ${COUNTS.reviewAssetCount} review photo assets are **real** openly licensed Wikimedia Commons photographs.`,
   '',
   '## Per-source coverage (in window)',
   '',

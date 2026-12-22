@@ -64,13 +64,18 @@ test('Responsive design & accessibility audit across 390, 768, and 1280 px on al
           for (const c of document.querySelectorAll('button, input, select, textarea')) {
             const rect = c.getBoundingClientRect();
             if (rect.width === 0 || rect.height === 0) continue;
+            // Accessible name per WAI-ARIA: aria-label / aria-labelledby / <label for> / wrapping <label> / legend / button text.
+            const byFor = c.id ? document.querySelector('label[for="' + CSS.escape(c.id) + '"]')?.textContent?.trim() : '';
+            const byLabelledBy = c.getAttribute('aria-labelledby')
+              ? document.getElementById(c.getAttribute('aria-labelledby'))?.textContent?.trim()
+              : '';
+            const isButton = c.tagName === 'BUTTON';
             const label =
               c.getAttribute('aria-label') ||
-              c.textContent?.trim() ||
-              c.getAttribute('placeholder') ||
+              byLabelledBy ||
+              byFor ||
               c.closest('label')?.textContent?.trim() ||
-              c.closest('.cp-field')?.querySelector('label')?.textContent?.trim() ||
-              c.closest('.cp-filter-group')?.querySelector('label')?.textContent?.trim() ||
+              (isButton ? c.textContent?.trim() : '') ||
               '';
             if (!label) unnamedControls.push(c.tagName + '.' + c.className);
           }
@@ -89,7 +94,7 @@ test('Responsive design & accessibility audit across 390, 768, and 1280 px on al
           const text = document.body.innerText || '';
           const hasRawNull = /\b(null|undefined)\b/.test(text);
           const hasRawEnum = /\b(auto_transport_moving|home_repair|temporarily_closed|fake_or_paid|not_recommended)\b/.test(text);
-          const hasInternalId = /\b(pl-\d{2}|rv-\d{4}|rv-ph-\d+|rv-tie-[abc]|lst-\d+|rp-\d+|qn-\d+|ntf-\d+)\b/.test(text);
+          const hasInternalId = /\b(pl-\d{2}|rv-\d{4}|rv-ph-\d+|rv-tie-[abc]|rv-ana-\d+|lst-\d+|rp-\d+|qn-\d+|ntf-\d+|ph-\d{3}|u-\d{3}|u-ana|car-[a-z-]+\d+)\b|cornerpost\.[a-z]/.test(text);
           return {
             overflow,
             h1Count: h1s.length,

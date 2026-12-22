@@ -10,11 +10,7 @@
       "properties": {
         "category": {
           "type": "string",
-          "enum": [
-            "auto_transport_moving",
-            "home_repair",
-            "clinics"
-          ]
+          "pattern": "^[a-z][a-z0-9_]{1,40}$"
         },
         "query": {
           "type": "string",
@@ -89,6 +85,27 @@
           "format": "date-time",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
         },
+        "viewer": {
+          "type": "object",
+          "properties": {
+            "reviewer_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+            },
+            "display_name": {
+              "type": "string"
+            },
+            "area": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "reviewer_id",
+            "display_name",
+            "area"
+          ],
+          "additionalProperties": false
+        },
         "places": {
           "type": "array",
           "items": {
@@ -103,11 +120,7 @@
               },
               "category": {
                 "type": "string",
-                "enum": [
-                  "auto_transport_moving",
-                  "home_repair",
-                  "clinics"
-                ]
+                "pattern": "^[a-z][a-z0-9_]{1,40}$"
               },
               "subcategories": {
                 "type": "array",
@@ -341,11 +354,7 @@
                 "properties": {
                   "category": {
                     "type": "string",
-                    "enum": [
-                      "auto_transport_moving",
-                      "home_repair",
-                      "clinics"
-                    ]
+                    "pattern": "^[a-z][a-z0-9_]{1,40}$"
                   },
                   "count": {
                     "type": "integer",
@@ -392,6 +401,7 @@
         "app_id",
         "version",
         "as_of",
+        "viewer",
         "places",
         "total",
         "limit",
@@ -464,11 +474,7 @@
             },
             "category": {
               "type": "string",
-              "enum": [
-                "auto_transport_moving",
-                "home_repair",
-                "clinics"
-              ]
+              "pattern": "^[a-z][a-z0-9_]{1,40}$"
             },
             "subcategories": {
               "type": "array",
@@ -753,6 +759,17 @@
                 }
               ]
             },
+            "my_removed_review_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "saved_in_lists": {
               "type": "array",
               "items": {
@@ -810,6 +827,7 @@
             "history",
             "rating_distribution",
             "my_review_id",
+            "my_removed_review_id",
             "saved_in_lists"
           ],
           "additionalProperties": false
@@ -948,11 +966,7 @@
               },
               "place_category": {
                 "type": "string",
-                "enum": [
-                  "auto_transport_moving",
-                  "home_repair",
-                  "clinics"
-                ]
+                "pattern": "^[a-z][a-z0-9_]{1,40}$"
               },
               "place_area": {
                 "type": "string"
@@ -1045,6 +1059,29 @@
                       "type": "string",
                       "format": "date-time",
                       "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+                    },
+                    "request_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "event_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -1406,11 +1443,7 @@
             },
             "place_category": {
               "type": "string",
-              "enum": [
-                "auto_transport_moving",
-                "home_repair",
-                "clinics"
-              ]
+              "pattern": "^[a-z][a-z0-9_]{1,40}$"
             },
             "place_area": {
               "type": "string"
@@ -1503,6 +1536,29 @@
                     "type": "string",
                     "format": "date-time",
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "request_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "event_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -2022,11 +2078,7 @@
                   },
                   "place_category": {
                     "type": "string",
-                    "enum": [
-                      "auto_transport_moving",
-                      "home_repair",
-                      "clinics"
-                    ]
+                    "pattern": "^[a-z][a-z0-9_]{1,40}$"
                   },
                   "place_area": {
                     "type": "string"
@@ -2119,6 +2171,29 @@
                           "type": "string",
                           "format": "date-time",
                           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+                        },
+                        "request_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "event_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -2697,6 +2772,27 @@
           "format": "date-time",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
         },
+        "viewer": {
+          "type": "object",
+          "properties": {
+            "reviewer_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+            },
+            "display_name": {
+              "type": "string"
+            },
+            "area": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "reviewer_id",
+            "display_name",
+            "area"
+          ],
+          "additionalProperties": false
+        },
         "lists": {
           "type": "array",
           "items": {
@@ -2752,6 +2848,7 @@
         "app_id",
         "version",
         "as_of",
+        "viewer",
         "lists"
       ],
       "additionalProperties": false
@@ -2872,11 +2969,7 @@
                       },
                       "category": {
                         "type": "string",
-                        "enum": [
-                          "auto_transport_moving",
-                          "home_repair",
-                          "clinics"
-                        ]
+                        "pattern": "^[a-z][a-z0-9_]{1,40}$"
                       },
                       "subcategories": {
                         "type": "array",
@@ -3608,11 +3701,7 @@
                 },
                 "category": {
                   "type": "string",
-                  "enum": [
-                    "auto_transport_moving",
-                    "home_repair",
-                    "clinics"
-                  ]
+                  "pattern": "^[a-z][a-z0-9_]{1,40}$"
                 },
                 "subcategories": {
                   "type": "array",
@@ -4069,11 +4158,7 @@
                 },
                 "category": {
                   "type": "string",
-                  "enum": [
-                    "auto_transport_moving",
-                    "home_repair",
-                    "clinics"
-                  ]
+                  "pattern": "^[a-z][a-z0-9_]{1,40}$"
                 },
                 "subcategories": {
                   "type": "array",
@@ -4444,11 +4529,7 @@
             },
             "place_category": {
               "type": "string",
-              "enum": [
-                "auto_transport_moving",
-                "home_repair",
-                "clinics"
-              ]
+              "pattern": "^[a-z][a-z0-9_]{1,40}$"
             },
             "place_area": {
               "type": "string"
@@ -4541,6 +4622,29 @@
                     "type": "string",
                     "format": "date-time",
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "request_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "event_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -4978,11 +5082,7 @@
             },
             "place_category": {
               "type": "string",
-              "enum": [
-                "auto_transport_moving",
-                "home_repair",
-                "clinics"
-              ]
+              "pattern": "^[a-z][a-z0-9_]{1,40}$"
             },
             "place_area": {
               "type": "string"
@@ -5075,6 +5175,29 @@
                     "type": "string",
                     "format": "date-time",
                     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+                  },
+                  "request_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "event_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [

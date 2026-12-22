@@ -1,5 +1,5 @@
 'use strict';
-const { fail, nonEmptyText, nextSeqId, cmpStr } = require('./domain-utils.cjs');
+const { fail, nonEmptyText, canSeeReview, nextMonotonicId, recordDeletion, cmpStr } = require('./domain-utils.cjs');
 const { log } = require('./diagnostics.cjs');
 const { imageDimensions } = require('./image-dims.cjs');
 const derive = require('./derive.cjs');
@@ -23,20 +23,13 @@ function attachReviewPhoto(ctx, data, reviewId, photoInput) {
     ],
   });
   const allPhotoIds = data.reviews.flatMap((r) => r.photos.map((p) => p.photo_id));
-  const photoId = nextSeqId('ph-', allPhotoIds);
+  const photoId = nextMonotonicId(data, 'photo', 'ph-', allPhotoIds);
   return {
     photo_id: photoId,
     asset_id: ids[0],
     caption: typeof photoInput.caption === 'string' ? photoInput.caption.trim() : '',
     credit: null,
   };
-}
-
-function canSeeReview(data, review) {
-  if (review.status === 'active') return true;
-  if (review.reviewer_id === data.user_reviewer_id) return true;
-  if (data.reports.some((rp) => rp.review_id === review.review_id)) return true;
-  return false;
 }
 
 function handleTool(ctx, data, name, args = {}) {
@@ -91,6 +84,7 @@ function handleTool(ctx, data, name, args = {}) {
       data,
       result: {
         as_of: now,
+        viewer: derive.viewerSummary(data),
         places: page,
         total: summaries.length,
         limit,
@@ -241,6 +235,7 @@ function handleTool(ctx, data, name, args = {}) {
       data,
       result: {
         as_of: now,
+        viewer: derive.viewerSummary(data),
         lists: sorted.map(derive.listSummaryView),
       },
     };
@@ -262,7 +257,7 @@ function handleTool(ctx, data, name, args = {}) {
     if (data.lists.some((l) => l.name.toLowerCase() === listName.toLowerCase())) {
       fail('already_exists', 'A saved list with that name already exists.');
     }
-    const listId = nextSeqId('lst-', data.lists.map((l) => l.list_id));
+    const listId = nextMonotonicId(data, 'list', 'lst-', data.lists.map((l) => l.list_id));
     const record = {
       list_id: listId,
       name: listName,
@@ -271,6 +266,7 @@ function handleTool(ctx, data, name, args = {}) {
       updated_at: now,
       items: [],
       created_by_request_id: args.request_id,
+      updated_by_request_id: args.request_id,
     };
     data.lists.push(record);
     log(ctx, 'cornerpost.lists.create.prepared', { list_id: listId });
@@ -295,6 +291,7 @@ function handleTool(ctx, data, name, args = {}) {
       list.description = args.description.trim();
     }
     list.updated_at = now;
+    list.updated_by_request_id = args.request_id;
     return { data, result: { list: derive.listSummaryView(list) } };
   }
 
@@ -302,6 +299,7 @@ function handleTool(ctx, data, name, args = {}) {
     const idx = data.lists.findIndex((l) => l.list_id === args.list_id);
     if (idx === -1) fail('not_found', 'Saved list not found: ' + args.list_id);
     data.lists.splice(idx, 1);
+    recordDeletion(data, { kind: 'list', id: args.list_id, deleted_at: now, request_id: args.request_id });
     return { data, result: { deleted_list_id: args.list_id } };
   }
 
@@ -320,9 +318,11 @@ function handleTool(ctx, data, name, args = {}) {
       note,
       note_updated_at: note ? now : null,
       added_by_request_id: args.request_id,
+      note_updated_by_request_id: note ? args.request_id : null,
     };
     list.items.push(item);
     list.updated_at = now;
+    list.updated_by_request_id = args.request_id;
     return {
       data,
       result: { list_id: list.list_id, item: derive.listDetailItemView(data, item) },
@@ -336,6 +336,7 @@ function handleTool(ctx, data, name, args = {}) {
     if (idx === -1) fail('not_found', 'Listing ' + args.place_id + ' is not in list ' + args.list_id + '.');
     list.items.splice(idx, 1);
     list.updated_at = now;
+    list.updated_by_request_id = args.request_id;
     return {
       data,
       result: { list_id: list.list_id, removed_place_id: args.place_id },
@@ -349,7 +350,9 @@ function handleTool(ctx, data, name, args = {}) {
     if (!item) fail('not_found', 'Listing ' + args.place_id + ' is not in list ' + args.list_id + '.');
     item.note = args.note.trim();
     item.note_updated_at = now;
+    item.note_updated_by_request_id = args.request_id;
     list.updated_at = now;
+    list.updated_by_request_id = args.request_id;
     return {
       data,
       result: { list_id: list.list_id, item: derive.listDetailItemView(data, item) },
@@ -368,7 +371,7 @@ function handleTool(ctx, data, name, args = {}) {
         'Account already has a review (' + existing.review_id + ') on this listing; use cornerpost.reviews.update to edit it.'
       );
     }
-    const reviewId = nextSeqId('rv-', data.reviews.map((r) => r.review_id));
+    const reviewId = nextMonotonicId(data, 'review', 'rv-', data.reviews.map((r) => r.review_id));
     const photos = [];
     if (args.photo) {
       photos.push(attachReviewPhoto(ctx, data, reviewId, args.photo));
@@ -390,6 +393,10 @@ function handleTool(ctx, data, name, args = {}) {
       owner_reply: null,
       created_by_request_id: args.request_id,
       created_by_event_id: null,
+      edited_by_request_id: null,
+      edited_by_event_id: null,
+      removed_by_event_id: null,
+      recommendation_changed_by_event_id: null,
     };
     data.reviews.push(record);
     const agg = derive.placeAggregates(data, place.place_id);
@@ -413,40 +420,54 @@ function handleTool(ctx, data, name, args = {}) {
     if (review.status !== 'active') {
       fail('invalid_state', 'Removed reviews cannot be edited.');
     }
-    if (
-      args.rating === undefined &&
-      args.text === undefined &&
-      args.photo === undefined &&
-      !(args.remove_photo_ids && args.remove_photo_ids.length)
-    ) {
+    const removeIds = Array.isArray(args.remove_photo_ids) ? [...new Set(args.remove_photo_ids)] : [];
+    if (args.rating === undefined && args.text === undefined && args.photo === undefined && !removeIds.length) {
       fail('invalid_arguments', 'Provide at least one field to update.');
     }
     const nextRating = args.rating !== undefined ? args.rating : review.rating;
     const nextText = args.text !== undefined ? args.text.trim() : review.text;
     if (!nonEmptyText(nextText, 5000)) fail('invalid_arguments', 'Review text must be non-empty.');
 
-    if (nextRating !== review.rating || nextText !== review.text) {
+    const textOrRatingChanged = nextRating !== review.rating || nextText !== review.text;
+    if (!textOrRatingChanged && !removeIds.length && !args.photo) {
+      fail('invalid_arguments', 'No changes detected; update rating, text, or photos.');
+    }
+
+    // Validate photo removals and photo count limit BEFORE mutating review state.
+    for (const pid of removeIds) {
+      if (!review.photos.some((p) => p.photo_id === pid)) {
+        fail('not_found', 'Photo ' + pid + ' is not attached to review ' + review.review_id + '.');
+      }
+    }
+    const remainingPhotoCount = review.photos.length - removeIds.length;
+    if (args.photo && remainingPhotoCount >= 4) {
+      fail('invalid_arguments', 'A review can hold at most 4 photos.');
+    }
+
+    const addedPhoto = args.photo ? attachReviewPhoto(ctx, data, review.review_id, args.photo) : null;
+
+    if (textOrRatingChanged) {
       review.edit_history.push({
         rating: review.rating,
         text: review.text,
         edited_at: review.edited_at || review.posted_at,
+        request_id: args.request_id,
+        event_id: null,
       });
       review.rating = nextRating;
       review.text = nextText;
     }
-    if (args.remove_photo_ids && args.remove_photo_ids.length) {
-      for (const pid of args.remove_photo_ids) {
-        if (!review.photos.some((p) => p.photo_id === pid)) {
-          fail('not_found', 'Photo ' + pid + ' is not attached to review ' + review.review_id + '.');
-        }
+    if (removeIds.length) {
+      review.photos = review.photos.filter((p) => !removeIds.includes(p.photo_id));
+      for (const pid of removeIds) {
+        recordDeletion(data, { kind: 'photo', id: pid, deleted_at: now, request_id: args.request_id });
       }
-      review.photos = review.photos.filter((p) => !args.remove_photo_ids.includes(p.photo_id));
     }
-    if (args.photo) {
-      if (review.photos.length >= 4) fail('invalid_arguments', 'A review can hold at most 4 photos.');
-      review.photos.push(attachReviewPhoto(ctx, data, review.review_id, args.photo));
+    if (addedPhoto) {
+      review.photos.push(addedPhoto);
     }
     review.edited_at = now;
+    review.edited_by_request_id = args.request_id;
     const agg = derive.placeAggregates(data, review.place_id);
     return {
       data,
@@ -465,9 +486,16 @@ function handleTool(ctx, data, name, args = {}) {
     if (review.reviewer_id !== data.user_reviewer_id) {
       fail('not_author', 'Only the author of this review can delete it.');
     }
+    if (review.status !== 'active') {
+      fail('invalid_state', 'Removed reviews cannot be deleted.');
+    }
     const placeId = review.place_id;
     data.reviews.splice(idx, 1);
-    // Also clean any reports referencing this deleted user review (none should exist since users cannot report own reviews).
+    recordDeletion(data, { kind: 'review', id: review.review_id, deleted_at: now, request_id: args.request_id });
+    for (const ph of review.photos) {
+      recordDeletion(data, { kind: 'photo', id: ph.photo_id, deleted_at: now, request_id: args.request_id });
+    }
+    // Also clean any reports referencing this deleted user review.
     data.reports = data.reports.filter((rp) => rp.review_id !== review.review_id);
     const agg = derive.placeAggregates(data, placeId);
     return {
@@ -490,7 +518,7 @@ function handleTool(ctx, data, name, args = {}) {
     if (data.reports.some((rp) => rp.review_id === review.review_id && rp.status === 'open')) {
       fail('already_reported', 'An open report already exists for review ' + review.review_id + '.');
     }
-    const reportId = nextSeqId('rp-', data.reports.map((rp) => rp.report_id));
+    const reportId = nextMonotonicId(data, 'report', 'rp-', data.reports.map((rp) => rp.report_id));
     const record = {
       report_id: reportId,
       review_id: review.review_id,
@@ -504,6 +532,7 @@ function handleTool(ctx, data, name, args = {}) {
       withdrawn_at: null,
       created_by_request_id: args.request_id,
       resolved_by_event_id: null,
+      withdrawn_by_request_id: null,
     };
     data.reports.push(record);
     return { data, result: { report: derive.reportView(record) } };
@@ -517,6 +546,7 @@ function handleTool(ctx, data, name, args = {}) {
     }
     report.status = 'withdrawn';
     report.withdrawn_at = now;
+    report.withdrawn_by_request_id = args.request_id;
     return { data, result: { report: derive.reportView(report) } };
   }
 
@@ -526,7 +556,7 @@ function handleTool(ctx, data, name, args = {}) {
     const body = (args.text || '').trim();
     if (!nonEmptyText(body, 1200)) fail('invalid_arguments', 'Question text must be non-empty.');
     const userReviewer = data.reviewers.find((u) => u.reviewer_id === data.user_reviewer_id);
-    const questionId = nextSeqId('qn-', data.questions.map((q) => q.question_id));
+    const questionId = nextMonotonicId(data, 'question', 'qn-', data.questions.map((q) => q.question_id));
     const record = {
       question_id: questionId,
       place_id: place.place_id,
@@ -551,6 +581,10 @@ function handleTool(ctx, data, name, args = {}) {
     const isMine = q.author.kind === 'user' || q.author.reviewer_id === data.user_reviewer_id;
     if (!isMine) fail('not_author', 'Only the author of this question can delete it.');
     data.questions.splice(idx, 1);
+    recordDeletion(data, { kind: 'question', id: q.question_id, deleted_at: now, request_id: args.request_id });
+    for (const a of q.answers) {
+      recordDeletion(data, { kind: 'answer', id: a.answer_id, deleted_at: now, request_id: args.request_id });
+    }
     return {
       data,
       result: { deleted_question_id: q.question_id, place_id: q.place_id },

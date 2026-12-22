@@ -17,6 +17,18 @@ const REGISTRY = path.join(REPO, 'apps/cornerpost.registry.json');
 const { start } = require(path.join(REPO, 'runtime/web/server.cjs'));
 const { Client } = require(path.join(REPO, 'runtime/client.cjs'));
 
+// Wait for a banner whose text matches `pattern`. A bare `[data-testid="cp-banner"]` wait can match the
+// banner left over from the previous action and let the next click race an in-flight write (stale_version).
+async function waitForBanner(page, pattern) {
+  await page.waitForFunction(
+    ({ source, flags }) => {
+      const el = document.querySelector('[data-testid="cp-banner"]');
+      return Boolean(el) && new RegExp(source, flags).test(el.textContent || '');
+    },
+    { source: pattern.source, flags: pattern.flags }
+  );
+}
+
 async function withSession(fn) {
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'cornerpost-browser-'));
   const runId = 'cp-browser-test';
@@ -37,6 +49,8 @@ async function withSession(fn) {
     }
   });
   page.on('pageerror', (err) => pageErrors.push(err.message));
+  // Accept in-app delete confirmations (window.confirm) during automated workflows
+  page.on('dialog', (d) => d.accept());
   page.on('requestfailed', (req) => {
     const errText = req.failure()?.errorText || '';
     // Ignore aborted in-flight background polls triggered by intentional page.reload() / navigation
@@ -78,7 +92,8 @@ test('Workflow 1 & 2: search, near-identical listings, sorts/filters, review pho
     await page.waitForSelector('[data-testid="recommended-reviews-list"]');
     assert.ok((await page.textContent('h1')).includes('Harbor Auto Transport'));
     assert.ok((await page.textContent('.cp-info-rail')).includes('+1-555-0101'));
-    assert.ok((await page.textContent('.cp-info-rail')).includes('car-harbor-01'));
+    assert.ok((await page.textContent('[data-testid="external-ref"]')).includes('Linked to a carrier record in Harbor Dispatch'));
+    assert.ok(!(await page.textContent('.cp-info-rail')).includes('car-harbor-01'), 'Raw external object ID must not be shown');
 
     // Verify review photo loads as blob: URL via reviews.photo.get
     await page.waitForSelector('.cp-review-photo-card img[data-loaded="true"]', { timeout: 10000 });
@@ -122,7 +137,7 @@ test('Workflow 3: saved lists CRUD and private notes with reload and MCP readbac
     await page.fill('[data-testid="new-list-name"]', 'Browser QA Shortlist');
     await page.fill('[data-testid="new-list-desc"]', 'Testing saved lists from GUI');
     await page.click('[data-testid="create-list-btn"]');
-    await page.waitForSelector('[data-testid="cp-banner"]');
+    await waitForBanner(page, /Created list/);
 
     // Open the created list
     const listsAfterCreate = (await agent.call('cornerpost.lists.list', {})).lists;
@@ -135,7 +150,7 @@ test('Workflow 3: saved lists CRUD and private notes with reload and MCP readbac
     // Rename list
     await page.fill('[data-testid="rename-list-input"]', 'Renamed QA Shortlist');
     await page.click('[data-testid="save-list-meta-btn"]');
-    await page.waitForSelector('[data-testid="cp-banner"]');
+    await waitForBanner(page, /List details updated/);
     assert.equal((await agent.call('cornerpost.lists.get', { list_id: created.list_id })).list.name, 'Renamed QA Shortlist');
 
     // Add business & edit private note
@@ -146,7 +161,7 @@ test('Workflow 3: saved lists CRUD and private notes with reload and MCP readbac
 
     await page.fill('[data-testid="item-note-input-pl-06"]', 'Updated note: confirmed enclosed trailer quote');
     await page.click('[data-testid="save-note-btn-pl-06"]');
-    await page.waitForSelector('[data-testid="cp-banner"]');
+    await waitForBanner(page, /Saved private note/);
 
     // Reload & verify persistence + MCP parity
     await page.reload({ waitUntil: 'networkidle' });
@@ -156,11 +171,11 @@ test('Workflow 3: saved lists CRUD and private notes with reload and MCP readbac
 
     // Remove item & delete list
     await page.click('[data-testid="remove-item-btn-pl-06"]');
-    await page.waitForSelector('[data-testid="cp-banner"]');
+    await waitForBanner(page, /Removed .+ from list/);
     await page.click('a[href="/lists"]');
     await page.waitForSelector(`article[data-list-id="${created.list_id}"]`);
     await page.click(`article[data-list-id="${created.list_id}"] [data-testid="delete-list-btn"]`);
-    await page.waitForSelector('[data-testid="cp-banner"]');
+    await waitForBanner(page, /Deleted list/);
     assert.equal((await agent.call('cornerpost.lists.get', { list_id: created.list_id })).status, 'not_found');
   });
 });
@@ -180,7 +195,7 @@ test('Workflow 4 & 5: review create/edit/delete with photo, report/withdraw, ask
     await page.fill('[data-testid="review-photo-caption"]', 'Uploaded carrier photo from browser test');
     await page.click('[data-testid="review-submit-btn"]');
     await page.waitForURL(/\/places\/pl-02$/);
-    await page.waitForSelector('[data-testid="cp-banner"]');
+    await waitForBanner(page, /Your review has been posted/);
 
     // Verify in MCP
     const pl02Mcp = (await agent.call('cornerpost.places.get', { place_id: 'pl-02' })).place;
@@ -214,7 +229,7 @@ test('Workflow 4 & 5: review create/edit/delete with photo, report/withdraw, ask
     await page.click('[data-testid="report-submit"]');
     await page.waitForSelector('[data-testid="report-status-pill"]');
     await page.click('[data-testid="withdraw-report-btn"]');
-    await page.waitForSelector('[data-testid="cp-banner"]');
+    await waitForBanner(page, /Report withdrawn/);
 
     // Ask a question via dialog, then inject Infra answer event and verify refresh shows it!
     await page.click('[data-testid="ask-question-btn"]');
@@ -259,7 +274,7 @@ test('Workflow 4 & 5: review create/edit/delete with photo, report/withdraw, ask
 
     // Delete our question
     await page.click(`[data-question-id="${myQ.question_id}"] [data-testid="delete-question-btn"]`);
-    await page.waitForSelector('[data-testid="cp-banner"]');
+    await waitForBanner(page, /Question deleted/);
 
     // Backend denial of forbidden management call (direct POST /api/call for env.reset)
     setIgnoreExpected403(true);
@@ -314,7 +329,7 @@ test('Direct route visits, accessibility checks, and responsive layout at 390, 7
 });
 
 test('Full 2025-2026 evaluation dataset (data/seed.json) loads and renders cleanly in real browser', async () => {
-  await withSession(async ({ host, page, infra }) => {
+  await withSession(async ({ host, page, infra, agent }) => {
     const seed = JSON.parse(fs.readFileSync(path.join(APP, 'data/seed.json'), 'utf8'));
     const dataset = JSON.parse(fs.readFileSync(path.join(APP, 'data/dataset.json'), 'utf8'));
     const catalog = JSON.parse(fs.readFileSync(path.join(APP, 'data/catalog.json'), 'utf8'));
@@ -337,7 +352,12 @@ test('Full 2025-2026 evaluation dataset (data/seed.json) loads and renders clean
     });
     assert.equal(loaded.status, 'ready');
 
-    await page.goto(host.url + '/places/pl-01', { waitUntil: 'networkidle' });
+    // The photo review's position in the default "relevant" order depends on the dataset; open the page that holds it.
+    const ranked = (await agent.call('cornerpost.reviews.list', { place_id: 'pl-01', section: 'recommended', sort: 'relevant', limit: 50, offset: 0 })).reviews;
+    const photoIdx = ranked.findIndex((r) => r.photos && r.photos.length);
+    assert.ok(photoIdx >= 0, 'Expected a recommended review with a photo on pl-01');
+    const photoPage = Math.floor(photoIdx / 8) + 1; // the GUI shows 8 reviews per page
+    await page.goto(host.url + '/places/pl-01' + (photoPage > 1 ? '?page=' + photoPage : ''), { waitUntil: 'networkidle' });
     await page.waitForSelector('.cp-review-photo-card img[data-loaded="true"]');
     const countText = await page.textContent('[data-testid="place-review-count"]');
     assert.ok(/\d{2,}\s+recommended reviews/.test(countText), 'Expected large evaluation review count, got ' + countText);
@@ -345,5 +365,47 @@ test('Full 2025-2026 evaluation dataset (data/seed.json) loads and renders clean
     await page.goto(host.url + '/places/pl-01/not-recommended', { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-testid="not-recommended-list"] .cp-review-card');
     assert.ok((await page.textContent('h1')).includes('14 Other Reviews Not Currently Recommended'));
+  });
+});
+
+test('Lost response: retrying a write replays the original request instead of conflicting on a newer version', async () => {
+  await withSession(async ({ page, agent }) => {
+    await page.click('a[href="/lists"]');
+    await page.waitForSelector('[data-testid="saved-lists-grid"]');
+
+    // The first create commits on the server but its response never reaches the page.
+    let dropped = 0;
+    await page.route('**/api/call', async (route) => {
+      const body = route.request().postDataJSON();
+      if (dropped === 0 && body.name === 'cornerpost.lists.create') {
+        dropped++;
+        await route.fetch();
+        await route.abort('aborted');
+        return;
+      }
+      await route.continue();
+    });
+
+    await page.fill('[data-testid="new-list-name"]', 'Lost Response List');
+    await page.click('[data-testid="create-list-btn"]');
+    await page.waitForFunction(() => document.querySelector('.cp-banner.error, [data-testid="cp-banner"]'));
+    assert.equal(dropped, 1);
+
+    // Another writer advances the version before the user presses the button again.
+    const vBehind = (await agent.call('cornerpost.lists.list', {})).version;
+    await agent.call('cornerpost.lists.create', { name: 'Concurrent List', request_id: 'lost-resp-mcp', expected_version: vBehind });
+
+    // The page reads the newer version through a focus refresh, as it would in normal use.
+    const refreshed = page.waitForResponse((r) => r.url().includes('/api/call'));
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await refreshed;
+    await page.waitForTimeout(300);
+
+    // The refresh redraws the form, so the user enters the same name again and retries.
+    await page.fill('[data-testid="new-list-name"]', 'Lost Response List');
+    await page.click('[data-testid="create-list-btn"]');
+    await waitForBanner(page, /Created list "Lost Response List"/);
+    const lists = (await agent.call('cornerpost.lists.list', {})).lists.filter((l) => l.name === 'Lost Response List');
+    assert.equal(lists.length, 1, 'the replayed request must not create a second list');
   });
 });

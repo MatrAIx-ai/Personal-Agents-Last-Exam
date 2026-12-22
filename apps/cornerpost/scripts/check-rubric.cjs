@@ -128,12 +128,41 @@ function checkDataset(label, seedPath, catalogPath) {
   const rawJson = JSON.stringify(data);
   assert.ok(!/"(risk_label|trust_score|is_scam|recommended_choice)"/.test(rawJson), `${label}: forbidden risk/trust label field`);
 
+  // 8. Category/subcategory realism & reviewer distribution guards
+  const placeById = new Map(data.places.map((p) => [p.place_id, p]));
+  let nonDentalHygienist = 0;
+  let clinicBidOrEstimate = 0;
+  let ptLabResult = 0;
+  const reviewsByReviewer = new Map(data.reviewers.map((u) => [u.reviewer_id, 0]));
+  for (const r of data.reviews) {
+    reviewsByReviewer.set(r.reviewer_id, (reviewsByReviewer.get(r.reviewer_id) || 0) + 1);
+    const p = placeById.get(r.place_id);
+    if (p.category === 'clinics') {
+      if (!p.subcategories.includes('Dental Clinic') && /\bhygienist\b/i.test(r.text)) nonDentalHygienist++;
+      // Allow pre-treatment dental insurance estimate only on Dental Clinic; disallow written bids/estimates/quotes on clinics
+      if (/\b(written\s+\$?\d*\s*(estimate|bid|quote)|written\s+(bid|estimate|quote)|email\s+(bid|quote)|verbal\s+quote|\bphone\s+bid)\b/i.test(r.text)) {
+        clinicBidOrEstimate++;
+      }
+      if (/\b(rehab|mobility|stretches|splinting)\b/i.test(r.text) && /\blab\s+results\b/i.test(r.text)) ptLabResult++;
+    }
+  }
+  assert.equal(nonDentalHygienist, 0, `${label}: non-dental clinic reviews mention hygienist (${nonDentalHygienist})`);
+  assert.equal(clinicBidOrEstimate, 0, `${label}: clinic reviews mention contractor/carrier written bids or estimates (${clinicBidOrEstimate})`);
+  assert.equal(ptLabResult, 0, `${label}: physical-therapy reviews mention lab results (${ptLabResult})`);
+  const zeroReviewers = [...reviewsByReviewer.values()].filter((c) => c === 0).length;
+  assert.equal(zeroReviewers, 0, `${label}: ${zeroReviewers} seeded reviewers have 0 reviews`);
+  const regular10Plus = [...reviewsByReviewer.values()].filter((c) => c >= 10).length;
+  assert.ok(regular10Plus >= (label === 'evaluation' ? 35 : 15), `${label}: expected >=15/35 regular reviewers with 10+ reviews, got ${regular10Plus}`);
+
   return {
     label,
     places: data.places.length,
     reviewers: data.reviewers.length,
+    regular_10plus: regular10Plus,
+    zero_review_accounts: zeroReviewers,
     reviews: total,
     not_recommended: data.reviews.filter((r) => !r.recommended).length,
+    owner_replies: data.reviews.filter((r) => r.owner_reply).length,
     length_pct: { short: pct(shortN), medium: pct(medN), long: pct(longN) },
     max_trigram_overlap: Number(maxOverlap.toFixed(3)),
     photos: photoCount,

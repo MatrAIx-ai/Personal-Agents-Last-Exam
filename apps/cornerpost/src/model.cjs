@@ -1,5 +1,5 @@
 'use strict';
-const { fail, hasOffsetIso, parseIsoMs } = require('./domain-utils.cjs');
+const { fail, hasOffsetIso, parseIsoMs, canSeeReview } = require('./domain-utils.cjs');
 
 function assertUnique(items, getId, label) {
   const seen = new Set();
@@ -178,6 +178,24 @@ function validateSeed(ctx, data) {
   for (const e of data.applied_event_ids) {
     if (!hasOffsetIso(e.at)) fail('invalid_seed', 'Applied event timestamp missing UTC offset: ' + e.event_id);
   }
+
+  if (Array.isArray(data.deleted_records)) {
+    const liveIds = {
+      review: new Set(data.reviews.map((r) => r.review_id)),
+      photo: new Set(data.reviews.flatMap((r) => r.photos.map((p) => p.photo_id))),
+      question: new Set(data.questions.map((q) => q.question_id)),
+      answer: new Set(data.questions.flatMap((q) => q.answers.map((a) => a.answer_id))),
+      list: new Set(data.lists.map((l) => l.list_id)),
+    };
+    const tombstoned = new Set();
+    for (const d of data.deleted_records) {
+      if (!hasOffsetIso(d.deleted_at)) fail('invalid_seed', 'Deleted record timestamp missing UTC offset: ' + d.id);
+      if (liveIds[d.kind] && liveIds[d.kind].has(d.id)) fail('invalid_seed', 'Record is both live and deleted: ' + d.kind + ' ' + d.id);
+      const key = d.kind + ':' + d.id;
+      if (tombstoned.has(key)) fail('invalid_seed', 'Duplicate deleted record: ' + key);
+      tombstoned.add(key);
+    }
+  }
 }
 
 function records(data) {
@@ -211,6 +229,7 @@ function references(data) {
 function assetReferences(data) {
   const out = [];
   for (const r of data.reviews) {
+    if (!canSeeReview(data, r)) continue;
     for (const ph of r.photos) {
       out.push({
         object_type: 'review',

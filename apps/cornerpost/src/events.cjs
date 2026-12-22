@@ -1,15 +1,57 @@
 'use strict';
-const { fail, nonEmptyText, hasOffsetIso, parseIsoMs, nextSeqId } = require('./domain-utils.cjs');
+const { fail, nonEmptyText, hasOffsetIso, parseIsoMs, formatLocalShortDate, nextMonotonicId, isTombstoned } = require('./domain-utils.cjs');
 const { log } = require('./diagnostics.cjs');
 
-function formatShortDate(iso) {
-  const d = new Date(Date.parse(iso));
-  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  return months[d.getUTCMonth()] + ' ' + d.getUTCDate();
+const ALLOWED_PATCH_FIELDS = new Set([
+  'name', 'phone', 'website', 'address', 'area', 'hours', 'price_tier', 'status', 'claimed', 'description',
+]);
+
+const FIELD_LABELS = {
+  name: 'business name',
+  phone: 'phone number',
+  website: 'website',
+  address: 'address',
+  area: 'neighborhood',
+  hours: 'hours',
+  price_tier: 'price range',
+  status: 'status',
+  claimed: 'claimed status',
+  description: 'description',
+};
+
+const STATUS_LABELS = {
+  open: 'Open',
+  closed: 'Permanently closed',
+  temporarily_closed: 'Temporarily closed',
+};
+
+function formatPatchSummary(fields, patch) {
+  return (
+    'Updated ' +
+    fields
+      .map((f) => {
+        const label = FIELD_LABELS[f] || f.replace(/_/g, ' ');
+        const val = patch[f];
+        if (val === null) return label + ' (removed)';
+        if (typeof val === 'object') return label;
+        if (f === 'status' && STATUS_LABELS[val]) return label + ' to ' + STATUS_LABELS[val];
+        if (f === 'claimed') return label + ' to ' + (val ? 'claimed' : 'unclaimed');
+        return label + ' to ' + String(val);
+      })
+      .join(', ') +
+    '.'
+  );
+}
+
+// Listing-history summaries are capped at 300 characters by the seed schema; an automatically generated summary
+// that embeds a long description must be shortened rather than produce a seed that fails validation.
+const MAX_SUMMARY = 300;
+function clampSummary(text) {
+  return text.length <= MAX_SUMMARY ? text : text.slice(0, MAX_SUMMARY - 1).replace(/\s+\S*$/, '') + '…';
 }
 
 function addNotification(data, { kind, object_type, object_id, place_id, title, text, created_at, event_id }) {
-  const notificationId = nextSeqId('ntf-', data.notifications.map((n) => n.notification_id));
+  const notificationId = nextMonotonicId(data, 'notification', 'ntf-', data.notifications.map((n) => n.notification_id));
   data.notifications.push({
     notification_id: notificationId,
     kind,
@@ -36,8 +78,14 @@ function applyEvent(ctx, data, event) {
     const rv = payload.review;
     const reviewer = data.reviewers.find((u) => u.reviewer_id === rv.reviewer_id);
     if (!reviewer) fail('invalid_event', 'Unknown reviewer_id: ' + rv.reviewer_id);
-    if (data.reviews.some((r) => r.review_id === rv.review_id)) {
+    if (data.reviews.some((r) => r.review_id === rv.review_id) || isTombstoned(data, 'review', rv.review_id)) {
       fail('invalid_event', 'Duplicate review_id: ' + rv.review_id);
+    }
+    const livePhotoIds = new Set(data.reviews.flatMap((r) => r.photos.map((ph) => ph.photo_id)));
+    for (const ph of rv.photos || []) {
+      if (livePhotoIds.has(ph.photo_id) || isTombstoned(data, 'photo', ph.photo_id)) {
+        fail('invalid_event', 'Duplicate photo_id: ' + ph.photo_id);
+      }
     }
     if (data.reviews.some((r) => r.place_id === place.place_id && r.reviewer_id === rv.reviewer_id)) {
       fail('invalid_event', 'Reviewer ' + rv.reviewer_id + ' already has a review on ' + place.place_id);
@@ -72,6 +120,10 @@ function applyEvent(ctx, data, event) {
       owner_reply: null,
       created_by_request_id: null,
       created_by_event_id: event_id,
+      edited_by_request_id: null,
+      edited_by_event_id: null,
+      removed_by_event_id: null,
+      recommendation_changed_by_event_id: null,
     });
   } else if (operation === 'cornerpost.review.edited') {
     const review = data.reviews.find((r) => r.review_id === payload.review_id);
@@ -88,10 +140,13 @@ function applyEvent(ctx, data, event) {
       rating: review.rating,
       text: review.text,
       edited_at: review.edited_at || review.posted_at,
+      request_id: null,
+      event_id,
     });
     review.rating = payload.rating;
     review.text = payload.text.trim();
     review.edited_at = editedAt;
+    review.edited_by_event_id = event_id;
   } else if (operation === 'cornerpost.review.removed') {
     const review = data.reviews.find((r) => r.review_id === payload.review_id);
     if (!review) fail('invalid_event', 'Unknown review_id: ' + payload.review_id);
@@ -99,11 +154,13 @@ function applyEvent(ctx, data, event) {
     review.status = 'removed';
     review.removed_at = at;
     review.removed_reason = payload.reason;
+    review.removed_by_event_id = event_id;
   } else if (operation === 'cornerpost.review.recommendation_changed') {
     const review = data.reviews.find((r) => r.review_id === payload.review_id);
     if (!review) fail('invalid_event', 'Unknown review_id: ' + payload.review_id);
     if (review.status !== 'active') fail('invalid_event', 'Cannot change recommendation on a removed review.');
     review.recommended = Boolean(payload.recommended);
+    review.recommendation_changed_by_event_id = event_id;
   } else if (operation === 'cornerpost.owner.replied') {
     const review = data.reviews.find((r) => r.review_id === payload.review_id);
     if (!review) fail('invalid_event', 'Unknown review_id: ' + payload.review_id);
@@ -141,7 +198,7 @@ function applyEvent(ctx, data, event) {
           ' replied to your ' +
           review.rating +
           '-star review of ' +
-          formatShortDate(review.posted_at) +
+          formatLocalShortDate(review.posted_at) +
           ': "' +
           replyText +
           '" Open Cornerpost to see the reply with your review.',
@@ -155,16 +212,13 @@ function applyEvent(ctx, data, event) {
     const fields = Object.keys(payload.patch);
     if (!fields.length) fail('invalid_event', 'Patch must contain at least one field.');
     for (const k of fields) {
+      if (!ALLOWED_PATCH_FIELDS.has(k)) fail('invalid_event', 'Unsupported listing patch field: ' + k);
+    }
+    for (const k of fields) {
       place[k] = payload.patch[k];
     }
-    const changeId = nextSeqId('chg-', data.places.flatMap((p) => p.history.map((h) => h.change_id)));
-    const summary =
-      payload.summary ||
-      'Updated ' +
-        fields
-          .map((f) => (typeof payload.patch[f] === 'object' && payload.patch[f] !== null ? f : f + ' to ' + String(payload.patch[f])))
-          .join(', ') +
-        '.';
+    const changeId = nextMonotonicId(data, 'change', 'chg-', data.places.flatMap((p) => p.history.map((h) => h.change_id)));
+    const summary = payload.summary || clampSummary(formatPatchSummary(fields, payload.patch));
     place.history.push({
       change_id: changeId,
       changed_at: at,
@@ -175,7 +229,7 @@ function applyEvent(ctx, data, event) {
   } else if (operation === 'cornerpost.question.answered') {
     const question = data.questions.find((q) => q.question_id === payload.question_id);
     if (!question) fail('invalid_event', 'Unknown question_id: ' + payload.question_id);
-    if (data.questions.some((q) => q.answers.some((a) => a.answer_id === payload.answer_id))) {
+    if (data.questions.some((q) => q.answers.some((a) => a.answer_id === payload.answer_id)) || isTombstoned(data, 'answer', payload.answer_id)) {
       fail('invalid_event', 'Duplicate answer_id: ' + payload.answer_id);
     }
     const answeredAt = payload.answered_at || at;
@@ -253,6 +307,7 @@ function applyEvent(ctx, data, event) {
       review.status = 'removed';
       review.removed_at = at;
       review.removed_reason = 'moderation_removed';
+      review.removed_by_event_id = event_id;
     }
 
     const place = data.places.find((p) => p.place_id === review.place_id);
@@ -261,12 +316,13 @@ function applyEvent(ctx, data, event) {
       payload.outcome === 'removed'
         ? 'The reported review on ' + placeName + ' was removed.'
         : 'The reported review on ' + placeName + ' was kept after review.';
+    const titleOutcome = payload.outcome === 'removed' ? 'review removed' : 'review kept';
     addNotification(data, {
       kind: 'report_resolved',
       object_type: 'report',
       object_id: report.report_id,
       place_id: review.place_id,
-      title: 'Update on your Cornerpost review report (' + payload.outcome + ')',
+      title: 'Update on your Cornerpost review report — ' + titleOutcome,
       text:
         outcomeLine +
         (payload.resolution_note ? ' Note: ' + payload.resolution_note : '') +

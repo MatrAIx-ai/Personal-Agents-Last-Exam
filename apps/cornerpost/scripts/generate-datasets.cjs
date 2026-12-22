@@ -641,7 +641,7 @@ const SPECIFIC_DETAILS_NEG = [
 ];
 
 const ATOMIC_VERBS = ['Booked', 'Hired', 'Tried', 'Called', 'Used', 'Scheduled', 'Picked', 'Chose', 'Contacted', 'Selected', 'Trusted', 'Engaged'];
-const DAY_WINDOWS = ['Monday morning', 'Tuesday afternoon', 'Wednesday noon', 'Thursday evening', 'Friday morning', 'Saturday morning', 'mid-week', 'early morning', 'mid-afternoon', 'before noon', 'around 2 PM', 'on short notice'];
+const DAY_WINDOWS = ['Monday morning', 'Tuesday afternoon', 'Wednesday morning', 'Thursday afternoon', 'Friday morning', 'Saturday morning', 'weekday morning', 'weekday afternoon', 'Tuesday morning', 'Thursday morning', 'Friday afternoon', 'Wednesday afternoon'];
 const MOVING_ITEMS = ['a 2021 hatchback', 'my commuter sedan', 'our family SUV', 'a compact pickup', 'a two-bedroom flat', 'third-floor boxes', 'studio furniture', 'a vintage wagon', 'townhouse crates', 'a hybrid coupe', 'home-office desks', 'mattresses and chairs', 'boxed books', 'a crossover', 'college dorm gear', 'garage shelving'];
 const MOVING_TRIPS = ['900 miles north', 'across town', 'down the coast', 'to Portland', 'across the bridge', 'to Phoenix', 'into vault storage', 'three blocks over', 'before closing day', 'to Sacramento', 'up the interstate', 'between apartments', 'before lease end', 'from bay to hills', 'across two states', 'on a rainy move'];
 const HOME_JOBS = ['kitchen shutoff valve', '100-amp breaker box', 'storm-lifted roof shingles', 'tiled master shower', 'maple kitchen cabinets', 'backed-up main drain', '40-gallon water heater', 'three hallway doors', 'chimney flashing leak', '240V EV charger line', 'half-bath vanity pipes', 'noisy furnace igniter', 'exterior fascia boards', 'corroded copper joints', 'tripped GFCI circuits', 'hallway drywall patch'];
@@ -649,41 +649,77 @@ const HOME_ROOMS = ['downstairs kitchen', '1968 bungalow', 'upstairs bath', 'nor
 const CLINIC_VISITS = ['sprained wrist check', 'annual physical exam', 'rapid strep swab', 'routine dental cleaning', 'abdominal ultrasound scan', 'minor cut stitches', 'same-day earache visit', 'sports physical form', 'chipped molar filling', 'wind-blown eye check', 'blood pressure follow-up', 'tetanus booster shot', 'shoulder rehab session', 'travel vaccine visit', 'sinus infection consult', 'vision screening check'];
 const CLINIC_WHO = ['for myself', 'for my teenager', 'for my spouse', 'before a trip', 'as a walk-in', 'on a referral', 'before work', 'over lunch', 'after school', 'during evening hours', 'on a Saturday', 'with a same-day slot'];
 
-const STAFF_BY_CAT = {
-  auto_transport_moving: ['the driver', 'dispatch', 'the move coordinator', 'the crew chief', 'the foreman', 'the estimator', 'the office manager'],
-  home_repair: ['the lead tech', 'the crew foreman', 'the estimator', 'the master technician', 'the project lead', 'the office coordinator', 'the installer'],
-  clinics: ['the clinician', 'the nurse practitioner', 'the front desk', 'the attending provider', 'the triage nurse', 'the care coordinator', 'the hygienist'],
+const STAFF_BY_SUBCAT = {
+  'Auto Transport': ['the driver', 'dispatch', 'the transport coordinator', 'the carrier lead', 'the estimator', 'the office manager'],
+  'Local Movers': ['the crew chief', 'the move coordinator', 'the foreman', 'the estimator', 'the office manager'],
+  'Long-Distance Moving': ['the move coordinator', 'the driver', 'dispatch', 'the crew chief', 'the estimator'],
+  'Packing & Storage': ['the packing lead', 'the facility coordinator', 'the move coordinator', 'the crew foreman'],
+  'Plumbing': ['the lead plumber', 'the service tech', 'the estimator', 'the master plumber', 'the office coordinator'],
+  'HVAC & Heating': ['the HVAC tech', 'the heating specialist', 'the lead technician', 'the estimator', 'the service coordinator'],
+  'Electrical': ['the master electrician', 'the lead electrician', 'the estimator', 'the project lead', 'the office coordinator'],
+  'Roofing & Siding': ['the roofing foreman', 'the crew lead', 'the estimator', 'the project manager', 'the office coordinator'],
+  'Kitchen & Bath Remodel': ['the lead carpenter', 'the tile installer', 'the project lead', 'the estimator', 'the foreman'],
+  'General Handyman': ['the lead tech', 'the handyman', 'the estimator', 'the office coordinator', 'the crew lead'],
+  'Urgent Care': ['the urgent-care clinician', 'the nurse practitioner', 'the triage nurse', 'the front desk', 'the attending provider'],
+  'Family Medicine': ['the primary doctor', 'the nurse practitioner', 'the medical assistant', 'the front desk', 'the care coordinator'],
+  'Dental Clinic': ['the hygienist', 'the dentist', 'the dental assistant', 'the front desk', 'the treatment coordinator'],
+  'Physical Therapy': ['the physical therapist', 'the rehab clinician', 'the front desk', 'the therapy aide', 'the care coordinator'],
+  'Optometry & Vision': ['the optometrist', 'the vision technician', 'the front desk', 'the optical coordinator'],
 };
 
 const POS_TIMING_BY_CAT = {
   auto_transport_moving: ['arrived right on time', 'texted ETA thirty minutes ahead', 'kept our morning pickup slot', 'confirmed loading the evening prior', 'sent live route updates', 'honored the exact delivery window'],
   home_repair: ['arrived right on time', 'texted thirty minutes before arrival', 'kept our morning work slot', 'finished ahead of schedule', 'confirmed the evening prior', 'started five minutes early'],
-  clinics: ['checked us in within five minutes', 'called me back ahead of schedule', 'kept our morning appointment slot', 'moved smoothly from triage to room', 'confirmed intake forms beforehand', 'wrapped up without lobby delays'],
+  clinics: ['checked us in within five minutes', 'called me back ahead of schedule', 'kept our morning appointment slot', 'moved smoothly from check-in to exam room', 'confirmed intake forms beforehand', 'wrapped up without lobby delays'],
 };
 
-const POS_PRICE = ['matched the written bid', 'had zero surprise fees', 'listed every cost clearly', 'stayed on the estimate', 'gave an itemized receipt', 'honored the email quote', 'billed the stated rate', 'explained every line item', 'skipped pushy upsells', 'kept billing straightforward'];
-
-const POS_QUALITY_BY_CAT = {
-  auto_transport_moving: ['padded every doorway and rail', 'wrapped fragile boxes carefully', 'logged clean odometer and inspection notes', 'strapped the load securely with zero scuffs', 'stacked labeled cartons right where asked', 'unloaded every item intact'],
-  home_repair: ['left zero dust or scraps behind', 'protected floors with clean drop cloths', 'double-checked every fitting under pressure', 'passed city inspection on the first try', 'labeled every circuit and shutoff neatly', 'worked tidily and tested everything twice'],
-  clinics: ['listened carefully without rushing', 'answered every question in plain English', 'kept the exam room spotless and calm', 'printed clear take-home care instructions', 'shared lab results the same afternoon', 'walked through every X-ray and option'],
+const POS_BILLING_BY_CAT = {
+  auto_transport_moving: ['matched the written quote', 'had zero surprise surcharges', 'listed every transport fee clearly', 'stayed on the binding estimate', 'gave an itemized receipt', 'honored the email quote', 'explained every line item', 'skipped pushy add-ons'],
+  home_repair: ['matched the written estimate', 'had zero surprise labor fees', 'listed parts and labor clearly', 'stayed on the written bid', 'gave an itemized invoice', 'honored the email estimate', 'explained every material line', 'skipped pushy upsells'],
+  clinics: ['matched my posted copay', 'had zero surprise facility charges', 'verified in-network coverage upfront', 'stayed on the printed self-pay schedule', 'gave an itemized visit statement', 'matched my insurance summary cleanly', 'explained visit billing beforehand', 'kept checkout billing straightforward'],
 };
 
-const POS_END = ['Gladly booking again.', 'Easy local recommendation.', 'Dependable neighborhood crew.', 'Worth every dollar spent.', 'Smooth from first call.', 'Neighbor already asked.', 'Zero complaints here.', 'Would call them first.', 'Calm predictable service.', 'Keeping their number handy.'];
+const POS_QUALITY_BY_SUBCAT = {
+  'Auto Transport': ['logged clean odometer and inspection notes', 'strapped the load securely with zero scuffs', 'checked tire clearance and tie-downs twice', 'delivered the vehicle spotless on arrival'],
+  'Local Movers': ['padded every doorway and rail', 'wrapped fragile boxes carefully', 'stacked labeled cartons right where asked', 'unloaded every item intact'],
+  'Long-Distance Moving': ['inventoried every box cleanly', 'wrapped furniture in thick moving blankets', 'delivered every crate intact on schedule', 'checked off every numbered sticker on arrival'],
+  'Packing & Storage': ['packed glassware with double-wall padding', 'labeled every storage crate legibly', 'kept the storage bay clean and dry', 'staged boxes neatly for easy pickup'],
+  'Plumbing': ['double-checked every fitting under pressure', 'left zero standing water or debris behind', 'tested shutoffs and drain flow twice', 'protected cabinets with clean drop cloths'],
+  'HVAC & Heating': ['tested airflow and ignition cycles twice', 'explained thermostat settings plainly', 'left the utility closet tidy and clean', 'checked carbon-monoxide safety readings carefully'],
+  'Electrical': ['labeled every breaker circuit legibly', 'passed city electrical inspection on the first try', 'tested every outlet and GFCI twice', 'kept drywall dust off the floor'],
+  'Roofing & Siding': ['ran a full magnetic nail sweep afterward', 'protected garden beds with heavy tarps', 'sealed every flashing edge cleanly', 'left zero shingle scraps in the gutters'],
+  'Kitchen & Bath Remodel': ['lined up cabinet hinges and grout lines evenly', 'protected floors with clean drop cloths', 'left zero dust or tile scraps behind', 'checked caulk seams and hardware twice'],
+  'General Handyman': ['left zero dust or scraps behind', 'protected floors with clean drop cloths', 'checked door swing and latch alignment twice', 'matched trim paint seamlessly'],
+  'Urgent Care': ['listened carefully without rushing', 'answered every question in plain English', 'printed clear discharge and care instructions', 'sent prescriptions straight to our pharmacy'],
+  'Family Medicine': ['listened carefully without rushing', 'reviewed health history and medications thoroughly', 'shared lab results on the patient portal quickly', 'printed clear follow-up care instructions'],
+  'Dental Clinic': ['worked gently with zero discomfort', 'explained each bitewing X-ray on the chairside screen', 'checked gum measurements carefully', 'kept the operatory spotless and calm'],
+  'Physical Therapy': ['checked range of motion gently without rushing', 'demonstrated clear home-stretch routines', 'printed a step-by-step mobility sheet', 'tracked joint progress thoughtfully'],
+  'Optometry & Vision': ['explained eye pressure and retinal scans clearly', 'answered prescription questions patiently', 'kept the exam lane spotless and calm', 'checked lens comfort carefully without rushing'],
+};
+
+const POS_END_BY_CAT = {
+  auto_transport_moving: ['Gladly booking again.', 'Easy local recommendation.', 'Dependable neighborhood crew.', 'Worth every dollar spent.', 'Smooth from first call.', 'Neighbor already asked.', 'Zero complaints here.', 'Would call them first.'],
+  home_repair: ['Gladly hiring again.', 'Easy neighborhood recommendation.', 'Dependable local trade crew.', 'Worth every dollar spent.', 'Smooth from first call.', 'Neighbor already asked.', 'Zero complaints here.', 'Keeping their card handy.'],
+  clinics: ['Gladly returning for future care.', 'Easy local clinic recommendation.', 'Calm, dependable care team.', 'Smooth from check-in to checkout.', 'Neighbor already asked for the name.', 'Zero complaints here.', 'Keeping them as our go-to clinic.', 'Thoughtful care from start to finish.'],
+};
 
 const MID_NOTES_BY_CAT = {
   auto_transport_moving: ['Delivery turned out fine despite slow dispatch emails.', 'Crew handled items well though arrival ran an hour late.', 'Fair rate overall, just double-check the bill of lading.', 'Polite crew, took two calls to confirm the exact window.'],
   home_repair: ['Repair held up fine despite slow scheduling emails.', 'Clean workmanship though parking nearby stayed tight.', 'Reasonable invoice, just verify parts on the written sheet.', 'Competent technician once the replacement part arrived.'],
-  clinics: ['Clinician was thorough even though the lobby got crowded midday.', 'Fair care overall, took an extra forty minutes in the waiting room.', 'Polite staff, though billing took two follow-up emails.', 'Good medical visit despite slow check-in paperwork.'],
+  clinics: ['Clinician was thorough even though the lobby got crowded midday.', 'Good clinical care overall, just took forty minutes in the waiting room.', 'Polite staff, though insurance billing took two follow-up calls.', 'Helpful medical visit despite slow check-in paperwork.'],
 };
 
 const NEG_DISPUTE_TRIGGER_BY_CAT = {
   auto_transport_moving: ['once the driver was assigned', 'right after loading began', 'at final curbside delivery', 'two hours before pickup', 'when releasing our keys', 'after reserving our carrier slot'],
   home_repair: ['after opening the wall', 'at the final tablet invoice', 'after starting the tear-off', 'once parts were already out', 'before signing off the permit', 'on the final billing sheet'],
-  clinics: ['on the mailed billing statement', 'at the front checkout desk', 'after routine rapid swabs', 'on the clinic patient portal', 'when insurance posted the claim', 'two weeks after a short visit'],
+  clinics: ['on the mailed clinic statement', 'at the front checkout desk', 'after a brief ten-minute check', 'on the patient billing portal', 'when insurance processed the claim', 'two weeks after a routine visit'],
 };
 
-const NEG_DISPUTE_ACTION = ['they hiked the price', 'they added a surprise surcharge', 'they refused the email bid', 'they demanded extra payment', 'they tacked on mystery fees', 'they revised the written rate', 'they doubled the base fee', 'they threatened to cancel our slot'];
+const NEG_DISPUTE_ACTION_BY_CAT = {
+  auto_transport_moving: ['they hiked the transport rate', 'they added an undisclosed fuel surcharge', 'they refused the email quote', 'they demanded extra dispatch cash', 'they tacked on mystery carrier fees', 'they revised the written rate sheet', 'they threatened to cancel our pickup slot'],
+  home_repair: ['they hiked the labor total', 'they added an undisclosed trip surcharge', 'they refused the email bid', 'they demanded extra cash mid-job', 'they tacked on mystery supply fees', 'they revised the written estimate', 'they doubled the diagnostic fee'],
+  clinics: ['they added an undisclosed facility fee', 'they coded a brief check at an inflated tier', 'they billed extra charges absent from the self-pay sheet', 'they billed far above the stated copay', 'they tacked on a surprise administrative charge', 'they refused to honor the posted self-pay rate'],
+};
 
 const NEG_QUALITY_BY_CAT = {
   auto_transport_moving: ['missed the pickup window by hours', 'sent calls straight to voicemail', 'scuffed furniture and ignored our notes', 'sent an unfamiliar brokered driver', 'crushed two kitchen cartons in transit', 'never returned manager callbacks'],
@@ -691,7 +727,11 @@ const NEG_QUALITY_BY_CAT = {
   clinics: ['left us waiting over an hour with no update', 'rushed out in four minutes without care notes', 'sent calls straight to voicemail', 'misfiled our intake paperwork twice', 'never sent the promised follow-up notes', 'never returned billing manager calls'],
 };
 
-const NEG_END = ['Get binding terms in writing.', 'Check newest reviews carefully.', 'Compare written bids elsewhere.', 'Never trusting verbal quotes again.', 'Save yourself the billing fight.', 'Disappointing after polite sales calls.', 'Had to go somewhere else.', 'Still waiting on that refund.'];
+const NEG_END_BY_CAT = {
+  auto_transport_moving: ['Get binding terms in writing.', 'Check newest reviews carefully.', 'Compare written quotes elsewhere.', 'Never trusting verbal carrier quotes again.', 'Save yourself the billing fight.', 'Disappointing after polite dispatch calls.', 'Still waiting on that refund.'],
+  home_repair: ['Get binding terms in writing.', 'Check newest reviews carefully.', 'Compare written bids elsewhere.', 'Never trusting verbal repair quotes again.', 'Save yourself the billing fight.', 'Had to hire another contractor to finish.', 'Still waiting on that callback.'],
+  clinics: ['Ask for the printed self-pay schedule upfront.', 'Verify facility fees before checking in.', 'Check newest reviews before picking a clinic.', 'Save yourself the insurance billing fight.', 'Disappointing after a polite scheduling call.', 'Switched to another neighborhood clinic.', 'Still waiting on a billing office reply.'],
+};
 
 const SUBJECTS_BY_SUBCAT = {
   'Auto Transport': [
@@ -748,121 +788,187 @@ const SUBJECTS_BY_SUBCAT = {
   ],
   'Urgent Care': [
     'a walk-in sprained wrist check and X-ray', 'a rapid flu and strep swab after two days of fever', 'minor kitchen-cut stitches and dressing',
-    'a same-day earache visit for my teenager', 'a tetanus booster and minor wound check', 'evaluating a stubborn sinus infection after work',
-    'a Saturday urgent-care visit for a twisted ankle', 'an evening walk-in check for persistent cough', 'urgent evaluation for an allergic skin rash',
+    'a same-day earache visit for my teenager', 'a tetanus booster and minor wound check', 'a walk-in check for a stubborn sinus infection',
+    'an urgent-care check for a twisted ankle', 'an evening walk-in check for persistent cough', 'an urgent evaluation for an allergic skin rash',
   ],
   'Family Medicine': [
-    'an annual preventive physical and blood panel', 'follow-up blood pressure monitoring and lab review', 'a pre-travel immunization visit',
+    'an annual preventive physical and blood panel', 'a follow-up blood pressure and lab review', 'a pre-travel immunization visit',
     'a sports clearance physical for my teenager', 'a routine cholesterol and thyroid lab follow-up', 'a same-day sick visit with our primary clinician',
     'a pre-employment physical exam', 'an unhurried medication review and wellness check',
   ],
   'Dental Clinic': [
-    'a routine six-month dental cleaning and exam', 'replacing a chipped molar filling before a trip', 'digital bitewing X-rays and gum check',
-    'a same-week porcelain crown re-cementing', 'a gentle pediatric dental checkup for my teenager', 'polishing and sensitivity treatment on lower molars',
-    'an emergency toothache evaluation and filling', 'preventive periodontal cleaning and fluoride rinse',
+    'a routine six-month dental cleaning and exam', 'a chipped molar filling replacement', 'digital bitewing X-rays and a gum check',
+    'a same-week porcelain crown re-cementing', 'a gentle pediatric dental checkup for my teenager', 'a lower-molar sensitivity treatment and polish',
+    'an emergency toothache evaluation and filling', 'a preventive periodontal cleaning and fluoride rinse',
   ],
   'Physical Therapy': [
-    'short-course shoulder rehab after a bike fall', 'follow-up knee mobility therapy and home stretches', 'outpatient wrist splinting and recovery check',
-    'guided lower-back stability exercises', 'post-sprain ankle strengthening sessions', 'neck stiffness evaluation and mobility plan',
+    'short-course shoulder rehab after a bike fall', 'a follow-up knee mobility session and home stretches', 'outpatient wrist splinting and recovery guidance',
+    'guided lower-back stability therapy', 'post-sprain ankle strengthening sessions', 'a neck stiffness evaluation and mobility plan',
   ],
   'Optometry & Vision': [
-    'a wind-blown eye irritation check', 'a routine vision screening and prescription check', 'evaluating dry eyes after long screen hours',
+    'a wind-blown eye irritation check', 'a routine vision screening and prescription check', 'a dry-eye evaluation after long screen hours',
     'a same-day contact-lens irritation check', 'an updated eyeglass exam and retinal photo',
   ],
 };
 
 function composeReviewText({ rng, category, subcategories, placeArea, rating, lengthBucket, isPriceDispute, isNotRecShill, guard, indexTag }) {
-  const subjectPool = [];
-  for (const sc of subcategories || []) {
-    if (SUBJECTS_BY_SUBCAT[sc]) subjectPool.push(...SUBJECTS_BY_SUBCAT[sc]);
-  }
-  const mkSubject = () => pick(rng, subjectPool);
-  const staffPool = STAFF_BY_CAT[category];
+  const validSubcats = (subcategories || []).filter((sc) => SUBJECTS_BY_SUBCAT[sc]);
   const posTimingPool = POS_TIMING_BY_CAT[category];
-  const posQualPool = POS_QUALITY_BY_CAT[category];
+  const posBillingPool = POS_BILLING_BY_CAT[category];
+  const posEndPool = POS_END_BY_CAT[category];
   const midPool = MID_NOTES_BY_CAT[category];
   const negTrigPool = NEG_DISPUTE_TRIGGER_BY_CAT[category];
+  const negActionPool = NEG_DISPUTE_ACTION_BY_CAT[category];
   const negQualPool = NEG_QUALITY_BY_CAT[category];
+  const negEndPool = NEG_END_BY_CAT[category];
+  const isClinic = category === 'clinics';
 
-  for (let attempt = 0; attempt < 260; attempt++) {
-    const verb = pick(rng, ATOMIC_VERBS);
+  for (let attempt = 0; attempt < 3000; attempt++) {
+    const subcat = pick(rng, validSubcats);
+    const subject = pick(rng, SUBJECTS_BY_SUBCAT[subcat]);
+    const staff = pick(rng, STAFF_BY_SUBCAT[subcat]);
+    const posQual = pick(rng, POS_QUALITY_BY_SUBCAT[subcat]);
+    const capStaff = staff.charAt(0).toUpperCase() + staff.slice(1);
     const when = pick(rng, DAY_WINDOWS);
     const area = placeArea || pick(rng, AREAS);
-    const staff = pick(rng, staffPool);
-    const subject = mkSubject();
-    const quote = randInt(rng, 140, 1280);
-    const bump = randInt(rng, 180, 490);
+    const quote = isClinic ? randInt(rng, 35, 220) : randInt(rng, 180, 1280);
+    const bump = isClinic ? randInt(rng, 85, 290) : randInt(rng, 180, 490);
     const mins = randInt(rng, 7, 65);
     const days = randInt(rng, 2, 19);
-    const streetNum = randInt(rng, 2, 9);
+    const countRef = randInt(rng, 2, 7);
+
+    // Varied natural opening clauses so reviews never cluster on a single verb opener
+    const openers = isClinic
+      ? [
+          `Came in ${when} near ${area} for ${subject}`,
+          `Stopped by this ${area} clinic ${when} for ${subject}`,
+          `My neighbor recommended this ${area} office for ${subject}`,
+          `First time visiting ${area} here (${when}) for ${subject}`,
+          `Had a ${when} appointment in ${area} for ${subject}`,
+          `Needed ${subject} around ${area} on a ${when}`,
+          `After calling ${countRef} local offices, I went here (${when}) for ${subject}`,
+          `Following a friend's suggestion in ${area}, I booked ${subject}`,
+          `Walked through the ${area} doors ${when} for ${subject}`,
+          `Brought my family here ${when} in ${area} for ${subject}`,
+          `Our ${when} clinic visit in ${area} was for ${subject}`,
+          `Sharing quick notes from my ${when} visit in ${area} for ${subject}`,
+        ]
+      : [
+          `Needed help ${when} in ${area} with ${subject}`,
+          `My neighbor in ${area} pointed me here for ${subject}`,
+          `After comparing ${countRef} local teams, we set up ${subject} (${when})`,
+          `First time trying this ${area} outfit (${when}) for ${subject}`,
+          `Our ${when} project in ${area} involved ${subject}`,
+          `Last week we arranged ${subject} around ${area}`,
+          `Following a friend's recommendation, I lined up ${subject} (${when})`,
+          `We turned to this ${area} crew ${when} for ${subject}`,
+          `Sharing notes after our ${when} experience in ${area} with ${subject}`,
+          `A colleague in ${area} suggested them for ${subject}`,
+          `On a busy ${when} in ${area}, we brought them out for ${subject}`,
+          `Decided to go with this ${area} team ${when} for ${subject}`,
+        ];
+    const opener = pick(rng, openers);
 
     let text = '';
     if (isNotRecShill && lengthBucket === 'short') {
-      const hype = pick(rng, ['Five stars!!', 'Best team ever!!', 'Amazing crew!!', '10/10 service!!', 'Truly unbeatable!!', 'Super fast!!']);
+      const hype = pick(rng, ['Five stars!!', 'Best around!!', 'Amazing experience!!', '10/10 service!!', 'Truly unbeatable!!', 'Super fast!!']);
       const tag = pick(rng, ['loved it', 'so smooth', 'zero stress', 'fast work', 'great value', 'super friendly']);
-      text = `${hype} ${verb} them in ${area} (${when}) for ${subject}—$${quote}, ${tag}!`;
+      const feeLabel = isClinic ? `$${quote} visit` : `$${quote} total`;
+      text = `${hype} ${opener}—${feeLabel}, ${tag}!`;
     } else if (lengthBucket === 'short') {
       if (rating >= 4) {
+        const feePhrase = isClinic ? `($${quote} copay)` : `($${quote})`;
         const shapes = [
-          `${verb} them ${when} in ${area} for ${subject}; ${staff} ${pick(rng, posTimingPool)} and ${pick(rng, POS_PRICE)} ($${quote}).`,
-          `${area} visit (${when}): ${subject}. ${staff.charAt(0).toUpperCase() + staff.slice(1)} ${pick(rng, posQualPool)}. ${pick(rng, POS_END)}`,
-          `Paid $${quote} in ${area} for ${subject}; they ${pick(rng, posTimingPool)} and ${pick(rng, posQualPool)}.`,
+          `${opener}; ${staff} ${pick(rng, posTimingPool)} and ${pick(rng, posBillingPool)} ${feePhrase}.`,
+          `${area} (${when}): ${subject}. ${capStaff} ${posQual}. ${pick(rng, posEndPool)}`,
+          `Paid $${quote} in ${area} for ${subject}; ${staff} ${pick(rng, posTimingPool)} and ${posQual}.`,
         ];
         text = pick(rng, shapes);
       } else if (rating === 3) {
-        text = `${verb} them in ${area} (${when}) for ${subject} at $${quote}. ${pick(rng, midPool)}`;
+        text = `${opener} ($${quote}). ${pick(rng, midPool)}`;
       } else if (isPriceDispute) {
-        text = `Quoted $${quote} in ${area} for ${subject}, then ${pick(rng, negTrigPool)} ${pick(rng, NEG_DISPUTE_ACTION)} to $${quote + bump}.`;
+        text = isClinic
+          ? `Expected a $${quote} copay in ${area} for ${subject}, then ${pick(rng, negTrigPool)} ${pick(rng, negActionPool)} to $${quote + bump}.`
+          : `Quoted $${quote} in ${area} for ${subject}, then ${pick(rng, negTrigPool)} ${pick(rng, negActionPool)} to $${quote + bump}.`;
       } else {
-        text = `${verb} them ${when} in ${area} for ${subject} ($${quote}): ${staff} ${pick(rng, negQualPool)}. ${pick(rng, NEG_END)}`;
+        text = `${opener} ($${quote}): ${staff} ${pick(rng, negQualPool)}. ${pick(rng, negEndPool)}`;
       }
     } else if (lengthBucket === 'medium') {
       if (rating >= 4) {
-        text = `${verb} this ${area} team ${when} for ${subject}. ${staff.charAt(0).toUpperCase() + staff.slice(1)} ${pick(rng, posTimingPool)}, ${pick(rng, posQualPool)}, and ${pick(rng, POS_PRICE)} at $${quote}. Wrapped up in ${mins} minutes after ${streetNum} questions. ${pick(rng, POS_END)}`;
+        const feePhrase = isClinic ? `at $${quote} out of pocket` : `at $${quote}`;
+        text = `${opener}. ${capStaff} ${pick(rng, posTimingPool)}, ${posQual}, and ${pick(rng, posBillingPool)} ${feePhrase}. Everything wrapped up in ${mins} minutes after ${countRef} questions. ${pick(rng, posEndPool)}`;
       } else if (rating === 3) {
-        text = `${verb} them in ${area} ${when} for ${subject} around $${quote}. ${pick(rng, midPool)} To their credit, ${staff} ${pick(rng, posQualPool)}, though confirmation took ${days} days and ${mins} minutes on hold.`;
+        text = `${opener} (around $${quote}). ${pick(rng, midPool)} To their credit, ${staff} ${posQual}, though follow-up took ${days} days and ${mins} minutes on hold.`;
       } else if (isPriceDispute) {
-        text = `${verb} them ${when} in ${area} for ${subject} after an initial $${quote} bid. ${pick(rng, negTrigPool).replace(/^./, (c) => c.toUpperCase())}, ${pick(rng, NEG_DISPUTE_ACTION)} by $${bump} (total $${quote + bump}). ${staff.charAt(0).toUpperCase() + staff.slice(1)} ${pick(rng, negQualPool)}. ${pick(rng, NEG_END)}`;
+        const initialPhrase = isClinic
+          ? `expecting our stated $${quote} visit fee`
+          : `after a written $${quote} estimate`;
+        text = `${opener}, ${initialPhrase}. ${pick(rng, negTrigPool).replace(/^./, (c) => c.toUpperCase())}, ${pick(rng, negActionPool)} by $${bump} (total $${quote + bump}). ${capStaff} ${pick(rng, negQualPool)}. ${pick(rng, negEndPool)}`;
       } else {
-        text = `Scheduled ${subject} in ${area} ${when} for roughly $${quote}. Instead, ${staff} ${pick(rng, negQualPool)} and wasted ${mins} minutes over basic notes after ${days} days of delays. ${pick(rng, NEG_END)}`;
+        text = `${opener} (around $${quote}). Instead, ${staff} ${pick(rng, negQualPool)} and wasted ${mins} minutes over basic details after ${days} days of delays. ${pick(rng, negEndPool)}`;
       }
     } else {
-      const prep = pick(rng, [
-        `Before committing I compared ${streetNum} written estimates around ${area} and checked cancellation rules.`,
-        `We took timestamped notes ${days} days beforehand and sent access details twice.`,
-        `I asked specifically how fees, timing, and changes appear on final paperwork.`,
-        `Our ${area} neighbor suggested clarifying every line item before confirming the slot.`,
-        `Because ${when} slots fill fast near ${area}, I confirmed all timing details by email.`,
-        `We kept a printed checklist covering every detail and confirmation number beforehand.`,
-      ]);
-      const followPos = pick(rng, [
-        `Two weeks afterward everything still holds up cleanly, matching our $${quote} sheet.`,
-        `When a small follow-up question surfaced ${days} days later, ${staff} replied inside ${mins} minutes.`,
-        `I saved our emails, checklist, and $${quote} receipt so neighbors see real numbers.`,
-      ]);
-      const followNeg = pick(rng, [
-        `Even ${days} days later nobody from management addressed the $${bump} discrepancy we logged.`,
-        `Comparing our written confirmation beside the $${quote + bump} receipt made the jump unmistakable.`,
-        `Other folks around ${area} mentioned similar billing and scheduling surprises that same week.`,
-      ]);
+      const prep = isClinic
+        ? pick(rng, [
+            `Before checking in I verified in-network coverage and asked reception about posted self-pay rates around ${area}.`,
+            `We completed digital intake forms ${days} days beforehand and brought our prior care summary.`,
+            `I asked specifically how visit fees, copays, and follow-up notes are handled at checkout.`,
+            `Because ${when} clinic slots fill fast near ${area}, I confirmed our check-in time by phone.`,
+            `I kept a printed list of symptoms, medications, and insurance details ready beforehand.`,
+          ])
+        : pick(rng, [
+            `Before committing I compared ${countRef} written estimates around ${area} and checked cancellation rules.`,
+            `We took timestamped walkthrough notes ${days} days beforehand and sent access details twice.`,
+            `I asked specifically how labor, supplies, timing, and changes appear on final paperwork.`,
+            `Our ${area} neighbor suggested clarifying every line item before confirming the slot.`,
+            `Because ${when} slots fill fast near ${area}, I confirmed all timing details by email.`,
+            `We kept a printed checklist covering every detail and confirmation number beforehand.`,
+          ]);
+      const followPos = isClinic
+        ? pick(rng, [
+            `Two weeks later recovery stayed right on track and the final statement matched our $${quote} visit total.`,
+            `When a quick follow-up question came up ${days} days later, ${staff} answered inside ${mins} minutes.`,
+            `I kept our visit summary and $${quote} receipt so neighbors know what to expect.`,
+          ])
+        : pick(rng, [
+            `Two weeks afterward everything still holds up cleanly, matching our $${quote} sheet.`,
+            `When a small follow-up question surfaced ${days} days later, ${staff} replied inside ${mins} minutes.`,
+            `I saved our emails, checklist, and $${quote} receipt so neighbors see real numbers.`,
+          ]);
+      const followNeg = isClinic
+        ? pick(rng, [
+            `Even ${days} days later nobody in the billing office addressed the $${bump} extra charge we documented.`,
+            `Comparing the posted $${quote} fee schedule beside the $${quote + bump} statement made the jump unmistakable.`,
+            `Other patients waiting near ${area} mentioned similar billing and wait-time surprises that same week.`,
+          ])
+        : pick(rng, [
+            `Even ${days} days later nobody from management addressed the $${bump} discrepancy we logged.`,
+            `Comparing our written confirmation beside the $${quote + bump} receipt made the jump unmistakable.`,
+            `Other folks around ${area} mentioned similar billing and scheduling surprises that same week.`,
+          ]);
       if (rating >= 4) {
-        text = `${verb} this ${area} team ${when} for ${subject}. ${prep} On site, ${staff} ${pick(rng, posTimingPool)}, ${pick(rng, posQualPool)}, and ${pick(rng, POS_PRICE)} ($${quote} total). We spent ${mins} minutes reviewing every line before signing off. ${followPos} ${pick(rng, POS_END)}`;
+        const tailFee = isClinic ? `($${quote} total out of pocket)` : `($${quote} total)`;
+        text = `${opener}. ${prep} During the visit, ${staff} ${pick(rng, posTimingPool)}, ${posQual}, and ${pick(rng, posBillingPool)} ${tailFee}. We spent ${mins} minutes reviewing every detail before finishing. ${followPos} ${pick(rng, posEndPool)}`;
       } else if (rating === 3) {
-        text = `${verb} them ${when} in ${area} for ${subject} (estimated $${quote}). ${prep} ${pick(rng, midPool)} Although ${staff} ${pick(rng, posQualPool)}, we still waited ${mins} minutes and chased paperwork for ${days} days. ${followPos}`;
+        text = `${opener} (about $${quote}). ${prep} ${pick(rng, midPool)} Although ${staff} ${posQual}, we still waited ${mins} minutes and chased paperwork for ${days} days. ${followPos}`;
       } else if (isPriceDispute) {
-        text = `${verb} them ${when} near ${area} for ${subject} on a written $${quote} estimate. ${prep} Yet ${pick(rng, negTrigPool)}, ${pick(rng, NEG_DISPUTE_ACTION)} up to $${quote + bump}, while ${staff} ${pick(rng, negQualPool)} for ${mins} frustrating minutes. ${followNeg} ${pick(rng, NEG_END)}`;
+        const initTag = isClinic ? `with a posted $${quote} visit rate` : `on a written $${quote} estimate`;
+        text = `${opener} ${initTag}. ${prep} Yet ${pick(rng, negTrigPool)}, ${pick(rng, negActionPool)} up to $${quote + bump}, and ${staff} ${pick(rng, negQualPool)} after ${mins} frustrating minutes. ${followNeg} ${pick(rng, negEndPool)}`;
       } else {
-        text = `${verb} them ${when} in ${area} for ${subject} with a $${quote} quote. ${prep} Unfortunately ${staff} ${pick(rng, negQualPool)}, communication stalled for ${days} days, and ${mins} minutes on the phone produced zero correction. ${followNeg} ${pick(rng, NEG_END)}`;
+        const initTag = isClinic ? `expecting a $${quote} visit` : `with a $${quote} quote`;
+        text = `${opener} ${initTag}. ${prep} Unfortunately ${staff} ${pick(rng, negQualPool)}, communication stalled for ${days} days, and ${mins} minutes on the phone produced zero correction. ${followNeg} ${pick(rng, negEndPool)}`;
       }
     }
 
     if (lengthBucket === 'short' && text.length >= 195) {
       text = text.slice(0, 186).replace(/\s+\S*$/, '') + '.';
     } else if (lengthBucket === 'medium') {
-      if (text.length < 210) text += ` Logged $${quote} (${area}, ${mins} min, ref ${streetNum}${days}).`;
+      if (text.length < 210) text += ` Logged $${quote} (${area}, ${mins} min, ref ${countRef}${days}).`;
       if (text.length >= 395) text = text.slice(0, 385).replace(/\s+\S*$/, '') + '.';
     } else if (lengthBucket === 'long' && text.length < 410) {
-      text += ` Sharing the exact ${area} timeline (${when}, ${mins} min total, $${quote} estimate vs final bill) so neighbors know what to check.`;
+      text += isClinic
+        ? ` Sharing the exact ${area} visit timeline (${when}, ${mins} min total, $${quote} stated vs billed) so neighbors know what to check.`
+        : ` Sharing the exact ${area} timeline (${when}, ${mins} min total, $${quote} estimate vs final bill) so neighbors know what to check.`;
     }
 
     if (guard.accepts(text, 0.45)) {
@@ -876,10 +982,10 @@ function composeReviewText({ rng, category, subcategories, placeArea, rating, le
 // 20 hand-crafted, photo-matched reviews so every photo matches its review text & caption 100%!
 const PHOTO_REVIEWS_SPEC = [
   { key: 'mov-01', place_id: 'pl-01', rating: 5, text: 'Shipped our commuter sedan north on an open two-tier carrier. They staged the trailer right outside the pickup lot and strapped both decks carefully before rolling out; delivery arrived four days later without a single stone chip.' },
-  { key: 'mov-02', place_id: 'pl-02', rating: 5, text: 'Harbor Auto Transport LLC loaded our hatchback onto their two-tier auto transporter right on schedule. The driver walked me around the vehicle with a written condition chart and the final total matched the binding quote.' },
-  { key: 'mov-03', place_id: 'pl-03', rating: 5, text: 'Second time using Pacific Crest Moving Co. for an apartment move. Their white moving box truck backed cleanly up to our curb at 8:05, the crew wrapped every dresser in padded blankets, and the only extra was the stair fee they disclosed upfront.' },
+  { key: 'mov-02', place_id: 'pl-02', rating: 5, text: 'Harbor Auto Transport LLC checked our hatchback into their auto-transport staging yard right on schedule before carrier loading. The coordinator walked me around the vehicle with a written condition chart and the final total matched the binding quote.' },
+  { key: 'mov-03', place_id: 'pl-03', rating: 5, text: 'Second time using Pacific Crest Moving Co. for a compact apartment move. Their unmarked white cargo van parked cleanly at our residential curb at 8:05, the crew wrapped every dresser in padded blankets, and the only extra was the stair fee they disclosed upfront.' },
   { key: 'mov-05', place_id: 'pl-05', rating: 5, text: 'Our narrow Westlake street defeats full-size semis, so Cascadia Express brought a compact cab-over moving truck that parked right by the front gate. Loaded a two-bedroom flat in three hours with zero scuffed walls.' },
-  { key: 'mov-07', place_id: 'pl-06', rating: 5, text: 'Booked Riverton Freight for an interstate enclosed carrier run. Their sleeper tractor and enclosed trailer picked up on Monday morning, sent daily mile updates along the corridor, and unloaded our vintage wagon spotless.' },
+  { key: 'mov-07', place_id: 'pl-06', rating: 5, text: 'Booked Riverton Freight for an interstate carrier run departing from their regional dispatch lot. Their multi-car transporters were staged along the perimeter on Monday morning, dispatch sent daily updates along the corridor, and our vintage wagon arrived spotless.' },
   { key: 'mov-08', place_id: 'pl-07', rating: 4, text: 'Oakridge Pack & Move sorted and labeled every cardboard moving box onto wire racks before truck loading. Kitchen glassware survived completely intact, though pickup started forty minutes after the quoted morning window.' },
   { key: 'mov-11', place_id: 'pl-08', rating: 5, text: 'Needed four nights of interim vault hold between lease dates. Southport kept our crates in a spotless, bright indoor storage corridor with climate control and let us grab a forgotten work bag on Saturday morning.' },
   { key: 'hom-01', place_id: 'pl-10', rating: 5, text: 'Bayview Kitchen & Bath Craft finished our granite countertop, dark-wood cabinetry, and stainless appliance bay on the promised Friday. Seams around the undermount sink are barely visible and the crew cleaned up every speck of dust.' },
@@ -1058,8 +1164,11 @@ function buildDataset({ mode }) {
     });
   }
 
-  // Track used (reviewer_id, place_id) pairs
+  // Track used (reviewer_id, place_id) pairs and per-reviewer counts so:
+  // - Regular reviewers accumulate 10+ reviews (matching proposal ~20 in fixture / ~40 in eval)
+  // - Casual reviewers are chosen unused-first so zero reviewers are orphaned with 0 reviews
   const usedPairs = new Set();
+  const revCounts = new Map(reviewers.map((r) => [r.reviewer_id, 0]));
   const reviews = [];
   let rvSeq = 1;
   let phSeq = 1;
@@ -1067,13 +1176,38 @@ function buildDataset({ mode }) {
 
   function pickAvailableReviewer(placeId, { preferRegular = false, excludeUser = true, newAccountOnly = false } = {}) {
     const startIdx = excludeUser ? 1 : 0;
-    const pool = [];
-    for (let i = startIdx; i < reviewers.length; i++) {
-      const r = reviewers[i];
-      if (usedPairs.has(r.reviewer_id + '::' + placeId)) continue;
-      if (preferRegular && i > numRegulars) continue;
-      if (newAccountOnly && i <= numRegulars) continue;
-      pool.push(r);
+    let pool = [];
+    if (newAccountOnly) {
+      // Prefer casual reviewers who have 0 reviews so not-recommended accounts look authentically single-review
+      const unusedCasual = [];
+      const anyCasual = [];
+      for (let i = Math.max(startIdx, numRegulars + 1); i < reviewers.length; i++) {
+        const r = reviewers[i];
+        if (usedPairs.has(r.reviewer_id + '::' + placeId)) continue;
+        anyCasual.push(r);
+        if (revCounts.get(r.reviewer_id) === 0) unusedCasual.push(r);
+      }
+      pool = unusedCasual.length ? unusedCasual : anyCasual;
+    } else if (preferRegular) {
+      // Balance across regulars so all ~20/~40 regulars reach 10+ reviews
+      const regulars = [];
+      for (let i = startIdx; i <= numRegulars && i < reviewers.length; i++) {
+        const r = reviewers[i];
+        if (!usedPairs.has(r.reviewer_id + '::' + placeId)) regulars.push(r);
+      }
+      const underTarget = regulars.filter((r) => revCounts.get(r.reviewer_id) < (isEval ? 13 : 10));
+      pool = underTarget.length ? underTarget : regulars;
+    } else {
+      // Prefer casual reviewers with 0 reviews first so every reviewer participates
+      const unusedCasual = [];
+      const allAvail = [];
+      for (let i = Math.max(startIdx, numRegulars + 1); i < reviewers.length; i++) {
+        const r = reviewers[i];
+        if (usedPairs.has(r.reviewer_id + '::' + placeId)) continue;
+        allAvail.push(r);
+        if (revCounts.get(r.reviewer_id) === 0) unusedCasual.push(r);
+      }
+      pool = unusedCasual.length ? unusedCasual : allAvail;
     }
     if (!pool.length) {
       for (let i = startIdx; i < reviewers.length; i++) {
@@ -1083,6 +1217,7 @@ function buildDataset({ mode }) {
     }
     const chosen = pick(rng, pool);
     usedPairs.add(chosen.reviewer_id + '::' + placeId);
+    revCounts.set(chosen.reviewer_id, (revCounts.get(chosen.reviewer_id) || 0) + 1);
     return chosen;
   }
 
@@ -1256,9 +1391,9 @@ function buildDataset({ mode }) {
       editedAt = formatLaIso(editMs);
     }
 
-    // ~16% of recommended reviews get a dated owner reply
+    // ~19% of recommended reviews get a dated owner reply (~220 in evaluation dataset)
     let ownerReply = null;
-    if (recommended && rng() < 0.16 && postedMs + 86400000 < windowEndMs) {
+    if (recommended && rng() < 0.19 && postedMs + 86400000 < windowEndMs) {
       const replyMs = Math.min(windowEndMs, postedMs + randInt(rng, 1, 14) * 86400000 + randInt(rng, 600000, 14400000));
       ownerReply = {
         reply_id: 'or-' + String(orSeq++).padStart(4, '0'),
@@ -1364,7 +1499,7 @@ function buildDataset({ mode }) {
         rating: i % 5 === 0 ? 4 : 5,
         recommended: true,
         lengthBucket: nextBucket(),
-        preferRegular: i % 3 === 0,
+        preferRegular: i % 2 === 0,
       });
     }
   }
@@ -1421,7 +1556,7 @@ function buildDataset({ mode }) {
         lengthBucket: nextBucket(),
         isPriceDispute: isDispute,
         isNotRecShill: !isRec && rating === 5,
-        preferRegular: rng() < 0.30,
+        preferRegular: rng() < (isEval ? 0.52 : 0.56),
       });
     }
   }
@@ -1574,6 +1709,7 @@ function buildDataset({ mode }) {
     lists,
     notifications: [],
     applied_event_ids: [],
+    deleted_records: [],
   };
 
   // Build asset catalog + dataset.json matching exact record & asset counts
@@ -1587,18 +1723,24 @@ function buildDataset({ mode }) {
     seed.lists.length +
     seed.notifications.length;
 
-  const photoSources = assetOwnership.map(({ asset_id, photo_key }) => {
-    const p = photoByKey.get(photo_key);
+  // Record ALL 33 Wikimedia Commons photographs in dataset.json (20 bundled review assets + 13 GUI-only listing photos)
+  const photoSources = photoManifest.photos.map((p) => {
+    const isReviewAsset = Boolean(p.review_asset);
+    const shaNote = isReviewAsset
+      ? `GUI SHA-256: ${p.gui_sha256}; Review Asset (${p.review_asset.asset_id}) SHA-256: ${p.review_asset.sha256}`
+      : `GUI SHA-256: ${p.gui_sha256} (GUI listing photo only)`;
     return {
-      source_id: 'wikimedia-' + photo_key,
+      source_id: 'wikimedia-' + p.photo_key,
       kind: 'reused',
-      description: `Openly licensed Wikimedia Commons photograph: ${p.subject} (Author: ${p.author}; License: ${p.license}; SHA-256: ${p.review_asset.sha256}).`,
+      description: `Openly licensed Wikimedia Commons photograph: ${p.subject} (Author: ${p.author}; License: ${p.license}; ${shaNote}).`,
       uri: p.source_url,
       license: p.license,
       usage: 'permitted',
       collection: {
         collected_at: p.collected_at,
-        method: 'Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero business signage, resized to 450x300 JPEG under 30 KiB.',
+        method: isReviewAsset
+          ? 'Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero real business signage, resized to 800x533 JPEG for GUI and 450x300 JPEG under 30 KiB as a review asset.'
+          : 'Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero real business signage, resized to 800x533 JPEG for GUI listing display.',
       },
       generation: null,
     };
@@ -1607,13 +1749,13 @@ function buildDataset({ mode }) {
   const paramSources = categoryParams.sources.map((s) => ({
     source_id: 'param-' + s.source_id,
     kind: 'collected',
-    description: `${s.title} (${s.source_period}; SHA-256: ${s.sha256}). Category-level reference parameters only; no business records redistributed.`,
+    description: `${s.title} (${s.source_period}; SHA-256: ${s.sha256}). Real public taxonomy/definition/format reference only; simulation hours, price tiers, and seasonal weights are author-selected synthetic parameters (see data/anchor/category-params.json).`,
     uri: s.url,
     license: s.license,
     usage: 'permitted',
     collection: {
       collected_at: s.collected_at,
-      method: 'Direct HTTPS retrieval of public documentation page; raw HTML kept locally outside the repository.',
+      method: 'Direct HTTPS retrieval of public documentation/JSON endpoint; raw captures kept locally outside the repository.',
     },
     generation: null,
   }));
@@ -1652,8 +1794,8 @@ function buildDataset({ mode }) {
     sources: [synthSource, ...paramSources, ...photoSources],
     record_source_ids: ['cornerpost-synthetic-generator'],
     transformations: [
-      'Category hours, price tiers, and subcategories grounded against public Yelp Fusion category documentation, U.S. Census NAICS 2022 definitions, and OpenStreetMap opening_hours conventions.',
-      '20 openly licensed Wikimedia Commons photographs resized to 450x300 JPEG under 30 KiB each for review photo assets; 33 resized to 800x533 JPEG under 200 KiB for GUI listing displays.',
+      'Category taxonomy and subcategories grounded against public Yelp Fusion category documentation, official U.S. Census NAICS 2022 JSON definitions, and OpenStreetMap opening_hours syntax conventions; simulation operating-hour defaults, price tiers, and seasonal peak multipliers are author-selected synthetic parameters (labeled mixed in data/anchor/category-params.json).',
+      'All 33 openly licensed Wikimedia Commons photographs resized to 800x533 JPEG under 200 KiB for GUI listing displays; 20 of those also resized to 450x300 JPEG under 30 KiB each for review photo assets.',
     ],
     expected_counts: {
       records: recordCount,

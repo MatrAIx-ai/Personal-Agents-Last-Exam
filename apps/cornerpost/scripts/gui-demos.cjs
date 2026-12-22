@@ -28,6 +28,7 @@ async function run() {
   const browserVersion = browser.version();
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
+  page.on('dialog', (d) => d.accept());
 
   const infra = new Client('cornerpost', 'infra', runId, stateDir, 'cp-demo-infra', { registry: REGISTRY });
   const agent = new Client('cornerpost', 'agent', runId, stateDir, 'cp-demo-agent', { registry: REGISTRY });
@@ -83,7 +84,7 @@ async function run() {
     await snapShot('W1', 'w1-02-search-similar.jpg', 'Search "Harbor Auto Transport"', 'Two near-identical listings appear with distinct phone numbers, areas, and review counts', 'places.search returned 2 listings');
     await page.click('.cp-result-row[data-place-id="pl-01"] .cp-result-name');
     await page.waitForSelector('.cp-review-photo-card img[data-loaded="true"]');
-    await snapShot('W1', 'w1-03-place-detail.jpg', 'Open Harbor Auto Transport (pl-01)', 'Full details, hours, phone +1-555-0101, external_ref car-harbor-01, and photo review loaded', 'places.get(pl-01) matches');
+    await snapShot('W1', 'w1-03-place-detail.jpg', 'Open Harbor Auto Transport (pl-01)', 'Full details, hours, phone +1-555-0101, linked Harbor Dispatch carrier record, and photo review loaded', 'places.get(pl-01) matches');
 
     // W2: Read reviews as evidence (sorts, filters, not-recommended, reviewer profile)
     await page.selectOption('[data-testid="review-sort-select"]', 'newest');
@@ -165,7 +166,7 @@ async function run() {
     await snapShot('W4', 'w4-05-report-dialog.jpg', 'Open Report Review dialog', 'Reason and optional details filled');
     await page.click('[data-testid="report-submit"]');
     await page.waitForSelector('[data-testid="report-status-pill"]');
-    await snapShot('W4', 'w4-06-report-open.jpg', 'Submit report', 'Review shows Reported (spam) · Open with Withdraw button');
+    await snapShot('W4', 'w4-06-report-open.jpg', 'Submit report', 'Review shows Reported: Spam or promotional content · Open with Withdraw button');
     await page.click('[data-testid="withdraw-report-btn"]');
     await page.waitForSelector('[data-testid="cp-banner"]');
     await snapShot('W4', 'w4-07-report-withdrawn.jpg', 'Withdraw open report', 'Report status withdrawn cleanly');
