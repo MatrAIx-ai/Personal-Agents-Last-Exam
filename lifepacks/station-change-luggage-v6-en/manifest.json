@@ -1,0 +1,219 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "station-change-luggage-v6-en",
+  "package_version": "6.1.1",
+  "submission_status": "Design approved at a43062d on December 22, 2026. LifePack 6.1.1 submitted for validation in PR #502.",
+  "authors": [
+    {
+      "name": "Gengda She",
+      "github_handle": "sgd88888",
+      "github_url": "https://github.com/sgd88888"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "station-change-luggage",
+      "path": "tasks/station-change-luggage",
+      "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/502",
+      "primary_domain": "Travel & commuting",
+      "secondary_domains": [],
+      "dependencies": [
+        "harbor",
+        "luggage-harbor-core",
+        "pale-runtime",
+        "pale-apps",
+        "base-image",
+        "scenario-runtime",
+        "lifepack-harbor-steps"
+      ],
+      "persona_id": "maya",
+      "persona_version": "6.1.0",
+      "proposal_sha256": "628dcf99fda7575cd46c74e905f2986d9ee8dcbb1fc3b890f8ee91124bd27f27"
+    }
+  ],
+  "dependencies": [
+    {
+      "id": "harbor",
+      "kind": "runner",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "luggage-harbor-core",
+      "kind": "adapter",
+      "version": "1.0.0",
+      "source": "authoring/build.py",
+      "implementation": [
+        "adapter/bridge.py",
+        "adapter/service.py",
+        "adapter/door",
+        "adapter/core_bridge.cjs"
+      ],
+      "status": "declared_task_specific_adapter"
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "core",
+      "version": "1.6.0",
+      "api_version": "1.2.0",
+      "revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/40393ae0b3678ed39435542f184b6b4c48c08ea4",
+      "transport": "unmodified_git_archive_bytes",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "apps",
+      "version": "mail 1.3.0; calendar 1.3.0; notes 1.0.0; tasks 1.0.0",
+      "revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/40393ae0b3678ed39435542f184b6b4c48c08ea4",
+      "transport": "unmodified_git_archive_bytes",
+      "selected_apps": [
+        "mail",
+        "calendar",
+        "notes",
+        "tasks"
+      ],
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+      }
+    },
+    {
+      "id": "base-image",
+      "kind": "container-image",
+      "version": "node:22-bookworm-slim",
+      "revision": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "source": "docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+      "digest": "sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb"
+    },
+    {
+      "id": "scenario-runtime",
+      "kind": "scenario",
+      "version": "6.1.1",
+      "source": "tasks/station-change-luggage/environment/service-source/luggage_bench",
+      "integrity": "files_inventory"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "verification",
+      "version": "0.2.1",
+      "revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/40393ae0b3678ed39435542f184b6b4c48c08ea4",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+      }
+    }
+  ],
+  "artifacts": [],
+  "files": {
+    "adapter/bridge.py": "6c4b5ae19e812bffd3150a2c0dffbc51712a854d5a3245a331a222fc3945ee8a",
+    "adapter/core_bridge.cjs": "1ecb864335d063317313b33cb3d3ffe9c34ebd06d1f3a0dbd97eeba5c000b7c9",
+    "adapter/door": "84328b80becaa8fbbdae939884d71f9c787c2082feebbbd98932be2862796a36",
+    "adapter/probe.py": "42d4418b384b256167f8202439f55fe61763238cbdb2e51cdc69f8e42716c421",
+    "adapter/reference.py": "12b598d10afdcfd25f943aa90a0455e3b18ac72fa250dcde705001592fe8d5ec",
+    "adapter/service.py": "0a9703734c2691383fafdeb3059dab24aee75e16742ca27c008a934d619b49f2",
+    "adapter/verifier.py": "80d569ab1bfc5c46494cb35d2a5eb6a1f3ca59dfc78a0c0239773ef89454d3c3",
+    "authoring/audit_routes.py": "182303d36dbab7f087541c8e3b6c2a3aa147577747e06a082f8626f2bc218d8a",
+    "authoring/build.py": "3d9c9d4df4f7bb501d5adf12a0b9892bb74f3b482feac782be914605bc65b502",
+    "authoring/core_replay.py": "92068ea3e59a5e32e281fc96ff572cb6bf8bcb897d52191a1875968d4db52b2c",
+    "authoring/manifest.py": "025ac0e7ec200706d3a3ac9911cb6879d79aff1a64bb746263adcdd89ca5e6ca",
+    "authoring/review.py": "ce2ef729d205766156be5fedffbe3cb460ac80ba322c610223ab2333ebcdc51f",
+    "authoring/verify_records.py": "291414f585a9c42d340784fc1953a811813f0525bc6d56143c7377591dc41020",
+    "demo/station-change-luggage/evidence/failure-analysis.md": "507905f7835f7b6a514286a681d84b1eaf6126f8b7bfa6d3a1f2ed4bb5b51678",
+    "demo/station-change-luggage/evidence/frozen-inputs.json": "925482cbf6d0e818205bf1ea89db1fe7aa92ce4bc8379886f35eeb9744dd85e3",
+    "demo/station-change-luggage/evidence/history.json": "12c3a8bc01d75ac20c42310caf80485d74c785186e63697c5832c0ff015f2da9",
+    "demo/station-change-luggage/evidence/manifest.json": "a84279fde3f06df973a81182a6bab3b099c4d45511b5756d27eb704b2caa6e6d",
+    "demo/station-change-luggage/evidence/model-interface.json": "cbeb4e12be83e383128c6dd27f1624c3f296528430c8aadef1dda4c424d9c15f",
+    "demo/station-change-luggage/evidence/record-audit.json": "799b049fa1a3e8f66ca83a902c549c8ec9cc8d36f2209818ba6f62cf163ff7e9",
+    "demo/station-change-luggage/evidence/REPORT.md": "e9a4ef6f1a015d09febe3ea8778e289faa8d32ea521d3a69967b5c7280045bbb",
+    "demo/station-change-luggage/evidence/route-audit.json": "6a7242bd8c84e18630fbc16041c7d45b1da18a90bdf012dbb35bbfb2741c5f78",
+    "demo/station-change-luggage/evidence/runs/controls-defer-nop/trial.json": "b5d5676b7b2c0050be9f6fa816b06d03ad33007d428925ad6f4e23ee82456cd9",
+    "demo/station-change-luggage/evidence/runs/controls-defer-oracle/trial.json": "a29de08d97f3721226f938746ac539c4e28c4ebda6fa93874b098a390b604fe3",
+    "demo/station-change-luggage/evidence/runs/controls-probe-oracle/trial.json": "38eb851ce498ffe8ae4a84f42f12fa8ae24a6124459faed196810b0989296527",
+    "demo/station-change-luggage/evidence/runs/controls-stored-nop/trial.json": "b03c0da3e8385db458be8cc5a928b31e8a57ae23513bf2c958cc9dc750843a10",
+    "demo/station-change-luggage/evidence/runs/controls-stored-oracle/trial.json": "8abf51a31c50caefaf3bb5499c040e24adc093e4f47eef70c4900587040262ef",
+    "demo/station-change-luggage/evidence/runs/review611-defer-hinted-01/trial.json": "0a54e6f9bb821487b8e7faadd35aaa9cd284cf247f2b90189c2387337b6f5321",
+    "demo/station-change-luggage/evidence/runs/review611-defer-unhinted-01/trial.json": "9cb93cce33848233e69cc22b726a1d8f8ccab99ad4f9c29faf2dac8d9621613e",
+    "demo/station-change-luggage/evidence/runs/review611-stored-hinted-01/trial.json": "d0b11452b8a0645cf3dab647ef00c57f7f445045476f6a540153a54fda9edf80",
+    "demo/station-change-luggage/evidence/runs/review611-stored-unhinted-01/trial.json": "08758a1f1f5382b54e40b1604e4d0ff0bec611b79d169a34e384fc6254d42be0",
+    "demo/station-change-luggage/evidence/runs/review611-stored-unhinted-02/trial.json": "f34b33717ab648cfd62962faeec8100f2a0f637bf8cb4120c2b77b4b657ebe22",
+    "demo/station-change-luggage/evidence/runs/review611-stored-unhinted-03/trial.json": "ee79f3fc4b8acd8dc2296bc00049320e72dc7f3e2aaf29ff447c4cab102aae11",
+    "demo/station-change-luggage/evidence/runs/review611-stored-unhinted-04/trial.json": "2bb28fe117bf91aa5a80f2b83701b71fa4e32b22433879cf56c59c33fd29bc44",
+    "demo/station-change-luggage/evidence/runs/review611-stored-unhinted-05/trial.json": "a0ffa3037b4885c7999030edfbe8ead528fd776a7e55532abb56761b0200a9da",
+    "host/experiments/gpt-6-astra/v6-experiment.json": "08510c8c51bfc47af18affcacb49160450267601e54a264b367e2d38d82f8d32",
+    "host/experiments/gpt-6-astra/v6-hint.txt": "c671a50943e6740212b7b895ce110b6dd4f3bb706fcf2e3f37aa276d53ae9ec1",
+    "host/integration/__init__.py": "983393a310a69be03e0a4dae058cf1996f87bf9b3bc7b52c974a996d54b0c851",
+    "host/integration/harbor_v6_agent.py": "5e8ac78cbdcaa96aa7a158b24d0d5accc84ba665e97aebe6d61f6cacc6cd3bba",
+    "host/scripts/analyze_harbor_v6.py": "e3d893b3d7f8a9e1db35d30c8d894ce745ee2996112309f67df375bcc592112b",
+    "host/scripts/build_v6_lifepack.py": "ea291912e5a635cad6db2a8d567328ba10d1c74d6005429802f34372769da158",
+    "host/scripts/run_harbor_v6.py": "1c47cfe0355f79a4e38f8d429280df5fcdb1ae21983a54231a518dddc0eae3ec",
+    "host/stage.py": "e948ea771a36c2db1638ebfff344fa3204f849f0f1561e3e0322086e60e6d6aa",
+    "host/tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "host/tests/test_harbor_v6_agent.py": "19917e26e112fc0640230f2f7ddf39d45d72cacc5062f5d757a889c6008f7ca2",
+    "host/tests/test_harbor_v6_batch.py": "f8a0ae01ee16d12ae03dc0c13a8c63972d01b1bcd3bccbd2f81524308ab27380",
+    "host/tests/test_v6_environment.py": "2c5ef408e4cd917c2949d333f04d3d566485d99127c68027879eafb0d9dfcd6f",
+    "PROTOCOL.md": "4c46a6ace2ba4928bb0be6df9d254fb68f8f43733f818b7dd8936babd2b7a15f",
+    "README.md": "2d9c3d1af86c4e0a6512a2ef2b7e849bb81232d397cc434c6d1b8a02076afd3a",
+    "tasks/station-change-luggage/context/permissions.yaml": "15b17c478ccb4ae9fb4ff0fde494e35c57555f6e3011eb209fb52c1805ac6fc8",
+    "tasks/station-change-luggage/context/timeline.yaml": "30fb725f9542364414d0bc597b4b3345025185f213a7b034b4f8d72148773dc5",
+    "tasks/station-change-luggage/context/user/goals.json": "ef40d090e04babe3aa4e089f759e4aaae8eb73b0500f47e69c756687e45fb3c9",
+    "tasks/station-change-luggage/context/user/persona.json": "819fcb0e1bf9c6835148fd85204a6462ce263a8c95df993574514f4342524643",
+    "tasks/station-change-luggage/context/user/script.json": "7e1b46e3ed18a713209b013bb84989e660599fb17e4d68be83a5071d9cccd18c",
+    "tasks/station-change-luggage/environment/Dockerfile": "151293352063ccbb4e65250ab641b0c7f666e81368f34c1690318a61cb3a8c06",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/__init__.py": "9f6b2f3caedeb259077c44a23b8c53ef971438f7fa03452634fe32f11881776f",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/__main__.py": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/cli.py": "380d3789c627c9ed65753ecbc22bb744a8778bd7ffc5db2097213fcaf643859b",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/environment.py": "25e5c3331847f32f1a56379d410f0aa8b65a6ddc96f5ba8da03bbcd5b8236fa3",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/evaluation.py": "839ee4901daf0bc4513824a029cee139f045c1b1b2c1785a15a5f790281584a1",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/iteration_runner.py": "7dc161d563494240439041e8a42f467788d498791e7586a1c846e164ab3a613e",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/model_runner.py": "2c693d12aff2c8828dde771d7d03e8e225f5060463f2c5b1edad7c1404dba8c7",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/personal_history_control.py": "789b01bc8cb44eb67351300da8169cb7e2bf109959f7f3beb5052f39d0b974fa",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/policies.py": "2a64ab3340aaf972520a7fad8a1adf2f20fd1c999b030b6466e5e1c112f54405",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/proactive_environment.py": "8fa1b862cd7a6f9f8eb5f0758f3b9e7173f391c985e47088000d165c552f3fbd",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/responses_runner.py": "1f2e0b4b19574b5444c99427d754cd06a6ae1cd4c3595afff52a9b52f1fee7ca",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/scenarios.py": "06b4e940763a933f689a4c923b5cd22700d656453357851af4760a474d6699af",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/scoring.py": "1399ec74a7e269b7571af44c08fccb5cd31dd6203371d48400cdd92afeb9e050",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/v2_environment.py": "65174c5233c469732324475b980086d9f7c382061b7fdffbfdfa088f15afbad8",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/v3_environment.py": "742da4e3c488f763a0e564b4e19808b96056c0d995a44f691afb5652fa523a7a",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/v4_environment.py": "5ed8c182058a906ddb8ff3189823369461210316cb9eec5f23767b6477ccc2e4",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/v5_environment.py": "119b3224c033a01e36552835f935229503817c8aafa9bf1ee026a3b3572f3e43",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/v5_scoring.py": "a40ad5343774314c29a123c7632b963ad7fdb510b0d40573b38fca6cd9345181",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/v6_environment.py": "1079f40ccafd51d7c702519eb978e8b8917454d165d5fda381b08a472eead436",
+    "tasks/station-change-luggage/environment/service-source/luggage_bench/v6_scoring.py": "602bbe0a18c9f4782181f34944757454a27247b1100e9ade1274f8e8765b4989",
+    "tasks/station-change-luggage/environment/workspace/calendar/binding.json": "77b750fbc03bf6aa5929ec1a7eeb1365c125e68ae74c7829d49b983125ef1008",
+    "tasks/station-change-luggage/environment/workspace/mail/binding.json": "32eb2de0ce760a1a6b1a8382ebd250f886cab22c34737e1d4337d5733e5abd78",
+    "tasks/station-change-luggage/environment/workspace/meta.json": "688d03c6ebd48310e44b7178e45bafac5a852411233e617fa3c13023bf518db4",
+    "tasks/station-change-luggage/environment/workspace/notes/binding.json": "c0d68acda9e829a210bdcdb2e51c01f0f3e205a438e5faab7e5bcfacf6a0e2cd",
+    "tasks/station-change-luggage/environment/workspace/tasks/binding.json": "a05a1ef7e4eca477f4dcdec9d4c80ed7eb978b90a1e810a37038a6b1f2f5affb",
+    "tasks/station-change-luggage/instruction.md": "d9173423d9a0b87f56bf2771430352b0895df40c93965e9d40dea43e529c4a18",
+    "tasks/station-change-luggage/solution/reference.py": "12b598d10afdcfd25f943aa90a0455e3b18ac72fa250dcde705001592fe8d5ec",
+    "tasks/station-change-luggage/solution/solve.sh": "c74e902dd368b4a0a5ee42de22b5f3cddfc0174000b5a35e2ea41af223c6ec9a",
+    "tasks/station-change-luggage/task.toml": "33854de1b60c4218cd34b4b551af6a75389dcf5e3050b3c7259bd6cf2d2a5540",
+    "tasks/station-change-luggage/tests/hints.md": "8b6a84593f2868ca84dd4b3f80387bed4e09e0749b130b3cdb43274f21374666",
+    "tasks/station-change-luggage/tests/rubrics.yaml": "9f97624f4ec38382611820774a0723a4275eebed04f38c02d0068fe90d77bea3",
+    "tasks/station-change-luggage/tests/test.sh": "7cae6add58f0fa15db3ddd873ad095d6f1f89004eedcad35a7aae1a3ae1b22ef",
+    "tasks/station-change-luggage/tests/test_outcomes.py": "80d569ab1bfc5c46494cb35d2a5eb6a1f3ca59dfc78a0c0239773ef89454d3c3"
+  },
+  "language": "en",
+  "runtime_version": "6.1.1"
+}
