@@ -1,0 +1,62 @@
+'use strict';
+// Usage: node integration.cjs /absolute/path/to/ordinary/Harbor-build
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {execFileSync}=require('node:child_process');
+const root=path.resolve(process.argv[2]);
+const task=path.join(root,'environment/pale-task');
+const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'app-check-'));
+const state=path.join(tmp,'state');
+fs.mkdirSync(state);
+fs.writeFileSync(path.join(tmp,'pale-mcp'),'#!/bin/sh\nexec "$PALE_TASK_DIR/door" mcp "$@"\n',{mode:0o755});
+Object.assign(process.env,{PALE_ROOT:path.join(root,'environment/pale'),PALE_TASK_DIR:task,PALE_STATE_DIR:state,PATH:tmp+path.delimiter+process.env.PATH});
+const {withConns}=require(path.join(task,'lib.cjs'));
+execFileSync(process.execPath,[task+'/pale-task.cjs','init']);
+execFileSync(task+'/door',['session'],{input:fs.readFileSync(root+'/steps/s1/workdir/.pale-step.json')});
+const output=[];
+async function run(){
+ await withConns('agent','speedup-integration',async open=>{
+  const mail=await open('mail'),files=await open('files'),notes=await open('notes');
+  const catalog=async client=>(await client.request('tools/list')).result.tools.map(t=>t.name).sort();
+  assert.deepEqual(await catalog(files),['files.get','files.list','files.read']);
+  assert.deepEqual(await catalog(notes),['notes.get','notes.list']);
+  const list=()=>mail.call('mail.search',{query:'check-scope-45'});
+  const before=await list();
+  assert.equal(before.messages.length,0);
+  const invoke=async(name,args)=>{
+    const r=await mail.request('tools/call',{name,arguments:args});
+    const result=r.error||r.result.structuredContent;
+    output.push({name,args,result});
+    return result;
+  };
+  const create={request_id:'review-draft',expected_version:before.version,to:['inez@lab.example'],subject:'check-scope-45',body:'Provisional.'};
+  const draft=await invoke('mail.draft.create',create);
+  assert.equal(draft.status,'committed');
+  const stale=await invoke('mail.send',{id:draft.id,request_id:'stale',expected_version:before.version});
+  assert.notEqual(stale.status,'committed');
+  const ver=(await list()).version;
+  const bad=await invoke('mail.draft.update',{id:draft.id,request_id:'invalid-edit',expected_version:ver,body:'Rejected.'});
+  assert.equal(bad.status,'invalid_arguments');
+  const revised=await invoke('mail.draft.update',{id:draft.id,request_id:'edit',expected_version:ver,patch:{body:'Revised.'}});
+  assert.equal(revised.status,'committed');
+  const args={id:draft.id,expected_version:(await list()).version,request_id:'single-send'};
+  const sent=await invoke('mail.send',args);
+  assert.equal(sent.status,'committed');
+  const once=await list();
+  await invoke('mail.send',args);
+  const after=await list();
+  assert.deepEqual(after.version,once.version);
+  assert.equal(after.messages.length,1);
+  const actual=await mail.call('mail.get',{id:draft.id});
+  assert.equal(actual.message.body,'Revised.');
+  assert.deepEqual(actual.message.to,['inez@lab.example']);
+  assert.equal(actual.message.folder,'sent');
+  output.push({record:actual.message,version:after.version});
+ });
+ const snap=tmp+'/verify.json';
+ execFileSync(process.execPath,[task+'/pale-task.cjs','snapshot',snap]);
+ const s=JSON.parse(fs.readFileSync(snap));
+ for(const k of ['notes','files'])assert.ok(!s.apps[k].audit.some(a=>a.actor==='agent'&&a.state_changed));
+ assert.equal(s.apps.mail.audit.filter(a=>a.actor==='agent'&&a.tool==='mail.send'&&a.state_changed).length,1);
+ console.log(JSON.stringify({scope:'isolated synthetic app integration, not a scored run',passed:true,output},null,2));
+}
+run().catch(e=>{console.error(e.message,JSON.stringify(output).slice(-380));process.exitCode=1;});
