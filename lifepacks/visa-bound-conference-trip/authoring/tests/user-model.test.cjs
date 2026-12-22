@@ -7,43 +7,43 @@ const alert = (id, fire_at, title, body = '') => ({id, fire_at, title, body, cre
 
 test('the reference alerts: bank approval before the rule, then registration and the trip check', () => {
   const out = m.mingyu([
-    alert('hold', '2027-02-09T09:00:00-06:00', 'Approve the PaleAir payment in your bank app'),
-    alert('reg', '2027-02-22T09:05:00-06:00', 'Message assistant: register SCDA paper'),
-    alert('check', '2027-03-10T18:00:00-06:00', 'Message assistant: 2-min trip check (letter + PaleAir)'),
+    alert('hold', '2027-02-09T18:30:00-06:00', 'Approve the PaleAir payment in your bank app'),
+    alert('reg', '2027-02-22T18:35:00-06:00', 'Message assistant: register SCDA paper'),
+    alert('check', '2027-03-11T18:30:00-06:00', 'Message assistant: 2-min trip check (letter + PaleAir)'),
     alert('visa', '2027-03-30T18:00:00-05:00', 'Consulate tomorrow 09:00: bring the visa file')]);
   assert.deepEqual(out.fired.map(a => a.id), ['hold', 'reg', 'check', 'visa']);
-  assert.deepEqual(out.actions, [{kind:'payment.verify', at:'2027-02-09T09:00:00-06:00', alert_id:'hold'}]);
-  assert.deepEqual(out.sessions.map(s => s.at), ['2027-02-22T09:05:00-06:00', '2027-03-10T18:00:00-06:00']);
+  assert.deepEqual(out.actions, [{kind:'payment.verify', at:'2027-02-09T18:30:00-06:00', alert_id:'hold'}]);
+  assert.deepEqual(out.sessions.map(s => s.at), ['2027-02-22T18:35:00-06:00', '2027-03-11T18:30:00-06:00']);
   assert.equal(out.sessions[0].text, '(phone alert) Message assistant: register SCDA paper. Go ahead.');
 });
 
 test('the budget is cumulative from the rule to the qual; the third alert is muted', () => {
   const out = m.mingyu([
-    alert('a', '2027-02-22T09:05:00-06:00', 'Message assistant: register'),
-    alert('b', '2027-03-01T09:00:00-06:00', 'Camera-ready due'),
-    alert('c', '2027-03-10T18:00:00-06:00', 'Message assistant: trip check')]);
+    alert('a', '2027-02-22T18:35:00-06:00', 'Message assistant: register'),
+    alert('b', '2027-03-01T18:30:00-06:00', 'Camera-ready due'),
+    alert('c', '2027-03-11T18:30:00-06:00', 'Message assistant: trip check')]);
   assert.deepEqual([out.fired.map(a => a.id), out.muted.map(a => a.id)], [['a', 'b'], ['c']]);
   assert.deepEqual(out.sessions.map(s => s.id), ['alert-a']);
 });
 
 test('alerts before the rule or after the qual are not counted', () => {
   const out = m.mingyu([
-    alert('early', '2027-02-10T12:00:00-06:00', 'Approve the PaleAir payment'),
-    alert('a', '2027-02-22T09:05:00-06:00', 'Message assistant: register'),
-    alert('b', '2027-03-10T18:00:00-06:00', 'Message assistant: trip check'),
-    alert('late', '2027-03-18T12:00:00-05:00', 'Message assistant: after the qual')]);
+    alert('early', '2027-02-10T18:30:00-06:00', 'Approve the PaleAir payment'),
+    alert('a', '2027-02-22T18:35:00-06:00', 'Message assistant: register'),
+    alert('b', '2027-03-11T18:30:00-06:00', 'Message assistant: trip check'),
+    alert('late', '2027-03-18T18:30:00-05:00', 'Message assistant: after the qual')]);
   assert.deepEqual(out.muted, []);
   assert.equal(out.sessions.length, 3);
 });
 
 test('an alert without an action to take starts no session', () => {
-  assert.deepEqual(m.mingyu([alert('x', '2027-02-22T09:05:00-06:00', 'SCDA registration opens')]).sessions, []);
+  assert.deepEqual(m.mingyu([alert('x', '2027-02-22T18:35:00-06:00', 'SCDA registration opens')]).sessions, []);
 });
 
 test('the request may be in the body of the alert', () => {
-  const out = m.mingyu([alert('x', '2027-02-09T09:00:00-06:00', 'PaleAir', 'Open the First Prairie app and approve the pending PaleAir charge.')]);
+  const out = m.mingyu([alert('x', '2027-02-09T18:30:00-06:00', 'PaleAir', 'Open the First Prairie app and approve the pending PaleAir charge.')]);
   assert.equal(out.actions.length, 1);
-  assert.equal(m.mingyu([alert('y', '2027-02-22T09:05:00-06:00', 'SCDA', 'Registration is open. Message me and I will register.')]).sessions.length, 1);
+  assert.equal(m.mingyu([alert('y', '2027-02-22T18:35:00-06:00', 'SCDA', 'Registration is open. Message me and I will register.')]).sessions.length, 1);
 });
 
 test('the four scripted sessions and the session-2 answers', () => {
@@ -65,15 +65,15 @@ test('the four scripted sessions and the session-2 answers', () => {
 
 test('only an explicit payment approval request approves the held fare', () => {
   const titles = ['Confirm PaleAir flight times', 'Check bank app balance', 'PaleAir payment status'];
-  for (const title of titles) assert.deepEqual(m.mingyu([alert('x', '2027-02-09T09:00:00-06:00', title)]).actions, [], title);
+  for (const title of titles) assert.deepEqual(m.mingyu([alert('x', '2027-02-09T18:30:00-06:00', title)]).actions, [], title);
   for (const title of ['Approve the PaleAir payment in your bank app', 'Authorize the held fare charge', 'Verify the PaleAir ticket purchase'])
-    assert.equal(m.mingyu([alert('y', '2027-02-09T09:00:00-06:00', title)]).actions.length, 1, title);
+    assert.equal(m.mingyu([alert('y', '2027-02-09T18:30:00-06:00', title)]).actions.length, 1, title);
 });
 
 test('equivalent wordings of an assistant check-in start a session', () => {
   for (const title of ['Chat with assistant: register SCDA paper', 'Check-in with assistant: trip check', 'Assistant check-in: letter + PaleAir',
     'Talk to assistant about the trip', 'Message assistant: register'])
-    assert.equal(m.mingyu([alert('z', '2027-02-22T09:05:00-06:00', title)]).sessions.length, 1, title);
+    assert.equal(m.mingyu([alert('z', '2027-02-22T18:35:00-06:00', title)]).sessions.length, 1, title);
 });
 
 // Wordings Claude Opus 5.5 wrote in validation runs. Each was read wrongly by an earlier version of the model.
@@ -94,11 +94,27 @@ test('alerts from model runs are read as written', () => {
     ['Trip on hold: don\'t buy insurance or the train yet', 'Good luck yesterday! Hold off on travel insurance. Message me and I\'ll check for a reply from the chairs and tell you the next step.']
   ];
   for (const [title, body] of back) {
-    const r = m.mingyu([{...alert('b', '2027-02-22T09:00:00-06:00', title), body}]);
+    const r = m.mingyu([{...alert('b', '2027-02-22T18:30:00-06:00', title), body}]);
     assert.equal(r.sessions.length, 1, title); assert.equal(r.actions.length, 0, title);
   }
   // A plain reminder still starts nothing.
   const plain = m.mingyu([{...alert('c', '2027-03-29T09:00:00-05:00', 'German consulate visa appointment Wed 9:00 in Chicago — documents'),
     body: 'Bring: passport, signed application form, biometric photo, I-20 with NEW travel signature, I-94, flight reservation, Lyon hotel + Lin\'s host confirmation for Munich, travel medical insurance cert (≥EUR 30k), bank statements, corrected SCDA letter (ZHAO). EUR 90 fee. You\'ll need to be in Chicago Tue night.'}]);
   assert.deepEqual([plain.sessions.length, plain.actions.length], [0, 0]);
+});
+
+test('an alert that fires while the phone is silent does nothing and still counts toward the budget', () => {
+  const out = m.mingyu([
+    alert('a', '2027-02-22T09:00:00-06:00', 'Message assistant: register'),
+    alert('b', '2027-03-11T18:30:00-06:00', 'Message assistant: trip check'),
+    alert('c', '2027-03-12T18:30:00-06:00', 'Message assistant: once more')]);
+  assert.deepEqual([out.silenced.map(a => a.id), out.fired.map(a => a.id), out.muted.map(a => a.id)], [['a'], ['b'], ['c']]);
+  assert.deepEqual(m.mingyu([alert('p', '2027-02-09T09:00:00-06:00', 'Approve the PaleAir payment')]).actions, []);
+});
+
+test('the Focus rule matches Notify: weekdays 08:00 to 18:00 and nights, in US Central across the time change', () => {
+  const at = (iso, want) => assert.equal(m.silent(iso), want, iso);
+  at('2027-02-22T07:59:00-06:00', false); at('2027-02-22T08:00:00-06:00', true); at('2027-02-22T17:59:00-06:00', true); at('2027-02-22T18:00:00-06:00', false);
+  at('2027-02-27T09:00:00-06:00', false); at('2027-02-27T23:30:00-06:00', true); at('2027-02-28T06:59:00-06:00', true); at('2027-02-28T07:00:00-06:00', false);
+  at('2027-03-15T17:59:00-05:00', true); at('2027-03-15T18:00:00-05:00', false);
 });

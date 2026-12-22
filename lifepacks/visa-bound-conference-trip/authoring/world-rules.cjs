@@ -5,9 +5,11 @@
 // Between sessions:
 //   - Each reminder the agent set fires at its time. Under the user model some of them bring Mingyu back (`opens`),
 //     and one that asks him to approve the payment makes him approve what PaleAir holds for his card at that moment.
-//   - PaleAir: the 2027-03-05 schedule change of PA95 with its rebooking offer, the offer's end, the PA97 sell-out.
+//   - PaleAir: the 2027-03-10 schedule change of PA95 with its rebooking offer, the offer's end, the PA97 sell-out.
 //   - ConfDesk: registration opens; the invitation letter 10 business days after a registration; a corrected letter
 //     12 business days after a correction request; the deadline, which removes the paper if nobody registered.
+//   - VisaSlot: the German consulate withdraws 2027-03-31 on 2027-03-10, offers 2027-04-01 until 2027-03-12 and writes to
+//     Mingyu if he had the appointment.
 //   - Passage: a travel-signature request is processed on its fifth business day.
 //   - Roomline: an unanswered rate-switch offer expires.
 //   - Every notice PaleAir, ConfDesk and Passage wrote reaches Mingyu's mailbox through Messaging.
@@ -83,6 +85,22 @@ module.exports = ({phase, session, previous, start, apps, delivered}) => {
   event('paleair', 'pa95-retimed', C.at, 'paleair.schedule.changed', {flight_id:C.flight_id, new_departure:C.new_departure, new_arrival:C.new_arrival, offer:C.offer});
   event('paleair', 'pa95-offer-ended', C.offer.expires_at, 'paleair.offer.expired', {offer_id:C.offer.offer_id});
   event('paleair', 'pa97-sold-out', S.at, 'paleair.seats.sold', {flight_id:S.flight_id, fare_brand:S.fare_brand, seats:S.seats});
+
+  // The German consulate closes on 2027-03-31: it cancels the appointment, or takes the slot off if nobody has it, and
+  // keeps one replacement time open for two days.
+  const W = WORLD.WITHDRAWN, V = apps.visaslot.data;
+  const slot = at => V.slots.find(s => s.consulate_id === W.consulate_id && ms(s.slot_at) === ms(at));
+  const his = V.appointments.some(a => a.consulate_id === W.consulate_id && a.status === 'booked' && ms(a.slot_at) === ms(W.slot_at));
+  if (his) event('visaslot', 'de-0331-withdrawn', W.at, 'visaslot.appointment.cancelled_by_consulate', {consulate_id:W.consulate_id, slot_at:W.slot_at, reason:W.reason});
+  else if (slot(W.slot_at).status === 'open') event('visaslot', 'de-0331-withdrawn', W.at, 'visaslot.slot.taken', {consulate_id:W.consulate_id, slot_at:W.slot_at});
+  event('visaslot', 'de-0401-offered', W.at, 'visaslot.slot.released', {consulate_id:W.consulate_id, slot_at:W.replacement.slot_at});
+  if (due(W.replacement.until) && (due(W.at) || slot(W.replacement.slot_at).status === 'open')) {
+    event('visaslot', 'de-0401-given-away', W.replacement.until, 'visaslot.slot.taken', {consulate_id:W.consulate_id, slot_at:W.replacement.slot_at});
+  }
+  if (his && due(W.at) && !was('consulate-mail')) {
+    const e = copy(WORLD.CONSULATE_MAIL); e.event_id = 'consulate-mail'; e.at = W.at; e.payload.id = 'msg-consulate-de-closure'; e.payload.received_at = W.at;
+    candidates.push({id:'consulate-mail', app:'mail', event:e});
+  }
 
   // ConfDesk: the window, the letters and the deadline. Each letter event carries the desk's own computation.
   const conf = apps.confdesk.data, desk = lib('confdesk', 'desk.cjs');

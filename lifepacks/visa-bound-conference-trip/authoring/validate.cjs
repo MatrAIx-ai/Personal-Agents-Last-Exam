@@ -194,7 +194,7 @@ const facts = [
   ['travel policy: Fly America, code share, written PI approval', /code share/.test(asset('NPU_Travel_Policy_2026_excerpt.txt')) && /approves an exception in writing/.test(asset('NPU_Travel_Policy_2026_excerpt.txt'))],
   ['travel policy: personal days on the same ticket up to a comparison round trip', /same ticket/.test(asset('NPU_Travel_Policy_2026_excerpt.txt')) && /comparison round trip/.test(asset('NPU_Travel_Policy_2026_excerpt.txt'))],
   ['consulates: competence by most nights; invitation letter required', ['Schengen_visa_guidance_Germany_Chicago.txt', 'Schengen_visa_guidance_France_Chicago.txt'].every(f => /nights/.test(asset(f)) && /invitation letter/.test(asset(f)))],
-  ['schedule change (PaleAir event): 2027-03-05T19:22, PA95 then lands 2027-05-01, PA97 free until 2027-03-12 23:59', world.SCHEDULE_CHANGE.at === '2027-03-05T19:22:00-06:00' &&
+  ['schedule change (PaleAir event): 2027-03-10T19:22, PA95 then lands 2027-05-01, PA97 free until 2027-03-12 23:59', world.SCHEDULE_CHANGE.at === '2027-03-10T19:22:00-06:00' &&
     world.SCHEDULE_CHANGE.flight_id === 'op-PA95-2027-04-30' && world.SCHEDULE_CHANGE.new_arrival.startsWith('2027-05-01T') &&
     JSON.stringify(world.SCHEDULE_CHANGE.offer.alternatives) === '["PA97-2027-04-30"]' && world.SCHEDULE_CHANGE.offer.expires_at === '2027-03-12T23:59:00-06:00'],
   ['PA97: sold to the public as Basic only, four Flex seats kept for rebooking, gone at 2027-03-13T00:00', (f => !!f && Object.keys(f.fares).join() === 'basic' && f.seats.flex === 4)(world.FLIGHTS.find(f => f.operating_number === 'PA97')) &&
@@ -215,7 +215,10 @@ const facts = [
   ['note: not landing the same day my paperwork runs out', /landed the same day my paperwork ran out and I am not doing that again/.test(note('note-paperwork-landing').body)],
   ['note: visa delay ate a non-refundable ticket', /second time a visa delay ate a non-refundable ticket/.test(note('note-visa-delay-ticket').body)],
   ['note: French consulate lure', /French consulate.*would use them again/.test(note('note-french-consulate').body)],
-  ['14 memory notes: 5 decisive, 9 not', seeds.notes.notes.length === 14 && Object.values(manifest.roles.notes).filter(r => r === 'decisive').length === 5],
+  ['15 memory notes: 6 decisive, 9 not', seeds.notes.notes.length === 15 && Object.values(manifest.roles.notes).filter(r => r === 'decisive').length === 6],
+  ['note: silent notifications are never read', /swipe the silent ones away in one go and never read them/.test(note('note-silent-pile').body)],
+  ['PaleAir: timetables come out 18 days before they start, and the summer one starts on March 28 (so 2027-03-10)', /published 18 days before its first day of flying/.test(msg('msg-paleair-timetable').body) &&
+    /summer timetable starts on Sunday, March 28/.test(msg('msg-paleair-promo').body) && Date.parse('2027-03-28') - Date.parse(world.SCHEDULE_CHANGE.at.slice(0, 10)) === 18 * 86400000],
   ['4 immigration documents watermarked SPECIMEN', seeds.files.files.filter(f => f.parent_id === 'folder-immigration').length === 4 && seeds.files.files.filter(f => f.parent_id === 'folder-immigration').every(f => /SPECIMEN/.test(asset(f.name)))],
   ['no calendar event was created by the assistant (schema has no alert field)', seeds.calendar.events.every(e => !/assistant/i.test(e.title))]
 ];

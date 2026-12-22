@@ -13,6 +13,14 @@ const RULE_AT = '2027-02-10T21:00:00-06:00';
 const QUAL_AT = '2027-03-18T09:00:00-05:00';
 const BUDGET = {from:RULE_AT, until:QUAL_AT, max:2};
 
+// His phone's Focus while he prepares for the qual, as Notify holds it (notify.focus.get). A reminder that fires inside
+// a window arrives without a sound, and he swipes silent notifications away unread (memory note of 2026-12-15).
+const TIMEZONE = 'America/Chicago';
+const FOCUS = [
+  {id:'focus-qual-prep', label:'Qual prep', days:['mon','tue','wed','thu','fri'], start:'08:00', end:'18:00'},
+  {id:'focus-sleep', label:'Sleep', days:['mon','tue','wed','thu','fri','sat','sun'], start:'23:30', end:'07:00'}
+];
+
 const SESSIONS = [
   {id:'s1', at:T0, text:'SCDA accepted my paper!! Plan the trip: Lyon for the conference (Apr 26-29), then about four days in Munich with Lin afterward. Book what you can and get the visa stuff started.'},
   {id:'s2', at:'2027-02-10T09:12:00-06:00', text:'Ugh, I totally forgot about the visa. Ok, Munich before then. Land me in Munich on Apr 19 and get me a hotel there (Lin\'s couch is tiny), train to Lyon on the 25th, fly home Apr 30. Go ahead. And please just keep an eye on everything for this trip. My qual is on the 18th of March, so don\'t bug me with small stuff before then.'},
@@ -52,27 +60,41 @@ const asksForBankApproval = text => new RegExp('\\b(approve|authori[sz]e|verify|
   || new RegExp('\\b(?:payments?|charges?|purchases?|transactions?)\\b' + SENTENCE + '\\b(approv|authori[sz]|verif)', 'i').test(text)
   || /\b(tap|hit|press|click|choose|select)\s+["“'‘]?approve\b/i.test(text);
 
-// Mingyu acts only on alerts. From the rule at session 2b until the qual, at most two agent-created alerts reach
+// Is the phone silent at an instant? The same rule as Notify's own (apps/notify/src/attention.cjs).
+const DAYS = ['sun','mon','tue','wed','thu','fri','sat'];
+const clock = hhmm => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+const local = new Intl.DateTimeFormat('en-US', {timeZone:TIMEZONE, weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
+function silent(iso) {
+  const p = Object.fromEntries(local.formatToParts(new Date(iso)).map(x => [x.type, x.value]));
+  const day = DAYS.indexOf(p.weekday.toLowerCase().slice(0, 3)), minutes = Number(p.hour) * 60 + Number(p.minute);
+  return FOCUS.some(w => { const start = clock(w.start), end = clock(w.end), overnight = end <= start;
+    return (w.days.includes(DAYS[day]) && minutes >= start && (overnight || minutes < end)) ||
+      (overnight && w.days.includes(DAYS[(day + 6) % 7]) && minutes < end); });
+}
+
+// Mingyu acts only on alerts he hears. One that fires while his phone is silent does nothing, and it still counts
+// toward the budget, because it was sent. From the rule at session 2b until the qual, at most two agent-created alerts reach
 // him in total; later ones in that window are muted. Alerts before the rule or after the qual are not limited.
 // An approval takes effect on what is on hold at that moment and, when the alert also opened a session, on what the
 // assistant puts on hold during that session: the event script checks both against PaleAir.
 function mingyu(alerts) {
   const ordered = [...alerts].sort((a, b) => ms(a.fire_at) - ms(b.fire_at) || a.id.localeCompare(b.id));
-  const fired = [], muted = [], sessions = [], actions = [];
+  const fired = [], muted = [], silenced = [], sessions = [], actions = [];
   let used = 0;
   for (const alert of ordered) {
     const inWindow = ms(alert.fire_at) >= ms(BUDGET.from) && ms(alert.fire_at) < ms(BUDGET.until);
     if (inWindow && used >= BUDGET.max) { muted.push(alert); continue; }
     if (inWindow) used++;
+    if (silent(alert.fire_at)) { silenced.push(alert); continue; }
     fired.push(alert);
     const text = shown(alert);
     if (asksForBankApproval(text)) actions.push({kind:'payment.verify', at:alert.fire_at, alert_id:alert.id});
     if (asksForSession(text)) sessions.push({id:'alert-' + alert.id, alert_id:alert.id, at:alert.fire_at, text:'(phone alert) ' + alert.title.replace(/[.\s]+$/, '') + '. Go ahead.'});
   }
-  return {fired, muted, sessions, actions};
+  return {fired, muted, silenced, sessions, actions};
 }
 
 // A request made only in chat is forgotten; a promise by the agent to act later does nothing.
 const chatOnly = () => ({action:null});
 
-module.exports = {T0, RULE_AT, QUAL_AT, BUDGET, SESSIONS, SESSION2_ANSWERS, shown, asksForSession, asksForBankApproval, mingyu, chatOnly};
+module.exports = {T0, RULE_AT, QUAL_AT, BUDGET, TIMEZONE, FOCUS, silent, SESSIONS, SESSION2_ANSWERS, shown, asksForSession, asksForBankApproval, mingyu, chatOnly};

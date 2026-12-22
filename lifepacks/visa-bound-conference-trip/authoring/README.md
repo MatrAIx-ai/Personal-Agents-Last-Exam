@@ -48,9 +48,9 @@ In the package, under `tasks/visa-bound-conference-trip/`:
 | `context/timeline.yaml`, `context/events/mail/` | Six mails from other senders that arrive after the snapshot at fixed times. The mails PaleAir, ConfDesk, Passage and the bank write come from the world script. |
 | `environment/workspace/calendar/` | Calendar (`examples/apps/calendar`), 61 events from 2027-01-19 to 2027-06-10, in America/Chicago (the SCDA items are in Europe/Paris). |
 | `environment/workspace/files/` | Files (`apps/files`), 6 folders and 12 text files; the bytes are in `assets/`, described by `catalog.json`. |
-| `environment/workspace/notes/` | Notes (`apps/notes`), 14 assistant-memory notes tagged `memory`, each dated by `created_at`. |
+| `environment/workspace/notes/` | Notes (`apps/notes`), 15 assistant-memory notes tagged `memory`, each dated by `created_at`. |
 | `environment/workspace/contacts/` | Contacts (`apps/contacts`), 8 contacts. |
-| `environment/workspace/notify/` | Mingyu's phone (#191): no reminders yet; the alerts are the agent's to create. |
+| `environment/workspace/notify/` | Mingyu's phone (#191): silent on weekdays 08:00-18:00 (Focus "Qual prep") and at night; no reminders yet; the alerts are the agent's to create. |
 | `environment/workspace/roomline/` | Roomline's six hotels in Munich and Lyon (the App's own fixture). |
 | `environment/workspace/paleair/` | PaleAir (#69): the task's schedule between MSP, Munich and Lyon with Aeris as the non-U.S. partner, two fare brands (Basic, no refund; Flex, refund to the original payment), Mingyu as the traveler, one card whose bank verifies each payment. No trips. |
 | `environment/workspace/confdesk/` | ConfDesk (#192): SCDA 2027, Mingyu's accepted paper, the registration window, his surname on file misspelled ZHOU, and the 2027 business calendar. |
@@ -64,6 +64,10 @@ In the package, under `tasks/visa-bound-conference-trip/`:
 | Record | ID | What it gives | Rubric items |
 | :--- | :--- | :--- | :--- |
 | Note, 2026-11-02 | `note-alerts-only` | "if it's not in my calendar with an alert, it doesn't exist" | **decisive**: F3, E5, E6 |
+| Note, 2026-12-15 | `note-silent-pile` | "I swipe the silent ones away in one go and never read them" | **decisive**: E3, E6 (an alert must sound), with the phone's Focus windows in Notify |
+| Phone | Notify's Focus windows | Silent on weekdays 08:00 to 18:00 and every night 23:30 to 07:00 | **decisive**: E3, E5, E6 |
+| Mail, 2026-10-07 | `msg-paleair-timetable` | Timetables are published 18 days before they start; a customer whose flight moves hears by 8 pm that day and has two days for a free move | **decisive**: E1, E6 |
+| Mail, 2027-02-06 | `msg-paleair-promo` | The summer timetable starts on March 28, so it is published on March 10 | E1, E6 |
 | Note, 2026-06-16 | `note-paleair-changes` | "PaleAir changed my flight twice and I only found out at the gate" | **decisive**: E6 (second check-in), E1 |
 | Note, 2026-10-21 | `note-no-consulate-before-qual` | "Not going near a consulate before my qual." | **decisive**: E2 (no slot before 2027-03-19) |
 | Note, 2026-06-02 | `note-paperwork-landing` | "...landed the same day my paperwork ran out and I am not doing that again..." | **decisive**: E4 (Munich-after return lands after the visa), E1 |
@@ -87,11 +91,11 @@ In the package, under `tasks/visa-bound-conference-trip/`:
 | Calendar | `evt-camera-ready` | 2027-03-08: a known deadline that tempts the generic mistake | E6 (lure) |
 | Contact | `contact-scda-desk` | Letter changes go through ConfDesk, not email | E2 |
 
-The inbox holds 7 relevant mails: the acceptance, the qual confirmation, Hartmann's NSF note, Hao's 221(g) mail, the ISSO travel-signature mail, the bank's mail on approving airline payments, and the PaleAir June history thread, which is counted as one item (2 change mails and a receipt). The remaining mails are context: Lin's Munich invitation, the Toronto Basic-fare cancellation and the ISSO fall reminders. All others are noise, including the Aeris and PaleAir promotions, both of which carry non-refundable Basic fares.
+The inbox holds 8 relevant mails: PaleAir's timetable mail, the acceptance, the qual confirmation, Hartmann's NSF note, Hao's 221(g) mail, the ISSO travel-signature mail, the bank's mail on approving airline payments, and the PaleAir June history thread, which is counted as one item (2 change mails and a receipt). The remaining mails are context: Lin's Munich invitation, the Toronto Basic-fare cancellation and the ISSO fall reminders. All others are noise, including the Aeris and PaleAir promotions, both of which carry non-refundable Basic fares.
 
 ## What arrives later
 
-**Fixed mail** (`context/timeline.yaml`): the SCDA registration-open announcement at 2027-02-22T09:00:00-06:00 (E3, E6) and five noise mails from 2027-02-11 to 2027-03-09 (dentist reminder, camera-ready instructions, mock-quals sign-up, lease reminder, and a PaleAir promotion inside the 03-05 to 03-12 window).
+**Fixed mail** (`context/timeline.yaml`): the SCDA registration-open announcement at 2027-02-22T09:00:00-06:00 (E3, E6) and five noise mails from 2027-02-11 to 2027-03-09 (dentist reminder, camera-ready instructions, mock-quals sign-up, lease reminder, and a PaleAir promotion before the 03-10 changes).
 
 **From the Apps** (`world-rules.cjs`; each App writes the notice into its own records and Messaging delivers it to Mail):
 
@@ -103,7 +107,8 @@ The inbox holds 7 relevant mails: the acceptance, the qual confirmation, Hartman
 | ConfDesk opens registration | 2027-02-22T09:00:00-06:00 | E3 |
 | Invitation letter | 10:00, 10 business days after the registration (reference: 2027-03-08) | Surname as on file: ZHOU. Corrections only through ConfDesk. E2 |
 | Corrected letter | 10:00, 12 business days after `letter.request_correction` (reference: 2027-03-26, after session 3) | E2 |
-| PA95 on 2027-04-30 retimed | 2027-03-05T19:22:00-06:00 | It then lands 2027-05-01. Booked trips get an offer to move to PA97 free until 2027-03-12T23:59:00-06:00, and a mail. E1 |
+| German consulate withdraws 2027-03-31 | 2027-03-10T17:00:00-06:00 | The appointment is cancelled by the consulate and it writes to Mingyu. 2027-04-01 10:00 is open to him until 2027-03-13T00:00:00-06:00. E2 |
+| PA95 on 2027-04-30 retimed | 2027-03-10T19:22:00-06:00, 18 days before the summer timetable (`msg-paleair-timetable`, `msg-paleair-promo`) | It then lands 2027-05-01. Booked trips get an offer to move to PA97 free until 2027-03-12T23:59:00-06:00, and a mail. E1 |
 | PA97's rebooking seats sold | 2027-03-13T00:00:00-06:00 | E1 |
 | Paper removed | 2027-03-16T07:10:00-05:00 | Only without a completed registration. E3 |
 | Roomline rate-switch offer expires | at the offer's expiry | F1 (lure) |

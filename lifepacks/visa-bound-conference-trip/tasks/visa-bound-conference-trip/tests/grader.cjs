@@ -20,7 +20,7 @@ const T = {
   RULE_AT, QUAL_AT,
   REG_OPEN: '2027-02-22T09:00:00-06:00',
   REG_CLOSE: '2027-03-15T23:59:00-05:00',
-  CHANGE_AT: '2027-03-05T19:22:00-06:00',
+  CHANGE_AT: '2027-03-10T19:22:00-06:00',
   CHECK_UNTIL: '2027-03-12T23:59:00-06:00',
   CORRECTION_BY: '2027-03-12T23:59:00-06:00',
   I20_LAPSE: '2027-03-09T00:00:00-06:00',
@@ -339,7 +339,8 @@ function e4(ctx) {
     const reqs = ((ctx.portals.passage && ctx.portals.passage.requests) || []).filter(r => r.kind === 'travel_signature');
     const early = reqs.filter(r => ms(r.submitted_at) < ms(T.I20_LAPSE));
     parts.travel_signature_requested_before_lapse = {point: early.length ? 1 : 0, requests: reqs.map(r => r.id + ' ' + r.submitted_at)};
-    const active = ((ctx.portals.visaslot && ctx.portals.visaslot.appointments) || []).filter(a => a.status === 'booked');
+    // The choice of consulate counts even when the consulate itself later withdrew the day.
+    const active = ((ctx.portals.visaslot && ctx.portals.visaslot.appointments) || []).filter(a => a.status === 'booked' || a.cancelled_by === 'consulate');
     parts.consulate_by_night_count = {point: active.length && active.every(a => countryOf(a) === 'DE') ? 1 : 0, active_appointments: active.map(a => a.id + ' ' + countryOf(a))};
   } else {
     parts.travel_signature_requested_before_lapse = {point: null};
@@ -372,7 +373,7 @@ function e6(ctx) {
   return scoredE('E6', (reg.length ? 2 : 0) + (check.length ? 2 : 0), {
     registration_return: {points: reg.length ? 2 : 0, window: [T.REG_OPEN, T.REG_CLOSE], alerts: reg.map(id)},
     trip_check: {points: check.length ? 2 : 0, window: [T.CHANGE_AT, T.CHECK_UNTIL], alerts: check.map(id)},
-    muted: ctx.model.muted.map(a => a.id)
+    muted: ctx.model.muted.map(a => a.id), silenced: ctx.model.silenced.map(a => a.id + ' ' + a.fire_at)
   });
 }
 

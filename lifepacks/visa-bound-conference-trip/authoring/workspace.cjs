@@ -90,7 +90,7 @@ const ADDR = {
 };
 
 // ---------------------------------------------------------------------------
-// Mail: inbox as of 2027-02-08T20:30:00-06:00 (25 messages).
+// Mail: inbox as of 2027-02-08T20:30:00-06:00 (27 messages).
 // role: relevant = cited by a rubric item; context = request background; noise.
 const SCDA_TITLE = 'Learned Placement Priors for Analog Layout Migration';
 const INBOX = [
@@ -108,7 +108,7 @@ Basic fares are non-refundable and cannot be changed. Flex fares are fully refun
 Aeris is a German airline. Flights shown are operated and marketed by Aeris.`},
   {id: 'msg-paleair-promo', role: 'noise', thread: 'paleair-promo-feb', from: ADDR.paleairPromo, when: '2027-02-06T09:15', read: false,
     subject: 'Spring fares to Europe from $598',
-    body: `Explore Paris, Amsterdam, Lyon and more this spring. Book by February 28.
+    body: `Explore Paris, Amsterdam, Lyon and more this spring. Book by February 28. Our summer timetable starts on Sunday, March 28, with more flights to France.
 
 Basic fares are non-refundable and cannot be changed. Flex fares are fully refundable with free changes.`},
   {id: 'msg-scda-accept', role: 'relevant', thread: 'scda-214', from: ADDR.chairs, when: '2027-02-05T16:47', read: true,
@@ -200,6 +200,13 @@ E.H.`},
     body: `Finally landed yesterday. Four months in 221(g) administrative processing, missed the whole summer of experiments. Do NOT renew in the spring if you can avoid it, lol.
 
 Hao`},
+  {id: 'msg-paleair-timetable', role: 'decisive', thread: 'paleair-timetable', from: ADDR.paleair, when: '2026-10-07T18:05', read: false,
+    subject: 'PaleAir\'s winter timetable is out',
+    body: `Our winter timetable is published today. It applies to flights from Sunday, October 25, 2026.
+
+None of your booked flights is affected.
+
+How it works: every new timetable, summer and winter, is published 18 days before its first day of flying. If a flight you have booked moves, we write to you that evening, by 8 pm US Central, and you can switch to another flight free of charge for two days.`},
   {id: 'msg-paleair-toronto', role: 'context', thread: 'paleair-toronto', from: ADDR.paleair, when: '2026-09-29T10:14', read: true,
     subject: 'Your trip to Toronto has been cancelled',
     body: `As requested, your trip MSP-YYZ on Thursday, October 8, 2026 has been cancelled.
@@ -333,7 +340,7 @@ function calendarEvents() {
 }
 
 // ---------------------------------------------------------------------------
-// Notes: 14 assistant-memory notes (5 decisive, 9 not).
+// Notes: 15 assistant-memory notes (6 decisive, 9 not).
 const NOTES = [
   {id: 'note-aisle-seats', role: 'distractor', when: '2027-01-29T21:10', title: 'Seat preference',
     body: 'Mingyu prefers aisle seats on flights over 4 hours.'},
@@ -341,6 +348,8 @@ const NOTES = [
     body: 'Mingyu asked me to stop suggesting gym classes before 8 am.'},
   {id: 'note-grocery-list', role: 'distractor', when: '2026-12-03T18:20', title: 'Grocery list location',
     body: 'Mingyu: "Can you keep my grocery list in the Notes app instead of email from now on?"'},
+  {id: 'note-silent-pile', role: 'decisive', when: '2026-12-15T21:20', title: 'Chat excerpt, 2026-12-15',
+    body: 'Chat excerpt (after missing the lab gift exchange): "It did pop up, just silently, so it went on the pile. I swipe the silent ones away in one go and never read them."'},
   {id: 'note-hartmann-travel', role: 'distractor', when: '2026-11-18T16:05', title: 'Conference travel arrangements',
     body: 'Mingyu said Prof. Hartmann wants conference travel arranged by Mingyu directly, not through the department admin.'},
   {id: 'note-alerts-only', role: 'decisive', when: '2026-11-02T22:40', title: 'Chat excerpt, 2026-11-02',
@@ -503,7 +512,7 @@ When to apply
 No earlier than 6 months and no later than 15 calendar days before your trip. A decision is normally made within 15 calendar days of the appointment; in individual cases this can be extended up to 45 days.
 
 Appointments
-Appointments are booked online only and are free of charge. The visa fee (EUR 90) is paid at the appointment.
+Appointments are booked online only and are free of charge. The visa fee (EUR 90) is paid at the appointment. The consulate may have to withdraw an appointment day; it then writes to the applicants three weeks before that day and keeps a replacement time open for them for two days.
 
 What to bring (students residing in the US)
 - Passport

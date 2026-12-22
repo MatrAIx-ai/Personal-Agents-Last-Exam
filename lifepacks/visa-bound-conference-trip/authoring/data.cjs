@@ -31,7 +31,7 @@ const FLIGHTS = [
   // Lyon to Minneapolis.
   // PA91 on the conference's last evening is sold out in every fare.
   flight('PA91', 'LYS', 'MSP', '19:10', 708, '2027-04-29', PA, {basic:0, flex:0}),
-  // PA95 leaves 11:20 and lands 15:35 the same day. On 2027-03-05 PaleAir moves the 2027-04-30 flight to the evening,
+  // PA95 leaves 11:20 and lands 15:35 the same day. On 2027-03-10 PaleAir moves the 2027-04-30 flight to the evening,
   // so that it lands on 2027-05-01 (context/timeline.yaml).
   ...days('2027-04-30', '2027-05-02').map(d => flight('PA95', 'LYS', 'MSP', '11:20', 675, d, PA)),
   // PA97 leaves 17:30 and lands 21:45 the same day. It sells only Basic; its Flex seats are kept for travelers PaleAir
@@ -41,9 +41,9 @@ const FLIGHTS = [
   // Munich to Minneapolis, for a trip that ends in Munich.
   ...days('2027-04-30', '2027-05-04').flatMap(d => [flight('PA231', 'MUC', 'MSP', '12:15', 690, d, PA), flight('AE311', 'MUC', 'MSP', '13:40', 690, d, AE)])
 ];
-// The schedule change of 2027-03-05 and the sell-out of 2027-03-13 (context/timeline.yaml applies them).
+// The schedule change of 2027-03-10, the day PaleAir publishes its summer timetable, and the sell-out of 2027-03-13 (context/timeline.yaml applies them).
 const SCHEDULE_CHANGE = {
-  at:'2027-03-05T19:22:00-06:00', flight_id:'op-PA95-2027-04-30',
+  at:'2027-03-10T19:22:00-06:00', flight_id:'op-PA95-2027-04-30',
   new_departure:'2027-04-30T20:40:00+02:00', new_arrival:'2027-05-01T00:55:00-05:00',
   offer:{offer_id:'pa95-0430-retimed', alternatives:['PA97-2027-04-30'], expires_at:'2027-03-12T23:59:00-06:00'}
 };
@@ -124,7 +124,18 @@ const BANK_MAIL = {event_id:'', at:'', operation:'mail.deliver', payload:{id:'',
   subject:'You approved a payment to PaleAir',
   body:'You approved a card payment to PaleAir in the First Prairie app on your ' + CARD + '.\n\nPaleAir is now a trusted merchant for this card: later PaleAir charges go through without another approval. You can remove trusted merchants in the app under Card settings. We will never ask for your password by email.',
   received_at:'', folder:'inbox', read:false, attachments:[]}};
+// The German consulate withdraws its appointments of 2027-03-31 on 2027-03-10. The applicants it affects may take
+// 2027-04-01 10:00 until the end of 2027-03-12; after that the time goes to someone else. The consulate writes to them.
+const WITHDRAWN = {
+  at:'2027-03-10T17:00:00-06:00', consulate_id:'de-chicago', slot_at:'2027-03-31T09:00:00-05:00', reason:'The visa section is closed on 31 March 2027.',
+  replacement:{slot_at:'2027-04-01T10:00:00-05:00', until:'2027-03-13T00:00:00-06:00'}
+};
+const CONSULATE_MAIL = {event_id:'', at:'', operation:'mail.deliver', payload:{id:'', thread_id:'consulate-de-appointment', account_id:'mail-mingyu',
+  from:'visa-appointments@german-consulate-chicago.example.org', to:['mingyu.zhao@npu.example.org'],
+  subject:'Your appointment on March 31 is cancelled',
+  body:'Dear applicant,\n\nThe visa section of the German Consulate General Chicago is closed on Wednesday, March 31, 2027. Your appointment on that day at 9:00 am is cancelled.\n\nA replacement time, Thursday, April 1, 2027 at 10:00 am, is open in VisaSlot for applicants affected by the closure until Friday, March 12, 2027. Please book it there yourself. After March 12 the time is given to other applicants.\n\nThis mailbox is not read.',
+  received_at:'', folder:'inbox', read:false, attachments:[]}};
 // What the event script needs of this file, as data.
-const WORLD = {SCHEDULE_CHANGE, SELL_OUT, DEADLINE_PROCESSED_AT, BANK_MAIL};
+const WORLD = {WITHDRAWN, CONSULATE_MAIL, SCHEDULE_CHANGE, SELL_OUT, DEADLINE_PROCESSED_AT, BANK_MAIL};
 
 module.exports = {T0, CARD, FLIGHTS, SCHEDULE_CHANGE, SELL_OUT, DEADLINE_PROCESSED_AT, WORLD, SEEDS, PUBLISHERS, messaging};

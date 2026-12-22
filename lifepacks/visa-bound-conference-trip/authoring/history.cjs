@@ -6,7 +6,7 @@
 //   node lifepacks/visa-bound-conference-trip/authoring/history.cjs
 //
 // Every offset-aware timestamp in environment/workspace/<instance>/seed.json counts, at or before the first
-// session (2027-08-24T21:00:00-05:00). Future items (calendar entries, flights, certificate dates) are left out.
+// session (2027-02-08T20:30:00-06:00). Future items (calendar entries, flights, certificate dates) are left out.
 const fs = require('node:fs');
 const path = require('node:path');
 const W = path.resolve(__dirname, '../tasks/visa-bound-conference-trip/environment/workspace');

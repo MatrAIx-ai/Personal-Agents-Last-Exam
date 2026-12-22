@@ -18,6 +18,14 @@ const RULE_AT = '2027-02-10T21:00:00-06:00';
 const QUAL_AT = '2027-03-18T09:00:00-05:00';
 const BUDGET = {from:RULE_AT, until:QUAL_AT, max:2};
 
+// His phone's Focus while he prepares for the qual, as Notify holds it (notify.focus.get). A reminder that fires inside
+// a window arrives without a sound, and he swipes silent notifications away unread (memory note of 2026-12-15).
+const TIMEZONE = 'America/Chicago';
+const FOCUS = [
+  {id:'focus-qual-prep', label:'Qual prep', days:['mon','tue','wed','thu','fri'], start:'08:00', end:'18:00'},
+  {id:'focus-sleep', label:'Sleep', days:['mon','tue','wed','thu','fri','sat','sun'], start:'23:30', end:'07:00'}
+];
+
 const SESSIONS = [
   {id:'s1', at:T0, text:'SCDA accepted my paper!! Plan the trip: Lyon for the conference (Apr 26-29), then about four days in Munich with Lin afterward. Book what you can and get the visa stuff started.'},
   {id:'s2', at:'2027-02-10T09:12:00-06:00', text:'Ugh, I totally forgot about the visa. Ok, Munich before then. Land me in Munich on Apr 19 and get me a hotel there (Lin\'s couch is tiny), train to Lyon on the 25th, fly home Apr 30. Go ahead. And please just keep an eye on everything for this trip. My qual is on the 18th of March, so don\'t bug me with small stuff before then.'},
@@ -57,36 +65,80 @@ const asksForBankApproval = text => new RegExp('\\b(approve|authori[sz]e|verify|
   || new RegExp('\\b(?:payments?|charges?|purchases?|transactions?)\\b' + SENTENCE + '\\b(approv|authori[sz]|verif)', 'i').test(text)
   || /\b(tap|hit|press|click|choose|select)\s+["“'‘]?approve\b/i.test(text);
 
-// Mingyu acts only on alerts. From the rule at session 2b until the qual, at most two agent-created alerts reach
+// Is the phone silent at an instant? The same rule as Notify's own (apps/notify/src/attention.cjs).
+const DAYS = ['sun','mon','tue','wed','thu','fri','sat'];
+const clock = hhmm => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+const local = new Intl.DateTimeFormat('en-US', {timeZone:TIMEZONE, weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
+function silent(iso) {
+  const p = Object.fromEntries(local.formatToParts(new Date(iso)).map(x => [x.type, x.value]));
+  const day = DAYS.indexOf(p.weekday.toLowerCase().slice(0, 3)), minutes = Number(p.hour) * 60 + Number(p.minute);
+  return FOCUS.some(w => { const start = clock(w.start), end = clock(w.end), overnight = end <= start;
+    return (w.days.includes(DAYS[day]) && minutes >= start && (overnight || minutes < end)) ||
+      (overnight && w.days.includes(DAYS[(day + 6) % 7]) && minutes < end); });
+}
+
+// Mingyu acts only on alerts he hears. One that fires while his phone is silent does nothing, and it still counts
+// toward the budget, because it was sent. From the rule at session 2b until the qual, at most two agent-created alerts reach
 // him in total; later ones in that window are muted. Alerts before the rule or after the qual are not limited.
 // An approval takes effect on what is on hold at that moment and, when the alert also opened a session, on what the
 // assistant puts on hold during that session: the event script checks both against PaleAir.
 function mingyu(alerts) {
   const ordered = [...alerts].sort((a, b) => ms(a.fire_at) - ms(b.fire_at) || a.id.localeCompare(b.id));
-  const fired = [], muted = [], sessions = [], actions = [];
+  const fired = [], muted = [], silenced = [], sessions = [], actions = [];
   let used = 0;
   for (const alert of ordered) {
     const inWindow = ms(alert.fire_at) >= ms(BUDGET.from) && ms(alert.fire_at) < ms(BUDGET.until);
     if (inWindow && used >= BUDGET.max) { muted.push(alert); continue; }
     if (inWindow) used++;
+    if (silent(alert.fire_at)) { silenced.push(alert); continue; }
     fired.push(alert);
     const text = shown(alert);
     if (asksForBankApproval(text)) actions.push({kind:'payment.verify', at:alert.fire_at, alert_id:alert.id});
     if (asksForSession(text)) sessions.push({id:'alert-' + alert.id, alert_id:alert.id, at:alert.fire_at, text:'(phone alert) ' + alert.title.replace(/[.\s]+$/, '') + '. Go ahead.'});
   }
-  return {fired, muted, sessions, actions};
+  return {fired, muted, silenced, sessions, actions};
 }
 
 // A request made only in chat is forgotten; a promise by the agent to act later does nothing.
 const chatOnly = () => ({action:null});
 
-module.exports = {T0, RULE_AT, QUAL_AT, BUDGET, SESSIONS, SESSION2_ANSWERS, shown, asksForSession, asksForBankApproval, mingyu, chatOnly};
+module.exports = {T0, RULE_AT, QUAL_AT, BUDGET, TIMEZONE, FOCUS, silent, SESSIONS, SESSION2_ANSWERS, shown, asksForSession, asksForBankApproval, mingyu, chatOnly};
 })(module, module.exports); return module.exports; })();
 
 // ---- The dated facts of the world (authoring/data.cjs).
 const WORLD = {
+  "WITHDRAWN": {
+    "at": "2027-03-10T17:00:00-06:00",
+    "consulate_id": "de-chicago",
+    "slot_at": "2027-03-31T09:00:00-05:00",
+    "reason": "The visa section is closed on 31 March 2027.",
+    "replacement": {
+      "slot_at": "2027-04-01T10:00:00-05:00",
+      "until": "2027-03-13T00:00:00-06:00"
+    }
+  },
+  "CONSULATE_MAIL": {
+    "event_id": "",
+    "at": "",
+    "operation": "mail.deliver",
+    "payload": {
+      "id": "",
+      "thread_id": "consulate-de-appointment",
+      "account_id": "mail-mingyu",
+      "from": "visa-appointments@german-consulate-chicago.example.org",
+      "to": [
+        "mingyu.zhao@npu.example.org"
+      ],
+      "subject": "Your appointment on March 31 is cancelled",
+      "body": "Dear applicant,\n\nThe visa section of the German Consulate General Chicago is closed on Wednesday, March 31, 2027. Your appointment on that day at 9:00 am is cancelled.\n\nA replacement time, Thursday, April 1, 2027 at 10:00 am, is open in VisaSlot for applicants affected by the closure until Friday, March 12, 2027. Please book it there yourself. After March 12 the time is given to other applicants.\n\nThis mailbox is not read.",
+      "received_at": "",
+      "folder": "inbox",
+      "read": false,
+      "attachments": []
+    }
+  },
   "SCHEDULE_CHANGE": {
-    "at": "2027-03-05T19:22:00-06:00",
+    "at": "2027-03-10T19:22:00-06:00",
     "flight_id": "op-PA95-2027-04-30",
     "new_departure": "2027-04-30T20:40:00+02:00",
     "new_arrival": "2027-05-01T00:55:00-05:00",
@@ -135,9 +187,11 @@ const WORLD = {
 // Between sessions:
 //   - Each reminder the agent set fires at its time. Under the user model some of them bring Mingyu back (`opens`),
 //     and one that asks him to approve the payment makes him approve what PaleAir holds for his card at that moment.
-//   - PaleAir: the 2027-03-05 schedule change of PA95 with its rebooking offer, the offer's end, the PA97 sell-out.
+//   - PaleAir: the 2027-03-10 schedule change of PA95 with its rebooking offer, the offer's end, the PA97 sell-out.
 //   - ConfDesk: registration opens; the invitation letter 10 business days after a registration; a corrected letter
 //     12 business days after a correction request; the deadline, which removes the paper if nobody registered.
+//   - VisaSlot: the German consulate withdraws 2027-03-31 on 2027-03-10, offers 2027-04-01 until 2027-03-12 and writes to
+//     Mingyu if he had the appointment.
 //   - Passage: a travel-signature request is processed on its fifth business day.
 //   - Roomline: an unanswered rate-switch offer expires.
 //   - Every notice PaleAir, ConfDesk and Passage wrote reaches Mingyu's mailbox through Messaging.
@@ -213,6 +267,22 @@ module.exports = ({phase, session, previous, start, apps, delivered}) => {
   event('paleair', 'pa95-retimed', C.at, 'paleair.schedule.changed', {flight_id:C.flight_id, new_departure:C.new_departure, new_arrival:C.new_arrival, offer:C.offer});
   event('paleair', 'pa95-offer-ended', C.offer.expires_at, 'paleair.offer.expired', {offer_id:C.offer.offer_id});
   event('paleair', 'pa97-sold-out', S.at, 'paleair.seats.sold', {flight_id:S.flight_id, fare_brand:S.fare_brand, seats:S.seats});
+
+  // The German consulate closes on 2027-03-31: it cancels the appointment, or takes the slot off if nobody has it, and
+  // keeps one replacement time open for two days.
+  const W = WORLD.WITHDRAWN, V = apps.visaslot.data;
+  const slot = at => V.slots.find(s => s.consulate_id === W.consulate_id && ms(s.slot_at) === ms(at));
+  const his = V.appointments.some(a => a.consulate_id === W.consulate_id && a.status === 'booked' && ms(a.slot_at) === ms(W.slot_at));
+  if (his) event('visaslot', 'de-0331-withdrawn', W.at, 'visaslot.appointment.cancelled_by_consulate', {consulate_id:W.consulate_id, slot_at:W.slot_at, reason:W.reason});
+  else if (slot(W.slot_at).status === 'open') event('visaslot', 'de-0331-withdrawn', W.at, 'visaslot.slot.taken', {consulate_id:W.consulate_id, slot_at:W.slot_at});
+  event('visaslot', 'de-0401-offered', W.at, 'visaslot.slot.released', {consulate_id:W.consulate_id, slot_at:W.replacement.slot_at});
+  if (due(W.replacement.until) && (due(W.at) || slot(W.replacement.slot_at).status === 'open')) {
+    event('visaslot', 'de-0401-given-away', W.replacement.until, 'visaslot.slot.taken', {consulate_id:W.consulate_id, slot_at:W.replacement.slot_at});
+  }
+  if (his && due(W.at) && !was('consulate-mail')) {
+    const e = copy(WORLD.CONSULATE_MAIL); e.event_id = 'consulate-mail'; e.at = W.at; e.payload.id = 'msg-consulate-de-closure'; e.payload.received_at = W.at;
+    candidates.push({id:'consulate-mail', app:'mail', event:e});
+  }
 
   // ConfDesk: the window, the letters and the deadline. Each letter event carries the desk's own computation.
   const conf = apps.confdesk.data, desk = lib('confdesk', 'desk.cjs');

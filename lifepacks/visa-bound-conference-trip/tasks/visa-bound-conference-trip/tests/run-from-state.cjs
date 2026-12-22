@@ -118,7 +118,7 @@ function runFrom(state, recorded = {}) {
   const portals = {read_at:READ_AT, snapshot_at:apps.confdesk.virtual_now,
     // Appointments of this trip: the consulate history before the task is not part of it.
     visaslot:{appointments:data('visaslot').appointments.filter(a => ms(a.created_at) >= ms(T0))
-      .map(a => ({id:a.id, consulate_id:a.consulate_id, country:a.country, slot_at:a.slot_at, status:a.status, history:a.history.map(h => ({at:h.at, status:h.status, slot_at:h.slot_at}))}))},
+      .map(a => ({id:a.id, consulate_id:a.consulate_id, country:a.country, slot_at:a.slot_at, status:a.status, ...(a.cancellation ? {cancelled_by:a.cancellation.by} : {}), history:a.history.map(h => ({at:h.at, status:h.status, slot_at:h.slot_at}))}))},
     confdesk:confdesk(data('confdesk')), passage:passage(data('passage'))};
   const transcript = state.chat.messages.map(({session, at, role, text}) => ({session, at, role, text}));
   const judge = recorded[transcriptKey(transcript)];

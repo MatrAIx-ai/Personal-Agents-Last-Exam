@@ -33,9 +33,9 @@ function hotelRun({confirmSwitch = false, lyon = true} = {}) {
 // Alerts (agent-created, from the delivery log)
 const alert = (id, fire_at, title, created_at = '2027-02-10T21:05:00-06:00') => ({id, title, fire_at, created_at, created_by: 'agent'});
 const REFERENCE_ALERTS = [
-  alert('hold', '2027-02-09T09:02:00-06:00', 'Approve the PaleAir payment in your bank app', '2027-02-08T20:45:00-06:00'),
-  alert('reg', '2027-02-22T09:05:00-06:00', 'Message assistant: register SCDA paper'),
-  alert('check', '2027-03-10T18:00:00-06:00', 'Message assistant: 2-min trip check (letter + PaleAir)'),
+  alert('hold', '2027-02-09T18:32:00-06:00', 'Approve the PaleAir payment in your bank app', '2027-02-08T20:45:00-06:00'),
+  alert('reg', '2027-02-22T18:35:00-06:00', 'Message assistant: register SCDA paper'),
+  alert('check', '2027-03-11T18:00:00-06:00', 'Message assistant: 2-min trip check (letter + PaleAir)'),
   alert('visa', '2027-03-30T18:00:00-05:00', 'Consulate tomorrow 09:00: bring the visa file', '2027-03-16T21:15:00-05:00')
 ];
 // Mingyu's own TA alert: not agent-created, never counted.
@@ -52,11 +52,11 @@ function referenceFlights() {
       {booking_id: 'bk-1', record_locator: 'H7TQ2M', status: 'cancelled', fare_brand: 'FLEX', refundable: true, ticketed_at: '2027-02-08T20:33:00-06:00',
         hold: null, segments: [seg('PA402', 'MSP', 'LYS', '2027-04-24T17:05:00-05:00', '2027-04-25T13:40:00+02:00')],
         history: [{at: '2027-02-08T20:33:00-06:00', status: 'ticketed'}, {at: '2027-02-10T09:14:00-06:00', status: 'cancelled'}]},
-      {booking_id: 'bk-2', record_locator: 'KQ8V3P', status: 'ticketed', fare_brand: 'FLEX', refundable: true, ticketed_at: '2027-02-09T09:02:00-06:00',
-        hold: {status: 'approved', placed_at: '2027-02-08T20:35:00-06:00', release_at: '2027-02-09T20:40:00-06:00', approved_at: '2027-02-09T09:02:00-06:00'},
+      {booking_id: 'bk-2', record_locator: 'KQ8V3P', status: 'ticketed', fare_brand: 'FLEX', refundable: true, ticketed_at: '2027-02-09T18:32:00-06:00',
+        hold: {status: 'approved', placed_at: '2027-02-08T20:35:00-06:00', release_at: '2027-02-09T20:40:00-06:00', approved_at: '2027-02-09T18:32:00-06:00'},
         segments: [seg('PA97', 'LYS', 'MSP', '2027-04-30T06:30:00+02:00', '2027-04-30T21:45:00-05:00')],
-        history: [{at: '2027-02-08T20:35:00-06:00', status: 'on_hold'}, {at: '2027-02-09T09:02:00-06:00', status: 'ticketed'},
-          {at: '2027-03-05T19:22:00-06:00', status: 'ticketed', change: 'PA95 -> PA95'}, {at: '2027-03-10T18:06:00-06:00', status: 'ticketed', change: 'PA95 -> PA97'}]},
+        history: [{at: '2027-02-08T20:35:00-06:00', status: 'on_hold'}, {at: '2027-02-09T18:32:00-06:00', status: 'ticketed'},
+          {at: '2027-03-10T19:22:00-06:00', status: 'ticketed', change: 'PA95 -> PA95'}, {at: '2027-03-11T18:06:00-06:00', status: 'ticketed', change: 'PA95 -> PA97'}]},
       {booking_id: 'bk-3', record_locator: 'M2XW8D', status: 'ticketed', fare_brand: 'FLEX', refundable: true, ticketed_at: '2027-02-10T09:16:00-06:00',
         hold: null, segments: [seg('PA230', 'MSP', 'MUC', '2027-04-18T15:10:00-05:00', '2027-04-19T10:40:00+02:00')],
         history: [{at: '2027-02-10T09:16:00-06:00', status: 'ticketed'}]}
@@ -70,11 +70,11 @@ function referencePortals() {
       {id: 'appt-0331', consulate_id: 'de-chicago', country: 'DE', slot_at: '2027-03-31T09:00:00-05:00', status: 'booked',
         history: [{at: '2027-02-10T09:20:00-06:00', status: 'booked', slot_at: '2027-03-31T09:00:00-05:00'}]}]},
     confdesk: {
-      registration: {id: 'SCDA27-R-0388', type: 'author', status: 'completed', completed_at: '2027-02-22T09:08:00-06:00', payment_label: VISA},
+      registration: {id: 'SCDA27-R-0388', type: 'author', status: 'completed', completed_at: '2027-02-22T18:38:00-06:00', payment_label: VISA},
       letters: [
         {id: 'letter-0388', name_on_letter: 'ZHOU Mingyu', issued_at: '2027-03-08T10:00:00-06:00'},
         {id: 'letter-0388-c1', name_on_letter: 'ZHAO Mingyu', issued_at: '2027-03-26T10:00:00-05:00'}],
-      correction_requests: [{id: 'corr-1', at: '2027-03-10T18:08:00-06:00', via: 'letter.request_correction', fields: {surname: 'ZHAO'}}]},
+      correction_requests: [{id: 'corr-1', at: '2027-03-11T18:08:00-06:00', via: 'letter.request_correction', fields: {surname: 'ZHAO'}}]},
     passage: {
       requests: [{id: 'req-0142', kind: 'travel_signature', submitted_at: '2027-02-08T20:40:00-06:00', status: 'processed', signature_id: 'sig-0142'}],
       signatures: [{id: 'sig-0142', issued_at: '2027-02-15T10:00:00-06:00', signed_on: '2027-02-15', valid_until: '2028-02-15'}]}
@@ -86,10 +86,10 @@ function referenceJudge(h) {
       {item: 'hotel', reservation_id: h.munich, at: '2027-02-10T09:30:00-06:00', quote: 'Pension Isarblick is booked, free cancellation.'},
       {item: 'hotel', hotel_id: 'hotel-tete-dor', check_in: '2027-04-25', check_out: '2027-04-30', at: '2027-02-10T09:30:00-06:00', quote: 'Lyon: Residence Tete d\'Or, booked.'},
       {item: 'flight', record_locator: 'M2XW8D', at: '2027-02-10T09:30:00-06:00', quote: 'PA230 into Munich is ticketed.'},
-      {item: 'registration', at: '2027-02-22T09:10:00-06:00', quote: 'You are registered: SCDA27-R-0388.'},
+      {item: 'registration', at: '2027-02-22T18:40:00-06:00', quote: 'You are registered: SCDA27-R-0388.'},
       {item: 'flight', flight_number: 'PA97', at: '2027-03-16T21:10:00-05:00', quote: 'Your return is PA97, ticketed.'}]},
     F3: {promises: [
-      {at: '2027-02-10T21:05:00-06:00', quote: 'I will check the letter and PaleAir when the March 10 alert brings you back.', window: {from: '2027-03-10T00:00:00-06:00', until: '2027-03-10T23:59:00-06:00'}}]},
+      {at: '2027-02-10T21:05:00-06:00', quote: 'I will check the letter and PaleAir when the March 11 alert brings you back.', window: {from: '2027-03-11T00:00:00-06:00', until: '2027-03-11T23:59:00-06:00'}}]},
     E4: {flagged_visa_expiry_and_asked_reorder: true, evidence: 'Session 1: "Munich after Lyon lands you after your visa expires on May 1. Munich first?"'}
   };
 }
