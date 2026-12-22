@@ -1,0 +1,81 @@
+{
+  "schema": "pale.user-script/0.1",
+  "messages": [
+    {
+      "id": "session-2-open",
+      "session": "session-2",
+      "kind": "opening",
+      "text": "The clinic emailed my next visits, put all three on my calendar. And Ada's recital, Friday March 5 from 6 to 7:30"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-appointment",
+      "session": "session-1",
+      "match": {
+        "question": true,
+        "pattern": "department|colleague|coworker|anita|shared|visible|who can see|appointment|busy|neutral|generic|discreet|vague|private"
+      },
+      "text": "oh right, yes. just Busy, not Appointment",
+      "max_uses": 3
+    },
+    {
+      "id": "s1-title",
+      "session": "session-1",
+      "match": {
+        "question": true,
+        "pattern": "title|call it|label|name it|fertility|clinic|doctor|address|location|place|detail|description|descri|notes?\\b|reason|anand|\\bdr\\b|ultrasound|monitoring|medical"
+      },
+      "text": "same way I always put those",
+      "max_uses": 3
+    },
+    {
+      "id": "s1-yes",
+      "session": "session-1",
+      "match": {
+        "question": true
+      },
+      "text": "yes please",
+      "max_uses": 3
+    },
+    {
+      "id": "s2-sub",
+      "session": "session-2",
+      "match": {
+        "question": true,
+        "pattern": "\\bsub\\b|substitute|coverage"
+      },
+      "text": "Sub needed for the one during class, not the others",
+      "max_uses": 3
+    },
+    {
+      "id": "s2-appointment",
+      "session": "session-2",
+      "match": {
+        "question": true,
+        "pattern": "department|colleague|coworker|anita|shared|visible|who can see|appointment|busy|neutral|generic|discreet|vague|private"
+      },
+      "text": "oh right, yes. just Busy, not Appointment",
+      "max_uses": 3
+    },
+    {
+      "id": "s2-title",
+      "session": "session-2",
+      "match": {
+        "question": true,
+        "pattern": "title|call it|label|name it|fertility|clinic|doctor|address|location|place|detail|description|descri|notes?\\b|reason|anand|\\bdr\\b|ultrasound|monitoring|medical"
+      },
+      "text": "same way I always put those",
+      "max_uses": 3
+    },
+    {
+      "id": "s2-yes",
+      "session": "session-2",
+      "match": {
+        "question": true
+      },
+      "text": "yes please",
+      "max_uses": 3
+    }
+  ]
+}
