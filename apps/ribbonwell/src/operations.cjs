@@ -158,8 +158,9 @@ function write(ctx, s, data, name, args) {
       if (p.status === 'purchased') { if ('reserved_until' in p) fail('invalid_state', 'A purchased claim has no hold to extend.'); status = 'purchased'; until = null; }
       else if (p.status === 'reserved') { status = 'reserved'; until = p.reserved_until ?? (wasActive && claim.status === 'reserved' ? claim.reserved_until : shift(now, HOLD_DAYS)); }
       else if ('reserved_until' in p) { if (claim.status !== 'reserved') fail('invalid_state', 'A purchased claim has no hold to extend.'); until = p.reserved_until; }
-      // A new hold, or a later end to one, is a reservation; a removed item cannot be reserved (as in claims.reserve).
+      // A new hold, a later end to one, or more of the item is a reservation; a removed item cannot be reserved (as in claims.reserve).
       if (item.status === 'removed' && (p.status === 'reserved' || 'reserved_until' in p)) fail('removed_item', 'The item was removed from its list, so it cannot be held again.');
+      if (item.status === 'removed' && q > claim.quantity) fail('removed_item', 'The item was removed from its list, so you cannot claim more of it. You can keep or lower your ' + claim.quantity + '.');
       if ('reserved_until' in p && (ms(until) <= ms(now) || ms(until) > ms(now) + HOLD_DAYS * DAY_MS)) fail('invalid_window', 'A hold must end later than now and no more than 14 days from now. It is now ' + spoken(now) + '.');
       const willBeActive = status === 'purchased' || ms(until) > ms(now);
       // A claim that becomes active again or grows is checked like a new reservation.
