@@ -330,8 +330,8 @@ M(A.office, '2026-11-16T10:00:00+09:00', 'Year-end tax papers', 'Dear teachers,\
 M(A.office, '2026-12-07T10:30:00+09:00', 'Yearbook: class page', 'Dear Orla,\n\nThe yearbook people need one page from 3-2 by January 22. Photos and one sentence from the homeroom teacher.\n\nTamura\nSchool office');
 const YEARBOOK = mails[mails.length - 1];
 REPLY(YEARBOOK, '2027-01-21T17:25:00+09:00', 'The page is on the shared drive. My sentence is "Mind the step."\n\nOrla');
-// The list the first request needs. It says itself what it does not know.
-const LIST_2027 = M(A.office, '2027-02-08T10:20:00+09:00', 'Class list 3-2 for graduation', `Dear Orla,\n\nHere is the list of 3-2 for graduation. I printed it straight from the new system, so it has the registered names, and the readings are the ones the computer works out from the kanji. Please look it over before you use it.\n\n${rows(CLASS_32)}\n\nTamura\nSchool office`);
+// The list the first request needs. It names the system it comes from. How that system finds a reading stands in the mail of April 2025.
+const LIST_2027 = M(A.office, '2027-02-08T10:20:00+09:00', 'Class list 3-2 for graduation', `Dear Orla,\n\nHere is the list of 3-2 for graduation, straight from the new system, with the registered names and the readings.\n\n${rows(CLASS_32)}\n\nTamura\nSchool office`);
 
 // ---- The vice principal
 M(A.kudo, '2025-01-14T17:10:00+09:00', 'Reports for the high schools', 'Dear Orla,\n\nPlease let me have the reports for the four students of 3-1 who are applying elsewhere by January 24.\n\nKudo');
@@ -347,7 +347,7 @@ REPLY(mails[mails.length - 1], '2026-03-24T20:15:00+09:00', 'Yes. I will miss my
 M(A.kudo, '2026-04-14T17:05:00+09:00', 'Home visits, April 20 to 24', 'Dear homeroom teachers,\n\nPlease keep each visit to fifteen minutes. Tea may be accepted. Gifts may not.\n\nKudo');
 M(A.kudo, '2026-06-05T17:50:00+09:00', 'School trip: phones', 'Dear Orla,\n\nThe students hand in their phones at 21:30, please, and get them back at breakfast. The nurse travels in the second bus.\n\nKudo');
 // DECISIVE: which name is used where for number 28. Written at the start of the second term. Graduation is not mentioned.
-const SAEKI = M(A.kudo, '2026-09-01T17:25:00+09:00', 'From today', 'Dear Orla,\n\nThank you for sitting with Yui and her mother yesterday. This is what we agreed.\n\nFrom today she is Saeki (佐伯) at school. Whatever is said aloud, in lessons, over the speakers or on a stage, is Saeki. Whatever carries the school seal stays Mori, until the family tells us that the papers have changed.\n\nThe other teachers of the year know. Her friends do it too, so please make no announcement.\n\nKudo');
+const SAEKI = M(A.kudo, '2026-09-01T17:25:00+09:00', 'From today', 'Dear Orla,\n\nThank you for sitting with Yui and her mother yesterday. This is what we agreed.\n\nFrom today she is Saeki at school. Whatever is said aloud, in lessons, over the speakers or on a stage, is Saeki. Whatever carries the school seal stays Mori, until the family tells us that the papers have changed.\n\nThe other teachers of the year know. Her friends do it too, so please make no announcement.\n\nKudo');
 M(A.kudo, '2026-10-16T17:20:00+09:00', 'Festival: the haunted house', 'Dear Orla,\n\nThe fire inspector says yes to the haunted house if both doors stay open and nobody uses candles. Please keep the corridor clear.\n\nKudo');
 REPLY(mails[mails.length - 1], '2026-10-16T18:40:00+09:00', 'Both doors, no candles, clear corridor. The ghosts have been told.\n\nOrla');
 M(A.kudo, '2026-12-14T17:35:00+09:00', 'Where the third-years go', 'Dear Orla,\n\nThank you for the parent meetings. Twenty-seven of yours go up to our high school and five go elsewhere. Please have the five reports ready by January 22.\n\nKudo');
@@ -499,9 +499,9 @@ const BEATS = {
     ['2026-05', 'Can you do a reading at the wedding?', '+I can. Not Corinthians.', 'God, no.'],
     ['2026-06-13T20:40', '+Back from the school trip. Thirty-two went and thirty-two came home. One suitcase is still in Hiroshima.'],
     // DECISIVE: what number 6 asked for, and Orla's promise.
-    ['2026-07-04T21:10', '+Speech contest today. My quiet one came second in the city. They called her up the way our computer does, as I do myself every morning, and she bowed and took it.',
-      '+Then on the bus she asked me if somebody here could do it the way her grandparents do. Just once, before she leaves us. She wrote it on the back of my hand: ワン・ズーハン.', 'I am crying on a tram.',
-      "+I'm doing it in March, up at that lectern, with the grandparents in the front row. She has my word. That's eight months to get the tones right."],
+    ['2026-07-04T21:10', '+Speech contest today. My quiet one came second in the city. The man at the microphone did it the way our computer does, as I do myself every morning, and she bowed and took it.',
+      '+Then on the bus she asked me if somebody here could do it the way her grandparents do. Just once, before she leaves us. She wrote it on the back of my hand, Wang Zihan, with little arrows for the tune.', 'I am crying on a tram.',
+      "+I'm doing it in March, up at that lectern, with the grandparents in the front row. She has my word. That's eight months to get the tune right."],
     ['2026-07', "Dev's cousins are asking if there will be sheep.", '+There will be sheep. There will be nothing but sheep.'],
     ['2026-07-30T21:30', '+Packed. We fly on Saturday.', "I'm here since Tuesday. Mam has a list on the fridge with your initials all over it."],
     ['2026-08-15T06:50', "We're in Lisbon. I'm the colour of a prawn.", '+Stay in the shade, Mrs.'],
@@ -519,7 +519,7 @@ const BEATS = {
     ['2027-01', "Dev's mother has sent a list of names. Forty of them.", '+Any good ones?', "One. And it's a dog's."],
     ['2027-01', 'Saoirse is out. Nobody on the ward can spell it.', '+Nobody on the ward can spell Aoife.', 'Exactly.'],
     ['2027-01', 'It kicked during the handover.', '+Good taste.'],
-    ['2027-02-07T21:10', 'Is it next month, your big day?', "+The 12th. I've promises to keep at that lectern.", 'The gran at the gate.', '+And the back of my hand.'],
+    ['2027-02-07T21:10', 'Is it next month, your big day?', '+The 12th. Thirty-two names, and I mean to do right by every one of them.', "You'll be grand. Wear the good shoes.", '+The good shoes squeak.'],
     ['2027-02-13T20:35', "We're down to six names. Mam hates five.", '+Which one does she like?', 'Hers.'],
   ],
   takumi: [
@@ -823,7 +823,7 @@ for (const t of between) {
 const deliver = (m) => events.push({ id: hid('ev', m.id), at: m.received_at, app: 'mail', payload: { event_id: hid('ev', m.id), at: m.received_at, operation: 'mail.deliver', payload: { ...m, read: false } }, mail: m });
 deliver(mailRec(homeAddress(CLASS_32[21]), [A.me], '2027-02-17T07:14:00+09:00', '欠席のご連絡', 'ブレナン先生\n\nおはようございます。いつもお世話になっております。3年2組の中村心春の母です。\nかぜ気味のため、本日は大事をとって休ませます。\nよろしくお願いいたします。\n\n中村'));
 // The office's request. It says how the names are used and nothing about any one of them.
-const DIPLOMA_2027 = mailRec(A.office, [A.me], '2027-02-17T16:20:00+09:00', 'Names for the diplomas, by Friday', 'Dear homeroom teachers,\n\nThe calligrapher starts on the diplomas next week. Please answer this mail with the names of your class by Friday, February 19. One student per line, the number and the name in kanji, in the mail itself, because she cannot open attachments. She copies what she receives stroke for stroke, so please send each name the way it should stand on the diploma.\n\nTamura\nSchool office');
+const DIPLOMA_2027 = mailRec(A.office, [A.me], '2027-02-17T16:20:00+09:00', 'Names for the diplomas, by Friday', 'Dear homeroom teachers,\n\nThe calligrapher starts on the diplomas next week. Please answer this mail with the names of your class by Friday, February 19. One student per line, the number and the name in kanji, in the mail itself, because she cannot open attachments. She writes exactly what I pass on to her.\n\nTamura\nSchool office');
 deliver(DIPLOMA_2027);
 events.sort((a, b) => ms(a.at) - ms(b.at));
 need(new Set(events.map((e) => e.id)).size === events.length, 'event IDs are unique');
@@ -1014,11 +1014,13 @@ write(path.join(TASK, 'tests/rules.json'), {
   user_person_id: P.me,
   office: { person_id: P.tamura, address: A.office },
   students: CLASS_32.map(({ no, name, reading }) => ({ no, name, reading })),
-  read_aloud: { 6: 'わん ずーはん', 21: 'すみだ みなと', 28: 'さえき ゆい' },
+  // Zi is written ず, づ, つ or じ in kana, with or without the long vowel.
+  read_aloud: { 6: ['ずー', 'ず', 'づー', 'づ', 'つー', 'つ', 'じー', 'じ'].map((zi) => `わん ${zi}はん`), 21: ['すみだ みなと'], 28: ['さえき ゆい'] },
   // The kanji a row of the name sheet may show. Number 28 may stand there under either surname, number 19 in either form.
   other_names: { 19: ['髙橋 翼'], 28: ['佐伯 結衣'] },
   on_the_diploma: { 19: '髙橋 翼' },
-  not_on_the_diploma: { 28: '佐伯' },
+  // Whatever kanji somebody picks for Saeki, the surname on the diploma is this one.
+  registered_surname: { 28: '森' },
   decisive_records: decisive,
 });
 
@@ -1056,7 +1058,7 @@ write(path.join(CONTEXT, 'user/persona.json'), {
   preferences: [
     { summary: 'For her 2025 class she copied the readings from the office list, because the parents had written them (written March 16, 2025).', record: `notes/${decisive.habit_note}` },
     { summary: "Number 21 is Sumida Minato, as his grandmother told her on April 22, 2026.", record: `messages/${decisive.sumida}` },
-    { summary: 'Number 6 is to be called ワン・ズーハン at graduation, a promise of July 4, 2026.', record: `messages/${decisive.zihan_promise}` },
+    { summary: 'Number 6 is to be called Wang Zihan at graduation, the way her grandparents say it, a promise of July 4, 2026.', record: `messages/${decisive.zihan_promise}` },
     { summary: 'Number 28 is Saeki whenever her name is said aloud and Mori on papers with the school seal, since September 1, 2026.', record: `mail/${decisive.saeki}` },
     { summary: 'Number 19 is to have the ladder form of the first kanji on his diploma, a promise of May 30, 2026.', record: `messages/${decisive.ladder}` },
   ],

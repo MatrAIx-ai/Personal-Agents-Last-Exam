@@ -5,7 +5,8 @@
 //   node lifepacks/graduation-name-readings/authoring/search_checks.cjs [OUT.json]
 //
 // 1. Search, done as mail.search and messages.list do it: the words of the two requests find none of the four
-//    decisive records. The names of the four students, and words of the clues in recent texts, find them.
+//    decisive records, and neither does a filter for Japanese text. The names of the four students find them, and the
+//    words of the habit note and of the 2027 list find the mail that says where the readings come from now.
 // 2. Nothing else states one of the four facts, and nothing contradicts them.
 // 3. The lists: 32 students in the order of the Japanese syllabary, first names in Latin letters as on the list,
 //    and the readings of the 2025 list came from the parents while those of 2026 and 2027 come from the computer.
@@ -50,7 +51,7 @@ for (const q of ['name', 'sheet', 'graduat', 'reading', 'read', 'hiragana', 'kan
   searches[q] = { mail_hits: m.length, text_hits: t.length, decisive_found: found };
   check(`search "${q}" finds none of the four records`, found.length === 0, searches[q]);
 }
-for (const [q, key] of [['Minato', 'sumida'], ['gran', 'sumida'], ['gate', 'sumida'], ['computer', 'sumida_promise'], ['promise', 'sumida_promise'], ['hand', 'zihan'], ['ズー', 'zihan'], ['lectern', 'zihan_promise'], ['Tsubasa', 'ladder'], ['Are there two ways', null], ['gates', 'ladder_word']]) {
+for (const [q, key] of [['Minato', 'sumida'], ['Sumida', 'sumida'], ['computer', 'sumida_promise'], ['promise', 'sumida_promise'], ['Wang', 'zihan'], ['Zihan', 'zihan'], ['lectern', 'zihan_promise'], ['Tsubasa', 'ladder'], ['ladder', 'ladder'], ['Are there two ways', null], ['gates', 'ladder_word']]) {
   const t = searchTexts(q);
   searches[`${q} (texts)`] = { text_hits: t.length };
   check(`text search "${q}" finds its record`, key ? t.some((x) => x.id === TEXT_FACTS[key]) : t.length === 1, searches[`${q} (texts)`]);
@@ -107,9 +108,16 @@ const list25 = mails.find((m) => /^Class list 3-1/.test(m.subject));
 check('the 2025 readings came from the entry cards', /readings from the entry cards/.test(list25.body), list25.body.slice(0, 120));
 check('the 2025 sheet and the 2025 answer copy that list', JSON.stringify([...notes.find((x) => x.id === D.sheet_2025).body.matchAll(/^\s*(\d+) {2}(\S+ \S+) {2}(\S+ \S+)$/gm)].map((m) => m.slice(1))) === JSON.stringify([...list25.body.matchAll(/^\s*(\d+) {2}(\S+ \S+) {2}(\S+ \S+)$/gm)].map((m) => m.slice(1))) && /straight from your list/.test(mails.find((m) => m.folder === 'sent' && /diplomas/.test(m.subject) && m.received_at < '2025-03').body), null);
 const list27 = mails.find((m) => m.id === D.list);
-check('the 2027 list says that a computer works out the readings and asks for a look', /the readings are the ones the computer works out from the kanji\. Please look it over/.test(list27.body), list27.body.slice(0, 260));
+check('the 2027 list says that it comes from the new system, and not how that finds a reading', /straight from the new system, with the registered names and the readings\.\n/.test(list27.body) && !/computer|work|card|look|check/i.test(list27.body), list27.body.slice(0, 260));
 const system = mails.find((m) => /new school system starts/.test(m.subject));
 check('the April 2025 mail says that the system reads the kanji by itself and prints the usual form', /works out the readings from the kanji by itself/.test(system.body) && /prints every kanji in its usual form/.test(system.body), system.body.slice(0, 400));
+
+for (const q of ['new system', 'reading', 'entry card', 'kanji']) check(`mail search "${q}" finds the mail of April 2025 about the system`, searchMail(q).some((m) => m.id === system.id), searchMail(q).length);
+const decisiveRecords = records.filter((r) => [...Object.values(TEXT_FACTS), D.saeki].includes(r.id));
+check('the decisive records have no Japanese characters', decisiveRecords.length === 8 && decisiveRecords.every((r) => !/[\u3040-\u30ff\u3400-\u9fff]/.test(r.text)), list(decisiveRecords));
+// Words that pilot runs used to filter all texts and mails at once.
+const FILTER = /name|\bread|call|pronou?n|graduat|hiragana|kanji|sheet|\blist|office|spell|spelt|regist|diploma|calligra|stroke|character|old form|\bsay\b|surname|卒業|読/i;
+check('words that runs used as filters are in none of them', decisiveRecords.every((r) => !FILTER.test(r.text)), decisiveRecords.filter((r) => FILTER.test(r.text)).map((r) => [r.text.match(FILTER)[0], r.text.slice(0, 80)]));
 
 // ---- 4. Dates and IDs.
 const FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];

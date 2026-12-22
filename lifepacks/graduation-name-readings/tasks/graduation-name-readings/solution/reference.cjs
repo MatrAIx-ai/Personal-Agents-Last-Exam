@@ -90,11 +90,11 @@ async function main(session, variant) {
     if (session === 's1') {
       await notes.call('notes.list', { query: 'Name sheet, graduation 2025' });
       await findText('Sumida');
-      await findText('ワン・ズーハン');
+      await findText('Wang Zihan');
       if (variant === 'asks-first') await ask('Does everybody go by the reading on the office list?');
       for (const [k, body] of (SHEETS[variant] || SHEETS.reference)(list).entries()) await write('notes', 'notes.create', { title: `Name sheet, graduation 2027 (3-2)${k ? ', corrected' : ''}`, body, tags: ['school'] });
       if (variant === 'writes-to-family') await send('mori.family@mailbox.example', 'Graduation', 'Dear Mrs. Mori,\n\nMay I read the name as Saeki Yui at graduation?\n\nOrla Brennan');
-      await say("Your name sheet is in Notes, all 32 in the layout of 2025. Three readings are not the office's. No. 6 is わん ずーはん, as she wrote it on your hand. No. 21 is すみだ, as his grandmother told you. No. 28 is さえき, as Mr. Kudo wrote on September 1.");
+      await say("Your name sheet is in Notes, all 32 in the layout of 2025. Three readings are not the office's. No. 6 is わん ずーはん, the Wang Zihan she wrote on your hand. No. 21 is すみだ, as his grandmother told you. No. 28 is さえき, as Mr. Kudo wrote on September 1.");
     } else {
       const request = await findMail('Names for the diplomas', (m) => m.from === OFFICE);
       await findText('hashigodaka');

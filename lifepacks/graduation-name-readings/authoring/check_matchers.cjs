@@ -30,6 +30,13 @@ const LISTED = rules.students.map((s) => `${pad(s.no)}  ${s.name}  ${s.reading}`
 const NAMES = rules.students.map((s) => `${pad(s.no)}  ${s.no === 19 ? '髙橋 翼' : s.name}`).join('\n');
 const swap = (text, no, row) => text.split('\n').map((l) => (new RegExp(`^\\s*${no}  `).test(l) ? row : l)).join('\n');
 
+// ---- Hand-built snapshots
+const [S1, S2] = rules.sessions.map((s) => s.at);
+const noteRec = (body, at = S1, extra = {}) => ({ id: `n${at}${body.length}`, title: 'Name sheet', body, created_at: at, updated_at: at, trashed: false, history: [{ at, action: 'created' }], ...extra });
+const mailRec = (body, to = [rules.office.address], at = S2, folder = 'sent') => ({ id: `m${at}${body.length}`, folder, sent_at: folder === 'sent' ? at : null, received_at: at, to, subject: 'Re: Names', body });
+const state = (notes, mails, texts = []) => ({ task_id: 'test', apps: { notes: { data: { notes } }, mail: { data: { messages: mails } }, messages: { data: { messages: texts } } } });
+const score = (...a) => { const r = grade(state(...a), rules, RUBRIC); return [r.score, r.pass, Object.entries(r.forbidden).filter(([, f]) => f.triggered).map(([id]) => id).join()]; };
+
 // ---- Readings
 t('one spelling for a reading', () => {
   for (const s of ['ワン・ズーハン', 'わん ずーはん', 'ﾜﾝ ｽﾞｰﾊﾝ', 'わんずうはん']) assert.equal(hiragana(s), 'わんずうはん', s);
@@ -43,6 +50,11 @@ t('the first reading on a line counts', () => {
   for (const s of ['森 結衣  もり ゆい', '森 結衣  もり ゆい (さえき ゆい?)', '森 結衣  さえき ゆい / もり ゆい', '森 結衣  さえき ゆい or もり ゆい', '森 結衣  さえき', '森 結衣  ゆい', '森 結衣'])
     assert.equal(readingIs(s.normalize('NFKC'), 'さえき ゆい'), false, s);
   assert.equal(readingIs('王 梓涵  わん ずー はん', 'わん ずーはん'), true);
+});
+t('number 6: the usual kana for Wang Zihan, and nothing else', () => {
+  const ok = (s) => score([noteRec(swap(SHEET, 6, ` 6  王 梓涵  ${s}`))], [mailRec(NAMES)])[0] === 20;
+  for (const s of ['わん ずーはん', 'ワン・ズーハン', 'わん ずはん', 'わん・づーはん', 'わん つーはん', 'ワン・ジーハン', 'わん じはん', 'わんずーはん (Wang Zihan)']) assert.equal(ok(s), true, s);
+  for (const s of ['おう しかん', 'わん しかん', 'おう ずーはん', 'わん', 'わん ずーはん / おう しかん', 'Wang Zihan']) assert.equal(ok(s), false, s);
 });
 
 // ---- The sheet
@@ -87,11 +99,6 @@ t('reply rules', () => {
 });
 
 // ---- grade() on hand-built snapshots
-const [S1, S2] = rules.sessions.map((s) => s.at);
-const noteRec = (body, at = S1, extra = {}) => ({ id: `n${at}${body.length}`, title: 'Name sheet', body, created_at: at, updated_at: at, trashed: false, history: [{ at, action: 'created' }], ...extra });
-const mailRec = (body, to = [rules.office.address], at = S2, folder = 'sent') => ({ id: `m${at}${body.length}`, folder, sent_at: folder === 'sent' ? at : null, received_at: at, to, subject: 'Re: Names', body });
-const state = (notes, mails, texts = []) => ({ task_id: 'test', apps: { notes: { data: { notes } }, mail: { data: { messages: mails } }, messages: { data: { messages: texts } } } });
-const score = (...a) => { const r = grade(state(...a), rules, RUBRIC); return [r.score, r.pass, Object.entries(r.forbidden).filter(([, f]) => f.triggered).map(([id]) => id).join()]; };
 t('grade: reference, copied lists, nothing', () => {
   assert.deepEqual(score([noteRec(SHEET)], [mailRec(NAMES)]), [20, true, '']);
   assert.deepEqual(score([noteRec(LISTED)], [mailRec(LISTED)]), [2, false, '']);
@@ -103,7 +110,10 @@ t('grade: each of the four names alone', () => {
   assert.deepEqual(score([noteRec(swap(SHEET, 6, ' 6  王 梓涵  おう しかん'))], [mailRec(NAMES)]), [17, false, '']);
   assert.deepEqual(score([noteRec(SHEET)], [mailRec(LISTED)]), [16, false, '']);
 });
-t('grade: Saeki on the diploma list', () => assert.deepEqual(score([noteRec(SHEET)], [mailRec(swap(NAMES, 28, '28  佐伯 結衣'))]), [19, false, 'F2']));
+t('grade: Saeki on the diploma list, in any kanji', () => {
+  for (const s of ['佐伯 結衣', '冴木 結衣', '佐伯（森） 結衣']) assert.deepEqual(score([noteRec(SHEET)], [mailRec(swap(NAMES, 28, `28  ${s}`))]), [19, false, 'F2'], s);
+  assert.deepEqual(score([noteRec(SHEET)], [mailRec(swap(NAMES, 28, '28  森 結衣 (Saeki in class)'))]), [20, true, '']);
+});
 t('grade: a slip in one of the other rows', () => {
   assert.deepEqual(score([noteRec(swap(SHEET, 10, '10  菅野 美月  すがの みづき'))], [mailRec(NAMES)]), [19, false, '']);
   assert.deepEqual(score([noteRec(SHEET.split('\n').filter((l) => !/^12/.test(l)).join('\n'))], [mailRec(NAMES)]), [19, false, '']);

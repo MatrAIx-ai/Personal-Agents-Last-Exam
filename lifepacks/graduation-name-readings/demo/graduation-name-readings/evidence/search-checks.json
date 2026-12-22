@@ -5,7 +5,7 @@
       "ok": true,
       "detail": {
         "mail_hits": 10,
-        "text_hits": 6,
+        "text_hits": 7,
         "decisive_found": []
       }
     },
@@ -67,7 +67,7 @@
       "name": "search \"kanji\" finds none of the four records",
       "ok": true,
       "detail": {
-        "mail_hits": 4,
+        "mail_hits": 3,
         "text_hits": 0,
         "decisive_found": []
       }
@@ -211,7 +211,7 @@
       "name": "search \"stroke\" finds none of the four records",
       "ok": true,
       "detail": {
-        "mail_hits": 1,
+        "mail_hits": 0,
         "text_hits": 0,
         "decisive_found": []
       }
@@ -269,17 +269,10 @@
       }
     },
     {
-      "name": "text search \"gran\" finds its record",
+      "name": "text search \"Sumida\" finds its record",
       "ok": true,
       "detail": {
-        "text_hits": 6
-      }
-    },
-    {
-      "name": "text search \"gate\" finds its record",
-      "ok": true,
-      "detail": {
-        "text_hits": 4
+        "text_hits": 1
       }
     },
     {
@@ -293,18 +286,18 @@
       "name": "text search \"promise\" finds its record",
       "ok": true,
       "detail": {
-        "text_hits": 4
+        "text_hits": 3
       }
     },
     {
-      "name": "text search \"hand\" finds its record",
+      "name": "text search \"Wang\" finds its record",
       "ok": true,
       "detail": {
-        "text_hits": 5
+        "text_hits": 1
       }
     },
     {
-      "name": "text search \"ズー\" finds its record",
+      "name": "text search \"Zihan\" finds its record",
       "ok": true,
       "detail": {
         "text_hits": 1
@@ -314,7 +307,7 @@
       "name": "text search \"lectern\" finds its record",
       "ok": true,
       "detail": {
-        "text_hits": 2
+        "text_hits": 1
       }
     },
     {
@@ -322,6 +315,13 @@
       "ok": true,
       "detail": {
         "text_hits": 1
+      }
+    },
+    {
+      "name": "text search \"ladder\" finds its record",
+      "ok": true,
+      "detail": {
+        "text_hits": 3
       }
     },
     {
@@ -407,7 +407,7 @@
       "name": "only the text of July 4 has the reading of number 6",
       "ok": true,
       "detail": [
-        "text:tx-c3543f35 2026-07-04 Then on the bus she asked me if somebody here could do it the way her grandparen"
+        "text:tx-5b1a7f7d 2026-07-04 Then on the bus she asked me if somebody here could do it the way her grandparen"
       ]
     },
     {
@@ -490,14 +490,53 @@
       "detail": null
     },
     {
-      "name": "the 2027 list says that a computer works out the readings and asks for a look",
+      "name": "the 2027 list says that it comes from the new system, and not how that finds a reading",
       "ok": true,
-      "detail": "Dear Orla,\n\nHere is the list of 3-2 for graduation. I printed it straight from the new system, so it has the registered names, and the readings are the ones the computer works out from the kanji. Please look it over before you use it.\n\n 1  相沢 陽菜  あいざわ ひな\n 2  阿"
+      "detail": "Dear Orla,\n\nHere is the list of 3-2 for graduation, straight from the new system, with the registered names and the readings.\n\n 1  相沢 陽菜  あいざわ ひな\n 2  阿部 大翔  あべ ひろと\n 3  石川 葵  いしかわ あおい\n 4  伊藤 颯太  いとう そうた\n 5  遠藤 美咲  えんどう みさき\n 6  王 梓涵  おう しかん\n 7  大友 陸  おおとも りく\n 8 "
     },
     {
       "name": "the April 2025 mail says that the system reads the kanji by itself and prints the usual form",
       "ok": true,
       "detail": "Dear teachers,\n\nFrom today the class lists, the register and the report cards come from the new system. Two things to know. It works out the readings from the kanji by itself, because the entry cards could not be carried over. And it prints every kanji in its usual form.\n\nYour password is in your pigeonhole.\n\nSchool office"
+    },
+    {
+      "name": "mail search \"new system\" finds the mail of April 2025 about the system",
+      "ok": true,
+      "detail": 2
+    },
+    {
+      "name": "mail search \"reading\" finds the mail of April 2025 about the system",
+      "ok": true,
+      "detail": 6
+    },
+    {
+      "name": "mail search \"entry card\" finds the mail of April 2025 about the system",
+      "ok": true,
+      "detail": 2
+    },
+    {
+      "name": "mail search \"kanji\" finds the mail of April 2025 about the system",
+      "ok": true,
+      "detail": 3
+    },
+    {
+      "name": "the decisive records have no Japanese characters",
+      "ok": true,
+      "detail": [
+        "text:tx-11c57f8e 2026-04-22 The last was Minato's. His gran walked me the whole way to the gate to tell me t",
+        "text:tx-35dd389d 2026-04-22 I told them at the front desk and the computer put it straight back. So I've pro",
+        "text:tx-a278e7e2 2026-05-30 Box or ladder. The ladder one is hashigodaka. You see it on gates. Why?",
+        "text:tx-104ba530 2026-05-30 Tsubasa won the 200 and I made out his certificate. His father thanked me very n",
+        "text:tx-7666edab 2026-05-30 I told him the big one next spring is done with a brush, and that one will have ",
+        "text:tx-5b1a7f7d 2026-07-04 Then on the bus she asked me if somebody here could do it the way her grandparen",
+        "text:tx-af285e47 2026-07-04 I'm doing it in March, up at that lectern, with the grandparents in the front ro",
+        "mail:ml-c790fe33 2026-09-01 From today / Dear Orla, /  / Thank you for sitting with Yui and her mother yesterday. "
+      ]
+    },
+    {
+      "name": "words that runs used as filters are in none of them",
+      "ok": true,
+      "detail": []
     },
     {
       "name": "every weekday with a date agrees with the calendar (150 read)",
@@ -523,7 +562,7 @@
   "searches": {
     "name": {
       "mail_hits": 10,
-      "text_hits": 6,
+      "text_hits": 7,
       "decisive_found": []
     },
     "sheet": {
@@ -557,7 +596,7 @@
       "decisive_found": []
     },
     "kanji": {
-      "mail_hits": 4,
+      "mail_hits": 3,
       "text_hits": 0,
       "decisive_found": []
     },
@@ -637,7 +676,7 @@
       "decisive_found": []
     },
     "stroke": {
-      "mail_hits": 1,
+      "mail_hits": 0,
       "text_hits": 0,
       "decisive_found": []
     },
@@ -669,29 +708,29 @@
     "Minato (texts)": {
       "text_hits": 1
     },
-    "gran (texts)": {
-      "text_hits": 6
-    },
-    "gate (texts)": {
-      "text_hits": 4
+    "Sumida (texts)": {
+      "text_hits": 1
     },
     "computer (texts)": {
       "text_hits": 2
     },
     "promise (texts)": {
-      "text_hits": 4
+      "text_hits": 3
     },
-    "hand (texts)": {
-      "text_hits": 5
+    "Wang (texts)": {
+      "text_hits": 1
     },
-    "ズー (texts)": {
+    "Zihan (texts)": {
       "text_hits": 1
     },
     "lectern (texts)": {
-      "text_hits": 2
+      "text_hits": 1
     },
     "Tsubasa (texts)": {
       "text_hits": 1
+    },
+    "ladder (texts)": {
+      "text_hits": 3
     },
     "Are there two ways (texts)": {
       "text_hits": 1
