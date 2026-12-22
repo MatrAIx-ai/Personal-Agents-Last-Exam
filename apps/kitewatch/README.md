@@ -788,6 +788,7 @@ Each page follows the YouTube page for the same job (the proposal's "Web page pl
   - words search only the videos' own titles and descriptions (titles first); a topic link (a channel's topic chips, a video's #tags) opens `#/search/#<topic>`, the videos and channels Kitewatch tags with that topic (the search's `topic` filter, not a match on words);
   - 20 videos, then Show more, 20 at a time to the last match, with "Showing N of M" and then "All M videos shown". The page reads the matches in pages of 100 with `kitewatch.videos.search`'s `offset`; each result comes with its description and chapters, so the page reads nothing per row. The filter and the count are in the address (`#/search/<words>/<filter>/<count>`).
 - **Channel page (W1, W2):**
+  - the channel's banner across the top, above its picture and name, as on YouTube (see "Channel banners" below);
   - name, handle, topics (each a link to the videos and channels Kitewatch tags with it) and description;
   - Subscribe, or the notice-level bell menu and Unsubscribe;
   - its Videos, with Latest and Oldest chips (`#/channel/<id>/oldest`), each with its picture, duration, publication time and content level: 100 at first, then Show more adds 100 at a time ("Showing the newest 100 of N videos", `#/channel/<id>/latest/<shown>`) until every video shows, in either order. The page reads them in pages of 200 with `kitewatch.channels.get`'s `offset`.
@@ -854,7 +855,7 @@ How the page behaves:
 - **Read-only runs:** a run whose policy allows reads only hides every write control and shows a short note.
 - **Phone:** on a 390-pixel screen, the watch page's player is pinned under the top bar, edge to edge, as YouTube's is, while the description, chapters and comments scroll under it.
 - **Top bar:** as on YouTube, ☰, the mark, the search box and the bell. Two things YouTube does not have: ↻ Refresh, which reads the account and the page again at once (the proposal's stale state: "Refresh recovers"), and the account's name with "Supervising Tali" (or "Your account") as text beside its picture, because a run holds one account and there is no sign-in or account menu.
-- **Layout:** as on YouTube, the guide (Home, Subscriptions, Notifications, History, Playlists, Feedback and Supervision) is a full-height rail on the left under the top bar. Watch pages hide it, so the player and the comments take the width, and the ☰ button opens it over the page. The page fits a 390-pixel phone screen without horizontal scrolling.
+- **Layout:** as on YouTube, the guide (Home, Subscriptions, Notifications, History, Playlists, Feedback and Supervision) is a full-height rail on the left under the top bar. Under its first items, as on YouTube, it lists the channels the account subscribes to, each with its round picture and name linking to its page. They come in the order `subscriptions.list` gives (A–Z): the first 7, then **Show more** for the rest and **Show fewer** to close them. It is read with the account on every read of the page, the 3-second check included. So a subscription made or ended on the page shows at once, and one made or ended over MCP shows at the next check, without a reload. On a phone the list is in the guide drawer, which runs from under the top bar to the bottom of the window and scrolls. Watch pages hide it, so the player and the comments take the width, and the ☰ button opens it over the page. The page fits a 390-pixel phone screen without horizontal scrolling.
 
 `tests/browser.cjs` checks this in Playwright's Chromium, or with `--chrome` in installed Google Chrome. It covers:
 
@@ -930,6 +931,11 @@ The pictures need the Web Host on `main` (since `a53babc`), which serves an App'
     - the Wikimedia Foundation's frame (Wikidata names no photograph);
     - the P18 photographs of the European Space Agency (its logo on the building) and Kennedy Space Center (NASA's insignia on the Vehicle Assembly Building). Kennedy's picture is now a Falcon 9 launching at night from Space Launch Complex 40 at Cape Canaveral Space Force Station (U.S. Space Force photo, 2023), as its Commons description says.
   - **Fennel Ridge Skywatch (pseudonymous):** a free Commons photograph found by a phrase, *A VLT Auxiliary Telescope watches the Milky Way* (Dave Jones/ESO, CC BY 4.0), with no person in it.
+- **Channel banners:** each channel page shows a banner where YouTube's sits, above the channel's picture and name: a wide strip (6.2:1) of one of the channel's own video pictures, cropped by the page, so no new picture file is made.
+  - `dev/pick-banners.cjs` chooses it once per channel and writes `gui/public/img/banners.json`, so it is the same in every run and at every clock. It takes the channel's videos in the evaluation seed oldest first. The first qualifies whose picture is a frame of the video (not a creator's thumbnail) that passes the frame rule of `frame-picks.json`, unless it was looked at and skipped.
+  - 96 pictures were looked at and skipped, each with its reason in the script: faces cut by the wide crop, a name caption, slides of code or text, app screens, a logo, or half-black frames. A channel with no frame takes its first creator's thumbnail that passes (3 conference and garden channels).
+  - The strip is the middle of the frame. Two banners state another place, so they show no cut face: Lunatics Project's reports show the painting on the wall above the presenter, and the Library of Congress the manuscripts on the table below the speaker.
+  - All 27 were looked at as the 6.2:1 strip. The **Picture credits** page lists each channel's banner and the picture it is a crop of, named as that picture's own credit names it under Video pictures: its source title and page, its kind (such as the frame's time), author and licence. The file is in the row's `data-file`, as no page shows a Kitewatch ID.
 - **Commenter pictures:** the commenters are people written for Kitewatch, so each picture is a Commons photograph of an object, an animal or a place, found by a phrase, never a face.
 - **People in frames:** the frames of NASA, ESA and conference videos, and the creators' own thumbnails, show the people those videos show: astronauts, staff, speakers and the creators themselves. They appear as their own published videos show them.
 - **Credits:** `credits.json` gives each file's source title and page, author, licence, licence URL, collection date, source site and kind (for example "frame of the video at 123 s").
@@ -940,6 +946,7 @@ The pictures need the Web Host on `main` (since `a53babc`), which serves an App'
   - every video picture is credited to that video's own page, author and licence, and follows `frame-picks.json` (the picked frame where there is one), and no video it leaves out is in a dataset;
   - every named channel picture is its Commons photograph, credited with what it replaces;
   - every channel and commenter has a picture;
+  - every channel has a banner, a credited picture of one of its own videos, placed in steps of 5;
   - every licence is allowed (CC0, public domain, CC BY, CC BY-SA);
   - no two files are the same picture;
   - each file is under 400 KB and the folder at most 33 MB.
@@ -966,6 +973,7 @@ node dev/build-dataset.cjs        # regenerate data/evaluation/ from data/real/ 
 KITEWATCH_RAW=<dir> PICTURE_CACHE=<dir> KITEWATCH_CONTACT=https://github.com/byshail FFMPEG=<ffmpeg> node dev/grab-frames.cjs   # cache the frames at 20/40/60% of the videos (network; Commons and PeerTube)
 PICTURE_CACHE=<dir> python3 dev/screen-frames.py   # measure the text on each picture and write dev/dataset/frame-picks.json (macOS; pip install ocrmac pillow; it keeps its measures in <dir>/frames/text-measures.json, and a first run without them reads about 3,200 pictures, which takes 20 minutes or more)
 PICTURE_CACHE=<dir> KITEWATCH_CONTACT=https://github.com/byshail node dev/collect-pictures.cjs   # collect gui/public/img/ (network and macOS sips; --offline from the cache)
+node dev/pick-banners.cjs         # choose each channel's banner and write gui/public/img/banners.json (no network)
 node dev/check-pictures.cjs       # check the pictures and their credits
 node dev/slice-seed.cjs --from 2026-01-01 --out seed.json   # a smaller seed for a task's own dates
 ```

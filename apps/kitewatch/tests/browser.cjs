@@ -1907,7 +1907,10 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
       await p.keyboard.press('Escape');
       const esc = {expanded: await p.getAttribute('[data-action=guide]', 'aria-expanded'), shown: await p.locator('.kw-nav').isVisible(), focus: await p.evaluate(() => document.activeElement?.dataset.action || '')};
       const o2 = await openGuide();
-      await p.locator('.kw-foot .muted').click();
+      // Outside the drawer: the far right of the page footer, which holds no control there (the drawer is the full
+      // height of the window, 240 px wide, at the left).
+      const foot = await p.locator('.kw-foot').boundingBox();
+      await p.locator('.kw-foot').click({position: {x: foot.width - 12, y: 6}});
       const out = {expanded: await p.getAttribute('[data-action=guide]', 'aria-expanded'), shown: await p.locator('.kw-nav').isVisible(), hash: await p.evaluate(() => location.hash)};
       drawer[w] = {o1, esc, o2, out, where};
       await step(p, 'At ' + w + ' px on ' + (w === '390' ? 'Home' : 'a watch page') + ', open the guide with ☰ and press Escape; open it again and click outside it.',
@@ -2665,7 +2668,9 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
     const state = () => pageE.evaluate(() => ({hash: location.hash, renders: document.querySelector('#app').dataset.renders, dialog: document.querySelector('dialog').open,
       popups: [...document.querySelectorAll('.popup')].filter(p => !p.hidden).length, details: [...document.querySelectorAll('details')].filter(d => d.open).length,
       message: document.querySelector('#toast').hidden ? null : document.querySelector('#toast-text').textContent, inline: [...document.querySelectorAll('.inline-error,[data-check],[data-child-search],[data-range-preview]')].map(x => x.textContent).join('|'),
-      guide: document.querySelector('#app').dataset.guide, pressed: [...document.querySelectorAll('[aria-pressed=true]')].length, bell: !!document.querySelector('.notif-panel:not([hidden])'),
+      guide: document.querySelector('#app').dataset.guide, pressed: [...document.querySelectorAll('[aria-pressed=true]')].length,
+      // A disclosure that opens says so (aria-expanded), such as the guide's Show more.
+      expanded: [...document.querySelectorAll('[aria-expanded=true]')].length, bell: !!document.querySelector('.notif-panel:not([hidden])'),
       // Focus counts only when it moves into a field: a clicked button takes the focus itself, which is no reaction.
       focus: ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) ? document.activeElement.name || document.activeElement.getAttribute('aria-label') : null}));
     const SWEEP = ['#/home', '#/search/' + encodeURIComponent('skywatching'), '#/channel/ch-esa', '#/video/' + CARD, '#/subscriptions', '#/notices', '#/history', '#/playlists',
@@ -2774,11 +2779,105 @@ const ID_PATTERN = /(?<![A-Za-z0-9-])((?:kitewatch|person|ch|vid|row|sub|ntc|fb|
         && titles.every(t => !/PALE/.test(t)));
       return titles.join(' | ');
     });
+    // Every channel page shows its banner where YouTube's sits, above the channel's picture and name: a wide strip (6.2:1) of
+    // the picture of one of the channel's own videos that gui/public/img/banners.json names; Picture credits lists each banner
+    // with the file it is a crop of.
+    const BANNERS = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/public/img/banners.json'), 'utf8')).banners;
+    const PICTURE_CREDITS = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/public/img/credits.json'), 'utf8')).pictures;
+    for (const [w, h] of [[1360, 900], [390, 844]]) {
+      const seen = [];
+      let credits = null;
+      if (w === 1360) {
+        await phone.setViewportSize({width: w, height: h}); await route(phone, '#/credits');
+        credits = await phone.evaluate(() => [...document.querySelectorAll('[data-credits="Channel banners"] [data-credit^="banner:"]')].map(r => ({id: r.dataset.credit.slice(7), file: r.dataset.file, text: r.textContent,
+          source: r.querySelector('a')?.getAttribute('href')})));
+      }
+      await phone.setViewportSize({width: w, height: h});
+      for (const id of [...Object.keys(BANNERS).filter(x => x !== 'ch-nasa-jpl'), 'ch-nasa-jpl']) {
+        await route(phone, '#/channel/' + id);
+        await phone.waitForFunction(() => { const i = document.querySelector('.channel-banner img'); return i && i.complete; }, null, {timeout: 8000}).catch(() => {});
+        seen.push(await phone.evaluate(() => { const b = document.querySelector('.channel-banner'), i = b?.querySelector('img'), head = document.querySelector('.channel-head');
+          if (!b) return null; const r = b.getBoundingClientRect();
+          return {video: b.dataset.banner, src: i.getAttribute('src'), loaded: i.complete && i.naturalWidth > 0, above: r.bottom <= head.getBoundingClientRect().top + 1, ratio: r.width / r.height, pos: b.dataset.pos, alt: i.alt}; }));
+      }
+      const ids = [...Object.keys(BANNERS).filter(x => x !== 'ch-nasa-jpl'), 'ch-nasa-jpl'];
+      const good = seen.filter((x, k) => x && x.video === BANNERS[ids[k]].video_id && x.src === '/img/' + BANNERS[ids[k]].file && x.loaded && x.above
+        && Math.abs(x.ratio - 6.2) < 0.15 && x.pos === String(BANNERS[ids[k]].position) && x.alt === '').length;
+      await step(phone, 'At ' + w + '×' + h + ', open each of the ' + ids.length + ' channel pages' + (w === 1360 ? ', after Picture credits' : '') + '.',
+        'Each shows its banner above the channel’s picture and name: a wide strip of one of its own video pictures, the one banners.json names, loaded'
+        + (w === 1360 ? '; Picture credits lists every banner with the file it is a crop of' : '') + '.', async () => {
+        check('GUI every channel page shows its banner, a wide strip of its own video picture, above its picture and name at ' + w + ' px', good === ids.length);
+        // Each row names the picture as its own credit does (source title and page, kind), and carries its file in data-file.
+        if (credits) check('GUI Picture credits lists each channel’s banner with the picture it is a crop of, as that picture’s credit names it',
+          credits.length === ids.length && credits.every(c => { const b = BANNERS[c.id], k = b && PICTURE_CREDITS[b.file];
+            return k && c.file === b.file && c.text.startsWith(b.name) && c.text.includes(k.title) && c.text.includes(k.kind) && c.source === k.source_url; }));
+        return good + ' of ' + ids.length + ' channel pages show their banner' + (credits ? '; Picture credits lists ' + credits.length + ' banners, each naming its picture as that picture’s credit does' : '')
+          + '; the last, Jet Propulsion Laboratory: a strip of the picture credited as “' + PICTURE_CREDITS[BANNERS['ch-nasa-jpl'].file].title + '”';
+      });
+    }
+    await phone.setViewportSize(PHONE);
     await step(phone, 'At 390×844, on every page, open the lowest ⋮ menu on the first screen, if the page has one, and the bell’s panel.', 'Each menu and the panel lie entirely inside the window.', async () => {
       const xs = await popupsInWindow(phone);
       check('M on every page the lowest ⋮ menu on the first screen and the bell’s panel open inside the window (390×844)', xs.every(x => x.bell && (x.menus === 0 || x.menu)) && xs.some(x => x.menus));
       return popupWords(xs);
     }, {shot: false});
+
+    // The guide's Subscriptions section, as on YouTube: the account's channels in the order subscriptions.list gives, the
+    // first 7 and then Show more; it follows a subscription ended over MCP at the 3-second check, without a reload, and one
+    // made on a channel page at once; on a phone it is in the guide drawer.
+    const guideRows = pg => pg.evaluate(() => [...document.querySelectorAll('#guide [data-guide-channel]')].map(r => {const i = r.querySelector('img');
+      return {id: r.dataset.guideChannel, name: r.textContent, pic: !i || (i.complete && i.naturalWidth > 0)};}));
+    const mcpSubs = async () => (await a.read('subscriptions.list')).subscriptions.map(x => x.channel.channel_id);
+    await phone.setViewportSize({width: 1360, height: 900});
+    await step(phone, 'At 1360×900, open Home and read the guide’s Subscriptions section; click “Show more”, then “Show fewer”.',
+      'The section lists the channels subscriptions.list gives, in its order, each with its picture and name: the first 7, then all of them after Show more, and the first 7 again after Show fewer.', async () => {
+      await route(phone, '#/home');
+      if ((await phone.getAttribute('#app', 'data-guide')) !== 'open') await phone.click('[data-action=guide]');
+      await phone.locator('#guide [data-guide-channel]').first().waitFor({state: 'visible'});
+      const want = await mcpSubs(), first = await guideRows(phone);
+      await phone.click('#guide [data-action=guide-more]');
+      await phone.waitForFunction(() => [...document.querySelectorAll('#guide [data-guide-channel] img')].every(i => i.complete && i.naturalWidth > 0), null, {timeout: 8000}).catch(() => {});
+      const all = await guideRows(phone);
+      await phone.click('#guide [data-action=guide-more]'); const again = await guideRows(phone);
+      const ids = xs => xs.map(x => x.id).join(' ');
+      check('GUI the desktop guide lists the subscriptions as subscriptions.list gives them: the first 7, then all with Show more',
+        want.length > 7 && ids(first) === want.slice(0, 7).join(' ') && ids(all) === want.join(' ') && ids(again) === ids(first) && all.every(x => x.pic && x.name));
+      return 'subscriptions.list: ' + want.length + ' channels; the guide shows ' + first.length + ' (' + first.map(x => x.name).join(', ') + '), ' + all.length + ' after Show more, ' + again.length + ' after Show fewer';
+    });
+    const goneId = (await mcpSubs())[3], gone = (await a.read('subscriptions.list')).subscriptions.find(x => x.channel.channel_id === goneId);
+    await step(phone, 'With Home open at 1360×900, end the subscription to ' + gone.channel.name + ' over MCP (subscriptions.delete) and wait, with no reload.',
+      'Within the 3-second check the guide no longer lists it, and again matches subscriptions.list; the page was not reloaded.', async () => {
+      await phone.evaluate(() => { window.kwNoReload = true; });
+      const t0 = Date.now();
+      await a.write('subscriptions.delete', {id: gone.subscription_id});
+      const left = await phone.waitForFunction(id => !document.querySelector('#guide [data-guide-channel="' + id + '"]'), goneId, {timeout: 8000}).then(() => true, () => false);
+      const ms = Date.now() - t0, want = await mcpSubs(), rows = await guideRows(phone), kept = await phone.evaluate(() => window.kwNoReload === true);
+      check('GUI an MCP unsubscribe removes the channel from the guide at the 3-second check, without a reload',
+        left && kept && !want.includes(goneId) && rows.map(x => x.id).join(' ') === want.slice(0, 7).join(' '));
+      return gone.channel.name + (left ? ' left the guide after ' + (ms / 1000).toFixed(1) + ' s' : ' still in the guide after 8 s') + '; page reloaded: ' + !kept + '; the guide now starts ' + rows.slice(0, 4).map(x => x.name).join(', ');
+    });
+    await step(phone, 'Open ' + gone.channel.name + '’s page and click Subscribe.', 'The guide lists it again at once, in its place in subscriptions.list.', async () => {
+      await route(phone, '#/channel/' + goneId);
+      await click(phone, '[data-action=subscribe]');
+      const back = await phone.waitForFunction(id => !!document.querySelector('#guide [data-guide-channel="' + id + '"]'), goneId, {timeout: 4000}).then(() => true, () => false);
+      const want = await mcpSubs(), rows = await guideRows(phone);
+      check('GUI a subscription made on a channel page shows in the guide at once', back && want.includes(goneId) && rows.map(x => x.id).join(' ') === want.slice(0, 7).join(' '));
+      return gone.channel.name + (back ? ' is back in the guide' : ' NOT in the guide') + ', position ' + (rows.findIndex(x => x.id === goneId) + 1) + ' of ' + rows.length + ' shown';
+    });
+    await phone.setViewportSize(PHONE);
+    await step(phone, 'At 390×844, open Home, then the guide with ☰.', 'The guide drawer shows the Subscriptions section: the first 7 channels of subscriptions.list, inside the drawer, and Show more.', async () => {
+      await route(phone, '#/home');
+      if ((await phone.getAttribute('#app', 'data-guide')) !== 'open') await phone.click('[data-action=guide]');
+      await phone.locator('#guide [data-guide-channel]').first().waitFor({state: 'visible'});
+      const want = await mcpSubs(), rows = await guideRows(phone);
+      const fits = await phone.evaluate(() => { const g = document.querySelector('#guide').getBoundingClientRect();
+        return [...document.querySelectorAll('#guide [data-guide-channel], #guide [data-action=guide-more]')].every(r => { const b = r.getBoundingClientRect(); return b.left >= g.left - 1 && b.right <= g.right + 1; })
+          && getComputedStyle(document.querySelector('#guide')).position === 'fixed'; });
+      const more = await phone.locator('#guide [data-action=guide-more]').isVisible();
+      check('GUI at 390 px the guide drawer shows the subscriptions: the first 7 of subscriptions.list, then Show more', rows.map(x => x.id).join(' ') === want.slice(0, 7).join(' ') && fits && more);
+      return 'The drawer lists ' + rows.length + ' channels (' + rows.map(x => x.name).join(', ') + ') and Show more, inside the drawer: ' + fits;
+    });
+    await phone.keyboard.press('Escape');
 
     const scanned = report.visible_scan, hits = kind => scanned.hits.filter(x => kind.includes(x.kind));
     check('Every page state (' + scanned.states + ' scanned, ' + scanned.times_seen + ' times) shows times only in the account zone: no UTC, no Z-suffixed or raw ISO time, PST or PDT on every time', scanned.states >= 40 && scanned.times_seen > 0 && hits(['utc-or-raw-time', 'time-without-zone', 'time-format', 'age-format']).length === 0);

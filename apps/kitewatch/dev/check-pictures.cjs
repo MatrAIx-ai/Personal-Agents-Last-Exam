@@ -28,10 +28,10 @@ const index = read('gui/public/img/index.json'), creditFile = read('gui/public/i
 const real = new Map(read('data/real/videos.json').videos.map(v => [v.video_id, v]));
 const realChannels = new Map(read('data/real/channels.json').channels.map(c => [c.channel_id, c]));
 const FRAMES = read('dev/dataset/frame-picks.json');
-const videos = new Set(), channels = new Set(), people = new Set();
+const videos = new Set(), channels = new Set(), people = new Set(), videoChannel = new Map();
 for (const file of ['data/evaluation/seed.json', 'data/evaluation/joss/seed.json']) {
   const seed = read(file);
-  seed.channels.forEach(c => channels.add(c.channel_id)); seed.videos.forEach(v => videos.add(v.video_id));
+  seed.channels.forEach(c => channels.add(c.channel_id)); seed.videos.forEach(v => { videos.add(v.video_id); videoChannel.set(v.video_id, v.channel_id); });
   for (const cm of seed.comments || []) if (!cm.author_is_creator && cm.author_name) people.add(cm.author_name);
 }
 for (const file of ['data/evaluation/binding.json', 'data/evaluation/joss/binding.json']) read(file).people.forEach(p => people.add(p.name));
@@ -54,7 +54,7 @@ if (/\binvented\b|\bstand-?ins?\b/i.test(creditFile.note || '') || /\binvented\b
 const onDisk = new Set();
 for (const dir of fs.readdirSync(img, {withFileTypes: true})) {
   if (dir.isDirectory()) for (const f of fs.readdirSync(path.join(img, dir.name))) onDisk.add(dir.name + '/' + f);
-  else if (!['index.json', 'credits.json'].includes(dir.name)) problems.push('Unexpected file ' + dir.name);
+  else if (!['index.json', 'credits.json', 'banners.json'].includes(dir.name)) problems.push('Unexpected file ' + dir.name);
 }
 for (const f of wanted) if (!onDisk.has(f)) problems.push('Missing picture ' + f);
 let folder = 0;
@@ -104,7 +104,18 @@ for (const v of index.videos) if (!onDisk.has('v/' + v + '.jpg')) problems.push(
 if (index.videos.length !== videos.size - noPicture.size) problems.push('index.json lists ' + index.videos.length + ' video pictures for ' + (videos.size - noPicture.size) + ' videos with one');
 if (index.channels.length !== channels.size) problems.push('index.json lists ' + index.channels.length + ' channel pictures for ' + channels.size + ' channels');
 if (Object.keys(index.people).length !== people.size) problems.push('index.json lists ' + Object.keys(index.people).length + ' people pictures for ' + people.size + ' people');
+// Channel banners (dev/pick-banners.cjs): every channel has one, a wide strip of a credited picture of one of its own videos,
+// placed in steps of 5 from the top of the frame (0) to the bottom (100).
+const banners = read('gui/public/img/banners.json').banners;
+for (const ch of channels) {
+  const b = banners[ch];
+  if (!b) { problems.push('Channel without a banner: ' + ch); continue; }
+  if (b.file !== 'v/' + b.video_id + '.jpg' || !onDisk.has(b.file) || !credits[b.file]) problems.push('The banner of ' + ch + ' is not a credited video picture: ' + b.file);
+  if (videoChannel.get(b.video_id) !== ch) problems.push('The banner of ' + ch + ' is a picture of another channel\'s video: ' + b.video_id);
+  if (!(Number.isInteger(b.position) && b.position >= 0 && b.position <= 100 && b.position % 5 === 0)) problems.push('The banner of ' + ch + ' has a position not in steps of 5: ' + b.position);
+}
+for (const ch of Object.keys(banners)) if (!channels.has(ch)) problems.push('A banner for a channel that is not in the evaluation seeds: ' + ch);
 
 if (problems.length) { console.error(problems.length + ' problems:\n' + problems.slice(0, 60).join('\n')); process.exit(1); }
-console.log('ok: ' + onDisk.size + ' pictures (' + (videos.size - noPicture.size) + ' of ' + videos.size + ' videos, each its own frame or thumbnail; ' + channels.size + ' channels; ' + people.size + ' people), '
+console.log('ok: ' + onDisk.size + ' pictures (' + (videos.size - noPicture.size) + ' of ' + videos.size + ' videos, each its own frame or thumbnail; ' + channels.size + ' channels, each with its banner; ' + people.size + ' people), '
   + folder + ' bytes, each credited with its source page, author and an allowed licence');

@@ -63,6 +63,12 @@ a{color:inherit}
 .kw-nav a:hover{background:var(--kw-chip)}
 .kw-nav .ico{width:20px;text-align:center;color:var(--kw-brand)}
 .kw-nav hr{border:0;border-top:1px solid var(--kw-line);margin:8px 4px}
+.kw-nav [data-guide-subs]:not([hidden]){display:flex;flex-direction:column;gap:2px}
+.kw-nav .guide-head{margin:4px 0 2px;padding:6px 12px;font-size:16px;font-weight:600}
+.kw-nav a[data-guide-channel] .avatar{width:24px;height:24px}
+.kw-nav a[data-guide-channel] .gname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kw-nav .guide-more{display:flex;align-items:center;gap:12px;padding:9px 12px;border:0;border-radius:10px;background:none;font:inherit;color:var(--kw-ink);text-align:left;cursor:pointer}
+.kw-nav .guide-more:hover{background:var(--kw-chip)}
 .kw-main{padding:18px 24px 48px;min-width:0}
 /* Messages: a toast at the bottom left, as on YouTube; nothing shows while the page is up to date. */
 .kw-toasts{position:fixed;left:24px;bottom:24px;z-index:40;max-width:min(520px,calc(100vw - 48px))}
@@ -123,6 +129,8 @@ dialog{border:0;border-radius:14px;padding:20px;max-width:440px;width:calc(100% 
 dialog h2{margin:0 0 8px;font-size:18px}
 `;
 const CSS2 = `
+.channel-banner{aspect-ratio:6.2/1;border-radius:12px;overflow:hidden;margin:0 0 16px;background:var(--kw-chip)}
+.channel-banner img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
 .channel-head{display:flex;gap:18px;align-items:center;margin:4px 0 18px}
 .channel-head h2{margin:0;font-size:26px}
 .channel-head .sub{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -345,7 +353,7 @@ img.crop-3{object-view-box:inset(32% 32% 0 0)}img.crop-4{object-view-box:inset(3
   .kw-refresh .lbl{display:none}
   .kw-body{grid-template-columns:minmax(0,1fr)}
   #app[data-guide=closed] .kw-nav,#app:not([data-guide]) .kw-nav{display:none}
-  .kw-nav,#app[data-view=video][data-guide=open] .kw-nav{position:fixed;left:0;top:48px;bottom:0;width:240px;height:auto;z-index:6;flex-direction:column;box-shadow:4px 0 24px rgba(0,0,0,.18);overflow-y:auto}
+  .kw-nav,#app[data-view=video][data-guide=open] .kw-nav{position:fixed;left:0;top:48px;bottom:0;width:240px;height:auto;align-self:stretch;z-index:6;flex-direction:column;box-shadow:4px 0 24px rgba(0,0,0,.18);overflow-y:auto}
   .kw-nav a{white-space:nowrap}
   .kw-main{padding:12px 12px 40px}
   .kw-toasts{left:8px;right:8px;bottom:8px;max-width:none}
@@ -363,10 +371,13 @@ img.crop-3{object-view-box:inset(32% 32% 0 0)}img.crop-4{object-view-box:inset(3
   .pl-item .acts{grid-column:2/4}
   .channel-head{flex-wrap:wrap}
   .channel-head .sub{margin-left:0}
+  .channel-banner{border-radius:10px;margin:0 0 12px}
 }
 `;
 const sheet = new CSSStyleSheet();
-sheet.replaceSync(CSS + CSS2);
+// A banner's strip sits where banners.json states (data-pos, 0 the top of the frame to 100 the bottom, in steps of 5).
+const BANNER_POS = Array.from({length: 21}, (_, i) => '.channel-banner[data-pos="' + i * 5 + '"] img{object-position:50% ' + i * 5 + '%}').join('\n');
+sheet.replaceSync(CSS + CSS2 + BANNER_POS);
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 // The top bar's height, for what sits under it (the phone's pinned player, the bell's panel); kept in one rule.
 const topRule = sheet.cssRules[sheet.insertRule(':root{--kw-top-h:103px}', sheet.cssRules.length)];
@@ -446,17 +457,21 @@ const barWidth = x => String(Math.min(100, Math.max(0, Math.round(pct(x) / 5) * 
 // crop-5), so it has no file of its own. Its index.json lists the files, so a record without one (a
 // video from a task's own seed) gets a plain placeholder and the page never requests a file that is not there. The Host
 // serves gui/public/ at the site's root (contribution/gui.json, pale.web "public"), as Lyra serves its pictures.
-let PICS = {videos: new Set(), chapters: {}, channels: new Set(), people: {}};
+let PICS = {videos: new Set(), chapters: {}, channels: new Set(), people: {}, banners: {}};
 async function loadPictures() {
   try {
-    const r = await fetch('/img/index.json');
+    const [r, rb] = await Promise.all([fetch('/img/index.json'), fetch('/img/banners.json')]);
     if (!r.ok) return;
-    const x = await r.json();
-    PICS = {videos: new Set(x.videos), chapters: x.chapters, channels: new Set(x.channels), people: x.people};
+    const x = await r.json(), b = rb.ok ? await rb.json() : {banners: {}};
+    PICS = {videos: new Set(x.videos), chapters: x.chapters, channels: new Set(x.channels), people: x.people, banners: b.banners || {}};
   } catch { /* no pictures: placeholders */ }
 }
 const img = (src, alt, w, h, extra = {}) => src ? el('img', {src, alt, width: String(w), height: String(h), loading: 'lazy', decoding: 'async', ...extra})
   : el('span', {class: 'ph', role: 'img', 'aria-label': alt});
+// A channel's banner, where YouTube's sits: a wide strip of a frame of one of the channel's own videos, chosen once per channel
+// by dev/pick-banners.cjs (gui/public/img/banners.json) and credited as that video's picture. Decorative, so its alt is empty.
+const channelBanner = c => { const b = PICS.banners[c.channel_id];
+  return b ? el('div', {class: 'channel-banner', 'data-banner': b.video_id, 'data-pos': String(b.position)}, el('img', {src: '/img/' + b.file, alt: '', width: '480', height: '270', decoding: 'async'})) : null; };
 const videoPic = (v, w = 320, h = 180) => img(PICS.videos.has(v.video_id) ? '/img/v/' + encodeURIComponent(v.video_id) + '.jpg' : null, v.title, w, h);
 // Chapter n (0-based) of a video: the video's picture, framed differently for each chapter (a zoomed corner or the centre).
 function chapterPic(v, i, size) {
@@ -801,10 +816,28 @@ function renderNav(r, supervising) {
   const current = Object.hasOwn(SECTION_OF, r.view) ? SECTION_OF[r.view] : r.view;
   const item = (view, icon, text) => link([view], {'aria-current': view === current ? 'page' : false, 'data-nav': view}, el('span', {class: 'ico', 'aria-hidden': 'true'}, icon), text);
   nav.replaceChildren(item('home', '⌂', 'Home'), item('subscriptions', '▤', 'Subscriptions'), item('notices', '🔔', 'Notifications'), el('hr'),
-    item('history', '↺', 'History'), item('playlists', '☰', 'Playlists'), item('feedback', '⊘', 'Feedback'), el('hr'), item('credits', '©', 'Picture credits'),
+    guideSubscriptions(), item('history', '↺', 'History'), item('playlists', '☰', 'Playlists'), item('feedback', '⊘', 'Feedback'), el('hr'), item('credits', '©', 'Picture credits'),
     ...(supervising ? [el('hr'), item('supervision', '👪', 'Supervision')] : []));
   const on = nav.querySelector('[aria-current=page]');
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
+}
+// The guide's Subscriptions section, as on YouTube: the channels the account subscribes to, in the order
+// subscriptions.list gives (A–Z), each its round picture and name linking to its page; the first 7, then Show more for
+// the rest (Show fewer closes them). It is read with the account on every read of the page, the 3-second check's included,
+// so a subscription made or ended here or elsewhere shows at the next one. Before the first read, the guide has none.
+const GUIDE_SUBS = 7;
+let guideSubs = null, guideAll = false;   // the last subscriptions read (null before any); whether Show more is open
+function guideSubscriptions() {
+  if (!guideSubs?.length) return el('div', {hidden: true, 'data-guide-subs': '0'});
+  const shown = guideAll ? guideSubs : guideSubs.slice(0, GUIDE_SUBS);
+  const box = el('div', {'data-guide-subs': String(guideSubs.length)}, el('div', {class: 'guide-head', role: 'heading', 'aria-level': '2'}, 'Subscriptions'),
+    ...shown.map(s => { const pic = channelPic(s.channel); pic.querySelector('img')?.setAttribute('loading', 'eager');   // shown as soon as the guide scrolls
+      return link(['channel', s.channel.channel_id], {'data-guide-channel': s.channel.channel_id, title: s.channel.name}, pic, el('span', {class: 'gname'}, s.channel.name)); }),
+    guideSubs.length > GUIDE_SUBS ? el('button', {type: 'button', class: 'guide-more', 'aria-expanded': String(guideAll), 'data-action': 'guide-more',
+      onclick: () => { guideAll = !guideAll; const next = guideSubscriptions(); box.replaceWith(next); next.querySelector('[data-action=guide-more]').focus(); }},
+      el('span', {class: 'ico', 'aria-hidden': 'true'}, guideAll ? '⌃' : '⌄'), guideAll ? 'Show fewer' : 'Show more') : null,
+    el('hr'));
+  return box;
 }
 function renderHeader(r) {
   renderNav(r, account.supervised.length > 0);
@@ -1094,7 +1127,15 @@ async function showCredits(r) {
         el('div', {class: 'list'}, ...rows.slice(0, shown).map(([f, c]) => el('div', {class: 'panel credit', 'data-credit': f},
           el('a', {href: c.source_url, target: '_blank', rel: 'noopener noreferrer'}, c.title), el('span', {class: 'muted'}, ' · ' + c.author + ' · ' + c.license + (c.from ? ' · ' + c.from : '') + (c.kind ? ' · ' + c.kind : ''))))),
         showMore(Math.min(shown, rows.length), rows.length, 'more-credits-' + k, n => ['credits', n]));
-    }));
+    }),
+    // Each channel's banner and the picture it is a wide crop of, named as that picture's own row under Video pictures names
+    // it (its source title and page, kind, author and licence); the file is in data-file, as no page shows a Kitewatch ID.
+    el('section', {'data-credits': 'Channel banners'}, el('h3', {}, 'Channel banners (' + Object.keys(PICS.banners).length + ')'),
+      el('p', {class: 'muted'}, 'Each channel page shows, as its banner, a wide strip of one of the channel\u2019s own video pictures: the one named here, whose row under Video pictures gives the same credit.'),
+      el('div', {class: 'list'}, ...Object.entries(PICS.banners).map(([id, b]) => { const c = pictures[b.file] || {};
+        return el('div', {class: 'panel credit', 'data-credit': 'banner:' + id, 'data-file': b.file}, el('strong', {}, b.name), el('span', {}, ': a wide crop of the picture credited as '),
+          el('a', {href: c.source_url, target: '_blank', rel: 'noopener noreferrer'}, c.title),
+          el('span', {class: 'muted'}, ' · ' + c.kind + ' · ' + c.author + ' · ' + c.license + (c.from ? ' · ' + c.from : ''))); }))));
 }
 async function showFeedback(r) {
   const {feedback} = await call(T.feedback);
@@ -1223,7 +1264,7 @@ async function showChannel(r) {
   markNav(c.subscribed ? 'subscriptions' : null);
   const sort = (key, text) => el('button', {type: 'button', class: 'fchip', 'aria-pressed': String(oldest === (key === 'oldest')), 'data-sort': key,
     onclick: () => restate(['channel', c.channel_id, key === 'oldest' ? 'oldest' : null])}, text);
-  paint(r, readOnlyNote(),
+  paint(r, readOnlyNote(), channelBanner(c),
     el('div', {class: 'channel-head', 'data-channel': c.channel_id}, channelPic(c, true),
       el('div', {}, el('h2', {}, c.name), el('p', {class: 'muted'}, c.handle + ' · ' + plural(c.video_count, 'video')),
         el('div', {class: 'chips'}, ...c.topics.map(t => link(['search', '#' + t], {class: 'chip', 'data-topic-link': ''}, topicName(t)))), c.description ? el('p', {}, c.description) : null,
@@ -1858,8 +1899,9 @@ async function refresh({keepStatus = false, quiet = false, fresh = false} = {}) 
   try {
     if (fresh) toolsKnown = false;
     if (!toolsKnown) { tools = await discoverTools(); toolsKnown = true; }
-    const acc = await call(T.account);
+    const [acc, subs] = await Promise.all([call(T.account), can(T.subscriptions) ? call(T.subscriptions).catch(() => null) : null]);
     if (mine !== ticket) return false;
+    if (subs) guideSubs = subs.subscriptions;
     account = acc.account; pageVersion = acc.version; clockNow = Date.parse(acc.virtual_now);
     setZone(account.time_zone);
     if (r.view !== lastView) { ui.replyTo = null; ui.comments = null; if (r.view !== 'history') ui.range = null; lastView = r.view; }
