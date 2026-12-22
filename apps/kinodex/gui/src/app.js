@@ -2341,6 +2341,8 @@ async function showPictureCredits(r) {
 // page's own data.
 let renders = 0, syncs = 0, refreshing = 0, started = false;
 const setAccount = acc => { account = acc.account; people = acc.people; accountVersion = acc.version; zone = acc.account.time_zone || null; };
+// Everything the page draws from the account: its fields (region, services, time zone) and the household's people.
+const sameAccount = acc => JSON.stringify([acc.account, acc.people]) === JSON.stringify([account, people]);
 // Kinodex's own words for a record it has no such record of ("That title does not exist in Kinodex."), never Core's.
 const notFoundPage = error => [el('h2', {class: 'title-l'}, 'Not found'),
   el('div', {'data-not-found': ''}, empty('Nothing here', 'Kinodex has no such page, title, person or record.' + (error.code === 'not_found' && error.detail ? ' ' + scrub(error.detail) : '')
@@ -2379,6 +2381,21 @@ async function refresh({keepStatus = false, quiet = false, full = false, local =
       if (!known) throw notFound();
       await VIEWS[r.view](r);
       if (mine !== ticket) return 'superseded';
+      // The page's reads saw a newer version than the account it was drawn with: a change elsewhere landed just before or
+      // while this page was read (2026-12-20). The account is read again; if it differs (a new region, say), the header and
+      // the page are drawn once more with it, in this same render, so nothing is redrawn later under the person's hand.
+      if (older(accountVersion, latest)) {
+        const now = await call(T.account);
+        if (mine !== ticket) return 'superseded';
+        const differs = !sameAccount(now);
+        setAccount(now);
+        if (differs) {
+          r.version = now.version; r.missed = [];
+          renderHeader(r);
+          await VIEWS[r.view](r);
+          if (mine !== ticket) return 'superseded';
+        }
+      }
       if (r.missed.length) { r.partial = 'Part of this page could not be read just now (' + [...new Set(r.missed)].join(', ') + '). Refresh to try again.'; page.prepend(pageNote([r.partial])); }
       root.dataset.view = r.view;
       setTitle(r.title || page.querySelector('h2')?.textContent.trim() || '');
@@ -2415,10 +2432,6 @@ async function refresh({keepStatus = false, quiet = false, full = false, local =
     if (lineIsMine && ((!keepStatus && !local) || status.dataset.state === 'loading')) { if (r.partial) sayState('message', r.partial, 'partial'); else current(); }
     root.dataset.renders = String(++renders);
     if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
-    // This page's reads saw a newer version than the account it was drawn with: the check runs at once (as soon as this
-    // render has ended, or the check in flight has), reads the account and draws the page anew, so the header and the words
-    // that name the region follow.
-    if (older(accountVersion, latest)) setTimeout(followAccount, 0);
     return outcome;
   } catch (error) {
     if (mine !== ticket) return 'superseded';
@@ -2507,11 +2520,7 @@ async function openSession(token) {
 // checks until the page is reloaded, and an access link the Host no longer knows (it was restarted) stops them until the
 // new link is opened.
 const POLL_MS = 3000;
-let polling = false, syncFailures = 0, followAgain = false;
-// A check asked for at once while another is in flight runs as soon as that one ends: the one in flight may have been
-// sent before the change and so be ignored as late (poll(), below), which would leave the account as it was until the next
-// interval.
-function followAccount() { if (polling) followAgain = true; else poll(); }
+let polling = false, syncFailures = 0;
 // An editor, or an open edit form (a diary entry's editor, the Account page's region and services, an alert's Change
 // panel when it is open, a correction's amend form): the check does not draw it anew, so its save carries the version it
 // was opened with and a change made elsewhere is refused as stale; the page then shows the record as it now is.
@@ -2538,10 +2547,15 @@ async function poll() {
     if (writes !== writesAtSend || busy || older(out.version, pageVersion) || older(out.version, latest)) return;
     if (out.status !== 'ok') throw Object.assign(Error(MESSAGES.sync_failed), {code: out.status});
     syncFailures = 0;
-    // Nothing changed: the page and the account it was drawn with are both current. A page drawn with an account read
-    // before a change that its own reads then saw (a new region, say) carries the newest version but an older account:
-    // that is a change too, so the account is read and the page drawn anew (2026-12-20).
-    if (sameVersion(out.version, pageVersion) && !older(accountVersion, out.version)) { if (['sync', 'changed'].includes(status.dataset.state)) current(); return; }
+    // Nothing changed: the page is current, and so is the account it was drawn with. A page drawn with an account read
+    // before a change that its own reads then saw carries the newest version but an older account (2026-12-20): if the
+    // account is the same (the change was elsewhere), only its version is noted; if it differs (a new region, say), it is
+    // read and the page drawn anew below.
+    if (sameVersion(out.version, pageVersion) && (!older(accountVersion, out.version) || sameAccount(out))) {
+      if (older(accountVersion, out.version)) setAccount(out);
+      if (['sync', 'changed'].includes(status.dataset.state)) current();
+      return;
+    }
     if (!idle()) { if (['fresh', 'sync', 'none'].includes(status.dataset.state)) sayState('changed', MESSAGES.changed, 'changed'); return; }
     setAccount(out);
     await refresh({quiet: true});
@@ -2549,10 +2563,7 @@ async function poll() {
     if (error.code === 'session_expired') { expired(); return; }
     if (error.code === 'access_link') { linkView(); return; }
     if (++syncFailures >= 2 && ['fresh', 'changed', 'sync', 'none'].includes(status.dataset.state)) sayState('sync', MESSAGES.sync_failed, 'sync_failed');
-  } finally {
-    polling = false;
-    if (followAgain) { followAgain = false; setTimeout(followAccount, 0); }
-  }
+  } finally { polling = false; }
 }
 setInterval(poll, POLL_MS);
 window.addEventListener('focus', () => poll());

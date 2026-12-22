@@ -2593,30 +2593,56 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return 'Rent alert below $' + threshold.toFixed(2) + ' (US rent $' + us[id].toFixed(2) + ', UK rent £' + uk[id].toFixed(2) + '): "' + saved + '"; Alerts: active, "' + want + '"';
     });
 
-    // A change of region made elsewhere, with a page opened at once (2026-12-20): the header and the words that name the region
-    // follow within one check interval, also when the page was drawn with the account read before the change.
-    await step(g, 'On Titles, a separate Agent MCP session moves the account to the UK; open Alerts at once and wait one check interval.',
-      'Within 3 s the header says UK and every "my services" alert names the UK (al-21, which the move fired on a UK offer, among them); nothing is left saying US.', async () => {
-      await route(g, '#/titles');
+    // A change of region made elsewhere, with a page opened at once (2026-12-20): the page is drawn with the new account in
+    // the render the click starts, on Alerts (the header and the "my services" alerts) and on Account (the header and its
+    // open form); nothing waits for the background check.
+    await step(g, 'On Titles, a separate Agent MCP session moves the account to the UK; open Alerts at once. Then, on Titles again, it moves the account back; open Account at once.',
+      'When each page has been drawn, it already shows the new region: on Alerts the header says UK and every "my services" alert names the UK (al-21, which the move fired on a UK offer, among them); on Account the header and the region field show the region restored.', async () => {
+      const header = () => g.evaluate(() => document.querySelector('.kx-header [data-account] small')?.textContent || '');
+      const move = async region => { const acc = (await a.agent.call('kinodex.account.get')).account; return a.write('kinodex.services.update', {patch: {region}, expected_settings_version: acc.settings_version}); };
       const acc0 = (await a.agent.call('kinodex.account.get')).account;
-      const moved = await a.write('kinodex.services.update', {patch: {region: 'UK'}, expected_settings_version: acc0.settings_version});
-      const t0 = Date.now();
-      await click(g, '.kx-nav a:text-is("Alerts")');
-      const header = () => g.evaluate(() => (document.querySelector('.kx-header [data-account] small')?.textContent || '').split(' ·')[0]);
-      const followed = await g.waitForFunction(() => (document.querySelector('.kx-header [data-account] small')?.textContent || '').startsWith('UK ')
-        && [...document.querySelectorAll('article[data-kind=available_on_my_services]')].every(x => !/ in US\./.test(x.textContent)), null, {timeout: 3500}).then(() => true, () => false);
-      const took = Date.now() - t0;
-      const mine = await g.$$eval('article[data-kind=available_on_my_services]', xs => xs.map(x => ({id: x.dataset.alertId, uk: / in UK\./.test(x.textContent), us: / in US\./.test(x.textContent)})));
-      // textContent: alerts in the folded Deleted and Expired groups are read too.
-      const al21 = mine.find(x => x.id === 'al-21');
-      const fired = moved.triggered_alerts.map(x => x.alert_id);
-      check('G3 after a change of region made elsewhere, the page opened at once follows within one check interval: the header says UK and the "my services" alerts name the UK'
-        + ' (header ' + JSON.stringify(await header()) + ', ' + took + ' ms, al-21 ' + JSON.stringify(al21) + ')',
-        followed && mine.length > 0 && mine.every(x => x.uk && !x.us) && (!fired.includes('al-21') || (al21 && al21.uk)));
-      const acc1 = (await a.agent.call('kinodex.account.get')).account;
-      await a.write('kinodex.services.update', {patch: {region: acc0.region}, expected_settings_version: acc1.settings_version});
       await route(g, '#/titles');
-      return 'Header "UK" after ' + took + ' ms; ' + mine.length + ' "my services" alerts in UK' + (al21 ? ' (al-21 among them' + (fired.includes('al-21') ? ', fired by the move' : '') + ')' : '');
+      const moved = await move('UK');
+      let t0 = Date.now();
+      await click(g, '.kx-nav a:text-is("Alerts")');
+      const alertsDrawn = Date.now() - t0, alertsHeader = await header();
+      // textContent: alerts in the folded Deleted and Expired groups are read too.
+      const mine = await g.$$eval('article[data-kind=available_on_my_services]', xs => xs.map(x => ({id: x.dataset.alertId, uk: / in UK\./.test(x.textContent), us: / in US\./.test(x.textContent)})));
+      const al21 = mine.find(x => x.id === 'al-21'), fired = moved.triggered_alerts.map(x => x.alert_id);
+      check('G3 after a change of region made elsewhere, Alerts opened at once is drawn with it: when its render ends the header says UK and the "my services" alerts name the UK'
+        + ' (header ' + JSON.stringify(alertsHeader.split(' ·')[0]) + ', drawn ' + alertsDrawn + ' ms after the click, al-21 ' + JSON.stringify(al21) + ')',
+        alertsHeader.startsWith('UK ') && mine.length > 0 && mine.every(x => x.uk && !x.us) && (!fired.includes('al-21') || (al21 && al21.uk)));
+      await route(g, '#/titles');
+      await move(acc0.region);
+      t0 = Date.now();
+      await click(g, '.kx-nav a:text-is("Account")');
+      const accountDrawn = Date.now() - t0, accountHeader = await header(), field = await g.evaluate(() => document.querySelector('select[name=region]')?.value);
+      check('G3 after a change of region made elsewhere, Account opened at once is drawn with it: when its render ends the header and the open form\'s region field say ' + acc0.region
+        + ' (header ' + JSON.stringify(accountHeader.split(' ·')[0]) + ', field ' + JSON.stringify(field) + ', drawn ' + accountDrawn + ' ms after the click)',
+        accountHeader.startsWith(acc0.region + ' ') && field === acc0.region);
+      await route(g, '#/titles');
+      await g.waitForFunction(r => (document.querySelector('.kx-header [data-account] small')?.textContent || '').startsWith(r + ' '), acc0.region, {timeout: 3500});
+      return 'Alerts drawn ' + alertsDrawn + ' ms after the click with header "' + alertsHeader.split(' ·')[0] + '" and ' + mine.length + ' "my services" alerts in UK'
+        + (al21 ? ' (al-21 among them' + (fired.includes('al-21') ? ', fired by the move' : '') + ')' : '')
+        + '; Account drawn ' + accountDrawn + ' ms after the click with header and region field "' + field + '"';
+    });
+
+    // A write elsewhere that leaves the account as it was, with a page opened at once: the newer version is noted, and the
+    // page is not drawn a second time (a redraw then could take a control from under a click).
+    await step(g, 'On Titles, a separate Agent MCP session creates a list; open Alerts at once and wait a little over one check interval.',
+      'Alerts is drawn once: no second render and no background redraw in 3.5 s, and the header keeps the region; the list is then deleted.', async () => {
+      await route(g, '#/titles');
+      const made = await a.write('kinodex.lists.create', {name: 'Account check', title_ids: [SALT]});
+      await route(g, '#/alerts');
+      const count = () => g.evaluate(() => [Number(document.querySelector('#app').dataset.renders), Number(document.querySelector('#app').dataset.syncs || 0)]);
+      const before = await count(), header = await g.textContent('.kx-header [data-account] small');
+      await g.waitForTimeout(3500);
+      const after = await count();
+      check('G3 after a write elsewhere that leaves the account as it was, the page opened at once is drawn once (renders and background redraws '
+        + JSON.stringify(before) + ' then ' + JSON.stringify(after) + ')',
+        !!made.id && JSON.stringify(before) === JSON.stringify(after) && (await g.textContent('.kx-header [data-account] small')) === header);
+      await a.write('kinodex.lists.delete', {id: made.id});
+      return 'Renders and background redraws ' + JSON.stringify(before) + ' then ' + JSON.stringify(after) + ' after 3.5 s';
     });
 
     // ---------- B: the busy lock: reads asked again quietly, a calm busy page, writes resent with their request ID ----------
