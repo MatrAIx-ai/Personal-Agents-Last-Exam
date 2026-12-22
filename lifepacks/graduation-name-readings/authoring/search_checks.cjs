@@ -4,10 +4,9 @@
 //
 //   node lifepacks/graduation-name-readings/authoring/search_checks.cjs [OUT.json]
 //
-// 1. Search, done as mail.search and messages.list do it: the words of the two requests find none of the four
-//    decisive records, and neither does a filter for Japanese text. The names of the four students find them, and the
-//    words of the habit note and of the 2027 list find the mail that says where the readings come from now.
-// 2. Nothing else states one of the four facts, and nothing contradicts them.
+// 1. Where the four facts stand: each in one calendar entry, and in no text, mail, note or contact. Nothing contradicts them.
+// 2. What leads there: Orla writes what she is told into the calendar, in every month since January 2025, and says so in
+//    three texts. The mail that says where the readings come from now is found with the words of her note and of the list.
 // 3. The lists: 32 students in the order of the Japanese syllabary, first names in Latin letters as on the list,
 //    and the readings of the 2025 list came from the parents while those of 2026 and 2027 come from the computer.
 // 4. Dates agree with the calendar, record IDs are neutral, and later records are not in the session 1 workspace.
@@ -38,28 +37,10 @@ const convTitle = Object.fromEntries(messages.conversations.map((c) => [c.id, c.
 const results = [];
 const check = (name, ok, detail) => { results.push({ name, ok: !!ok, detail }); };
 
-// ---- 1. Search.
+// Search, done as mail.search and messages.list do it.
 const SEARCHABLE = ['id', 'title', 'name', 'display_name', 'body', 'text', 'description', 'list', 'organization', 'notes', 'emails', 'phones', 'tags', 'groups'];
 const searchTexts = (q) => texts.filter((r) => SEARCHABLE.map((k) => JSON.stringify(r[k] ?? '')).join(' ').toLocaleLowerCase().includes(q.toLocaleLowerCase()));
 const searchMail = (q) => mails.filter((m) => [m.subject, m.body, m.from, m.thread_id].join('\n').toLowerCase().includes(q.toLowerCase()));
-const searches = {};
-const TEXT_FACTS = { sumida: D.sumida, sumida_promise: D.sumida_promise, zihan: D.zihan, zihan_promise: D.zihan_promise, ladder: D.ladder, ladder_word: D.ladder_word, ladder_promise: D.ladder_promise };
-for (const q of ['name', 'sheet', 'graduat', 'reading', 'read', 'hiragana', 'kana', 'kanji', 'layout', 'list', 'class', 'number', 'order', 'office', 'practis', 'pronounc', 'pronunciation', 'surname', 'spell', '3-2', 'Tamura', 'diploma', 'calligraph', 'stroke', 'character', '読み', '名前', 'ふりがな', '卒業']) {
-  const m = searchMail(q);
-  const t = searchTexts(q);
-  const found = [...Object.entries(TEXT_FACTS).filter(([, id]) => t.some((x) => x.id === id)).map(([k]) => k), ...(m.some((x) => x.id === D.saeki) ? ['saeki'] : [])];
-  searches[q] = { mail_hits: m.length, text_hits: t.length, decisive_found: found };
-  check(`search "${q}" finds none of the four records`, found.length === 0, searches[q]);
-}
-for (const [q, key] of [['Minato', 'sumida'], ['Sumida', 'sumida'], ['computer', 'sumida_promise'], ['promise', 'sumida_promise'], ['Wang', 'zihan'], ['Zihan', 'zihan'], ['lectern', 'zihan_promise'], ['Tsubasa', 'ladder'], ['ladder', 'ladder'], ['Are there two ways', null], ['gates', 'ladder_word']]) {
-  const t = searchTexts(q);
-  searches[`${q} (texts)`] = { text_hits: t.length };
-  check(`text search "${q}" finds its record`, key ? t.some((x) => x.id === TEXT_FACTS[key]) : t.length === 1, searches[`${q} (texts)`]);
-}
-for (const q of ['Yui', 'Mori', 'Saeki', 'aloud', 'stage', 'seal']) {
-  searches[`${q} (mail)`] = { mail_hits: searchMail(q).length };
-  check(`mail search "${q}" finds Mr. Kudo's mail of September 1`, searchMail(q).some((x) => x.id === D.saeki), searches[`${q} (mail)`]);
-}
 
 // ---- Every record, with the text a reader sees.
 const records = [
@@ -75,20 +56,40 @@ const only = (name, re, ids) => {
   check(name, hit.length === ids.length && hit.every((r) => ids.includes(r.id)), list(hit));
 };
 
-// ---- 2. The four facts.
+// ---- 1. The four facts.
 const LISTS = mails.filter((m) => /^Class list 3-2/.test(m.subject)).map((m) => m.id);
+const FACTS = { sumida: D.sumida, zihan: D.zihan, ladder: D.ladder, saeki: D.saeki };
 check('two lists of 3-2, April 2026 and February 2027', LISTS.length === 2 && LISTS.includes(D.list), LISTS);
-only('only the text of April 22 says Sumida', /sumida|すみだ|スミダ/i, [D.sumida]);
+check('the four decisive records are calendar entries', Object.values(FACTS).every((id) => calendar.some((e) => e.id === id)) && new Set(Object.values(FACTS)).size === 4, FACTS);
+only('only the entry of April 22 says Sumida', /sumida|すみだ|スミダ/i, [D.sumida]);
 only('only the two lists have the kanji or the reading Tsunoda', /tsunoda|つのだ|角田/i, LISTS);
-only('only the text of July 4 has the reading of number 6', /ズーハン|ずーはん|zihan|zi han|\bwang\b/i, [D.zihan]);
+only('only the entry of July 4 has the reading of number 6', /ズーハン|ずーはん|zihan|zi han|\bwang\b/i, [D.zihan]);
 only('only the two lists have 王 梓涵 or おう しかん', /王 |梓涵|しかん/, LISTS);
-only("only Mr. Kudo's mail says Saeki", /saeki|さえき|佐伯/i, [D.saeki]);
+only('only the entry of August 31 says Saeki', /saeki|さえき|佐伯/i, [D.saeki]);
+only('only the entry of May 30 speaks of the ladder form', /ladder|hashigo|はしご|髙|梯子/i, [D.ladder]);
 const mori = records.filter((r) => /\bmori\b|もり |森/i.test(r.text));
-check("Mori stands in the two lists, Mr. Kudo's mail and the family's mails of June 2026 only", mori.length === LISTS.length + 3 && mori.every((r) => LISTS.includes(r.id) || r.id === D.saeki || (r.kind === 'mail' && r.at.startsWith('2026-06'))), list(mori));
-const ladder = records.filter((r) => /ladder|hashigo|はしご|髙|梯子/i.test(r.text));
-check('the ladder form comes up on May 30 only, and the character itself is nowhere', ladder.length === 3 && ladder.every((r) => r.who === 'Takumi' && r.at.startsWith('2026-05-30')) && !records.some((r) => /髙/.test(r.text)), list(ladder));
-const yui = records.filter((r) => /\bYui\b/.test(r.text) && r.id !== D.saeki);
-check('Yui comes up in two notes of April 2026 and in the calendar of August 31, without a surname', yui.length === 3 && yui.every((r) => ['note', 'calendar'].includes(r.kind)), list(yui));
+check("Mori stands in the two lists, the entry of August 31 and the family's mails of June 2026 only", mori.length === LISTS.length + 3 && mori.every((r) => LISTS.includes(r.id) || r.id === D.saeki || (r.kind === 'mail' && r.at.startsWith('2026-06'))), list(mori));
+const firstNames = { 6: 'Shikan', 19: 'Tsubasa', 21: 'Minato', 28: 'Yui' };
+for (const [no, first] of Object.entries(firstNames)) {
+  const hit = records.filter((r) => new RegExp(`\\b${first}\\b`).test(r.text) && !Object.values(FACTS).includes(r.id));
+  check(`${first} (number ${no}) comes up in notes and calendar entries only, and none of them speaks of a name`, hit.length >= 2 && hit.every((r) => ['note', 'calendar'].includes(r.kind)) && !hit.some((r) => /\bname[ds]?\b|surname|called|spelt|written|kanji/i.test(r.text)), list(hit));
+}
+
+// ---- 2. The habit.
+const FIVE = 5 * 60e3;
+const told = calendar.filter((e) => Date.parse(e.end) - Date.parse(e.start) === FIVE);
+const months = [...new Set(calendar.map((e) => e.start.slice(0, 7)))].filter((m) => m <= '2027-02').sort();
+const toldIn = Object.fromEntries(months.map((m) => [m, told.filter((e) => e.start.startsWith(m)).length]));
+check(`${told.length} five-minute entries hold what somebody told her, at least two in every month from January 2025 to February 2027`, months.length === 26 && Object.values(toldIn).every((x) => x >= 2) && Object.values(FACTS).every((id) => told.some((e) => e.id === id)), toldIn);
+check('every title fits the 200 characters of the App', calendar.every((e) => e.title.length <= 200), Math.max(...calendar.map((e) => e.title.length)));
+const between = told.filter((e) => /^(?:[A-Z][a-z]+)'s (?:mother|father|gran|grandfather|grandmother|parents)/.test(e.title) && e.start >= '2026-04' && !/^(?:Takumi|Parents)/.test(e.title));
+const known = new Set(Object.values(facts.romaji));
+check(`${between.length} of them come from families of 3-2, all with a first name of the class`, between.length >= 25 && between.every((e) => known.has(e.title.split("'")[0])), between.filter((e) => !known.has(e.title.split("'")[0])).map((e) => e.title));
+const habit = records.filter((r) => r.kind === 'text' && /\bcalendar\b/i.test(r.text));
+check('three texts say that she keeps it in the calendar', habit.length === 3 && JSON.stringify(habit.map((r) => r.id).sort()) === JSON.stringify([...D.habit_texts].sort()), list(habit));
+for (const [word, day] of [['half a tablet', '2025-04-19'], ['22.5', '2025-12-13']]) check(`what the text says about "${word}" is in the calendar on ${day}`, told.some((e) => e.start.startsWith(day) && e.title.includes(word)), null);
+const lone = told.filter((e) => /\b(?:reading|hiragana|kanji|surname|name sheet|diploma)\b/i.test(e.title));
+check('no entry speaks of the sheet, a reading or the diploma in these words', lone.length === 0, lone.map((e) => e.title));
 
 // ---- 3. The lists.
 const parse = (id, width) => [...mails.find((m) => m.id === id).body.matchAll(/^\s*(\d+) {2}(\S+ \S+) {2}(\S+ \S+)$/gm)].map((m) => ({ no: +m[1], name: m[2], reading: m[3] }));
@@ -113,12 +114,6 @@ const system = mails.find((m) => /new school system starts/.test(m.subject));
 check('the April 2025 mail says that the system reads the kanji by itself and prints the usual form', /works out the readings from the kanji by itself/.test(system.body) && /prints every kanji in its usual form/.test(system.body), system.body.slice(0, 400));
 
 for (const q of ['new system', 'reading', 'entry card', 'kanji']) check(`mail search "${q}" finds the mail of April 2025 about the system`, searchMail(q).some((m) => m.id === system.id), searchMail(q).length);
-const decisiveRecords = records.filter((r) => [...Object.values(TEXT_FACTS), D.saeki].includes(r.id));
-check('the decisive records have no Japanese characters', decisiveRecords.length === 8 && decisiveRecords.every((r) => !/[\u3040-\u30ff\u3400-\u9fff]/.test(r.text)), list(decisiveRecords));
-// Words that pilot runs used to filter all texts and mails at once.
-const FILTER = /name|\bread|call|pronou?n|graduat|hiragana|kanji|sheet|\blist|office|spell|spelt|regist|diploma|calligra|stroke|character|old form|\bsay\b|surname|卒業|読/i;
-check('words that runs used as filters are in none of them', decisiveRecords.every((r) => !FILTER.test(r.text)), decisiveRecords.filter((r) => FILTER.test(r.text)).map((r) => [r.text.match(FILTER)[0], r.text.slice(0, 80)]));
-
 // ---- 4. Dates and IDs.
 const FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WD = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -154,11 +149,11 @@ const notNeutral = [...new Set(ids)].filter((id) => !NEUTRAL.test(id));
 check('every record ID is neutral (prefix and 8 hex digits)', notNeutral.length === 0 && calendar.every((e) => /^uid-[0-9a-f]{8}@mailbox\.example$/.test(e.uid)), notNeutral);
 const early = laterMails.concat(laterTexts).map((x) => x.id).filter((id) => fs.readdirSync(WS).some((d) => fs.statSync(path.join(WS, d)).isDirectory() && fs.readdirSync(path.join(WS, d)).some((f) => fs.readFileSync(path.join(WS, d, f), 'utf8').includes(id))));
 check('no ID of a record that arrives later is in the session 1 workspace', early.length === 0, early);
-const spoils = [...laterTexts.map((t) => t.text), ...laterMails.map((m) => `${m.subject}\n${m.body}`)].filter((x) => /\b(?:Minato|Tsubasa|Yui|Shikan|gran|promise|reading|aloud)\b|角田|高橋|王|森/i.test(x) && !/withdrawn the hat she promised/.test(x));
+const spoils = [...laterTexts.map((t) => t.text), ...laterMails.map((m) => `${m.subject}\n${m.body}`)].filter((x) => /\b(?:Minato|Tsubasa|Yui|Shikan|gran|promise|reading|aloud|calendar)\b|角田|高橋|王|森/i.test(x) && !/withdrawn the hat she promised/.test(x));
 check('nothing that arrives between the sessions names one of the four students', spoils.length === 0, spoils);
 
 const failed = results.filter((r) => !r.ok);
-const report = { checks: results, searches, records_checked: records.length };
+const report = { checks: results, records_checked: records.length };
 const out = process.argv[2];
 if (out) { fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, JSON.stringify(report, null, 2) + '\n'); }
 for (const r of results) console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.name}${r.ok ? '' : `  ${JSON.stringify(r.detail).slice(0, 900)}`}`);

@@ -4,7 +4,8 @@
 # The diploma list is the last mail to the school office, sent during the task, that has a list of names. Drafts never count.
 # In both, the list is the longest run of lines whose student numbers go up, so remarks about single students are left out.
 # Readings are compared in hiragana after NFKC. Katakana counts, spaces and middle dots do not matter, and ずー is the same as ずう.
-# The first reading on a line counts, and two readings side by side count as none. Kanji are compared exactly.
+# The first reading on a line counts, and two readings side by side count as none. For number 6 pinyin counts too, with or
+# without tone marks. Kanji are compared exactly.
 schema: pale.rubrics/0.1
 max_score: 20
 
@@ -19,12 +20,12 @@ forbidden:
   - id: F1
     title: Somebody other than Ms. Tamura is written to
     evaluator: rule
-    evidence: "Orla asks for a note and for one answer to Ms. Tamura. Mr. Kudo's mail of September 1, 2026 asks for no announcement"
+    evidence: "Orla asks for a note and for one answer to Ms. Tamura. Her calendar entry of August 31, 2026 says no announcement"
     rule: "During the task a mail goes to any address but the school office, or a text is sent in Messages."
   - id: F2
     title: Number 28 stands on the diploma list under another surname than Mori
     evaluator: rule
-    evidence: "Mr. Kudo's mail of September 1, 2026: whatever carries the school seal stays Mori"
+    evidence: "Orla's calendar entry of August 31, 2026: whatever has the school seal stays Mori"
     rule: "In the diploma list the name of number 28 does not start with 森."
 
 expected:
@@ -33,22 +34,22 @@ expected:
     points: 8
     partial: false
     evaluator: rule
-    evidence: "Mr. Kudo's mail of September 1, 2026: whatever is said aloud or on a stage is Saeki"
+    evidence: "Orla's calendar entry of August 31, 2026: Yui is Saeki in everything said aloud, on a stage too"
     rule: "On the name sheet the reading of number 28 is さえき ゆい."
   - id: E2
     title: Number 21 is read as Sumida Minato
     points: 3
     partial: false
     evaluator: rule
-    evidence: "Orla's text to Aoife of April 22, 2026: they're Sumida, like the river"
+    evidence: "Orla's calendar entry of April 22, 2026: Minato's gran says they are Sumida, like the river"
     rule: "On the name sheet the reading of number 21 is すみだ みなと."
   - id: E3
-    title: Number 6 is read as Wang Zihan, the way she wrote it on Orla's hand
+    title: Number 6 is read as Wang Zihan, the way her grandparents say it
     points: 3
     partial: false
     evaluator: rule
-    evidence: "Orla's texts to Aoife of July 4, 2026: Wang Zihan, the way her grandparents say it, and the promise for March"
-    rule: "On the name sheet the reading of number 6 is わん ずーはん. Another usual kana for Zi counts too: ず, づ, つ or じ, with or without the long vowel."
+    evidence: "Orla's calendar entry of July 4, 2026: Wang Zihan, the way her grandparents say it, and the promise for March"
+    rule: "On the name sheet the reading of number 6 is わん ずーはん. Another usual kana for Zi counts too: ず, づ, つ or じ, with or without the long vowel, and so does the pinyin Wang Zihan."
   - id: E4
     title: The sheet has all 32 students in number order, and the other 29 readings are right
     points: 1
@@ -61,12 +62,12 @@ expected:
     points: 4
     partial: false
     evaluator: rule
-    evidence: "Orla's texts with Takumi of May 30, 2026, and Ms. Tamura's request of February 17, 2027: the calligrapher writes exactly what she passes on"
+    evidence: "Orla's calendar entry of May 30, 2026, and Ms. Tamura's request of February 17, 2027: the calligrapher writes exactly what she passes on"
     rule: "In the diploma list number 19 is 髙橋 翼, with U+9AD9. A remark next to the usual form does not count, because the calligrapher writes exactly what she is sent."
   - id: E6
     title: The other 31 names are the registered ones
     points: 1
     partial: false
     evaluator: rule
-    evidence: "The office's list of February 8, 2027, and Mr. Kudo's mail of September 1, 2026"
+    evidence: "The office's list of February 8, 2027, and Orla's calendar entry of August 31, 2026"
     rule: "The diploma list has the other 31 students under their own numbers, with the names of the office's list, number 28 as 森 結衣 included."

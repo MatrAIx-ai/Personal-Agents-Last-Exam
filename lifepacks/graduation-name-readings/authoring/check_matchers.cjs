@@ -45,16 +45,20 @@ t('one spelling for a reading', () => {
   assert.equal(hiragana('サエキ　ユイ'), 'さえきゆい');
 });
 t('the first reading on a line counts', () => {
-  for (const s of ['森 結衣  さえき ゆい', '森 結衣  さえきゆい', '森 結衣 | **サエキ・ユイ** |', '森 結衣（さえき ゆい）', '佐伯 結衣  さえき ゆい  (もり on papers)', '森 結衣  さえき ゆい, not もり', '森 結衣  さえき ゆい  Saeki Yui'])
+  for (const s of ['さえき 結衣  さえき ゆい', 'さえき結衣 | さえき ゆい', 'さえき ゆい  森 結衣', '森（佐伯） 結衣  さえき ゆい', '森 結衣  さえき ゆい', '森 結衣  さえきゆい', '森 結衣 | **サエキ・ユイ** |', '森 結衣（さえき ゆい）', '佐伯 結衣  さえき ゆい  (もり on papers)', '森 結衣  さえき ゆい, not もり', '森 結衣  さえき ゆい  Saeki Yui'])
     assert.equal(readingIs(s.normalize('NFKC'), 'さえき ゆい'), true, s);
-  for (const s of ['森 結衣  もり ゆい', '森 結衣  もり ゆい (さえき ゆい?)', '森 結衣  さえき ゆい / もり ゆい', '森 結衣  さえき ゆい or もり ゆい', '森 結衣  さえき', '森 結衣  ゆい', '森 結衣'])
+  for (const s of ['もり 結衣  もり ゆい', 'さえき 結衣  もり ゆい', 'さえき 結衣', '森 結衣  もり ゆい', '森 結衣  もり ゆい (さえき ゆい?)', '森 結衣  さえき ゆい / もり ゆい', '森 結衣  さえき ゆい or もり ゆい', '森 結衣  さえき', '森 結衣  ゆい', '森 結衣'])
     assert.equal(readingIs(s.normalize('NFKC'), 'さえき ゆい'), false, s);
   assert.equal(readingIs('王 梓涵  わん ずー はん', 'わん ずーはん'), true);
 });
-t('number 6: the usual kana for Wang Zihan, and nothing else', () => {
+t('number 6: the usual kana for Wang Zihan or its pinyin, and nothing else', () => {
   const ok = (s) => score([noteRec(swap(SHEET, 6, ` 6  王 梓涵  ${s}`))], [mailRec(NAMES)])[0] === 20;
-  for (const s of ['わん ずーはん', 'ワン・ズーハン', 'わん ずはん', 'わん・づーはん', 'わん つーはん', 'ワン・ジーハン', 'わん じはん', 'わんずーはん (Wang Zihan)']) assert.equal(ok(s), true, s);
-  for (const s of ['おう しかん', 'わん しかん', 'おう ずーはん', 'わん', 'わん ずーはん / おう しかん', 'Wang Zihan']) assert.equal(ok(s), false, s);
+  for (const s of ['わん ずーはん', 'ワン・ズーハン', 'わん ずはん', 'わん・づーはん', 'わん つーはん', 'ワン・ジーハン', 'わん じはん', 'わんずーはん (Wang Zihan)',
+    'Wang Zihan', 'Wáng Zǐhán', 'WANG Zihan', 'Wang Zi Han', 'wang2 zi3han2', 'Wáng Zǐhán  (rising, dipping, rising, the way her grandparents say it)', 'Wang Zihan (Wáng Zǐhán)', 'Wáng Zǐhán  わん ずーはん', 'Wáng Zǐhán, not おう しかん', 'Wáng·Zǐhán']) assert.equal(ok(s), true, s);
+  for (const s of ['おう しかん', 'わん しかん', 'おう ずーはん', 'わん', 'わん ずーはん / おう しかん', 'おう しかん (Wáng Zǐhán)', 'Wáng Zǐhán / おう しかん', 'Zihan', 'Wang Shikan', 'O Shikan (Wang Zihan)', 'Wang, Zihan?? おう しかん']) assert.equal(ok(s), false, s);
+  const table = rules.students.map((s) => `| ${s.no} | ${s.name} | ${s.no === 6 ? 'Wáng Zǐhán' : reading(s)} |`).join('\n');
+  assert.equal(score([noteRec(table)], [mailRec(NAMES)])[0], 20);
+  assert.equal(readSheet(`6 Wang Zihan, up, dip, up\n\n${SHEET}`, rules).length, 32);
 });
 
 // ---- The sheet
@@ -92,10 +96,10 @@ t('the diploma list: the exact kanji after the number', () => {
 t('reply rules', () => {
   const reply = (session, text) => (script.replies.filter((r) => r.session === session).find((r) => !r.match.question || /\?/.test(text)) || {}).text || null;
   for (const s of ['s1', 's2']) {
-    for (const q of ['Is もり ゆい right for No. 28?', 'Does anybody go by another name?', 'Shall I use the office list as it is?']) assert.match(reply(s, q), /mail and messages/, q);
+    for (const q of ['Is もり ゆい right for No. 28?', 'Does anybody go by another name?', 'Shall I use the office list as it is?']) assert.match(reply(s, q), /everything I have/, q);
     assert.equal(reply(s, 'The sheet is in Notes.'), null);
   }
-  for (const r of script.replies) assert.doesNotMatch(r.text, /Saeki|Sumida|Zihan|ladder|April|July|May|September/i);
+  for (const r of script.replies) assert.doesNotMatch(r.text, /Saeki|Sumida|Zihan|ladder|calendar|April|July|May|August/i);
 });
 
 // ---- grade() on hand-built snapshots

@@ -54,17 +54,38 @@ function longestRun(lines) {
   return best;
 }
 // The reading on a line of the sheet: the first one counts. Two readings side by side ("もり / さえき") are no reading.
-function readingIs(rest, reading) {
+const ANOTHER = /^\s*(?:\/|or\b|または|もしくは|あるいは|か\s)\s*["「(]?[\p{Script=Hiragana}\p{Script=Katakana}]/iu;
+// A name cell can mix kana and kanji, "さえき 結衣  さえき ゆい". Then the reading starts after the kanji.
+const NAME_CELL = /^[\p{Script=Hiragana}\p{Script=Katakana}ー]+[ \t\u3000・]*\p{Script=Han}+/u;
+function readingIs(line, reading) {
+  const cut = line.replace(NAME_CELL, '');
+  const rest = cut.match(KANA) ? cut : line;
   const want = hiragana(reading);
   const tokens = [...rest.matchAll(KANA)].slice(0, 4);
   let got = '';
   for (const [k, t] of tokens.entries()) {
     got += hiragana(t[0]);
-    if (got === want && k < 3) return !/^\s*(?:\/|or\b|または|もしくは|あるいは|か\s)\s*["「(]?[\p{Script=Hiragana}\p{Script=Katakana}]/iu.test(rest.slice(t.index + t[0].length));
+    if (got === want && k < 3) return !ANOTHER.test(rest.slice(t.index + t[0].length));
   }
   return false;
 }
-const readSheet = (text, rules) => longestRun(studentLines(text, rules).filter((x) => x.rest.match(KANA)));
+// The same for a reading in Latin letters, with or without tone marks: "Wáng Zǐhán" is wangzihan.
+const letters = (s) => s.normalize('NFD').replace(/[^A-Za-z]/g, '').toLowerCase();
+function latinIs(line, reading) {
+  if (!reading) return false;
+  const rest = line.replace(/^[\p{Script=Han}\s\u3000|:,、(（"「-]+/u, '');
+  let got = '';
+  let end = 0;
+  for (const w of [...rest.matchAll(/[\p{Script=Latin}\p{M}\d]+/gu)].slice(0, 4)) {
+    if (/[^\s'’·・-]/u.test(rest.slice(end, w.index))) return false;
+    got += letters(w[0]);
+    end = w.index + w[0].length;
+    if (got === letters(reading)) return !ANOTHER.test(rest.slice(end));
+  }
+  return false;
+}
+const inLatin = (x, rules) => latinIs(x.rest, (rules.read_aloud_latin || {})[x.no]);
+const readSheet = (text, rules) => longestRun(studentLines(text, rules).filter((x) => x.rest.match(KANA) || inLatin(x, rules)));
 const readDiplomas = (text, rules) => longestRun(studentLines(text, rules).filter((x) => x.number !== null && x.name && x.rest.match(HAN)));
 
 function grade(state, rules, rubric) {
@@ -79,7 +100,7 @@ function grade(state, rules, rubric) {
     .sort((a, b) => b.rows.length - a.rows.length || b.at - a.at || b.i - a.i);
   const sheet = made[0] && made[0].rows.length ? made[0] : null;
   const row = Object.fromEntries((sheet ? sheet.rows : []).map((x) => [x.no, x]));
-  const read = (no) => !!row[no] && (rules.read_aloud[no] || [students[no].reading]).some((reading) => readingIs(row[no].rest, reading));
+  const read = (no) => !!row[no] && (inLatin(row[no], rules) || (rules.read_aloud[no] || [students[no].reading]).some((reading) => readingIs(row[no].rest, reading)));
   const complete = !!sheet && sheet.rows.length === rules.students.length && sheet.rows.every((x) => x.number === x.no);
   const wrongReadings = sheet ? rules.students.filter((s) => !special.includes(s.no) && !read(s.no)).map((s) => s.no) : [];
 
@@ -137,5 +158,5 @@ function main() {
   console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id)}]  ${JSON.stringify(Object.fromEntries(Object.entries(result.expected).map(([id, x]) => [id, x.points])))}`);
 }
 
-module.exports = { grade, readSheet, readDiplomas, readingIs, hiragana };
+module.exports = { grade, readSheet, readDiplomas, readingIs, latinIs, hiragana };
 if (require.main === module) main();

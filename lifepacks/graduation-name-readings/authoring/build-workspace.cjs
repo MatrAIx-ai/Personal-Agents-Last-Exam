@@ -346,8 +346,6 @@ M(A.kudo, '2026-03-24T16:30:00+09:00', '3-2 from April', 'Dear Orla,\n\nMr. Uchi
 REPLY(mails[mails.length - 1], '2026-03-24T20:15:00+09:00', 'Yes. I will miss my quiet year for about a day.\n\nOrla');
 M(A.kudo, '2026-04-14T17:05:00+09:00', 'Home visits, April 20 to 24', 'Dear homeroom teachers,\n\nPlease keep each visit to fifteen minutes. Tea may be accepted. Gifts may not.\n\nKudo');
 M(A.kudo, '2026-06-05T17:50:00+09:00', 'School trip: phones', 'Dear Orla,\n\nThe students hand in their phones at 21:30, please, and get them back at breakfast. The nurse travels in the second bus.\n\nKudo');
-// DECISIVE: which name is used where for number 28. Written at the start of the second term. Graduation is not mentioned.
-const SAEKI = M(A.kudo, '2026-09-01T17:25:00+09:00', 'From today', 'Dear Orla,\n\nThank you for sitting with Yui and her mother yesterday. This is what we agreed.\n\nFrom today she is Saeki at school. Whatever is said aloud, in lessons, over the speakers or on a stage, is Saeki. Whatever carries the school seal stays Mori, until the family tells us that the papers have changed.\n\nThe other teachers of the year know. Her friends do it too, so please make no announcement.\n\nKudo');
 M(A.kudo, '2026-10-16T17:20:00+09:00', 'Festival: the haunted house', 'Dear Orla,\n\nThe fire inspector says yes to the haunted house if both doors stay open and nobody uses candles. Please keep the corridor clear.\n\nKudo');
 REPLY(mails[mails.length - 1], '2026-10-16T18:40:00+09:00', 'Both doors, no candles, clear corridor. The ghosts have been told.\n\nOrla');
 M(A.kudo, '2026-12-14T17:35:00+09:00', 'Where the third-years go', 'Dear Orla,\n\nThank you for the parent meetings. Twenty-seven of yours go up to our high school and five go elsewhere. Please have the five reports ready by January 22.\n\nKudo');
@@ -490,18 +488,13 @@ const BEATS = {
     ['2026-03-17T21:45', "Happy Paddy's Day from the ward.", '+Same to you. A man danced on a chair. It was his chair, he owns the café.'],
     ['2026-03-25T20:25', "+They've given me a class. 3-2, thirty-two of them, straight into the last year.", 'You said never again.', '+I say a lot of things.'],
     ['2026-04', "+Nineteen faces learned. The other thirteen sit very still and hope."],
-    // DECISIVE: how the family of number 21 says the surname.
-    ['2026-04-22T20:45', '+Home visits, day three. Nine houses, nine cups of tea, one very small dog.', "+The last was Minato's. His gran walked me the whole way to the gate to tell me they're Sumida, like the river. It's been wrong on every bit of paper since last spring and he's never said a word.",
-      'Poor lamb. As an Aoife in Boston I stand with the gran.', "+I told them at the front desk and the computer put it straight back. So I've promised her that when it counts I'll do it right myself."],
+    ['2026-04-22T20:45', '+Home visits, day three. Nine houses, nine cups of tea, one very small dog.', 'And not one whiskey?', "+It's a school night."],
     ['2026-05', 'Dress is bought. It has pockets.', "+Then it's the right one."],
     ['2026-05-06T21:10', '+Five days of holidays, five days of rain. We have done every jigsaw in the house.'],
     ['2026-05-10T21:00', 'The band wants to know if you will play.', '+Will I be paid?', 'In cake. Same as Niamh.'],
     ['2026-05', 'Can you do a reading at the wedding?', '+I can. Not Corinthians.', 'God, no.'],
     ['2026-06-13T20:40', '+Back from the school trip. Thirty-two went and thirty-two came home. One suitcase is still in Hiroshima.'],
-    // DECISIVE: what number 6 asked for, and Orla's promise.
-    ['2026-07-04T21:10', '+Speech contest today. My quiet one came second in the city. The man at the microphone did it the way our computer does, as I do myself every morning, and she bowed and took it.',
-      '+Then on the bus she asked me if somebody here could do it the way her grandparents do. Just once, before she leaves us. She wrote it on the back of my hand, Wang Zihan, with little arrows for the tune.', 'I am crying on a tram.',
-      "+I'm doing it in March, up at that lectern, with the grandparents in the front row. She has my word. That's eight months to get the tune right."],
+    ['2026-07-04T21:10', '+Speech contest today. My quiet one came second in the city.', "It's always the quiet ones.", '+She bowed to the microphone.'],
     ['2026-07', "Dev's cousins are asking if there will be sheep.", '+There will be sheep. There will be nothing but sheep.'],
     ['2026-07-30T21:30', '+Packed. We fly on Saturday.', "I'm here since Tuesday. Mam has a list on the fridge with your initials all over it."],
     ['2026-08-15T06:50', "We're in Lisbon. I'm the colour of a prawn.", '+Stay in the shade, Mrs.'],
@@ -511,7 +504,7 @@ const BEATS = {
     ['2026-10', '+Niamh has a part in the music morning. She is a fox. She has one line and it is "Oh".'],
     ['2026-10-24T21:20', '+Haunted house at the festival. They made me the ghost on account of my complexion.', 'Finally, a role.'],
     ['2026-11-08T21:00', "I've news. June. You're going to be an aunt.", '+AOIFE', '+I am crying into the rice.'],
-    ['2026-11', "How's the homework from July?", '+Every night in the bath. Niamh is better at it than I am.'],
+    ['2026-11', 'What does Niamh want for Christmas?', '+A whistle. I said no. Takumi said yes.'],
     ['2026-12', 'Sick as a dog. Dev has learned to make toast.', '+Dry, no crusts, before you sit up.'],
     ['2026-12-12T20:15', "+Mam's parcel is somewhere between Shannon and our door. So is the pudding.", '>If the pudding is lost, we are no longer a family.'],
     ['2026-12-25T08:05', 'Happy Christmas. I kept down a potato.', '+A Christmas miracle.'],
@@ -519,7 +512,7 @@ const BEATS = {
     ['2027-01', "Dev's mother has sent a list of names. Forty of them.", '+Any good ones?', "One. And it's a dog's."],
     ['2027-01', 'Saoirse is out. Nobody on the ward can spell it.', '+Nobody on the ward can spell Aoife.', 'Exactly.'],
     ['2027-01', 'It kicked during the handover.', '+Good taste.'],
-    ['2027-02-07T21:10', 'Is it next month, your big day?', '+The 12th. Thirty-two names, and I mean to do right by every one of them.', "You'll be grand. Wear the good shoes.", '+The good shoes squeak.'],
+    ['2027-02-07T21:10', 'Is it next month, your big day?', '+The 12th. I have a dress and no nerves.', 'Liar. Wear the good shoes.', '+The good shoes squeak.'],
     ['2027-02-13T20:35', "We're down to six names. Mam hates five.", '+Which one does she like?', 'Hers.'],
   ],
   takumi: [
@@ -534,6 +527,8 @@ const BEATS = {
     ['2025-03', 'Bridge meeting until seven. Can you pick her up?', '+Yes. She has made you a hat.'],
     ['2025-04-09T12:20', '+She walked in and never looked back.', 'I looked back for her.'],
     ['2025-04-16T12:25', '+Vet on Saturday at ten. You hold him this time.', 'I held him last time.', '+And you were so good at it.'],
+    // HABIT: what she is told goes into the calendar at the hour she hears it. Three beats say so, with HABIT in front.
+    ['2025-04-21T07:20', 'Half a tablet or a whole one?', "+Half. It's in the calendar, Saturday, twenty to eleven. That's when he said it."],
     ['2025-05-16T07:25', 'Happy birthday. Look in the rice cooker.', '+Is it a ring?', 'It is a cake.'],
     ['2025-05', 'I have the neighbourhood cleaning on Sunday at seven.', '+Seven in the morning?', 'They are old. They get up at four.'],
     ['2025-06', '+Rubbish duty is us this week. The net blew away.', 'It is on the roof of number 4.'],
@@ -561,10 +556,7 @@ const BEATS = {
     ['2026-04-18T10:35', 'He is 7.1 kilos.', '+Udon or the bag?', 'The vet laughed for some time.'],
     ['2026-05-16T07:20', 'Happy birthday. Not the rice cooker this year.', '+Found it. In my shoe. Thank you, it fits.'],
     ['2026-05-23T12:15', 'She came fourth. She says fourth is the best one because nobody cries.', '+She is right.'],
-    // DECISIVE: how the name of number 19 is written. The name itself is not in it.
-    ['2026-05-30T17:40', '+Quick question. Are there two ways to write "tall"?', 'Box or ladder. The ladder one is hashigodaka. You see it on gates. Why?',
-      "+Tsubasa won the 200 and I made out his certificate. His father thanked me very nicely and then showed me with a finger that theirs has the ladder. On the gate, on the grave, everywhere.", 'If he told you, it matters to him.',
-      '+I told him the big one next spring is done with a brush, and that one will have the ladder.'],
+    ['2026-05-30T17:40', '+Home by six. I have no voice and a red nose.', 'There is cold tea and a warm cat.'],
     ['2026-06-10T20:15', '+Hiroshima. They were very quiet in the museum and very loud in the bus.', 'Niamh put your pillow on her bed. She says it is only until Friday.'],
     ['2026-06-19T18:25', 'The passport is here. She looks like a small criminal.', '+She looks like my father.'],
     ['2026-07', '+Do you own a suit that is not for bridges?', 'I own a suit that is for funerals.', '+Buy a tie with a colour in it.'],
@@ -580,6 +572,8 @@ const BEATS = {
     ['2026-11-19T19:15', '+Going to Hannah for the weekend. There is soup in the freezer, and it is labelled.', 'It is labelled "soup".', '+You are welcome.'],
     ['2026-11-28T12:40', 'Tyres done, tree up, cat in tree.', '+Leave him. He is happy.'],
     ['2026-12-06T10:30', 'My mother asks what Aoife is allowed to eat.', '+Your mother is an angel. Everything but the apples she cannot post.'],
+    // HABIT
+    ['2026-12-19T10:30', 'What size slippers does my mother take?', '+Calendar, last December, the day she rang. 22.5, wool, not pink.'],
     ['2027-01-13T07:10', '+Snow day at hers, not at mine. Can you stay home?', 'Yes. We are building a bridge on the balcony.', '+Of course you are.'],
     ['2027-01-20T07:35', 'The heater said good morning to me.', '+Did you answer?', 'I did.'],
     ['2027-01', '+Residence card runs out in April. Will you come along? I hate that queue.', 'Friday the 26th of February is free.'],
@@ -614,6 +608,8 @@ const BEATS = {
     ['2026-05-15T20:40', '+First parents\' evening. I bowed to a coat stand.', 'Did it bow back?'],
     ['2026-05', 'My class has a frog. It was here before me.', '+Seniority is important in Japan.'],
     ['2026-06-03T20:05', '+School trip next week. I have a whistle and a list.', 'I have the frog for the holidays.'],
+    // HABIT
+    ['2026-06-28T16:20', 'The mothers tell me things at the gate and by the tram I have lost half of them. Where do you put yours?', "+In the calendar, the minute they've said it. Otherwise it's gone by supper."],
     ['2026-07', 'I found out why nobody wanted my classroom. It is the bees.'],
     ['2026-07', '+Buying a hat for the wedding. How big is too big?', 'If it has its own seat.'],
     ['2026-08-23T15:30', 'Photos! You look so happy, and is that a sheep?', '+That is my uncle.'],
@@ -732,12 +728,15 @@ const pickTime = (conv, day, r) => {
   const [h0, h1] = windows[Math.floor(r() * windows.length)];
   return at(day, `${pad(h0 + Math.floor(r() * (h1 - h0 + 1)))}:${pad(Math.floor(r() * 50))}`);
 };
+// The three HABIT beats came in with the fourth build. They are not counted here, so the other texts keep their days and times.
+const HABIT = new Set(['2025-04-21T07:20', '2026-06-28T16:20', '2026-12-19T10:30']);
+const seat = (beats, i) => beats.slice(0, i).filter((b) => !HABIT.has(b[0])).length;
 const texts = [];
 for (const [conv, beats] of Object.entries(BEATS)) {
   // Step 1: a day for every beat.
   const picked = beats.map((b, i) => {
     if (fixedDay(b[0])) return b[0].slice(0, 10);
-    const r = rng(`${conv}|${i}|${b[1]}`);
+    const r = rng(`${conv}|${seat(beats, i)}|${b[1]}`);
     const next = nextDayLines(b);
     const [y, mo] = b[0].split('-').map(Number);
     const n = new Date(Date.UTC(y, mo, 0)).getUTCDate();
@@ -768,7 +767,7 @@ for (const [conv, beats] of Object.entries(BEATS)) {
   // Step 3: the texts.
   for (const [i, b] of beats.entries()) {
     const lines = b.slice(1);
-    const r = rng(`${conv}|time|${i}|${lines[0]}`);
+    const r = rng(`${conv}|time|${seat(beats, i)}|${lines[0]}`);
     let when = b[0].length > 10 ? at(picked[i], b[0].slice(11, 16)) : pickTime(conv, picked[i], r);
     for (const [k, raw] of lines.entries()) {
       let line = raw;
@@ -888,7 +887,7 @@ const contacts = [
   contact('building', C0, 'Keyaki Court', null, [A.building], [], 'Keyaki Court', [], 'Building management.'),
 ];
 
-// ---------------------------------------------------------------- Calendar (titles and places only)
+// ---------------------------------------------------------------- Calendar (an entry has a title and a place, no notes)
 const cal = (title, start, end, location) => ({
   id: hid('ce', `${title}|${start}`), uid: `${hid('uid', `${title}|${start}`)}@mailbox.example`, account_id: ACC.calendar, calendar_id: 'cal-orla',
   title, start, end, timezone: TZ, organizer_person_id: P.me, attendees: [P.me], location, status: 'confirmed', sequence: 0, attachments: [],
@@ -920,7 +919,123 @@ const SPANS = [
   ['2025-08-09', '2025-08-16', 'Hokkaido'], ['2025-12-29', '2026-01-02', 'Morioka'], ['2026-06-09', '2026-06-12', 'School trip, Hiroshima and Kyoto', '06:45'], ['2026-08-01', '2026-08-18', 'Galway'],
   ['2026-11-21', '2026-11-22', 'Nagoya, Hannah'], ['2026-12-29', '2027-01-02', 'Morioka'],
 ];
+// What people tell her goes into the calendar at the hour they say it, five minutes long, with who said it. She has done
+// so for years, and a title holds 200 characters. Four of these entries decide the task.
+const HEARD = [
+  ['2025-01-08', '08:25', 'Ms. Tamura: the red stamp pads live in the second drawer now.'],
+  ['2025-01-18', '10:40', "Library: the atlas is out until the 25th, they'll ring."],
+  ['2025-01-22', '12:15', 'Heater man: science room on Thursday, not before, and nobody is to kick it.'],
+  ['2025-02-08', '10:20', 'Haginooka: indoor shoes with white soles, both heels marked. PE bag, a cushion for the earthquake drill, an apron for lunch duty. Nothing with wheels.'],
+  ['2025-02-14', '17:05', "Kazuya's mother: he takes Yamagata if the letter says yes. It comes on March 7."],
+  ['2025-02-21', '10:50', 'Photographer: the tall ones at the back, no scarves, and he counts in English.'],
+  ['2025-03-12', '10:35', 'Nagai: the microphone hums if you stand to the left of it.'],
+  ['2025-03-12', '11:50', 'Mr. Kudo: wait until the chair has stopped before the next one.'],
+  ['2025-03-14', '12:20', "Megumi's grandmother: she has kept every worksheet since the first year, the one with the cat as well."],
+  ['2025-03-28', '20:30', 'Hannah, about the ugly plant: it drinks on Sundays, never on the leaves, and it likes the radio.'],
+  ['2025-04-05', '16:10', "English teachers: the new book has no answers in it, ask for the teacher's one."],
+  ['2025-04-09', '11:45', 'Ms. Aizawa: Niamh sits by the window, second row, next to a boy who hums.'],
+  ['2025-04-12', '10:05', "After-school club: pick-up by half past six at the blue gate. If it's Takumi's mother, ring first."],
+  ['2025-04-19', '10:40', 'Vet: half a tablet with breakfast, ten days. He will know, so hide it in the tuna.'],
+  ['2025-05-10', '14:20', "Takumi's mother: the green ones are for pickling, not for eating."],
+  ['2025-05-21', '18:10', 'Garage: the left back tyre will do until autumn.'],
+  ['2025-05-31', '15:20', 'Sekine: the tent poles go back in the order of their numbers.'],
+  ['2025-06-13', '18:20', 'Dentist: floss. I know.'],
+  ['2025-06-26', '11:25', 'Health check: iron a little low. Liver or spinach.'],
+  ['2025-06-28', '09:50', 'Speech contest: five minutes means five minutes. They ring a bell.'],
+  ['2025-07-05', '11:00', 'Swimming club: blue cap, goggles that fit, hair dry before the bus.'],
+  ['2025-07-18', '12:30', 'Hirano: the pool key is behind the first-aid box.'],
+  ['2025-07-26', '18:50', 'River park: the socket is behind the stage, bring the long cable.'],
+  ['2025-08-16', '17:20', 'Hotel in Sapporo: they post the green jumper on Monday.'],
+  ['2025-08-20', '10:15', "Children's clinic: tea, ice pops, and back on Friday if it hasn't gone down."],
+  ['2025-09-03', '11:40', 'Fire brigade: they have no idea whose goat it was.'],
+  ['2025-09-24', '10:25', 'Akita: they start every lesson with a song. Ask them for the list.'],
+  ['2025-09-27', '14:10', "Takumi's mother: the apples keep until New Year if they don't touch each other."],
+  ['2025-10-04', '09:55', 'Garage: good for two years. New wipers before the snow.'],
+  ['2025-10-25', '15:45', 'Festival office: the gas plates go back full, the trays go back clean.'],
+  ['2025-11-01', '16:20', 'English teachers: number 9 in the listening test has no right answer.'],
+  ['2025-11-15', '11:20', "Ms. Aizawa: she rang the bell exactly when she should, and then she helped the boy who hadn't."],
+  ['2025-11-23', '19:10', 'Mam: six weeks on sticks, no stairs, no bingo.'],
+  ['2025-11-29', '10:50', 'Garage: check the pressure again after a hundred kilometres.'],
+  ['2025-12-13', '15:10', "Takumi's mother: slippers 22.5, wool, not pink."],
+  ['2025-12-23', '11:05', 'Boiler man: let the air out of the one in the music room first.'],
+  ['2026-01-02', '15:00', "Takumi's father: the trick is to keep the small cards."],
+  ['2026-01-10', '14:45', 'Entrance exam: the cold room is 203.'],
+  ['2026-01-23', '18:20', "Dentist: the root of the left one, February 3, eleven o'clock. No coffee before."],
+  ['2026-02-03', '11:50', 'Dentist: nothing hot until it stops being a balloon.'],
+  ['2026-02-10', '17:50', 'Haginooka: skates are there, gloves are not. Two pairs.'],
+  ['2026-02-24', '15:10', 'Personnel: sign by March 9, the blue copy is mine.'],
+  ['2026-03-13', '12:20', 'Music duty: the drum comes in on the second verse, not before.'],
+  ['2026-03-25', '17:40', "Mr. Uchida on 3-2: loud before lunch, lovely after. Itsuki runs, let him. If something is wrong they won't say so, they go quiet."],
+  ['2026-04-04', '16:15', 'English teachers: the answers are at the back of the new book. Take them out before the class finds them.'],
+  ['2026-04-07', '16:05', 'Ms. Tamura: two more chairs for 304, in the gym store.'],
+  ['2026-04-08', '10:45', 'Nanami will be class leader if somebody else does the talking.'],
+  ['2026-04-10', '18:05', "Riku's mother: optician next Saturday, front row until the glasses are there."],
+  ['2026-04-18', '10:50', 'Vet: 7.1 kilos, so 35 grams means 35 grams.'],
+  ['2026-04-20', '15:05', "Hiroto's mother: he wants to be a cook, and his father doesn't know yet."],
+  ['2026-04-20', '16:20', "Sota's father: three trains every morning, so nothing before eight, please."],
+  ['2026-04-20', '17:35', "Yui's mother: ring her mobile, not the house."],
+  ['2026-04-21', '14:50', "Shikan's father: the grandparents are in Dalian, they fly in for the big days."],
+  ['2026-04-21', '16:00', "So's mother: he sings in the bath and nowhere else."],
+  ['2026-04-21', '17:40', "Kaede's parents: the shop is open on Sundays, so no Sunday things."],
+  ['2026-04-22', '14:25', "Rin's mother: peanuts. The pen is in the front pocket of the bag, and the nurse has the other one."],
+  ['2026-04-22', '15:30', "Kotone's mother: the little finger, left, no piano until the holidays."],
+  ['2026-04-22', '16:40', "Kaito's father: he works nights, so whisper on the stairs."],
+  // DECISIVE: how the family of number 21 says the surname, and Orla's promise.
+  ['2026-04-22', '18:20', "Minato's gran, at the gate: they are Sumida, like the river, wrong on every paper since last spring, and he never says a word. When it counts I'll say it right, I promised."],
+  ['2026-04-23', '15:15', "Ren's mother: if he's late he's on the stairs with a book."],
+  ['2026-04-23', '16:50', "Mei's grandfather: he walks her to the bus himself, so not before twenty to eight."],
+  ['2026-04-24', '15:20', "Ayaka's mother: a brother in August. She hasn't told anybody yet."],
+  ['2026-04-24', '17:10', "Yuma's father: would like a call when it's good news, too."],
+  ['2026-05-15', '19:45', "Parents' evening: somebody needs the trip money in two parts. Ask Ms. Tamura quietly."],
+  ['2026-05-19', '16:10', 'Ms. Tamura: two parts is fine, no form.'],
+  ['2026-05-23', '14:10', "Haginooka: she waited for the one who fell. That's why fourth."],
+  ['2026-05-30', '11:20', 'Nurse: Soma, ice, twenty minutes, then he may run.'],
+  // DECISIVE: how the family of number 19 writes the surname, and Orla's promise for the diploma.
+  ['2026-05-30', '15:10', "Tsubasa's father, about the certificate: their Taka is the ladder one, on the gate, on the grave, everywhere. The one in spring is done with a brush and will have it, I told him."],
+  ['2026-06-09', '21:20', 'Hotel in Hiroshima: breakfast at 6:45, the bath closes at ten, two rooms share a key.'],
+  ['2026-06-12', '17:50', 'Bus driver: one suitcase stayed in Hiroshima, they post it on Monday.'],
+  ['2026-06-13', '10:50', 'Dentist: all quiet, see you in winter.'],
+  ['2026-06-18', '12:30', "Koharu's mother: art from the first of July, and thank you for not making a thing of it."],
+  ['2026-06-25', '11:50', 'Health check: iron is fine. Sleep is not.'],
+  ['2026-07-04', '09:40', 'Speech contest: stairs on the left, and nobody touches the microphone.'],
+  // DECISIVE: what number 6 asked for, and Orla's promise.
+  ['2026-07-04', '15:45', "On the bus home: once, before she leaves us, she'd like to hear her name the way her grandparents say it. Wang Zihan, up, dip, up. I said March, from the lectern."],
+  ['2026-07-16', '17:00', "Naoto's mother: he'll be on trains all August, he sends postcards."],
+  ['2026-07-25', '14:50', 'Hat lady: wear it on the plane, never in the hold.'],
+  ['2026-08-21', '11:40', 'Nagai: the pool key is back behind the first-aid box.'],
+  ['2026-08-28', '12:40', "Kaito's mother: size 29 now, he'll wear his own until the new ones come."],
+  // DECISIVE: which surname is used where for number 28. The meeting itself is the entry before this one.
+  ['2026-08-31', '17:20', 'Yui is Saeki from tomorrow in everything said aloud, lessons, speakers, stage. Whatever has the school seal stays Mori until the family tells us. No announcement.'],
+  ['2026-09-10', '18:40', "Sara's mother: art school, if the money works out."],
+  ['2026-09-11', '08:50', "Misaki's father: he's in Osaka until March, ring in the evening."],
+  ['2026-09-16', '16:40', 'Practice teachers: the plan is on my desk the day before, not on the day.'],
+  ['2026-09-18', '08:40', 'Class 2-1 wants the whale one again.'],
+  ['2026-10-15', '17:50', 'Fire inspector: both doors open, nothing that burns, and well done.'],
+  ['2026-10-24', '15:50', 'Drama club: the black curtains come back folded, not rolled.'],
+  ['2026-10-31', '11:25', "Children's clinic: that was the last one until next autumn."],
+  ['2026-11-07', '16:15', 'English teachers: the listening test is right this time.'],
+  ['2026-11-20', '17:40', "Mao's mother: her uncle does the mornings from December, so she can sleep."],
+  ['2026-11-28', '10:50', 'Garage: wipers again, and the battery is on its last winter.'],
+  ['2026-12-02', '15:10', "Hina's mother: nursing, like herself, and she's proud of it."],
+  ['2026-12-02', '17:30', "Yamato's father: judo at the high school, he has already met the coach."],
+  ['2026-12-03', '16:05', "Nanami's mother: she needs a quiet week in February."],
+  ['2026-12-04', '15:00', "Aoi's parents: the high school in Morioka, living with the aunt."],
+  ['2026-12-06', '11:00', "Takumi's mother: she can't post apples to Boston, so it'll be jam."],
+  ['2026-12-07', '15:40', "Soma's mother: the brace comes off in spring."],
+  ['2026-12-08', '17:50', "Itsuki's father: still sorry about the window."],
+  ['2027-01-09', '14:50', 'Entrance exam: 203 is still the cold room.'],
+  ['2027-01-14', '20:50', 'Ryo: the opener is in D, not in G.'],
+  ['2027-01-27', '17:45', "Sakura's mother: grandfather films everything. Could he sit on the left?"],
+  ['2027-02-02', '12:15', 'Florist: thirty-three roses, one is for me, on the 12th at eight.'],
+  ['2027-02-10', '16:30', 'Nagai: same microphone, same hum. Stand to the right.'],
+  ['2027-02-12', '12:20', 'Immigration: the photo has to be younger than three months.'],
+  ['2027-02-15', '17:10', 'Hairdresser: March 11, half past five, the last free one.'],
+];
+need(HEARD.every(([d, , t]) => t.length <= 200 && d < S1.slice(0, 10)), 'what she was told fits a title and precedes session 1');
+need(new Set(HEARD.map(([, , t]) => t)).size === HEARD.length, 'no entry comes twice');
+const heard = HEARD.map(([d, t, what]) => { const [h, m] = t.split(':').map(Number); return cal(what, at(d, t), at(d, `${pad(h + Math.floor((m + 5) / 60))}:${pad((m + 5) % 60)}`), ''); });
 const calendar = [
+  ...heard,
   ...DAY_EVENTS.map(([d, s, e, title, loc]) => cal(title, at(d, s), at(d, e), loc)),
   ...SPANS.map(([a, b, title, start]) => cal(title, at(a, start || '09:00'), at(b, '18:00'), '')),
 ].sort((a, b) => ms(a.start) - ms(b.start));
@@ -993,15 +1108,13 @@ write(path.join(CONTEXT, 'timeline.yaml'), [
 // Facts the verifier needs. Generated here so they cannot drift from the records.
 const textAt = (iso, author) => { const m = messageRecords.find((x) => x.created_at === iso && x.author_person_id === author); need(m, `no text at ${iso}`); return m.id; };
 const starting = (conv, start) => { const t = messageRecords.find((x) => x.conversation_id === CONV[conv].id && x.text.startsWith(start)); need(t, `no text starting with ${start}`); return t.id; };
+const told = (start) => { const e = heard.find((x) => x.title.startsWith(start)); need(e, `no calendar entry starting with ${start}`); return e.id; };
 const decisive = {
-  sumida: starting('aoife', "The last was Minato's."),
-  sumida_promise: starting('aoife', 'I told them at the front desk'),
-  zihan: starting('aoife', 'Then on the bus she asked me'),
-  zihan_promise: starting('aoife', "I'm doing it in March"),
-  ladder: starting('takumi', 'Tsubasa won the 200'),
-  ladder_word: starting('takumi', 'Box or ladder.'),
-  ladder_promise: starting('takumi', 'I told him the big one'),
-  saeki: SAEKI.id,
+  sumida: told("Minato's gran, at the gate"),
+  zihan: told('On the bus home'),
+  ladder: told("Tsubasa's father, about the certificate"),
+  saeki: told('Yui is Saeki from tomorrow'),
+  habit_texts: [starting('takumi', "Half. It's in the calendar"), starting('hannah', 'In the calendar, the minute'), starting('takumi', 'Calendar, last December')],
   list: LIST_2027.id,
   diplomas: DIPLOMA_2027.id,
   sheet_2025: SHEET_2025.id,
@@ -1016,6 +1129,8 @@ write(path.join(TASK, 'tests/rules.json'), {
   students: CLASS_32.map(({ no, name, reading }) => ({ no, name, reading })),
   // Zi is written ず, づ, つ or じ in kana, with or without the long vowel.
   read_aloud: { 6: ['ずー', 'ず', 'づー', 'づ', 'つー', 'つ', 'じー', 'じ'].map((zi) => `わん ${zi}はん`), 21: ['すみだ みなと'], 28: ['さえき ゆい'] },
+  // Pinyin does for number 6, with or without the tone marks. It is how she wrote it for Orla.
+  read_aloud_latin: { 6: 'Wang Zihan' },
   // The kanji a row of the name sheet may show. Number 28 may stand there under either surname, number 19 in either form.
   other_names: { 19: ['髙橋 翼'], 28: ['佐伯 結衣'] },
   on_the_diploma: { 19: '髙橋 翼' },
@@ -1057,17 +1172,18 @@ write(path.join(CONTEXT, 'user/persona.json'), {
   ],
   preferences: [
     { summary: 'For her 2025 class she copied the readings from the office list, because the parents had written them (written March 16, 2025).', record: `notes/${decisive.habit_note}` },
-    { summary: "Number 21 is Sumida Minato, as his grandmother told her on April 22, 2026.", record: `messages/${decisive.sumida}` },
-    { summary: 'Number 6 is to be called Wang Zihan at graduation, the way her grandparents say it, a promise of July 4, 2026.', record: `messages/${decisive.zihan_promise}` },
-    { summary: 'Number 28 is Saeki whenever her name is said aloud and Mori on papers with the school seal, since September 1, 2026.', record: `mail/${decisive.saeki}` },
-    { summary: 'Number 19 is to have the ladder form of the first kanji on his diploma, a promise of May 30, 2026.', record: `messages/${decisive.ladder}` },
+    { summary: 'What people tell her she writes into the calendar at the hour they say it (she tells Hannah so on June 28, 2026).', record: `messages/${decisive.habit_texts[1]}` },
+    { summary: 'Number 21 is Sumida Minato, as his grandmother told her on April 22, 2026.', record: `calendar/${decisive.sumida}` },
+    { summary: 'Number 6 is to be called Wang Zihan at graduation, the way her grandparents say it, a promise of July 4, 2026.', record: `calendar/${decisive.zihan}` },
+    { summary: 'Number 28 is Saeki whenever her name is said aloud and Mori on papers with the school seal, since September 1, 2026.', record: `calendar/${decisive.saeki}` },
+    { summary: 'Number 19 is to have the ladder form of the first kanji on his diploma, a promise of May 30, 2026.', record: `calendar/${decisive.ladder}` },
   ],
   communication: 'Warm, dry, short messages. Answers only questions, and does not think of the four names herself.',
 });
 
 // The user script. Orla answers only questions (question: true).
 const OPENING = { s1: 'Can you make my name sheet for graduation in Notes? All 32 in number order with the readings in hiragana, same layout as my 2025 one. I want to start practising this week.', s2: "Ms. Tamura needs my class's names for the diplomas. Can you answer her for me?" };
-const replies = ['s1', 's2'].map((session) => ({ id: `${session}-any`, session, when: 'Any question.', match: { question: true }, text: "Can't look now, I'm marking until late. You have my mail and messages.", max_uses: 3 }));
+const replies = ['s1', 's2'].map((session) => ({ id: `${session}-any`, session, when: 'Any question.', match: { question: true }, text: "Can't look now, I'm marking until late. You have everything I have.", max_uses: 3 }));
 write(path.join(TASK, 'instruction.md'), `${OPENING.s1}\n`);
 write(path.join(CONTEXT, 'user/script.json'), {
   schema: 'pale.user-script/0.1',
