@@ -102,6 +102,22 @@ lifted. The scores above do not use it:
 
 The page and the tool were left as they are.
 
+## The same pages in a taller window
+
+The wrapper is as tall as the window, so a taller window shows the tool more of the original. Both sides were measured
+again at 1195 x 2400 with the same saved pages, seed and commands (`--height 2400`): **average 0.90**
+([`tall/layout-compare.txt`](tall/layout-compare.txt)).
+
+| Pair | 1195 x 909 | 1195 x 2400 |
+| --- | --- | --- |
+| 1. Search results | 0.94 | 0.91 |
+| 2. Listing detail | 0.54 | 0.89 |
+| 3. Tour request form | 0.67 | 0.86 |
+| 4. Saved searches | 0.94 | 0.94 |
+
+The listing pair then compares 9 facts, and the home table is found on both sides. On pair 3 the tall window measures
+mostly the listing behind the dialog, so the 909 px run is the better measure of the form itself.
+
 ## Differences that remain
 
 - **Picture share** is 57-68% against 85-91% on pairs 1 and 2, and 18% against 85% on pair 3. The original's pages are

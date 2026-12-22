@@ -2,7 +2,7 @@
 // Browser acceptance for Lintel's App-owned pages on the public Web Host.
 // Drives the pages in headless Chromium and confirms every effect through MCP,
 // on the same run the Host serves: node apps/lintel/tests/gui.browser.cjs
-// First the scripted workflows on the smoke fixture, then the pages on the App's own default seed.
+// First the scripted workflows on the smoke fixture, then the pages and the ordered workflow on the App's own default seed.
 // LINTEL_BROWSER_CHANNEL=chrome uses an installed Chrome instead of Playwright's own Chromium.
 const assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 const { chromium } = require('playwright');
@@ -23,7 +23,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
   const record = (name, condition = true, detail = '') => { assert.ok(condition, name + (detail ? ': ' + detail : '')); checks.push(name); console.log('ok - ' + name); };
   // The pages group homes at one address and building name.
   const building = l => (l.building || '') + '|' + l.address.replace(/,? (?:Unit |Apt |#)[^,]+/, ''), buildings = items => new Set(items.map(building)).size;
-  let host, infra, context, real;
+  let host, infra, context, real, ordered, inspector;
   try {
     host = await start({ app: 'lintel', registry, stateDir, run: 'gui-browser', profile: 'sandbox' });
     infra = new Client('lintel', 'infra', host.run, stateDir, 'lintel-gui-inspector', { registry }); await infra.initialize();
@@ -175,6 +175,62 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
       const offers = (await call('lintel.offers.list')).offers;
       record('Default seed: the landlord\'s earlier offer is on the offers page', offers.length > 0 && offers.every(o => shown['/plan/offers'].includes('Extend to ' + o.term_months + ' months')));
     }
+    // The ordered workflow on real listings: the default seed's renter searches, tours, applies, renews and answers
+    // an offer. Each step is confirmed through MCP, and its screenshot is the one in evidence/screenshots.
+    async function workflow() {
+      const registry = path.join(root, 'apps/lintel.registry.json');
+      ordered = await start({ app: 'lintel', registry, stateDir, run: 'gui-workflow', profile: 'sandbox' });
+      inspector = new Client('lintel', 'infra', ordered.run, stateDir, 'lintel-gui-workflow', { registry }); await inspector.initialize();
+      const call = (name, args = {}) => ordered.client.call(name, args), go = route => page.goto(ordered.url + route);
+      const dialog = async name => { const d = page.getByRole('dialog', { name }); await d.waitFor(); return d; };
+      await page.goto(ordered.accessUrl); await page.locator('.card').first().waitFor(); await page.locator('.map .cluster').first().waitFor();
+      await shot('search');
+      await go('/rentals?min_bedrooms=1&pets=cats'); await page.locator('.card').first().waitFor();
+      const before = (await call('lintel.saved_searches.list')).saved_searches.length;
+      await page.getByRole('button', { name: 'Save search' }).click(); await toast(/Search saved/);
+      const searches = (await call('lintel.saved_searches.list')).saved_searches;
+      record('Workflow on real listings: a search is saved', searches.length === before + 1 && searches.some(x => x.criteria.min_bedrooms === 1 && x.criteria.pets === 'cats'));
+      await go('/updates'); await page.locator('.saved').nth(before).waitFor(); await shot('updates');
+
+      const home = (await call('lintel.listings.get', { id: 'lst-chi-0053' })).listing;
+      await go('/listing/' + home.id); await heading(home.building); await shot('listing');
+      await page.locator('#tour').getByRole('button', { name: '1:00 pm' }).click();
+      await page.getByRole('button', { name: 'Request this time' }).click();
+      const tour = await dialog('Confirm your tour'), known = (await call('lintel.tours.list', {})).tours.map(t => t.id);
+      await shot('tour-confirm');
+      await tour.getByRole('button', { name: 'Confirm tour' }).click(); await page.waitForURL(/\/plan\/tours$/);
+      const booked = (await call('lintel.tours.list', {})).tours.find(t => !known.includes(t.id));
+      record('Workflow on real listings: the tour is booked', booked?.status === 'confirmed' && booked.listing_id === home.id);
+      await page.locator('[data-tour="' + booked.id + '"]').waitFor(); await shot('tours');
+      const listed = await page.locator('[data-tour]').evaluateAll(nodes => nodes.map(n => n.dataset.tour)), starts = Object.fromEntries((await call('lintel.tours.list', {})).tours.map(t => [t.id, t]));
+      const times = status => listed.filter(id => (starts[id].status === 'confirmed') === status).map(id => Date.parse(starts[id].start));
+      record('Workflow on real listings: the next tour comes first, then past ones newest first', times(true).length === 2 && times(true)[0] < times(true)[1] && times(false).every((t, i, all) => i === 0 || all[i - 1] >= t));
+
+      await go('/plan/applications/app-000005');
+      await page.getByLabel('Document type').selectOption('pay_stub'); await page.getByLabel('Document name').fill('November pay stub');
+      await page.getByRole('button', { name: 'Add document' }).click(); await toast(/Document added/);
+      await page.getByRole('button', { name: 'Review and submit' }).click();
+      const submit = await dialog('Submit application'); await shot('application-submit');
+      await submit.getByRole('button', { name: /^Submit/ }).click(); await toast(/submitted/);
+      record('Workflow on real listings: the application is received', (await call('lintel.applications.get', { id: 'app-000005' })).application.status === 'received');
+
+      await go('/plan/lease'); await page.locator('.lease-text pre').waitFor(); await shot('lease');
+      await go('/plan/renewal'); await page.locator('[data-renewal="rnw-0001"] [data-option]').first().getByRole('button', { name: 'Choose' }).click();
+      const accept = await dialog(/^Accept .* renewal$/); await shot('renewal-accept');
+      await accept.getByRole('button', { name: 'Accept renewal' }).click(); await toast(/accepted/);
+      const lease = (await call('lintel.lease.get')).lease;
+      record('Workflow on real listings: the renewal sets the next term', (await call('lintel.renewal.get', { id: 'rnw-0001' })).renewal.status === 'accepted' && Boolean(lease.next_term));
+
+      // The seed's own offer is already declined, so the landlord makes a new one.
+      await inspector.call('env.apply_event', { expected_version: (await call('lintel.policies.get')).version, event: { event_id: 'evt-gui-workflow-offer', at: '2026-12-17T09:00:00-06:00', operation: 'lintel.offer.issue',
+        payload: { offer_id: 'ofr-0002', lease_id: lease.id, kind: 'convert_term', term_months: 24, incentive: 500, respond_by: '2027-01-07T17:00:00-06:00' } } });
+      await go('/plan/offers'); await page.locator('[data-offer="ofr-0002"]').waitFor(); await shot('offers');
+      await page.locator('[data-offer="ofr-0002"]').getByRole('button', { name: 'Decline' }).click();
+      await (await dialog('Decline this offer?')).getByRole('button', { name: 'Decline' }).click(); await toast(/Response sent/);
+      record('Workflow on real listings: the offer is declined', (await call('lintel.offers.list')).offers.find(o => o.id === 'ofr-0002').status === 'declined');
+      await go('/inbox'); await page.locator('.message').first().waitFor(); await shot('inbox');
+      record('Workflow on real listings: the inbox lists every notification', await page.locator('.message').count() === (await call('lintel.notifications.list')).notifications.length);
+    }
     page.on('pageerror', e => problems.push('pageerror: ' + e.message));
     page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') problems.push(m.type() + ': ' + m.text()); });
     const base = host.url;
@@ -196,7 +252,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     const controller = fs.readFileSync(path.join(root, 'apps/lintel/gui/web/app.js'), 'utf8');
     record('Pages cover every Lintel business tool', allowed.every(name => controller.includes("'" + name + "'")), allowed.filter(n => !controller.includes("'" + n + "'")).join(', '));
     record('Business discovery has no management tools', allowed.every(x => !x.startsWith('env.')));
-    await shot('search');
+    await shot('smoke-search');
 
     await page.getByRole('button', { name: 'Price' }).click();
     await page.getByLabel('Maximum rent').fill('1500');
@@ -233,7 +289,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     await page.getByRole('link', { name: 'Updates' }).click();
     await heading('Updates');
     record('Updates page shows the saved search', await page.locator('.saved').count() === 1 && (await page.locator('.saved h3').innerText()).includes('$1,500'));
-    await shot('updates');
+    await shot('smoke-updates');
 
     // A concurrent MCP write makes the page's version stale: the write is refused and nothing is lost.
     await mcp('lintel.saved_searches.create', { criteria: { min_bedrooms: 2 }, expected_version: await version(), request_id: 'mcp-concurrent' });
@@ -252,20 +308,20 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     await heading('61 Mill Row, Apt B');
     record('Direct listing route renders the listing', (await page.locator('.detail-head .price').innerText()) === '$1,150/mo');
     record('Detail has section tabs and a sticky tour panel', await page.locator('.detail-tabs .tab').count() === 5 && await page.locator('#tour .side-card').count() === 1);
-    await shot('listing');
+    await shot('smoke-listing');
     await page.getByRole('button', { name: '10:00 am' }).click();
     await page.getByRole('button', { name: 'Request this time' }).click();
     const tourDialog = page.getByRole('dialog', { name: 'Confirm your tour' });
     await tourDialog.waitFor();
     record('Tour request shows the quote before booking', (await tourDialog.innerText()).includes('Sat, Jun 12, 2027') && (await tourDialog.innerText()).includes('Theo Brandt'));
-    await shot('tour-confirm');
+    await shot('smoke-tour-confirm');
     await tourDialog.getByRole('button', { name: 'Confirm tour' }).click();
     await page.waitForURL(/\/plan\/tours$/);
     let tours = (await mcp('lintel.tours.list', {})).tours;
     const booked = tours.find(t => t.slot_id === 'slot-0108-0612-1000');
     record('Confirmed tour is booked through MCP', booked && booked.status === 'confirmed');
     await page.locator('[data-tour="' + booked.id + '"]').waitFor();
-    await shot('tours');
+    await shot('smoke-tours');
     const download = page.waitForEvent('download');
     await page.locator('[data-tour="' + booked.id + '"]').getByRole('button', { name: 'Add to calendar' }).click();
     record('The calendar file is named after the tour, not its ID', /^tour-2027-06-12-61-mill-row\.ics$/.test((await download).suggestedFilename()));
@@ -309,7 +365,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     await submit.waitFor();
     const quote = (await mcp('lintel.applications.submit.preview', { id: 'app-000004' })).quote;
     record('Submit shows the same fee the quote gives', (await submit.innerText()).includes('$' + quote.fee));
-    await shot('application-submit');
+    await shot('smoke-application-submit');
     await submit.getByRole('button', { name: /^Submit/ }).click();
     await toast(/submitted/);
     application = (await mcp('lintel.applications.get', { id: 'app-000004' })).application;
@@ -321,7 +377,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     await page.goto(base + '/plan/lease');
     await page.getByRole('heading', { level: 2, name: '12 Tannery Row, Apt 4' }).waitFor();
     record('Lease page shows the lease text', (await page.locator('.lease-text pre').innerText()).length > 100);
-    await shot('lease');
+    await shot('smoke-lease');
     await page.getByRole('link', { name: 'Notice to vacate', exact: true }).click();
     await page.getByLabel('Move-out date').fill('2027-08-31');
     await page.getByRole('button', { name: 'Check this date' }).click();
@@ -350,7 +406,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     await page.locator('[data-option="opt-12"]').getByRole('button', { name: 'Choose' }).click();
     const accept = page.getByRole('dialog', { name: 'Accept 12-month renewal' });
     await accept.waitFor();
-    await shot('renewal-accept');
+    await shot('smoke-renewal-accept');
     await accept.getByRole('button', { name: 'Accept renewal' }).click();
     await toast(/accepted/);
     renewal = (await mcp('lintel.renewal.get', { id: 'rnw-0001' })).renewal;
@@ -363,7 +419,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     await page.locator('.plan-tabs').getByRole('link', { name: 'Landlord offers' }).click();
     await page.locator('[data-offer="ofr-0001"]').waitFor();
     record('Offer from an event appears on the offers page', (await page.locator('[data-offer="ofr-0001"]').innerText()).includes('$500 credit'));
-    await shot('offers');
+    await shot('smoke-offers');
     await page.locator('[data-offer="ofr-0001"]').getByRole('button', { name: 'Decline' }).click();
     await page.getByRole('dialog', { name: 'Decline this offer?' }).getByRole('button', { name: 'Decline' }).click();
     await toast(/Response sent/);
@@ -379,7 +435,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     await heading('Inbox');
     const notes = (await mcp('lintel.notifications.list')).notifications;
     record('Inbox lists every notification', await page.locator('.message').count() === notes.length);
-    await shot('inbox');
+    await shot('smoke-inbox');
     const withdrawn = all.items.length ? (await infra.call('env.snapshot', {})).snapshot.data.listings.find(l => l.status === 'withdrawn') : null;
     await page.goto(base + '/listing/' + withdrawn.id);
     await page.getByRole('heading', { level: 3, name: 'This listing is closed' }).waitFor();
@@ -391,6 +447,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     await heading('Something went wrong');
     record('Missing listing shows the App refusal', /does not exist/.test(await page.locator('main p').first().innerText()));
     await defaultSeed();
+    await workflow();
     // The one request the test aborted on purpose logs a failed load; anything else is a problem.
     const aborted = problems.findIndex(p => p.includes('net::ERR_FAILED'));
     if (aborted >= 0) problems.splice(aborted, 1);
@@ -401,7 +458,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ schema: 'lintel.gui-acceptance.v1', checked_at: new Date().toISOString(), browser: browser.version(), node: process.version, checks, passed: true }, null, 2) + '\n');
     console.log(checks.length + ' checks passed; screenshots in ' + out);
   } finally {
-    await context?.close(); await infra?.close(); await host?.close(); await real?.close(); await browser.close(); smoke.cleanup();
+    await context?.close(); await infra?.close(); await host?.close(); await real?.close(); await inspector?.close(); await ordered?.close(); await browser.close(); smoke.cleanup();
     fs.rmSync(stateDir, { recursive: true, force: true });
   }
 })().catch(e => { console.error(e); process.exitCode = 1; });

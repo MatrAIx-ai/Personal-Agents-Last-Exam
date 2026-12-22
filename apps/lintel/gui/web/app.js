@@ -675,7 +675,8 @@ function planShell(tab, ...content) {
 }
 async function toursTab() {
   const { tours } = await read('lintel.tours.list', {});
-  const upcoming = tours.filter(t => t.status === 'confirmed'), past = tours.filter(t => t.status !== 'confirmed');
+  const at = t => Date.parse(t.start);   // the next tour first; past ones newest first
+  const upcoming = tours.filter(t => t.status === 'confirmed').sort((a, b) => at(a) - at(b)), past = tours.filter(t => t.status !== 'confirmed').sort((a, b) => at(b) - at(a));
   const row = t => h('li', { class: 'row-card', dataset: { tour: t.id } },
     h('div', { class: 'when' }, h('span', { class: 'dom' }, parts(t.start).d), h('span', { class: 'mon' }, MONTHS[parts(t.start).mo - 1])),
     h('div', { class: 'grow' }, link('/listing/' + t.listing_id, { class: 'strong' }, t.address), h('p', { class: 'muted' }, day(t.start) + ', ' + clock(t.start) + ' – ' + clock(t.end) + (t.agent ? ' · with ' + t.agent.name : '')),

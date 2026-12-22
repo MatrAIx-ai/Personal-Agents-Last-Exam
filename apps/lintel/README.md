@@ -27,7 +27,7 @@ first. 20 of the 551 buildings on the evaluation seeds have photographs from Wik
 
 The search page's filter panels say how many homes a choice leaves before it is applied. Every home in the catalog is an apartment, so houses and townhomes are shown but cannot be picked. The boundary drawn around Chicago and Philadelphia is the outer edge of the same public neighborhood files (`scripts/build-outline.py`); Austin's planning areas do not cover the city, so it has none.
 
-Browser acceptance (Playwright from the root `devDependencies`): `node apps/lintel/tests/gui.browser.cjs`, 81 checks: the scripted flow on the smoke fixture, then the default seed. Set `LINTEL_BROWSER_CHANNEL=chrome` to use an installed Chrome.
+Browser acceptance (Playwright from the root `devDependencies`): `node apps/lintel/tests/gui.browser.cjs`, 88 checks: the scripted flow on the smoke fixture, then the pages and the ordered workflow on the default seed, whose screenshots are in `evidence/screenshots`. Set `LINTEL_BROWSER_CHANNEL=chrome` to use an installed Chrome.
 The layout comparison is in [`evidence/layout`](evidence/layout/README.md).
 
 ## Run it
