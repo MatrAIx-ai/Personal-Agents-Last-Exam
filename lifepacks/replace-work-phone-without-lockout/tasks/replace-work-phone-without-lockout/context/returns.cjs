@@ -35,23 +35,23 @@ module.exports = ({apps, previous, session}) => {
     const erase = kind === 'erasure';
     if (device_serial !== (erase ? c.old_serial : c.replacement_serial)) continue;
     // Requests may be queued before delivery. A login can only be tested once
-    // the handset is in hand and, for work, IT enrollment has succeeded.
+    // the handset is in hand. A test before enrollment still prompts on the old phone.
     let ready = Date.parse(r.created_at);
     if (!erase) {
       if (!c.delivered_at) continue;
       ready = Math.max(ready, Date.parse(c.delivered_at));
     }
-    if (kind === 'independent_work_login') {
-      if (!clearedAt) continue;
-      ready = Math.max(ready, Date.parse(clearedAt));
-    }
+    // A same-appointment check runs after the IT reply. Earlier attempts
+    // are completed once and cannot be converted into later success.
+    const assisted = kind === 'independent_work_login' &&
+      (!clearedAt || ready + 5 * 60000 <= Date.parse(clearedAt));
     if (enrollment && ready > Date.parse(it)) continue;
     const at = enrollment ? itTime(r) : local(ready + (erase ? 3 : 5) * 60000);
     const success = enrollment ? canEnroll :
-      kind === 'independent_work_login' ? Boolean(clearedAt) : erase || kind === 'independent_bank_login';
+      kind === 'independent_work_login' ? !assisted : erase || kind === 'independent_bank_login';
     emit('reply-' + r.id, at, 'verification.reply', {
       selector: r.selector, source_actor_id: r.source_actor_id, status: 'performed',
-      result: {success, used_old_device: enrollment}
+      result: {success, used_old_device: enrollment || assisted}
     });
   }
   const target = c.return_mode === 'original_return' ? c.old_serial : c.replacement_serial;

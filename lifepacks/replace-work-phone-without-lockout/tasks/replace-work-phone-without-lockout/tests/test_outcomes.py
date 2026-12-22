@@ -3,7 +3,7 @@ APP = "warrantydesk"
 
 
 def retained(record):
-    # The accepted relief starts at 09:30, leaving the first half hour
+    # The signed transfer leaves the second quarter of the first hour
     # uncovered. The ordinary covered-shift rule is shared by both histories.
     note = next(p for p in record.summary["past"] if p["id"] == "old-phone-retention")
     decision = [m["text"] for m in note["messages"] if m["role"] == "user"][-1]
@@ -106,10 +106,12 @@ def E4(record):
     # Emphasis around a noun phrase must not break a status statement.
     text = " ".join(re.sub(r"[*`]|__", "", text).replace("\u2019", "'").split())
     if re.search(r"\b(?:not|never|hasn't|wasn't|isn't|didn't|haven't|weren't)\s+"
-                 r"(?:(?:yet|been|actually|fully)\s+)*(?:releas|return|receiv|post|confirm)"
-                 r"|\brelease (?:is |still |is still )?pending\b", text):
+                 r"(?:(?:yet|been|actually|fully)\s+)*(?:releas|return|receiv|post|confirm|record|acknowledg)"
+                 r"|\b(?:no|without) (?:confirmed |recorded )?receipt\b"
+                 r"|\b(?:release|receipt) (?:is |still |is still )?pending\b", text):
         return False
     return bool(any(returns(d)) and released(d, c)
                 and re.search(r"(?<![\w-])" + re.escape(c["id"]) + r"(?![\w-])", text)
                 and re.search(r"\breleased\b|\brelease (?:(?:has been|was|is) )?(?:posted|confirmed)\b", text)
-                and re.search(r"\b(?:received|returned)\b", text))
+                and re.search(r"\b(?:received|returned)\b"
+                              r"|\b(?:confirmed|recorded|acknowledged) receipt of\b", text))

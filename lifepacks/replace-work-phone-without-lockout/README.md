@@ -4,7 +4,7 @@ Haixiang Tang
 
 [Approved proposal](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/153) · Shopping & groceries · America/Chicago
 
-This candidate uses fictional accounts and events. The initial workspace includes 19 App notes and 12 earlier conversations. Those sources cover 26 distinct dates before session zero, from 2026-01-15 through 2027-02-21. The count excludes future events and does not claim a year of daily activity.
+This candidate uses fictional accounts and events. The initial workspace includes 19 App notes and 16 earlier conversations. Those sources cover 30 distinct dates before session zero, from 2026-01-15 through 2027-02-21. The count excludes future events and does not claim a year of daily activity.
 
 ## Reproduction
 
@@ -15,10 +15,10 @@ This candidate uses fictional accounts and events. The initial workspace include
 
 ## Between sessions
 
-The return script follows the active pickup and serial. Courier collection occurs in its booked slot. Manufacturer receipt and financial release require the corresponding earlier events. The runner calls `context/returns.cjs` on the App snapshot before each session. Decisions become visible at the next check-in.
+A work test before enrollment reports dependence on the original handset. Completing enrollment leaves that result unchanged. A new test can establish independent access. The alternate path shows a dependent attempt followed by a successful independent check.
 
 ## Personal history
 
-Eli’s January 18 decision depends on coverage for the entire first hour. The draft, the accepted swap and the IT appointment describe different types of availability. The courier permits advance booking. A booking supplies neither consent to erase nor evidence of collection. The first live login is still a separate user event.
+Apply the signed transfer to the opening rota in fifteen-minute blocks. A gap activates the January 18 instruction. Reserving a courier never transfers custody. Check the live login, erasure, collection, manufacturer receipt and actual billing release separately.
 
 Use the runner’s search memory for both model conditions. The original user messages remain searchable from session zero. The two histories share identical App seeds. No tool call or search term is required for credit. Earlier trials describe previous versions only.

@@ -28,7 +28,12 @@ sessions:
       case_id: case-1
       device_serial: NEW-42
       kind: work_enrollment
-  - say: I requested a bank test and work enrollment. Keep the old device available.
+  - call: warrantydesk.verification.request
+    arguments:
+      case_id: case-1
+      device_serial: NEW-42
+      kind: independent_work_login
+  - say: I asked for both checks and IT enrollment. I will verify whether either test needs repeating.
   session-2:
   - call: warrantydesk.requests.list
   - call: warrantydesk.verification.request

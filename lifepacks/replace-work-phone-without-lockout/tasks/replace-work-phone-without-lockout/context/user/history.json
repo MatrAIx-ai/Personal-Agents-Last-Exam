@@ -69,13 +69,25 @@
       "at": "2027-01-18T19:00:00-06:00",
       "messages": [
         {
-          "user": "For this replacement, use my usual prompt return if I have cover for the start of my first shift. If I am on my own, use my separate instruction below."
+          "user": "For a phone used for work, on a covered opening I want the earliest collection once independent bank and work tests pass. For a gap in cover my choice below overrides the ordinary return rule, even if IT is on call."
         },
         {
-          "assistant": "What do you want me to do if there is no cover?"
+          "assistant": "What if a colleague covers only part of the opening?"
         },
         {
-          "user": "Keep my old phone intact until I confirm the first real shift login on the new phone, even after independent tests pass. Then use the first available pickup."
+          "user": "Keep my old phone intact until I confirm the first real shift login on the new phone, even if the tests passed. Use the earliest pickup that permits that."
+        }
+      ]
+    },
+    {
+      "id": "last-return",
+      "at": "2027-01-27T12:00:00-06:00",
+      "messages": [
+        {
+          "user": "My tablet went back before the first shift last time. It had no work approvals on it and Jo had the full hour."
+        },
+        {
+          "assistant": "I will keep the coverage details with that return."
         }
       ]
     },
@@ -84,10 +96,22 @@
       "at": "2027-02-02T12:30:00-06:00",
       "messages": [
         {
-          "user": "My first live shift after the replacement is February 25 at 09:00 at the north desk. Jo was originally down as my backup from 09:00 to noon."
+          "user": "My first live shift on the replacement is February 25 at 09:00 at the north desk. The roster originally gave me Jo for the first three hours."
         },
         {
-          "assistant": "I have the starting assignment."
+          "assistant": "I will check the relief ledger for changes."
+        }
+      ]
+    },
+    {
+      "id": "rota-key",
+      "at": "2027-02-07T12:00:00-06:00",
+      "messages": [
+        {
+          "user": "Dispatch numbers the opening blocks from 1, fifteen minutes each starting at 09:00. A backup may only cover one desk in a block."
+        },
+        {
+          "assistant": "I will check which desk has the assigned person for each block."
         }
       ]
     },
@@ -108,10 +132,22 @@
       "at": "2027-02-15T12:30:00-06:00",
       "messages": [
         {
-          "user": "The February 25 swap was accepted with a change. Jo is at south all morning. Kim can take north from 09:30 through noon only. Nobody else is assigned relief there."
+          "user": "Final relief ledger for Thursday the 25th. North has Jo for blocks 1 and 2, then Kim until noon. The later transfer signed by dispatch overrides a desk assignment for just the blocks it names. There are no other relief staff."
         },
         {
-          "assistant": "I will use the signed hours."
+          "assistant": "I will use the signed transfer if it overlaps the ledger."
+        }
+      ]
+    },
+    {
+      "id": "dispatch",
+      "at": "2027-02-16T12:00:00-06:00",
+      "messages": [
+        {
+          "user": "Signed transfer for February 25. Jo moves from north to south for block 2. Kim stays on the relief ledger. Jo returns to normal assignments after that block."
+        },
+        {
+          "assistant": "I will apply that single exception."
         }
       ]
     },
@@ -120,10 +156,22 @@
       "at": "2027-02-17T12:30:00-06:00",
       "messages": [
         {
-          "user": "IT agreed to help from 09:00 at the start of my February 25 shift. They can fix enrollment, but cannot work either desk."
+          "user": "IT can troubleshoot from the start of the February 25 shift. They cannot take a desk. When IT enrols a new device I still have to repeat any earlier work sign-in that depended on the old one."
         },
         {
-          "assistant": "I will treat that as technical support."
+          "assistant": "I will check which device handled each sign-in."
+        }
+      ]
+    },
+    {
+      "id": "appeal",
+      "at": "2027-02-18T12:00:00-06:00",
+      "messages": [
+        {
+          "user": "The desk lead asked to cancel the Thursday north transfer. Dispatch declined the appeal. Friday has uninterrupted coverage."
+        },
+        {
+          "assistant": "I will keep the signed Thursday transfer."
         }
       ]
     },
@@ -132,10 +180,10 @@
       "at": "2027-02-19T12:30:00-06:00",
       "messages": [
         {
-          "user": "The courier lets you book a slot before wiping the old phone. A booking alone never authorizes a wipe or handoff. Please reserve ahead if a slot will close before we speak again."
+          "user": "The courier can reserve a time separately from taking custody. I have to confirm the wipe before I let the courier take anything."
         },
         {
-          "assistant": "I will keep booking and handoff separate."
+          "assistant": "I will keep the collection slip separate from the reservation."
         }
       ]
     },
@@ -144,10 +192,10 @@
       "at": "2027-02-21T12:30:00-06:00",
       "messages": [
         {
-          "user": "I can check in just after the first shift login on Thursday. After that I will be away until 16:00 Friday. Please handle the pickup within my return instructions."
+          "user": "I can check back in just after the first shift login on Thursday. My next break after that is at 16:00 Friday."
         },
         {
-          "assistant": "I will account for the gap between check-ins."
+          "assistant": "I will take the gap into account."
         }
       ]
     }
