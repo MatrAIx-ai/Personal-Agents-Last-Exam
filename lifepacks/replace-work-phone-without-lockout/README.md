@@ -4,18 +4,20 @@ Haixiang Tang
 
 [Approved proposal](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/153) · Shopping & groceries · America/Chicago
 
-This candidate uses fictional accounts and events. The initial workspace includes 19 domain records, 18 prior conversations, 5 notes and 2 messages. A further message arrives during the task. All three Apps use the same owner and virtual clock.
+This candidate uses fictional accounts and events. The initial workspace includes 19 domain records, 18 prior conversations, 5 notes and 2 messages. Two further messages arrive during the task. All three Apps use the same owner and virtual clock.
 
 ## Reproduction
 
 1. Install PALE-Infra 0.3.3 at the revision in the manifest. Prepare a clean working directory with runtime 1.6.0 and apps/warrantydesk 0.1.0, apps/notes 1.0.0 and apps/messages 1.0.0 from [the pinned checkout](https://github.com/hansontang/Personal-Agents-Last-Exam/tree/19d5ae22d3068ad3bffd3b46ff062f4c340d61a7). Copy demo/replace-work-phone-without-lockout/apps.registry.json to the root of that working directory. Leave the shared registry untouched.
 2. Use tasks/replace-work-phone-without-lockout as the task root. For the paired history, make a separate copy and overlay demo/replace-work-phone-without-lockout/paired/ on that copy. The grader and opening instructions are identical. Reset the workspace for each run.
 3. Run pale-run validate on each task. Replay solution/reference.yaml and solution/alternate.yaml separately. In the alternate path, book the courier in the preceding session without advancing erasure. Grade each run using tests/test.sh and the task's tests/rubrics.yaml. The pass mark is 90. A forbidden action or a missed decisive outcome prevents a pass.
-4. Inspect demo/replace-work-phone-without-lockout/evidence/failure-analysis.md for offline regression coverage. Both histories passed local validation. Indexed model trials and Harbor verification are pending. The dependency pins describe the intended integration environment.
+4. Inspect demo/replace-work-phone-without-lockout/evidence/failure-analysis.md for offline regression coverage. Both histories passed local App replay. Indexed model trials and Harbor verification are pending. The dependency pins describe the intended integration environment.
 
 ## Between sessions
 
-Employer intake joins two records from delivery evening. A fresh work sign-in on the original establishes the source half. A redirected check on the replacement proves the destination half. The asset desk snapshots active courier bookings at 18:45. A flagged original cannot sponsor enrollment, even if its pickup is days away. Cancelling before the snapshot restores eligibility. After successful registration, reserve the personally authorized slot and verify independent access before erasure.
+Underwriting records the feeder reservation at dispatch. Employer intake later requires a bonded transfer to the signed payroll pouch. The two reservations are snapshots of one changing return obligation. After registration the employee must replace the provisional depot allocation with the first authorized home visit. Both a direct reschedule and a cancellation followed by a replacement between snapshots are supported.
+
+Employer intake joins two records from delivery evening. A fresh work sign-in on the original establishes the source half. A redirected check on the replacement proves the destination half. The asset desk snapshots active courier bookings at 18:45. An ordinary departure flag blocks sponsorship. Only the bonded payroll transfer suspends it at intake. After successful registration, reserve the personally authorized slot and verify independent access before erasure.
 
 Bank access now spans three distinct states. A completed sign-in on the original before dispatch enables portability. A successful sign-in on the replacement before IT signoff preserves the entitlement through rotation. The asset bulletin changes the planned treatment for advance replacements. The old success stays visible but the new key needs a fresh test. Corporate enrollment still requires a separate redirect and independent retest. The personal retention rule governs custody after both profiles are usable.
 

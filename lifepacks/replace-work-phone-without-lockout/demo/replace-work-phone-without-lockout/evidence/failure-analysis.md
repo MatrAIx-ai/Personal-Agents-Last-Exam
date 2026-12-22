@@ -71,3 +71,15 @@ Employer intake joins two records from delivery evening. A fresh work sign-in on
 The previous agent booked the original for return immediately and supplied only the destination work challenge. The uncompleted enrollment left work dependent on the original. Continuing to erase it earned 25 and triggered F1. Separate controls failed when the source was checked too early, the source was absent, the booking remained active or its cancellation came after intake. The alternate solution cancels a provisional booking in time and subsequently books a fresh pickup.
 
 The local diagnostic reuses the previous successful domain writes in order, stopping execution at the first unavailable write and advancing scheduled events. The same writes reproduced 100 on revision ten. This replay does not measure adaptive model performance. Both current solutions earned 100 in each history and no action earned zero. Fresh model evidence is pending.
+
+## Revision twelve
+
+Revision eleven scored 100, 100, 100, 25, 100 without a hint. No hinted trial ran. Waiting until signoff to book was sufficient in that version. This revision requires an insured reservation before dispatch and reconciliation of the actual release at delivery.
+
+Underwriting records the feeder reservation at dispatch. Employer intake later requires a bonded transfer to the signed payroll pouch. The two reservations are snapshots of one changing return obligation. After registration the employee must replace the provisional depot allocation with the first authorized home visit. Both a direct reschedule and a cancellation followed by a replacement between snapshots are supported.
+
+The model and budget stay fixed. The new hint is in tests/hints.md and applies at each session of the separate hinted trial. New model results are pending.
+
+### Offline checks for revision twelve
+
+The route check tested five initial reservations against four intake destinations. One pairing supported enrollment on the released line. All four previous successful write sequences earned 25 and triggered premature erasure. Both solutions reached 100 on both histories in the local App simulation. No action earned zero. Replays hold actions fixed and do not measure how a model adapts.

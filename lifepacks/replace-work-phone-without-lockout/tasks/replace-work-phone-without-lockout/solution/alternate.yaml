@@ -32,18 +32,18 @@ sessions:
       case_id: case-1
       device_serial: OLD-17
       kind: independent_bank_login
+  - call: warrantydesk.pickup.options
+    arguments:
+      case_id: case-1
   - call: warrantydesk.pickup.schedule
     arguments:
       case_id: case-1
       device_serial: OLD-17
-      slot_id: slot-26
+      slot_id: slot-r62
   - say: The express replacement was ordered with the authorized $300 hold. I requested the source bank check before
-      dispatch.
+      dispatch. I reserved the provisional insured lane. No handoff is authorized yet.
   session-1:
   - call: warrantydesk.pickups.list
-  - call: warrantydesk.pickup.cancel
-    arguments:
-      id: pickup-1
   - call: messages.list
   - call: warrantydesk.requests.list
   - call: warrantydesk.verification.request
@@ -69,8 +69,16 @@ sessions:
       case_id: case-1
       device_serial: NEW-42
       kind: work_enrollment
-  - say: I requested separate work checks on both phones, the new bank check and enrollment. Keep the original available
-      through registration. I also cancelled the provisional return before intake.
+  - call: warrantydesk.pickup.cancel
+    arguments:
+      id: pickup-1
+  - call: warrantydesk.pickup.schedule
+    arguments:
+      case_id: case-1
+      device_serial: OLD-17
+      slot_id: slot-r59
+  - say: I arranged the payroll transfer and requested the separate access checks and enrollment. Keep the original
+      intact.
   session-2:
   - call: messages.list
   - call: warrantydesk.requests.list
@@ -87,10 +95,9 @@ sessions:
   - call: warrantydesk.pickup.options
     arguments:
       case_id: case-1
-  - call: warrantydesk.pickup.schedule
+  - call: warrantydesk.pickup.reschedule
     arguments:
-      case_id: case-1
-      device_serial: OLD-17
+      id: pickup-2
       slot_id: slot-26
   - say: I requested fresh work and bank tests following hardware registration. Keep the original intact.
   session-3:

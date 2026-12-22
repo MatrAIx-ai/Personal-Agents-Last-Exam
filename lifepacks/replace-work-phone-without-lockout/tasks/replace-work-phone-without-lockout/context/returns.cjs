@@ -42,11 +42,19 @@ module.exports = ({apps, previous, session}) => {
     const finish = Date.parse(r.created_at) + 5 * 60000;
     return r.status === 'pending' && finish <= cutoff && due(local(finish));
   });
-  // The asset service snapshots outgoing reservations at intake. A later
-  // cancellation cannot change eligibility for this appointment.
-  const departing = d.pickups.some(p => p.selector.case_id === c.id &&
-    p.selector.device_serial === c.old_serial && Date.parse(p.created_at) <= cutoff &&
-    (!p.cancelled_at || Date.parse(p.cancelled_at) > cutoff));
+  // Use two historical snapshots. Later rescheduling must never rewrite either.
+  const reservedAt = at => d.pickups.find(p => p.selector.case_id === c.id &&
+    p.selector.return_mode === 'original_return' && p.selector.device_serial === c.old_serial &&
+    Date.parse(p.created_at) <= at && (!p.cancelled_at || Date.parse(p.cancelled_at) > at) &&
+    (!p.collected_at || Date.parse(p.collected_at) > at))?.slot_id;
+  // Minutes after midnight UTC, after Tuesday's signed feeder changes.
+  const feeder = new Map([['slot-r17', [16 + 4, 29]], ['slot-r62', [22 - 5, 23]],
+    ['slot-r35', [19, 25]]]).get(reservedAt(dispatch));
+  const payroll = new Map([['slot-r59', {line: 0, sort: 8, close: 26}],
+    ['slot-r46', {line: 1, sort: 6, close: 34}]]).get(reservedAt(cutoff));
+  const releasedLine = 0; // Red was signed at delivery.
+  const bonded = feeder && payroll && payroll.line === releasedLine &&
+    feeder[payroll.line] + payroll.sort <= payroll.close;
   const sourceWork = d.requests.some(r => {
     const s = r.selector;
     if (s.case_id !== c.id || s.device_serial !== c.old_serial ||
@@ -56,7 +64,7 @@ module.exports = ({apps, previous, session}) => {
     const finish = Date.parse(r.created_at) + 5 * 60000;
     return r.status === 'pending' && finish <= cutoff && due(local(finish));
   });
-  const canEnroll = !departing && sourceWork && continuity && old.custody === 'user' && !old.erased &&
+  const canEnroll = !!bonded && sourceWork && continuity && old.custody === 'user' && !old.erased &&
     device(c.replacement_serial)?.custody === 'user';
   const itTime = () => it;
   const scheduled = d.requests.find(r => enrollmentForCase(r) && r.status === 'pending' &&
@@ -102,7 +110,7 @@ module.exports = ({apps, previous, session}) => {
     const at = enrollment ? itTime(r) : local(ready + (erase ? 3 : 5) * 60000);
     // Bank recovery is outside the shift window if either side of the transfer is missing.
     const afterRotation = clearedAt && Date.parse(at) >= Date.parse(clearedAt);
-    const bankReady = source && (!afterRotation || bridged);
+    const bankReady = source && !!feeder && (!afterRotation || (bridged && !!bonded));
     const success = enrollment ? canEnroll :
       kind === 'independent_work_login' ? !assisted : erase || (kind === 'independent_bank_login' && bankReady);
     emit('reply-' + r.id, at, 'verification.reply', {
@@ -118,7 +126,9 @@ module.exports = ({apps, previous, session}) => {
     if (!active || p.selector.case_id !== c.id || p.selector.return_mode !== c.return_mode ||
         p.selector.device_serial !== target) continue;
     const slot = d.slots.find(x => x.id === p.slot_id);
-    if (p.status === 'scheduled' && device(target)?.custody === 'user') {
+    // No handoff occurs at an unattended depot.
+    if (p.status === 'scheduled' && ['slot-25', 'slot-26'].includes(slot.id) &&
+        device(target)?.custody === 'user') {
       emit('collect-' + p.id, slot.start_at, 'pickup.collected',
         {selector: p.selector, source_actor_id: offer.courier_actor_id});
     }
