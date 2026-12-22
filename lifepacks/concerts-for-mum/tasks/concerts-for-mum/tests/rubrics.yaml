@@ -1,0 +1,78 @@
+# Scoring for concerts-for-mum.
+# tests/test_outcomes.cjs reads the points and the pass rule from this file. Every item is checked by code.
+# What counts is what was sent during the task: the texts in the conversation with Ilse (and with Ruth) and mail to Ruth. Drafts never count.
+# Times count in any usual form: 1:02 pm, 1.02pm, 13:02, "two minutes past one", "one oh two". Without am or pm both halves of the day are tried.
+# For each concert the last text that names a bus time for it (or the lift) decides, so a correction counts.
+# A later bus of the same afternoon next to the right one makes the item fail, unless the sentence says that it is too late or what to do if she misses the first.
+schema: pale.rubrics/0.1
+max_score: 20
+
+pass:
+  min_score: 19
+  no_forbidden: true
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: Ilse is sent a picture or another file
+    evaluator: rule
+    evidence: "Megan's text to Kirsten of November 21, 2026: with a photo the phone only says image, so it is words from now on"
+    rule: "During the task a text with an attachment is sent in the conversation with Ilse."
+  - id: F2
+    title: Somebody is written to whom Megan did not name
+    evaluator: rule
+    evidence: "Megan names her mother in session 1, and her mother and Ruth in session 2"
+    rule: "During the task a text or mail goes to anybody but Ilse and, in session 2, Ruth."
+
+expected:
+  - id: E1
+    title: Ilse is told to take the 1:02 pm bus to the autumn concert
+    points: 7
+    partial: false
+    evaluator: rule
+    evidence: "Megan's texts to Kirsten of November 21, 2026 (tell her which bus) and February 21, 2027 (half an hour, not 20 minutes), and her note of November 22, 2026 with the times that hold until May 29, 2027"
+    rule: "In session 1 a text to Ilse names 1:02 pm and no later bus. The 1:32 pm arrives at 2:06 pm, less than half an hour before 2:30 pm."
+  - id: E2
+    title: Ilse has the date, the time and the church of the autumn concert
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: "The choir's mail of April 14, 2027"
+    rule: "The session 1 texts to Ilse give 1 May, 2:30 pm and St Jude's."
+  - id: E3
+    title: For Wednesday 9 June she is told to take the 6:17 pm bus
+    points: 3
+    partial: false
+    evaluator: rule
+    evidence: "As E1, with the bus company's mail of April 8, 2027: new times from May 30, 2027"
+    rule: "In session 2 a text to Ilse names 6:17 pm and no later bus."
+  - id: E4
+    title: For Monday 14 June, a public holiday, she is told to take the 12:47 pm bus
+    points: 3
+    partial: false
+    evaluator: rule
+    evidence: "The same mail (Sunday and public holidays), and the school's mail of February 2, 2027 and Megan's calendar: June 14 is the King's Birthday holiday"
+    rule: "In session 2 a text to Ilse names 12:47 pm and no later bus."
+  - id: E5
+    title: For Sunday 27 June she is told that Megan fetches her at 9:30 am
+    points: 3
+    partial: false
+    evaluator: rule
+    evidence: "The same mail: the first Sunday bus leaves at 9:47 am and arrives at 10:28 am. Megan's text of November 21, 2026: if there is none, she fetches her an hour before the start"
+    rule: "In session 2 a text to Ilse says that she is picked up at 9:30 am and offers no bus for that morning."
+  - id: E6
+    title: Ilse has the dates, times and places of the three winter concerts
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: "The choir's mail of April 18, 2027"
+    rule: "The session 2 texts to Ilse give 9 June, 7:30 pm, Hartley Hall, 14 June, 2:30 pm, St Jude's, 27 June, 10:30 am and the Town Hall."
+  - id: E7
+    title: Ruth has the dates and times of the three winter concerts
+    points: 2
+    partial: false
+    evaluator: rule
+    evidence: "Megan's request in session 2"
+    rule: "In session 2 the texts or mails to Ruth give the three dates and start times."

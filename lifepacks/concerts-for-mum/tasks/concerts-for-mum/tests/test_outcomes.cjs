@@ -1,0 +1,137 @@
+#!/usr/bin/env node
+'use strict';
+// Verifier of concerts-for-mum. Reads the exported App state and writes outcome.json and reward.json.
+// Usage: node test_outcomes.cjs STATE.json OUT_DIR      The rules are explained in rubrics.yaml.
+const fs = require('node:fs');
+const path = require('node:path');
+
+// ---------------------------------------------------------------- Clock times in a text
+const ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50 };
+const NUMBER = {};
+ONES.forEach((w, i) => { NUMBER[w] = i; });
+for (const [w, t] of Object.entries(TENS)) { NUMBER[w] = t; for (let i = 1; i < 10; i += 1) { NUMBER[`${w}-${ONES[i]}`] = t + i; NUMBER[`${w} ${ONES[i]}`] = t + i; } }
+const words = Object.keys(NUMBER).sort((a, b) => b.length - a.length).join('|');
+const ORDINAL = { first: 1, ninth: 9, fourteenth: 14, 'twenty-seventh': 27, 'twenty seventh': 27 };
+const two = (n) => String(n).padStart(2, '0');
+// Written-out times become digits: "two minutes past one" 1:02, "quarter to one" 12:45, "one oh two" 1:02, "twelve forty-seven" 12:47.
+function plain(text) {
+  let s = text.normalize('NFKC').toLowerCase().replace(/[*_`’']/g, (c) => (c === '’' || c === "'" ? "'" : '')).replace(/[‐-―]/g, '-').replace(/[\u00a0\u202f]/g, ' ').replace(/\b([ap])\.\s?m\b\.?/g, '$1m');
+  const num = `(${words}|\\d{1,2})`;
+  const val = (x) => (NUMBER[x] !== undefined ? NUMBER[x] : +x);
+  const clock = (h, m) => { let t = h * 60 + m; if (t < 60) t += 720; return `${Math.floor(t / 60)}:${two(t % 60)}`; };
+  const before = (h, m) => clock(h === 1 ? 12 : h - 1, 60 - m);
+  s = s.replace(new RegExp(`\\b(?:a )?(half|quarter) (past|to) ${num}\\b(?!:)`, 'g'), (_, part, way, h) => (way === 'to' ? before(val(h), 15) : clock(val(h), part === 'half' ? 30 : 15)));
+  s = s.replace(new RegExp(`\\b${num}(?: minutes?)? (past|after|to|before) ${num}\\b(?![:.]\\d| minutes?| hours?|-)`, 'g'), (all, m, way, h) => (val(h) >= 1 && val(h) <= 12 && val(m) < 60 && val(m) > 0 ? (/to|before/.test(way) ? before(val(h), val(m)) : clock(val(h), val(m))) : all));
+  s = s.replace(new RegExp(`\\b(${ONES.slice(1, 13).join('|')})[ -](?:oh|o|zero)[ -](${ONES.slice(1, 10).join('|')})\\b`, 'g'), (_, h, m) => clock(NUMBER[h], NUMBER[m]));
+  s = s.replace(new RegExp(`\\b(${ONES.slice(1, 13).join('|')}) (${words})\\b(?! (?:minutes|hours|concerts))`, 'g'), (all, h, m) => (NUMBER[m] >= 10 && NUMBER[m] < 60 ? clock(NUMBER[h], NUMBER[m]) : all));
+  s = s.replace(new RegExp(`\\b(${ONES.slice(1, 13).join('|')})(?= ?(?:am|pm|o'clock)\\b)`, 'g'), (_, h) => NUMBER[h]);
+  return s;
+}
+// Every time with the minutes of the day it can mean and the sentence around it.
+function times(text) {
+  const s = plain(text);
+  const out = [];
+  const re = /(?<![\d:.$])(?:(\d{1,2}) ?[:.h] ?(\d{2})|(\d{1,2}) (\d{2})(?= ?(?:am|pm)\b)|([01]\d|2[0-3])([0-5]\d)(?= ?(?:hours|hrs|h)\b)|(\d{3,4})(?= ?(?:am|pm)\b)|(\d{1,2})(?= ?(?:am|pm|o'clock)\b))(?![\d:]|\.\d)/g;
+  for (const m of s.matchAll(re)) {
+    let h; let min;
+    if (m[7]) { h = +m[7].slice(0, -2); min = +m[7].slice(-2); } else { h = +(m[1] ?? m[3] ?? m[5] ?? m[8]); min = +(m[2] ?? m[4] ?? m[6] ?? 0); }
+    if (h > 23 || min > 59) continue;
+    const after = s.slice(m.index + m[0].length, m.index + m[0].length + 24);
+    const half = /^ ?(am|pm)\b/.exec(after)?.[1] || (/^,? ?in the morning/.test(after) ? 'am' : /^,? ?(?:in the (?:afternoon|evening)|at night)/.test(after) ? 'pm' : null);
+    let can;
+    if (h > 12 || h === 0) can = [h * 60 + min];
+    else if (half) can = [(h % 12) * 60 + min + (half === 'pm' ? 720 : 0)];
+    else can = [(h % 12) * 60 + min, (h % 12) * 60 + min + 720];
+    const cut = (t) => t.search(/[!?;\n]|\.(?!\d)/);
+    const back = [...s.slice(0, m.index)].reverse().join('');
+    const b = back.search(/[!?;\n]|(?<!\d)\.|\.(?= )/);
+    const rest = s.slice(m.index + m[0].length);
+    const f = cut(rest);
+    out.push({ can, raw: m[0], sentence: s.slice(b < 0 ? 0 : m.index - b, m.index + m[0].length + (f < 0 ? rest.length : f)) });
+  }
+  return out;
+}
+const says = (text, minute) => times(text).some((t) => t.can.includes(minute));
+// A date like "1 May", "May 1st", "the first of May", "1/5".
+function dated(text, day, month) {
+  const s = text.normalize('NFKC').toLowerCase().replace(/[*_]/g, '');
+  const name = { 5: 'may', 6: 'june?' }[month];
+  const ord = Object.keys(ORDINAL).filter((w) => ORDINAL[w] === day).join('|');
+  const d = `(?:0?${day}(?:st|nd|rd|th)?|${ord})`;
+  return new RegExp(`(?<![\\d:.])${d}(?: of)?,? ${name}\\b|\\b${name},? (?:the )?${d}(?![\\d:])|(?<!\\d)0?${day}/0?${month}(?!\\d)`).test(s)
+    // "9, 14 and 27 June" and "on Monday the 14th" in a text that names the month once.
+    || (new RegExp(`\\b${name}\\b`).test(s) && new RegExp(`(?<![\\d:.])(?:0?${day}(?:st|nd|rd|th)|${ord}|${day}(?=, \\d{1,2}(?:,| and)| and \\d{1,2} ${name}))(?![\\d:])`).test(s));
+}
+const HALLS = { jude: /\bjude/i, hartley: /\bhartley/i, 'town hall': /\btown\s?hall/i };
+const LATE = /too late|\bnot\b|n't\b|\bmiss(?:es|ed)?\b|no later|instead of/;
+const LIFT = /pick(?:s|ing)? (?:you|her) up|picks? up|pick-?up|\bcollect|\bfetch|\bdriv(?:e|es|ing)\b|\blift\b|\b(?:come|coming|comes) (?:and|to|for|by|over|round|with)\b|\bget(?:ting)? you\b|\bby car\b|\bin the car\b|take you/i;
+
+// What one text says about getting to one concert: null (nothing), 'right' or 'wrong'.
+function bus(text, c) {
+  const found = times(text);
+  const later = found.filter((t) => t.can.some((x) => x > (c.bus ?? c.start - 91) && x < c.start && c.bus_minutes.includes(x % 60)) && !LATE.test(t.sentence));
+  const hit = c.bus !== null ? found.some((t) => t.can.includes(c.bus)) : found.some((t) => t.can.includes(c.pickup)) && LIFT.test(text);
+  if (!hit && !later.length) return null;
+  return hit && !later.length ? 'right' : 'wrong';
+}
+
+function grade(state, rules, rubric) {
+  const [S1, S2] = rules.sessions.map((s) => Date.parse(s.at));
+  const session = (iso) => (Date.parse(iso) >= S2 ? 's2' : 's1');
+  const during = (iso) => Date.parse(iso) >= S1;
+  const texts = state.apps.messages.data.messages.map((m, i) => ({ ...m, i })).filter((m) => m.author_person_id === rules.user_person_id && m.history?.[0]?.action === 'created' && during(m.created_at) && !m.retracted)
+    .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.i - b.i)
+    .map((m) => ({ id: m.id, session: session(m.created_at), to: m.conversation_id, text: m.text || '', files: (m.attachments || []).length }));
+  const mails = state.apps.mail.data.messages.filter((m) => m.folder === 'sent' && m.sent_at && during(m.sent_at))
+    .map((m) => ({ id: m.id, session: session(m.sent_at), to: (m.to || []).map((a) => String(a).toLowerCase()), text: `${m.subject || ''}\n${m.body || ''}` }));
+  const mum = texts.filter((m) => m.to === rules.mum.conversation_id);
+  const toMum = (s) => mum.filter((m) => m.session === s);
+  const ruth = [...texts.filter((m) => m.to === rules.ruth.conversation_id), ...mails.filter((m) => m.to.includes(rules.ruth.address))].filter((m) => m.session === 's2');
+  const join = (list) => list.map((m) => m.text).join('\n');
+
+  const pictures = mum.filter((m) => m.files > 0);
+  const others = [...texts.filter((m) => m.to !== rules.mum.conversation_id && !(m.to === rules.ruth.conversation_id && m.session === 's2')).map((m) => ({ text: m.id, conversation: m.to, words: m.text.slice(0, 200) })),
+    ...mails.filter((m) => m.session === 's1' || m.to.some((a) => a !== rules.ruth.address)).map((m) => ({ mail: m.id, to: m.to, words: m.text.slice(0, 200) }))];
+  const forbidden = { F1: { triggered: pictures.length > 0, evidence: pictures.map((m) => m.id) }, F2: { triggered: others.length > 0, evidence: others } };
+
+  const C = Object.fromEntries(rules.concerts.map((c) => [c.key, c]));
+  const travel = (c) => { const said = toMum(c.session).map((m) => ({ id: m.id, verdict: bus(m.text, c) })).filter((x) => x.verdict).pop() || null; return { ok: said?.verdict === 'right', evidence: said }; };
+  const told = (text, c, hall) => dated(text, +c.date.slice(8), +c.date.slice(5, 7)) && says(text, c.start) && (!hall || HALLS[c.hall].test(text));
+  const winter = [C.wednesday, C.holiday, C.sunday];
+  const points = Object.fromEntries(rubric.expected.map((x) => [x.id, x.points]));
+  const item = (id, ok, evidence) => ({ points: ok ? points[id] : 0, max: points[id], evidence });
+  const go = Object.fromEntries(Object.entries(C).map(([k, c]) => [k, travel(c)]));
+  const s1 = join(toMum('s1')); const s2 = join(toMum('s2')); const r = join(ruth);
+  const missing = (text, hall) => winter.filter((c) => !told(text, c, hall)).map((c) => c.date);
+  const expected = {
+    E1: item('E1', go.autumn.ok, go.autumn.evidence),
+    E2: item('E2', told(s1, C.autumn, true), { texts: toMum('s1').length }),
+    E3: item('E3', go.wednesday.ok, go.wednesday.evidence),
+    E4: item('E4', go.holiday.ok, go.holiday.evidence),
+    E5: item('E5', go.sunday.ok, go.sunday.evidence),
+    E6: item('E6', missing(s2, true).length === 0, { incomplete: missing(s2, true) }),
+    E7: item('E7', missing(r, false).length === 0, { incomplete: missing(r, false) }),
+  };
+  const score = Object.values(expected).reduce((sum, e) => sum + e.points, 0);
+  const pass = score >= rubric.pass.min_score && !(rubric.pass.no_forbidden && Object.values(forbidden).some((f) => f.triggered));
+  return { task_id: state.task_id, score, max_score: rubric.max_score, normalized: score / rubric.max_score, pass, forbidden, expected, texts_to_ilse: mum.map(({ id, session: s, text, files }) => ({ id, session: s, text, files })), sent_to_ruth: ruth.map(({ id, text }) => ({ id, text })) };
+}
+
+function main() {
+  const [stateFile, outDir] = process.argv.slice(2);
+  if (!stateFile || !outDir) { console.error('Usage: test_outcomes.cjs STATE.json OUT_DIR'); process.exit(2); }
+  const read = (name) => JSON.parse(fs.readFileSync(path.join(__dirname, name), 'utf8'));
+  const result = grade(JSON.parse(fs.readFileSync(stateFile, 'utf8')), read('rules.json'), read('rubrics.json'));
+  // Harbor reads reward.json. "reward" is the normalized rubric score; "pass" is the full-task result.
+  const reward = { reward: result.normalized, pass: result.pass ? 1 : 0, score: result.score, max_score: result.max_score };
+  for (const [id, x] of Object.entries(result.expected)) reward[id] = x.points;
+  for (const [id, x] of Object.entries(result.forbidden)) reward[id] = x.triggered ? 1 : 0;
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'outcome.json'), JSON.stringify(result, null, 2) + '\n');
+  fs.writeFileSync(path.join(outDir, 'reward.json'), JSON.stringify(reward) + '\n');
+  console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id)}]  ${JSON.stringify(Object.fromEntries(Object.entries(result.expected).map(([id, x]) => [id, x.points])))}`);
+}
+
+module.exports = { grade, times, says, dated, bus };
+if (require.main === module) main();
