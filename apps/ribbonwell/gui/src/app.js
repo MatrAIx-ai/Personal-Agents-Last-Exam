@@ -239,7 +239,10 @@ async function showClaims() {
         c.note ? el('p', {class: 'body-text'}, 'Your note: ' + c.note) : null),
       el('div', {class: 'rw-price'}, line('Price', money(i.price_cents) + (c.quantity > 1 ? ' each · ' + c.quantity + ' of them' : ''))),
       active || c.status === 'lapsed' ? buttons(
-        act('Edit', 'claims.update', () => ({heading: 'Your claim on “' + c.item_name + '”', fields: [{name: 'quantity', label: 'How many', type: 'number', value: c.quantity, required: 'Enter how many, from 1 to 20.', whole: [1, 20, 'Enter how many, from 1 to 20.']}, {name: 'note', label: 'Private note, only you see it', type: 'textarea', value: c.note, max: 500},
+        act('Edit', 'claims.update', () => ({heading: 'Your claim on “' + c.item_name + '”', fields: [c.item_removed
+          // The item is off the list, so the claim can only keep or lower its count.
+          ? {name: 'quantity', label: 'How many (it was taken off the list, so keep or lower this)', type: 'number', value: c.quantity, required: 'Enter how many, from 1 to ' + c.quantity + '.', whole: [1, c.quantity, 'Enter how many, from 1 to ' + c.quantity + '.']}
+          : {name: 'quantity', label: 'How many', type: 'number', value: c.quantity, required: 'Enter how many, from 1 to 20.', whole: [1, 20, 'Enter how many, from 1 to 20.']}, {name: 'note', label: 'Private note, only you see it', type: 'textarea', value: c.note, max: 500},
           ...(c.status === 'purchased' || c.item_removed ? [] : [{name: 'until', label: 'Hold until (at most 14 days ahead; blank to keep)', type: 'datetime-local', value: ''}]),
           {name: 'exchange', label: 'Gift for an exchange', type: 'select', value: c.for_exchange_id ?? '', options: [['', 'Not for an exchange'], ...state.exchanges.filter(x => x.status === 'drawn' && x.my_giftee?.member_id === c.list_owner_member_id || x.exchange_id === c.for_exchange_id).map(x => [x.exchange_id, x.name])]}],
           build: v => ({name: 'claims.update', args: {id: c.claim_id, patch: {quantity: Number(v.quantity), note: blank(v.note), ...(v.until ? {reserved_until: stamp(v.until)} : {}), for_exchange_id: v.exchange || null}}})})),
