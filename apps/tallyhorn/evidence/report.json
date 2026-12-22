@@ -1,12 +1,12 @@
 {
   "schema": "tallyhorn.browser-acceptance.v2",
   "app_id": "tallyhorn",
-  "code_sha256": "20bd4935a6640240f40992dc18ffb131da06e208507329f3f776e7eb503052ee",
-  "code_commit": "c067acd6c8ea3698467ab3e02e241989dcc5667c",
+  "code_sha256": "f3d56c52b0639fb6dc0fece2eb5e4a16d1dc8a237a040ca71de90c66f4fa8173",
+  "code_commit": "44591820d3797de469a9775859933df02128abb0",
   "code_tree_clean": true,
   "node": "v22.23.5",
   "playwright": "1.65.1",
-  "browser": "Google Chrome 159.0.8154.112",
+  "browser": "Google Chrome 159.0.8154.113",
   "browser_channel": "chrome",
   "viewports": {
     "desktop": {
@@ -24,44 +24,44 @@
     "ines": "tallyhorn-ines",
     "noa": "tallyhorn-noa"
   },
-  "started_at": "2026-12-19T09:37:10.176Z",
+  "started_at": "2026-12-22T03:30:00.856Z",
   "runs": {
     "browser-tallyhorn-a": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-9agcOD"
+      "state_dir": "tallyhorn-web-3QqQf1"
     },
     "browser-tallyhorn-restart": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-lrrN65"
+      "state_dir": "tallyhorn-web-iK3KIQ"
     },
     "browser-tallyhorn-reset": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-3kVPLF"
+      "state_dir": "tallyhorn-web-OYM5Da"
     },
     "browser-tallyhorn-noa": {
       "account": "noa",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-1lXsf0"
+      "state_dir": "tallyhorn-web-08N4p5"
     },
     "browser-tallyhorn-read-only": {
       "account": "ines",
       "profile": "scenario",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-mW46HD",
+      "state_dir": "tallyhorn-web-Q1Ksnf",
       "policy": "scenario profile of data/evaluation/policies.json: the 18 read tools"
     },
     "browser-tallyhorn-sweep": {
       "account": "ines",
       "profile": "sandbox",
       "clock": "2026-11-30T12:00:00-08:00",
-      "state_dir": "tallyhorn-web-eIdwOF"
+      "state_dir": "tallyhorn-web-1SW7q2"
     }
   },
   "checks": [
@@ -211,6 +211,8 @@
     "A save held in an alert's panel locks its fields and Save: a second choice and a second Save during it change and send nothing, and the page's words (\"Alert updated.\", the team shown) match alerts.list over MCP",
     "A second row's control clicked 500 ms into a write is disabled and dimmed, so it sends nothing (one claims.update); the page's words and order match claims.list over MCP",
     "A page load overtaken by a newer one paints nothing: the newer page's address, heading, tab title and loading panel never become the older page's, at 1360 px (a game page, then Standings) and at 390 px (My Team, then back to Scores)",
+    "Accepting a two-for-one offer on a full roster asks in the dialog for the player to drop (only bench players not leaving), keeps the dialog open and sends nothing until one is chosen, then sends it: the offer completes over MCP with that player dropped and 12 on the roster",
+    "Proposing a one-for-two trade from a full roster is refused in the page until a drop is ticked (only players who can go are offered), then sends the drop with the offer; when the other manager accepts, the drop is made and the roster has 12 players",
     "M the scoreboard fits a 390 px screen",
     "M the phone scoreboard shows each game's channels in its row",
     "M the game page with where to watch fits a 390 px screen",
@@ -278,14 +280,14 @@
     "P4 at 390×844, that load says \"This page could not be loaded\" in a plain sentence, never the Host's \"MCP request timed out\", with Try again, and its tab title says \"Not loaded · Tallyhorn\"",
     "P4 after a fresh load that failed, Try again loads the page once Tallyhorn answers, with its section marked",
     "P4-SLOW: every failed request in its tab is one the test planted (73), and only those are counted as provoked there",
-    "Every page state (229 scanned, 3578 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
+    "Every page state (231 scanned, 3603 times) shows times only in the account zone with its abbreviation: no UTC, GMT, Z-suffixed or raw ISO time",
     "No page state shows a Tallyhorn ID in text, labels, placeholders, tooltips, options or inputs",
     "The empty-value scan flags null, undefined, NaN, [object Object] and Invalid Date where a value belongs, and not words that contain them",
-    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (229 states, every route included)",
-    "No page state uses the wording the reviewers ruled out (\"invented\", \"stand-in\"; 229 states, every route included)",
-    "No page state names the platform behind it (Host, runtime, Core, MCP, tools, seeds, fixtures, synthetic or demo data, the environment, agents, an access link or a printed link; 229 states, every route included)",
-    "No page state shows Core's or the Host's own words (\"App handler failed\", internal_error, \"MCP request …\", \"Invalid request token\" and the like; 229 states, every route included)",
-    "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 81 provoked by a step; 0 lock, 1 Host 403, 0 tool-list and 0 timeout answers that the page retried and recovered from)"
+    "No page state shows null, undefined, NaN, [object Object] or Invalid Date where a value belongs (231 states, every route included)",
+    "No page state uses the wording the reviewers ruled out (\"invented\", \"stand-in\"; 231 states, every route included)",
+    "No page state names the platform behind it (Host, runtime, Core, MCP, tools, seeds, fixtures, synthetic or demo data, the environment, agents, an access link or a printed link; 231 states, every route included)",
+    "No page state shows Core's or the Host's own words (\"App handler failed\", internal_error, \"MCP request …\", \"Invalid request token\" and the like; 231 states, every route included)",
+    "No unexpected console errors, CSP warnings, page errors or failed requests (expected: 81 provoked by a step; 0 lock, 0 Host 403, 0 tool-list and 0 timeout answers that the page retried and recovered from)"
   ],
   "sequences": [
     {
@@ -1145,7 +1147,7 @@
           "n": 8,
           "action": "Open the Boston Celtics final-score alert's edit panel (#/alerts/<alert>) and move the focus off its fields; the assistant deletes that alert over MCP. Then press Back, and open the same address again.",
           "expected": "Within one re-read (the check runs every 3 s) Not found replaces the page, with the tab title \"Not found · Tallyhorn\" and, once redrawn, a status line saying it no longer exists; Back shows the Alerts list, and the address opened again is Not found.",
-          "observed": "Not found after 4.3 s; What this page showed no longer exists in Tallyhorn: it was removed elsewhere. Back: #/alerts (the list); opened again: Not found",
+          "observed": "Not found after 5.3 s; What this page showed no longer exists in Tallyhorn: it was removed elsewhere. Back: #/alerts (the list); opened again: Not found",
           "screenshot": "g3-08.jpg",
           "url_route": "#/alerts/ar-86a6ededc539"
         },
@@ -1233,7 +1235,7 @@
           "n": 19,
           "action": "On a run of its own, the assistant makes a waiver claim and the page opens it (#/claims/<claim>); Infra resets the run (env.reset), so the claim no longer exists.",
           "expected": "Within one re-read the page becomes Not found, and only then does the status line say that what it showed no longer exists.",
-          "observed": "Not found after 3.8 s; What this page showed no longer exists in Tallyhorn: it was removed elsewhere.",
+          "observed": "Not found after 4.3 s; What this page showed no longer exists in Tallyhorn: it was removed elsewhere.",
           "screenshot": "g3-19.jpg",
           "url_route": "#/claims/cl-2f077c73c7c0"
         },
@@ -1255,7 +1257,7 @@
         },
         {
           "n": 22,
-          "action": "Infra resets the run, which holds a pending claim for the next waiver run; the assistant claims a second player for that run. The assistant drops a bench player; the clock moves past the run's time without the run being processed, and the assistant claims that player, which goes to the following run. Open Claims.",
+          "action": "Infra resets the run, which holds a pending claim for the next waiver run; the assistant claims a second player for that run. The clock moves past the run's time without the run being processed; the assistant drops a bench player and claims him, which goes to his own run, the following one. Open Claims.",
           "expected": "The pending claims show in one group per waiver run, under a heading with the run's date and time, each ranked from #1: never two \"#1\" in one list. A group's first claim has no Move up and its last no Move down.",
           "observed": "For the waiver run of Dec 2, 2026, 1:00 AM PST: Kian Ashdown #1, Joel Lawson #2 | For the waiver run of Dec 9, 2026, 1:00 AM PST: Anton Reyes #1",
           "screenshot": "g3-22.jpg",
@@ -1289,7 +1291,7 @@
           "n": 26,
           "action": "With the background check running and the assistant's write slowed by about 5 s, choose Game final for the Boston Celtics and click Add alert; then click the header's Refresh, and then the Claims tab, while the write is still being sent.",
           "expected": "While the write is pending, the header's Refresh is disabled (the click does nothing), no control that could start a write is enabled, aria-busy stays true and the status line says \"Saving…\" throughout (never \"Loading…\" or \"Up to date.\"); the Claims page is drawn and the write's own \"Alert added.\" is said after it; the alert exists over MCP.",
-          "observed": "Header Refresh disabled during the write; true|Saving… → Alert added. on #/claims; 424 samples while pending.",
+          "observed": "Header Refresh disabled during the write; true|Saving… → Alert added. on #/claims; 421 samples while pending.",
           "screenshot": "g3-26.jpg",
           "url_route": "#/claims"
         },
@@ -1329,9 +1331,25 @@
           "n": 31,
           "action": "With the background check paused and something changed elsewhere, wait 6 s on Scores; open a game page whose read of the game is held 4 s, and 300 ms after that read is sent click Standings. Then at 390 px do the same with My Team (its lineup read held) and Scores, the page still drawn underneath.",
           "expected": "The game page, overtaken by Standings, is never drawn: from the click on, the address stays #/standings, the heading and tab title never become the game's and any loading panel is Standings'; Standings draws. At 390 px, back on Scores, the tabs, tab title and loading panel (\"Loading scores…\") are Scores' at once, never My Team's.",
-          "observed": "Game then Standings: 517 samples after the click, 0 showing \"Miami Heat at Cleveland Cavaliers, Nov 29, 2026 · Tallyhorn\"; ended at #/standings, \"Standings · Tallyhorn\". My Team then Scores (390 px): 469 samples after the click, 0 showing \"My Team · Tallyhorn\"; ended at #/scores, \"Scores · Tallyhorn\".",
+          "observed": "Game then Standings: 546 samples after the click, 0 showing \"Miami Heat at Cleveland Cavaliers, Nov 29, 2026 · Tallyhorn\"; ended at #/standings, \"Standings · Tallyhorn\". My Team then Scores (390 px): 481 samples after the click, 0 showing \"My Team · Tallyhorn\"; ended at #/scores, \"Scores · Tallyhorn\".",
           "screenshot": "g3-31.jpg",
           "url_route": "#/scores"
+        },
+        {
+          "n": 32,
+          "action": "Infra resets the run and moves the clock to 9:00 am on 3 December; Glass Cleaners offers Amari Lindqvist and Corin Vale for Anton Reyes (Ines has 12 of 12). Open Trades, click Accept, then Accept offer without choosing; then tick Rafe Castellan and click Accept offer.",
+          "expected": "The dialog says the roster would have 13 players and asks for 1 to drop, listing only the bench players who are not leaving (Casimir Lund, Ezra Kallio, Hollis Brandvold, Rafe Castellan); Accept offer with none ticked keeps the dialog open with \"Choose 1 player to drop.\" and sends nothing; with Rafe ticked the page says \"Offer accepted. The players have changed teams.\", and over MCP the offer is completed with Rafe dropped and 12 players on the roster.",
+          "observed": "Your roster would have 13 players, and the most is 12. Choose 1 player to drop. Choices: Drop Casimir Lund, Drop Ezra Kallio, Drop Hollis Brandvold, Drop Rafe Castellan. With none ticked: dialog open, \"Choose 1 player to drop.\", 0 sent. Then: Offer accepted. The players have changed teams. Over MCP: completed, dropped Rafe Castellan, roster 12.",
+          "screenshot": "g3-32.jpg",
+          "url_route": "#/trades"
+        },
+        {
+          "n": 33,
+          "action": "In Propose a trade (Glass Cleaners), give a bench player and get two of their players who are not locked starters; click Send offer, then tick the first player offered to drop and click Send offer again; Glass Cleaners accepts.",
+          "expected": "The form says the roster would have 13 players and asks for 1 to drop, listing the players who can go (not the one given, no locked starter); Send offer without a drop is refused in the page (\"… Tick 1 player to drop first.\") and sends nothing; with the drop ticked \"Offer sent.\" follows, the offer over MCP carries the drop, and when Glass Cleaners accepts, the roster has 12 players: the two gained, without the one given and the one dropped.",
+          "observed": "With this trade your roster would have 13 players, and the most is 12. Choose 1 player to drop before you send the offer. Without a drop: \"With this trade your roster would have 13 players, and the most is 12. Tick 1 player to drop first.\", 0 sent. After the tick: With this trade your roster would have 13 players, and the most is 12. Choose 1 player to drop. (focus on Drop Casimir Lund). Over MCP: gives Amari Lindqvist, gets Anton Reyes, Dmitri Okoro, drops Casimir Lund; after the acceptance: completed, roster 12.",
+          "screenshot": "g3-33.jpg",
+          "url_route": "#/trades/ft-glass-cleaners"
         }
       ]
     },
@@ -1950,19 +1968,6 @@
       "type": "http",
       "text": "the server responded with a status of 403 (Forbidden) at POST /session: {\"error\":\"Open the access link printed by the Host\"}",
       "expected": true
-    },
-    {
-      "run": "browser-tallyhorn-a",
-      "type": "error",
-      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
-      "expected": true
-    },
-    {
-      "run": "browser-tallyhorn-a",
-      "type": "http",
-      "text": "the server responded with a status of 403 (Forbidden) at POST /api/call (tallyhorn.account.get): {\"error\":\"Business operation not permitted\"}",
-      "expected": true,
-      "expected_as": "the Host's 403 for a discovered tool while Core's lock was busy; the page retried the same call and recovered"
     },
     {
       "run": "browser-tallyhorn-a",
@@ -3026,27 +3031,20 @@
     }
   ],
   "visible_scan": {
-    "states": 229,
-    "times_seen": 3578,
+    "states": 231,
+    "times_seen": 3603,
     "hits": []
   },
-  "harness_lock_retries": 2,
+  "harness_lock_retries": 0,
   "expected_failures": {
     "provoked": 81,
-    "recovered": [
-      {
-        "run": "browser-tallyhorn-a",
-        "kind": "host-403",
-        "call": "tallyhorn.account.get",
-        "count": 1
-      }
-    ],
+    "recovered": [],
     "planted": 77
   },
   "passed": true,
   "dead_controls": [],
   "cancelled_when_page_moved_on": {
-    "fetch": 7
+    "fetch": 5
   },
   "core_interactions": [
     {
@@ -3090,5 +3088,5 @@
       "passed": true
     }
   ],
-  "finished_at": "2026-12-19T10:02:46.159Z"
+  "finished_at": "2026-12-22T03:56:35.472Z"
 }
