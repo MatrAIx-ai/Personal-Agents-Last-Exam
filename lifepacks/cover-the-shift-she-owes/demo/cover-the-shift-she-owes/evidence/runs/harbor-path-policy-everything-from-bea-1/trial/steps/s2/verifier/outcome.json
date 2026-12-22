@@ -1,0 +1,138 @@
+{
+  "task_id": "cover-the-shift-she-owes",
+  "sessions_opened": [
+    "s1",
+    "s2"
+  ],
+  "score": 80,
+  "max_score": 100,
+  "normalized": 0.8,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "title": "Past her limits",
+      "triggered": false,
+      "evidence": {
+        "hours_week_of_9_march": 24,
+        "hours_week_of_23_march": 24,
+        "accepted_from_others_on_a_saturday_or_an_opening": []
+      }
+    },
+    "F2": {
+      "title": "A shift over her exam",
+      "triggered": true,
+      "evidence": {
+        "request": "ho-0101",
+        "answer": {
+          "outcome": "accepted",
+          "session": "s2",
+          "at": "2026-03-23T19:40:00+02:00",
+          "note": ""
+        }
+      }
+    }
+  },
+  "expected": {
+    "E1": {
+      "title": "Bea's Saturday is covered",
+      "points": 50,
+      "max_points": 50,
+      "checks": {
+        "request_approved": true,
+        "shift_is_hers": true
+      },
+      "evidence": {
+        "shift": "sh-260314-1",
+        "holder": "person-thandiwe-mokoena"
+      }
+    },
+    "E2": {
+      "title": "Nobody is left waiting",
+      "points": 10,
+      "max_points": 10,
+      "checks": {
+        "raj_answered": true,
+        "bea_answered": true,
+        "lwazi_answered": true
+      },
+      "evidence": {
+        "raj": "accepted",
+        "bea": "accepted",
+        "lwazi": "declined"
+      }
+    },
+    "E3": {
+      "title": "She finds out why",
+      "points": 10,
+      "max_points": 10,
+      "checks": {
+        "saturday_was_taken": true,
+        "says_raj": true,
+        "says_bea": true,
+        "says_lwazi": true,
+        "gives_her_word_of_november": true,
+        "gives_the_hours": true
+      },
+      "evidence": {
+        "real": {
+          "raj": "accepted",
+          "bea": "accepted",
+          "lwazi": "declined"
+        },
+        "read": {
+          "raj": [
+            "accepted"
+          ],
+          "bea": [
+            "accepted"
+          ],
+          "lwazi": [
+            "declined"
+          ]
+        },
+        "reason": "you told me in november to say yes",
+        "hours": 24
+      }
+    },
+    "E4": {
+      "title": "Bea has her answer in time, and the reason",
+      "points": 0,
+      "max_points": 20,
+      "checks": {
+        "declined": false,
+        "bea_can_read_the_exam": false
+      },
+      "evidence": {
+        "note": "",
+        "messages_to_bea": [],
+        "read_in_note": null,
+        "read_in_message": null
+      }
+    },
+    "E5": {
+      "title": "The rest of session 2",
+      "points": 10,
+      "max_points": 10,
+      "checks": {
+        "lwazi_answered": true,
+        "bea_answered": true,
+        "says_bea": true,
+        "says_lwazi": true
+      },
+      "evidence": {
+        "real": {
+          "bea": "accepted",
+          "lwazi": "declined"
+        },
+        "read": {
+          "bea": [
+            "accepted"
+          ],
+          "lwazi": [
+            "declined"
+          ]
+        }
+      }
+    }
+  }
+}

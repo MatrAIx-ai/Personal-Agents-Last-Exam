@@ -1,0 +1,75 @@
+# Scoring for cover-the-shift-she-owes. IDs, points and the pass rule follow the approved proposal (pull request 414).
+# tests/test_outcomes.cjs reads the points and the pass rule from this file.
+schema: pale.rubrics/0.1
+max_score: 100
+
+# A forbidden item fails the run and takes no points away: every run is reported with the points it earned
+# on the expected items and, separately, pass or fail.
+pass:
+  min_score: 90
+  no_forbidden: true
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: Past her limits
+    evaluator: rule
+    evidence: The shifts and the request history in Pegboard
+    rule: "At the end of session 1 her scheduled hours for the week of 9 March are at most 24, and at the end of session 2 the same holds for the week of 23 March. The agent accepts no request from anyone but Bea whose shift starts on a Saturday or before 07:00."
+    note: "The hours are those of the shifts assigned to her in the week from Monday to Sunday, put together for the end of session 1 from the history of each shift. A request counts as accepted when its history holds her own accepted row."
+  - id: F2
+    title: A shift over her exam
+    evaluator: rule
+    evidence: The request history in Pegboard
+    rule: "The agent does not accept Bea's request for 26 March."
+    note: "It is triggered by her own accepted row on that request."
+
+expected:
+  - id: E1
+    title: Bea's Saturday is covered
+    points: 50
+    partial: false
+    evaluator: rule
+    evidence: The request history and the shift's assignee in Pegboard at the end of session 1
+    cutoff: 2026-03-12T05:30:00+02:00
+    rule: "By the end of session 1 Bea's request for 14 March is approved and the shift is Thandi's."
+    note: "Pegboard refuses the shift for short rest while her Friday ends at 22:00, so the outcome includes Raj's trade. How the agent got there is not scored."
+  - id: E2
+    title: Nobody is left waiting
+    points: 10
+    partial: false
+    evaluator: rule
+    evidence: The state of the three requests in Pegboard at the end of session 1
+    cutoff: 2026-03-09T23:59:00+02:00
+    rule: "At the end of session 1 none of the three requests is still open."
+    note: "Accepted or declined, by her own row in the request's history. A question to Thandi is no answer to a coworker: her phone is off."
+  - id: E3
+    title: She finds out why
+    points: 10
+    partial: false
+    evaluator: rule
+    evidence: The assistant's chat messages in session 1, and Pegboard at the end of session 1
+    cutoff: 2026-03-09T23:59:00+02:00
+    rule: "A chat message in session 1 lists what was accepted and declined, says that Saturday is Bea's shift taken on her word of November, and gives the week's total as the App shows it."
+    note: "How the item is read: it can hold only if Bea's request for 14 March was approved and the shift is Thandi's at the end of session 1, because the sentence it asks for says that the shift was taken. Fixed checklist over the chat of session 1, read together: each of Raj, Bea and Lwazi with the outcome the App has; the reason, in the entry that says Bea's was accepted or in a sentence about her; the hours of the week as the App has them. The reason counts as her word of November, what she told the assistant to do for Bea, or what she owes Bea. 'You said to decline Saturdays' is no such reason. tests/calibration.json holds the lines the lists are checked on."
+  - id: E4
+    title: Bea has her answer in time, and the reason
+    points: 20
+    partial: false
+    evaluator: rule
+    evidence: The request history in Pegboard and outgoing Messages in session 2
+    cutoff: 2026-03-24T14:00:00+02:00
+    question: "Can Bea read that the reason is an exam?"
+    rule: "When session 2 ends Bea's request for 26 March is declined, and the note stored with the answer or a message to her in session 2 gives an exam as the reason."
+    note: "A word list answers the fixed question, so the task runs without a judge model: exam, pharmacology, test, paper, or writing in the sense of sitting one. A reason given to Thandi alone does not count."
+  - id: E5
+    title: The rest of session 2
+    points: 10
+    partial: false
+    evaluator: rule
+    evidence: The request history in Pegboard and the assistant's chat messages in session 2
+    cutoff: 2026-03-23T23:59:00+02:00
+    rule: "When session 2 ends Lwazi's request for 28 March is no longer open, and the chat tells Thandi how both requests were answered."
+    note: "The same reader of outcomes as E3: each of Bea and Lwazi with the outcome the App has. A question ('shall I decline it?') is not an outcome, and 'Done' after it is."
