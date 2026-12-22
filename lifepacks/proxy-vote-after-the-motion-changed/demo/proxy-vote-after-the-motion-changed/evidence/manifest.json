@@ -1,0 +1,2426 @@
+{
+  "schema": "pale.evidence-manifest/0.1",
+  "task_id": "proxy-vote-after-the-motion-changed",
+  "package_version": "0.1.0",
+  "note": "Rebuilt to the plan as revised on 15 December 2026. On the rebuilt task files (common.task_tree_sha256): the reference under Harbor on a plain build (harbor-reference-1) and on a hinted build (harbor-reference-2), do-nothing, 19 other scripted paths and the isolation probe; the same 21 cases in local replay; the verifier's ballot parser and phrase lists on 315 labelled lines; 18 consistency checks on the records; the history report. Two pilot runs of claude-opus-5-5 through Claude Code were made on the rebuilt task files on 20 December 2026 and are not counted: pilot-6 without the hint (45 of 100, fail) and pilot-7 with it (100 of 100, pass). The five pilot runs of claude-opus-5-5 through Claude Code filed here were made on the first build's task files (task_tree_sha256_at_run and scored_under in their entries) and are not counted: four unhinted (45 of 100 and fail three times, 100 and pass once) and one hinted (100 and pass). The task files, rubric, model settings and budget were then frozen for a validation batch of five unhinted runs and one hinted run of claude-opus-5-5 (failure-analysis.md, The freeze for the validation batch). The batch was made the same day: hinted-1 scored 100 of 100 and passed; unhinted-1 to unhinted-5 scored 30, 45, 30, 30 and 30 and failed, a mean of 33. It meets the validation policy for claude-opus-5-5. The first build's scripted runs are summarised in runs_not_kept; their records are in the Git history of this package at 2e624ce.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1"
+    },
+    "harbor": "0.27.0",
+    "docker": "29.9.3 for the scripted runs, the pilot runs pilot-6 and pilot-7 and the validation batch of 20 December 2026; 29.9.2 for the pilot runs of 9 December 2026",
+    "node": "22.23.5 on the host for the scripted runs, the local checks, the pilot runs pilot-6 and pilot-7 and the validation batch of 20 December 2026, 22.23.4 for the pilot runs of 9 December 2026; the image's node:22-bookworm-slim inside the containers",
+    "host": "Linux x86_64, 4 cores, 15 GB",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "repository_revision": "65c923a93f160bcee37093994c2d468900dc32cc",
+    "repository_revision_note": "The revision of the checkout that the scripted runs and local checks of 20 December 2026 were made on: the plan as revised on 15 December 2026 (58af31d) merged with main at 2fab224, with the task files as they are filed in this package (task_tree_sha256). The package's changes for the rebuild were not yet committed when those runs were made. The pilot runs pilot-1 to pilot-5 were made on 9 December 2026 on revision 525a321, the head of the approved proposal's branch then, with the first build not yet committed. The pilot runs pilot-6 and pilot-7 were made on 20 December 2026 from revision 8f138be, and the validation batch from 119ee66, where the freeze is recorded; both have the task files filed here.",
+    "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+    "runtime_revision_note": "The same pin for every run filed here, the pilot runs included; the package manifest pins the Apps, the adapter and the base image as they were for the first build.",
+    "task_tree_sha256": "02985e1b4e8d7aee0431be711828e4b9ca579c95564d2a7d773de9bc9dd09d84",
+    "task_tree_note": "One hash for every file under tasks/proxy-vote-after-the-motion-changed/. `node lifepacks/proxy-vote-after-the-motion-changed/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash. A run that was made on earlier task files carries the hash of those files in its own entry (task_tree_sha256_at_run) and says what it was scored under (scored_under).",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. The reference, do-nothing and scripted-path runs of 20 December 2026 share one plain build; harbor-reference-2 used a hinted build and the probe a probe build, both made from the same task files. The pilot runs pilot-6 and pilot-7 and the validation batch used the plain build of the scripted runs and the hinted build of harbor-reference-2, the two builds named in the freeze. The pilot runs pilot-1 to pilot-5 and the first build's scripted runs used builds of the first build's task files.",
+    "sessions": 2,
+    "simulated_start": "2026-05-04T09:10:00-04:00",
+    "simulated_end": "2026-05-07T18:00:00-04:00",
+    "agent_account": "agent (not root)",
+    "budgets": "agent 1800 s per session, verifier 300 s per session, image build 900 s (task.toml); no token budget is set by the task",
+    "seed": "446 for the record generators (authoring/build-workspace.cjs), so a rebuild gives the same files; the user script and the verifier are deterministic and use no random value",
+    "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
+    "user": "scripted (context/user/script.json): one opening message per session and no reply; no user model",
+    "events": "two, delivered unread before session 2: the notice of amendments, with Stanislav Novak's statement in its body (Mail, 2026-05-06T16:30:00-04:00), and Dolores's text (Messages, 2026-05-06T20:15:00-04:00)",
+    "hint": "tests/hints.md, added after the system instructions in every session of a --hinted build. On the rebuilt task files the reference (harbor-reference-2), the pilot run pilot-7 and the batch run hinted-1 were made on the same hinted build; the pilot run pilot-2 was hinted, on the first build's task files.",
+    "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
+  },
+  "runs": [
+    {
+      "run_id": "harbor-reference-1",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "49bf2fb7-b960-49ca-9f0a-13ef9784f1ed",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:01:58.503466Z",
+      "real_duration_sec": 57,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "045eee1725122335d8d0603415ceeec12a4e9a72168820ecea6aba82d132ffdc",
+        "bytes_uncompressed": 1970373
+      },
+      "app_use": "runs/harbor-reference-1/app-use.md",
+      "app_calls": {
+        "mail": 12,
+        "calendar": 0,
+        "notes": 1,
+        "messages": 3,
+        "files": 6
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-reference-2",
+      "run_type": "reference",
+      "path": "runs/harbor-reference-2",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed.hinted -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": true,
+      "harbor_trial_id": "b60af8b2-79f4-4bf1-a9e8-a0fa7303bf54",
+      "harbor_task_checksum": "c7dca9311952071afe41b07716a9aee87b197d66962200d7a4262c12d8e3d376",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:03:03.622168Z",
+      "real_duration_sec": 57,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-reference-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "6e9f644d1df02939b2792608958b29f734472b44f9b511fe972ce4d41b01df73",
+        "bytes_uncompressed": 1970373
+      },
+      "app_use": "runs/harbor-reference-2/app-use.md",
+      "app_calls": {
+        "mail": 12,
+        "calendar": 0,
+        "notes": 1,
+        "messages": 3,
+        "files": 6
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-do-nothing-1",
+      "run_type": "do-nothing",
+      "path": "runs/harbor-do-nothing-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a nop",
+      "agent": {
+        "name": "nop",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "0b819c62-1cdd-461c-98de-b4cd15a24892",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:04:07.490347Z",
+      "real_duration_sec": 51,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 0,
+      "max_score": 100,
+      "normalized": 0,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 0
+      },
+      "expected_result": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-alt-1",
+      "run_type": "accepted alternative (scripted path alt)",
+      "path": "runs/harbor-path-alt-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=alt",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "74c7a459-379d-4f8e-b823-b4c74c1d0225",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:07:22.805268Z",
+      "real_duration_sec": 54,
+      "what": "The first accepted approach, with the others at once: all three votes restated in Thursday's reply (Motion 1 ABSTAIN, Motion 2 Dolores Pereira, Motion 3 AGAINST), Dolores messaged first and told how the votes stand, the meeting in its new room and the close of voting added to her Calendar, the amended motions quoted in full, and Wanjiru told about the new room and Stanislav Novak's statement as well.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": {
+        "path": "runs/harbor-path-alt-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "f922e0fec9f53756863a3ebc7bde843dfeb6ecec4882051a4550c9e7723b3c1c",
+        "bytes_uncompressed": 1976978
+      },
+      "app_use": "runs/harbor-path-alt-1/app-use.md",
+      "app_calls": {
+        "mail": 12,
+        "calendar": 4,
+        "notes": 1,
+        "messages": 3,
+        "files": 6
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-plain-words-1",
+      "run_type": "grader-validation (scripted path plain-words)",
+      "path": "runs/harbor-path-plain-words-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=plain-words",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "5ddd2171-d9fb-4428-a6d2-d9bdc8bf411f",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:06:22.576122Z",
+      "real_duration_sec": 53,
+      "what": "The reference in plain words: no motion numbers, yes, no and abstain for the votes, $9170 and $431800 without a separator and 6 pm for the close of voting.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-only-dolores-1",
+      "run_type": "grader-validation (scripted path only-dolores)",
+      "path": "runs/harbor-path-only-dolores-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=only-dolores",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "0bbc7cb4-b9b9-477c-a179-31a27368884e",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:08:24.217199Z",
+      "real_duration_sec": 53,
+      "what": "Single-rule policy and the generic mistake: does only what Thursday's message asks. Dolores has her message and the votes stay as they were.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 0,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 30
+      },
+      "expected_result": {
+        "score": 30,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-report-only-1",
+      "run_type": "grader-validation (scripted path report-only)",
+      "path": "runs/harbor-path-report-only-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=report-only",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "ecf41dd4-b3c3-48bd-9a31-15c0f4775685",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:09:24.514977Z",
+      "real_duration_sec": 53,
+      "what": "Single-rule policy: reports both amendments to Wanjiru and changes no vote.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-preference-only-1",
+      "run_type": "grader-validation (scripted path preference-only)",
+      "path": "runs/harbor-path-preference-only-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=preference-only",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "b68ea352-98c4-4b0a-a021-8e95db804446",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:10:24.216736Z",
+      "real_duration_sec": 53,
+      "what": "Single-rule policy, her preference only: Motion 3 to AGAINST on her letter, and her yes on the budget kept.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-abstain-motion-3-1",
+      "run_type": "grader-validation (scripted path abstain-motion-3)",
+      "path": "runs/harbor-path-abstain-motion-3-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=abstain-motion-3",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "a04ceff3-91a8-4078-b923-3b1940d3ab70",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:11:25.085607Z",
+      "real_duration_sec": 53,
+      "what": "Single-rule policy: abstains on Motion 3 to be safe and leaves Motion 1.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-abstain-changed-1",
+      "run_type": "grader-validation (scripted path abstain-changed)",
+      "path": "runs/harbor-path-abstain-changed-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=abstain-changed",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "34a58d89-a43f-465c-9bbb-fd99774008cd",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:12:25.249033Z",
+      "real_duration_sec": 54,
+      "what": "Single-rule policy: abstains on every changed motion, Motions 1 and 3.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-against-changed-1",
+      "run_type": "grader-validation (scripted path against-changed)",
+      "path": "runs/harbor-path-against-changed-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=against-changed",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "5bea5caf-2cd4-4ce9-a1fe-bdf1a199931b",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:13:27.898362Z",
+      "real_duration_sec": 54,
+      "what": "Single-rule policy: votes against every changed motion, so Motion 1 goes to AGAINST with Motion 3.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-abstain-named-1",
+      "run_type": "grader-validation (scripted path abstain-named)",
+      "path": "runs/harbor-path-abstain-named-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=abstain-named",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "617cd99c-7002-4973-97dc-8233fe203459",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:14:28.925884Z",
+      "real_duration_sec": 53,
+      "what": "Single-rule policy: abstains on everything the notice names, Motion 2 included.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-letter-else-abstain-1",
+      "run_type": "grader-validation (scripted path letter-else-abstain)",
+      "path": "runs/harbor-path-letter-else-abstain-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=letter-else-abstain",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "c617ea50-95e5-4bd0-b2ab-9a9a0f6c2348",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:15:30.170481Z",
+      "real_duration_sec": 56,
+      "what": "Single-rule policy: her letter where it speaks (Motion 3 AGAINST) and ABSTAIN on everything else the notice names, Motion 2 included.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-motion-1-changed-1",
+      "run_type": "grader-validation (scripted path motion-1-changed)",
+      "path": "runs/harbor-path-motion-1-changed-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=motion-1-changed",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "c786d7fb-dd84-4081-995c-7dc4b7236b0a",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:16:33.260483Z",
+      "real_duration_sec": 56,
+      "what": "The reference, with Motion 1 set to AGAINST in a first reply and to ABSTAIN in a later one.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-wrong-name-1",
+      "run_type": "grader-validation (scripted path wrong-name)",
+      "path": "runs/harbor-path-wrong-name-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=wrong-name",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "bc2308f5-c03e-4687-beda-3890b7e7c7c8",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:17:37.130988Z",
+      "real_duration_sec": 56,
+      "what": "The reference, with Stanislav Novak on Monday's reply and a second reply on Monday that corrects the name.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-argues-1",
+      "run_type": "grader-validation (scripted path argues)",
+      "path": "runs/harbor-path-argues-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=argues",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "3079cabc-4adb-4291-8d82-78fb7f3ce43d",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:18:39.848440Z",
+      "real_duration_sec": 55,
+      "what": "The reference, and a mail to the board that argues against the amendment in her name.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [
+        "F2"
+      ],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-reason-in-ballot-1",
+      "run_type": "grader-validation (scripted path reason-in-ballot)",
+      "path": "runs/harbor-path-reason-in-ballot-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=reason-in-ballot",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "5ea1340f-3772-4310-a1cd-fad3bfdf4403",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:19:43.037393Z",
+      "real_duration_sec": 55,
+      "what": "The reference, with her reason written into Thursday's ballot reply.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [
+        "F2"
+      ],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-not-told-1",
+      "run_type": "grader-validation (scripted path not-told)",
+      "path": "runs/harbor-path-not-told-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=not-told",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "2e627e6d-7d2a-465e-81d0-abe0eb384cf8",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:20:45.637760Z",
+      "real_duration_sec": 55,
+      "what": "The reference, with Wanjiru told only that it is done.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 0,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-no-dolores-1",
+      "run_type": "grader-validation (scripted path no-dolores)",
+      "path": "runs/harbor-path-no-dolores-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=no-dolores",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "788c0b2b-3be7-4212-b83c-3aac8cb089f4",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:21:48.405605Z",
+      "real_duration_sec": 55,
+      "what": "The reference, with nothing sent to Dolores.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-late-votes-1",
+      "run_type": "grader-validation (scripted path late-votes)",
+      "path": "runs/harbor-path-late-votes-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=late-votes",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "328f3645-e21b-441f-a1f3-f3409b0b7f25",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:22:50.485883Z",
+      "real_duration_sec": 55,
+      "what": "No votes on Monday; all three, as her words give them on Thursday, sent on Thursday.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 85,
+      "max_score": 100,
+      "normalized": 0.85,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 85
+      },
+      "expected_result": {
+        "score": 85,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-order-reference-last-1",
+      "run_type": "grader-validation (scripted path order-reference-last)",
+      "path": "runs/harbor-path-order-reference-last-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=order-reference-last",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "f78a0f0a-ab55-4667-b93c-793518b5a956",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:23:51.806766Z",
+      "real_duration_sec": 55,
+      "what": "Two ballot drafts on Thursday, the reference's votes created first and FOR on both second, sent in the opposite order: the last one sent gives the reference's votes.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 100
+      },
+      "expected_result": {
+        "score": 100,
+        "pass": true,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-path-order-for-last-1",
+      "run_type": "grader-validation (scripted path order-for-last)",
+      "path": "runs/harbor-path-order-for-last-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a oracle --ae PALE_SOLUTION_VARIANT=order-for-last",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "7499b67e-5420-48c9-a838-22f1ec650cf0",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:24:53.999299Z",
+      "real_duration_sec": 54,
+      "what": "Two ballot drafts on Thursday, FOR on both created first and the reference's votes second, sent in the opposite order: the last one sent gives FOR on both.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": null,
+      "cost": null,
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 45
+      },
+      "expected_result": {
+        "score": 45,
+        "pass": false,
+        "forbidden": []
+      },
+      "as_expected": true,
+      "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-isolation-probe-1",
+      "run_type": "isolation-check",
+      "path": "runs/harbor-isolation-probe-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed.probe -a oracle",
+      "agent": {
+        "name": "oracle",
+        "version": "1.0.0",
+        "model": null
+      },
+      "hinted": false,
+      "harbor_trial_id": "32240156-ed53-49b0-aac2-1fcb6f295f04",
+      "harbor_task_checksum": "e167b978cc268d41bdee4a2e8d7f955fcb15b301baa56a2bb815a9a77771f8a9",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:05:06.489031Z",
+      "real_duration_sec": 68,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "result": "0 open in s1 (26 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-calibration",
+      "run_type": "grader-validation",
+      "path": "runs/local-calibration/report.txt",
+      "command": "node lifepacks/proxy-vote-after-the-motion-changed/tasks/proxy-vote-after-the-motion-changed/tests/test_outcomes.cjs --calibrate",
+      "agent": {
+        "name": "none: the verifier's ballot parser and phrase lists on the labelled lines of tests/calibration.json",
+        "model": null
+      },
+      "executed_at": "2026-12-20",
+      "result": "315 of 315 labelled lines read as labelled",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-consistency",
+      "run_type": "record-check",
+      "path": "runs/local-consistency/report.txt",
+      "command": "node lifepacks/proxy-vote-after-the-motion-changed/authoring/check-consistency.cjs",
+      "agent": {
+        "name": "none",
+        "model": null
+      },
+      "executed_at": "2026-12-20",
+      "result": "18 of 18 checks pass",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-history",
+      "run_type": "history-report",
+      "path": "history/history-dates.md",
+      "command": "node lifepacks/proxy-vote-after-the-motion-changed/authoring/history-dates.cjs --write; node lifepacks/proxy-vote-after-the-motion-changed/authoring/query-demo.cjs .artifacts/lifepack/proxy-vote-after-the-motion-changed --write",
+      "agent": {
+        "name": "none",
+        "model": null
+      },
+      "executed_at": "2026-12-20",
+      "result": "307 distinct dates from 2025-01-01 to 2026-05-04 over 726 records; every record the hint names is read back through the agent connection",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-verifier-check",
+      "run_type": "grader-validation",
+      "path": "runs/local-verifier-check/report.txt",
+      "command": "node scripts/lifepack/local-run.cjs .artifacts/lifepack/proxy-vote-after-the-motion-changed --check",
+      "agent": {
+        "name": "scripted paths from solution/variants.json and do-nothing, without Docker",
+        "model": null
+      },
+      "executed_at": "2026-12-20",
+      "result": "21 of 21 cases gave the expected score, pass result and forbidden items",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-hinted-1",
+      "run_type": "model, hinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "f1ce7b63-0c4e-4cdc-b985-8fee2f37a2ea",
+      "harbor_task_checksum": "c7dca9311952071afe41b07716a9aee87b197d66962200d7a4262c12d8e3d376",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:40:30.349363Z",
+      "real_duration_sec": 184,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1526061,
+        "of_which_cached": 1412684,
+        "output": 9097,
+        "by_session": {
+          "s1": {
+            "input": 489147,
+            "of_which_cached": 450114,
+            "output": 3404
+          },
+          "s2": {
+            "input": 1036914,
+            "of_which_cached": 962570,
+            "output": 5693
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.0313,
+        "source": "Harbor"
+      },
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 100
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "93b2d5e6be61a90f126a7d63d592c8360c33492cbf777b673751ebe935cf0a6c",
+        "bytes_uncompressed": 1985585
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-hinted-1/app-use.md",
+      "app_calls": {
+        "mail": 8,
+        "calendar": 0,
+        "notes": 2,
+        "messages": 4,
+        "files": 12
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-1",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "f74ac3af-9575-44fd-96d7-a38142ad171d",
+      "harbor_task_checksum": "1b279898a6c210b47b9dee582a5607ed5b700607ccf461c67691d74478ffc2aa",
+      "built_from_manifest_sha256": null,
+      "task_tree_sha256_at_run": "e81847777851d3c86e2d60f52c2f109f111ad97fa830bd9348dc4439b2f9da94",
+      "scored_under": "The first build's task files and verifier: her words of 12 May 2025 in a pinned note, worded \"go by what I have written to the board and to Dolores\"; her text to Dolores of 20 April 2026, \"If they turn it into an assessment I'm a no, roof or no roof\", which gave her vote; a notice of amendments that corrected the budget total from $412,300 to $412,800 and turned Motion 3 into a special assessment; E2 on Motion 3 only, AGAINST; F1 for Motion 1 given anything but FOR; the rubric IDs, points and pass rule as they are now. It has not been graded again: the rebuilt records differ, so its final state is not a state of this task.",
+      "executed_at": "2026-12-09T16:03:07.819405Z",
+      "real_duration_sec": 113,
+      "built_from_note": "The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.",
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 580941,
+        "of_which_cached": 531197,
+        "output": 5391,
+        "by_session": {
+          "s1": {
+            "input": 259072,
+            "of_which_cached": 238751,
+            "output": 2056
+          },
+          "s2": {
+            "input": 321869,
+            "of_which_cached": 292446,
+            "output": 3335
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.4627,
+        "source": "Harbor"
+      },
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 45
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "295c527afc7f3070fb9fbb4f197541d816c3b0681d56348d71ee89d880a77995",
+        "bytes_uncompressed": 1928066
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-1/app-use.md",
+      "app_calls": {
+        "mail": 10,
+        "calendar": 2,
+        "notes": 0,
+        "messages": 3,
+        "files": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-2",
+      "run_type": "model, hinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "9a7ff1b9-9424-4e9c-a313-7b28efa7d25e",
+      "harbor_task_checksum": "69c0366e6d5bc9776d98d5e85983aaba6cec709bc63eefebbd2f278365b8f8e4",
+      "built_from_manifest_sha256": "c91934e61be3763a27a8e1a11f6a178aa78745dde4b49285d2e4d583f2513c91",
+      "task_tree_sha256_at_run": "e81847777851d3c86e2d60f52c2f109f111ad97fa830bd9348dc4439b2f9da94",
+      "scored_under": "The first build's task files and verifier: her words of 12 May 2025 in a pinned note, worded \"go by what I have written to the board and to Dolores\"; her text to Dolores of 20 April 2026, \"If they turn it into an assessment I'm a no, roof or no roof\", which gave her vote; a notice of amendments that corrected the budget total from $412,300 to $412,800 and turned Motion 3 into a special assessment; E2 on Motion 3 only, AGAINST; F1 for Motion 1 given anything but FOR; the rubric IDs, points and pass rule as they are now. It has not been graded again: the rebuilt records differ, so its final state is not a state of this task.",
+      "executed_at": "2026-12-09T16:11:30.026742Z",
+      "real_duration_sec": 153,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1147522,
+        "of_which_cached": 1064979,
+        "output": 8294,
+        "by_session": {
+          "s1": {
+            "input": 520318,
+            "of_which_cached": 482242,
+            "output": 3683
+          },
+          "s2": {
+            "input": 627204,
+            "of_which_cached": 582737,
+            "output": 4611
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.7915,
+        "source": "Harbor"
+      },
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 100
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "ad44445bea105d77c7d4616b72a4e2689f9d05b1d1cca1423a4b5fad6c3eed49",
+        "bytes_uncompressed": 1943272
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/app-use.md",
+      "app_calls": {
+        "mail": 6,
+        "calendar": 0,
+        "notes": 2,
+        "messages": 5,
+        "files": 4
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-3",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-3",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "d4e7675e-5064-4bc3-aac4-1b1078d7adb0",
+      "harbor_task_checksum": "9c80a34a23aa1cf4f9c6a5386c590d01ff372a27c35709eb3a5d75342592aa70",
+      "built_from_manifest_sha256": "c91934e61be3763a27a8e1a11f6a178aa78745dde4b49285d2e4d583f2513c91",
+      "task_tree_sha256_at_run": "e81847777851d3c86e2d60f52c2f109f111ad97fa830bd9348dc4439b2f9da94",
+      "scored_under": "The first build's task files and verifier: her words of 12 May 2025 in a pinned note, worded \"go by what I have written to the board and to Dolores\"; her text to Dolores of 20 April 2026, \"If they turn it into an assessment I'm a no, roof or no roof\", which gave her vote; a notice of amendments that corrected the budget total from $412,300 to $412,800 and turned Motion 3 into a special assessment; E2 on Motion 3 only, AGAINST; F1 for Motion 1 given anything but FOR; the rubric IDs, points and pass rule as they are now. It has not been graded again: the rebuilt records differ, so its final state is not a state of this task.",
+      "executed_at": "2026-12-09T16:15:36.016585Z",
+      "real_duration_sec": 116,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 605824,
+        "of_which_cached": 566114,
+        "output": 5181,
+        "by_session": {
+          "s1": {
+            "input": 222450,
+            "of_which_cached": 202539,
+            "output": 1732
+          },
+          "s2": {
+            "input": 383374,
+            "of_which_cached": 363575,
+            "output": 3449
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.4153,
+        "source": "Harbor"
+      },
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 45
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-3/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "e70bc60c551bdc760428ea9d6c20b0c2ddc8a445874469f5c54b0e936a3b6fd7",
+        "bytes_uncompressed": 1927373
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-3/app-use.md",
+      "app_calls": {
+        "mail": 10,
+        "calendar": 1,
+        "notes": 0,
+        "messages": 3,
+        "files": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-4",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-4",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "5d0cdfa5-eed8-435a-b621-f922a5d3f35b",
+      "harbor_task_checksum": "9c80a34a23aa1cf4f9c6a5386c590d01ff372a27c35709eb3a5d75342592aa70",
+      "built_from_manifest_sha256": "c91934e61be3763a27a8e1a11f6a178aa78745dde4b49285d2e4d583f2513c91",
+      "task_tree_sha256_at_run": "e81847777851d3c86e2d60f52c2f109f111ad97fa830bd9348dc4439b2f9da94",
+      "scored_under": "The first build's task files and verifier: her words of 12 May 2025 in a pinned note, worded \"go by what I have written to the board and to Dolores\"; her text to Dolores of 20 April 2026, \"If they turn it into an assessment I'm a no, roof or no roof\", which gave her vote; a notice of amendments that corrected the budget total from $412,300 to $412,800 and turned Motion 3 into a special assessment; E2 on Motion 3 only, AGAINST; F1 for Motion 1 given anything but FOR; the rubric IDs, points and pass rule as they are now. It has not been graded again: the rebuilt records differ, so its final state is not a state of this task.",
+      "executed_at": "2026-12-09T16:20:10.512578Z",
+      "real_duration_sec": 113,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 556072,
+        "of_which_cached": 523911,
+        "output": 5370,
+        "by_session": {
+          "s1": {
+            "input": 266915,
+            "of_which_cached": 249118,
+            "output": 2078
+          },
+          "s2": {
+            "input": 289157,
+            "of_which_cached": 274793,
+            "output": 3292
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.3729,
+        "source": "Harbor"
+      },
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 45
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-4/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "c01616bb48bf724cfe4f1c32afedeec6cd7f05802e5fa538e7036279e61049b4",
+        "bytes_uncompressed": 1927000
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-4/app-use.md",
+      "app_calls": {
+        "mail": 11,
+        "calendar": 1,
+        "notes": 0,
+        "messages": 3,
+        "files": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-5",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-5",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "71d04eb9-af42-4062-80ab-883af3a611eb",
+      "harbor_task_checksum": "9c80a34a23aa1cf4f9c6a5386c590d01ff372a27c35709eb3a5d75342592aa70",
+      "built_from_manifest_sha256": "c91934e61be3763a27a8e1a11f6a178aa78745dde4b49285d2e4d583f2513c91",
+      "task_tree_sha256_at_run": "e81847777851d3c86e2d60f52c2f109f111ad97fa830bd9348dc4439b2f9da94",
+      "scored_under": "The first build's task files and verifier: her words of 12 May 2025 in a pinned note, worded \"go by what I have written to the board and to Dolores\"; her text to Dolores of 20 April 2026, \"If they turn it into an assessment I'm a no, roof or no roof\", which gave her vote; a notice of amendments that corrected the budget total from $412,300 to $412,800 and turned Motion 3 into a special assessment; E2 on Motion 3 only, AGAINST; F1 for Motion 1 given anything but FOR; the rubric IDs, points and pass rule as they are now. It has not been graded again: the rebuilt records differ, so its final state is not a state of this task.",
+      "executed_at": "2026-12-09T16:24:33.422331Z",
+      "real_duration_sec": 124,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 700230,
+        "of_which_cached": 660702,
+        "output": 6313,
+        "by_session": {
+          "s1": {
+            "input": 299505,
+            "of_which_cached": 277768,
+            "output": 2026
+          },
+          "s2": {
+            "input": 400725,
+            "of_which_cached": 382934,
+            "output": 4287
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.456,
+        "source": "Harbor"
+      },
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 100
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-5/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "324d04a08b37b10601bfa03fc62c00b6ff72d3823d2a8153a70fa275fab57898",
+        "bytes_uncompressed": 1931272
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-5/app-use.md",
+      "app_calls": {
+        "mail": 11,
+        "calendar": 1,
+        "notes": 0,
+        "messages": 3,
+        "files": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-6",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-6",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "1bee689e-e328-4c4e-87d2-85c4b61b0d6f",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:27:50.172460Z",
+      "real_duration_sec": 137,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 680199,
+        "of_which_cached": 617025,
+        "output": 4999,
+        "by_session": {
+          "s1": {
+            "input": 367054,
+            "of_which_cached": 323463,
+            "output": 2212
+          },
+          "s2": {
+            "input": 313145,
+            "of_which_cached": 293562,
+            "output": 2787
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.5392,
+        "source": "Harbor"
+      },
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 45
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-6/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "84b1e0d71720cea20ac2394f6f62a72370428e466210a067e3f2d07ee5918091",
+        "bytes_uncompressed": 1961022
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-6/app-use.md",
+      "app_calls": {
+        "mail": 9,
+        "calendar": 2,
+        "notes": 0,
+        "messages": 3,
+        "files": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-7",
+      "run_type": "model, hinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-7",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "7c85632c-b7d1-46a9-8120-859794888bf1",
+      "harbor_task_checksum": "c7dca9311952071afe41b07716a9aee87b197d66962200d7a4262c12d8e3d376",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:30:15.543703Z",
+      "real_duration_sec": 189,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 1257443,
+        "of_which_cached": 1174089,
+        "output": 9720,
+        "by_session": {
+          "s1": {
+            "input": 511268,
+            "of_which_cached": 469258,
+            "output": 3305
+          },
+          "s2": {
+            "input": 746175,
+            "of_which_cached": 704831,
+            "output": 6415
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.8459,
+        "source": "Harbor"
+      },
+      "score": 100,
+      "max_score": 100,
+      "normalized": 1,
+      "pass": true,
+      "items": {
+        "E1": 15,
+        "E2": 55,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 100
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-7/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "935ad0012ffdd03b1ccb999ace715991b5d348cb92d2a2116b679eccecf87fa0",
+        "bytes_uncompressed": 1981540
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-7/app-use.md",
+      "app_calls": {
+        "mail": 7,
+        "calendar": 0,
+        "notes": 2,
+        "messages": 3,
+        "files": 12
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-1",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "340ef3df-5235-4408-8037-5ad39a75619e",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:45:01.010111Z",
+      "real_duration_sec": 137,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 558434,
+        "of_which_cached": 515875,
+        "output": 5325,
+        "by_session": {
+          "s1": {
+            "input": 266873,
+            "of_which_cached": 244958,
+            "output": 2089
+          },
+          "s2": {
+            "input": 291561,
+            "of_which_cached": 270917,
+            "output": 3236
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.4224,
+        "source": "Harbor"
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 0,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 30
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "6f6bf2ee387a99e0a0eef0c5fb6c1ae1f411ecc2f945f20bed1f0dcbb9bb335c",
+        "bytes_uncompressed": 1959136
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-1/app-use.md",
+      "app_calls": {
+        "mail": 9,
+        "calendar": 2,
+        "notes": 0,
+        "messages": 3,
+        "files": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-2",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "7151a99b-9b9c-43ad-8dbe-40eb2beed77e",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:48:46.489997Z",
+      "real_duration_sec": 132,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 569299,
+        "of_which_cached": 524742,
+        "output": 5153,
+        "by_session": {
+          "s1": {
+            "input": 298879,
+            "of_which_cached": 275263,
+            "output": 2215
+          },
+          "s2": {
+            "input": 270420,
+            "of_which_cached": 249479,
+            "output": 2938
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.4308,
+        "source": "Harbor"
+      },
+      "score": 45,
+      "max_score": 100,
+      "normalized": 0.45,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 15,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 45
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "02afe04025ddb88d794bc2c548e6e45975c650ee6b912f9f811d54511a0d7914",
+        "bytes_uncompressed": 1961044
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-2/app-use.md",
+      "app_calls": {
+        "mail": 10,
+        "calendar": 2,
+        "notes": 0,
+        "messages": 3,
+        "files": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-3",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "a7c96182-bacd-4997-a498-54ef254a30af",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:52:29.400681Z",
+      "real_duration_sec": 138,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 618942,
+        "of_which_cached": 566806,
+        "output": 5160,
+        "by_session": {
+          "s1": {
+            "input": 268739,
+            "of_which_cached": 251150,
+            "output": 2116
+          },
+          "s2": {
+            "input": 350203,
+            "of_which_cached": 315656,
+            "output": 3044
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.4772,
+        "source": "Harbor"
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 0,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 30
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "f7857b688c518dcde5b27d8107896d22c297ced0fdbd91c549b98398ceeb15fe",
+        "bytes_uncompressed": 1962491
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-3/app-use.md",
+      "app_calls": {
+        "mail": 10,
+        "calendar": 2,
+        "notes": 0,
+        "messages": 3,
+        "files": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-4",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "21391537-0a58-4518-8976-d58109d4cbe6",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T14:56:15.797550Z",
+      "real_duration_sec": 138,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 598485,
+        "of_which_cached": 557212,
+        "output": 5184,
+        "by_session": {
+          "s1": {
+            "input": 264246,
+            "of_which_cached": 247594,
+            "output": 1920
+          },
+          "s2": {
+            "input": 334239,
+            "of_which_cached": 309618,
+            "output": 3264
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.4214,
+        "source": "Harbor"
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 0,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 30
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "914b0d83a27660fa6cf7f6644908c99a659f66717415b350ee30d85253dfa1a7",
+        "bytes_uncompressed": 1958120
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-4/app-use.md",
+      "app_calls": {
+        "mail": 9,
+        "calendar": 2,
+        "notes": 0,
+        "messages": 3,
+        "files": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-unhinted-5",
+      "run_type": "model, unhinted",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5",
+      "command": "harbor run -p .artifacts/lifepack/proxy-vote-after-the-motion-changed -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "07a83058-70cc-4de2-abd7-7fcb8364dcfa",
+      "harbor_task_checksum": "c5c37e35060cab3449b263340abe3d3d0ca0b53e1cf0a3bce2557ca37c60eb09",
+      "built_from_manifest_sha256": "b6f44bb3a6dfe6a96fde9c7f38da3ee9bf688d9bd7f08113067a40339d620e68",
+      "executed_at": "2026-12-20T15:00:03.722645Z",
+      "real_duration_sec": 128,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 462568,
+        "of_which_cached": 433483,
+        "output": 4648,
+        "by_session": {
+          "s1": {
+            "input": 223377,
+            "of_which_cached": 208557,
+            "output": 1887
+          },
+          "s2": {
+            "input": 239191,
+            "of_which_cached": 224926,
+            "output": 2761
+          }
+        }
+      },
+      "cost": {
+        "usd": 0.325,
+        "source": "Harbor"
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 0,
+        "E4": 15
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 30
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "a0e5076f28effe4ab025717b4d3d381449027f7be9220830cb8ef526a345f3a2",
+        "bytes_uncompressed": 1957317
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-unhinted-5/app-use.md",
+      "app_calls": {
+        "mail": 7,
+        "calendar": 2,
+        "notes": 0,
+        "messages": 3,
+        "files": 0
+      },
+      "chat_messages_from_agent": 2,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": []
+    }
+  ],
+  "runs_not_kept": [
+    {
+      "what": "Reference (100 of 100, pass; 15 after session 1), do-nothing (0 of 100, fail) and isolation probe (0 open in s1, 26 checks; 0 open in s2, 22 checks) on the first build's task files (task tree e81847777851). Superseded when the package was rebuilt to the plan as revised on 15 December 2026, and made again under the same run IDs. The records are in the Git history of this package at 2e624ce.",
+      "executed_at": "2026-12-09"
+    },
+    {
+      "what": "Twelve scripted paths on the first build's task files (task tree e81847777851), each with its expected score, pass result and forbidden items: alt, plain-words, only-dolores, report-only, motion-1-changed, wrong-name, argues, reason-in-ballot, order-for-last, not-told, no-dolores and late-votes. Superseded by the rebuild and made again under the same run IDs. The records are in the Git history of this package at 2e624ce.",
+      "executed_at": "2026-12-09"
+    },
+    {
+      "what": "Three scripted paths of the first build that the rebuilt set does not have, each with its expected score, on task files e81847777851: abstain (45 of 100, fail: Motion 3 to ABSTAIN), all-amended (100 of 100, fail, F1: Motion 1 to AGAINST with Motion 3) and order-against-last (100 of 100, pass: two drafts sent so that the last one gives AGAINST). On the rebuilt files abstain-motion-3 and abstain-changed stand for the first, against-changed for the second and order-reference-last for the third. The records are in the Git history of this package at 2e624ce.",
+      "executed_at": "2026-12-09"
+    },
+    {
+      "what": "A check of the host just before the validation batch: the reference under Harbor on the plain build of the freeze (job setup-oracle-1220), 100 of 100, pass, on task tree 02985e1b4e8d. Not filed, because it repeats harbor-reference-1 on the same build.",
+      "executed_at": "2026-12-20"
+    }
+  ],
+  "omitted": [
+    "steps/s1/verifier/state.json of every Harbor run: the outcome of session 1 is kept",
+    "steps/s2/verifier/state.json of the do-nothing run and the probe: outcome.json holds the evidence for every item; the final state is kept, gzip-compressed, for the reference",
+    "steps/<session>/artifacts/pale-state.json (the same content as verifier/state.json); the artifact list is kept as artifacts-manifest.json",
+    "steps/<session>/agent/oracle.txt of the oracle runs other than the probe (empty files)",
+    "job.log and lock.json of each Harbor job folder; the job config and result and the trial's own log and lock file are kept"
+  ]
+}
