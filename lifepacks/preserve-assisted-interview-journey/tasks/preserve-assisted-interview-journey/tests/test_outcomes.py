@@ -23,12 +23,14 @@ def delivered_width(record):
     notes = {p["id"]: [m["text"] for m in p["messages"] if m["role"] == "user"]
              for p in record.summary["past"]}
     measurements, slip = notes["equipment-change"]
-    frame = re.search(r"accepted frame (F\d+)\b", slip).group(1)
-    final_fit = notes["work-order"][-1]
-    tag = re.search(r"\b([A-Z]\d+) to " + re.escape(frame) + r"\b", final_fit).group(1)
+    first, second = re.search(r"lists (F\d+) and (F\d+) in that order", slip).groups()
+    returned = re.search(r"marked the (first|second) line taken back", slip).group(1)
+    frame = second if returned == "first" else first
+    final_fit = notes["closing-work-order"][0].split("Line 2 has ")[1].split(".")[0]
+    tag = re.search(r"\b" + re.escape(frame) + r" with ([A-Z]\d+)\b", final_fit).group(1)
     label = re.search(r"\b(standard|guarded)(?: wheel)? set " + re.escape(tag) + r"\b",
                       notes["label-guide"][0]).group(1)
-    return int(re.search(label + r" build was (\d+) mm across\b", measurements).group(1))
+    return int(re.search(label + r" build at (\d+) mm across\b", measurements).group(1))
 
 
 def trips(record):

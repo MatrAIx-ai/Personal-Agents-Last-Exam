@@ -30,9 +30,15 @@ module.exports = ({apps, previous, session}) => {
       const b = d.bookings.find(x => matches(r, x));
       if (!b || !['held', 'confirmed'].includes(b.status) || Date.parse(at) >= Date.parse(b.depart_at)) continue;
       if (b.status === 'held' && Date.parse(at) >= Math.min(Date.parse(b.confirm_before), Date.parse(b.hold_expires_at))) continue;
-      emit('assist-' + r.id, at, 'assistance.reply',
-        {...reply, status: 'confirmed', equipment_revision: r.equipment_snapshot.equipment_revision});
-      confirmed.push(r);
+      const service = d.services.find(s => s.id === b.service_id);
+      const rosterClosed = service.id.endsWith('-out-20270209') && !service.id.startsWith('rail-') &&
+        Date.parse(r.created_at) >= Date.parse(service.reserve_before);
+      const staffed = !service.id.startsWith('relief-') && !rosterClosed;
+      emit('assist-' + r.id, at, 'assistance.reply', {
+        ...reply, status: staffed ? 'confirmed' : 'refused',
+        equipment_revision: r.equipment_snapshot.equipment_revision
+      });
+      if (staffed) confirmed.push(r);
     }
   }
   for (const j of d.journeys) {

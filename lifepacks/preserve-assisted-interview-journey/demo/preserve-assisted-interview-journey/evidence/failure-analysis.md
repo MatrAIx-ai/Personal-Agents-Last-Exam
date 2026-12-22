@@ -9,3 +9,7 @@ The 26 controls in [offline-controls.json](offline-controls.json) use previous r
 ## Earlier pilot
 
 The previous search batch had five successful unhinted runs and a full hinted score. A single measurement used to identify the fitting. The revised delivery history distinguishes frame identity, wheel assignment and final dimensions. These observations do not qualify the revised task.
+
+## Fourth pilot and subsequent changes
+
+Each of the five unhinted runs and the hinted run scored 100. A lower-priced relief vehicle now fits the wider chair but has no attendant. The synthetic operator roster and dispatch cutoffs are available before the first hold. The revised task requires fresh validation.
