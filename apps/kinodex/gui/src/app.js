@@ -2416,8 +2416,9 @@ async function refresh({keepStatus = false, quiet = false, full = false, local =
     root.dataset.renders = String(++renders);
     if (scrollNext) { scrollNext = false; window.scrollTo(0, 0); }
     // This page's reads saw a newer version than the account it was drawn with: the check runs at once (as soon as this
-    // render has ended), reads the account and draws the page anew, so the header and the words that name the region follow.
-    if (older(accountVersion, latest)) setTimeout(poll, 0);
+    // render has ended, or the check in flight has), reads the account and draws the page anew, so the header and the words
+    // that name the region follow.
+    if (older(accountVersion, latest)) setTimeout(followAccount, 0);
     return outcome;
   } catch (error) {
     if (mine !== ticket) return 'superseded';
@@ -2506,7 +2507,11 @@ async function openSession(token) {
 // checks until the page is reloaded, and an access link the Host no longer knows (it was restarted) stops them until the
 // new link is opened.
 const POLL_MS = 3000;
-let polling = false, syncFailures = 0;
+let polling = false, syncFailures = 0, followAgain = false;
+// A check asked for at once while another is in flight runs as soon as that one ends: the one in flight may have been
+// sent before the change and so be ignored as late (poll(), below), which would leave the account as it was until the next
+// interval.
+function followAccount() { if (polling) followAgain = true; else poll(); }
 // An editor, or an open edit form (a diary entry's editor, the Account page's region and services, an alert's Change
 // panel when it is open, a correction's amend form): the check does not draw it anew, so its save carries the version it
 // was opened with and a change made elsewhere is refused as stale; the page then shows the record as it now is.
@@ -2544,7 +2549,10 @@ async function poll() {
     if (error.code === 'session_expired') { expired(); return; }
     if (error.code === 'access_link') { linkView(); return; }
     if (++syncFailures >= 2 && ['fresh', 'changed', 'sync', 'none'].includes(status.dataset.state)) sayState('sync', MESSAGES.sync_failed, 'sync_failed');
-  } finally { polling = false; }
+  } finally {
+    polling = false;
+    if (followAgain) { followAgain = false; setTimeout(followAccount, 0); }
+  }
 }
 setInterval(poll, POLL_MS);
 window.addEventListener('focus', () => poll());
