@@ -2613,7 +2613,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     // song's or album's album. Only a collaborative playlist has collaborators. An edit form whose record changes elsewhere
     // never undoes that change: redrawn while nobody uses it, it shows the current values and says so; in use, its save is
     // refused as stale.
-    sequence('pictures-collaborators-forms', 'Pictures on Downloads, notices and song search; collaborators only on a collaborative playlist; edit forms changed elsewhere', null);
+    // The album and song headers put the artist's round picture before the artist's name, as Spotify's do, and the episode
+    // header the show's picture before the show's name, as Apple Podcasts' does; with no picture, the name stands alone.
+    sequence('pictures-collaborators-forms', 'Pictures on Downloads, notices and song search; collaborators only on a collaborative playlist; edit forms changed elsewhere; the artist\'s and the show\'s picture before their names', null);
     const pictured = (pg, rowSel) => pg.evaluate(sel => { const rows = [...document.querySelectorAll(sel)];
       return {rows: rows.length, pictured: rows.filter(r => r.querySelector(':scope > .cover img[src^="/img/"]')).length, glyphs: rows.filter(r => r.querySelector(':scope > .pos, :scope > .ico')).length}; }, rowSel);
     await step(pageW, 'Open Downloads.', 'Every download starts with its picture, as on Spotify\'s Downloads: an episode\'s show, a song\'s or album\'s album; no symbol stands in for one.', async () => {
@@ -2741,6 +2743,46 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         && held.auto_download_count === 2 && String(held.auto_delete_days ?? '') === choice);
       await a.write('tidepool.follows.update_settings', {id: PRIYA, show_id: 'show-fieldnotes', patch: {auto_download_count: fieldnotes.auto_download_count, auto_delete_days: fieldnotes.auto_delete_days}});
       return '"' + note + '"; the form showed ' + shown + '; Tidepool holds ' + held.auto_download_count + ' and ' + held.auto_delete_days;
+    });
+
+    await step(pageW, 'At 390 and at 1360 px, open the album "Women in Music, Pt. III", the song "The Steps" and the episode "The Gunslingers of White Sands"; then, in a page whose picture list has no portrait of HAIM, the album and the song.',
+      'As on Spotify\'s album and song pages, the artist\'s round picture sits before the artist\'s name; as on Apple Podcasts\' episode page, the show\'s picture sits before the show\'s name. Each is the record\'s own credited photograph, 24 px, on the name\'s line. With no portrait, the name stands alone: no picture and no drawn tile.', async () => {
+      const index = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/public/img/index.json'), 'utf8'));
+      const credited = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/public/img/credits.json'), 'utf8')).pictures;
+      const PAGES = [['#/album/alb-saltline-1', '.hero .meta a.artist-link', 'artist', 'art-saltline'], ['#/track/tr-saltline-01', '.hero .meta a.artist-link', 'artist', 'art-saltline'],
+        ['#/episode/ep-fieldnotes-112', '.hero [data-show-link]', 'show', 'show-fieldnotes']];
+      const minis = (pg, sel) => pg.evaluate(sel => {
+        const a = document.querySelector(sel);
+        if (!a) return null;
+        const img = a.querySelector('img.mini'), name = [...a.childNodes].find(n => n !== img && n.textContent.trim());
+        const r = document.createRange(); if (name) r.selectNodeContents(name);
+        const n = name ? r.getBoundingClientRect() : null, i = img?.getBoundingClientRect();
+        return {name: a.textContent.trim(), drawn: a.querySelectorAll('.cover, .glyph, .av, svg, canvas').length, img: img ? {src: img.getAttribute('src'), alt: img.alt, loaded: img.naturalWidth > 0,
+          w: Math.round(i.width), h: Math.round(i.height), round: getComputedStyle(img).borderRadius === '50%', before: i.right <= n.left + 1, line: Math.abs((i.top + i.bottom) / 2 - (n.top + n.bottom) / 2) <= 4} : null};
+      }, sel);
+      const phone = await open(a, PHONE), seen = [];
+      for (const [pg, width] of [[phone, 390], [pageW, 1360]]) for (const [hash, sel, kind, id] of PAGES) {
+        await route(pg, hash);
+        const m = await minis(pg, sel), file = index[kind + 's'][id][0];
+        seen.push({hash, width, m, ok: !!m && !!m.img && m.img.src === '/img/' + file && !!credited[file] && m.img.alt === '' && m.img.loaded && m.img.w === 24 && m.img.h === 24
+          && m.img.round === (kind === 'artist') && m.img.before && m.img.line && m.drawn === 0});
+      }
+      // Every open page reads again when Tidepool changes, through the one Host, so the step closes the pages it opened.
+      await phone.context().close();
+      const bad = seen.filter(x => !x.ok);
+      check('The album and song headers put HAIM\'s credited portrait, 24 px and round, before HAIM; the episode header the show\'s credited picture before its name; at 390 and 1360 px (' + seen.length + ' headers'
+        + (bad.length ? '; not: ' + JSON.stringify(bad) : '') + ')', seen.length === 6 && bad.length === 0);
+      // A page whose picture list has no portrait of HAIM: the album keeps its cover's own entry, and the name stands alone.
+      const bare = await open(a);
+      await bare.route('**/img/index.json', async r => { const res = await r.fetch(), body = await res.json(); delete body.artists['art-saltline']; return r.fulfill({response: res, json: body}); });
+      await bare.reload(); await after(bare, 0);
+      const none = [];
+      for (const hash of ['#/album/alb-saltline-1', '#/track/tr-saltline-01']) { await route(bare, hash); none.push(await minis(bare, '.hero .meta a.artist-link')); }
+      await bare.context().close();
+      check('With no portrait of HAIM, the album and song headers show "HAIM" alone: no picture and no drawn tile', none.every(m => m && m.name === 'HAIM' && !m.img && m.drawn === 0));
+      await route(pageW, '#/album/alb-saltline-1');
+      return seen.filter(x => x.ok).length + ' of ' + seen.length + ' headers with their 24 px picture before the name (' + seen.map(x => x.width + ' px ' + x.hash.split('/')[1]).join(', ') + '); with no portrait: '
+        + none.map(m => '"' + (m && m.name) + '", ' + (m && m.img ? 'a picture' : 'no picture') + ', ' + (m ? m.drawn : '?') + ' drawn').join('; ');
     });
 
     // ================= M: small screen (run A) =================

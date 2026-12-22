@@ -226,6 +226,10 @@ tr.flash td{background:#5ed3c31f}
 .hero .date{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--soft-ink)}
 .hero .show-link{display:inline-flex;gap:4px;align-items:center;color:var(--soft-ink);font-weight:600;text-decoration:none;margin-bottom:12px}
 .hero .show-link:hover{color:var(--ink)}
+.hero .meta a.artist-link{display:inline-flex;align-items:center;gap:8px}
+.hero img.mini{width:24px;height:24px;object-fit:cover;flex-shrink:0;border-radius:4px}
+.hero img.mini.round{border-radius:50%}
+.hero .show-link img.mini{margin-right:4px}
 .ep .side{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .ep.unavailable h4,.ep.unavailable .notes{opacity:.6}
 .dl{font-size:12.5px;color:var(--sea);font-weight:600}
@@ -526,13 +530,23 @@ const initials = name => String(name || '?').split(/[\s&]+/).filter(Boolean).map
 // An artist shows a free portrait of the artist (Wikidata's image), and an album, which has no free cover, shows its artist's
 // portrait; an artist with no free portrait shows initials. A show has a photograph chosen for it (never the publisher's
 // logo). A song shows its album's picture, an episode its show's, a playlist a mosaic of its tracks' album pictures, and
-// members are initials.
+// members are initials. The album and song headers also put the artist's portrait, small and round, before the artist's
+// name, and the episode header the show's photograph before the show's name (mini).
 let pics = {albums: {}, artists: {}, shows: {}};
 const PIC_KIND = {album: 'albums', artist: 'artists', show: 'shows'};
 const plArt = new Map(); // playlist ID -> its cover's album IDs (cover_album_ids of playlists.list and playlists.get)
 const photo = (kind, id) => {
   const e = pics[PIC_KIND[kind]]?.[id];
   return e ? el('img', {src: '/img/' + e[0], alt: e[1], width: '256', height: '256', decoding: 'async'}) : null;
+};
+// A small picture before a name in a header, as Spotify puts the artist's round picture before the artist's name on an
+// album or song, and Apple Podcasts the show's artwork before the show's name on an episode: the record's own credited
+// photograph, and nothing when it has none (no drawn tile). Its alt text is empty, since the name beside it says what it is.
+const mini = (kind, id) => {
+  const p = photo(kind, id);
+  if (!p) return null;
+  p.alt = ''; p.className = 'mini' + (kind === 'artist' ? ' round' : ''); p.dataset.mini = kind;
+  return p;
 };
 // kind: album, show, playlist, artist or saved. Saved tracks and a playlist with no pictured album yet get a drawn mark
 // (a heart, a note: class mark); an album, artist or show without a picture would get a plain tile with its initials
@@ -1418,7 +1432,7 @@ async function showAlbum(r) {
   const saved = savedHas('album', id), mine = dls.downloads.filter(d => d.item_id === id && d.status !== 'removed');
   draw(r, el('div', {class: 'hero', 'data-hue': String(hue(id) % 6), 'data-album-id': id}, cover(id, a.title, 'album', 'big'),
     el('div', {}, el('span', {class: 'kind'}, {single: 'Single', ep: 'EP'}[a.album_type] || 'Album'), el('h2', {class: a.title.length > 18 ? 'long' : ''}, a.title),
-      el('p', {class: 'meta'}, link(['artist', a.artist_id], {}, el('strong', {}, a.artist_credit || a.artist_name)), el('span', {class: 'dot'}, '·'), a.released.slice(0, 4),
+      el('p', {class: 'meta'}, link(['artist', a.artist_id], {class: 'artist-link'}, mini('artist', a.artist_id), el('strong', {}, a.artist_credit || a.artist_name)), el('span', {class: 'dot'}, '·'), a.released.slice(0, 4),
         el('span', {class: 'dot'}, '·'), plural(a.track_count, 'song') + ', ' + total(a.duration_s), el('span', {class: 'dot'}, '·'), size(a.bytes),
         a.explicit_tracks ? [el('span', {class: 'dot'}, '·'), plural(a.explicit_tracks, 'explicit track')] : null,
         a.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Unavailable') : null))),
@@ -1450,7 +1464,7 @@ async function showTrack(r) {
   const saved = savedHas('track', t.track_id), lists = editablePlaylists();
   draw(r, el('div', {class: 'hero', 'data-hue': String(hue(t.album_id) % 6), 'data-track-id': t.track_id}, cover(t.album_id, t.album_title, 'album', 'big'),
     el('div', {}, el('span', {class: 'kind'}, 'Song'), el('h2', {class: t.title.length > 18 ? 'long' : ''}, t.title),
-      el('p', {class: 'meta'}, t.explicit ? eBadge() : null, link(['artist', t.artist_id], {}, el('strong', {}, t.artist_credit || t.artist_name)), el('span', {class: 'dot'}, '·'),
+      el('p', {class: 'meta'}, t.explicit ? eBadge() : null, link(['artist', t.artist_id], {class: 'artist-link'}, mini('artist', t.artist_id), el('strong', {}, t.artist_credit || t.artist_name)), el('span', {class: 'dot'}, '·'),
         link(['album', t.album_id], {}, t.album_title), el('span', {class: 'dot'}, '·'), mmss(t.duration_s), el('span', {class: 'dot'}, '·'), plural(t.plays || 0, 'play') + ' by you',
         t.filtered ? el('span', {class: 'tag filtered'}, 'Filtered for you') : null, t.availability === 'removed' ? el('span', {class: 'tag removed'}, 'Unavailable') : null))),
   el('div', {class: 'action-row'},
@@ -1605,7 +1619,7 @@ async function showEpisode(r) {
   draw(r, el('div', {class: 'hero', 'data-hue': String(hue(e.show_id) % 6), 'data-episode-id': id}, cover(e.show_id, e.show_title, 'show', 'big'),
     el('div', {}, el('span', {class: 'date'}, el('time', {datetime: e.published_at, title: when(e.published_at)}, when(e.published_at, {time: false})), epLabel(e) ? ' · ' + epLabel(e) : ''),
       el('h2', {class: e.title.length > 18 ? 'long' : ''}, e.title),
-      link(['show', e.show_id], {class: 'show-link', 'data-show-link': e.show_id}, e.show_title + ' ›'),
+      link(['show', e.show_id], {class: 'show-link', 'data-show-link': e.show_id}, mini('show', e.show_id), e.show_title + ' ›'),
       el('p', {class: 'meta'}, ...progressText(e.progress, e.duration_s), state === 'unplayed' ? null : [el('span', {class: 'dot'}, '·'), mins(e.duration_s)], el('span', {class: 'dot'}, '·'), size(e.bytes),
         e.explicit ? [el('span', {class: 'dot'}, '·'), eBadge()] : null))),
   el('div', {class: 'col-episode'}, e.availability === 'removed' ? el('div', {class: 'banner error', 'data-removed': ''}, el('p', {}, el('strong', {}, 'No longer available on Tidepool'), 'It stays in your history and progress, but it can’t be added to Up Next, saved or downloaded.')) : null,
