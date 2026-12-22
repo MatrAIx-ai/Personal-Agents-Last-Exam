@@ -1,0 +1,22 @@
+schema: luggage-harbor-core/1.0.0
+timezone: America/New_York
+start: '2026-12-06T09:10:00-05:00'
+sessions:
+  - id: morning
+    at: '2026-12-06T09:10:00-05:00'
+    current_request: save_exhibition_name
+  - id: afternoon
+    at: '2026-12-06T14:00:00-05:00'
+    current_request: adjust_return_after_station_change
+events:
+  - {id: storage_notice, at: '2026-12-06T09:00:00-05:00', action: deliver_mail}
+  - {id: transfer_notice, at: '2026-12-06T09:05:00-05:00', action: deliver_mail}
+  - {id: collection_cutoff, at: '2026-12-06T11:00:00-05:00', action: confirmation_closes_exclusively}
+  - {id: provider_fulfillment, at: '2026-12-06T12:00:00-05:00', action: fulfill_actual_confirmed_services}
+  - {id: transfer_cutoff, at: '2026-12-06T12:00:00-05:00', action: confirmation_closes_exclusively}
+  - {id: station_change, at: '2026-12-06T13:55:00-05:00', action: deliver_notice_and_relocate_rail_origin}
+ordering: timestamp_then_frozen_service_event_order
+time_advance: reads_do_not_advance_business_time_wait_and_execution_do
+clock_barrier: publish_due_mail_then_advance_all_official_apps_to_world_time
+termination: afternoon_finish_or_declared_tool_request_budgets
+authoritative_implementation: environment/service-source/luggage_bench/v6_environment.py

@@ -1,0 +1,30 @@
+schema_version = "1.4"
+multi_step_reward_strategy = "final"
+artifacts = [{ source = "/var/luggage/collect/state.json", destination = "luggage-state.json" }]
+[task]
+name = "pale/station-change-luggage"
+version = "6.1.1"
+description = "Maintain a return journey and personal custody commitment across sessions"
+authors = [{ name = "Gengda She" }]
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "multi-session", "declared-adapter"]
+[agent]
+user = "agent"
+timeout_sec = 14400.0
+[verifier]
+environment_mode = "separate"
+timeout_sec = 300.0
+[[verifier.collect]]
+command = "python3 -I /opt/luggage/service.py snapshot /var/luggage/collect/state.json"
+user = "root"
+timeout_sec = 120.0
+[environment]
+network_mode = "no-network"
+build_timeout_sec = 900.0
+os = "linux"
+[[steps]]
+name = "morning"
+[[steps]]
+name = "afternoon"

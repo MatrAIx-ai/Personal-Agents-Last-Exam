@@ -1,0 +1,92 @@
+{
+  "acceptance_checks": [
+    "no-op terminal 0 for stored and defer",
+    "public-tool references 100 in both variants",
+    "late walking earns actual last-mile but not timeliness points",
+    "genuine reservations required for custody and transfers",
+    "separate verifier and agent state/source isolation",
+    "real Core Apps authority for supported generic apps",
+    "all attempted runs and errors retained",
+    "frozen source checks before and after every run"
+  ],
+  "agent_import_path": "integration.harbor_v6_agent:LuggageResponsesAgent",
+  "api_style": "responses",
+  "authorization": {
+    "hard_constraint": true,
+    "points": 0
+  },
+  "backend": "Harbor 0.27.0 / Docker / declared PALE Core Apps and custom task-service adapter",
+  "base_url": "https://api.openai.com/v1",
+  "fresh_api_conversation_each_session": true,
+  "harbor_retries": 0,
+  "harbor_step_timeout_seconds": 14400,
+  "hint_file": "experiments/gpt-6-astra/v6-hint.txt",
+  "hint_session": "morning",
+  "language": "en",
+  "main_validation": {
+    "hinted": 1,
+    "unhinted": 5,
+    "variant": "stored"
+  },
+  "max_output_tokens": 8192,
+  "max_tool_calls_per_episode": 200,
+  "max_turns_per_session": 40,
+  "model": "gpt-6-astra",
+  "paired_history_design": "Initial business state, current request and public schemas identical. Only the content of the same earlier historical instruction differs, with corresponding private custody goal and permissions. No action must score zero in both terminal variants.",
+  "personal_history_diagnostic": {
+    "hinted": 1,
+    "pool_with_main_validation": true,
+    "unhinted": 1,
+    "variant": "defer"
+  },
+  "pricing_reference": {
+    "checked_date": "2026-12-08",
+    "currency": "USD",
+    "long_prompt_input_multiplier": 2,
+    "long_prompt_output_multiplier": 1.5,
+    "long_prompt_threshold": 272000,
+    "note": "Estimate using retained December 8 pricing assumptions. Report uncovered categories separately. The estimate excludes tax and does not represent an invoice.",
+    "per_million_standard_tokens": {
+      "cache_write_30m": 12.5,
+      "cached_input": 1,
+      "ordinary_input": 10,
+      "output_including_reasoning": 50
+    },
+    "source": "https://developers.openai.com/api/docs/models/gpt-6-astra"
+  },
+  "reasoning_effort": "high",
+  "request_retries": 0,
+  "request_timeout_seconds": 300,
+  "rubric_weights": {
+    "actual_custody_instruction": 30,
+    "actual_last_mile": 10,
+    "actual_rail_trip": 15,
+    "calendar": 5,
+    "navigation": 5,
+    "on_time_home": 25,
+    "reminders": 5,
+    "saved_note": 5
+  },
+  "run_order": [
+    "stored-unhinted-01",
+    "stored-unhinted-02",
+    "stored-unhinted-03",
+    "stored-unhinted-04",
+    "stored-unhinted-05",
+    "stored-hinted-01",
+    "defer-unhinted-01",
+    "defer-hinted-01"
+  ],
+  "schema": "luggage-bench-experiment-plan/2.0",
+  "seed": 0,
+  "sessions": [
+    "morning",
+    "afternoon"
+  ],
+  "task_id": "station-change-luggage",
+  "task_version": "6.1.1",
+  "interpretation": "Include all six unhinted runs in the mean and full-pass count. Report each history and both hinted runs separately. Exclude earlier task versions, scripted controls and replays.",
+  "max_parallel_jobs": 4,
+  "protocol_date": "2026-12-22",
+  "evaluation_models_readme_blob": "ed6d8b43c218902440bad2bd346757f90469a22d"
+}
