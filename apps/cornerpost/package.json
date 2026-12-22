@@ -1,0 +1,19 @@
+{
+  "name": "@pale/app-cornerpost",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test tests/business.test.cjs",
+    "example": "node examples/run.cjs",
+    "contracts": "node scripts/build-contracts.cjs",
+    "dataset": "node scripts/generate-datasets.cjs && node scripts/coverage-report.cjs && node scripts/check-rubric.cjs",
+    "test:mcp": "node tests/mcp.cjs",
+    "test:mail": "node tests/mail-delivery.cjs",
+    "test:gui": "node --test tests/gui-host.test.cjs && node --test --test-concurrency=1 tests/browser.cjs tests/gui-design.cjs",
+    "gui:demos": "node scripts/gui-demos.cjs"
+  }
+}
