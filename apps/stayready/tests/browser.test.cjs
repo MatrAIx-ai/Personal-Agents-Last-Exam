@@ -536,7 +536,16 @@ async function preview(label='Review request'){await page.getByRole('button',{na
   check('Mobile gallery wraps to the last photo and fits the viewport',await fitsPage());
   await follow('Back to hotel','/hotel');await follow('View larger map','/hotel/map');await follow('Zoom in','/hotel/map/zoom');
   check('Mobile map zoom scrolls inside its own viewport',await fitsPage()&&await centred());
+  await page.setViewportSize({width:320,height:700});
+  await follow('Zoom out', '/hotel/map');
+  await checkMap('dialog[open] .hotel-map', 'The narrow map keeps the pin on the hotel');
+  const addressCard = await page.locator('.hotel-map-page header').boundingBox();
+  const creditBox = await page.locator('.hotel-map-page figcaption').boundingBox();
+  check('The hotel address clears the wrapped map credit at 320px',
+    addressCard.y + addressCard.height < creditBox.y &&
+    creditBox.y + creditBox.height <= page.viewportSize().height);
   await page.keyboard.press('Escape');await routeReady('/hotel');
+  await page.setViewportSize({width:390,height:844});
   await nav('Requests & replies');await routeReady('/requests');
   check('The inbox keeps the latest request and quick actions within a phone viewport',await fitsPage()&&await page.locator('[data-record-id="'+refusedRequest.id+'"]').isVisible());
   await page.setViewportSize(report.viewport);

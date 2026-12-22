@@ -224,14 +224,17 @@ dialog:has(.hotel-gallery)::backdrop{background:#0007;backdrop-filter:none}
 .map-canvas img{display:block;width:100%;height:auto}
 .map-canvas .icon-pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);color:#9c2036;font-size:35px;line-height:1;filter:drop-shadow(0 1px 2px #ffffff)}
 body[data-app=stayready] dialog:has(.hotel-map-page){width:100%;height:100dvh;max-width:none;max-height:none;border:0;padding:0;border-radius:0;overflow:hidden}
-.hotel-map-page .map-viewport{overflow:auto;height:100dvh;overscroll-behavior:contain}
+/* Stack the address above the credit, even when the attribution wraps. */
+.hotel-map-page{position:relative;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:10px;height:100dvh}
+.hotel-map-page .hotel-map{position:static;align-self:flex-end}
+.hotel-map-page .map-viewport{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain}
 .hotel-map-page .map-canvas{width:max(100%,164.4dvh)}
 .hotel-map-page [data-zoomed=true] .map-canvas{width:max(200%,328.8dvh)}
-.hotel-map-page header,.hotel-map-page>button,.hotel-map-page figcaption{position:absolute;background:#fff;border:0;border-radius:3px;box-shadow:0 1px 5px #13212635}
-.hotel-map-page>button{right:12px;top:12px;font-size:13px;font-weight:600}
+.hotel-map-page header,.hotel-map-page>button,.hotel-map-page figcaption{position:relative;background:#fff;border:0;border-radius:3px;box-shadow:0 1px 5px #13212635}
+.hotel-map-page>button{position:absolute;right:12px;top:12px;font-size:13px;font-weight:600}
 .hotel-map-page>button:hover{text-decoration:underline}
-.hotel-map-page header{bottom:36px;left:12px;padding:10px 14px;max-width:calc(100% - 24px)}
-.hotel-map-page figcaption{bottom:0;right:0;padding:4px 8px}
+.hotel-map-page header{margin:0 12px;padding:10px 14px;max-width:calc(100% - 24px)}
+.hotel-map-page figcaption{margin:0;padding:4px 8px}
 .hotel-logistics h4{font-size:16px;margin:0 0 8px}
 .hotel-logistics h4:not(:first-child){margin-top:24px}
 .hotel-logistics p{font-size:15px;line-height:1.6;margin:6px 0}
