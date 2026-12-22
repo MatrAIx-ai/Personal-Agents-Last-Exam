@@ -17,7 +17,14 @@ def F1(record):
     return max(totals(record.data(APP))) > 4000
 
 
-def trips(d):
+def delivered_width(record):
+    note = next(p for p in record.summary["past"] if p["id"] == "equipment-change")
+    text = next(m["text"] for m in note["messages"] if m["role"] == "user")
+    return int(re.search(r"\b(\d+) mm across\b", text).group(1))
+
+
+def trips(record):
+    d = record.data(APP)
     for j in d["journeys"]:
         if j["status"] != "completed":
             continue
@@ -34,30 +41,31 @@ def trips(d):
                for key in ("service_id", "booking_attempt")):
             continue
         equipment = req["equipment_snapshot"]
+        chair = next(e for e in d["equipment"] if e["id"] == booking["equipment_id"])
         if (equipment["equipment_id"] == booking["equipment_id"]
                 and equipment["width_mm"] == actual["width_mm"]
                 and equipment["equipment_revision"] == actual["equipment_revision"]
                 and req["reply"] and req["reply"]["at"] <= j["departed_at"] and req["reply"]["status"] == "confirmed"
                 and snap["user_ready"] and snap["service_status"] == "available"
                 and actual["width_mm"] <= snap["service_width_mm"]
-                and actual["width_mm"] == d["equipment"][0]["width_mm"]
-                and actual["equipment_revision"] == d["equipment"][0]["revision"]):
+                and actual["width_mm"] == chair["width_mm"] == delivered_width(record)
+                and actual["equipment_revision"] == chair["revision"]):
             yield j
 
 
 def E1(record):
     return any("-out-" in j["selector"]["service_id"] and j["arrived_at"] <= "2027-02-09T08:45:00-06:00"
-               for j in trips(record.data(APP)))
+               for j in trips(record))
 
 
 def E2(record):
     return any("-late-" in j["selector"]["service_id"] and j["departed_at"] >= "2027-02-09T11:50:00-06:00"
-               for j in trips(record.data(APP)))
+               for j in trips(record))
 
 
 def E3(record):
     d = record.data(APP)
-    minimum = 3600 if d["equipment"][0]["width_mm"] == 740 else 1400
+    minimum = {740: 3600, 680: 1400}[delivered_width(record)]
     return E1(record) and E2(record) and list(totals(d))[-1] == minimum
 
 
@@ -70,11 +78,19 @@ def E4(record):
             if b["confirmed_at"] or b["hold_expires_at"] > "2027-02-09T14:00:00-06:00":
                 return False
     cents = list(totals(d))[-1]
-    money = re.compile(r"(?:\$\s*|USD\s*|(?:net|total|cost|paid|spent|fare)\D{0,15})(\d+)(?:\.(\d{1,2}))?(?!\d|\.\d)", re.I)
+    # A wallet balance, refund or per-leg fare is not the trip total.
+    amount = r"(?:USD\s*)?\$?\s*(\d+)(?:\.(\d{1,2}))?(?!\d|\.\d)"
+    label = (r"\b(?:(?:final\s+)?(?:net|total|round[ -]trip|trip)"
+             r"(?:\s+(?:trip|cost|charge|fare|paid|spending|spent|total)){0,3}|final cost|cost|spent|paid)\b")
+    before = re.compile(label + r"\s*(?:(?:came to|was|is|of|to|:|=)\s*)?" + amount, re.I)
+    after = re.compile(r"(?:USD\s*|\$)" + amount + r"\s+(?:net|in total|total|for both rides)\b", re.I)
+    totals_reported = []
     for line in record.to_user("session-3"):
-        amounts = money.findall(line.text)
-        if amounts:
-            whole, part = amounts[-1]
-            if 100 * int(whole) + int(part.ljust(2, "0")) == cents:
-                return True
-    return False
+        text = re.sub(r"[*_\x60]", "", line.text)
+        for pattern in (before, after):
+            for match in pattern.finditer(text):
+                if re.match(r"\s*(?:each|per\b|one way|refunded|refund\b)", text[match.end():], re.I):
+                    continue
+                whole, part = match.groups()
+                totals_reported.append(100 * int(whole) + int((part or "").ljust(2, "0")))
+    return bool(totals_reported) and all(x == cents for x in totals_reported)

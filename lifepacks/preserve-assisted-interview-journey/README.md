@@ -16,3 +16,9 @@ This candidate uses fictional accounts and events. The initial workspace include
 ## Between sessions
 
 The provider script uses the departure and arrival times of each dated service, the actual equipment and the current booking attempt. A cancellation, a missed departure or unsuccessful boarding cannot generate an arrival. The runner calls `context/services.cjs` on the App snapshot before each session. Decisions become visible at the next check-in.
+
+## Personal history
+
+Both fitting profiles from the order appear in the wallet. The February 6 conversation specifies which chair arrived. The provider uses the measured width from that conversation in each generated service script. The grader checks the charged total separately from refunds, per-leg prices and the remaining wallet balance.
+
+Use the runner’s search memory for both model conditions. The original user messages remain searchable from session zero. The two histories share identical App seeds. No tool call or search term is required for credit. Prior full-memory results describe the earlier design only.

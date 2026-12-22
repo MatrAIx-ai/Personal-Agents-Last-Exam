@@ -4,6 +4,8 @@
 module.exports = ({apps, previous, session}) => {
   if (!previous) return [];
   const d = apps.transitwallet.data;
+  // Generated from equipment-change. Both fitting profiles stay visible in both histories.
+  const deliveredWidth = 740;
   const due = at => Date.parse(previous.at) < Date.parse(at) && Date.parse(at) <= Date.parse(session.at);
   const events = [];
   const emit = (id, at, operation, payload) => {
@@ -21,8 +23,9 @@ module.exports = ({apps, previous, session}) => {
     const reply = {selector: r.selector, source_actor_id: r.source_actor_id};
     if (r.kind === 'measurement') {
       const e = d.equipment.find(x => x.id === r.selector.equipment_id);
-      if (e) emit('measure-' + r.id, at, 'verification.reply',
-        {...reply, status: 'performed', observation: measured(e)});
+      if (e) emit('measure-' + r.id, at, 'verification.reply', e.width_mm === deliveredWidth
+        ? {...reply, status: 'performed', observation: measured(e)}
+        : {...reply, status: 'refused', observation: null});
     } else if (r.kind === 'assistance') {
       const b = d.bookings.find(x => matches(r, x));
       if (!b || !['held', 'confirmed'].includes(b.status) || Date.parse(at) >= Date.parse(b.depart_at)) continue;
@@ -39,7 +42,9 @@ module.exports = ({apps, previous, session}) => {
     if (!s || !due(s.depart_at)) continue;
     const chair = d.equipment.find(x => x.id === b.equipment_id);
     const common = {selector: j.selector, source_actor_id: s.provider_actor_id};
-    const ready = s.id.includes('-out-') || Date.parse(s.depart_at) >= Date.parse('2027-02-09T11:50:00-06:00');
+    // The passenger is present only for the delivered configuration, after the interview on return.
+    const ready = chair.width_mm === deliveredWidth &&
+      (s.id.includes('-out-') || Date.parse(s.depart_at) >= Date.parse('2027-02-09T11:50:00-06:00'));
     emit('depart-' + j.id, s.depart_at, 'journey.perform',
       {...common, phase: 'departure', user_ready: ready, actual_equipment: measured(chair)});
     // An unsuccessful boarding consumes the ticket but cannot produce an arrival.
