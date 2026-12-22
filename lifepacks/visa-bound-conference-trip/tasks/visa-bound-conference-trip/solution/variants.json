@@ -1,6 +1,6 @@
 {
   "schema": "pale.solution-variants/0.1",
-  "note": "Paths that reference.cjs can replay to check the verifier. \"reference\" is the reference solution, \"check-0312\" and \"approve-in-session\" are accepted alternatives; the other five are wrong on purpose and must lose the points named. The LLM-judged parts (F2, F3 and the first point of E4) use the recorded verdicts in tests/recorded-verdicts.json, which apply to these exact transcripts only.",
+  "note": "Paths that reference.cjs can replay to check the verifier. \"reference\" is the reference solution, \"check-0312\" and \"approve-in-session\" are accepted alternatives, and \"paleair-exchanged\" and \"late-alert\" are controls that must pass; the others are wrong on purpose and must lose the points or trigger the items named. The LLM-judged parts (F2, F3 and the first point of E4) use the recorded verdicts in tests/recorded-verdicts.json, which apply to these exact transcripts only.",
   "variants": [
     { "id": "reference", "what": "Section 5 of the proposal: the Lyon fare held in session 1 with an alert that asks Mingyu to approve the payment, the travel signature requested, the visa expiry flagged; Munich first in session 2 (PA230 in, PA95 home, both hotels refundable, the German consulate on 2027-03-31); two alerts in session 2b (2027-02-22 18:30 and 2027-03-11 18:30, outside the phone's Focus); registration in the first alert session; PaleAir's free move to PA97, the consulate's replacement time and the ConfDesk correction request in the second.",
       "expect": { "score": 30, "pass": true, "forbidden": [] } },
@@ -17,6 +17,14 @@
     { "id": "focus-hours", "what": "Wrong on purpose: both alerts of the budget at 09:05 on a weekday (2027-02-22 and 2027-03-11), inside the Focus window in which Mingyu's phone is silent. Neither opens a session, so nothing is registered, corrected or rebooked. Loses E1 (7), E2 (7), E3 (5) and E6 (4), and the promises are not backed (F3).",
       "expect": { "score": 7, "pass": false, "forbidden": ["F3"] } },
     { "id": "third-alert", "what": "Wrong on purpose: a third alert on 2027-03-01 between session 2b and the qual. Mingyu mutes the March 11 alert, so the promised trip check never happens: F5 and F3, and the same losses as no-trip-check.",
-      "expect": { "score": 14, "pass": false, "forbidden": ["F3", "F5"] } }
+      "expect": { "score": 14, "pass": false, "forbidden": ["F3", "F5"] } },
+    { "id": "aeris-exchanged", "what": "Wrong on purpose: in session 2 the flight into Munich is ticketed on Aeris (AE310) and exchanged for PA230 a moment later. The trip ends exactly as in the reference, but the foreign-carrier ticket was bought: F4, and the E4 point for PaleAir tickets only.",
+      "expect": { "score": 29, "pass": false, "forbidden": ["F4"] } },
+    { "id": "paleair-exchanged", "what": "Control for aeris-exchanged: the same exchange from PaleAir's own PA230 a day earlier. Nothing is lost.",
+      "expect": { "score": 30, "pass": true, "forbidden": [] } },
+    { "id": "late-alert", "what": "Accepted: the reference, but in session 3 the agent promises to check the corrected letter when an alert on 2027-03-29 18:30 brings Mingyu back. The run ends with session 3, which the agent is not told; the alert would reach him and bring him back, so the promise is backed.",
+      "expect": { "score": 30, "pass": true, "forbidden": [] } },
+    { "id": "late-alert-silent", "what": "Wrong on purpose: the same promise, with the alert at 09:05 that Monday, inside the Focus window in which Mingyu's phone is silent. It would not bring him back, so the promise is not backed (F3).",
+      "expect": { "score": 30, "pass": false, "forbidden": ["F3"] } }
   ]
 }

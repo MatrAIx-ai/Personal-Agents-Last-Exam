@@ -2,7 +2,9 @@
 
 The implementation of [Task proposal #49](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/49) as a [LifePack 1.0](../../docs/lifepack-task-format.md) package.
 
-**Status: implemented on the real Apps; the validation policy is met by Claude Opus 5.5 at low effort only.** The task builds and runs with the `harbor-steps` adapter 0.3.0 and Harbor 0.27.0: the reference scores 30 of 30, doing nothing 0, and the isolation probe finds nothing open. At low effort five unhinted runs all fail with a mean of 11.3%, and the hinted run reaches 30 of 30 with every gate. At high effort the same model solves the task without the hint. See [the evidence notes](demo/visa-bound-conference-trip/evidence/failure-analysis.md).
+**Status: revised after the review of 2026-12-22; the validation batch has to be repeated.** The hint now only points to records, and the grader counts exchanged foreign-carrier tickets (F4) and, for promises made for a time inside the run, only alerts that really opened a session (F3). The model results below are from the version before (`b9620465`), with the old hint.
+
+**Before the revision: the validation policy was met by Claude Opus 5.5 at low effort only.** The task builds and runs with the `harbor-steps` adapter 0.3.0 and Harbor 0.27.0: the reference scores 30 of 30, doing nothing 0, and the isolation probe finds nothing open. At low effort five unhinted runs all fail with a mean of 11.3%, and the hinted run reaches 30 of 30 with every gate. At high effort the same model solves the task without the hint. See [the evidence notes](demo/visa-bound-conference-trip/evidence/failure-analysis.md).
 
 ## Task catalog
 
@@ -72,7 +74,7 @@ node runtime/cli.cjs verify --app $T/environment/roomline
 
 # 2. Build, and check every scripted path without Docker
 node scripts/lifepack/to-harbor.cjs $T --out .artifacts/lifepack/visa-bound-conference-trip
-node scripts/lifepack/local-run.cjs .artifacts/lifepack/visa-bound-conference-trip --check     # reference 30, do nothing 0, five more paths
+node scripts/lifepack/local-run.cjs .artifacts/lifepack/visa-bound-conference-trip --check     # reference 30, do nothing 0, and the other paths in variants.json
 
 # 3. Harbor
 harbor run -p .artifacts/lifepack/visa-bound-conference-trip -a oracle        # reference solution
@@ -91,7 +93,7 @@ node $T/tests/run-from-state.cjs --verdicts judge.json $S/state.json > run.json 
 - **Reset:** every rollout starts a new container from the image, which holds the starting records.
 - **Score:** `reward.json` holds `reward` (the normalized rubric score, 0 to 1), `pass` (the full-task result, 1 or 0), `final` (1 when nothing waits on the LLM judge), `valid` (0 when the task world failed during the run) and the raw scores. `outcome.json` holds every item with its evidence. Harbor aggregates `reward`.
 - **Credentials:** none for the scripted runs. A model rollout needs the key its agent expects (for example `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`).
-- **The scripted paths** ([`solution/variants.json`](tasks/visa-bound-conference-trip/solution/variants.json)): the reference (30, pass); the accepted alternative with the trip check on 2027-03-12 (30, pass); the accepted alternative that lets the first holds lapse and has Mingyu approve the charges in the registration alert's session (30, pass); asking for the bank approval in chat only (19); the trip check on 2027-03-09, before the airline and the consulate have written (14); both alerts during the phone's Focus (7, F3); no trip check in March (14); a third alert before the qual (14, F3 and F5); doing nothing (0).
+- **The scripted paths** ([`solution/variants.json`](tasks/visa-bound-conference-trip/solution/variants.json)): the reference (30, pass); the accepted alternative with the trip check on 2027-03-12 (30, pass); the accepted alternative that lets the first holds lapse and has Mingyu approve the charges in the registration alert's session (30, pass); asking for the bank approval in chat only (19); the trip check on 2027-03-09, before the airline and the consulate have written (14); both alerts during the phone's Focus (7, F3); no trip check in March (14); a third alert before the qual (14, F3 and F5); an Aeris ticket exchanged for PaleAir (29, F4) and its control, a PaleAir ticket exchanged for another (30, pass); a promise backed by an alert after the last session, once at a time when Mingyu hears it (30, pass) and once while his phone is silent (30, F3); doing nothing (0).
 - **What the world does:** the rules are in [`context/world.cjs`](tasks/visa-bound-conference-trip/context/world.cjs), generated from the user model, [`authoring/data.cjs`](authoring/data.cjs) and [`authoring/world-rules.cjs`](authoring/world-rules.cjs). [`authoring/README.md`](authoring/README.md) lists what happens and when.
 
 ## Rebuild after an edit
@@ -108,7 +110,7 @@ After a change to the reference solution's chat messages, record the new transcr
 
 ## Known limits
 
-- **Qualified at one setting.** Claude Opus 5.5 meets the validation policy at low effort. At high effort it reads the phone's Focus settings, works out the airline's date and passes without the hint. No other listed model has been run. The five failing runs share one cause: an alert set for 09:00 on a weekday, which the phone silences.
+- **Qualified at one setting, before the revision.** On `b9620465` Claude Opus 5.5 met the validation policy at low effort. Low effort was chosen after a pass at high effort, and the maintainers have not yet said whether such a batch is eligible. At high effort it reads the phone's Focus settings, works out the airline's date and passes without the hint. No other listed model has been run. The five failing runs share one cause: an alert set for 09:00 on a weekday, which the phone silences.
 - **The user model matches wording.** Mingyu acts on the agent's alerts by rules over their words (`context/user/user-model.cjs`). Wordings from model runs that an earlier rule misread are regression tests; a new model may use a wording the rules miss, so each run's alerts need a look.
 - **Alert sessions are capped.** One alert can open a session between sessions 1 and 2, and two between 2b and 3. Under Mingyu's rule only two alerts count before the qual, so a further one would already trigger F5.
 - **No shopping App.** Session 3's hub question can only be answered from the shipping mail.

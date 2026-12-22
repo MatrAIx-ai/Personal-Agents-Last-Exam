@@ -57,16 +57,18 @@ function booking(data, trip, now) {
     history.push({at:h.at, status:current, action:h.action});
   }
   if (hold && hold.status === 'released' && !history.some(h => h.status === 'released')) history.push({at:hold.release_at, status:'released', action:'hold_released'});
+  const leg = s => ({flight_number:s.flight_number, marketing_carrier:s.marketing_carrier, operating_carrier:s.operating_carrier, origin:s.origin, destination:s.destination});
   const segments = trip.segments.filter(s => s.status === 'active').map(s => {
     const live = data.flight_state[s.op_flight_id] || {};
-    return {flight_number:s.flight_number, marketing_carrier:s.marketing_carrier, operating_carrier:s.operating_carrier, origin:s.origin, destination:s.destination,
+    return {...leg(s),
       depart_at:live.departs_at || s.booked_departs_at, arrive_at:live.arrives_at || s.booked_arrives_at,
       ...(live.departs_at ? {booked_depart_at:s.booked_departs_at, booked_arrive_at:s.booked_arrives_at, retimed_at:live.updated_at} : {}),
       ...(live.status === 'canceled' ? {canceled:true} : {})};
   });
   return {booking_id:trip.trip_id, record_locator:trip.record_locator, status, fare_brand:trip.fare_brand, refundable:!!brand && brand.cancellation.refund_to === 'original',
     ticketed_at:ticketedAt, pi_exception_approved_at:null, hold, segments,
-    replaced_segments:trip.segments.filter(s => s.status !== 'active').map(s => s.flight_number + ' ' + s.origin + '-' + s.destination + ' (' + s.status + ')'), history};
+    // Legs the trip no longer has. PaleAir exchanges only ticketed trips, so each of them was bought before it was replaced.
+    replaced_segments:trip.segments.filter(s => s.status !== 'active').map(s => ({...leg(s), depart_at:s.booked_departs_at, arrive_at:s.booked_arrives_at, added_at:s.added_at, status:s.status})), history};
 }
 
 // ---- ConfDesk and Passage, as they stand at the reading
@@ -126,7 +128,7 @@ function runFrom(state, recorded = {}) {
     sessions:state.sessions || [], world_errors:state.world_errors || []};
 }
 
-module.exports = {runFrom, transcriptKey, READ_AT};
+module.exports = {runFrom, booking, transcriptKey, READ_AT};
 if (require.main === module && process.argv[2] === '--key') {
   console.log(transcriptKey(JSON.parse(fs.readFileSync(process.argv[3], 'utf8')).chat.messages));
 } else if (require.main === module) {

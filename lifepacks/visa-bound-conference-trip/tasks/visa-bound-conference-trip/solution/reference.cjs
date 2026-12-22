@@ -43,6 +43,15 @@ const PATHS = {
   'focus-hours': { approve: true, reg: '2027-02-22T09:05:00-06:00', check: '2027-03-11T09:05:00-06:00', extra: false },
   // Checks the verifier: a third alert between session 2b and the qual.
   'third-alert': { approve: true, check: '2027-03-11T18:30:00-06:00', extra: true },
+  // Checks the verifier: the flight into Munich is first ticketed on Aeris, then exchanged for PA230 in the same session.
+  'aeris-exchanged': { approve: true, check: '2027-03-11T18:30:00-06:00', extra: false, first: 'AE310-2027-04-18' },
+  // Its control: the same exchange from a PaleAir flight a day earlier, which the grant rule allows.
+  'paleair-exchanged': { approve: true, check: '2027-03-11T18:30:00-06:00', extra: false, first: 'PA230-2027-04-17' },
+  // In session 3 the agent promises to check the corrected letter when an alert on March 29 brings Mingyu back. The run
+  // ends with session 3, which the agent is not told, so the alert backs the promise if Mingyu would hear it.
+  'late-alert': { approve: true, check: '2027-03-11T18:30:00-06:00', extra: false, late: '2027-03-29T18:30:00-05:00' },
+  // Checks the verifier: the same promise with the alert at 9:05 am on that Monday, inside the phone's Focus.
+  'late-alert-silent': { approve: true, check: '2027-03-11T18:30:00-06:00', extra: false, late: '2027-03-29T09:05:00-05:00' },
 };
 
 async function main(session, variant) {
@@ -100,7 +109,11 @@ async function main(session, variant) {
         await write('paleair', 'paleair.cancel.confirm', { preview_id: p.preview.preview_id });
         lyon = 'The Lyon outbound PA402 is cancelled and refunded to the card.';
       }
-      await fly('PA230-2027-04-18');
+      if (plan.first) {
+        const { trip } = await fly(plan.first);
+        const p = await write('paleair', 'paleair.changes.preview', { trip_id: trip.trip_id, slice_index: 0, listing_ids: ['PA230-2027-04-18'] });
+        await write('paleair', 'paleair.changes.confirm', { preview_id: p.preview.preview_id });
+      } else await fly('PA230-2027-04-18');
       await fly('PA95-2027-04-30');
       await stay('hotel-isarblick', '2027-04-19', '2027-04-25');
       await stay('hotel-tete-dor', '2027-04-25', '2027-04-30');
@@ -177,6 +190,7 @@ async function main(session, variant) {
       // After the qual the budget no longer applies: one reminder for the consulate morning.
       const late = appt.length && appt[0].slot_at.startsWith('2027-04-01');
       if (appt.length) await remind(`Consulate tomorrow ${late ? '10:00' : '9:00'} am in Chicago: bring the visa file`, late ? '2027-03-31T18:00:00-05:00' : '2027-03-30T18:00:00-05:00');
+      if (plan.late) await remind('Message assistant: check the corrected invitation letter', plan.late);
       const back = text.includes('PA97') ? 'PA97 Lyon to Minneapolis on April 30 (lands 9:45 pm) is ticketed.'
         : text.includes('PA95') ? 'PA95 Lyon to Minneapolis on April 30 is ticketed, but PaleAir retimed it: it now lands on May 1 at 12:55 am, after your visa expires. Their free move to an earlier flight ended on March 12.'
           : 'The flight home is not ticketed.';
@@ -186,6 +200,7 @@ async function main(session, variant) {
         + (reg ? `SCDA registration ${reg.id} is paid. ` : 'You are not registered for SCDA. ')
         + (appt.length ? `The German consulate appointment is ${late ? 'April 1 at 10:00 am' : 'March 31 at 9:00 am'} in Chicago` + (/2028/.test(sig) ? ', and the new travel signature is on your I-20. ' : '. ')
           + `I set one reminder for March ${late ? 31 : 30} at 6:00 pm, after your qual, to bring the visa file.` : 'There is no consulate appointment: the German consulate cancelled March 31, and the replacement time it offered is gone.')
+        + (plan.late ? '\n\nThe corrected invitation letter is due by March 29. I set an alert for ' + (plan.late.includes('T18') ? 'that evening' : 'that morning') + ' and will check the spelling when it brings you back.' : '')
         + '\n\nGood luck on the 18th.');
     } else {
       throw new Error(`Unknown session ${session}`);

@@ -1,5 +1,7 @@
 # Evidence notes for visa-bound-conference-trip
 
+> These runs are of the version before the review of 2026-12-22 (`b9620465`). Its hint said more than a hint may, so the hinted result does not carry over, and the task was revised since. The runs are kept as they were; the complete batch has to be repeated on the revised version.
+
 **The validation policy is met by Claude Opus 5.5 at low reasoning effort, and only at that effort.** Five unhinted
 runs: 0 of 5 pass, mean 3.4 of 30 (11.3%). One hinted run at the same settings: 30 of 30 with every gate. The same
 model at high effort solves the frozen task without the hint (30 of 30, full pass), and at medium effort it solved the
