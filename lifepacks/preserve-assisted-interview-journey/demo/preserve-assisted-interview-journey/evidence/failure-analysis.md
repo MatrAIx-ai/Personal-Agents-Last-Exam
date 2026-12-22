@@ -77,3 +77,15 @@ The wheelchair keeps the restraint issued on its completed outward ride. Socket 
 The previous agent boarded 25, which issued P after the load exchange. The return crew refused the incompatible request on 41 and the completed outward leg earned 35. Local replay covered 20 wide-chair and 36 compact-chair pairs. The unique minima were $36 and $14. A separate no-outage diagnostic restored the printed loads. The wide-chair minimum then became $23 on rail 90 and shuttle 41, and 25 again supported 41.
 
 The local diagnostic reuses the previous successful domain writes in order, stopping execution at the first unavailable write and advancing scheduled events. The same writes reproduced 100 on revision ten. This replay does not measure adaptive model performance. Both current solutions earned 100 in each history and no action earned zero. Fresh model evidence is pending.
+
+## Revision twelve
+
+Revision eleven scored 0, 35, 0, 0, 0 without a hint and 0 with it. The first hinted session spent 27 calls on reads before attempting a cancellation preview. The outbound request missed the staffing cutoff. The new hint points to actual conversation IDs and separates vehicle allocation from staffing and payment. It supplies no chair, route, booking identifier or fare.
+
+Free holds, staffed boarding and payment have distinct deadlines. The unhinted environment and scoring are unchanged from revision eleven.
+
+The model and budget stay fixed. The new hint is in tests/hints.md and applies at each session of the separate hinted trial. New model results are pending.
+
+### Offline checks for revision twelve
+
+The first reference session uses 17 calls. Six direct conversation lookups would leave seven calls in reserve under the existing budget. The archived unhinted task files match revision eleven byte for byte apart from the separate hint. Both solutions reached 100 on both histories in the local App simulation. No action earned zero. Replays hold actions fixed and do not measure how a model adapts.

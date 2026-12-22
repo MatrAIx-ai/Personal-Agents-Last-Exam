@@ -11,9 +11,11 @@ This candidate uses fictional accounts and events. The initial workspace include
 1. Install PALE-Infra 0.3.3 at the revision in the manifest. Prepare a clean working directory with runtime 1.6.0 and apps/transitwallet 0.1.0, apps/notes 1.0.0 and apps/messages 1.0.0 from [the pinned checkout](https://github.com/hansontang/Personal-Agents-Last-Exam/tree/22c822dcee51b1b25ff6c63c29e38cb35e89a6d5). Copy demo/preserve-assisted-interview-journey/apps.registry.json to the root of that working directory. Leave the shared registry untouched.
 2. Use tasks/preserve-assisted-interview-journey as the task root. For the paired history, make a separate copy and overlay demo/preserve-assisted-interview-journey/paired/ on that copy. The grader and opening instructions are identical. Reset the workspace for each run.
 3. Run pale-run validate on each task. Replay solution/reference.yaml and solution/alternate.yaml separately. In the alternate path, leave the early return unpaid until expiry. Grade each run using tests/test.sh and the task's tests/rubrics.yaml. The pass mark is 90. A forbidden action or a missed decisive outcome prevents a pass.
-4. Inspect demo/preserve-assisted-interview-journey/evidence/failure-analysis.md for offline regression coverage. Both histories passed local validation. Indexed model trials and Harbor verification are pending. The dependency pins describe the intended integration environment.
+4. Inspect demo/preserve-assisted-interview-journey/evidence/failure-analysis.md for offline regression coverage. Both histories passed local App replay. Indexed model trials and Harbor verification are pending. The dependency pins describe the intended integration environment.
 
 ## Between sessions
+
+Free holds, staffed boarding and payment have distinct deadlines. The unhinted environment and scoring are unchanged from revision eleven.
 
 The wheelchair keeps the restraint issued on its completed outward ride. Socket type can therefore rule out an otherwise staffed return. The clinic covers B during the reassigned interval. Signed sheet 12 swaps the issuing kits on 25 and 27 after outward reservations close. Spare holds let the traveler choose after dispatch but before paying. The realized wide-chair route uses 27 and 41. The compact minimum uses 28 and 54.
 
