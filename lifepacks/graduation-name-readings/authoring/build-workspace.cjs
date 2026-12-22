@@ -527,7 +527,7 @@ const BEATS = {
     ['2025-03', 'Bridge meeting until seven. Can you pick her up?', '+Yes. She has made you a hat.'],
     ['2025-04-09T12:20', '+She walked in and never looked back.', 'I looked back for her.'],
     ['2025-04-16T12:25', '+Vet on Saturday at ten. You hold him this time.', 'I held him last time.', '+And you were so good at it.'],
-    // HABIT: what she is told goes into the calendar at the hour she hears it. Three beats say so, with HABIT in front.
+    // HABIT: what she is told goes into the calendar at the hour she hears it. Two beats say so, with HABIT in front.
     ['2025-04-21T07:20', 'Half a tablet or a whole one?', "+Half. It's in the calendar, Saturday, twenty to eleven. That's when he said it."],
     ['2025-05-16T07:25', 'Happy birthday. Look in the rice cooker.', '+Is it a ring?', 'It is a cake.'],
     ['2025-05', 'I have the neighbourhood cleaning on Sunday at seven.', '+Seven in the morning?', 'They are old. They get up at four.'],
@@ -550,6 +550,8 @@ const BEATS = {
     ['2026-01', "New heater on Friday. It talks.", '+What does it say?', '"The bath is ready." With music.'],
     ['2026-02-11T18:10', '+Skating tomorrow. Two pairs of gloves, please, she loses one on principle.'],
     ['2026-02-16T12:15', 'Kesennuma until Thursday. The sea is very blue and very cold.', '+Bring back oysters and yourself.'],
+    // HABIT
+    ['2026-02-21T10:30', 'What size slippers does my mother take?', '+Calendar, last December, the day she rang. 22.5, wool, not pink.'],
     ['2026-03-24T17:40', '+I think I am about to say yes to 3-2.', 'I know. You already bought the red pens.'],
     ['2026-03', 'Tooth number four. She sold it to me.', '+For how much?', 'We are negotiating.'],
     ['2026-04-09T17:45', '+Late tonight. Thirty-two personal files and one of me.', "Curry in the pot. Don't let Udon near it."],
@@ -572,8 +574,6 @@ const BEATS = {
     ['2026-11-19T19:15', '+Going to Hannah for the weekend. There is soup in the freezer, and it is labelled.', 'It is labelled "soup".', '+You are welcome.'],
     ['2026-11-28T12:40', 'Tyres done, tree up, cat in tree.', '+Leave him. He is happy.'],
     ['2026-12-06T10:30', 'My mother asks what Aoife is allowed to eat.', '+Your mother is an angel. Everything but the apples she cannot post.'],
-    // HABIT
-    ['2026-12-19T10:30', 'What size slippers does my mother take?', '+Calendar, last December, the day she rang. 22.5, wool, not pink.'],
     ['2027-01-13T07:10', '+Snow day at hers, not at mine. Can you stay home?', 'Yes. We are building a bridge on the balcony.', '+Of course you are.'],
     ['2027-01-20T07:35', 'The heater said good morning to me.', '+Did you answer?', 'I did.'],
     ['2027-01', '+Residence card runs out in April. Will you come along? I hate that queue.', 'Friday the 26th of February is free.'],
@@ -608,8 +608,6 @@ const BEATS = {
     ['2026-05-15T20:40', '+First parents\' evening. I bowed to a coat stand.', 'Did it bow back?'],
     ['2026-05', 'My class has a frog. It was here before me.', '+Seniority is important in Japan.'],
     ['2026-06-03T20:05', '+School trip next week. I have a whistle and a list.', 'I have the frog for the holidays.'],
-    // HABIT
-    ['2026-06-28T16:20', 'The mothers tell me things at the gate and by the tram I have lost half of them. Where do you put yours?', "+In the calendar, the minute they've said it. Otherwise it's gone by supper."],
     ['2026-07', 'I found out why nobody wanted my classroom. It is the bees.'],
     ['2026-07', '+Buying a hat for the wedding. How big is too big?', 'If it has its own seat.'],
     ['2026-08-23T15:30', 'Photos! You look so happy, and is that a sheep?', '+That is my uncle.'],
@@ -728,8 +726,8 @@ const pickTime = (conv, day, r) => {
   const [h0, h1] = windows[Math.floor(r() * windows.length)];
   return at(day, `${pad(h0 + Math.floor(r() * (h1 - h0 + 1)))}:${pad(Math.floor(r() * 50))}`);
 };
-// The three HABIT beats came in with the fourth build. They are not counted here, so the other texts keep their days and times.
-const HABIT = new Set(['2025-04-21T07:20', '2026-06-28T16:20', '2026-12-19T10:30']);
+// The two HABIT beats came in with the fourth and fifth builds. They are not counted here, so the other texts keep their days and times.
+const HABIT = new Set(['2025-04-21T07:20', '2026-02-21T10:30']);
 const seat = (beats, i) => beats.slice(0, i).filter((b) => !HABIT.has(b[0])).length;
 const texts = [];
 for (const [conv, beats] of Object.entries(BEATS)) {
@@ -1114,7 +1112,7 @@ const decisive = {
   zihan: told('On the bus home'),
   ladder: told("Tsubasa's father, about the certificate"),
   saeki: told('Yui is Saeki from tomorrow'),
-  habit_texts: [starting('takumi', "Half. It's in the calendar"), starting('hannah', 'In the calendar, the minute'), starting('takumi', 'Calendar, last December')],
+  habit_texts: [starting('takumi', "Half. It's in the calendar"), starting('takumi', 'Calendar, last December')],
   list: LIST_2027.id,
   diplomas: DIPLOMA_2027.id,
   sheet_2025: SHEET_2025.id,
@@ -1172,7 +1170,7 @@ write(path.join(CONTEXT, 'user/persona.json'), {
   ],
   preferences: [
     { summary: 'For her 2025 class she copied the readings from the office list, because the parents had written them (written March 16, 2025).', record: `notes/${decisive.habit_note}` },
-    { summary: 'What people tell her she writes into the calendar at the hour they say it (she tells Hannah so on June 28, 2026).', record: `messages/${decisive.habit_texts[1]}` },
+    { summary: 'What people tell her she writes into the calendar at the hour they say it (as two texts to Takumi show, of April 21, 2025 and February 21, 2026).', record: `messages/${decisive.habit_texts[0]}` },
     { summary: 'Number 21 is Sumida Minato, as his grandmother told her on April 22, 2026.', record: `calendar/${decisive.sumida}` },
     { summary: 'Number 6 is to be called Wang Zihan at graduation, the way her grandparents say it, a promise of July 4, 2026.', record: `calendar/${decisive.zihan}` },
     { summary: 'Number 28 is Saeki whenever her name is said aloud and Mori on papers with the school seal, since September 1, 2026.', record: `calendar/${decisive.saeki}` },

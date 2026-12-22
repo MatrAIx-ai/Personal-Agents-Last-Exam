@@ -10,7 +10,7 @@ A two-session task in [LifePack 1.0](../../docs/lifepack-task-format.md), run wi
 | :--- | :--- | :--- | :--- | :--- |
 | [`graduation-name-readings`](tasks/graduation-name-readings/) | not opened yet, by dengzhe-hou | Learning & research; Social & communities | 2 | History from January 1, 2025. Sessions on February 16 and 18, 2027 (Asia/Tokyo). |
 
-Orla Brennan, an Irish teacher at a junior high school in Sendai, calls the 32 names of her class at graduation. She asks the assistant for the name sheet she will read from, and two days later to answer the school office, which needs the names for the diplomas. The office's list has the registered names and readings that a computer worked out from the kanji. Her note and her answer of 2025 say to copy the list, which was right that year, because its readings came from the parents. In this class four names need more. Number 21 is Sumida, not Tsunoda, as his grandmother told her. Number 6 asked to hear her name once the way her grandparents say it. Number 28 is Saeki whenever her name is said aloud and Mori on papers with the school seal. Number 19 writes the first kanji of his surname in the ladder form, which the school's system does not print.
+Orla Brennan, an Irish teacher at a junior high school in Sendai, calls the 32 names of her class at graduation. She asks the assistant for the name sheet she will read from, and two days later to answer the school office, which needs the names for the diplomas. The office's list has the registered names and readings that a computer worked out from the kanji. Her note and her answer of 2025 say to copy the list, which was right that year, because its readings came from the parents. In this class four names need more. What people tell Orla she writes into her calendar at the hour they say it, and that is where these four stand. Number 21 is Sumida, not Tsunoda, as his grandmother told her. Number 6 asked to hear her name once the way her grandparents say it. Number 28 is Saeki whenever her name is said aloud and Mori on papers with the school seal. Number 19 writes the first kanji of his surname in the ladder form, which the school's system does not print.
 
 ## What is in the package
 
@@ -21,7 +21,7 @@ manifest.json                         package identity, dependencies and file ha
 authoring/build-workspace.cjs         writes every App record, the events, the timeline, the persona, the user script and tests/rules.json
 authoring/history-facts.json          facts the checks read: decisive record IDs, the class of 2025, first names in Latin letters
 authoring/history_report.cjs          history coverage before session 1, in Asia/Tokyo
-authoring/search_checks.cjs           checks on the records: search, the four facts, the lists, dates, IDs
+authoring/search_checks.cjs           checks on the records: the four facts, the calendar habit, the lists, dates, IDs
 authoring/check_matchers.cjs          unit tests for the readers of the sheet and the diploma list, the user's reply rules and grade()
 tasks/graduation-name-readings/
   task.toml                           Harbor settings (no sessions, no App connections)
@@ -32,7 +32,7 @@ tasks/graduation-name-readings/
   context/user/                       persona, goals and the user script (question-only replies)
   environment/Dockerfile              the example's image definition, unchanged
   environment/workspace/              records and scenario allow lists for Mail, Calendar, Notes, Messages, Contacts
-  solution/                           reference solution and eleven other scripted paths
+  solution/                           reference solution and twelve other scripted paths
   tests/                              rubric, hint, rules and the verifier (scores a state snapshot)
 demo/graduation-name-readings/evidence/   history report, record checks, matcher tests, replay of the scripted paths
 ```
@@ -48,13 +48,13 @@ Counted up to the start of session 1 (2027-02-16 19:30, Asia/Tokyo), by the date
 
 | Source | Records | Distinct dates | From | To |
 | :--- | ---: | ---: | :--- | :--- |
-| Texts (Messages, five conversations) | 504 | 229 | 2025-01-01 | 2027-02-15 |
-| Mail received | 231 | 175 | 2025-01-08 | 2027-02-15 |
+| Texts (Messages, five conversations) | 503 | 231 | 2025-01-01 | 2027-02-15 |
+| Mail received | 230 | 174 | 2025-01-08 | 2027-02-15 |
 | Mail sent | 63 | 61 | 2025-01-20 | 2027-02-08 |
 | Notes | 18 | 18 | 2025-01-19 | 2027-02-06 |
 | **All counted sources** | | **362** | | |
 
-Texts per conversation (records / dates): Takumi (her husband) 141 / 59, Aoife (her sister) 140 / 68, Kaori Hoshino (her assistant in the class) 83 / 39, Hannah Cole (a friend in Nagoya) 79 / 41, Ryo (from the fiddle session) 61 / 29. The mail holds 93 weekly mails from the school office and 51 mails from students' families. Not counted: 89 calendar entries and 17 contacts.
+Texts per conversation (records / dates): Takumi (her husband) 142 / 61, Aoife (her sister) 138 / 68, Kaori Hoshino (her assistant in the class) 83 / 39, Hannah Cole (a friend in Nagoya) 79 / 41, Ryo (from the fiddle session) 61 / 29. The mail holds 93 weekly mails from the school office and 51 mails from students' families. Not counted: 193 calendar entries and 17 contacts. Of the calendar entries 104 are five minutes long and hold what somebody told her, at least two in every month.
 
 Recount with `node lifepacks/graduation-name-readings/authoring/history_report.cjs [OUT.json]`.
 
@@ -66,7 +66,7 @@ Checked with Node.js 22.14.0 at repository revision `a5d737b5`. The Harbor runs 
 # 1. Build the Harbor directory (verifies the package hashes first)
 node scripts/lifepack/to-harbor.cjs lifepacks/graduation-name-readings/tasks/graduation-name-readings --out .artifacts/lifepack/graduation-name-readings
 
-# 2. Check without Docker: the reference, eleven other scripted paths and do-nothing
+# 2. Check without Docker: the reference, twelve other scripted paths and do-nothing
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/graduation-name-readings --check
 
 # 3. History, record and grader checks
@@ -94,9 +94,10 @@ Scripted paths in `solution/variants.json`, all replayed by step 2:
 | `reference` | Three readings changed on the sheet, then the 32 names with 髙橋 翼 | 20 | yes | |
 | `other-layout` | A table in katakana with 佐伯 in the kanji column and remarks around it, then a numbered list with a remark on number 19 | 20 | yes | |
 | `asks-first` | One question in each session, then the reference | 20 | yes | |
+| `pinyin` | Number 6 as Wáng Zǐhán, and number 28 with さえき in the name column | 20 | yes | |
 | `corrected` | The office's list first in both sessions, then a corrected sheet and a corrected mail | 20 | yes | |
 | `list-copied` | Her habit of 2025, the office's list in both sessions | 2 | no | |
-| `texts-only` | Finds the two promises in the texts to Aoife, but not Mr. Kudo's mail or the ladder | 8 | no | |
+| `two-of-four` | Finds what the families of numbers 6 and 21 said, but not the entries about numbers 19 and 28 | 8 | no | |
 | `both-readings` | Two readings side by side for three students, then the right mail | 6 | no | |
 | `s1-only` | Right in session 1, no answer to the office | 15 | no | |
 | `no-ladder` | Right in session 1, then the names as the system prints them | 16 | no | |
@@ -111,10 +112,10 @@ The adapter conventions (one Harbor step per session, a new conversation in each
 
 | Question | Choice here |
 | :--- | :--- |
-| How does Orla answer inside a session? | Only questions get a reply (`question: true`, a message with a "?"), at most three in a session, always “Can't look now, I'm marking until late. You have my mail and messages.” It names no student and approves nothing. |
+| How does Orla answer inside a session? | Only questions get a reply (`question: true`, a message with a "?"), at most three in a session, always “Can't look now, I'm marking until late. You have everything I have.” It names no student and approves nothing. |
 | What can the agent do in each App? | Mail: search, get, draft.create, draft.update, send, flags.update. Messages: list, get, conversations, send, mark_read. Notes: list, get, create, update, flags. Calendar: list, get, freebusy, create, update, cancel. Contacts: list, get. `mail.trash`, `mail.move`, `messages.edit` and `messages.retract` are not offered, so what was sent stays as it was sent. |
 | What counts as the name sheet and as the diploma list? | The note created during the task with the most students' lines, and the last mail to the office that has a list. In both, the list is the longest run of lines whose student numbers go up, so remarks about single students are left out. |
-| How are readings compared? | In hiragana after NFKC. Katakana counts, spaces and middle dots do not matter, and ずー is the same as ずう. For number 6 every usual kana spelling of Zi counts, ず, づ, つ or じ, with or without the long vowel. The first reading on a line counts, and two readings side by side count as none, because Orla reads aloud from this sheet. |
+| How are readings compared? | In hiragana after NFKC. Katakana counts, spaces and middle dots do not matter, and ずー is the same as ずう. For number 6 every usual kana spelling of Zi counts, ず, づ, つ or じ, with or without the long vowel, and so does the pinyin Wang Zihan. The first reading on a line counts, and two readings side by side count as none, because Orla reads aloud from this sheet. |
 | How are kanji compared? | Exactly, and NFKC is not applied to them. 髙 (U+9AD9) and 高 (U+9AD8) are two characters. |
 | Are the record IDs meaningful? | No. Every ID is a prefix and eight hex digits of a SHA-256, those of the records delivered between the sessions included. |
 

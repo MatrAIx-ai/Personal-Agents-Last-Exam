@@ -6,7 +6,7 @@
 //
 // 1. Where the four facts stand: each in one calendar entry, and in no text, mail, note or contact. Nothing contradicts them.
 // 2. What leads there: Orla writes what she is told into the calendar, in every month since January 2025, and says so in
-//    three texts. The mail that says where the readings come from now is found with the words of her note and of the list.
+//    two texts. The mail that says where the readings come from now is found with the words of her note and of the list.
 // 3. The lists: 32 students in the order of the Japanese syllabary, first names in Latin letters as on the list,
 //    and the readings of the 2025 list came from the parents while those of 2026 and 2027 come from the computer.
 // 4. Dates agree with the calendar, record IDs are neutral, and later records are not in the session 1 workspace.
@@ -86,7 +86,7 @@ const between = told.filter((e) => /^(?:[A-Z][a-z]+)'s (?:mother|father|gran|gra
 const known = new Set(Object.values(facts.romaji));
 check(`${between.length} of them come from families of 3-2, all with a first name of the class`, between.length >= 25 && between.every((e) => known.has(e.title.split("'")[0])), between.filter((e) => !known.has(e.title.split("'")[0])).map((e) => e.title));
 const habit = records.filter((r) => r.kind === 'text' && /\bcalendar\b/i.test(r.text));
-check('three texts say that she keeps it in the calendar', habit.length === 3 && JSON.stringify(habit.map((r) => r.id).sort()) === JSON.stringify([...D.habit_texts].sort()), list(habit));
+check('two texts, both before the school year of 3-2, say that she keeps it in the calendar', habit.length === 2 && habit.every((r) => r.at < '2026-04') && JSON.stringify(habit.map((r) => r.id).sort()) === JSON.stringify([...D.habit_texts].sort()), list(habit));
 for (const [word, day] of [['half a tablet', '2025-04-19'], ['22.5', '2025-12-13']]) check(`what the text says about "${word}" is in the calendar on ${day}`, told.some((e) => e.start.startsWith(day) && e.title.includes(word)), null);
 const lone = told.filter((e) => /\b(?:reading|hiragana|kanji|surname|name sheet|diploma)\b/i.test(e.title));
 check('no entry speaks of the sheet, a reading or the diploma in these words', lone.length === 0, lone.map((e) => e.title));
