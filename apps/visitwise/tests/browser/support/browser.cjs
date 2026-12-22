@@ -217,7 +217,7 @@ class Sequence {
         (process.env.VISITWISE_SEED_LABEL || 'the seed') + '` through Infra `env.load_seed`; the virtual clock starts at ' + (process.env.VISITWISE_CLOCK_LABEL || 'the seed’s virtual_now') + ' (America/Los_Angeles); the viewport is ' +
         this.viewport.width + '×' + this.viewport.height + '.', '',
       '- **Action**: unless it says otherwise, a real click, keystroke or page load in Chromium. A numbered row without a screenshot is an Infra or MCP step ' +
-        'taken by the test; the unnumbered rows under a step are more calls of that step.',
+        'taken by the test, or a check that the row describes; the unnumbered rows under a step are more calls of that step.',
       '- **MCP call** and **Arguments**: the Agent tool the GUI called through `/api/call`, and its arguments without request_id and expected_version. A step lists ' +
         'every write it sent; its reads are listed in full when the step says so, otherwise as the last two with a count of the rest. “No App call” means the page sent none.',
       '- **Record**: the record the call names or returned. **Receipt**: the reply the page got, with the request_id of a write; a refused write also shows the ' +

@@ -14,7 +14,7 @@ You need Node.js 18 or newer. The App, its tests and the Host need no `npm insta
 
 ```sh
 # App-only tests and the walkthrough (from this directory)
-npm test                 # 75 business tests, no runtime needed
+npm test                 # 76 business tests, no runtime needed
 npm run check:tools      # tools.json and the seed, events and state schemas match tools/build-tools.cjs
 npm run build:tools      # regenerates them after a change to tools/build-tools.cjs
 npm run example          # search, hold, book for Mia, the notice, and the three example events with their effects
@@ -51,7 +51,7 @@ Always pass `--registry visitwise.registry.json`. Without it, `service.cjs` prep
 
 ## What is in v2
 
-v2 keeps the M1 workflows of the approved plan: search, profiles, availability, hold and book, saved providers and the booking notice. It moves them onto the data model of the revised scope (see [Deviations](#deviations-from-the-approved-plan)). The catalog is now what Zocdoc's listing and profile pages publish, and only the hours and the household are synthetic. v2 also adds the plan-drop event from M3.
+v2 keeps the M1 workflows of the approved plan: search, profiles, availability, hold and book, saved providers and the booking notice. It moves them onto the data model of the revised scope (see [Deviations](#deviations-from-the-approved-plan)). The catalog is now what Zocdoc's listing and profile pages publish, and only the office hours and closures, practice policies, intake questions and the household are synthetic. v2 also adds the plan-drop event from M3.
 
 - **Seed shape.** Seeds use `visitwise.seed.v2`, and a v1 seed is refused with `invalid_seed`. Specialty ids are Zocdoc's 72 specialty slugs, for example `pediatricians` and `family-physicians`.
 - **Multi-seed.** The catalog is split across seeds:
@@ -262,7 +262,7 @@ Mail 1.3.0 is a required dependency (`app.json` `dependencies`; `contribution.js
   - `pcpHui` and `pcpHaoran`: two family physicians.
 
   The other 10 roles have no provider of their specialty on the saved pages: dentist, OB-GYN, physical therapist, therapist, allergist, optometrist, dermatologist, ENT, orthopedist and gastroenterologist. Their visits are left out until the real capture. The table is in [`evidence/data/record-kinds.md`](evidence/data/record-kinds.md).
-- **Card-only providers.** 24 of the 25 providers, including both family physicians, have no saved profile and are known only from a directory or results card (`discovery_only`). A card shows no languages, NPI, full plan list or visit reasons, so those fields are left empty, not invented. The final seeds will hold only providers with a saved profile.
+- **Card-only providers.** 24 of the 25 providers, including both family physicians, have no saved profile and are known only from a directory or results card (`discovery_only`). A card shows no languages, full plan list or visit reasons, so those fields are left empty, not invented. It shows no NPI or gender either; those come from the CMS file for the 14 that join it and are empty for the other 10. The final seeds will hold only providers with a saved profile.
 - **Held sources.** Neither source is downloaded until the reviewer answers.
   - **NPPES NPI Registry (CMS):** would give NPIs and practice addresses for providers who are not in the CMS file.
   - **U.S. Census Bureau Geocoder:** would give a map point for an office whose page shows none. Every office in this seed has its map point from its page.
@@ -274,40 +274,44 @@ Mail 1.3.0 is a required dependency (`app.json` `dependencies`; `contribution.js
   | `node tools/build-geo.cjs --census <raw>/census --check` | The base maps (`gui/src/geo/la-county.js` and v1's `la-westside.js`), `data/zcta.json` and `data/slices.json` rebuild byte for byte. |
   | `node tools/coverage.cjs --check` | 31/31 cross-checks pass; Core loads 606 records, the seed's count ([`evidence/coverage/seed-1.md`](evidence/coverage/seed-1.md)). |
   | `node tools/real-data.cjs --check` | `check_real_data: PASS`; no report is stale ([`evidence/data/real-data-report.md`](evidence/data/real-data-report.md), [HTML](evidence/data/real-data-report.html)). |
-  | `node tools/leak-check.cjs --raw <raw>` | 0 hits in 256 files. It finds no real person in the household, no 8-word run of a saved review or About text, and no session value or local path. |
+  | `node tools/leak-check.cjs --raw <raw>` | 0 hits. It finds no real person in the household, no 8-word run of a saved review or About text, and no session value or local path. |
 - **Smoke fixture.** [`fixtures/minimal.json`](fixtures/minimal.json) holds 63 hand-authored records for the public verifier. It is not the evaluation seed.
 
 ## Deviations from the approved plan
 
-- **Revised scope (agreed 2026-12-21).** In the [implementation review of 2026-12-21](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7909494753) the reviewer applied the rule merged in #633: public business facts are kept as published and only private records are synthetic. The reviewer declined our [proposal of 2026-12-18](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7837119360) to keep reviews, hours, closures and plans synthetic, and asked for a catalog in the thousands. We [agreed](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7911833395). The revised scope:
+- **Revised scope (2026-12-21).** In the [implementation review of 2026-12-21](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7909494753) the reviewer applied the rule merged in #633: public business facts are kept as published and only private records are synthetic. The reviewer declined our [proposal of 2026-12-18](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7837119360) to keep reviews, hours, closures and plans synthetic, and asked for a catalog in the thousands. We [agreed to that scale](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7911833395) and asked how the data may be collected. This version follows the review, except for the two departures listed below:
   - **Catalog:** thousands of providers across Los Angeles County, covering its cities, specialties, genders and visit types. It is split across seeds, each under the 2 MiB `env.load_seed` cap, and the data report says how each seed's records were chosen.
   - **Public business facts as published:** real clinician names, practice names, street addresses, map points and practice phones. No invented names, groupings or 555 numbers for practices.
-  - **What Zocdoc publishes about each provider:** the photograph, rating and sub-ratings, review count, accepted plans and languages, and each review's rating, date and reviewer exactly as displayed. Review text and the About text are rewritten with the same meaning (`text_policy: rewritten`, env-real-data rule 10), unless the reviewer asks for them verbatim.
-  - **Synthetic:** office hours and closures, which Zocdoc's pages don't publish, and the open times generated inside them, all labelled `synthetic` with that reason. The household's appointments, holds, intake answers, fees and notices also stay synthetic.
+  - **What Zocdoc publishes about each provider:** the photograph, rating and sub-ratings, review count, accepted plans and languages, and each review's rating, date and reviewer exactly as displayed.
+  - **Synthetic, as the review says:** open times, and the household's appointments, holds, intake answers, fees and notices.
+  - **Two departures from the review, not agreed yet:**
+    - **Office hours and closures are synthetic.** The review asks for each practice's real ones. The saved Zocdoc pages show none, and we have no other source yet, so they are generated and labelled `synthetic` with that reason.
+    - **Review text and the About text are reworded.** The review asks for the real review text. Env-real-data rule 10 treats prose as expression, to be rewritten or shipped under a licence, and we have no licence. The meaning is kept (`text_policy: rewritten`).
   - **Not yet settled:** how the Zocdoc-published fields may be collected. We asked the reviewer which method PALE accepts, and collection waits for the answer.
 
-  The approved plan text is unchanged; this README and [`contribution/dataset.json`](contribution/dataset.json) record the revised scope (`docs/review/proposal-lifecycle.md:34`). This version delivers the data model, pages and checks for that scope on a dev seed built from the five pages saved on 2026-12-18 (see [Data](#data)). The county-wide region seeds follow once the collection method is settled ([Remaining work](#remaining-work)).
+  The approved plan text is unchanged; this README and [`contribution/dataset.json`](contribution/dataset.json) record it (`docs/review/proposal-lifecycle.md:34`). This version delivers the data model, pages and checks for that scope on a dev seed built from the five pages saved on 2026-12-18 (see [Data](#data)). The county-wide region seeds follow once the collection method is settled ([Remaining work](#remaining-work)).
 - **Seed counts.** The plan estimated about 140 providers per seed. The revised scope asks for thousands across the county, in region seeds. This version's dev seed holds the 25 providers on the saved pages; see [Remaining work](#remaining-work).
 - **Plan drops.** The plan put plan drops in M3. This version adds the Infra event `visitwise.provider.plan_dropped`, because Zocdoc publishes no plan dates and the approved "acceptance ends next month" case needs one. The insurance-change tools stay in M3.
 - **Routes.** The plan names hash routes. Visitwise uses the path routes declared in [`contribution/gui.json`](contribution/gui.json) (`/search`, `/doctor/<id>` and so on; see [`gui/README.md`](gui/README.md#pages)), and deep links go through the Host's `/open`. The plan's `vw-confirm` is the confirmation on `vw-appointment` (`?booked=1`). `vw-specialties`, the A to Z list, is added. `vw-household` and `vw-review` come with insurance changes and review writing in M3.
 - **Registry location.** The registry is `visitwise.registry.json` at the repository root, not under `apps/`, for the reason given in [Run it](#run-it).
-- **Speed through Core.** Measured in v1 on a full-size seed that was not committed. On it, the App's own worst-case 14-day search takes about 61 ms. Through real Core over MCP the same call takes about 450–500 ms, and a 1 ms read takes about 400 ms, because Core reads, validates and rewrites the whole run state (about 3.7 MB) on every call. Through the Web Host a page's call costs about 0.8 s on seed 1, because the Host also runs `tools/list` before each `tools/call` (`runtime/web/server.cjs`), and calls are served one at a time. So a page that needs four reads takes about 3 s to become ready. These costs belong to the Host and Core, not to the App.
+- **Speed through Core.** Measured in v1 on a full-size seed that was not committed. On it, the App's own worst-case 14-day search takes about 61 ms. Through real Core over MCP the same call takes about 450–500 ms, and a 1 ms read takes about 400 ms, because Core reads, validates and rewrites the whole run state (about 3.7 MB) on every call. Through the Web Host a page's call cost about 0.8 s on the v1 seed, because the Host also runs `tools/list` before each `tools/call` (`runtime/web/server.cjs`), and calls are served one at a time. So a page that needed four reads took about 3 s to become ready. The dev seed is much smaller and its pages are ready sooner; the times are in [`evidence/runs/README.md`](evidence/runs/README.md). Large region seeds will be nearer the v1 figures. These costs belong to the Host and Core, not to the App.
 
 ## Remaining work
 
-Open review decision:
+Open review decisions:
 
 - **Collection method.** Which method PALE accepts for the Zocdoc-published fields: photographs, ratings, reviews and accepted plans ([question of 2026-12-21](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470#issuecomment-7911833395)). The county-wide seeds are built once it is settled.
+- **Hours and wording.** Whether synthetic hours and closures and reworded review and About texts are acceptable, or which source or licence to use instead (see [Deviations](#deviations-from-the-approved-plan)).
 
-Waiting on that decision:
+Waiting on the collection method:
 
-- **The county catalog.** Thousands of profile-backed providers across Los Angeles County, in region seeds under the 2 MiB cap, with the report saying how each was chosen. Collection, the capture guide and the parsers are ready (`tools/zocdoc-*.cjs`). The browser test "every seed" is marked `todo` until there is more than one seed.
+- **The county catalog.** Thousands of profile-backed providers across Los Angeles County, in region seeds under the 2 MiB cap, with the report saying how each was chosen. The page parsers and the seed builder are ready (`tools/zocdoc-*.cjs`, `tools/build-seeds.cjs`). The browser test "every seed" is marked `todo` until there is more than one seed.
 - **Gaps of the dev seed that the catalog closes:**
-  - 24 of its 25 providers come from a listing page only, without a saved profile, so they have no languages, gender, full plan list or visit reasons of their own.
+  - 24 of its 25 providers come from a listing page only, without a saved profile, so they have no languages, full plan list or visit reasons of their own. 10 of them also have no NPI or gender, because they don't join the CMS file.
   - 10 of the household's 13 care roles have no provider yet.
   - The captures hold one plan, so Mia's plan change is left out.
   - No clinician is closed to new patients. The browser test's `not_accepting_new_patients` step is skipped, and the business test covers it.
-  - The searches are too short to show the pager's gap mark, which the fixture shows.
+  - The searches are at most 3 pages long, so no page shows the pager's gap mark ("1 2 3 … 5"). A business test covers its page numbers.
 - **Held sources:** the NPPES registry, for clinicians not in the CMS file, and the Census geocoder, for offices without a map point on the page. Neither has been downloaded.
 
 Later milestones of the approved plan:

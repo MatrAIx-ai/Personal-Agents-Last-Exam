@@ -52,9 +52,9 @@ and a CSRF token protect `/api/call`.
 - The Host's CSP is `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:`. Every style is
   a class in `style.css`, with no inline style. The no-photo picture, practice and carrier marks and maps are SVG
   elements built in code. Icons are files in `public/icons/`; provider photos are files in `public/photos/`.
-- Each call cost about 0.8 s through the Host on the last v1 seed 1 (0.7 s on an earlier, smaller one; the v2
-  figures come with the official run): Core takes about 0.45 s of it, and the Host lists the tools before every
-  call. The Host serves one call at a time, so `src/bridge.js` queues them and reads sent together finish no
+- Each call cost about 0.8 s through the Host on the v1 seed, about 0.45 s of it in Core, and the Host lists the
+  tools before every call. The dev seed is smaller and faster; its page-ready times are in
+  [`../evidence/runs/README.md`](../evidence/runs/README.md). The Host serves one call at a time, so `src/bridge.js` queues them and reads sent together finish no
   sooner. Pages therefore make as few calls as they can (see the table in
   [`../evidence/layout/README.md`](../evidence/layout/README.md)), and nothing calls the App per keystroke: search
   suggestions filter the catalog in the page, dates and filters apply on a button, and an answer on the booking
@@ -170,7 +170,7 @@ control shows on the synthetic v1 seed.
 
 | Control | Where and when | Reason shown (example) |
 | --- | --- | --- |
-| "Show all N reviews" (N is the listing's count) | The profile's Patient reviews, after the last page of collected reviews, when the listing counts more reviews than were collected (paging past the collected reviews) | "Visitwise has the 40 reviews saved with this listing, not the other 302" |
+| "Show all N reviews" (N is the listing's count) | The profile's Patient reviews, after the last page of collected reviews, when the listing counts more reviews than were collected (paging past the collected reviews) | "Visitwise has the 50 reviews saved with this listing, not the other 292" |
 | "Show all N insurers" (N is `accepts.carrier_count`) | The profile's Insurers accepted, when `accepts.source` is `listing` and `insurance_more_count` is above 0 | "Visitwise has the 3 insurers saved with this listing, not the other 9" (the other count is `insurance_more_count`) |
 
 **Disabled until something changes.** These are controls this version has. They are disabled only for the moment:
@@ -250,14 +250,13 @@ control on any page.
   ("Languages: English, Spanish"). Practice size is a band ("Solo practice", "Practice of 2–5 clinicians", "Practice
   of 100+ clinicians"), shown under the practice name in the profile's locations and left out when the record has
   none. A location line shows the mailing city, and the neighborhood only when the record has one that is not the city
-  itself ("Venice", not "Venice, Venice"). The graduation band reads as a sentence: "Graduated from medical school in
-  the 1990s" for a decade, "between 1990 and 1994" for five years. A date range inside a sentence reads as said ("from
+  itself ("Venice", not "Venice, Venice"). A date range inside a sentence reads as said ("from
   today, Nov 18, through Tue, Dec 1"; "between Wed, Nov 25, and Mon, Dec 7"). A label keeps the short form ("Today,
   Nov 18 – Tue, Dec 1").
 - **Reviews.** On a seed of published listings (`seed_schema` v2) the score and count are the listing's ("4.72 · 342
-  reviews"), and the list holds the reviews collected with it: "Showing 1–10 of 40 collected reviews (342 on the
+  reviews"), and the list holds the reviews collected with it: "Showing 1–10 of 50 collected reviews (342 on the
   listing)". The control past the last collected page, "Show all 342 reviews", is shown disabled with its reason
-  ("Visitwise has the 40 reviews saved with this listing, not the other 302"), which is also written under the list.
+  ("Visitwise has the 50 reviews saved with this listing, not the other 292"), which is also written under the list.
   Each review shows its own stars, the date as the listing shows it (`date_label`: "September 29, 2026" or "More than
   1 year ago"), the author exactly as shown (`author_label`), "Confirmed patient" when `verified` (unless the author
   label already says so), "Video visit", and sub-ratings only where the record has them. On the synthetic v1 seed the

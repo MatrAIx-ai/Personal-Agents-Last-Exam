@@ -7,7 +7,7 @@
 // (provider rows, day cells, A–Z links, pins, open times, radios in a group) is sampled: all of it when the family
 // has up to 5 members, otherwise the first, the middle and the last. Each action must get a response (the address,
 // the page, a dialog, a form value or a call changes), must not fail, and must log no console error.
-// Controls that are out of scope for v1 (aria-disabled, "Coming in a later version") must do nothing.
+// Controls that are not in this version (aria-disabled, "Coming in a later version") must do nothing.
 // Two pages are swept again at a phone's width (390 x 844), for the header and footer controls only a narrow window
 // shows (the menu button the header's links fold into).
 //
@@ -287,7 +287,7 @@ async function sweepPage(p, spec, ctx, rows, failed) {
     let result = problem || outcome(before, after, calls, x);
     if (!problem && x.ariaDisabled) {
       const moved = after.url !== before.url || calls.some(c => c.args && Object.hasOwn(c.args, 'request_id'));
-      result = moved ? 'FAIL: an out-of-scope control did something (' + outcome(before, after, calls, x) + ')' : 'nothing happens: out of scope for v1 (“' + (x.later || x.title || 'aria-disabled') + '”)';
+      result = moved ? 'FAIL: an out-of-scope control did something (' + outcome(before, after, calls, x) + ')' : 'nothing happens: not in this version (“' + (x.later || x.title || 'aria-disabled') + '”)';
     } else if (!problem && !result) {
       result = (x.role === 'radio' && x.checked) || (x.role === 'option' && x.selected) ? 'already selected (no change expected)'
         : x.readOnly && /selected for copying/.test(action) ? 'its text is selected, ready to copy: “' + x.value.slice(0, 80) + '”' : 'FAIL: no visible response';
@@ -596,7 +596,7 @@ function writeReport(sweepReport, a11y) {
       'a text field is typed in, and checkboxes and radios are clicked. A control that opens a menu, a popover or a dialog is opened again for each control ' +
       'inside it (“Inside” column).',
     '- **Pass rule**: every action must give a visible response (the address, the page, a dialog, a form value or an App call changes) and log no console ' +
-      'error. Out-of-scope v1 controls are aria-disabled and must do nothing.',
+      'error. Controls that are not in this version are aria-disabled and must do nothing.',
     '- **Families**: a family of repeating controls (provider rows, day cells, A–Z links, map pins, open times, the radios of one group) with more than ' +
       '5 members is sampled: the first, the middle and the last (“Family” column: “2 of 14, sampled”).',
     '- **Already exercised elsewhere**: the header and footer are the same on every page, so their controls are exercised on the first page that shows ' +

@@ -1516,7 +1516,7 @@ test('error codes: each booking error has its own message; the App’s real repl
     const rp = reasonFor(gp, uncovered, s.date);
     if (rp) { const args = {...base, patient_id: uncovered.id, visit_reason_id: rp.id}; delete args.coverage_id; guarded.push(['coverage_required', args, 'a patient with no plan on that date can only choose self-pay']); }
   }
-  if (!guarded.some(gd => gd[0] === 'coverage_required')) seq.notes.push('`coverage_required` needs a patient with no plan on the visit date; this seed has none, so only its wording is shown (the “shown-coverage-required” row). The MCP tests cover the App’s reply.');
+  if (!guarded.some(gd => gd[0] === 'coverage_required')) seq.notes.push('`coverage_required` needs a patient with no plan on the visit date; this seed has none, so only its wording is shown (the “shown-coverage-required” row). The business test “book: coverage_required when the patient has no plan on the visit date” (`apps/visitwise/tests/workflows/booking.cjs`) covers the App’s reply.');
   const real = [];
   for (const [code, args, guard] of guarded) {
     const {reply, since} = await viaBridge(page, 'appointments.book', args);
@@ -1816,7 +1816,7 @@ test('phone width (390 × 844): every page fits the window, no text is cut off, 
   noNewErrors(e0);
 });
 
-test('link footer: every page ends with the site’s links; each opens a Visitwise page, and the links v1 does not have say why they do nothing', async () => {
+test('link footer: every page ends with the site’s links; each opens a Visitwise page, and the links this version does not have say why they do nothing', async () => {
   await fresh();
   const e0 = errorsMark();
   const zip = H.home_zip, spec = (await specialtiesByCount())[0].id;
@@ -1845,7 +1845,7 @@ test('link footer: every page ends with the site’s links; each opens a Visitwi
   }
   const seq = new Sequence('link-footer', 'The link footer: where each link goes');
   await visit(p, host.url, '/');
-  await seq.step(p, 'footer', 'The footer at the end of the home page: ' + live.size + ' links to Visitwise pages, ' + off.size + ' marked unavailable in v1', {target: p.getByRole('contentinfo')});
+  await seq.step(p, 'footer', 'The footer at the end of the home page: ' + live.size + ' links to Visitwise pages, ' + off.size + ' marked unavailable in this version', {target: p.getByRole('contentinfo')});
   for (const [href, name] of live) {
     assert.ok(/^\/(?!\/)/.test(href), '“' + name + '” stays on Visitwise: ' + href);
     const u = new URL(href, host.url);
@@ -2206,6 +2206,39 @@ test('photos: each clinician shows the photo the listing published, served by th
   }
   p.visitwise.allow = null;
   seq.note('GET each photo: HTTP 200, an image, the recorded bytes and sha256 (' + served.size + ' photos); unknown and escaping paths refused');
+
+  // A clinician without a photo. On a seed where every listing published one, the smoke fixture shows it: it is loaded
+  // on its own Host. The outline is a drawing hidden from assistive technology, so it is found by its viewBox.
+  const without = host.data.providers.some(q => !q.photo);
+  if (!without) seq.notes.push('Every clinician of this seed has a published photo, so the no-photo outline is shown on the smoke fixture (`fixtures/minimal.json`), loaded on its own Host.');
+  const other = without ? null : await startVisitwise({seed: 'minimal', port: PORT + 3});
+  const ctx2 = other && await browser.newContext({viewport: VIEWPORT});
+  try {
+    const h2 = other || host, p2 = other ? await openPage(ctx2) : p;
+    if (other) { pages.push(p2); await p2.goto(other.accessUrl); await idle(p2); }
+    const outline = where => where.locator('svg[viewBox="0 0 120 120"][aria-hidden="true"]');
+    m = mark(p2);
+    await visit(p2, h2.url, '/search?zip=' + encodeURIComponent(h2.data.metro.home_zip));
+    const bare = lastCall(p2, m, 'search').result.results.filter(x => !h2.data.providers.find(q => q.id === x.provider.id).photo);
+    assert.ok(bare.length > 0, 'a result without a published photo');
+    for (const x of bare) {
+      assert.equal(x.provider.photo, null, x.provider.id + ': the App returns photo null');
+      const row = p2.getByRole('region', {name: 'Providers'}).getByRole('article').filter({hasText: x.provider.display_name}).first();
+      assert.equal(await row.locator('img[src^="/photos/"]').count(), 0, x.provider.id + ': no photo in the row');
+      assert.equal(await outline(row).count(), 1, x.provider.id + ': the row shows the no-photo outline');
+    }
+    const on = other ? ' (the smoke fixture)' : '';
+    await seq.step(p2, 'no-photo-results', 'Results' + on + ': all ' + bare.length + ' rows without a published photo show the plain outline', {since: m});
+    m = mark(p2);
+    await visit(p2, h2.url, '/doctor/' + encodeURIComponent(bare[0].provider.id));
+    const sheet = p2.getByRole('dialog').first();
+    assert.equal(await sheet.locator('img[src^="/photos/"]').count(), 0, 'no photo on the profile');
+    assert.ok(await outline(sheet).count() >= 1, 'the profile shows the no-photo outline');
+    await seq.step(p2, 'no-photo-profile', bare[0].provider.display_name + '’s profile' + on + ' shows the plain outline', {since: m});
+  } finally {
+    if (ctx2) await ctx2.close();
+    if (other) await other.close();
+  }
   seq.write();
   noNewErrors(e0);
 });

@@ -53,14 +53,14 @@ const HELD = [
   {name: 'U.S. Census Bureau Geocoder', use: 'a map point for an office whose page shows none (otherwise the Zocdoc map point is kept)', status: 'download held until the reviewer answers; the dev seed uses the Census ZIP centroid instead'}
 ];
 
-// The scope agreed with the reviewer on PR #470 on 2026-12-21 (apps/visitwise/README.md, "Deviations from the approved
+// The scope revised after the PR #470 review of 2026-12-21, with its two open departures (apps/visitwise/README.md, "Deviations from the approved
 // plan", "Revised scope"), condensed for contribution/dataset.json's description, whose schema allows no other key.
-const REVISED_SCOPE = dev => 'Revised scope (agreed with the reviewer on PR #470 on 2026-12-21, under the rule merged in #633): the catalog becomes thousands of ' +
+const REVISED_SCOPE = dev => 'Revised scope (PR #470 review of 2026-12-21, under the rule merged in #633): the catalog becomes thousands of ' +
   'providers across Los Angeles County, split across seeds each under the 2 MiB env.load_seed cap, with public business facts (clinician and practice names, ' +
   'street addresses, map points, practice phones) and what Zocdoc publishes about each provider (photograph, rating and sub-ratings, review count, ' +
-  'accepted plans and languages, and each review\'s rating, date and reviewer) kept exactly as displayed; review text and the About text are rewritten ' +
-  'with the same meaning (text_policy rewritten, env-real-data rule 10) unless the reviewer asks for them verbatim. Office hours and closures, which Zocdoc\'s pages do not publish, the open times generated inside ' +
-  'them and the household\'s records stay synthetic, labelled with that reason. How the Zocdoc-published fields may be collected waits for the reviewer\'s ' +
+  'accepted plans and languages, and each review\'s rating, date and reviewer) kept exactly as displayed; open times and the household\'s records are ' +
+  'synthetic. Two departures from the review are not agreed yet: office hours and closures are synthetic, because the saved Zocdoc pages show none, and review ' +
+  'text and the About text are rewritten with the same meaning (text_policy rewritten, env-real-data rule 10). How the Zocdoc-published fields may be collected waits for the reviewer\'s ' +
   'answer; ' + (dev ? 'until then the seeds are a development build from the five pages saved on 2026-12-18.' : 'the seeds below hold the pages saved since.');
 
 // Evidence errors the check reports today that are known and pending, each with its reason. Anything else fails --check.

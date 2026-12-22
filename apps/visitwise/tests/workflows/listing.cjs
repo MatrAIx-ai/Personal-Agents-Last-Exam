@@ -196,3 +196,21 @@ test('seeds: every seed-N.json validates on its own, fits one load request, and 
     assert.equal(i + 1, parseInt(name.slice(5), 10), 'seeds are numbered 1..N without gaps');
   });
 });
+
+// gui/src/format.js has no imports, so a data: URL loads it as a module on every supported Node.
+test('pager: page numbers carry a gap mark exactly where pages are skipped', async () => {
+  const source = fs.readFileSync(path.join(root, 'gui', 'src', 'format.js'), 'utf8');
+  const {pageNumbers} = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
+  assert.deepEqual(pageNumbers(1, 5), [1, 2, 3, 'gap', 5]);
+  assert.deepEqual(pageNumbers(5, 9), [1, 'gap', 4, 5, 6, 'gap', 9]);
+  assert.deepEqual(pageNumbers(9, 9), [1, 'gap', 7, 8, 9]);
+  assert.deepEqual(pageNumbers(2, 3), [1, 2, 3]);
+  for (let pages = 2; pages <= 12; pages++) for (let page = 1; page <= pages; page++) {
+    const out = pageNumbers(page, pages);
+    assert.ok(out.includes(page) && out[0] === 1 && out[out.length - 1] === pages);
+    out.forEach((n, i) => {
+      if (n === 'gap') assert.ok(out[i + 1] - out[i - 1] > 1, 'a gap stands for skipped pages');
+      else if (i && out[i - 1] !== 'gap') assert.equal(n, out[i - 1] + 1, 'no page is skipped without a gap');
+    });
+  }
+});

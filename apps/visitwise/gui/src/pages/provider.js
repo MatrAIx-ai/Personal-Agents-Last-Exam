@@ -17,20 +17,12 @@ import {pickPlan, searchHref} from '../searchbar.js';
 import {catalog, starRow, addressText, providerHref, dayGrid, saveButton, countWord} from '../parts.js';
 import {stateOf} from './results.js';
 import {acceptsLine} from './specialties.js';
-import {addDays, rangeText, rangeWords, rating, count, dateLong, dateMedium, time, localDate, monthYear, plural, listText, listComma, isDate} from '../format.js';
+import {addDays, rangeText, rangeWords, rating, count, dateLong, dateMedium, time, localDate, plural, listText, listComma, isDate} from '../format.js';
 import {languageName, slotIdsIn, SLICE_FOR_METRO, planText, planShort, dataSource, DATA_NOTES, eligibleText} from '../meta.js';
 import {navigate} from '../router.js';
 
 const DAYS = 14;
 let escHandler = null;
-
-// The graduation band in words: a decade ("1990-1999", a five-year band widened for privacy) reads "in the 1990s",
-// a five-year band "between 1990 and 1994".
-export function schoolText(band) {
-  const m = /^(\d{4})-(\d{4})$/.exec(String(band || ''));
-  if (!m) return '';
-  return 'Graduated from medical school ' + (m[1].endsWith('0') && m[2] === m[1].slice(0, 3) + '9' ? 'in the ' + m[1] + 's' : 'between ' + m[1] + ' and ' + m[2]);
-}
 
 function bookingOptions(household) {
   const out = [];
@@ -167,7 +159,7 @@ export async function providerPage(ctx) {
       h('p', {class: 'quote'}, '“' + quoteRev.text.trim() + '”'),
       // The quote's byline reads as the review list's does (author, then the month of the visit), in text, so it is
       // read as said and is not run together with the author's initial.
-      h('div', {class: 'quote-by'}, h('span', {}, byline(quoteRev) + (!quoteRev.visit_month && reviewDate(quoteRev) ? ' · ' + reviewDate(quoteRev) : '')),
+      h('div', {class: 'quote-by'}, h('span', {}, byline(quoteRev) + (reviewDate(quoteRev) ? ' · ' + reviewDate(quoteRev) : '')),
         listed ? readAll() : null))
       : listed ? h('div', {class: 'quote-by'}, h('span', {}, 'No written review yet'), readAll())
       : h('div', {}, h('p', {class: 'quote muted'}, (sum.count ? 'No reviews to read yet for ' : 'No reviews yet for ') + shortName + '.')));
@@ -196,7 +188,6 @@ export async function providerPage(ctx) {
   const langs = (prov.languages || []);
   if (langs.length > 1 || (langs[0] && !/^(en|english)$/i.test(langs[0]))) hl.push(['hl-language', 'Languages: ' + listComma(langs.map(languageName), 4), 'Visits can be held in ' + (langs.length > 1 ? 'any of these languages' : 'this language') + '.']);
   if ((prov.visit_types || []).includes('video')) hl.push(['hl-video', 'Video visits', 'Some reasons can be seen by video from home.']);
-  if (prov.grad_year_band) hl.push(['hl-school', schoolText(prov.grad_year_band), 'Listed on Visitwise since ' + monthYear(prov.listed_since)]);
   const carriers = [...new Map((prov.accepted_plans || []).filter(a => a.active_today).map(a => [a.carrier_id, a.carrier_name])).values()];
   // The insurers line: the App's accepts summary (the first carriers and how many more), linked to the plans below.
   const acc = got.accepts || null;
@@ -354,7 +345,6 @@ export async function providerPage(ctx) {
     ['Practice', list([prov.practice && prov.practice.name])],
     ['NPI number', list(prov.npi ? [String(prov.npi)] : [])]].filter(([, xs]) => xs.length);
   const about = h('section', {class: 'psec', id: 'about'}, h('h2', {class: 'psec-title'}, 'About ' + shortName), bio, prov.bio && prov.bio.length > 180 ? bioBtn : null,
-    prov.grad_year_band ? h('p', {class: 'psec-meta muted'}, schoolText(prov.grad_year_band)) : null,
     h('dl', {class: 'facts'}, facts.flatMap(([k, xs]) => [h('dt', {}, k), h('dd', {}, xs.length > 1 ? h('ul', {class: 'facts-list'}, xs.map(x => h('li', {}, x))) : xs[0])])));
 
   // The plan check: the same plan choice as the booking card.
@@ -494,7 +484,7 @@ const written = r => typeof r.text === 'string' && r.text.trim() !== '';
 // date it was submitted.
 const reviewDate = r => r.date_label || (r.submitted_at ? dateLong(String(r.submitted_at).length > 10 ? localDate(r.submitted_at) : r.submitted_at).replace(/^\w+, /, '') : '');
 // Who wrote it, exactly as shown ("Maya S.", "Initials hidden"), and when they visited where the record says.
-const byline = r => r.author_label + (r.visit_month ? ' · visited ' + monthYear(r.visit_month + '-01') : '');
+const byline = r => r.author_label;
 
 // The icon beside a listing badge, by what it is about; the badge's words are shown as stored.
 const badgeIcon = label => /return/i.test(label) ? 'hl-return' : /wait/i.test(label) ? 'clock' : /recommend/i.test(label) ? 'star'

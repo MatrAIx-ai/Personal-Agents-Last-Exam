@@ -106,3 +106,15 @@ export function listText(items, max = 3) {
   if (xs.length <= max) return xs.length > 1 ? xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1] : (xs[0] || '');
   return xs.slice(0, max).join(', ') + ' + ' + (xs.length - max) + ' more';
 }
+
+// Page numbers with gap marks, the way long result lists number their pages: the first and last page, the current
+// one and its neighbors, and the first (or last) three near either end: page 1 of 5 is "1 2 3 … 5".
+export function pageNumbers(page, pages) {
+  const keep = new Set([1, pages, page - 1, page, page + 1]);
+  if (page <= 2) [2, 3].forEach(n => keep.add(n));
+  if (page >= pages - 1) [pages - 1, pages - 2].forEach(n => keep.add(n));
+  const nums = [...keep].filter(n => n >= 1 && n <= pages).sort((a, b) => a - b);
+  const out = [];
+  nums.forEach((n, i) => { if (i && n - nums[i - 1] > 1) out.push('gap'); out.push(n); });
+  return out;
+}

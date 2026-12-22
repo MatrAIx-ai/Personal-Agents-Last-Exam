@@ -3,7 +3,7 @@
 import {h, icon, link, denied} from './dom.js';
 import {read, readCatalog, allowed} from './bridge.js';
 import {writer, inline, toast} from './dialog.js';
-import {dowShort, monDay, rating, count, addDays, listComma} from './format.js';
+import {dowShort, monDay, rating, count, addDays, listComma, pageNumbers} from './format.js';
 import {languageName, dataSource} from './meta.js';
 
 // Specialties with visit reasons, and carriers with plans: package catalogue, re-read once per Core epoch.
@@ -108,17 +108,6 @@ export function dateRange(from, to) {
   return out;
 }
 
-// Page numbers with gap marks, the way long result lists number their pages: the first and last page, the current
-// one and its neighbors, and the first (or last) three near either end: page 1 of 5 is "1 2 3 … 5".
-export function pageNumbers(page, pages) {
-  const keep = new Set([1, pages, page - 1, page, page + 1]);
-  if (page <= 2) [2, 3].forEach(n => keep.add(n));
-  if (page >= pages - 1) [pages - 1, pages - 2].forEach(n => keep.add(n));
-  const nums = [...keep].filter(n => n >= 1 && n <= pages).sort((a, b) => a - b);
-  const out = [];
-  nums.forEach((n, i) => { if (i && n - nums[i - 1] > 1) out.push('gap'); out.push(n); });
-  return out;
-}
 // The pager under a list: previous, the numbers with gap marks, next. hrefOf(n) makes links; onGo(n) makes buttons.
 export function pager(page, pages, {hrefOf, onGo, label = 'Result pages', cls = ''} = {}) {
   if (!(pages > 1)) return null;
