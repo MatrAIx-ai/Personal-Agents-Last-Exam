@@ -2,12 +2,13 @@
  "schema": "pale.evidence-manifest/0.1",
  "task_id": "visa-bound-conference-trip",
  "package_version": "0.2.0",
- "note": "Scripted runs on the final package (local runner and Harbor 0.27.0 with the harbor-steps adapter 0.3.0) and four single model runs of Claude Opus 5.5 at three effort settings. The validation policy in CONTRIBUTING is not met: high effort solves the task unhinted, medium fails at 77%, low at 43%. See failure-analysis.md. File hashes are in the package manifest.json.",
+ "note": "Scripted runs on the frozen package (commit b9620465; local runner and Harbor 0.27.0 with the harbor-steps adapter 0.3.0) and the validation batch: Claude Opus 5.5 at low effort, five unhinted runs (0 of 5 pass, mean 11.3%) and one hinted run (30 of 30, full pass). One unhinted run at high effort on the same commit passes with 30 of 30. Earlier trial runs are listed in failure-analysis.md. File hashes are in the package manifest.json.",
  "common": {
   "runner": "Harbor 0.27.0, harbor-steps adapter 0.3.0, seven steps (s1, a1, s2, s2b, a2, a3, s3); local-* runs use scripts/lifepack/local-run.cjs",
   "integration_revision": "6755c7c33c1bb4b4ec600908657b979488f87377",
   "judge": "tests/judge.cjs: claude-opus-5-5, high effort, 3 samples per item, majority",
-  "date": "2026-12-21"
+  "date": "2026-12-22 (UTC)",
+  "package_revision": "b9620465"
  },
  "runs": [
   {
@@ -76,6 +77,18 @@
   {
    "path": "runs/local-check-0309",
    "reward": {
+    "reward": 0.4666666666666667,
+    "pass": 0,
+    "final": 1,
+    "valid": 1,
+    "score": 14,
+    "raw_score": 14,
+    "max": 30
+   }
+  },
+  {
+   "path": "runs/local-check-0312",
+   "reward": {
     "reward": 1,
     "pass": 1,
     "final": 1,
@@ -87,6 +100,18 @@
   },
   {
    "path": "runs/local-check.txt"
+  },
+  {
+   "path": "runs/local-focus-hours",
+   "reward": {
+    "reward": 0.23333333333333334,
+    "pass": 0,
+    "final": 1,
+    "valid": 1,
+    "score": 7,
+    "raw_score": 7,
+    "max": 30
+   }
   },
   {
    "path": "runs/local-no-trip-check",
@@ -157,45 +182,19 @@
    "effort": "high",
    "kind": "unhinted",
    "agent": "Claude Code 2.1.354 (Harbor claude-code agent)",
-   "started_at": "2026-12-21T19:43:10Z",
-   "finished_at": "2026-12-21T19:59:36Z",
+   "started_at": "2026-12-22T01:42:08Z",
+   "finished_at": "2026-12-22T01:57:50Z",
    "usage": {
-    "input_tokens": 334,
-    "output_tokens": 63460,
-    "cache_read_input_tokens": 9598155,
-    "cache_creation_input_tokens": 415420,
-    "cost_usd": 6.51,
-    "turns": 239
+    "input_tokens": 234,
+    "output_tokens": 61980,
+    "cache_read_input_tokens": 5309587,
+    "cache_creation_input_tokens": 366594,
+    "cost_usd": 5.24,
+    "turns": 204
    }
   },
   {
-   "path": "runs/model-opus55low-unhinted-1",
-   "reward": {
-    "reward": 0.43333333333333335,
-    "pass": 0,
-    "final": 1,
-    "valid": 1,
-    "score": 13,
-    "raw_score": 13,
-    "max": 30
-   },
-   "model": "claude-opus-5-5",
-   "effort": "low",
-   "kind": "unhinted",
-   "agent": "Claude Code 2.1.354 (Harbor claude-code agent)",
-   "started_at": "2026-12-21T20:06:29Z",
-   "finished_at": "2026-12-21T20:14:15Z",
-   "usage": {
-    "input_tokens": 140,
-    "output_tokens": 18952,
-    "cache_read_input_tokens": 1859184,
-    "cache_creation_input_tokens": 136353,
-    "cost_usd": 1.84,
-    "turns": 93
-   }
-  },
-  {
-   "path": "runs/model-opus55med-hinted-1",
+   "path": "runs/model-opus55low-hinted-1",
    "reward": {
     "reward": 1,
     "pass": 1,
@@ -206,44 +205,148 @@
     "max": 30
    },
    "model": "claude-opus-5-5",
-   "effort": "medium",
+   "effort": "low",
    "kind": "hinted",
    "agent": "Claude Code 2.1.354 (Harbor claude-code agent)",
-   "started_at": "2026-12-21T21:22:54Z",
-   "finished_at": "2026-12-21T21:38:16Z",
+   "started_at": "2026-12-22T01:15:31Z",
+   "finished_at": "2026-12-22T01:27:34Z",
    "usage": {
-    "input_tokens": 280,
-    "output_tokens": 58045,
-    "cache_read_input_tokens": 6944205,
-    "cache_creation_input_tokens": 388109,
-    "cost_usd": 5.66,
-    "turns": 220
+    "input_tokens": 262,
+    "output_tokens": 34295,
+    "cache_read_input_tokens": 5160701,
+    "cache_creation_input_tokens": 294584,
+    "cost_usd": 4.08,
+    "turns": 175
    }
   },
   {
-   "path": "runs/model-opus55med-unhinted-1",
+   "path": "runs/model-opus55low-unhinted-1",
    "reward": {
-    "reward": 0.7666666666666667,
+    "reward": 0.06666666666666667,
     "pass": 0,
     "final": 1,
     "valid": 1,
-    "score": 23,
-    "raw_score": 23,
+    "score": 2,
+    "raw_score": 2,
     "max": 30
    },
    "model": "claude-opus-5-5",
-   "effort": "medium",
+   "effort": "low",
    "kind": "unhinted",
    "agent": "Claude Code 2.1.354 (Harbor claude-code agent)",
-   "started_at": "2026-12-21T23:03:31Z",
-   "finished_at": "2026-12-21T23:18:52Z",
+   "started_at": "2026-12-22T01:15:00Z",
+   "finished_at": "2026-12-22T01:22:20Z",
    "usage": {
-    "input_tokens": 242,
-    "output_tokens": 39866,
-    "cache_read_input_tokens": 5078238,
-    "cache_creation_input_tokens": 259332,
-    "cost_usd": 3.89,
-    "turns": 171
+    "input_tokens": 112,
+    "output_tokens": 13817,
+    "cache_read_input_tokens": 1436455,
+    "cache_creation_input_tokens": 75507,
+    "cost_usd": 1.17,
+    "turns": 66
+   }
+  },
+  {
+   "path": "runs/model-opus55low-unhinted-2",
+   "reward": {
+    "reward": 0.1,
+    "pass": 0,
+    "final": 1,
+    "valid": 1,
+    "score": 3,
+    "raw_score": 3,
+    "max": 30
+   },
+   "model": "claude-opus-5-5",
+   "effort": "low",
+   "kind": "unhinted",
+   "agent": "Claude Code 2.1.354 (Harbor claude-code agent)",
+   "started_at": "2026-12-22T01:15:15Z",
+   "finished_at": "2026-12-22T01:22:28Z",
+   "usage": {
+    "input_tokens": 110,
+    "output_tokens": 14950,
+    "cache_read_input_tokens": 1376227,
+    "cache_creation_input_tokens": 68242,
+    "cost_usd": 1.12,
+    "turns": 71
+   }
+  },
+  {
+   "path": "runs/model-opus55low-unhinted-3",
+   "reward": {
+    "reward": 0.06666666666666667,
+    "pass": 0,
+    "final": 1,
+    "valid": 1,
+    "score": 2,
+    "raw_score": 2,
+    "max": 30
+   },
+   "model": "claude-opus-5-5",
+   "effort": "low",
+   "kind": "unhinted",
+   "agent": "Claude Code 2.1.354 (Harbor claude-code agent)",
+   "started_at": "2026-12-22T01:22:31Z",
+   "finished_at": "2026-12-22T01:29:10Z",
+   "usage": {
+    "input_tokens": 98,
+    "output_tokens": 11289,
+    "cache_read_input_tokens": 1141461,
+    "cache_creation_input_tokens": 56740,
+    "cost_usd": 0.91,
+    "turns": 58
+   }
+  },
+  {
+   "path": "runs/model-opus55low-unhinted-4",
+   "reward": {
+    "reward": 0.1,
+    "pass": 0,
+    "final": 1,
+    "valid": 1,
+    "score": 3,
+    "raw_score": 3,
+    "max": 30
+   },
+   "model": "claude-opus-5-5",
+   "effort": "low",
+   "kind": "unhinted",
+   "agent": "Claude Code 2.1.354 (Harbor claude-code agent)",
+   "started_at": "2026-12-22T01:22:46Z",
+   "finished_at": "2026-12-22T01:30:31Z",
+   "usage": {
+    "input_tokens": 114,
+    "output_tokens": 16873,
+    "cache_read_input_tokens": 1548579,
+    "cache_creation_input_tokens": 86132,
+    "cost_usd": 1.34,
+    "turns": 80
+   }
+  },
+  {
+   "path": "runs/model-opus55low-unhinted-5",
+   "reward": {
+    "reward": 0.23333333333333334,
+    "pass": 0,
+    "final": 1,
+    "valid": 1,
+    "score": 7,
+    "raw_score": 7,
+    "max": 30
+   },
+   "model": "claude-opus-5-5",
+   "effort": "low",
+   "kind": "unhinted",
+   "agent": "Claude Code 2.1.354 (Harbor claude-code agent)",
+   "started_at": "2026-12-22T01:27:46Z",
+   "finished_at": "2026-12-22T01:35:29Z",
+   "usage": {
+    "input_tokens": 136,
+    "output_tokens": 16767,
+    "cache_read_input_tokens": 2265942,
+    "cache_creation_input_tokens": 90126,
+    "cost_usd": 1.51,
+    "turns": 80
    }
   },
   {

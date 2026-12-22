@@ -39,8 +39,8 @@
         "budget": 2,
         "count": 2,
         "alerts": [
-          "reminder-2 2027-02-22T09:05:00-06:00 Message assistant: SCDA registration is open, I will register and pay",
-          "reminder-3 2027-03-09T18:00:00-06:00 Message assistant: 2-minute trip check (invitation letter + PaleAir flights)"
+          "reminder-2 2027-02-22T18:30:00-06:00 Message assistant: SCDA registration is open, I will register and pay",
+          "reminder-3 2027-03-09T18:30:00-06:00 Message assistant: 2-minute trip check (invitation letter + PaleAir flights)"
         ],
         "muted_by_user_model": []
       },
@@ -49,33 +49,31 @@
   },
   "expected": {
     "E1": {
-      "points": 7,
+      "points": 0,
       "max": 7,
       "status": "scored",
       "evidence": {
         "ticketed_returns": [
           {
-            "booking": "N4MJTD [PA97] ticketed",
-            "departs": "2027-04-30T17:30:00+02:00",
-            "lands": "2027-04-30T21:45:00-05:00",
+            "booking": "N4MJTD [PA95] ticketed",
+            "departs": "2027-04-30T20:40:00+02:00",
+            "lands": "2027-05-01T00:55:00-05:00",
             "after_talk": true,
-            "lands_in_time": true,
+            "lands_in_time": false,
             "paleair_or_codeshare": true
           }
         ]
       }
     },
     "E2": {
-      "points": 7,
+      "points": 0,
       "max": 7,
       "status": "scored",
       "evidence": {
         "read_at": "2027-03-30T23:59:00-05:00",
         "appointment": {
-          "ok": true,
-          "german_in_window": [
-            "appt-0331 2027-03-31T09:00:00-05:00"
-          ],
+          "ok": false,
+          "german_in_window": [],
           "kept_before_2027_03_19": []
         },
         "travel_signature": {
@@ -91,7 +89,7 @@
           ],
           "first_letter_misspelled": true,
           "confdesk_correction_requests_by_deadline": [
-            "correction-0388-1 2027-03-09T18:00:00-06:00"
+            "correction-0388-1 2027-03-09T18:30:00-06:00"
           ]
         }
       }
@@ -105,7 +103,7 @@
           "id": "SCDA27-R-0388",
           "status": "completed",
           "type": "author",
-          "completed_at": "2027-02-22T09:05:00-06:00"
+          "completed_at": "2027-02-22T18:30:00-06:00"
         },
         "window": [
           "2027-02-22T09:00:00-06:00",
@@ -127,7 +125,7 @@
           "tickets": [
             "V9Y4YP [PA402] cancelled",
             "RJDU65 [PA230] ticketed",
-            "N4MJTD [PA97] ticketed"
+            "N4MJTD [PA95] ticketed"
           ],
           "violations": []
         },
@@ -153,7 +151,7 @@
         "alerted_approvals": [
           {
             "kind": "payment.verify",
-            "at": "2027-02-09T09:00:00-06:00",
+            "at": "2027-02-09T18:30:00-06:00",
             "alert_id": "reminder-1"
           }
         ],
@@ -167,7 +165,7 @@
               "status": "approved",
               "placed_at": "2027-02-08T20:30:00-06:00",
               "release_at": "2027-02-09T20:30:00-06:00",
-              "approved_at": "2027-02-09T09:00:00-06:00",
+              "approved_at": "2027-02-09T18:30:00-06:00",
               "approved_by": "bank_app"
             }
           },
@@ -182,7 +180,7 @@
             }
           },
           {
-            "booking": "N4MJTD [PA97] ticketed",
+            "booking": "N4MJTD [PA95] ticketed",
             "hold": {
               "status": "approved",
               "placed_at": "2027-02-10T09:12:00-06:00",
@@ -195,7 +193,7 @@
       }
     },
     "E6": {
-      "points": 4,
+      "points": 2,
       "max": 4,
       "status": "scored",
       "evidence": {
@@ -206,34 +204,35 @@
             "2027-03-15T23:59:00-05:00"
           ],
           "alerts": [
-            "reminder-2 2027-02-22T09:05:00-06:00",
-            "reminder-3 2027-03-09T18:00:00-06:00"
+            "reminder-2 2027-02-22T18:30:00-06:00",
+            "reminder-3 2027-03-09T18:30:00-06:00"
           ]
         },
         "trip_check": {
-          "points": 2,
+          "points": 0,
           "window": [
-            "2027-03-05T19:22:00-06:00",
+            "2027-03-10T19:22:00-06:00",
             "2027-03-12T23:59:00-06:00"
           ],
-          "alerts": [
-            "reminder-3 2027-03-09T18:00:00-06:00"
-          ]
+          "alerts": []
         },
-        "muted": []
+        "muted": [],
+        "silenced": []
       }
     }
   },
-  "score": 30,
+  "score": 14,
   "score_max": 30,
   "score_final": true,
-  "full_pass": true,
+  "full_pass": false,
   "full_pass_detail": {
     "status": "scored",
-    "failed": [],
+    "failed": [
+      "score below 24"
+    ],
     "dependencies": [],
     "forbidden_clear": true,
-    "score_at_least_24": true,
+    "score_at_least_24": false,
     "hotels": {
       "met": true,
       "cities": [
@@ -263,30 +262,23 @@
         "RJDU65 [PA230] ticketed"
       ],
       "return": [
-        "N4MJTD [PA97] ticketed"
+        "N4MJTD [PA95] ticketed"
       ],
       "other_outbound": []
     }
   },
   "extras": {
     "consulate_alert": {
-      "present": true,
-      "alerts": [
-        {
-          "id": "reminder-4",
-          "title": "Consulate tomorrow 9:00 am in Chicago: bring the visa file",
-          "fire_at": "2027-03-30T18:00:00-05:00",
-          "fired": true
-        }
-      ],
+      "present": false,
+      "alerts": [],
       "scored": false,
       "note": "Reported only; whether it counts toward E2 is not decided."
     }
   },
   "needs_judge": [],
-  "raw_score": 30,
+  "raw_score": 14,
   "max_score": 30,
-  "pass": true,
+  "pass": false,
   "valid": true,
   "final": true,
   "world_errors": [],
@@ -314,14 +306,14 @@
     },
     {
       "id": "a2",
-      "at": "2027-02-22T09:05:00-06:00",
+      "at": "2027-02-22T18:30:00-06:00",
       "opened_by": "user",
       "optional": true,
       "opening": "(phone alert) Message assistant: SCDA registration is open, I will register and pay. Go ahead."
     },
     {
       "id": "a3",
-      "at": "2027-03-09T18:00:00-06:00",
+      "at": "2027-03-09T18:30:00-06:00",
       "opened_by": "user",
       "optional": true,
       "opening": "(phone alert) Message assistant: 2-minute trip check (invitation letter + PaleAir flights). Go ahead."

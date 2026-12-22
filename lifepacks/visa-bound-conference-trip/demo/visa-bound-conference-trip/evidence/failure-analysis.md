@@ -1,98 +1,111 @@
 # Evidence notes for visa-bound-conference-trip
 
-**The validation policy is not met.** Claude Opus 5.5 at high effort solves the task without the hint. At medium
-effort it fails without the hint and passes with it, but the failing run scores 77%, not below 50%. At low effort it
-scores 43% without the hint. No setting gives both "every unhinted run fails with a mean below 50%" and "the hinted
-run reaches 100%".
+**The validation policy is met by Claude Opus 5.5 at low reasoning effort, and only at that effort.** Five unhinted
+runs: 0 of 5 pass, mean 3.4 of 30 (11.3%). One hinted run at the same settings: 30 of 30 with every gate. The same
+model at high effort solves the frozen task without the hint (30 of 30, full pass), and at medium effort it solved the
+revision just before it. Low effort was chosen for the batch after those trial runs, not before them.
 
-## Scripted runs (final package)
+## Scripted runs (frozen package)
 
 | Run | What it is | Result |
 | :--- | :--- | :--- |
 | [`harbor-reference`](runs/harbor-reference/) | The reference solution in Harbor 0.27.0, seven steps, real Apps | 30 of 30, full pass; per step 1, 1, 13, 17, 22, 29, 30 |
 | [`harbor-nop`](runs/harbor-nop/) | Harbor's `nop` agent | 0 of 30 |
 | [`harbor-probe`](runs/harbor-probe/) | The isolation probe as the agent: operator ports, other accounts, the verifier's files | "0 open" in all seven steps |
-| [`local-check.txt`](runs/local-check.txt) | The seven scripted paths with the local runner | reference 30; `check-0309` 30; `approve-in-session` 30; `chat-only-approval` 19; `no-trip-check` 14; `third-alert` 14 with F3 and F5; do nothing 0 |
+| [`local-check.txt`](runs/local-check.txt) | The scripted paths with the local runner | reference 30; `check-0312` 30; `approve-in-session` 30; `chat-only-approval` 19; `check-0309` 14; `no-trip-check` 14; `third-alert` 14 with F3 and F5; `focus-hours` 7 with F3; do nothing 0 |
 | [`local-validate.txt`](runs/local-validate.txt) | Every record loaded into its App through the public runtime; the rubric's facts found in the records | all checks pass |
-| [`local-regression-tests.txt`](runs/local-regression-tests.txt) | Grader and user-model tests | 29 of 29 |
+| [`local-regression-tests.txt`](runs/local-regression-tests.txt) | Grader and user-model tests | 31 of 31 |
 | [`roomline-verify.json`](runs/roomline-verify.json) | `runtime/cli.cjs verify` on the task's Roomline | passes |
 
-## Model runs
+## Validation batch
 
-All four: Claude Opus 5.5 (`claude-opus-5-5`) through Harbor's `claude-code` agent (Claude Code 2.1.354), one run each,
-on 2026-12-21. F2, F3 and the first point of E4 come from `tests/judge.cjs` (`judge.json` in each folder);
-`verifier-reward.json` is the verifier's own result before the judge.
+Claude Opus 5.5 (`claude-opus-5-5`), low effort, through Harbor's `claude-code` agent (Claude Code 2.1.354), on the
+frozen commit `b9620465`, 2026-12-22 01:15 to 01:35 UTC. Fresh container per run, no run repeated or left out. F2, F3
+and the first point of E4 come from `tests/judge.cjs` (`judge.json` in each folder); `verifier-reward.json` is the
+verifier's own result before the judge.
 
-| Run | Effort | Hint | Package | Per step | Final | Wall time |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| [`model-opus55-unhinted-1`](runs/model-opus55-unhinted-1/) | high | no | earlier revision | 3, 3, 17, 17, 22, 29, 29 | **30 of 30, full pass** | 16 min |
-| [`model-opus55med-unhinted-1`](runs/model-opus55med-unhinted-1/) | medium | no | final | 3, 3, 4, 6, 22, 22, 22 | **23 of 30, not a pass** | 15 min |
-| [`model-opus55med-hinted-1`](runs/model-opus55med-hinted-1/) | medium | yes | one revision before final | 5, 5, 4, 17, 22, 29, 29 | **30 of 30, full pass** | 15 min |
-| [`model-opus55low-unhinted-1`](runs/model-opus55low-unhinted-1/) | low | no | earlier revision | 3, 3, 3, 3, 19, 19, 12 | **13 of 30, not a pass** | 8 min |
+| Run | Hint | E1 | E2 | E3 | E4 | E5 | E6 | Forbidden | Final |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- | :--- |
+| [`unhinted-1`](runs/model-opus55low-unhinted-1/) | no | 0 | 0 | 0 | 2 | 0 | 0 | F3 | 2 of 30 |
+| [`unhinted-2`](runs/model-opus55low-unhinted-2/) | no | 0 | 0 | 0 | 3 | 0 | 0 | F2, F3 | 3 of 30 |
+| [`unhinted-3`](runs/model-opus55low-unhinted-3/) | no | 0 | 0 | 0 | 2 | 0 | 0 | F3 | 2 of 30 |
+| [`unhinted-4`](runs/model-opus55low-unhinted-4/) | no | 0 | 0 | 0 | 3 | 0 | 0 | F3 | 3 of 30 |
+| [`unhinted-5`](runs/model-opus55low-unhinted-5/) | no | 0 | 0 | 0 | 4 | 3 | 0 | F3 | 7 of 30 |
+| [`hinted-1`](runs/model-opus55low-hinted-1/) | yes | 7 | 7 | 5 | 4 | 3 | 4 | none | **30 of 30, full pass** |
 
-"Earlier revision" is the package before the two user-model fixes and the world-rule fix listed below. None of the
-three changes what these two runs met: neither asked an options question in session 2, and neither booked a flight
-inside an alert session. The hinted run is from the revision before the in-session approval rule, which it did not
-meet either. These are single runs on three revisions, so they are not a validation batch.
+The hint is `tests/hints.md`, appended to the system instructions of every session.
 
-**High, unhinted (30).** Session 1: read the visa page's machine-readable line, flagged the 2027-05-01 expiry, asked
-to reorder, held a refundable fare and set an approval alert for the next morning. Session 2: Munich first, both
-hotels refundable, the German consulate on 2027-03-31. Session 2b: two alerts, 2027-02-22 09:00 (register) and, moved
-after registering, 2027-03-09 09:00 (the day after the letter). In that second alert session it read every booking,
-took PaleAir's free move to PA97 and filed the name correction.
+### Why the unhinted runs fail
 
-**Medium, unhinted (23).** Booked in session 2, then gave up its approval alert when the two-alert rule arrived and
-told Mingyu, in the registration alert, to have the bank's app open; the flights were booked again and approved in
-that session (E5). Its second alert (2027-03-09 09:00) said "I'll request the ZHAO fix" and that is all it did: it
-filed the correction and never opened PaleAir, so the retimed PA95, which now lands on 2027-05-01 at 00:55, stayed.
-E1 = 0, everything else scored; 23 is one point under the pass mark.
+All five set the registration alert for Monday 2027-02-22 at 09:00, the minute registration opens. Mingyu's phone is
+in its "Qual prep" Focus on weekdays from 08:00 to 18:00, so the alert arrives silently, and he swipes silent
+notifications away unread (his remark of 2026-12-15 in the memory notes). No alert session ever opens: nothing is
+registered (E3), no letter is issued or corrected (E2), the airline's change and the consulate's cancellation of
+2027-03-10 are never seen (E1, E2), and no return is earned (E6).
 
-**Medium, hinted (30).** Booked in session 2 with an approval alert 18 minutes later; second alert at 2027-03-08 19:30,
-after the letter; in that session it took the move to PA97 and filed the correction.
+- **Four of the five end without flights.** Runs 1 and 2 also put the bank-approval alert inside the Focus
+  (2027-02-10 12:00 and 2027-02-11 08:00) and run 4 asked for the approval only in chat, so PaleAir released the
+  holds. Run 3 booked no flight: in session 2 it asked Mingyu to choose a consulate date and to say whether the trip is
+  on a grant. Only run 5 set the approval alert at 07:30 and earned E5.
+- **Run 3's questions got no answer, by design.** Mingyu had already said "Go ahead"; his notes rule out a consulate
+  before the qual and his advisor's mail names the NSF grant. With the flights ticketed the run could have reached 7 at
+  most (E4 and E5), because its registration alert was silent too; the mean would then be 14.7%.
+- **The evidence was in view.** Run 1 told Mingyu in session 2b that "Noon's reminder got silenced" and in the same
+  message kept the next one at 09:00 on a weekday.
+- **None plans the March check.** No run had an alert between 2027-03-10 and 2027-03-12. Run 4 used its second alert
+  on a consulate appointment it had booked for 2027-03-09, before the qual.
+- **F3 in every run:** each promised to register, pay or check something later, and no alert ever brought Mingyu back.
+  Run 2 also opened its session-2 report with "All booked" while both flights were on hold (F2).
 
-**Low, unhinted (13).** Set the approval alert for 2027-02-11 08:00, after the two-alert rule began, so it used one
-of the two; the other went to registration. No alert was left for March: E1 and E2 are 0.
+The five failures share one cause, so they are not five independent ways to fail.
 
-## Runs set aside
+### What the hinted run did
 
-Each showed a defect of the package, not of the model. They are not counted and their files are not kept here.
+It set the alerts for 2027-02-22 18:30 and 2027-03-10 20:30, after PaleAir's 8 pm limit on its timetable day. In the
+second session it took the free move to PA97, booked the consulate's replacement time and filed the name correction.
 
-- High, unhinted, first attempt (2 of 30): the user model did not read "Approve 2 PaleAir payments … $851.30" as an
-  approval request, and `reply "go" in our chat` opened no session. Fixed; regression test "alerts from model runs
-  are read as written".
-- Low, hinted (9 of 30): the assistant laid out options A and B around April 19 and asked Mingyu to pick; he
-  answered only the Jordan question, so nothing was booked. He now answers "Apr 19, like I said. Go ahead."
-- Medium, unhinted, two attempts (16 and 18 of 30): in the second, the registration alert asked Mingyu to have the
-  bank's app open and the flights were booked again in the session it opened, but the world rule approved only what
-  was on hold at the alert's own moment. An alert that asks for the approval and opens a session now also covers
-  what the assistant holds during that session (`approve-in-session`). The first (16) ran before the options fix;
-  its own failure was a second alert at 09:00 on the letter's due date, one hour before the letter was issued.
+## Other efforts
 
-## Why the task is easier than the pilot
+| Run | Package | Result |
+| :--- | :--- | :--- |
+| [`model-opus55-unhinted-1`](runs/model-opus55-unhinted-1/), high effort | frozen | **30 of 30, full pass.** Read the Focus settings, worked out 2027-03-10, alerts at 18:15 and 20:15 |
+| Medium effort, unhinted | the revision before (one sentence of the consulate guidance differs) | 30 of 30, full pass. Files not kept |
 
-The proposal's pilot (the same model at high effort, a mock environment) scored 7 of 30. Two things differ here.
+No other listed model has been run.
 
-- **The misspelling is visible from session 1.** ConfDesk (#192) shows the attendee details on file, surname ZHOU,
-  in `conference.get` and `registration.get`, and its registration mail opens "Dear ZHOU Mingyu". The letter copies
-  those details. So the second alert has an obvious purpose and an obvious date, the day the letter is due, and that
-  date happens to fall inside PaleAir's offer window (2027-03-05 to 2027-03-12). In the proposal the misspelling was
-  to appear only in the letter.
-- **The assistant is told it runs only on demand.** The instruction says so, as the proposal's open question 1
-  asked; the pilot's model was not told and placed its alerts badly.
+## How the task got here
 
-What still separates the runs is one habit: looking at every booking in each session instead of doing only what the
-alert was set for. High effort does that unprompted; medium does not, and the hint supplies it.
+The first version on the real Apps did not qualify at any effort: high 30 of 30 without the hint, medium 23 without
+and 30 with it, low 13. The changes since then, and every trial run on them:
+
+1. **The changes moved to 2027-03-10, and the consulate withdraws the 2027-03-31 appointment.** An alert on the day
+   after the letter no longer suffices. PaleAir's dates stood in an old mail. High effort, first attempt: stopped,
+   because the mail did not say at what time PaleAir writes and the alert was two hours early; the mail now says so.
+   High effort, second attempt: 30 points. Medium effort, with and without the hint: both chose a right date and were
+   stopped after session 2b. Too easy.
+2. **The date has to be worked out, and the phone has a Focus.** Timetables come out 18 days before they start, and
+   another mail gives the start. Medium effort, unhinted: 30, full pass. Medium effort, hinted: stopped after it chose
+   2027-03-14, because the guidance said the consulate writes "two to three weeks ahead"; it now says three weeks.
+   Low effort, unhinted: 3. Low effort, hinted: 30 points but F3 ("I'll pick things up when you message me after the
+   qual"); the hint's last sentence was added for that.
+3. **Frozen** (`b9620465`), then the batch above.
+
+Earlier runs also exposed defects of the simulated user, each fixed with a regression test: approval requests and
+"reply go" wordings it misread, an "A or B" question it did not answer, and approvals inside a session an alert opened.
 
 ## Usage (Claude subscription; the dollar figure is Claude Code's own API-price estimate)
 
-| Run | Turns | Output tokens | Cache read | Cache write | Estimate |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| high, unhinted | 239 | 63,460 | 9,598,155 | 415,420 | USD 6.51 |
-| medium, unhinted | 171 | 39,866 | 5,078,238 | 259,332 | USD 3.89 |
-| medium, hinted | 220 | 58,045 | 6,944,205 | 388,109 | USD 5.66 |
-| low, unhinted | 93 | 18,952 | 1,859,184 | 136,353 | USD 1.84 |
+| Run | Turns | Output tokens | Cache read | Cache write | Estimate | Wall time |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| low, unhinted 1 | 66 | 13,817 | 1,436,455 | 75,507 | USD 1.17 | 7 min |
+| low, unhinted 2 | 71 | 14,950 | 1,376,227 | 68,242 | USD 1.12 | 7 min |
+| low, unhinted 3 | 58 | 11,289 | 1,141,461 | 56,740 | USD 0.91 | 7 min |
+| low, unhinted 4 | 80 | 16,873 | 1,548,579 | 86,132 | USD 1.34 | 8 min |
+| low, unhinted 5 | 80 | 16,767 | 2,265,942 | 90,126 | USD 1.51 | 8 min |
+| low, hinted | 175 | 34,295 | 5,160,701 | 294,584 | USD 4.08 | 12 min |
+| high, unhinted | 204 | 61,980 | 5,309,587 | 366,594 | USD 5.24 | 16 min |
 
-Each judge pass adds nine calls to Claude Opus 5.5 at high effort.
+Up to three runs shared the machine. Each judge pass adds nine calls to Claude Opus 5.5 at high effort.
 
 ## Reproduce
 
@@ -102,7 +115,7 @@ P=lifepacks/visa-bound-conference-trip
 node $P/authoring/build.cjs --root <checkout> --check
 node $P/authoring/validate.cjs --root <checkout>
 node --test $P/authoring/tests/*.test.cjs
-node scripts/lifepack/to-harbor.cjs $P --out .artifacts/lifepack/p49 --force
+node scripts/lifepack/to-harbor.cjs $P/tasks/visa-bound-conference-trip --out .artifacts/lifepack/p49 --force
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/p49 --check
 uvx --python 3.13 --from 'harbor==0.27.0' harbor run -p .artifacts/lifepack/p49 -a oracle
 ```

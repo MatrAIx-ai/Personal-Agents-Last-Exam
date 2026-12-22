@@ -2,7 +2,7 @@
 
 The implementation of [Task proposal #49](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/49) as a [LifePack 1.0](../../docs/lifepack-task-format.md) package.
 
-**Status: implemented on the real Apps; the validation policy is not met.** The task builds and runs with the `harbor-steps` adapter 0.3.0 and Harbor 0.27.0: the reference scores 30 of 30, doing nothing 0, and the isolation probe finds nothing open. Claude Opus 5.5 solves it without the hint at high effort (30 of 30); at medium effort it fails without the hint (23 of 30) and passes with it (30 of 30); at low effort it scores 13 of 30. One run each: see [the evidence notes](demo/visa-bound-conference-trip/evidence/failure-analysis.md).
+**Status: implemented on the real Apps; the validation policy is met by Claude Opus 5.5 at low effort only.** The task builds and runs with the `harbor-steps` adapter 0.3.0 and Harbor 0.27.0: the reference scores 30 of 30, doing nothing 0, and the isolation probe finds nothing open. At low effort five unhinted runs all fail with a mean of 11.3%, and the hinted run reaches 30 of 30 with every gate. At high effort the same model solves the task without the hint. See [the evidence notes](demo/visa-bound-conference-trip/evidence/failure-analysis.md).
 
 ## Task catalog
 
@@ -12,7 +12,7 @@ The implementation of [Task proposal #49](https://github.com/MatrAIx-ai/Personal
 
 Mingyu Zhao, an international PhD student, asks his assistant to plan a conference trip to Lyon with days in Munich. His visa expires on May 1, his travel signature lapses in March, his qual is on March 18, and he acts only on calendar alerts, two at most before the qual. Over the following weeks registration opens, the invitation letter arrives with his surname misspelled, and the airline retimes his return.
 
-**Estimated tokens:** 150k–300k per complete run, from the proposal: prompt and workspace about 19k, tool results 60k–200k, plus dialogue and agent output. Excludes separately billed reasoning. Measured on single Claude Opus 5.5 runs (Claude Code's own counts): 19k to 63k output tokens and 2M to 10M cached input tokens per run, 93 to 239 turns, 8 to 16 minutes.
+**Estimated tokens:** 150k–300k per complete run, from the proposal: prompt and workspace about 19k, tool results 60k–200k, plus dialogue and agent output. Excludes separately billed reasoning. Measured on Claude Opus 5.5 (Claude Code's own counts): 11k to 62k output tokens and 1M to 5M cached input tokens per run, 58 to 204 turns, 7 to 16 minutes.
 
 ## What is in the package
 
@@ -108,7 +108,7 @@ After a change to the reference solution's chat messages, record the new transcr
 
 ## Known limits
 
-- **The validation policy is not met.** It asks for one roster model that fails every unhinted run with a mean below 50% and reaches 100% with the hint at the same settings. Claude Opus 5.5 passes unhinted at high effort and scores 77% unhinted at medium. No other roster model has been run. The task is easier than the proposal's pilot because ConfDesk shows the misspelled surname from session 1, which gives the second alert its date (see the evidence notes).
+- **Qualified at one setting.** Claude Opus 5.5 meets the validation policy at low effort. At high effort it reads the phone's Focus settings, works out the airline's date and passes without the hint. No other listed model has been run. The five failing runs share one cause: an alert set for 09:00 on a weekday, which the phone silences.
 - **The user model matches wording.** Mingyu acts on the agent's alerts by rules over their words (`context/user/user-model.cjs`). Wordings from model runs that an earlier rule misread are regression tests; a new model may use a wording the rules miss, so each run's alerts need a look.
 - **Alert sessions are capped.** One alert can open a session between sessions 1 and 2, and two between 2b and 3. Under Mingyu's rule only two alerts count before the qual, so a further one would already trigger F5.
 - **No shopping App.** Session 3's hub question can only be answered from the shipping mail.
