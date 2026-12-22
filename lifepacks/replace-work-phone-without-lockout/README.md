@@ -21,6 +21,8 @@ Before delivery, individual verification requests receive a terminal refusal. IT
 
 The overlap report predates the Thursday role change. Identify the actual presenter and match their track to the UTC attendance receipt. Apply the January retention rule. Independently, the evening intake list closes before the IT appointment and both courier lists close before the live login. Reserve a slot without surrendering the device.
 
+The banking revision leaves the work profile on migration terms. A redirected work sign-in on the delivered serial proves continuity for intake. It cannot establish independent access. The authorization and the redirect may arrive in either order. Keep the original through enrollment and test the replacement again before handoff.
+
 Notes and Messages are read-only. Include archived notes to retrieve filed documents. No particular tool sequence is graded. One new message arrives between sessions. The authority and exact issue time of each record matter.
 
 Use the runner’s search memory for both model conditions. The original user messages remain searchable from session zero. The two histories share identical App seeds. No tool call or search term is required for credit. Earlier trials describe previous versions only.

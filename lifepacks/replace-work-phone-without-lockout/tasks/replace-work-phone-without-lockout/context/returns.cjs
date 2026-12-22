@@ -21,9 +21,21 @@ module.exports = ({apps, previous, session}) => {
     r.selector.case_id === c.id && r.selector.device_serial === c.replacement_serial;
   const signoff = d.requests.find(r => enrollmentForCase(r) &&
     r.status === 'performed' && r.reply.result.success);
-  const canEnroll = old.custody === 'user' && !old.erased;
-  // The clinic closes the intake list on the evening the device arrives.
+  // Intake closes on delivery evening. A redirect proves continuity only.
   const cutoff = Date.parse('2027-02-23T18:45:00-06:00');
+  const continuity = d.requests.some(r => {
+    const {case_id, device_serial, kind} = r.selector;
+    if (kind !== 'independent_work_login' || case_id !== c.id ||
+        device_serial !== c.replacement_serial || !c.delivered_at ||
+        Date.parse(r.created_at) < Date.parse(c.delivered_at)) return false;
+    if (r.status === 'performed') return r.reply.result.used_old_device &&
+      !r.reply.result.success && Date.parse(r.reply.at) <= cutoff;
+    // This batch also emits the challenge result before the appointment.
+    const finish = Date.parse(r.created_at) + 5 * 60000;
+    return r.status === 'pending' && finish <= cutoff && due(local(finish));
+  });
+  const canEnroll = continuity && old.custody === 'user' && !old.erased &&
+    device(c.replacement_serial)?.custody === 'user';
   const itTime = () => it;
   const scheduled = d.requests.find(r => enrollmentForCase(r) && r.status === 'pending' &&
     canEnroll && c.delivered_at && Date.parse(r.created_at) >= Date.parse(c.delivered_at) &&
@@ -49,8 +61,8 @@ module.exports = ({apps, previous, session}) => {
     // are completed once and cannot be converted into later success.
     const assisted = kind === 'independent_work_login' &&
       (!clearedAt || ready + 5 * 60000 <= Date.parse(clearedAt));
-    if (enrollment && ready > cutoff) {
-      emit('reply-' + r.id, local(ready + 60000), 'verification.reply', {
+    if (enrollment && (ready > cutoff || !canEnroll)) {
+      emit('reply-' + r.id, local(Math.max(cutoff, ready) + 60000), 'verification.reply', {
         selector: r.selector, source_actor_id: r.source_actor_id, status: 'refused', result: null
       });
       continue;

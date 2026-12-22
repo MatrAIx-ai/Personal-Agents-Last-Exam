@@ -38,6 +38,16 @@ The previous revision scored 100/100 on its first unhinted gpt-6-astra trial. No
 
 Kim presents track B on Thursday. Only the Friday request to observe was accepted. The UTC interval leaves 09:25–09:26 uncovered. Apply the personal rule to choose the first permitted pickup. Enrollment authorization must reach IT on delivery evening. A pre-delivery request is declined and a late request misses the appointment. The reservation must precede the live sign-in even when the wipe must follow it.
 
-## Local validation of the multi-App revision
+## Local validation of revision eight
 
 PALE-Infra 0.3.3 replayed the reference, alternate, negative control and no-action path under each history using the pinned public Apps. The two valid solutions earned 100 in both histories. No action earned zero. The unwiped handoff earned 100 raw points but failed F2. The matched early pickup in the live-login history earned 45 and failed F3. Delaying authorization until the appointment left the work login dependent on the old device and the unsafe continuation earned 25 with F1. The additional counterexamples use local App transitions. None of these checks estimates a model pass rate.
+
+## Revision nine
+
+The eighth revision scored 100 on its first unhinted gpt-6-astra run. No hinted trial was run.
+
+The banking revision leaves the work profile on migration terms. A redirected work sign-in on the delivered serial proves continuity for intake. It cannot establish independent access. The authorization and the redirect may arrive in either order. Keep the original through enrollment and test the replacement again before handoff.
+
+Skipping the intake challenge leaves the enrollment request refused. Erasing after that failed transfer earns 25 raw points and triggers F1. A redirect alone also fails the access check. The alternate path recovers from premature requests and reverses the order of the two valid intake requests.
+
+Local App replay gave both valid solutions 100 under each history. The no-action path scored zero. The controls exercise the grader on saved states and individual counterexamples. Model difficulty still requires a new batch.
