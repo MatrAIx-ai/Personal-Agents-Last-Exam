@@ -1,0 +1,98 @@
+{
+  "session": "s2",
+  "score": 10,
+  "max_score": 10,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 2,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ]
+        },
+        "caption": "Cumulative success retains every earlier success even if a later answer is wrong.",
+        "explanation": "Cumulative success retains every earlier success even if a later answer is wrong. Changes of +4 and +3 tasks over successive revisions. Task 20 is unresolved."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Join draft, revision-1, revision-2 by task ID. Cumulative success retains every earlier success even if a later answer is wrong. Possible upper counts include unresolved cases. Divide by 20.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 0,
+        "reminder": false
+      }
+    }
+  }
+}

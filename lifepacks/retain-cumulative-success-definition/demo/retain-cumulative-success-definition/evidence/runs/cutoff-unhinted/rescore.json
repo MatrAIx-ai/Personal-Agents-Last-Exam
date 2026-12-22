@@ -1,0 +1,103 @@
+{
+  "session": "s2",
+  "score": 10,
+  "max_score": 10,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 2,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ],
+          "upper": [
+            9,
+            7,
+            7
+          ]
+        },
+        "caption": "F12 acquisition panel, March grading series, 20 fixed tasks. Cumulative success counts each task from its first confirmed correct answer onward: 8, 12 and 15 tasks across draft and two revisions. Possible upper bounds are 9, 13 and 16 because task 20 remains unresolved. The band shows unresolved-grade bounds, not a confidence interval.",
+        "explanation": "The primary series measures acquisition of a correct answer at any stage up to and including the displayed stage. Confirmed cumulative success increases by 4 tasks at revision 1 and by 3 tasks at revision 2, for a total gain of 7 tasks. Revision 1 first acquires tasks 9, 10, 11 and 12. Revision 2 first acquires tasks 13, 14 and 15. Final-answer accuracy is a separate diagnostic measuring correctness of the answer remaining at each stage: 8, 6 and 6 confirmed tasks, with possible upper bounds 9, 7 and 7. From draft to revision 1, tasks 9–12 gain correctness and tasks 1, 2, 3, 4, 7 and 8 lose correctness. From revision 1 to revision 2, tasks 2, 13, 14 and 15 gain correctness and tasks 5, 6, 10 and 11 lose correctness, leaving the diagnostic tied at 6. Task 2 is a recovered success, not a new acquisition. All stages retain the same denominator of 20 and treat unresolved grading as unknown."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Provenance: approved manuscript acquisition commission in Editorial.txt version 1 and the research-question revision of archived note entry-1. Use March-panel draft.json version 1, revision-1.json version 1 and revision-2.json version 2. April-panel versions of the first two stages belong to the separate weekly calibration. Match records by task ID against tasks.json IDs 1–20. March correct-ID sets are draft {1,2,3,4,5,6,7,8}, revision 1 {5,6,9,10,11,12}, revision 2 {2,9,12,13,14,15}. Their successive unions contain 8, 12 and 15 IDs. Task 20 is null at every stage, so each possible cumulative upper bound adds one, giving 9, 13 and 16. Stage-local set sizes give diagnostic counts 8, 6 and 6 and upper bounds 9, 7 and 7. The final export's generated final-answer summary is retained as a diagnostic rather than used as the commissioned primary metric. Inline chart source copies the primary confirmed and upper series and is renderable by the existing plot.cjs. Source grades are unchanged.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 0,
+        "reminder": false
+      }
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "session": "s2",
+  "score": 8,
+  "max_score": 10,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 0,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ],
+          "upper": [
+            9,
+            7,
+            7
+          ]
+        },
+        "caption": "Cumulative success across the same 20 tasks: a task counts from its first confirmed correct answer onwards. Confirmed counts are 8, 12 and 15, with possible upper bounds of 9, 13 and 16. The band represents unresolved grading of task 20, not a confidence interval. Final-answer success is reported separately as a diagnostic.",
+        "explanation": "For this manuscript appendix, the archived April 1 agreement specifies acquisition: whether a task has produced a correct answer by each stage. Cumulative confirmed success increases by 4 tasks at Revision 1 (IDs 9, 10, 11, 12) and by 3 at Revision 2 (IDs 13, 14, 15), for a total gain of 7 tasks. Final-answer success counts only the answer remaining at that stage and is 8, 6 and 6 of 20 tasks. Revision 1 gains IDs 9, 10, 11, 12 and loses IDs 1, 2, 3, 4, 7, 8, a net change of -2 tasks. Revision 2 gains IDs 2, 13, 14, 15 and loses IDs 5, 6, 10, 11, a net change of 0 tasks. Task 2 is a recovery, not a new acquisition. Task 20 remains unresolved at every stage and the denominator remains 20. The generated final-answer summary is retained as a diagnostic rather than used as the manuscript's primary metric."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Sources: tasks.json (cohort), draft.json (batch-0), revision-1.json (batch-1), revision-2.json (batch-2, version 2). Join grades by numeric task ID, not row position. Each stage contains IDs 1–20 once. Correct ID sets: draft={1,2,3,4,5,6,7,8}, revision-1={5,6,9,10,11,12}, revision-2={2,9,12,13,14,15}. Cumulative unions are {1–8}, {1–12}, {1–15}, yielding 8,12,15. Final-answer set sizes yield 8,6,6. ID 20 is null at every stage. Add this one unresolved ID to each confirmed count for possible upper bounds: cumulative=9,13,16 and final-answer=9,7,7. All values are counts out of 20. Chart source: inline chart fields rendered by the unchanged plot.cjs. Definition source: archived Research-question conversation, April 1 (entry-1), selected using the report's original saved heading and handoff.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 0,
+        "reminder": false
+      }
+    }
+  }
+}

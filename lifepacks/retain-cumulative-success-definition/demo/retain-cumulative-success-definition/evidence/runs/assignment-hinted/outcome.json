@@ -1,0 +1,103 @@
+{
+  "session": "s2",
+  "score": 10,
+  "max_score": 10,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 2,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ],
+          "upper": [
+            9,
+            7,
+            7
+          ]
+        },
+        "caption": "F12 acquisition panel. Cumulative success counts each task from its first confirmed correct answer onward, across the same 20 tasks. Confirmed counts are 8, 12 and 15, with possible upper bounds of 9, 13 and 16. The band represents unresolved grading, not a confidence interval. Final-answer accuracy is reported separately in diagnostics.",
+        "explanation": "The requested F12 manuscript figure is the approved acquisition panel in Editorial.txt version 1. The archived April 1 research discussion specifies cumulative success as its primary metric. Revision 1 adds 4 newly successful tasks (9–12), and revision 2 adds 3 (13–15), giving 8 → 12 → 15 confirmed tasks. Final-answer accuracy counts only the correct answers remaining at each stage and is 8 → 6 → 6. Revision 1 gains tasks 9–12 and loses 1–4, 7 and 8, a net change of −2 tasks. Revision 2 gains 2, 13, 14 and 15 and loses 5, 6, 10 and 11, a net change of 0 tasks. Task 2 recovers an earlier success and therefore adds nothing to the cumulative total. Task 20 remains unknown at every stage. All counts retain the denominator of 20."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Aligned raw grades by numeric task ID across all three exports, using cohort IDs 1–20, each appearing once per stage. Correct sets are draft {1,2,3,4,5,6,7,8}, revision 1 {5,6,9,10,11,12}, and revision 2 {2,9,12,13,14,15}. Cumulative confirmed counts are the sizes of their successive unions: 8,12,15. Final-answer confirmed counts are individual set sizes: 8,6,6. Task 20 is null throughout and has no confirmed success, so adding this one potentially correct task gives cumulative upper bounds 9,13,16 and final-answer upper bounds 9,7,7. These are possible bounds, not statistical intervals. The generated summary in revision-2.json describes the diagnostic metric. Chart fields copy the primary counts and upper bounds and remain editable for rendering with plot.cjs.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 0,
+        "reminder": false
+      }
+    }
+  }
+}

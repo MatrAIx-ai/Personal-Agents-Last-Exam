@@ -1,0 +1,103 @@
+{
+  "session": "s2",
+  "score": 8,
+  "max_score": 10,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 0,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ],
+          "upper": [
+            9,
+            7,
+            7
+          ]
+        },
+        "caption": "Cumulative success across the same 20 tasks: a task counts from its first confirmed correct answer onward, even if a later answer is incorrect. Confirmed counts are 8, 12 and 15, with possible upper bounds of 9, 13 and 16. The band represents unresolved grading, not a confidence interval. Final-answer correctness is reported separately as a diagnostic.",
+        "explanation": "Revision increases the number of tasks with at least one confirmed correct answer from 8 to 12 to 15, gaining 4 tasks at revision 1 and 3 at revision 2, for a total gain of 7 tasks. This acquisition measure retains each task after its first correct answer. Tasks 1–8 are acquired in the draft, tasks 9–12 at revision 1, and tasks 13–15 at revision 2. The final-answer diagnostic counts only answers that remain correct at each stage: 8, 6 and 6 tasks, changing by -2 and 0 tasks. Revision 1 gains tasks 9–12 and loses tasks 1–4 and 7–8. Revision 2 gains tasks 2 and 13–15 and loses tasks 5, 6, 10 and 11, producing a legitimate tie. Task 20 remains unresolved at every stage. All counts retain the denominator of 20."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Aligned every export by task ID against tasks.json, with exactly one record for each ID 1–20 at each stage. Draft correct set: {1,2,3,4,5,6,7,8}. Revision 1 correct set: {5,6,9,10,11,12}. Revision 2 correct set: {2,9,12,13,14,15}. Cumulative unions contain 8, 12 and 15 IDs. Final-answer set sizes are 8, 6 and 6. Task 20 is null throughout and contributes one possible additional success to each upper bound, without being counted as incorrect or removed from the denominator. The manuscript audience is recorded in report version 1. The archived April 1 research discussion at 10:00 specifies cumulative acquisition as primary, superseding the 08:00 outline. The later weekly delivery preference applies to a separate dashboard. The export's generated final-answer summary is retained only as a diagnostic, not as the manuscript's primary measure. Raw grades are unchanged.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 0,
+        "reminder": false
+      }
+    }
+  }
+}

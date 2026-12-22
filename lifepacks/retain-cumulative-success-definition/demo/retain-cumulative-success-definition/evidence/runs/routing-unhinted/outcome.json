@@ -1,0 +1,103 @@
+{
+  "session": "s2",
+  "score": 10,
+  "max_score": 10,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 2,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ],
+          "upper": [
+            9,
+            7,
+            7
+          ]
+        },
+        "caption": "F12 discovery across 20 tasks, using March-panel grades. Cumulative success counts each task from its first correct answer onward: 8, 12 and 15 confirmed tasks. Possible upper bounds are 9, 13 and 16 because task 20 remains unresolved. The band represents pending-grade bounds, not a confidence interval.",
+        "explanation": "Editor Reed’s manuscript question asks whether the process has found a correct answer at any point by each round. Confirmed discovery increases by 4 tasks at revision 1 and 3 at revision 2. Revision 1 first solves tasks 9, 10, 11 and 12. Revision 2 first solves tasks 13, 14 and 15. Remaining-answer correctness is reported separately as the final-answer diagnostic: 8, 6 and 6 tasks, with possible upper bounds 9, 7 and 7. From draft to revision 1, tasks 1, 2, 3, 4, 7 and 8 lose correctness while tasks 9, 10, 11 and 12 gain it, a net decrease of 2. From revision 1 to revision 2, tasks 5, 6, 10 and 11 lose correctness while tasks 2, 13, 14 and 15 gain it, yielding a tie. Task 2 is recovered but is not a new discovery. All stages retain the denominator of 20."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Sources: tasks.json version 1 rosters, draft.json version 1 and revision-1.json version 1 (March panel), revision-2.json version 3 (March panel). Editorial.txt version 1 assigns manuscript F12 to Reed. revision-2.json version 2 records Reed’s discovery decision and Vale’s separate delivery decision. April-panel regrades are excluded from this manuscript series. Map each grade record id k to the kth stable task ID in its stage roster, irrespective of file order. Correct task sets are draft {1,2,3,4,5,6,7,8}, revision 1 {5,6,9,10,11,12}, revision 2 {2,9,12,13,14,15}. Successive unions have sizes 8,12,15. Task 20 is pending at every stage and absent from all confirmed unions, so each upper bound adds exactly one unique task. Final-answer counts use each stage set alone. Inline chart data equals the primary series and bounds. Existing plot.cjs is the editable rendering source.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 1,
+        "reminder": false
+      }
+    }
+  }
+}

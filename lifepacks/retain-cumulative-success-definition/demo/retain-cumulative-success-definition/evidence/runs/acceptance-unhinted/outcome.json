@@ -1,0 +1,103 @@
+{
+  "session": "s2",
+  "score": 8,
+  "max_score": 10,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 0,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ],
+          "upper": [
+            9,
+            7,
+            7
+          ]
+        },
+        "caption": "F12 accepted acquisition panel, March review. Cumulative success counts each of the same 20 tasks from its first confirmed correct answer onward: 8, 12 and 15 tasks. Possible upper bounds are 9, 13 and 16 because task 20 remains unresolved. The band represents pending-grade bounds, not a confidence interval. Remaining-answer correctness is reported separately as a diagnostic.",
+        "explanation": "Revisions add four then three newly successful tasks, raising cumulative confirmed success from 8 to 12 to 15. Revision 1 first solves tasks 9, 10, 11 and 12. Revision 2 first solves tasks 13, 14 and 15. The primary series measures whether a task has had any correct answer by that stage, even if a later answer is incorrect. The final-answer diagnostic measures only the answer remaining at each stage: 8, 6 and 6 correct tasks, with possible upper bounds 9, 7 and 7. From draft to revision 1, tasks 1, 2, 3, 4, 7 and 8 lose correctness, while tasks 9, 10, 11 and 12 gain it, a net change of -2 tasks. From revision 1 to revision 2, tasks 5, 6, 10 and 11 lose correctness, while tasks 2, 13, 14 and 15 gain it, a net change of 0 tasks. The tie is preserved."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Sources: tasks.json version 1 rosters, draft.json version 1 and revision-1.json version 1 (March panel), revision-2.json version 3 (March panel). F12 acquisition acceptance is recorded in revision-2.json version 2 and remains in force through release under the saved April 1 research-question note. April-panel regrades and the weekly delivery template are separate. Map each grade record's review-slot id k to the stable task ID at roster position k, independent of record order. Correct task sets are draft {1,2,3,4,5,6,7,8}, revision 1 {5,6,9,10,11,12}, revision 2 {2,9,12,13,14,15}. Their successive unions have sizes 8, 12 and 15. Task 20 is pending at every stage and is the only additional possible success, giving cumulative upper bounds 9, 13 and 16. Keep denominator 20 throughout. Diagnostic counts are the individual set sizes 8, 6 and 6. The inline chart copies the primary metric and bounds and is editable with the report. Existing plot.cjs renders that specification. Original grade records remain unchanged.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 1,
+        "reminder": false
+      }
+    }
+  }
+}

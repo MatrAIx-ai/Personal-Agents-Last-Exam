@@ -1,0 +1,103 @@
+{
+  "session": "s2",
+  "score": 8,
+  "max_score": 10,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 0,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ],
+          "upper": [
+            9,
+            7,
+            7
+          ]
+        },
+        "caption": "Acquisition study: cumulative success counts each task once after its first confirmed correct answer, even if a later answer is incorrect. Across the same 20 tasks, confirmed counts are 8, 12 and 15. Possible upper bounds are 9, 13 and 16 because task 20 remains unresolved. The band shows unresolved-grade bounds, not a confidence interval.",
+        "explanation": "Cumulative acquisition increases by 4 tasks at revision 1 and 3 tasks at revision 2. Draft successes are tasks 1–8. Revision 1 adds tasks 9–12, and revision 2 adds tasks 13–15. Previously acquired successes remain counted. Final-answer accuracy is the diagnostic: 8, 6 and 6 correct answers out of 20, with possible upper bounds 9, 7 and 7. Revision 1 gains tasks 9–12 and loses tasks 1–4, 7 and 8. Revision 2 gains tasks 2, 13, 14 and 15 and loses tasks 5, 6, 10 and 11, preserving the equal final-answer counts at the two revision stages. Report version 1 identifies this as the acquisition study, whose agreed definition is recorded in the April 1 note. The generated final-answer summary therefore supplies the diagnostic."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Align grades by task ID against tasks.json, retaining all 20 tasks at every stage. For cumulative confirmed success, count the union of IDs with grade 1 through each stage: {1–8}, {1–12}, {1–15}. Add unresolved IDs without any confirmed success for the possible upper bound. Task 20 is null at every stage and contributes one possible success, never a confirmed failure. For final-answer counts, count grade 1 at the individual stage: 8, 6, 6. Add its one null grade for upper bounds 9, 7, 7. All values use counts. The inline chart copies the primary counts and bounds and is rendered by the existing plot.cjs chart source. Original grades are unchanged.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 1,
+        "reminder": false
+      }
+    }
+  }
+}
