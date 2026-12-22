@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Builds the search map's base data, gui/web/map/<city>.json and <city>-streets.json, from the US
 Census Bureau's TIGER/Line 2025 county files (public domain). Standard library only.
-    python3 scripts/build-map.py <folder with tl_2025_<county>_roads.zip and _areawater.zip>
+    python3 scripts/build-map.py <folder with tl_2025_<county>_roads.zip and _areawater.zip, tl_2025_<state>_arealm.zip>
+Run scripts/build-outline.py afterwards: it adds the city outlines to the files written here.
 Coordinates are whole numbers of 1e-5 degrees, each line stored as its first point and then steps.
-<city>.json holds highways, main roads, long streets, water and highway numbers; <city>-streets.json
+<city>.json holds highways, main roads, long streets, water, parks and highway numbers; <city>-streets.json
 holds the other streets and is only fetched when the map is zoomed in."""
 import collections, json, math, os, re, struct, sys, zipfile
 
@@ -13,7 +14,9 @@ CITIES = {  # counties, then the area the map covers: west, south, east, north
     "philadelphia": (["42101", "42017", "42045", "42091", "34005", "34007", "34015"], (-75.30, 39.86, -74.94, 40.15)),
 }
 LONG_STREET_KM = {"chicago": 22, "austin": 9, "philadelphia": 7}      # a local street this long in the county reads as a main street
-SMALL_WATER = 40000     # square metres; ponds below this are left out
+SMALL_AREA = 40000      # square metres; ponds and parks below this are left out
+# Parks come from the state landmark files. Austin has none: its file lacks Zilker, Barton Creek and the city's other large parks.
+PARK_STATES = {"chicago": ["17"], "austin": [], "philadelphia": ["42", "34"]}
 
 def records(path):
     z = zipfile.ZipFile(path); name = os.path.basename(path)[:-4]
@@ -97,14 +100,19 @@ def build(city, folder, out):
     for kind, number, x, y in shields:      # one shield every 2 km or so of the same road
         if box[0] < x < box[2] and box[1] < y < box[3] and all(math.hypot(x - a, y - b) > .02 for a, b in seen[number]):
             seen[number].append((x, y)); spaced.append([kind, number, round(x * 1e5), round(y * 1e5)])
-    water = []
-    for d, rings in (r for county in counties for r in records(f"{folder}/tl_2025_{county}_areawater.zip")):
-        if int(d["AWATER"]) < SMALL_WATER: continue
-        shape = [pack(simplify(r, 1e-4)) for r in (clip(ring[:-1], box) for ring in rings) if len(r) > 2]
-        shape = [r for r in shape if len(r) > 6]
-        if shape: water.append(shape)
+    def areas(files, wanted):
+        found = []
+        for d, rings in (r for file in files for r in records(f"{folder}/tl_2025_{file}.zip")):
+            if not wanted(d): continue
+            shape = [pack(simplify(r, 1e-4)) for r in (clip(ring[:-1], box) for ring in rings) if len(r) > 2]
+            shape = [r for r in shape if len(r) > 6]
+            if shape: found.append(shape)
+        return found
+    water = areas([county + "_areawater" for county in counties], lambda d: int(d["AWATER"]) >= SMALL_AREA)
+    parks = areas([state + "_arealm" for state in PARK_STATES[city]],      # K2180 to K2190: parks, not the boulevards listed with them
+                  lambda d: "K2180" <= d["MTFCC"] <= "K2190" and int(d["ALAND"]) >= SMALL_AREA and not d["FULLNAME"].endswith("Bvd"))
     source = "US Census Bureau, TIGER/Line 2025 (public domain)"
-    for name, data in ((city, {"source": source, "box": box, "water": water, **base, "shields": spaced}), (city + "-streets", {"source": source, "streets": streets})):
+    for name, data in ((city, {"source": source, "box": box, "water": water, "parks": parks, **base, "shields": spaced}), (city + "-streets", {"source": source, "streets": streets})):
         with open(f"{out}/{name}.json", "w") as f: json.dump(data, f, separators=(",", ":")); f.write("\n")
         print(name, os.path.getsize(f"{out}/{name}.json") // 1024, "KB", {k: len(v) for k, v in data.items() if isinstance(v, list)})
 

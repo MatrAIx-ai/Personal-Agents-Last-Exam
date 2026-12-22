@@ -49,8 +49,8 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
       const priced = first.filter(t => t.id).map(t => ({ ...t, lat: found.items.find(l => l.id === t.id).latitude })).sort((a, b) => b.lat - a.lat);
       record('Default seed: price pins run north to south by their published latitude', priced.length > 5 && priced.every((t, i) => i === 0 || t.y >= priced[i - 1].y - 0.01));
       record('Default seed: no two map tags overlap', first.every((a, i) => first.every((b, j) => i === j || Math.abs(a.x - b.x) >= 60 || Math.abs(a.y - b.y) >= 22)));
-      const painted = await page.locator('.map-canvas').evaluate(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, seen = new Set(); for (let i = 0; i < d.length; i += 404) seen.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); return [seen.has('165,216,236'), seen.size]; });
-      record('Default seed: the map draws water and roads', painted[0] && painted[1] > 5);
+      const painted = await page.locator('.map-canvas').evaluate(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, seen = new Set(); for (let i = 0; i < d.length; i += 404) seen.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); return [seen.has('165,216,236'), seen.size, seen.has('207,229,195')]; });
+      record('Default seed: the map draws water, parks and roads', painted[0] && painted[2] && painted[1] > 5);
       const settle = async before => { await page.waitForFunction(old => [...document.querySelectorAll('.map .pin, .map .cluster')].map(n => n.textContent + n.style.left).join() !== old, before.map(t => t.text + t.x + 'px').join()); return tags(); };
       await page.locator('.map .cluster').first().click();
       const inside = await settle(first);

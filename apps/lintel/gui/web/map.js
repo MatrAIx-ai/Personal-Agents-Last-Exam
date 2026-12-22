@@ -3,7 +3,7 @@
 // of each search is remembered only until the page reloads.
 const UNIT = 12;                       // drawing coordinates are pixels at this zoom, measured from the city's centre
 const MIN_ZOOM = 9.5, MAX_ZOOM = 17, STREETS_FROM = 12.7;
-const COLORS = { land: '#f4f3ef', water: '#a5d8ec', street: '#ffffff', long: '#ffffff', main: '#ffffff', mainEdge: '#d3d6dc', highway: '#9fb0cc', highwayEdge: '#7f93b5', outline: '#0b57d0' };
+const COLORS = { land: '#f4f3ef', water: '#a5d8ec', park: '#cfe5c3', street: '#ffffff', long: '#ffffff', main: '#ffffff', mainEdge: '#d3d6dc', highway: '#9fb0cc', highwayEdge: '#7f93b5', outline: '#0b57d0' };
 const views = new Map(), hiddenEdges = new Set();
 const files = new Map();
 const load = path => { if (!files.has(path)) files.set(path, fetch(path).then(r => { if (!r.ok) throw new Error('Map data did not load'); return r.json(); }).catch(e => { files.delete(path); throw e; })); return files.get(path); };
@@ -32,7 +32,7 @@ export async function cityMap({ city, places, hoods, viewKey, makePin, makeClust
   const data = await load('/map/' + city + '.json');
   const [west, south, east, north] = data.box, ox = worldX((west + east) / 2, UNIT), oy = worldY((south + north) / 2, UNIT);
   const layers = {
-    water: data.water.map(rings => decode(rings, ox, oy, true)), highways: decode(data.highways, ox, oy), main: decode(data.main, ox, oy), long: decode(data.long, ox, oy), streets: null,
+    water: data.water.map(rings => decode(rings, ox, oy, true)), parks: data.parks.map(rings => decode(rings, ox, oy, true)), highways: decode(data.highways, ox, oy), main: decode(data.main, ox, oy), long: decode(data.long, ox, oy), streets: null,
   };
   const outline = data.outline ? decode(data.outline, ox, oy, true) : null;
   const points = places.map(p => ({ p, x: worldX(p.lng, UNIT) - ox, y: worldY(p.lat, UNIT) - oy }));
@@ -48,7 +48,7 @@ export async function cityMap({ city, places, hoods, viewKey, makePin, makeClust
   const root = el('section', { class: 'map real', 'aria-label': 'Map of results', tabindex: '0' }, canvas, pins,
     badge ? el('div', { class: 'map-badge' }, badge) : null, boundary && outline ? edge : null,
     el('div', { class: 'map-controls' }, zoomIn, zoomOut, el('button', { type: 'button', class: 'map-button text', onclick: () => { view = null; draw(); } }, 'Show all')),
-    el('div', { class: 'map-attrib' }, 'Streets: US Census Bureau, TIGER/Line 2025'));
+    el('div', { class: 'map-attrib' }, 'Streets and parks: US Census Bureau, TIGER/Line 2025'));
 
   let view = views.get(viewKey) || null, width = 0, height = 0, queued = false, hot = null;
   const limits = [worldX(west, UNIT) - ox, worldY(north, UNIT) - oy, worldX(east, UNIT) - ox, worldY(south, UNIT) - oy];
@@ -79,6 +79,7 @@ export async function cityMap({ city, places, hoods, viewKey, makePin, makeClust
     c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = COLORS.land; c.fillRect(0, 0, canvas.width, canvas.height);
     c.setTransform(ratio * k, 0, 0, ratio * k, ratio * (width / 2 - view.x * k), ratio * (height / 2 - view.y * k));
     c.lineJoin = c.lineCap = 'round';
+    c.fillStyle = COLORS.park; for (const p of layers.parks) c.fill(p, 'evenodd');
     c.fillStyle = COLORS.water; for (const w of layers.water) c.fill(w, 'evenodd');
     const line = (path, color, px) => { c.strokeStyle = color; c.lineWidth = px / k; c.stroke(path); };
     const grow = clamp((view.z - 10) / 5, 0, 1.4);
