@@ -1,6 +1,6 @@
 # Real data: lintel mirroring Zillow Rentals
 
-Collected sources (dataset.json): zillow-rentals-pages (2026-12-16), chicago-neighborhoods (2026-12-17), austin-planning-areas (2026-12-17), philadelphia-neighborhoods (2026-12-17)
+Collected sources (dataset.json): zillow-rentals-pages (2026-12-16), chicago-neighborhoods (2026-12-17), austin-planning-areas (2026-12-17), philadelphia-neighborhoods (2026-12-17), census-tiger-roads (2026-12-21), wikimedia-commons-photos (2026-12-21)
 
 | Record kind | Month | real | mixed | filled | synthetic | Check |
 | --- | --- | ---: | ---: | ---: | ---: | --- |
