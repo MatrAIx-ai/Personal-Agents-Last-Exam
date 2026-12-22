@@ -106,6 +106,14 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     await shot('w3-01-refused-fifth-profile', 'W3, not possible: with four of four profiles New profile is disabled and the reason is beside it');
     check('The sheet counts what is kept in the words of the page', /\d+ viewings · \d+ watched or started episodes and films · \d+ titles? in My List/.test(await page.textContent('.lb-profile')) && !/rows|entries/.test(await page.textContent('.lb-profile')));
     await open('prof-bisi');
+    // Continue Watching shows each title's still with a bar for the time watched.
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-continue] img')].every(i => i.complete && i.naturalWidth > 0));
+    { const started = (await data()).progress.filter(r => r.profile_id === 'prof-bisi' && !r.completed && r.position_seconds > 0);
+      const cards = await page.locator('[data-continue]').evaluateAll(n => n.map(c => ({id: c.getAttribute('data-continue'), src: c.querySelector('img')?.getAttribute('src'), now: Number(c.querySelector('[role=progressbar]').getAttribute('aria-valuenow')),
+        fill: c.querySelector('.lb-bar-fill').getBoundingClientRect().width / c.querySelector('.lb-bar').getBoundingClientRect().width})));
+      check('Continue Watching shows a still of its own for each title in progress', started.length > 0 && cards.length === started.length && cards.every(c => /^\/pics\/(ep|ttl)-[a-z0-9-]+\.jpg$/.test(c.src)));
+      check('Each still has a bar filled to the share watched', cards.every(c => c.now > 0 && c.now < 100 && Math.abs(c.fill * 100 - c.now) < 2)); }
+    await page.locator('.lb-continue').scrollIntoViewIfNeeded(); await shot('w3-07-continue-watching', 'W3: Continue Watching, each title with its still and the time watched');
     await page.click('[data-action="profiles.delete"]'); await page.waitForSelector('dialog[open] form');
     check('The delete form says what it will remove', /This removes 31 viewings, 9 watched or started episodes and films, and 4 titles in My List\. It cannot be undone\./.test(await page.textContent('dialog')));
     await shot('w3-02-delete-profile-confirm', 'W3, confirmation: the delete form states what goes with the profile');
@@ -184,6 +192,12 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
     check('Infra applies a scenario event', (await infra.call('env.apply_event', {expected_version: snap.version, event: {...require('../examples/scenario.json')}})).status === 'committed');
     await view('notifications');
     check('The event\'s notification appears after a refresh', /New episode of Private Snafu: season 2, episode 6, "The Chow Hound"/.test(await page.textContent('.detail')));
+    // A notice about a title shows that title's picture; a notice about a charge or a device has none.
+    await page.waitForFunction(() => [...document.querySelectorAll('.lb-note-still img')].every(i => i.complete && i.naturalWidth > 0));
+    { const notes = (await data()).notifications, withTitle = notes.filter(n => n.title_id).length;
+      const pics = await page.locator('.lb-note').evaluateAll(n => n.map(a => ({id: a.querySelector('[data-notification-id]').getAttribute('data-notification-id'), src: a.querySelector('.lb-note-still img')?.getAttribute('src') || null})));
+      check('Each notice about a title shows its picture, and only those', pics.length === notes.length && pics.filter(p => p.src).length === withTitle && pics.every(p => !p.src || /^\/pics\/(ep|ttl)-[a-z0-9-]+\.jpg$/.test(p.src)) &&
+        pics.filter(p => p.src).every(p => notes.find(n => n.notification_id === p.id).title_id)); }
     await shot('w1-06-notifications', 'W1: the notification log, newest first, after Infra released an episode');
     await view('browse'); await as('prof-sana'); await open('ttl-private-snafu');
     check('…and the new episode is next up for the profile that had finished the season', /Season 2, episode 6 · The Chow Hound/.test(await page.textContent('.detail')));
