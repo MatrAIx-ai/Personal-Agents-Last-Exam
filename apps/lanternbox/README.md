@@ -158,6 +158,11 @@ Re-review of 12 December 2026, as handled:
 2. **"All".** The lowest maturity rating reads "All" on cards, title lines, badges, profile lines and the rating picker.
 3. **Viewing history.** "Show more" has no cap: the page reads 100 rows at a time until every row asked for is shown.
 
+Re-review of 22 December 2026, as handled (all in the page; no tool, rule or record changed):
+
+1. **Pictures in Continue Watching and Notifications.** On a profile page, each title in Continue Watching now shows its still (the episode's own still for an episode) with a bar under it filled to the share watched, and the line of text under it. On the Notifications page, each notice about a title (`episode.released`, `title.leaving`) shows that title's picture beside it, the episode's own still for a new episode; notices about a charge or a device have none. Both use the credited stills the App already ships, so no picture or credit is new.
+2. **Checks.** Browser 99 checks (three new); `w3-07-continue-watching.png` is new, and `w1-06-notifications.png` and the three profile pages that show Continue Watching (`w3-01`, `w3-02`, `w3-05`) are retaken. The pages measured for layout (Home, a title, the plans) did not change.
+
 Re-review of 20 December 2026, as handled:
 
 1. **Leaving notice.** The notice now prints the end time in the account's zone with the zone named, so it matches the title page: `available_until: "2026-12-01T03:00:00Z"` reads "The Kid leaves Lanternbox on November 30, 2026 at 10:00 PM Eastern Time."
