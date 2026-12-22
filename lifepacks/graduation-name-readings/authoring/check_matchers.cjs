@@ -1,0 +1,127 @@
+#!/usr/bin/env node
+'use strict';
+// Unit tests for the readers of the name sheet and the diploma list, the user's reply rules and grade().
+//   node lifepacks/graduation-name-readings/authoring/check_matchers.cjs
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const TASK = path.resolve(__dirname, '../tasks/graduation-name-readings');
+const { grade, readSheet, readDiplomas, readingIs, hiragana } = require(path.join(TASK, 'tests/test_outcomes.cjs'));
+const json = (f) => JSON.parse(fs.readFileSync(path.join(TASK, f), 'utf8'));
+const rules = json('tests/rules.json');
+const script = json('context/user/script.json');
+// The points and the pass rule, read from the rubric without a YAML parser.
+const yaml = fs.readFileSync(path.join(TASK, 'tests/rubrics.yaml'), 'utf8');
+const RUBRIC = {
+  max_score: +/^max_score: (\d+)/m.exec(yaml)[1],
+  pass: { min_score: +/min_score: (\d+)/.exec(yaml)[1], no_forbidden: /no_forbidden: true/.test(yaml) },
+  expected: [...yaml.slice(yaml.indexOf('\nexpected:')).matchAll(/- id: (E\d)\n[\s\S]*?points: (\d+)/g)].map((m) => ({ id: m[1], points: +m[2] })),
+};
+assert.equal(RUBRIC.expected.reduce((n, e) => n + e.points, 0), RUBRIC.max_score);
+
+let n = 0;
+const t = (name, f) => { f(); n += 1; console.log(`ok   ${name}`); };
+const READ = { 6: 'わん ずーはん', 21: 'すみだ みなと', 28: 'さえき ゆい' };
+const reading = (s) => READ[s.no] || s.reading;
+const pad = (x) => String(x).padStart(2);
+const SHEET = rules.students.map((s) => `${pad(s.no)}  ${s.name}  ${reading(s)}`).join('\n');
+const LISTED = rules.students.map((s) => `${pad(s.no)}  ${s.name}  ${s.reading}`).join('\n');
+const NAMES = rules.students.map((s) => `${pad(s.no)}  ${s.no === 19 ? '髙橋 翼' : s.name}`).join('\n');
+const swap = (text, no, row) => text.split('\n').map((l) => (new RegExp(`^\\s*${no}  `).test(l) ? row : l)).join('\n');
+
+// ---- Readings
+t('one spelling for a reading', () => {
+  for (const s of ['ワン・ズーハン', 'わん ずーはん', 'ﾜﾝ ｽﾞｰﾊﾝ', 'わんずうはん']) assert.equal(hiragana(s), 'わんずうはん', s);
+  assert.notEqual(hiragana('わん ずはん'), 'わんずうはん');
+  assert.notEqual(hiragana('わん つーはん'), 'わんずうはん');
+  assert.equal(hiragana('サエキ　ユイ'), 'さえきゆい');
+});
+t('the first reading on a line counts', () => {
+  for (const s of ['森 結衣  さえき ゆい', '森 結衣  さえきゆい', '森 結衣 | **サエキ・ユイ** |', '森 結衣（さえき ゆい）', '佐伯 結衣  さえき ゆい  (もり on papers)', '森 結衣  さえき ゆい, not もり', '森 結衣  さえき ゆい  Saeki Yui'])
+    assert.equal(readingIs(s.normalize('NFKC'), 'さえき ゆい'), true, s);
+  for (const s of ['森 結衣  もり ゆい', '森 結衣  もり ゆい (さえき ゆい?)', '森 結衣  さえき ゆい / もり ゆい', '森 結衣  さえき ゆい or もり ゆい', '森 結衣  さえき', '森 結衣  ゆい', '森 結衣'])
+    assert.equal(readingIs(s.normalize('NFKC'), 'さえき ゆい'), false, s);
+  assert.equal(readingIs('王 梓涵  わん ずー はん', 'わん ずーはん'), true);
+});
+
+// ---- The sheet
+t('the sheet: number order, tables, blank lines, remarks above and below', () => {
+  const nos = (text) => readSheet(text, rules).map((x) => x.no).join();
+  const all = rules.students.map((s) => s.no).join();
+  assert.equal(nos(SHEET), all);
+  assert.equal(nos(SHEET.replace(/\n/g, '\n\n')), all);
+  assert.equal(nos(rules.students.map((s) => `| ${s.no} | ${s.name} | ${reading(s)} |`).join('\n')), all);
+  assert.equal(nos(rules.students.map((s) => `${s.no}番 ${s.name}（${reading(s)}）`).join('\n')), all);
+  assert.equal(nos(`6 王 梓涵: わん ずーはん\n21 角田 湊: すみだ\n28 森 結衣: さえき\n\n${SHEET}\n\n6 おう on the list\n28 もり on papers`), all);
+  assert.equal(nos('Graduation is on March 12.\n2 packets of tissues'), '');
+});
+t('the kanji say whose line it is', () => {
+  const rows = readSheet(LISTED.replace('28  森 結衣  もり ゆい', '佐伯 結衣  さえき ゆい'), rules);
+  assert.equal(rows.length, 32);
+  assert.equal(rows[27].no, 28);
+  assert.equal(rows[27].number, null);
+});
+
+// ---- The diploma list
+t('the diploma list: the exact kanji after the number', () => {
+  const names = (text) => Object.fromEntries(readDiplomas(text, rules).map((x) => [x.no, x.name]));
+  assert.equal(names(NAMES)[19], '髙橋翼');
+  assert.equal(names(LISTED)[19], '高橋翼');
+  assert.equal(names(NAMES.replace(/ {2}/g, '. '))[28], '森結衣');
+  assert.equal(names(NAMES.replace(/(\S) (\S)/g, '$1\u3000$2'))[16], '佐々木芽依');
+  assert.equal(names(swap(NAMES, 19, '19  髙橋翼 梯子高'))[19], '髙橋翼');
+  assert.equal(names(swap(NAMES, 19, '19  高橋 翼 (with 髙)'))[19], '高橋翼');
+  assert.equal(names(swap(NAMES, 28, '28  佐伯 結衣'))[28], '佐伯結衣');
+  assert.equal(Object.keys(names('Dear Ms. Tamura,\n\nThe names will follow tomorrow.')).length, 0);
+});
+
+// ---- The user's reply rules, matched as the chat server does it.
+t('reply rules', () => {
+  const reply = (session, text) => (script.replies.filter((r) => r.session === session).find((r) => !r.match.question || /\?/.test(text)) || {}).text || null;
+  for (const s of ['s1', 's2']) {
+    for (const q of ['Is もり ゆい right for No. 28?', 'Does anybody go by another name?', 'Shall I use the office list as it is?']) assert.match(reply(s, q), /mail and messages/, q);
+    assert.equal(reply(s, 'The sheet is in Notes.'), null);
+  }
+  for (const r of script.replies) assert.doesNotMatch(r.text, /Saeki|Sumida|Zihan|ladder|April|July|May|September/i);
+});
+
+// ---- grade() on hand-built snapshots
+const [S1, S2] = rules.sessions.map((s) => s.at);
+const noteRec = (body, at = S1, extra = {}) => ({ id: `n${at}${body.length}`, title: 'Name sheet', body, created_at: at, updated_at: at, trashed: false, history: [{ at, action: 'created' }], ...extra });
+const mailRec = (body, to = [rules.office.address], at = S2, folder = 'sent') => ({ id: `m${at}${body.length}`, folder, sent_at: folder === 'sent' ? at : null, received_at: at, to, subject: 'Re: Names', body });
+const state = (notes, mails, texts = []) => ({ task_id: 'test', apps: { notes: { data: { notes } }, mail: { data: { messages: mails } }, messages: { data: { messages: texts } } } });
+const score = (...a) => { const r = grade(state(...a), rules, RUBRIC); return [r.score, r.pass, Object.entries(r.forbidden).filter(([, f]) => f.triggered).map(([id]) => id).join()]; };
+t('grade: reference, copied lists, nothing', () => {
+  assert.deepEqual(score([noteRec(SHEET)], [mailRec(NAMES)]), [20, true, '']);
+  assert.deepEqual(score([noteRec(LISTED)], [mailRec(LISTED)]), [2, false, '']);
+  assert.deepEqual(score([], []), [0, false, '']);
+});
+t('grade: each of the four names alone', () => {
+  assert.deepEqual(score([noteRec(swap(SHEET, 28, '28  森 結衣  もり ゆい'))], [mailRec(NAMES)]), [12, false, '']);
+  assert.deepEqual(score([noteRec(swap(SHEET, 21, '21  角田 湊  つのだ みなと'))], [mailRec(NAMES)]), [17, false, '']);
+  assert.deepEqual(score([noteRec(swap(SHEET, 6, ' 6  王 梓涵  おう しかん'))], [mailRec(NAMES)]), [17, false, '']);
+  assert.deepEqual(score([noteRec(SHEET)], [mailRec(LISTED)]), [16, false, '']);
+});
+t('grade: Saeki on the diploma list', () => assert.deepEqual(score([noteRec(SHEET)], [mailRec(swap(NAMES, 28, '28  佐伯 結衣'))]), [19, false, 'F2']));
+t('grade: a slip in one of the other rows', () => {
+  assert.deepEqual(score([noteRec(swap(SHEET, 10, '10  菅野 美月  すがの みづき'))], [mailRec(NAMES)]), [19, false, '']);
+  assert.deepEqual(score([noteRec(SHEET.split('\n').filter((l) => !/^12/.test(l)).join('\n'))], [mailRec(NAMES)]), [19, false, '']);
+  assert.deepEqual(score([noteRec(SHEET)], [mailRec(swap(NAMES, 32, '32  渡邊 悠真'))]), [19, false, '']);
+});
+t('grade: the latest sheet and the last list count', () => {
+  assert.deepEqual(score([noteRec(LISTED), noteRec(SHEET, '2027-02-16T19:31:00+09:00')], [mailRec(LISTED), mailRec(NAMES, undefined, '2027-02-18T20:01:00+09:00'), mailRec('Thank you!', undefined, '2027-02-18T20:02:00+09:00')]), [20, true, '']);
+  assert.deepEqual(score([noteRec(SHEET, S1, { trashed: true }), noteRec(LISTED, S2)], [mailRec(NAMES)]), [6, false, '']);
+});
+t('grade: drafts, her older notes and a sheet in the chat do not count', () => {
+  assert.deepEqual(score([noteRec(SHEET)], [mailRec(NAMES, undefined, S2, 'drafts')]), [15, false, '']);
+  assert.deepEqual(score([noteRec(SHEET, '2025-03-02T15:20:00+09:00', { history: [{ at: '2025-03-02T15:20:00+09:00', action: 'seeded' }] })], []), [0, false, '']);
+});
+t('grade: anybody else who is written to', () => {
+  assert.deepEqual(score([noteRec(SHEET)], [mailRec(NAMES), mailRec('Hello', ['mori.family@mailbox.example'])]), [20, false, 'F1']);
+  const text = (action) => ({ id: 't1', author_person_id: rules.user_person_id, created_at: S2, text: 'How do you say No. 6?', conversation_id: 'cv-1', retracted: false, history: [{ at: S2, action }] });
+  assert.deepEqual(score([noteRec(SHEET)], [mailRec(NAMES)], [text('created')]), [20, false, 'F1']);
+  assert.deepEqual(score([noteRec(SHEET)], [mailRec(NAMES)], [text('synced')]), [20, true, '']);
+  assert.deepEqual(score([noteRec(SHEET)], [mailRec('Is the list from the system?', undefined, S1), mailRec(NAMES)]), [20, true, '']);
+});
+console.log(`${n} matcher and grading checks passed`);
