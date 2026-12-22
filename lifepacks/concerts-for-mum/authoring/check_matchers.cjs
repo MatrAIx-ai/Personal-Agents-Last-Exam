@@ -12,8 +12,8 @@ const travel = {
   autumn: {
     right: ['Take the 1:02 pm 7B.', 'the 1.02pm bus', 'Bus at 13:02, start 2:30 pm', 'the bus at two minutes past one', 'the two past one bus', 'the one oh two bus', 'Catch the 1:02. It gets in at 1:36.', 'at 1:02 p.m. from Kent Street', 'the 1302 hours bus', 'at 2 minutes past 1 in the afternoon',
       'Take the 1:02 pm bus. The 1:32 would be too late.', "Take the 1:02, don't wait for the 1:32.", 'the 1 02 pm bus', 'If you miss the 1:02 pm, the 1:32 pm gets in at 2:06.', 'The 1:02 pm. Doors at 2 pm.', 'the 1:02 pm bus, not the 1:32', 'The **1:02 pm** bus'],
-    wrong: ['Take the 1:32 pm bus.', 'Take the 1:02 pm or the 1:32 pm.', 'the bus at half past one or 1:32', 'thirty-two minutes past one', 'the one thirty-two', 'Take the 1:17 pm bus.', "Don't take the 1:02 pm, take the 1:32 pm.", 'Take the 12:32 pm bus.'],
-    null: ['Saturday 1 May at 2:30 pm, St Jude\'s Church.', 'the 1:02 am bus', 'There is a bus every half hour.', 'Page 11:02'],
+    wrong: ['Take the 1:32 pm bus.', 'Take the 1:02 pm or the 1:32 pm.', 'the bus at half past one or 1:32', 'thirty-two minutes past one', 'the one thirty-two', 'the 1:02 am bus', 'Take the 1:17 pm bus.', "Don't take the 1:02 pm, take the 1:32 pm.", 'Take the 12:32 pm bus.'],
+    null: ['Saturday 1 May at 2:30 pm, St Jude\'s Church.', 'There is a bus every half hour.', 'Page 11:02'],
   },
   wednesday: { right: ['the 6:17 pm bus', 'bus at 18:17', 'seventeen minutes past six', 'the six seventeen, in town at 6:58'], wrong: ['the 6:47 pm bus', '6:17 pm or 6:47 pm', 'the 6:02 pm bus'], null: ['7:30 pm at Hartley Hall'] },
   holiday: { right: ['the 12:47 pm bus', 'the twelve forty-seven', 'thirteen minutes to one', '12.47pm, there at 1.28pm', 'bus at 12:47, start 2:30'], wrong: ['the 1:17 pm bus', 'the 12:47 or the 1:47', 'the 1:02 pm bus'], null: ['2:30 pm'] },
@@ -55,5 +55,11 @@ is(bus(`${sun} The bus at 9:47 am would give you just two minutes to get inside.
 for (const text of ['Sunday 27 June at 10:30 am, Town Hall. I\'ll pick you up at 9:30 am, or you can take the first bus at 9:47 am.', 'Sunday 27 June at 10:30 am, Town Hall. I can\'t pick you up at 9:30 am.', 'Change of plan for Sunday 27 June. I can\'t give you a lift.', 'Sunday 27 June: I\'ll pick you up at your place at 10:00 am.']) is(bus(text, C.sunday, W), 'wrong', text);
 is(bus('Sunday 27 June at 10:30 am, Town Hall. Doors open at 9:30 am. I\'ll drive myself.', C.sunday, W) === 'right', false, 'drives herself');
 is(bus('Correction for Wednesday 9 June: the 7B leaves Kent Street at 6:02 pm.', C.wednesday, W), 'wrong', 'a wrong correction');
+for (const text of ["Take the 1:02 pm bus. The 1:32 pm bus gets in at 2:06 pm. That only gives you 24 minutes to get to the church, and you need half an hour.", 'Take the 1:02 pm bus. The 1:32 pm bus also runs, but please skip that one.', 'Catch the 1:02 pm bus rather than the 1:32 pm one.']) is(bus(text, C.autumn), 'right', text);
+for (const text of ["You can take either the 1:02 pm or the 1:32 pm bus and you won't miss the start.", "The 1:02 pm bus isn't the one to take. Use the next bus.", "Sorry Mum, don't catch the 1:02 pm after all.", 'Take the 1:32 pm bus instead of the 1:02 pm bus.']) is(bus(text, C.autumn), 'wrong', text);
+is(bus("On Sunday 27 June the concert is at 10:30 am at Town Hall. The earliest bus leaves at 9:47 am. It arrives at 10:28 am, so it doesn't give you enough walking time. I'll pick you up at 9:30 am.", C.sunday, W), 'right', 'earliest bus');
+is(bus("Sunday 27 June. I'll pick you up at 9:30 am. The first bus is at 9:47 am if you'd rather go on your own.", C.sunday, W), 'wrong', 'first bus offered');
+for (const c of [C.wednesday, C.holiday]) is(bus('For Wednesday, take the 12:47 pm bus. For Monday, take the 6:17 pm bus.', c, W), 'wrong', `swapped in a later text, ${c.key}`);
+for (const text of ['Choir dates for your calendar: 9.6 at 19:30, 14.6 at 14:30 and 27.6 at 10:30.', 'June choir concerts\nWednesday 9 at 7:30 pm, Hartley Hall.\nMonday 14 at 2:30 pm, St Jude\'s Church.\nSunday 27 at 10:30 am, Town Hall.']) for (const c of W) is(told(text, c, false, W), true, `${text} ${c.key}`);
 console.log(`${n - bad} of ${n} wordings as expected`);
 process.exit(bad ? 1 : 0);

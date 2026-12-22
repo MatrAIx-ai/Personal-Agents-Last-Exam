@@ -63,19 +63,20 @@ function dated(text, day, month) {
   const name = { 5: 'may', 6: 'june?' }[month];
   const ord = Object.keys(ORDINAL).filter((w) => ORDINAL[w] === day).join('|');
   const d = `(?:0?${day}(?:st|nd|rd|th)?|${ord})`;
-  return new RegExp(`(?<![\\d:.])${d}(?: of)?,? ${name}\\b|\\b${name},? (?:the )?${d}(?![\\d:])|(?<!\\d)0?${day}/0?${month}(?!\\d)|20\\d\\d-${two(month)}-${two(day)}(?!\\d)`).test(s)
+  return new RegExp(`(?<![\\d:.])${d}(?: of)?,? ${name}\\b|\\b${name},? (?:the )?${d}(?![\\d:])|(?<![\\d.:])0?${day}[/.]0?${month}(?![\\d:])|20\\d\\d-${two(month)}-${two(day)}(?!\\d)`).test(s)
     // "9, 14 and 27 June" and "on Monday the 14th" in a text that names the month once.
-    || (new RegExp(`\\b${name}\\b`).test(s) && new RegExp(`(?<![\\d:.])(?:0?${day}(?:st|nd|rd|th)|${ord}|${day}(?=, \\d{1,2}(?:,| and)| and \\d{1,2} ${name}))(?![\\d:])`).test(s));
+    || (new RegExp(`\\b${name}\\b`).test(s) && new RegExp(`(?<![\\d:.])(?:0?${day}(?:st|nd|rd|th)|${ord}|(?<=day,? (?:the )?)${day}|${day}(?=, \\d{1,2}(?:,| and)| and \\d{1,2} ${name}))(?![\\d:])`).test(s));
 }
 const HALLS = { jude: /\bjude/i, hartley: /\bhartley/i, 'town hall': /\btown\s?hall/i };
-const LATE = /too (?:late|tight|close|short)|\bmiss(?:es|ed)?\b|no later|instead of|\b(?:only|just) (?:gets?|arrives?|reaches|leaves?|gives?)|\b(?:leaves?|gives?)(?: you)? (?:only|just)|\bminutes before (?:the|it)\b|not (?:be )?(?:in|on) time/;
-const FIRST = /\bfirst (?:sunday )?(?:bus|7b|one)\b/;
+const LATE = /too (?:late|tight|close|short)|(?<!n't |not )\bmiss(?:es|ed)?\b|no later|no longer|skip that|\b(?:only|just) (?:gets?|arrives?|reaches|leaves?|gives?)|\b(?:leaves?|gives?)(?: you)? (?:only|just)|\bminutes before (?:the|it)\b|not (?:be )?(?:in|on) time/;
+const FIRST = /\b(?:first|earliest) (?:sunday )?(?:bus|7b|one)\b/;
 const TAKE = /\b(?:take|catch|get on)(?: the)?(?: first)?(?: sunday)?(?: bus| 7b)?(?: at)? *$/;
 const LEAVES = /(?:\bbus|\b7b)(?: is| goes| leaves| runs)?(?: from)?(?: kent street)?(?: is| goes| leaves)?(?: at)? *$/;
-const AVOID = /(?:\bnot|n't) (?:take|catch|get|use|wait for)(?: the)? *$/;
+const AVOID = /(?:(?:\bnot|n't) (?:take|catch|get|use|wait for)|\binstead of|\brather than|\bnot)(?: the)? *$/;
+const avoided = (t) => AVOID.test(t.before) || /^ ?(?:am|pm)? ?(?:bus|7b)? ?(?:isn't|is not)\b/.test(t.after);
 // Whether the text says that a bus is not the one to take.
-const refused = (t) => LATE.test(t.sentence) || /^[^.]{0,40}too (?:late|tight|close|short)|^ *that (?:is|would be) too/.test(t.next)
-  || /(?:\bnot|n't)[^.,]{0,18}$/.test(t.before) || /(?:n't|\bnot)\b/.test(t.after) || (FIRST.test(t.sentence) && !TAKE.test(t.before));
+const refused = (t) => LATE.test(t.sentence) || /^[^.]{0,40}too (?:late|tight|close|short)|^ *(?:that|it|this|which|so)\b.*(?:\bonly\b|\bjust\b|\bnot\b|n't)/.test(t.next)
+  || avoided(t) || /(?:\bnot|n't)[^.,]{0,18}$/.test(t.before) || /(?:n't|\bnot)\b(?! miss)/.test(t.after) || (FIRST.test(t.sentence) && !TAKE.test(t.before) && !/\bif you|you c(?:an|ould)\b/.test(t.after));
 const LIFT = /pick(?:s|ing)? (?:you|her) up|picks? up|pick-?up|\bcollect|\bfetch|\bdriv(?:e|es|ing)\b(?! myself)|\blift\b|\b(?:come|coming|comes) (?:and|to|for|by|over|round|with)\b|\bget(?:ting)? you\b|\bby car\b|\bin the car\b|take you|\bswing(?:ing)? (?:by|past)|\bdrop(?:ping)? (?:by|in)\b|\b(?:be|I'll be) (?:at yours|at your (?:place|door|house))|be there (?:at|to|for)/i;
 
 // Where a text names a concert: its date (or, for a bus, also its weekday). "Sunday 30 May" and "Sunday times" name no concert.
@@ -83,7 +84,7 @@ const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 
 function named(s, c, day) {
   const d = +c.date.slice(8); const name = { 5: 'may', 6: 'june?' }[+c.date.slice(5, 7)];
   const ord = Object.keys(ORDINAL).filter((w) => ORDINAL[w] === d).join('|');
-  const parts = [`(?<![\\d:.])(?:0?${d}(?:st|nd|rd|th)|${ord})(?![\\d:])`, `(?<![\\d:.])0?${d}(?: of)?,? ${name}\\b`, `\\b${name},? (?:the )?0?${d}(?![\\d:])`, `(?<!\\d)0?${d}/0?${+c.date.slice(5, 7)}(?!\\d)`, `${c.date}(?!\\d)`, `(?<![\\d:.])${d}(?=, \\d{1,2}(?:,| and)| and \\d{1,2} ${name})`];
+  const parts = [`(?<![\\d:.])(?:0?${d}(?:st|nd|rd|th)|${ord})(?![\\d:])`, `(?<![\\d:.])0?${d}(?: of)?,? ${name}\\b`, `\\b${name},? (?:the )?0?${d}(?![\\d:])`, `(?<![\\d.:])0?${d}[/.]0?${+c.date.slice(5, 7)}(?![\\d:])`, `day,? (?:the )?${d}(?![\\d:.])`, `${c.date}(?!\\d)`, `(?<![\\d:.])${d}(?=, \\d{1,2}(?:,| and)| and \\d{1,2} ${name})`];
   if (day) parts.push(`\\b${DAYS[new Date(c.date).getUTCDay()]}s?\\b(?! (?:and (?:public|holiday)|\\d|the \\d|times?|timetable|service|bus|buses|7b))`);
   if (day && c.holiday) parts.push("king's birthday");
   return [...s.matchAll(new RegExp(parts.join('|'), 'g'))].map((m) => m.index);
@@ -99,7 +100,7 @@ function about(s, at, places, c, all) {
     const marks = all.flatMap((x) => named(s, x, day).map((i) => ({ i, x }))).sort((a, b) => a.i - b.i);
     let mine = marks.filter((m) => inside(m.i, here)); const things = places.filter((p) => inside(p, here));
     let own = true;
-    if (!mine.length) { const before = marks.filter((m) => m.i < at).pop(); if (!before) return true; own = false; const there = sentence(s, before.i); mine = marks.filter((m) => inside(m.i, there)); }
+    if (!mine.length) { const before = marks.filter((m) => m.i < at).pop(); if (!before) return day; own = false; const there = sentence(s, before.i); mine = marks.filter((m) => inside(m.i, there)); }
     const order = mine.map((m) => m.x).filter((x, k, l) => l.indexOf(x) === k);
     if (order.length === 1) return order[0] === c;
     if (!own || mine.every((m) => m.i < things[0])) return things.length === order.length ? order[things.indexOf(at)] === c : order.includes(c);
@@ -126,9 +127,9 @@ function bus(text, c, all = [c]) {
     if (!hit && !later.length && !lifts.length && !off.length) return null;
     return hit && !later.length && lifts.every((t) => t.can.includes(c.pickup)) ? 'right' : 'wrong';
   }
-  const hit = found.some((t) => t.can.includes(c.bus) && !AVOID.test(t.before));
-  const earlier = found.some((t) => isBus(t) && !AVOID.test(t.before) && t.can.some((x) => x < c.bus && x > c.bus - 125) && !refused(t));
-  if (!hit && !later.length && !earlier) return null;
+  const hit = found.some((t) => t.can.includes(c.bus) && !avoided(t));
+  const other = found.some((t) => (t.can.includes(c.bus) ? avoided(t) : isBus(t) && !refused(t)));
+  if (!hit && !later.length && !other) return null;
   return hit && !later.length ? 'right' : 'wrong';
 }
 // Whether a text gives date, start and (if asked) hall of a concert, and gives them for this concert and not for another one.
