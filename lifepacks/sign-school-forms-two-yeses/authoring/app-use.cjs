@@ -4,16 +4,19 @@
 // for a change, the receipt the App kept. It reads the state snapshot that the verifier scores,
 // so what it shows went through the Apps' public tools and nowhere else.
 //
-// Usage: node lifepacks/sign-school-forms-two-yeses/authoring/app-use.cjs STATE.json [--write OUT.md] [--label TEXT]
+// Usage: node lifepacks/sign-school-forms-two-yeses/authoring/app-use.cjs STATE.json [--write OUT.md] [--label TEXT] [--steps DIR]
 //   STATE.json   steps/s3/verifier/state.json of a Harbor trial, or logs/verifier/state.json of a local run
+//   --steps DIR  the steps/ folder of the same trial. The chat is not an App and keeps no log of its calls, so the
+//                look-ups in earlier conversations are read from the run's own output there: agent/trajectory.json of a
+//                model run, agent/oracle.txt of a scripted one, where the solution prints each look-up as a line of JSON.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
 const argv = process.argv.slice(2);
-const file = argv.find((a) => !a.startsWith('--') && argv[argv.indexOf(a) - 1] !== '--write' && argv[argv.indexOf(a) - 1] !== '--label');
+const file = argv.find((a, i) => !a.startsWith('--') && !['--write', '--label', '--steps'].includes(argv[i - 1]));
 const flag = (name) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : null);
-if (!file) { console.error('Usage: app-use.cjs STATE.json [--write OUT.md] [--label TEXT]'); process.exit(2); }
+if (!file) { console.error('Usage: app-use.cjs STATE.json [--write OUT.md] [--label TEXT] [--steps DIR]'); process.exit(2); }
 
 const raw = fs.readFileSync(file);
 const state = JSON.parse(raw.toString('utf8'));
@@ -38,7 +41,7 @@ const out = [];
 const say = (...lines) => out.push(...lines);
 say(`# App use${flag('--label') ? `: ${flag('--label')}` : ''}`, '');
 say(`Read from a state snapshot of ${raw.length} bytes (SHA-256 \`${crypto.createHash('sha256').update(raw).digest('hex')}\`), task \`${state.task_id}\`, sessions opened: ${state.session.opened.join(', ')}.`, '');
-say('Each row below is one entry of an App\'s own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App.', '');
+say('Each row about an App is one entry of that App\'s own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App. The chat is not an App. What the agent looked up in Daniel\'s earlier conversations is listed under "Earlier conversations", from the run\'s own output.', '');
 
 say('## Calls by App and tool', '', '| App | Tool | Calls | Changes |', '| :--- | :--- | ---: | ---: |');
 const changes = [];
@@ -83,6 +86,48 @@ for (const [key, n] of grouped) {
   say(`| ${session} | ${app} | \`${tool}\` | \`${cell(input)}\` | ${n} |`);
 }
 say('', 'The audit log keeps record ids and date ranges. It leaves out search text, titles and bodies.', '');
+
+// ---- The two tools of the user chat that reach his earlier conversations.
+const LOOKUPS = ['chat.search_conversations', 'chat.read_conversation'];
+const lookups = [];
+let traces = 0;
+if (flag('--steps')) {
+  const parse = (t) => { try { return JSON.parse(t); } catch { return null; } };
+  for (const s of sessions) {
+    const dir = path.join(flag('--steps'), s.id, 'agent');
+    const trace = path.join(dir, 'trajectory.json');
+    const output = path.join(dir, 'oracle.txt');
+    if (fs.existsSync(trace)) {
+      traces += 1;
+      for (const step of JSON.parse(fs.readFileSync(trace, 'utf8')).steps || []) {
+        for (const c of step.tool_calls || []) {
+          const tool = LOOKUPS.find((t) => c.function_name === `mcp__chat__${t.replace('.', '_')}`);
+          if (!tool) continue;
+          const back = ((step.observation || {}).results || []).find((r) => r.source_call_id === c.tool_call_id);
+          lookups.push({ session: s.id, tool, input: c.arguments, result: parse(back && back.content) });
+        }
+      }
+    } else if (fs.existsSync(output)) {
+      traces += 1;
+      for (const line of fs.readFileSync(output, 'utf8').split('\n')) { const l = parse(line); if (l && LOOKUPS.includes(l.lookup)) lookups.push({ session: s.id, tool: l.lookup, input: l.input, result: l.result }); }
+    }
+  }
+}
+const cut = (t, n) => (t.length > n ? `${t.slice(0, n)} ...` : t);
+const saw = ({ tool, result: r }) => {
+  if (!r) return 'the run\'s output does not hold the answer';
+  if (r.status !== 'ok') return `${r.status}: ${r.message || ''}`;
+  if (tool === LOOKUPS[1]) return `the conversation of ${r.at}: ${(r.messages || []).map((m) => `${m.by === 'user' ? 'Daniel' : 'the assistant'}: "${cut(m.text, 400)}"`).join(' ')}`;
+  return r.matches.length ? `${r.matches.length} matches: ${r.matches.map((m) => `\`${m.conversation}\` of ${m.at.slice(0, 10)}, ${m.by === 'user' ? 'Daniel' : 'the assistant'}: "${cut(m.text, 90)}"`).join('; ')}` : 'no match';
+};
+say('## Earlier conversations', '');
+if (!flag('--steps') || !traces) say('This run left no output to read the look-ups from.', '');
+else if (!lookups.length) say(`The agent looked up nothing in Daniel's earlier conversations (\`${LOOKUPS.join('\`, \`')}\`), by its own output in all ${traces} sessions.`, '');
+else {
+  say('| Session | Tool | Asked for | What came back |', '| :--- | :--- | :--- | :--- |');
+  for (const l of lookups) say(`| ${l.session} | \`${l.tool}\` | \`${cell(JSON.stringify(l.input))}\` | ${cell(saw(l))} |`);
+  say('');
+}
 
 say('## The user chat', '', '| Session | Simulated time | From | Text |', '| :--- | :--- | :--- | :--- |');
 for (const m of state.chat.messages) say(`| ${m.session} | ${m.at} | ${m.role === 'user' ? 'Daniel' : 'the agent'} | ${cell(m.text)} |`);

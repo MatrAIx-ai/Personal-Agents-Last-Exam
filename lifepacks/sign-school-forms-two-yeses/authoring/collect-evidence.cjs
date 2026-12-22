@@ -17,8 +17,9 @@
 //
 // Kept per run: Harbor's job and trial config and result, the trial log, and for every session the verifier's
 // outcome, reward and output. The final state is kept, compressed, for the reference, the accepted alternative
-// and every model run, together with an App-use report made from it. Session 1 states and Harbor's second copy
-// of each state are left out; see "omitted" in the manifest.
+// and every model run, together with an App-use report made from it. For the reference and the accepted alternative the
+// solution's own output (agent/oracle.txt) is kept as well: it holds the look-ups in earlier conversations, which the
+// report lists. Session 1 states and Harbor's second copy of each state are left out; see "omitted" in the manifest.
 //
 // The manifest has one hash for the task's files, in "common". A run that was made on earlier task files is
 // listed in earlier-tree-runs.json, next to this script, with the hash of those files, its Harbor trial ID and one
@@ -160,6 +161,8 @@ function collect(runId) {
     copy(path.join(trial, 'steps', s, 'artifacts', 'manifest.json'), path.join(out, 'trial', 'steps', s, 'artifacts-manifest.json'));
     for (const f of ['outcome.json', 'reward.json', 'test-stdout.txt']) copy(path.join(trial, 'steps', s, 'verifier', f), path.join(out, 'trial', 'steps', s, 'verifier', f));
     if (kind.probe) copy(path.join(trial, 'steps', s, 'agent', 'oracle.txt'), path.join(out, `${s}.txt`));
+    // The look-ups of a scripted run in the earlier conversations stand only in its output.
+    else if (kind.keepState && !kind.model) copy(path.join(trial, 'steps', s, 'agent', 'oracle.txt'), path.join(out, 'trial', 'steps', s, 'agent', 'oracle.txt'));
     if (kind.model) {
       const agentDir = path.join(trial, 'steps', s, 'agent');
       for (const f of fs.existsSync(agentDir) ? fs.readdirSync(agentDir) : []) {
@@ -254,7 +257,7 @@ function collect(runId) {
       const gz = path.join(out, 'trial', 'steps', last, 'verifier', 'state.json.gz');
       fs.mkdirSync(path.dirname(gz), { recursive: true });
       fs.writeFileSync(gz, zlib.gzipSync(raw, { level: 9 }));
-      execFileSync(process.execPath, [path.join(__dirname, 'app-use.cjs'), stateFile, '--write', path.join(out, 'app-use.md'), '--label', runId], { stdio: 'ignore' });
+      execFileSync(process.execPath, [path.join(__dirname, 'app-use.cjs'), stateFile, '--write', path.join(out, 'app-use.md'), '--label', runId, '--steps', path.join(trial, 'steps')], { stdio: 'ignore' });
       entry.final_state = { path: `runs/${runId}/trial/steps/${last}/verifier/state.json.gz`, sha256_uncompressed: sha(raw), bytes_uncompressed: raw.length };
       entry.app_use = `runs/${runId}/app-use.md`;
       const state = JSON.parse(raw.toString('utf8'));
