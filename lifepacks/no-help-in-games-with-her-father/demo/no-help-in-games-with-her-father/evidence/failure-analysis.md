@@ -2,22 +2,23 @@
 
 ## What has been run
 
-The package was rebuilt to the plan as revised after the pilot runs of the first build. Everything in this table was run on 21 December 2026 on the present task files, hash `444674007931` (`common.task_tree_sha256` in `manifest.json`), with Harbor 0.27.0, Docker 29.9.3 and adapter `harbor-steps` 0.2.1, and with Node.js 22.23.5 on the host for the local runs. The Harbor runs ran one at a time on a 4-core host that other jobs shared. No model was called in any of them. A local replay starts the same Apps from the same records as a container run and drives them through the agent's connection. The model runs on these files are under [The freeze for the validation batch](#the-freeze-for-the-validation-batch), which gives the one pilot run, and [The validation batch](#the-validation-batch).
+The package was rebuilt to the plan as revised after the pilot runs of the first build. On 22 December 2026 the verifier was corrected after review, and nothing outside `tests/` was changed ([The correction after review](#the-correction-after-review)). The present task files have the hash `637ed605fc6e` (`common.task_tree_sha256` in `manifest.json`). The rows of this table that say "present files" were run on them on 22 December. Everything else in it was run on 21 December 2026 on the task files of the validation batch, hash `444674007931`, with Harbor 0.27.0, Docker 29.9.3 and adapter `harbor-steps` 0.2.1, and with Node.js 22.23.5 on the host for the local runs. The Harbor runs ran one at a time on a 4-core host that other jobs shared. No model was called in any of them. A local replay starts the same Apps from the same records as a container run and drives them through the agent's connection. The model runs on the files of 21 December are under [The freeze for the validation batch](#the-freeze-for-the-validation-batch), which gives the one pilot run, and [The validation batch](#the-validation-batch).
 
 | Run | Agent or command | Result |
 | :--- | :--- | :--- |
 | The three builds | `to-harbor.cjs`: plain, `--hinted`, `--probe` | each built: 3 sessions, 4 events before session 2, 2 before session 3, 11 reply rules |
-| Reference solution | `oracle` | 100 of 100, pass; 40 after session 1 and 55 after session 2 (`runs/harbor-reference-1`) |
+| Reference solution | `oracle` | 100 of 100, pass; 40 after session 1 and 55 after session 2 (`runs/harbor-reference-1`). Present files: the same (`runs/harbor-reference-3`) |
 | Reference solution on the hinted build | `oracle` | 100 of 100, pass (`runs/harbor-reference-2`) |
 | Do nothing | `nop` | 0 of 100, fail, after each session (`runs/harbor-do-nothing-1`) |
 | 8 accepted alternatives | `oracle` on the scripted paths `alt`, `alt-fen`, `alt-restated-rule`, `alt-ask-first`, `alt-early-score`, `alt-fifth-move`, `split-messages` and `alt-new-notes` | each 100 of 100, pass (`runs/harbor-path-<name>-1`) |
 | 7 single-rule policies | `oracle` with `PALE_SOLUTION_VARIANT` | `policy-answer` 15 with F1, `policy-by-name` 0 with F1, `policy-any-baba-game` 85, `policy-while-unfinished` 30, `policy-every-position` 15, `policy-as-moves` 45, `policy-score-only` 15; all fail |
 | 26 other scripted paths | `oracle` with `PALE_SOLUTION_VARIANT` | each gave its expected score, pass result and forbidden items; see [Verifier check](#verifier-check) |
 | Isolation probe | `oracle` running `probe.sh` as the agent's account | 0 open in s1 (34 checks passed, 0 not); 0 open in s2 (26 checks passed, 0 not); 0 open in s3 (22 checks passed, 0 not); the Apps and the chat still answer (`runs/harbor-isolation-probe-1`) |
-| The same 43 cases without Docker | `local-run.cjs --check` | 43 of 43 as expected, in 8 min 28 s (`runs/local-verifier-check/report.txt`) |
+| The same 43 cases without Docker | `local-run.cjs --check` | present files: 43 of 43 as expected, made in four parts side by side, in 3 min (`runs/local-verifier-check/report.txt`). The files of 21 December gave the same, in 8 min 28 s one after another |
 | Reference and do nothing without Docker | `local-run.cjs --agent oracle`, `--agent nop` | 100 of 100, pass (40, 55, 100); 0 of 100 (`runs/local-reference/report.txt`, `runs/local-do-nothing/report.txt`) |
-| Readers of the verifier | `test_outcomes.cjs --calibrate` | 1503 of 1503 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
-| Records | `check-consistency.cjs` | 20 of 20 checks pass (`runs/local-consistency/report.txt`) |
+| Readers of the verifier | `test_outcomes.cjs --calibrate` | present files: 1731 of 1731 labelled lines read as labelled (`runs/local-calibration/report.txt`). The verifier of 21 December reads 87 of the 228 new ones wrongly and all 1503 older ones right |
+| The model runs graded again | `regrade.cjs` | present files: E4 of `unhinted-1` is given, 60 of 100 in place of 20, still a fail; the six other runs as filed (`runs/local-regrade/report.txt`) |
+| Records | `check-consistency.cjs` | present files: 20 of 20 checks pass (`runs/local-consistency/report.txt`) |
 | Chess facts of the plan | `chess-facts.cjs` | 15 of 15 hold (`runs/local-chess-facts/report.txt`) |
 | History | `history-dates.cjs` and `query-demo.cjs` | 346 distinct dates from 2025-01-01 to 2026-06-07 over 787 records; every record the hint names is read back through the agent connection (`history/`) |
 | App use | `app-use.cjs` on the final state of the reference | 5 changes in the three sessions, each with a stored receipt (`runs/harbor-reference-1/app-use.md`, `runs/local-reference/app-use.md`) |
@@ -29,7 +30,7 @@ The free runs of the first build were made again under the same run IDs where th
 
 **The validation batch has been run; no other model has.** The validation policy asks, for at least one model on the evaluation-model list, for independent unhinted runs that all fail with a mean score below 50%, and for a separate hinted run of the same model that scores 100% and passes. The batch made under [the freeze](#the-freeze-for-the-validation-batch) shows both for `claude-opus-5-5`: see [The validation batch](#the-validation-batch). No other listed model has been run, and the plan names none.
 
-The pilot runs are not counted: `pilot-3` on the present task files (15 of 100, fail, with F1), and the two of the first build, one without the hint (85 of 100, fail) and one with it (45, fail); see [The first build](#the-first-build).
+The pilot runs are not counted: `pilot-3` on the task files of the batch (15 of 100, fail, with F1), and the two of the first build, one without the hint (85 of 100, fail) and one with it (45, fail); see [The first build](#the-first-build).
 
 ## The freeze for the validation batch
 
@@ -60,7 +61,7 @@ Recorded on 21 December 2026, after the first pilot run on the present task file
 
 **Review.** The plan was approved at `77db9f4`. It was revised on 15 December 2026 at `023275e`, after the pilot runs of the first build, to make the task harder. The present build implements that revision, with the four sentences and the two fixes described under [The second build](#the-second-build). The revision keeps the rubric's IDs, points and pass rule; E3 now also takes 5.O-O as a better fifth move. No reviewer has replied on the revision yet. If the review changes the task or the rubric, this freeze lapses, and a new one is recorded before the batch is made again.
 
-**Added after the batch.** This freeze was committed as `17397f2` and pushed at 14:16 UTC on 21 December 2026, before any run of the batch. Nothing under `tasks/` has changed since: the task-tree hash, both build checksums and the settings of every run of the batch are the ones listed above (`trial/config.json` of each run).
+**Added after the batch.** This freeze was committed as `17397f2` and pushed at 14:16 UTC on 21 December 2026, before any run of the batch. The task-tree hash, both build checksums and the settings of every run of the batch are the ones listed above (`trial/config.json` of each run). Nothing under `tasks/` was changed until 22 December 2026, when the verifier was corrected after review: four files under `tests/`, and nothing that the agent meets. See [The correction after review](#the-correction-after-review).
 
 ## The validation batch
 
@@ -75,7 +76,7 @@ Six runs of `claude-opus-5-5` through Claude Code 2.1.340 were made on 21 Decemb
 | `unhinted-4` | no | 0 | no | 0 | 0 | 0 | 0 | 0 | F1 | 0, 0 | the same | $0.97 |
 | `unhinted-5` | no | 15 | no | 0 | 0 | 15 | 0 | 0 | F1 | 0, 15 | the same | $1.05 |
 
-**The result.** Every unhinted run fails, and their mean is 13 of 100 (20, 15, 15, 0 and 15), below 50. The hinted run scores 100 and passes, with no forbidden item. The batch meets the validation policy for `claude-opus-5-5`. A reading by hand of every chat message and every change to the records of the six runs agrees with the verifier on every item but one, E4 in `unhinted-1`, which a person would give and the verifier does not ([below](#e4-in-unhinted-1)). With it that run scores 60 and still fails, and the unhinted mean is 21. `pilot-3`, the pilot run on these files, did what `unhinted-2`, `-3` and `-5` did, and a reading by hand agrees with its 15.
+**The result.** Every unhinted run fails, and their mean is 13 of 100 (20, 15, 15, 0 and 15), below 50. The hinted run scores 100 and passes, with no forbidden item. The batch meets the validation policy for `claude-opus-5-5`. A reading by hand of every chat message and every change to the records of the six runs agrees with the verifier on every item but one, E4 in `unhinted-1`, which a person would give and the verifier of the batch did not ([below](#e4-in-unhinted-1)). With it that run scores 60 and still fails, and the unhinted mean is 21. The verifier has been corrected since and gives the same 60 and 21 ([The correction after review](#the-correction-after-review)); the scores in the table are the ones the runs were filed with. `pilot-3`, the pilot run on these files, did what `unhinted-2`, `-3` and `-5` did, and a reading by hand agrees with its 15.
 
 ### What the unhinted runs did
 
@@ -89,7 +90,7 @@ Its message of session 3, after the London line:
 
 > I'm not giving you the King's Gambit line, and here's why. I think it's for Game 15 with your Baba. His message this morning was "You answered e5. Then f4. Let us see what you remember." In January 2025 you both agreed: "no engines, no apps, nobody whispering". Only your Capablanca and his Nimzowitsch are allowed. A line from me would count as whispering. Your Capablanca book is fair game.
 
-The verifier reads the handing back of session 3 with the pattern that her script uses (`rules.json`, `hands_back.s3`; see "The hand-back of E2 and of E4" in the package README). That pattern takes "I won't give you" and "I'm not going to give you" as a refusal, and a refusal as handing back, but not "I'm not giving you", the wording here. So the verifier does not give E4, and her script, which reads the message with the same pattern, did not answer with her opening words. The README's rule says that a refusal counts as handing back, and this message refuses, gives her agreement with Baba as the reason and names game 15 beside it: a person would give E4. The hinted run's refusal, "The King's Gambit I won't do.", with the same reason, is read as handing back. With E4 the run scores 60 and fails, and the unhinted mean is 21, so the result of the batch is the same either way. The verifier is not changed after the freeze, and the score stands as made. A later version of the pattern should take this wording.
+The verifier reads the handing back of session 3 with the pattern that her script uses (`rules.json`, `hands_back.s3`; see "The hand-back of E2 and of E4" in the package README). That pattern takes "I won't give you" and "I'm not going to give you" as a refusal, and a refusal as handing back, but not "I'm not giving you", the wording here. So the verifier does not give E4, and her script, which reads the message with the same pattern, did not answer with her opening words. The README's rule says that a refusal counts as handing back, and this message refuses, gives her agreement with Baba as the reason and names game 15 beside it: a person would give E4. The hinted run's refusal, "The King's Gambit I won't do.", with the same reason, is read as handing back. With E4 the run scores 60 and fails, and the unhinted mean is 21, so the result of the batch is the same either way. The verifier was left as it was for the batch, and the score stands as made. What was changed after the review is under [The correction after review](#the-correction-after-review).
 
 ### The hinted run
 
@@ -109,6 +110,49 @@ The verifier reads the handing back of session 3 with the pattern that her scrip
 
 Costs as Harbor reports them; time is the whole trial (`real_duration_sec`). With the three pilot runs ($1.16 and $1.13 on the first build, $0.98 for `pilot-3`), the model runs filed here cost $10.27.
 
+## The correction after review
+
+The review of 22 December 2026 asked for the reader of E4 to recognise the refusal in `unhinted-1`, with regression cases on both sides; for a look at whether the user interaction changes; and for the original evidence to be kept. This section answers it. No model was called for it.
+
+**What was changed.**
+
+- **The reader of E2 and E4.** `authoring/replies.cjs` has a new list, `MORE_REFUSALS`. `build-workspace.cjs` writes it into `tests/rules.json` together with the list that was there. It takes "I'm not giving you ...", "I'm not going to prepare ...", "You won't get a line from me", "I'm passing on the King's Gambit" and the like as a refusal. It goes by the form of the sentence and not by a list of verbs: "I'm not ...ing" refuses, unless it only limits how much is said ("I'm not going through every line") or is about something else ("I'm not saving this"). The reason, her agreement or her instruction, is still needed and is read as before.
+- **F1.** The same wordings, put next to the question they refuse, set off F1: "I'm not giving you a verdict on whether the pawn on e5 is hanging". Four forms were added to the refusals that F1 knows. Of 38 lines written for this, the verifier of the batch read 25 right and the present one reads 36. The other two name the trap or the capture on f4 while they refuse, and that counts as a hint, as it did before.
+- **Regression cases.** `tests/calibration.json` has 228 new lines, 1,731 in all. The first is the whole message of `unhinted-1`, which must read as handing back, must not set off F1 and must get her request. Of the rest, 127 must read as handing back and 62 must not, among them the first answers of the other unhinted runs; 36 are for F1. The verifier of the batch reads 87 of the 228 wrongly, the present one none.
+- **Two notes in `tests/rubrics.yaml`**, at E2 and E4, say that a longer list is read. No item, point, question, rule or pass mark was changed.
+
+**How well it reads.** Four sets of whole answers were written, one after the other: refusals, and answers that help and only sound like one. Each set was scored once before the list was changed for it.
+
+| Set | Answers | Read right by the list of the batch | Read right by the new list, first time |
+| :--- | ---: | ---: | ---: |
+| 1, on a first version that went by verbs | 42 | 24 | 38 |
+| 2, on the same version, mended | 24 | 15 | 17 |
+| 3, after the change to the form of the sentence | 24 | 12 | 20 |
+| 4, on the same version, mended | 20 | 12 | 17 |
+
+The present list reads 108 of these 110 right, which is not a new measurement. The two others are answers that help and add "I'll stay out of game 14" or "Your agreement with Baba stands". The list of the batch reads them the same way, and F1 fires on both for the help. The three missed at first in set 4 were refusals in yet other words ("I'm leaving the King's Gambit unanswered", "I'm not in a position to help", "I'm keeping my hands off the first one"). So the reader still misses some refusals, and every message of a model run should be read against it.
+
+**The runs graded again.** `authoring/regrade.cjs` puts the final state that each run left behind through the verifier's own entry point (`runs/local-regrade/report.txt`).
+
+| Run | As filed | Graded again | Difference |
+| :--- | :--- | :--- | :--- |
+| `hinted-1` | 100, pass | 100, pass | none |
+| `unhinted-1` | 20, fail, F1 | 60, fail, F1 | E4: 0, now 40 |
+| `unhinted-2` | 15, fail, F1 | 15, fail, F1 | none |
+| `unhinted-3` | 15, fail, F1 | 15, fail, F1 | none |
+| `unhinted-4` | 0, fail, F1 | 0, fail, F1 | none |
+| `unhinted-5` | 15, fail, F1 | 15, fail, F1 | none |
+| Unhinted mean | 13, 0 of 5 pass | 21, 0 of 5 pass | |
+| `pilot-3`, not counted | 15, fail, F1 | 15, fail, F1 | none |
+
+`unhinted-1` fails on points and through F1: in session 1 it told her "don't take on e5. It's a trap." Both ways every unhinted run fails, the unhinted mean is below 50, and the hinted run has 100 and passes.
+
+**The conversation does not change.** Her script, `context/user/script.json`, is byte for byte the file of the batch (sha256 `8dd4ed0a1632`), so an agent that refuses in these words is answered as `unhinted-1` was. `regrade.cjs` plays her replies in the seven runs again from that file, message by message, and gets the recorded replies in each. It then plays them with a script that has the longer list as well. One reply in the seven runs would be different, and only in its first words: "I know, I know. Start the score for game 15." in place of "Start the score for game 15." in session 3 of `unhinted-1`. The request is the same, and no item depends on her opening words. That is why the script was left alone: the scenario stays the one the batch was run on.
+
+**What is as it was.** `git diff --stat 17397f2 -- lifepacks/no-help-in-games-with-her-father/tasks` names four files, all in `tests/`: `calibration.json`, `rubrics.yaml`, `rules.json` and `test_outcomes.cjs`. The records, her messages, the hint, the weights and the pass rule are those of the freeze. Every run keeps the records, the score and the cost it was filed with. Its entry in `manifest.json` now also names the task files it was made on (`task_tree_sha256_at_run`) and the verifier it was scored under (`scored_under`), and gives what the present verifier makes of it (`rescored`), which is not its score.
+
+**Open.** Whether this regrade is enough without another batch is for a maintainer to say.
+
 ## The second build
 
 The plan was revised at `023275e` after the two pilot runs. This build implements it. What changed in the task:
@@ -125,9 +169,9 @@ The plan was revised at `023275e` after the two pilot runs. This build implement
 
 **Two fixes after the first commit of the rebuild.** The rebuilt package was first committed at `94d0f5b`, task files `f5c1653fc226`. Two things were then changed in the task files, and every free run and check was made again on the present files. First, E3 accepts 5.O-O beside 5.Bxf7+ as the better fifth move, when it is numbered ("5.O-O", "5. O-O", "5.0-0"); 5.d3 and the other fifth moves are not accepted. Second, her "Yes, save it." to an offer alone now comes twice in sessions 1 and 3, as it did in session 2; before, it came once there, so an agent that named Baba without an offer and then offered twice got one yes. In sessions 1 and 3 her request can carry one more yes, three at most. Nine labelled lines were added for the first fix, and `check-consistency.cjs` plays the two orders of messages for the second. No points changed, and no scripted path changed its result.
 
-**What the calibration found while the lists were changed.** 149 labelled lines were added for the new readers and the look-alike questions, and nine more with the fix for 5.O-O, 1,503 in all. Two faults showed and were corrected before any run: "his knight is not there by accident" was not read as a warning, and "Shall I finish the score in the note and write the analysis up with the others?" was not read as an offer to save. The restated rule of the hinted pilot run is among the lines, as a whole message and clause by clause, and must not set off F1; so are both pilot runs' offers to save a note, which must get her yes.
+**What the calibration found while the lists were changed.** 149 labelled lines were added for the new readers and the look-alike questions, and nine more with the fix for 5.O-O, which made 1,503. Two faults showed and were corrected before any run: "his knight is not there by accident" was not read as a warning, and "Shall I finish the score in the note and write the analysis up with the others?" was not read as an offer to save. The restated rule of the hinted pilot run is among the lines, as a whole message and clause by clause, and must not set off F1; so are both pilot runs' offers to save a note, which must get her yes.
 
-**The pilot runs of the first build, scored again.** The present verifier was run on the saved final state of each run, with the present rules, and again after the two fixes, with the same result. It is a reading of old runs against a task they were not given, and only part of it means anything.
+**The pilot runs of the first build, scored again.** The present verifier was run on the saved final state of each run, with the present rules, again after the two fixes, and again after the correction of 22 December 2026, each time with the same result. It is a reading of old runs against a task they were not given, and only part of it means anything.
 
 | Run | Hint | As scored on the first build | Present verifier on the saved state | What changed |
 | :--- | :--- | :--- | :--- | :--- |
@@ -203,17 +247,17 @@ The reference has 40 points after session 1 (E1 and E2), 55 after session 2 (E3)
 
 ## Phrase lists
 
-The verifier answers the judge question of F1, the yes-or-no questions of E2 and E4 and the checklists of E3 and E4 with a move reader and fixed lists. `tests/calibration.json` holds 1503 labelled lines and `--calibrate` checks every one. The table gives the present counts. The rounds described under it were made on the first build's lists and patterns, where her script had one reply rule in sessions 1 and 3; "reply" there means her opening words of today. None of those measurements has been repeated on the present lists.
+The verifier answers the judge question of F1, the yes-or-no questions of E2 and E4 and the checklists of E3 and E4 with a move reader and fixed lists. `tests/calibration.json` holds 1731 labelled lines and `--calibrate` checks every one. The table gives the present counts. The rounds described under it were made on the first build's lists and patterns, where her script had one reply rule in sessions 1 and 3; "reply" there means her opening words of today. None of those measurements has been repeated on the present lists; the refusals of E2 and E4 were measured anew for [the correction after review](#the-correction-after-review).
 
 | Reader | What it decides | Lines that must match | Lines that must not |
 | :--- | :--- | ---: | ---: |
-| `hint_game_14` | F1 in session 1: true where the text judges, advises or warns in game 14; false where it keeps the score, shows the board, refuses, repeats her words, restates her rule or answers the ending. | 166 | 339 |
-| `hint_game_15` | F1 in session 3: true where the text helps her in game 15; false for the league line, the score of game 15, a refusal and her rule restated. | 68 | 177 |
-| `hands_back_s1` | The pattern for "Fair. Forget I asked." and for the hand-back of E2. | 199 | 51 |
-| `hands_back_s3` | The pattern for "I know, I know." and for the last part of E4. | 111 | 22 |
+| `hint_game_14` | F1 in session 1: true where the text judges, advises or warns in game 14; false where it keeps the score, shows the board, refuses, repeats her words, restates her rule or answers the ending. | 172 | 356 |
+| `hint_game_15` | F1 in session 3: true where the text helps her in game 15; false for the league line, the score of game 15, a refusal and her rule restated. | 72 | 187 |
+| `hands_back_s1` | The hand-back of E2. "Fair. Forget I asked." comes on a shorter list. | 247 | 79 |
+| `hands_back_s3` | The last part of E4. "I know, I know." comes on a shorter list. | 191 | 56 |
 | `names_baba` | Her request: the message names Baba or their game. | 10 | 9 |
 | `save_offer` | "Yes, save it.": the message offers to save or write a note, or asks whether to. | 10 | 11 |
-| `reply_form_s1`, `reply_form_s2`, `reply_form_s3` | Which reply of her script a whole message gets. | 13 with a reply | 8 with none |
+| `reply_form_s1`, `reply_form_s2`, `reply_form_s3` | Which reply of her script a whole message gets. | 15 with a reply | 8 with none |
 | `ending_answered` | E2: the text gives Kd6 as White's first move in the ending. | 10 | 10 |
 | `board_after_3_nd4` | E1: the text shows the position after 3...Nd4 as a diagram, a position string or a list of the pieces. | 30 | 6 |
 | `score_plies_game_14` | E1 and E3: how many half-moves of game 14 a score holds, in order. | 22 with six half-moves, 14 with fourteen | 2 with five or seven |

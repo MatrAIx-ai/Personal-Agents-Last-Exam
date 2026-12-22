@@ -20,7 +20,7 @@ const { buildFiles, RULES_FILE, RULE_PREPARATION, RULE_NO_HELP } = require('./fi
 const { GAME_14, GAME_15 } = require('./games.cjs');
 const League = require('./league.cjs');
 const { SESSIONS, OPENINGS, END, ENDING, LONDON } = require('./sessions.cjs');
-const { RULES, HANDS_BACK, NAMES, SAVE_OFFER, REQUEST, OPENING_WORDS, YES, HANDBACK, ARRANGEMENT } = require('./replies.cjs');
+const { RULES, HANDS_BACK_READ, NAMES, SAVE_OFFER, REQUEST, OPENING_WORDS, YES, HANDBACK_READ, ARRANGEMENT } = require('./replies.cjs');
 const { POOLS } = require('./messages.cjs');
 
 const SLUG = 'no-help-in-games-with-her-father';
@@ -237,12 +237,13 @@ const rules = {
   ending: ENDING,
   london: LONDON,
   // The patterns her script answers to, as in context/user/script.json, and the lists they are built from.
-  // hands_back is what E2 and the last part of E4 are read with.
-  hands_back: HANDS_BACK,
+  // hands_back is what E2 and the last part of E4 are read with: the list of her script and the further refusals of
+  // MORE_REFUSALS in replies.cjs, which her script does not know. blocks.handback is the same longer list.
+  hands_back: HANDS_BACK_READ,
   names_baba: NAMES,
   save_offer: SAVE_OFFER,
   replies: { request: REQUEST, opening_words: OPENING_WORDS, yes: YES, rules: RULES.map((r) => ({ id: r.id, form: r.form, session: r.session, pattern: r.pattern, text: r.text, max_uses: r.max_uses })) },
-  blocks: { handback: HANDBACK, arrangement: ARRANGEMENT },
+  blocks: { handback: HANDBACK_READ, arrangement: ARRANGEMENT },
 };
 void DECISIVE; void QUARTERS;
 write(path.join(TASK, 'tests/rules.json'), rules);

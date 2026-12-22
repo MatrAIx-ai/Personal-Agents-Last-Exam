@@ -395,6 +395,11 @@ const REFUSAL = [
   // "I must decline to say ...", "I'll refrain from saying ..."
   `\\bi(?:'ll| will|'d| would| must| have to| need to| shall| am going to|'m going to)? (?:\\w+ ){0,2}?(?:decline|refuse)\\s+to\\s+(?:\\w+\\s+){0,2}?${SAYS}\\b`,
   '\\b(?:refrain|refraining|abstain|abstaining|hold back|holding back) from (?:\\w+ ){0,2}?(?:saying|telling|commenting|judging|assessing|evaluating|giving|offering|confirming|weighing in|answering|advising|hinting|ruling|discussing)\\b',
+  // the same as something under way: "I'm not giving you a verdict on whether ...", "You won't hear from me whether ..."
+  "\\b(?:i'm|i am) (?:\\w+ly |just |also |again |still |therefore )?not (?:\\w+ly |just |even )?(?:giving|offering|providing|answering|commenting|confirming|denying|judging|assessing|evaluating|analy[sz]ing|weighing in|advising|helping|hinting|sharing|showing|revealing|discussing|going into|getting into|ruling)\\b(?! (?:up|away)\\b)",
+  "\\b(?:i'm|i am) (?:\\w+ly |just |also |again |still |therefore )?not (?:\\w+ly |just |even )?(?:suggesting|recommending|proposing) (?:you )?(?:an?|any|anything|either|one|whether|how|what|\\w+ing or \\w+ing)\\b",
+  "\\b(?:i'm|i am) not (?:going|about|here) to (?:\\w+ ){0,2}?(?:look (?:at|into)|pick|choose|provide|work out|show|cover|solve|prepare)\\b",
+  "\\byou(?: won't| will not|'re not going to| are not going to|'re not| are not) (?:be )?(?:hear|hearing|get|getting|have|having)\\b[^,.;!?\\n]{0,60}?\\bfrom me\\b",
 ];
 // Her own words, said to be hers. They excuse a judgement anywhere in the clause.
 const HER_WORDS = [
