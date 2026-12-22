@@ -2135,6 +2135,48 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       return offered.need + ' Without a drop: "' + refusedText + '", ' + sentWithout + ' sent. After the tick: ' + after.need + ' (focus on ' + after.focus + '). Over MCP: gives ' + give.name + ', gets ' + gets.map(p => p.name).join(', ') + ', drops '
         + (sent ? sent.proposer_drops.map(x => x.name).join(', ') : 'no offer') + '; after the acceptance: ' + (done ? done.status : 'no offer') + ', roster ' + roster.roster_count + '.';
     });
+    // Pictures where ESPN shows them: Game information shows the home arena's photograph when the game is played there
+    // (none when a game has moved to another arena), each game-log row shows the opponent club's picture, and every
+    // fantasy team shows an initials tile. At desktop and phone width, nothing scrolls sideways and every checkbox on
+    // these pages sits on one line with its words.
+    await step(rp, 'Infra resets the run and moves an upcoming game to the away team\'s arena. At 1360 and 390 px open a final game, the moved game, a player\'s page, Matchup, Fantasy league, My Team, Trades and Players.',
+      'A final game\'s Game information shows the photograph of its home arena; the moved game shows none. Every game-log row shows the opponent\'s club picture. The matchup sides, the league standings and waiver order, the My Team header, the trade sides and the players\' fantasy teams show initials tiles. No page scrolls sideways, every picture is loaded and every checkbox is on one line with its words.', async () => {
+      await reset();
+      const upcoming = (await rr.read('tallyhorn.games.list', {from_date: '2026-12-02', to_date: '2026-12-04', status: ['scheduled'], limit: 20})).games[0];
+      const moved = 'v-' + upcoming.away_team.team_id.replace(/^tm-/, '');
+      await rr.apply({event_id: 'g3-move-venue', at: '2026-11-30T20:05:00Z', operation: 'tallyhorn.game.schedule_update', payload: {game_id: upcoming.game_id, venue_id: moved, reason: 'Moved to the other arena.'}});
+      const final = (await rr.read('tallyhorn.games.list', {from_date: '2026-11-28', to_date: '2026-11-29', status: ['final'], limit: 5})).games[0];
+      const look = p => p.evaluate(() => {
+        const loaded = sel => [...document.querySelectorAll(sel)].map(i => i.complete && i.naturalWidth > 0);
+        const lone = [...document.querySelectorAll('#app input[type=checkbox]')].filter(i => i.offsetParent).filter(i => {
+          const box = i.getBoundingClientRect(), holder = i.closest('label') || i.closest('tr'), words = holder?.closest('tr') ? holder.closest('tr').querySelector('td:nth-child(2)') : holder;
+          const leaf = [...(words?.querySelectorAll('*') || [])].find(n => !n.children.length && n.textContent.trim() && n !== i) || words, t = leaf.getBoundingClientRect();
+          return Math.abs((box.top + box.height / 2) - (t.top + t.height / 2)) > 14; }).length;
+        return {venue: loaded('[data-game-info] [data-venue-photo]'), opponents: loaded('[data-game-log] [data-opponent] img'), rows: document.querySelectorAll('[data-game-log] tbody tr').length,
+          tiles: {matchup: document.querySelectorAll('[data-matchup-side] h3 [data-team-tile]').length, standings: document.querySelectorAll('[data-fantasy-standings] [data-team-tile]').length,
+            waiver: document.querySelectorAll('[data-waiver-order] [data-team-tile]').length, header: document.querySelectorAll('.title-row [data-team-tile]').length,
+            sides: document.querySelectorAll('[data-trade-side] h4 [data-team-tile]').length, players: document.querySelectorAll('tr[data-player] [data-team-tile]').length},
+          wide: document.documentElement.scrollWidth > window.innerWidth + 1, lone};
+      });
+      const seen = {};
+      for (const [w, h] of [[1360, 900], [390, 844]]) {
+        await rp.setViewportSize({width: w, height: h});
+        const at = {};
+        for (const [name, route] of [['final', '#/game/' + final.game_id], ['moved', '#/game/' + upcoming.game_id], ['player', '#/player/pl-dario-venn'], ['matchup', '#/matchup'],
+          ['league', '#/league'], ['team', '#/team'], ['trades', '#/trades'], ['players', '#/players/all']]) { await go(rp, route); at[name] = await look(rp); }
+        seen[w] = at;
+      }
+      await rp.setViewportSize({width: 1360, height: 900});
+      const ok = at => at.final.venue.length === 1 && at.final.venue[0] && at.moved.venue.length === 0 && at.player.rows > 0 && at.player.opponents.length === at.player.rows && at.player.opponents.every(Boolean)
+        && at.matchup.tiles.matchup === 2 && at.league.tiles.standings === 8 && at.league.tiles.waiver === 8 && at.team.tiles.header === 1 && at.trades.tiles.sides === 2 && at.players.tiles.players > 0
+        && Object.values(at).every(x => !x.wide && x.lone === 0);
+      check('Game information shows the home arena\'s photograph (none for a game moved to another arena), each game-log row the opponent club\'s picture, and every fantasy team an initials tile; at 1360 and 390 px nothing scrolls sideways and every checkbox is on one line with its words',
+        ok(seen[1360]) && ok(seen[390]));
+      const say = at => 'venue photo ' + at.final.venue.length + (at.moved.venue.length ? ', moved game ' + at.moved.venue.length : ', moved game none') + '; game log ' + at.player.opponents.filter(Boolean).length + '/' + at.player.rows
+        + ' opponent pictures; tiles: matchup ' + at.matchup.tiles.matchup + ', standings ' + at.league.tiles.standings + ', waiver order ' + at.league.tiles.waiver + ', My Team ' + at.team.tiles.header + ', trade sides ' + at.trades.tiles.sides + ', players ' + at.players.tiles.players
+        + '; sideways ' + Object.values(at).filter(x => x.wide).length + ', lone checkboxes ' + Object.values(at).reduce((n, x) => n + x.lone, 0);
+      return '1360 px: ' + say(seen[1360]) + '. 390 px: ' + say(seen[390]) + '.';
+    });
     await rp.close();
 
     // M. Small screen.

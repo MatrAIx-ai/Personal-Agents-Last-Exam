@@ -171,6 +171,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .checks input[type=checkbox]{width:auto;flex:none;margin:0}
 dialog{border:1px solid var(--th-line);border-radius:12px;max-width:440px;width:calc(100% - 32px)}
 dialog .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.venue-photo{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;border-radius:8px;margin:6px 0}
+.title-row{gap:10px}.title-row h2.title{margin:0}
 .drop-pick{border:1px solid var(--th-line);border-radius:8px;padding:6px 10px;margin:8px 0;max-height:260px;overflow:auto}
 .drop-pick label{display:flex;flex-direction:row;justify-content:flex-start;gap:8px;align-items:center;font-size:14px;color:var(--th-ink);text-align:left;width:auto;margin:0;padding:3px 0}
 .drop-pick input[type=checkbox]{width:auto;flex:none;margin:0}
@@ -336,6 +338,12 @@ const hueOf = text => { let h = 0; for (const c of String(text)) h = (h * 31 + c
 const chip = (record, name, size, group, number) => el('span', {class: 'face s' + size + ' c' + hueOf(group), role: 'img', 'aria-label': name + (number != null ? ', number ' + number : '')},
   initialsOf(name));
 const avatar = (player, size = 30) => chip(player, player.name, size, player.team_id || player.player_id, player.jersey_number);
+// A fantasy team (synthetic, as its manager is) shows its initials on its own colour, as players do. Beside the team's
+// written name it is decorative, so assistive tools read the name once.
+const teamTile = (team, size = 24) => el('span', {class: 'face s' + size + ' c' + hueOf(team.fantasy_team_id || team.name), 'aria-hidden': 'true', 'data-team-tile': ''}, initialsOf(team.name));
+// A club's picture is a photograph of its home arena (v-<code> for the club tm-<code>): Game information shows it when the
+// game is played there, and nothing when it is played elsewhere.
+const atHomeArena = g => g.venue.venue_id === 'v-' + g.home_team.team_id.replace(/^tm-/, '');
 const portrait = (person, size = 30) => chip(person, person.name, size, person.person_id);
 { const rules = FACE_SIZES.map(n => '.face.s' + n + '{width:' + n + 'px;height:' + n + 'px;font-size:' + Math.round(n * 0.4) + 'px}').join('');
   sheet.insertRule('@media all{' + rules + '}', sheet.cssRules.length); }
@@ -1031,6 +1039,8 @@ async function showGame(r) {
     : 'Tallyhorn keeps box scores for the 2026–27 season only; games from earlier seasons have the final score.';
   const info = el('section', {class: 'card rail-item', 'data-game-info': ''}, el('strong', {}, 'Game information'),
     el('p', {}, day(localDate(g.starts_at)) + ', ', tipEl(g.starts_at)), el('p', {}, g.venue.name + ', ' + g.venue.city),
+    atHomeArena(g) ? el('img', {src: '/img/clubs/' + encodeURIComponent(g.home_team.team_id) + '.jpg', alt: g.venue.name + ', home arena of the ' + g.home_team.name,
+      class: 'venue-photo', 'data-venue-photo': '', decoding: 'async', loading: 'lazy'}) : null,
     el('p', {class: 'muted'}, 'TV: ' + (g.feeds.map(f => f.channel_name).join(' · ') || 'not televised')));
   return titled(g.away_team.name + ' at ' + g.home_team.name + ', ' + day(localDate(g.starts_at), {dow: false}), paint(crumbs({text: 'Scores', path: ['scores', localDate(g.starts_at)]}, {text: g.away_team.name + ' at ' + g.home_team.name}),
     el('section', {class: 'card hero', 'data-game-hero': '', 'data-status': g.status},
@@ -1167,7 +1177,7 @@ async function showPlayer(r) {
         el('h3', {}, 'Game log'), el('div', {class: 'card scroll'}, el('table', {'data-game-log': ''},
           el('thead', {}, el('tr', {}, ...['Date', 'Opp', 'MIN', 'FG', '3PT', 'FT', 'REB', 'AST', 'BLK', 'STL', 'TO', 'PTS', 'FPTS'].map((t, i) => el('th', {class: i > 1 ? 'num' : ''}, t)))),
           el('tbody', {}, ...[...p.game_log].reverse().map(l => el('tr', {}, el('td', {}, link(['game', l.game_id], {}, day(localDate(l.starts_at), {year: false}))),
-            el('td', {}, (l.home ? 'vs ' : '@ ') + l.opponent.abbreviation),
+            el('td', {}, el('span', {class: 'teamline', 'data-opponent': l.opponent.abbreviation}, (l.home ? 'vs ' : '@ '), teamMark(l.opponent, 22), l.opponent.abbreviation)),
             ...(l.hidden ? [el('td', {class: 'hidden-score', colspan: '11', 'data-score-hidden': ''}, 'Hidden by spoiler mode')]
               : [l.line.minutes, shoot(l.line, 'fg_made', 'fg_attempted'), shoot(l.line, 'three_made', 'three_attempted'), shoot(l.line, 'ft_made', 'ft_attempted'),
                 l.line.rebounds, l.line.assists, l.line.blocks, l.line.steals, l.line.turnovers, l.line.points, avg(l.fantasy_points)].map(x => el('td', {class: 'num'}, String(x)))))))))),
@@ -1430,7 +1440,7 @@ async function showTeam(r) {
   const weeks = fl.weeks.filter(w => w.status !== 'upcoming' || w.week === fl.current_week + 1);
   const weekPick = select('week', weeks.map(w => [String(w.week), 'Week ' + w.week + ' (' + day(w.starts_on, {year: false, dow: false}) + ' – ' + day(w.ends_on, {year: false, dow: false}) + ')']), String(lineup.week), {'aria-label': 'Week'});
   handle(weekPick, 'change', () => { location.hash = hashOf('team', weekPick.value); });
-  return paint(el('h2', {class: 'title'}, lineup.fantasy_team.name), note ? note(lineup.week) : null, readOnlyNote(), preseasonNote(fl),
+  return paint(el('div', {class: 'teamline title-row'}, teamTile(lineup.fantasy_team, 32), el('h2', {class: 'title'}, lineup.fantasy_team.name)), note ? note(lineup.week) : null, readOnlyNote(), preseasonNote(fl),
     el('div', {class: 'spread'}, el('div', {class: 'row'}, weekPick, statusBadge(lineup.week_status === 'current' ? 'active' : lineup.week_status === 'complete' ? 'final' : 'scheduled', label(lineup.week_status)),
       lineup.carried_from_week ? el('span', {class: 'muted'}, 'Carried from week ' + lineup.carried_from_week) : null),
       el('span', {class: 'muted'}, lineup.saved_at ? ['Saved ', timeEl(lineup.saved_at)] : 'Not saved yet')),
@@ -1444,7 +1454,7 @@ async function showMatchup(r) {
   const {fantasy_league: fl} = await call(T.fantasy), {week, note} = await weekOf(r.args[0], fl, T.matchup);
   const {matchup: m} = await call(T.matchup, week ? {week} : {});
   const side = s => el('section', {class: 'card pad', 'data-matchup-side': s.own ? 'own' : 'opponent'},
-    el('div', {class: 'spread'}, el('h3', {}, s.fantasy_team.name), el('span', {class: 'pts', 'data-points': ''}, avg(s.points))),
+    el('div', {class: 'spread'}, el('h3', {class: 'teamline'}, teamTile(s.fantasy_team, 28), s.fantasy_team.name), el('span', {class: 'pts', 'data-points': ''}, avg(s.points))),
     s.hidden_games_left_out ? el('p', {class: 'hidden-score', 'data-spoiler-note': ''}, 'Leaves out ' + plural(s.hidden_games_left_out, 'game') + ' you have not seen.') : null,
     el('table', {}, el('tbody', {}, ...s.starters.map(p => el('tr', {}, el('td', {class: 'slot'}, p.slot), el('td', {}, p.player_id ? el('span', {class: 'teamline'}, avatar(p, 28), link(['player', p.player_id], {class: 'plink'}, p.name)) : el('span', {class: 'muted'}, 'Empty')),
       el('td', {class: 'num'}, p.player_id ? plural(p.games_counted, 'game') : ''), el('td', {class: 'num'}, p.player_id ? avg(p.points) : ''))))));
@@ -1484,7 +1494,7 @@ async function showPlayers(r) {
   const q = el('input', {type: 'search', name: 'query', value: query, maxlength: String(QUERY_MAX), placeholder: 'Search players by name', 'aria-label': 'Search players (at most ' + QUERY_MAX + ' characters)'});
   const dropPick = () => select('drop', [['', full ? 'Choose a player to drop…' : 'Drop nobody'], ...roster.players.map(p => [p.player_id, 'Drop ' + p.name])], '', {'aria-label': 'Player to drop'});
   const action = p => {
-    if (p.fantasy.status === 'rostered') return el('span', {class: 'muted'}, p.fantasy.fantasy_team_name);
+    if (p.fantasy.status === 'rostered') return el('span', {class: 'teamline muted'}, teamTile({fantasy_team_id: p.fantasy.fantasy_team_id, name: p.fantasy.fantasy_team_name}, 22), p.fantasy.fantasy_team_name);
     const tool = p.fantasy.status === 'waivers' ? T.claim : T.add;
     if (!can(tool) || !roster) return null;
     const drop = dropPick();
@@ -1573,7 +1583,7 @@ async function showTrades(r) {
   const partnerOk = !r.args[0] || r.args[0] === 'offer' || fl.teams.some(t => !t.own && t.fantasy_team_id === r.args[0]);
   const offerCard = o => el('article', {class: 'card offer', 'data-offer': o.direction, 'data-offer-from': o.proposer.name, 'data-status': o.status, 'data-key': o.offer_id,
     ...(o.offer_id === focus ? {'data-focus': '', tabindex: '-1'} : {})},
-    el('div', {class: 'spread'}, el('strong', {}, o.direction === 'incoming' ? o.proposer.name + ' offers' : 'Your offer to ' + o.recipient.name), el('span', {class: 'row'}, statusBadge(o.status), el('small', {class: 'muted'}, 'Expires ', timeEl(o.expires_at)))),
+    el('div', {class: 'spread'}, el('strong', {class: 'teamline'}, teamTile(o.direction === 'incoming' ? o.proposer : o.recipient, 24), o.direction === 'incoming' ? o.proposer.name + ' offers' : 'Your offer to ' + o.recipient.name), el('span', {class: 'row'}, statusBadge(o.status), el('small', {class: 'muted'}, 'Expires ', timeEl(o.expires_at)))),
     o.note ? el('p', {class: 'muted'}, '“' + o.note + '”') : null,
     el('div', {class: 'sides'}, gives(o.direction === 'incoming' ? o.proposer_gives : o.recipient_gives, 'You get'), gives(o.direction === 'incoming' ? o.recipient_gives : o.proposer_gives, 'You give')),
     o.status === 'pending' ? el('div', {class: 'row'},
@@ -1605,12 +1615,12 @@ async function showTrades(r) {
     // Both rosters side by side, as on ESPN Fantasy's trade screen: each player with his season averages, and a
     // running total of what each side gives.
     const sums = {give: el('p', {class: 'trade-sum', 'data-trade-sum': 'give'}), get: el('p', {class: 'trade-sum', 'data-trade-sum': 'get'})};
-    const sideTable = (players, name, title) => {
+    const sideTable = (players, name, title, team) => {
       const rows = players.map(p => el('tr', {'data-trade-player': p.name},
         el('td', {}, el('input', {type: 'checkbox', name, value: p.player_id, 'aria-label': (name === 'give' ? 'Give ' : 'Get ') + p.name, onchange: total})),
         el('td', {}, el('span', {class: 'teamline'}, avatar(p, 32), el('span', {}, playerLink(p), el('br'), el('small', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation)), injury(p.injury_status))),
         ...[String(p.season.games_played), avg(p.season.points), avg(p.season.rebounds), avg(p.season.assists), avg(p.season.fantasy_points)].map(x => el('td', {class: 'num'}, x))));
-      return el('div', {class: 'card scroll trade-side', 'data-trade-side': name}, el('h4', {}, title),
+      return el('div', {class: 'card scroll trade-side', 'data-trade-side': name}, el('h4', {class: 'teamline'}, team ? teamTile(team, 24) : null, title),
         el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Player'), ...['GP', 'PTS', 'REB', 'AST', 'FPTS'].map(x => el('th', {class: 'num'}, x)))), el('tbody', {}, ...rows)), sums[name]);
     };
     const checked = name => [...proposeForm.querySelectorAll('input[name=' + name + ']:checked')].map(i => i.value);
@@ -1644,7 +1654,7 @@ async function showTrades(r) {
       }
     }
     const theirName = others.find(t => t.fantasy_team_id === to).name;
-    const proposeBox = el('div', {class: 'trade-sides'}, sideTable(mine.items, 'give', 'You give: ' + account.fantasy_team.name), sideTable(theirs.items, 'get', 'You get: ' + theirName));
+    const proposeBox = el('div', {class: 'trade-sides'}, sideTable(mine.items, 'give', 'You give: ' + account.fantasy_team.name, account.fantasy_team), sideTable(theirs.items, 'get', 'You get: ' + theirName, others.find(t => t.fantasy_team_id === to)));
     const dropsChosen = () => dropKey.value ? checked('propose-drop') : [];
     const dropsMissing = () => { const need = dropKey.value ? Number(dropNote.dataset.dropNeed) : 0; return Math.max(0, need - dropsChosen().length); };
     proposeForm = el('section', {class: 'card pad', 'data-propose': ''}, el('h3', {}, 'Propose a trade'), field('Trade with', pickTeam), proposeBox, dropBox,
@@ -1674,9 +1684,9 @@ async function showLeague() {
     fl.current_week == null ? preseasonNote(fl) : el('p', {class: 'muted'}, 'Week ' + fl.current_week + ' · next waiver run ', timeEl(fl.next_waiver_run_at)),
     el('div', {class: 'cols'},
       el('div', {class: 'card scroll', 'data-fantasy-standings': ''}, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Team'), el('th', {}, 'Manager'), el('th', {class: 'num'}, 'W-L-T'), el('th', {class: 'num'}, 'Roster'))),
-        el('tbody', {}, ...[...fl.teams].sort((a, b) => b.wins - a.wins || a.losses - b.losses).map(t => el('tr', {}, el('td', {}, el('strong', {}, t.name), t.own ? ' (you)' : ''), el('td', {}, t.manager_name),
+        el('tbody', {}, ...[...fl.teams].sort((a, b) => b.wins - a.wins || a.losses - b.losses).map(t => el('tr', {}, el('td', {}, el('span', {class: 'teamline'}, teamTile(t, 24), el('strong', {}, t.name), t.own ? ' (you)' : '')), el('td', {}, t.manager_name),
           el('td', {class: 'num'}, t.wins + '-' + t.losses + '-' + t.ties), el('td', {class: 'num'}, String(t.roster_count))))))),
-      el('section', {class: 'card pad', 'data-waiver-order': ''}, el('h3', {}, 'Waiver order'), el('ol', {}, ...fl.waiver_order.map(t => el('li', {}, t.name))))));
+      el('section', {class: 'card pad', 'data-waiver-order': ''}, el('h3', {}, 'Waiver order'), el('ol', {}, ...fl.waiver_order.map(t => el('li', {}, el('span', {class: 'teamline'}, teamTile(t, 22), t.name)))))));
 }
 
 const VIEWS = {scores: showScores, watch: showWatch, game: showGame, standings: showStandings, injuries: showInjuries, calendar: showCalendar, club: showClub, player: showPlayer, settings: showSettings, alerts: showAlerts,
