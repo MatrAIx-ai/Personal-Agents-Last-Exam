@@ -20,6 +20,83 @@ Checked on 2026-12-01 (UTC) on macOS 27.2.1 (Darwin arm64) with Node v22.23.2 an
 
 **Updated 2026-12-18: GUI checks from the review of PR #216.** The re-review of PR #216 (Tidepool Audio) on 2026-12-17 found GUI faults that apply to any App; Kinodex was checked for each. The session wording is plain, Lists, Corrections and "Add to a list" read one call each, two made-up episode synopses are gone, and people without a portrait show a silhouette; see [Revision of 2026-12-18](#revision-of-2026-12-18-gui-checks-from-the-review-of-pr-216), which describes code commit `eea4658a` and package `2abbe090…` (commit `20839999`). Upstream `main` is now `2fab224d`. The third cycle's package commits `8e8fa187` and `20b564f8` are superseded in this branch, and so are this revision's earlier evidence and docs commits `c09c5551`, `ea25eac9`, `92949683`, `b5de92db`, `05dd0906`, `ff290143` and `1d5e5d74`.
 
+**Updated 2026-12-22: the re-review of 2026-12-20.** The re-review of 2026-12-20 found one fault: an edit form open while something changed elsewhere was drawn anew, and its save could undo the other change. It is fixed, and each fault of the same kind was looked for across the App: price alerts and their region, offers before a release, the watchlist after logging, the correction amend form, a page drawn with an account that changed elsewhere, checkboxes, and the places where the original pages show a picture. See [Revision of 2026-12-20](#revision-of-2026-12-20-open-edit-forms-and-the-class-checks), which describes code commit `fbaa3e5f` and package `2bdbbdce…` (commit `270282c9`). Upstream `main` is now `a5d737b5`. This revision's code commits `855b9438` and `709de703` are replaced by `809d225e`, and `4e162e2a` and `a4702050` by `fbaa3e5f`; the browser report, load check and screenshots of `20839999` are replaced by those of `270282c9`.
+
+## Revision of 2026-12-20: open edit forms, and the class checks
+
+The re-review of 2026-12-20, on the docs commit `88e41a91`, found one fault: an edit form that was open when something changed elsewhere was drawn anew by the background check, so the form could show values the person had not chosen, and its save could undo the other change without a word. It is fixed, and each fault of the same kind was then looked for across the App: a record that keeps a value of the account it was made in (price alerts and their region), a catalog fact that a write could break (offers before a release), a list that a write should update (the watchlist after logging), a page that stops following changes (the correction amend form), a page drawn with an account that changed elsewhere, checkboxes that sit alone on their line, and the places where the original pages show a picture and Kinodex did not.
+
+**Commits.** On `88e41a91`, the docs commit of 2026-12-18:
+1. `b7b93db2`, code (3 files: `gui/src/app.js`, `tests/browser.cjs`, the App README): open edit forms are not drawn anew, and success messages name what the write returned; G3 step 8.
+2. `53faf336`, code (the same 3 files): a correction's amend form opens in an "Amend" panel.
+3. `b0df0954`, code (17 files, among them `src/`, the generators, `tools.json`, `schemas/seed.schema.json`, the seed and the fixtures): price alerts keep their region and currency, offers never start before the release in a run, a logged film leaves the watchlist, and the README's note on the guide bounds; four business tests.
+4. `6323b54e`, code: only price alerts keep a region and currency; "my services" alerts follow the account's current region.
+5. `855b9438`, code: the page follows a change of region made elsewhere with a second, background draw. **Replaced in this branch** by commit 7.
+6. `709de703`, code: that background draw waits for a check in flight. **Replaced in this branch** by commit 7.
+7. `809d225e`, code (`gui/src/app.js`, `tests/browser.cjs`, the App README): the account is read again inside the same draw; G3 steps 10 and 11.
+8. `b08b8882`, code, test only: the checkbox step (G2 step 15).
+9. `61e9b73e`, code (`gui/src/app.js`, `tests/browser.cjs`, the App README): the title page's backdrop, the list banner and the initials tiles; G2 steps 16 and 17.
+10. `4e162e2a` and 11. `a4702050`, code: a backdrop on Where to watch showing one title, with and without the title page's. **Replaced in this branch** by commit 12.
+12. `fbaa3e5f`, code (the same 3 files): the title page's backdrop and the list banner only, and a dark backing for the banner's credit line. Its `gui/src/app.js` is that of commit 9 with one style rule added.
+13. `270282c9`, evidence on `fbaa3e5f`: `apps/kinodex/evidence/` only (the browser report and the screenshots of the screens that changed, the load check, the evidence README and the layout re-measure).
+14. This commit, docs: `docs/validation/` only (this section, `kinodex/index.json`, `kinodex/coverage.json`, and the verifier, walkthrough and dataset reports).
+
+**Two hashes.**
+- **Code hash** `05758a4d6c118f3856f95b190193920e04f0b07643193740684a29d6602cd946`: `apps/kinodex/` without its top-level `evidence/` folder (`node apps/kinodex/dev/code-hash.cjs`); named by the browser report and the load check with code commit `fbaa3e5f`. The same hash comes from a fresh `git archive fbaa3e5f`.
+- **Package hash** `2bdbbdce6e93bb6a7f8b4dc6966c6a06438caef0824c693387f2476199d6a91f`: the verifier's, with `evidence/` included, at `270282c9`; recorded here, in `kinodex/index.json` and in the verifier, walkthrough and dataset reports.
+
+| Check | In Kinodex | What changed | Evidence |
+| --- | --- | --- | --- |
+| An edit form open while something changes elsewhere | The background check drew the page anew with an edit form open: a diary entry's editor, the Account page's region and services, an alert's Change panel, a correction's amend form. The form then showed values the person had not chosen, and its save carried the newest version, so it went through over the other change | An edit form filled from a stored record is not drawn anew while it is open, and a redraw never puts its old values back. Its save carries the version the form was opened with, so a change made elsewhere meanwhile is refused with "Something changed since this page was loaded (…). The page now shows the current state: check it, then try again.", and the form then shows the record as it now is; saved again, the person's change is applied on top | Browser G3 step 8, for each of the four forms: the change made over MCP stays, the page's save is refused, then saved on top |
+| Success messages | Some messages repeated what the form had sent | Each names what the write returned: the region saved, and the title of the entry, alert or correction | Browser G3 steps 8 and 9 ("Saved: Brightreel, Northcast in UK.") |
+| A page that stops following changes | A correction's amend form held the whole Corrections page still whenever Infra had asked for more information | The form is in an "Amend" panel: closed, the page follows changes; open, it holds like any edit form | Browser G3 step 8 (both states) and W11 step 3 |
+| A value taken from the account when a record is made | A price alert stored no region: after the account moved to the UK, a US alert compared its dollar threshold with UK prices in pounds | A price alert keeps the region and currency it was set in, is shown in them ("$3.50 in US"), and fires only on offers in that region; two price alerts on one title and offer type are a duplicate only in the same region. A "my services" alert follows the account's current region and names it. The seed's four price alerts (`al-03`, `al-04`, `al-13`, `al-14`; two in the fixture) gain `region` "US" and `currency` "USD"; nothing else in the seed changed | Business test (US 3.99 and UK £2.99 against a $3.49 threshold); browser G3 step 9 |
+| A catalog fact a write could break | The README says no offer starts before its title's release, but `offer.publish`, `title.update` and the approval of a release-date correction did not check it | Each is refused when an offer would start before the release in its region (the US release where the region has none), with the offer, its start, the title and the release named; the README's catalog facts are checked on the run's state after each case | Two business tests: the three paths, and a release-date correction refused for a diary entry, then for offers, staying open |
+| A list a write should update | Logging a film left it on the watchlist | Logging a film takes it off the watchlist ("Removed from your watchlist."); the watchlist version goes up, the activity history has the removal, and `kinodex.diary.log` returns `removed_from_watchlist` | Business test; browser S1 steps 5 and 8 (watchlist version 4; 13 titles) |
+| A fact stated as a rule | The README called the guide's bounds by certificate a rule | The README says the bounds are a property of the delivered data, which Kinodex does not enforce at runtime | App README, "Consistency" |
+| A page drawn with an account that changed elsewhere | The page read the account again only when it had already seen a newer version: opened just after the account moved to the UK elsewhere, Alerts kept "US" in the header and in its "my services" alerts until another page was opened | After a page's reads, if they saw a newer version than the account the page was drawn with, the account is read again in the same draw; if it differs (region, services, time zone or people), the page is drawn once more before the draw ends, so nothing is drawn later under the person's hand. The 3-second check draws a current page anew only when the account itself differs | Browser G3 step 10 (Alerts and Account each show the new region when their draw ends) and step 11 (one draw after a change elsewhere that leaves the account as it was) |
+| Checkboxes alone on their line | Every checkbox is inside a label with its own width rule (`.check input{width:auto}`); the Account page's service tiles have one of their own | None needed: no checkbox sits apart from its words. Kinodex has no radio | 242 boxes measured on 12 pages and the "Add to a list" dialog at 1280 and 390 px; browser G2 step 15 at 1360 and 390 px |
+| Places where the original pages show a picture | Every layout pair's picture places were compared with Kinodex's pages | **Added:** the title page shows the title's photograph, the file already in its poster slot, cropped wide, blurred and darkened behind the title's name (IMDb's title header is a dark band); a list page shows the same for its first title as a banner, with a line naming that title and its credit on a dark backing (at least 10.2:1 over any picture); the household and the reviewers, who are invented, show initials tiles beside "List by", in a member bar over Diary, Lists and Watchlist, and on every review. **Left as they are:** the services are invented, so they keep their drawn two-letter tiles; IMDb's trailer, videos and photos have no counterpart, because Kinodex keeps no videos or stills; Where to watch has no backdrop, because there it lowered both Where to watch pairs and fell on any search with one result | Browser G2 steps 16 and 17 at 1360 and 390 px; the layout re-measure below |
+| Upstream `main` | `main` is now `a5d737b532bbe3713d831ac755a0a163953011ff` (PR #647). It changed nothing under `apps/kinodex/`, `runtime/` or `docs/validation/kinodex*` since `2fab224d` | None | Merge, CI command and base validator below |
+
+**On the code before.** The four new business tests, run on `53faf336` (the code before them), all fail there; the other 59 pass. A page opened just after a move to the UK, on `6323b54e`: the header still said "US" 5 s after Alerts was opened, and the account was not read again; on `809d225e` the header said "UK" 0.76 s after the click.
+
+**Load time.** No page reads anything new when nothing changed elsewhere: the backdrop is the poster's own file, the tiles are drawn, and the account is read again only when the page's reads saw a newer version (G3 step 11). The load-time figures of 2026-12-18 stand.
+
+**Layout.** All 14 Kinodex pages were measured again on a Host from `fbaa3e5f` (`capture/measure.py app`, then `layout_compare.py`, unmodified). Four pairs changed score; the average stays 0.57 (0.5748 unrounded, against 0.5692):
+
+| Pair | Before | After | What changed |
+| --- | ---: | ---: | --- |
+| `title` | 0.55 | 0.56 | The backdrop: picture share 2% to 10% |
+| `title-series` | 0.52 | 0.54 | The backdrop: picture share 2% to 10% |
+| `list` | 0.66 | 0.71 | The banner: picture share 16% to 35% |
+| `watchlist` | 0.82 | 0.81 | The member bar: picture share 27% to 26% |
+
+The other ten pairs score as before; `watch-search` 0.49 and `watch-title` 0.28 are unchanged because Where to watch has no backdrop. The `title` pair's picture, which still showed initials in Top cast from before the silhouette, is replaced with the others.
+
+### Runs on the final package
+
+Node v22.23.5 on macOS (Darwin 27.2.0, arm64). Every command ran once on the commits named; the browser test ran twice, from the worktree and from a fresh archive.
+
+| Run | Command | Result |
+| --- | --- | --- |
+| Business tests | `cd apps/kinodex && npm test` | 63/63 (four new). From the package alone (`git archive 270282c9:apps/kinodex`, run with only `PATH` and `LANG`): 63/63, and `npm run example` exits 0 |
+| Public App verifier | `node runtime/cli.cjs verify --app apps/kinodex --output …` | Passed, 52 checks, package `2bdbbdce…` ([report](kinodex/public-runtime.node22.json)) |
+| Real-MCP walkthrough | `node apps/kinodex/examples/mcp-walkthrough.cjs` | Passed, 119 checks, 198 calls, package `2bdbbdce…` ([report](kinodex/mcp-walkthrough.node22.json)) |
+| Evaluation dataset over real MCP | `node apps/kinodex/examples/dataset-demo.cjs` | 36 checks, 0 failed; one load request of 1,926,220 bytes (124 more: the price alerts' region and currency); package `2bdbbdce…` ([report](kinodex/dataset-demo.node22.json)) |
+| Realism | `node apps/kinodex/tests/realism.cjs` | PASS every realism limit |
+| Pictures | `node apps/kinodex/dev/check-pictures.cjs` | ok: 207 title photographs (7,315,346 bytes), 183 person portraits, no drawn pictures |
+| Size | the business tests' seed-size test and the picture check | Pass with `evidence/` in the package (228 files, 21,542,704 bytes); neither reads it |
+| Coverage | `node apps/kinodex/dev/coverage-report.cjs --json` | The new [coverage.json](kinodex/coverage.json): against the one before, only the seed's hash (`07b1e251…` to `579e9549…`) and size (1,956,402 to 1,956,526 bytes) changed |
+| Generators and importer | On a fresh copy of `270282c9`: `KINODEX_RAW=<the import/ folder of the 2026-12-12 cache> node dev/import-real-catalog.cjs` with every network call blocked, then `node dev/build-contracts.cjs`, `node dev/build-fixtures.cjs`, `node dev/build-dataset.cjs` | 0 files differ from the commit; the cache holds 244 files before and after; no network call was attempted |
+| Browser test | `node apps/kinodex/tests/browser.cjs --channel chrome --port 8950` from the worktree, and `--port 8860` from a fresh `git archive fbaa3e5f`, on `fbaa3e5f` | PASS both times: 526 checks over 188 steps in 28 sequences, 0 failed files, 1 read cancelled by the test's own reload, 0 unexpected console entries, 188 pages scanned with nothing found; 611 and 613 icon requests, all `/favicon.svg`, all answered 200 |
+| Load check | `node apps/kinodex/tests/load-check.cjs 8958 --idle-runs 1 --navigate-runs 1 --lock-runs 1 --seconds 120 --clients 2 --lock-clients 8 --chrome`, on `fbaa3e5f` | PASS: 222 page answers; 23 busy answers, all in the lock run (15 timeouts, 6 Core `-32001`, 2 lock 403s), all asked again with success; nothing on screen; 89 background checks |
+| Layout | `capture/measure.py app` on a Host from `fbaa3e5f`, then `layout_compare.py` | 0.57 over 14 pairs, pass mark 0.50; the four changes above |
+| Merge with `main` | Upstream `main` still `a5d737b5` (`git ls-remote`); `git merge-tree --write-tree a5d737b5 270282c9`; the verifier and the business tests on a scratch copy of that tree | Clean (tree `e336e0ff`); verifier 52 checks with package `2bdbbdce…`; business 63/63 |
+| CI job, reproduced | `node runtime/ci/verify-submissions.cjs . <out> a5d737b532bbe3713d831ac755a0a163953011ff`, the command of the `public-runtime` job | `kinodex: PASS`; it selected `kinodex` only (`full: false`); 52 checks, package `2bdbbdce…` |
+| Independent base validator | From an unmodified export of `main` at `a5d737b5`: `node runtime/ci/verify-submissions.cjs <the candidate checkout> <out> a5d737b532bbe3713d831ac755a0a163953011ff` | `kinodex: PASS`; `kinodex` only; 52 checks, package `2bdbbdce…` |
+| Not run | | Node 18 and the repository suite |
+
 ## Revision of 2026-12-18: GUI checks from the review of PR #216
 
 The re-review of PR #216 (Tidepool Audio) on 2026-12-17 found GUI faults that are not particular to that App: words about the system on the page, a missing page icon, a malformed link shown as raw text, slow pages, a line made from a record's own fields standing in for missing source text, letter tiles in place of faces, and numbering. Kinodex was checked for each. Four needed a change: the session wording, the reads of Lists, Corrections and "Add to a list", two made-up episode synopses, and initials in place of faces. Three were already right: the page icon, malformed links and numbering. A later check across the track found that a write and a page change could overlap and give the page back early; that is fixed too. A list of rules for pending writes, applied to every App of the track, then asked for more, and that is done as well: while a write runs every control that can start one and every field is held, a late background answer is ignored, a write asked for again is never dropped in silence, and a session that expires keeps the controls off (the row "Pending writes" below). The third cycle's package commits `8e8fa187` and `20b564f8` are **superseded in this branch** by the commits below; the [third cycle](#revision-of-2026-12-16-third-cycle-add-to-a-list-shows-that-it-is-loading)'s fix stands.
@@ -623,7 +700,7 @@ From the candidate checkout, with Node 18 or 22 and nothing to install:
 ```sh
 cd apps/kinodex && npm test && npm run example && cd ../..
 npm run app:verify -- --app apps/kinodex --output .artifacts/kinodex.json
-node runtime/ci/verify-submissions.cjs . .artifacts/submissions 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a
+node runtime/ci/verify-submissions.cjs . .artifacts/submissions a5d737b532bbe3713d831ac755a0a163953011ff
 node apps/kinodex/examples/mcp-walkthrough.cjs > .artifacts/kinodex-walkthrough.json
 node apps/kinodex/examples/dataset-demo.cjs > .artifacts/kinodex-dataset-demo.json
 node apps/kinodex/dev/coverage-report.cjs
@@ -636,7 +713,7 @@ npm test
 The package alone: copy `apps/kinodex/` to an empty directory and run `npm test` and `npm run example` there. To check the generated files, run `npm run build:fixtures`, `npm run build:contracts` and `npm run build:dataset` in a copy and compare it with the original. The independent check, from a separate export of the base revision:
 
 ```sh
-node runtime/ci/verify-submissions.cjs /path/to/candidate /path/to/reports 2fab224d1a6fe66cf64ad4e5c1882ff47be5335a
+node runtime/ci/verify-submissions.cjs /path/to/candidate /path/to/reports a5d737b532bbe3713d831ac755a0a163953011ff
 ```
 
 The base export was not modified and nothing in it came from the candidate.

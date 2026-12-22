@@ -2143,5 +2143,247 @@
       "Node 18",
       "the repository suite"
     ]
+  },
+  "revision_2026_12_20": {
+    "note": "Answer to the re-review of 2026-12-20 on 88e41a91: an edit form open while something changed elsewhere was drawn anew, and its save could undo the other change. Fixed, and each fault of the same kind looked for across the App (price alerts and their region, offers before a release, the watchlist after logging, the correction amend form, a page drawn with an account that changed elsewhere, checkboxes, and the places where the original pages show a picture). Commits on 88e41a91: b7b93db2, 53faf336, b0df0954, 6323b54e, 855b9438 and 709de703 (replaced by 809d225e), 809d225e, b08b8882 (test only), 61e9b73e, 4e162e2a and a4702050 (replaced by fbaa3e5f), fbaa3e5f (code), 270282c9 (evidence) and the docs commit that holds this block. Only Node 22 was run.",
+    "commits": {
+      "code": [
+        "b7b93db240c1abbfa7953b58936505b6f78d1fc2",
+        "53faf336d6ee34475f08ed315a0c49c409a54224",
+        "b0df095440378cc7f37bb234cb99a877ab0d7c85",
+        "6323b54e77496225e112ea95042acc28a59d76e1",
+        "855b943808e1d64d5306ed5146d0eb2dae68e8fd",
+        "709de703bd4055d38b98c4ecb7cf58ba23e7fd62",
+        "809d225e3b5c09502df7b2d4c206d3e9c8a878d8",
+        "b08b888215ca92fd7201bdc85f957869824a7a6a",
+        "61e9b73e4ca987e66679010eb96c873ca82cf3ce",
+        "4e162e2a0e035bf4ccadb0b53d89735a84d52eb6",
+        "a470205033e340b74a708ad39abb9812c305a15b",
+        "fbaa3e5f7f5247e85e0153139ff85e10da09201d"
+      ],
+      "evidence": "270282c9fe84aba48493118943a41e215f6445f5",
+      "code_replaced_in_this_branch": {
+        "855b9438": "by 809d225e (the account read again inside the draw)",
+        "709de703": "by 809d225e",
+        "4e162e2a": "by fbaa3e5f (no backdrop on Where to watch)",
+        "a4702050": "by fbaa3e5f"
+      },
+      "evidence_replaced": [
+        "208399993244afca3431bc62c1fd1367dc463c29"
+      ]
+    },
+    "code_sha256": "05758a4d6c118f3856f95b190193920e04f0b07643193740684a29d6602cd946",
+    "code_sha256_covers": "apps/kinodex/ without its top-level evidence/ folder (node apps/kinodex/dev/code-hash.cjs); 289 files, 15,874,780 bytes at fbaa3e5f (package git tree there: 6f734b469df0f10b3e6498fec318f35220aa79ae)",
+    "code_sha256_named_in": [
+      "../../../apps/kinodex/evidence/report.json",
+      "../../../apps/kinodex/evidence/load-check.json"
+    ],
+    "app_package_commit": "270282c9fe84aba48493118943a41e215f6445f5",
+    "app_package_sha256": "2bdbbdce6e93bb6a7f8b4dc6966c6a06438caef0824c693387f2476199d6a91f",
+    "app_package_sha256_covers": "apps/kinodex/ with evidence/ included (runtime/verify.cjs digestTree); recorded only outside the package",
+    "app_package_git_tree": "e78b89faabafce012496eb281c20ba8976fba73f",
+    "app_package_files": 517,
+    "app_package_bytes": 37417484,
+    "evidence_files": 228,
+    "evidence_bytes": 21542704,
+    "package_hash_agrees_in": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "tested_node": "v22.23.5",
+    "browser": "Google Chrome 159.0.8154.113 (Playwright 1.65.1 from NODE_PATH; the repository pins 1.56.1; --channel chrome)",
+    "checks": {
+      "open_edit_forms": "A diary entry's editor, the Account page's region and services, an alert's Change panel and a correction's amend form are not drawn anew while open; their save carries the version the form was opened with, so a change made elsewhere meanwhile is refused as stale and the form then shows the record as it now is (browser G3 step 8).",
+      "success_messages": "Each names what the write returned: the region saved, the title of the entry, alert or correction.",
+      "amend_panel": "The amend form opens in an \"Amend\" panel; closed, the Corrections page follows changes.",
+      "price_alerts_by_region": "A price alert keeps the region and currency it was set in and fires only on that region's offers; duplicates are counted per region; \"my services\" alerts follow the account's current region and name it (business test; browser G3 step 9).",
+      "offers_before_release": "offer.publish, title.update and the approval of a release-date correction are refused when an offer would start before the title's release in its region (the US release where the region has none); the README's catalog facts are checked on the run's state after each case (two business tests).",
+      "watchlist_after_logging": "Logging a film takes it off the watchlist (\"Removed from your watchlist.\"); kinodex.diary.log returns removed_from_watchlist (business test).",
+      "guide_bounds": "The App README calls the guide's bounds by certificate a property of the delivered data, not a rule enforced at runtime.",
+      "account_after_a_change_elsewhere": "When a page's reads saw a newer version than the account it was drawn with, the account is read again in the same draw and the page drawn once more if it differs; the 3-second check draws a current page anew only when the account differs (browser G3 steps 10 and 11).",
+      "checkboxes": "No checkbox sits apart from its words: 242 boxes on 12 pages and the \"Add to a list\" dialog at 1280 and 390 px; Kinodex has no radio (browser G2 step 15 at 1360 and 390 px).",
+      "picture_places": "Added: the title page's backdrop and the list banner from a title's own photograph (cropped wide, blurred, darkened; the banner's credit line on a dark backing, at least 10.2:1), and initials tiles for the household and the reviewers. Left: the invented services' drawn tiles; IMDb's trailer, videos and photos (Kinodex keeps no videos or stills); no backdrop on Where to watch (browser G2 steps 16 and 17)."
+    },
+    "data_change": {
+      "seed_sha256_before": "07b1e2519c5ea95a0564b6c085e8989a0b18d1e17053742a4b4152329452cc6a",
+      "seed_bytes_before": 1956402,
+      "seed_sha256": "579e95495faff971f52893a0649be033d573277bc2a28708baae7f13c32a8024",
+      "seed_bytes": 1956526,
+      "fixture_sha256_before": "74b7638d81b53ba3f6bb88da343fa41b0228194b3df7c385b2ae0d4059022add",
+      "fixture_bytes_before": 1830302,
+      "fixture_sha256": "7c139248dc82112d4e2294358148b5343ac0db3e719faccb9c8c0a27d92be9e2",
+      "fixture_bytes": 1830364,
+      "what": "The price alerts al-03, al-04, al-13 and al-14 of the evaluation seed (al-03 and al-04 of the fixture) gain region \"US\" and currency \"USD\"; dataset.json changes only the seed's hash and size; examples/task-data/seed.json and every notice text are unchanged."
+    },
+    "browser_runs": [
+      {
+        "where": "worktree, clean tree (committed report)",
+        "code_commit": "fbaa3e5f7f5247e85e0153139ff85e10da09201d",
+        "code_sha256": "05758a4d6c118f3856f95b190193920e04f0b07643193740684a29d6602cd946",
+        "passed": true,
+        "checks": 526,
+        "steps": 188,
+        "sequences": 28,
+        "file_errors": 0,
+        "navigation_aborts": 1,
+        "unexpected_console": 0,
+        "pages_scanned": 188,
+        "system_words_found": 0,
+        "favicon_requests": 611,
+        "favicon_all_svg_200": true,
+        "new_steps": {
+          "g3_8": "diary entry: rating 4 kept on the open form, refused, then 2 shown; saved again: rating 2, friends; account: plumvale added over MCP stayed; kettlewing refused, then saved on top; alert: price 0.5 kept on the open panel, refused, then 0.25 shown; saved again: 0.25 until 2027-01-10; correction: with Amend closed, a correction submitted over MCP showed by itself; with Amend open, amended over MCP, the open form was refused, then the correction shown as amended",
+          "g3_9": "Rent alert below $3.50 (US rent $4.00, UK rent £3.00): \"Saved: Brightreel, Northcast in UK.\"; Alerts: active, \"$3.50 in US\"",
+          "g3_10": "Alerts drawn 3977 ms after the click with header \"UK\" and 18 \"my services\" alerts in UK (al-21 among them); Account drawn 613 ms after the click with header and region field \"US\"",
+          "g3_11": "Renders and background redraws [319,11] then [319,11] after 3.5 s",
+          "g2_15": "1360 #/titles: 1; 1360 #/title edit: 1; 1360 #/log: 4; 1360 #/log: 35; 1360 #/entry edit: 4; 1360 #/account: 6; 1360 Add to a list: 0; 390 #/titles: 1; 390 #/title edit: 1; 390 #/log: 4; 390 #/log: 35; 390 #/entry edit: 4; 390 #/account: 6; 390 Add to a list: 0",
+          "g2_16": "1360 Harry Potter and the Philosopher's Stone: tt-harry-potter-and-the-philosopher-s-stone.jpg; 1360 The Pitt: tt-the-pitt.jpg; 1360 Where to watch: 1 title, none; 9 titles, none; 1360 list banner: Fight Club, credit 10.2:1, also sorted by title; 390 Harry Potter and the Philosopher's Stone: tt-harry-potter-and-the-philosopher-s-stone.jpg; 390 The Pitt: tt-the-pitt.jpg; 390 Where to watch: 1 title, none; 9 titles, none; 390 list banner: Fight Club, credit 10.2:1, also sorted by title; no picture: no backdrop on the title page or Where to watch, a plain poster slot",
+          "g2_17": "1360 #/reviews: 150 reviewers, each with their tile; 1360 #/title: 3 reviewers, each with their tile; 1360 List by and the member bar: DM Dana Marsh; 390 #/reviews: 50 reviewers, each with their tile; 390 #/title: 3 reviewers, each with their tile; 390 List by and the member bar: DM Dana Marsh"
+        }
+      },
+      {
+        "where": "fresh git archive of fbaa3e5f (scratch report, not committed)",
+        "code_commit": null,
+        "code_sha256": "05758a4d6c118f3856f95b190193920e04f0b07643193740684a29d6602cd946",
+        "passed": true,
+        "checks": 526,
+        "steps": 188,
+        "sequences": 28,
+        "file_errors": 0,
+        "navigation_aborts": 1,
+        "unexpected_console": 0,
+        "pages_scanned": 188,
+        "system_words_found": 0,
+        "favicon_requests": 613,
+        "favicon_all_svg_200": true,
+        "new_steps": {
+          "g3_8": "diary entry: rating 4 kept on the open form, refused, then 2 shown; saved again: rating 2, friends; account: plumvale added over MCP stayed; kettlewing refused, then saved on top; alert: price 0.5 kept on the open panel, refused, then 0.25 shown; saved again: 0.25 until 2027-01-10; correction: with Amend closed, a correction submitted over MCP showed by itself; with Amend open, amended over MCP, the open form was refused, then the correction shown as amended",
+          "g3_9": "Rent alert below $3.50 (US rent $4.00, UK rent £3.00): \"Saved: Brightreel, Northcast in UK.\"; Alerts: active, \"$3.50 in US\"",
+          "g3_10": "Alerts drawn 3979 ms after the click with header \"UK\" and 18 \"my services\" alerts in UK (al-21 among them); Account drawn 744 ms after the click with header and region field \"US\"",
+          "g3_11": "Renders and background redraws [319,11] then [319,11] after 3.5 s",
+          "g2_15": "1360 #/titles: 1; 1360 #/title edit: 1; 1360 #/log: 4; 1360 #/log: 35; 1360 #/entry edit: 4; 1360 #/account: 6; 1360 Add to a list: 0; 390 #/titles: 1; 390 #/title edit: 1; 390 #/log: 4; 390 #/log: 35; 390 #/entry edit: 4; 390 #/account: 6; 390 Add to a list: 0",
+          "g2_16": "1360 Harry Potter and the Philosopher's Stone: tt-harry-potter-and-the-philosopher-s-stone.jpg; 1360 The Pitt: tt-the-pitt.jpg; 1360 Where to watch: 1 title, none; 9 titles, none; 1360 list banner: Fight Club, credit 10.2:1, also sorted by title; 390 Harry Potter and the Philosopher's Stone: tt-harry-potter-and-the-philosopher-s-stone.jpg; 390 The Pitt: tt-the-pitt.jpg; 390 Where to watch: 1 title, none; 9 titles, none; 390 list banner: Fight Club, credit 10.2:1, also sorted by title; no picture: no backdrop on the title page or Where to watch, a plain poster slot",
+          "g2_17": "1360 #/reviews: 150 reviewers, each with their tile; 1360 #/title: 3 reviewers, each with their tile; 1360 List by and the member bar: DM Dana Marsh; 390 #/reviews: 50 reviewers, each with their tile; 390 #/title: 3 reviewers, each with their tile; 390 List by and the member bar: DM Dana Marsh"
+        }
+      }
+    ],
+    "load_check": {
+      "passed": true,
+      "totals": {
+        "page_answers": 222,
+        "page_400_403": 23,
+        "busy_answers": 23,
+        "busy_asked_again_ok": 23,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 89,
+        "background_warnings": 0,
+        "tool_list_reads": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2297,
+        "mcp_reads_locked": 83
+      },
+      "runs": [
+        {
+          "mode": "idle",
+          "mcp_clients": 2,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "busy_by_kind": {},
+          "reached_screen": 0
+        },
+        {
+          "mode": "navigate",
+          "mcp_clients": 2,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "busy_by_kind": {},
+          "reached_screen": 0
+        },
+        {
+          "mode": "lock",
+          "mcp_clients": 8,
+          "busy_answers": 23,
+          "busy_asked_again_ok": 23,
+          "busy_by_kind": {
+            "timeout 400": 15,
+            "lock 400 (Core, -32001)": 6,
+            "lock 403 (discovered tool)": 2
+          },
+          "reached_screen": 0
+        }
+      ]
+    },
+    "verifier": {
+      "passed": true,
+      "checks": 52
+    },
+    "walkthrough": {
+      "passed": true,
+      "checks": 119,
+      "calls": 198
+    },
+    "dataset_demo": {
+      "checks": 36,
+      "failed": 0,
+      "load_request_bytes": 1926220
+    },
+    "business_tests": "63/63, also from the package alone (git archive 270282c9:apps/kinodex, PATH and LANG only); npm run example exits 0. The four new tests, run on 53faf336, all fail there; the other 59 pass",
+    "generators": "On a fresh copy of 270282c9, offline from the 2026-12-12 cache (import/ folder, 244 files before and after): 0 files differ; no network attempt",
+    "coverage": "New coverage.json: against the one before this revision, only seed_sha256 and seed_bytes changed",
+    "layout": {
+      "measured_on": "a Host from fbaa3e5f; capture/measure.py app and layout_compare.py, unmodified",
+      "before": {
+        "title": 0.55,
+        "title-series": 0.52,
+        "list": 0.66,
+        "watchlist": 0.82,
+        "average": 0.57,
+        "average_unrounded": 0.5692
+      },
+      "after": {
+        "title": 0.56,
+        "title-series": 0.54,
+        "list": 0.71,
+        "watchlist": 0.81,
+        "average": 0.57,
+        "average_unrounded": 0.5748
+      },
+      "unchanged": "the other ten pairs, watch-search 0.49 and watch-title 0.28 among them"
+    },
+    "upstream_main": "a5d737b532bbe3713d831ac755a0a163953011ff (PR #647); nothing changed under apps/kinodex/, runtime/ or docs/validation/kinodex* since 2fab224d or since the merge base 4d815e7c",
+    "merge_with_main": "upstream main still a5d737b5 (git ls-remote); git merge-tree --write-tree a5d737b5 270282c9: clean (tree e336e0ffb15a3b71b27edea99077cb0bc6c20833); on a scratch copy: verifier 52 checks with package 2bdbbdce, business 63/63",
+    "ci_job_reproduced": {
+      "command": "node runtime/ci/verify-submissions.cjs . <out> a5d737b532bbe3713d831ac755a0a163953011ff",
+      "result": "kinodex: PASS",
+      "selection": {
+        "full": false,
+        "ids": [
+          "kinodex"
+        ]
+      },
+      "checks": 52,
+      "package_sha256": "2bdbbdce6e93bb6a7f8b4dc6966c6a06438caef0824c693387f2476199d6a91f"
+    },
+    "independent_base_validator": {
+      "base": "unmodified export of main at a5d737b532bbe3713d831ac755a0a163953011ff",
+      "command": "node runtime/ci/verify-submissions.cjs <candidate checkout> <out> a5d737b532bbe3713d831ac755a0a163953011ff",
+      "result": "kinodex: PASS",
+      "selection": {
+        "full": false,
+        "ids": [
+          "kinodex"
+        ]
+      },
+      "checks": 52,
+      "package_sha256": "2bdbbdce6e93bb6a7f8b4dc6966c6a06438caef0824c693387f2476199d6a91f"
+    },
+    "not_run": [
+      "Node 18",
+      "the repository suite"
+    ]
   }
 }
