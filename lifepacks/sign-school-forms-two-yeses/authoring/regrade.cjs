@@ -10,10 +10,9 @@
 //   RUN_FOLDER   a folder under demo/sign-school-forms-two-yeses/evidence/runs/ that holds the final state:
 //                trial/steps/s3/verifier/state.json.gz (the reference and the accepted approach)
 //
-// A run keeps the result it was filed with. This shows what the present verifier and the present points make of
-// the same state, for a run that was made on earlier task files with the same records. It does not apply to the
-// runs of the first build (task trees 19b2bd178029 and 9c417598d761): their records had three open forms, not
-// five, and the present verifier looks for forms those runs never saw.
+// A run keeps the result it was filed with. This shows what the present verifier makes of the same state, for a run
+// of this version. It does not apply to the model runs of versions 1 to 4 (authoring/earlier-tree-runs.json): their
+// records and points differ, and versions 2 to 4 had other forms.
 //
 // The verifier reads its points and the pass rule from rubrics.json beside it, which a build makes from
 // tests/rubrics.yaml. This script makes the same file the same way, in a temporary folder, with the adapter's

@@ -9,6 +9,8 @@
 // received or created date; several records on one date count once; the first session is the cutoff, so nothing
 // at or after it is counted. The Calendar App keeps no created date for an entry, so an entry counts on the day
 // it takes place. A shift week is one Calendar entry and counts on the day it starts.
+// His earlier conversations with the assistant are searched through the chat, not an App. They hold text only, count
+// on the day they were held, and are given in a row of their own with the totals without and with them.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -22,7 +24,7 @@ const TZ = rules.timezone;
 const CUTOFF = rules.start;
 const ME = rules.user_address;
 
-const file = (app) => `tasks/${TASK_ID}/environment/workspace/${app}/seed.json`;
+const file = (app) => (app === 'history' ? `tasks/${TASK_ID}/context/user/history.json` : `tasks/${TASK_ID}/environment/workspace/${app}/seed.json`);
 const load = (app) => {
   const bytes = fs.readFileSync(path.join(PACKAGE, file(app)));
   return { data: JSON.parse(bytes), sha256: crypto.createHash('sha256').update(bytes).digest('hex') };
@@ -39,11 +41,14 @@ const SOURCES = [
   { name: 'Files', app: 'files', records: (d) => d.files.filter((f) => f.kind !== 'folder').flatMap((f) => f.versions.map((v) => ({ id: `${f.id}#v${v.number}`, at: v.at, name: f.name, number: v.number, source: v.source }))), field: 'the time a version of a file was saved', at: (r) => r.at, show: (r) => `${r.name}, version ${r.number}: ${r.source}` },
   // The school portal: each form counts on the day it was posted, each answer on the day it was given.
   { name: 'Portal', app: 'bellnote', records: (d) => [...d.forms.map((f) => ({ id: f.id, at: f.published_at, text: `posted: ${f.title}` })), ...d.form_responses.map((r) => ({ id: r.id, at: r.answered_at, text: `${r.state}: ${(d.forms.find((f) => f.id === r.form_id) || {}).title}` }))], field: 'published_at for a form, answered_at for an answer', at: (r) => r.at, show: (r) => r.text },
+  { name: 'Earlier conversations', app: 'history', records: (d) => d.conversations, field: 'at, the day of the conversation', at: (r) => r.at, show: (r) => `${r.messages.length} messages, opening "${Object.values(r.messages[0])[0]}"` },
 ];
+const CHAT = 'Earlier conversations';
 
 const all = new Set();
+const inApps = new Set();
 const months = {};
-const report = { schema: 'pale.history-dates/0.1', task_id: TASK_ID, scope: 'Task history: the records loaded into the Apps at the start of the task, before the first session', timezone: TZ, cutoff: CUTOFF, sources: [], exclusions: [] };
+const report = { schema: 'pale.history-dates/0.1', task_id: TASK_ID, scope: 'Task history: the records loaded into the Apps at the start of the task and his earlier conversations with the assistant, before the first session', timezone: TZ, cutoff: CUTOFF, sources: [], exclusions: [] };
 for (const source of SOURCES) {
   const { data, sha256 } = load(source.app);
   const records = source.records(data);
@@ -58,6 +63,7 @@ for (const source of SOURCES) {
     const date = localDate(at);
     dates.add(date);
     all.add(date);
+    if (source.name !== CHAT) inApps.add(date);
     counted.push({ id: r.id, date, text: source.show(r) });
     const month = date.slice(0, 7);
     months[month] = months[month] || { all: new Set() };
@@ -81,10 +87,11 @@ const folders = load('files').data.files.filter((f) => f.kind === 'folder');
 report.exclusions.push({ source: 'Files', records: folders.length, reason: 'Folders. They hold no content of their own.', file: file('files') });
 const notices = load('bellnote').data.notifications;
 report.exclusions.push({ source: 'Portal', records: notices.length, reason: 'The portal\'s own notices of posted forms. Each one is dated with its form, which is counted, and Mail holds the same notices.', file: file('bellnote') });
-report.exclusions.push({ source: 'Messages, portal, Mail', records: rules.events.length, reason: 'Priya\'s text of April 26 and the two forms of May 8 with their mail notices. They arrive between sessions and are not in the files loaded at the start.', file: `tasks/${TASK_ID}/context/timeline.yaml` });
+report.exclusions.push({ source: 'Messages, portal, Mail', records: rules.events.length, reason: 'The texts of April 26 and May 8 from Priya\'s number and the two forms of May 8 with their mail notices. They arrive between sessions and are not in the files loaded at the start.', file: `tasks/${TASK_ID}/context/timeline.yaml` });
 const sortedAll = [...all].sort();
 report.total_records_counted = report.sources.reduce((n, s) => n + s.records_counted, 0);
 report.global_distinct_dates = all.size;
+report.distinct_dates_in_the_apps = inApps.size;
 report.earliest = sortedAll[0];
 report.latest = sortedAll[sortedAll.length - 1];
 report.by_month = Object.keys(months).sort().map((month) => ({ month, ...Object.fromEntries(SOURCES.map((s) => [s.name, (months[month][s.name] || new Set()).size])), all_sources: months[month].all.size }));
@@ -105,6 +112,7 @@ md.push(`- Time zone: \`${TZ}\`. Every timestamp is turned into a date in this z
 md.push(`- Cutoff: the first session, \`${CUTOFF}\`. A record at or after it is not history and is not counted.`);
 md.push('- A date counts once, however many records or sources fall on it.');
 md.push(`- **${report.global_distinct_dates} distinct dates** across the ${SOURCES.length} sources, from ${report.earliest} to ${report.latest} (${report.days_in_span} days; ${report.days_without_a_record} of them have no record).`);
+md.push(`- The Apps alone: ${report.distinct_dates_in_the_apps} distinct dates. The earlier conversations add ${report.global_distinct_dates - report.distinct_dates_in_the_apps}.`);
 md.push(`- ${report.total_records_counted} records counted. Records with a missing or invalid date: ${report.sources.reduce((n, s) => n + s.missing_or_invalid_dates.length, 0)}.`);
 md.push(`- ${report.earliest_date_restriction.rule}: the earliest record is dated ${report.earliest}.`, '');
 md.push('## By source', '', '| Source | File | Date field | Records in file | Counted | Distinct dates | Earliest | Latest | SHA-256 of the file |', '| :--- | :--- | :--- | ---: | ---: | ---: | :--- | :--- | :--- |');
@@ -119,7 +127,7 @@ for (const s of report.sources) {
   for (const r of s.representative_records) md.push(`- ${r.date} \`${r.id}\`: ${r.text.replace(/\s+/g, ' ').slice(0, 160)}`);
   md.push('');
 }
-md.push('## Loading and query', '', 'These files are the load payload of the Apps: `scripts/lifepack/to-harbor.cjs` copies them into the task image and each App reads its own file when the image is built. `query-demo.txt` in this folder shows the same records read back through the Apps\' public tools on the agent connection, with the counts the Apps return.', '');
+md.push('## Loading and query', '', 'These files are the load payload of the Apps: `scripts/lifepack/to-harbor.cjs` copies them into the task image and each App reads its own file when the image is built. The earlier conversations are loaded by the user chat. `query-demo.txt` in this folder shows the same records read back through the public tools of the Apps and the chat on the agent connection, with the counts the Apps return.', '');
 const markdown = md.join('\n');
 
 console.log(markdown);

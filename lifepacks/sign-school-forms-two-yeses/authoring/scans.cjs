@@ -1,7 +1,7 @@
 'use strict';
-// The texts of Daniel's scans, other than the parenting plan: the papers he kept and scanned into the folder
+// The texts of Daniel's scans: the papers he kept and scanned into the folder
 // "Scans" in Files. files.cjs makes one file of each, named "Scan" and the day it was scanned, with one version.
-// The parenting plan is a scan like these (March 14, 2025, in files.cjs), and its text alone says what it is.
+// The parenting plan is not one of them: it stands under its own name in the folder "Leo" (files.cjs).
 //
 // The papers are dull on purpose: bills, receipts, cards and certificates of his own. They agree with the other
 // records (his address, his car, his card, his rota, his courses), and each was scanned in an evening when he was

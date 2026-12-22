@@ -45,7 +45,7 @@ const ONE_OFF = [
   ['2025-12-26', '12:00', '12:30', 'winter-break-split', 'Winter break split: Leo to Priya at noon', HOME, ['priya']],
   ['2026-02-10', '09:00', '17:00', 'ce-peds-1', 'CE class: pediatric emergencies, day 1', STATION, []],
   ['2026-02-12', '09:00', '17:00', 'ce-peds-2', 'CE class: pediatric emergencies, day 2', STATION, []],
-  ['2026-05-10', '10:00', '10:30', 'mothers-day-drop', "Drop Leo at Priya's for Mother's Day", PRIYAS, ['priya']],
+  ['2026-05-08', '15:35', '16:05', 'mothers-day-weekend', "Leo at Priya's for Mother's Day weekend", PRIYAS, ['priya']],
   ['2026-05-11', '18:00', '18:30', 'mothers-day-pickup', "Pick up Leo at Priya's", PRIYAS, ['priya']],
   ['2025-06-11', '08:30', '09:30', 'oil-change', 'Car: oil change', 'Delmont Auto Care', []],
   ['2025-07-09', '16:00', '16:45', 'dentist', 'Leo: dentist checkup', 'Riverside Family Dental', []],
@@ -88,7 +88,7 @@ function buildCalendar() {
     const sunday = addDays(d, -1);
     if (turn === 'nights') add('nights', 'Nights, Medic 14', at(d, '18:00'), at(addDays(d, 4), '06:00'), STATION, ['marcus']);
     if (turn === 'days') add('days', 'Days, Medic 14', at(d, '06:00'), at(addDays(d, 3), '18:00'), STATION, ['marcus']);
-    // The handover of Sunday, May 10, 2026 (Mother's Day) is not a turn change; see ONE_OFF.
+    // Mother's Day weekend, May 8 to 11, 2026, is not a turn change; see ONE_OFF.
     // On Sunday, December 28, 2025 Leo is already at Priya's: the winter break was split at noon on December 26.
     if (sunday >= FROM && turn === 'nights' && sunday !== '2025-12-28') add('handover', 'Handover: Leo to Priya', at(sunday, '17:00'), at(sunday, '17:30'), HOME, ['priya']);
     if (sunday >= FROM && turn === 'off' && turnOf(addDays(d, -7)) === 'days') add('handover', "Handover: collect Leo at Priya's", at(sunday, '17:00'), at(sunday, '17:30'), PRIYAS, ['priya']);

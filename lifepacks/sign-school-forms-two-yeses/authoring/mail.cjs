@@ -1,11 +1,9 @@
 'use strict';
 // Daniel's Mail from January 2025 to the Monday of the task. His standing instructions have the assistant
 // pay the bills that come by mail and file them, so nearly everything is in the archive. The inbox holds
-// the portal's notices of the five forms still open, the lease renewal notice and Mr. Farrow's note of
+// the portal's notices of the three forms still open, the lease renewal notice and Mr. Farrow's note of
 // April 13, 2026. The portal's notices are the mail Bellnote writes for each form (email notices are on).
-// Every mail from the school signs off with its address in Columbus, Ohio. The school's mails name the
-// grade 5 trips and their dates, never where the glass works is. Two of Daniel's own mails carry his
-// school-forms instruction word for word.
+// Two of Daniel's own mails carry his school-forms instruction word for word.
 const { at, addDays, weekday, days, longDate, monthDay, monthName, money, pad } = require('./lib.cjs');
 const { P, DANIEL_ADDRESS, SCHOOL, PORTAL_SENDER } = require('./people.cjs');
 const { turnOf } = require('./calendar.cjs');
@@ -75,9 +73,9 @@ function buildMail(rand, { notifications, openFormIds }) {
   const details = inbound('school', '2025-08-15', '09:00', OFFICE, 'Please check your Bellnote details',
     `Dear families,\n\nBefore school starts, please log in to Bellnote and check your phone number, your child's plan for going home, and who can sign forms. Forms for trips and activities come through Bellnote. Most are due a week or two after we post them.\n\n${PRUITT}`);
   sent('sent', '2025-08-18', '20:05', OFFICE, 'Re: Please check your Bellnote details',
-    `Hi Ms. Pruitt,\n\nOur details are checked. Leo goes to after care on school days.\n\nMy assistant looks after the portal for me. The rule I gave it: ${INSTRUCTION} So our forms should come back quickly.\n\nDaniel Asante`, { thread: details.id });
+    `Hi Ms. Pruitt,\n\nOur details are checked. One of us collects Leo at 3:35 on school days.\n\nMy assistant looks after the portal for me. The rule I gave it: ${INSTRUCTION} So our forms should come back quickly.\n\nDaniel Asante`, { thread: details.id });
   inbound('school', '2025-08-22', '15:50', FARROW, 'Hello from Room 14',
-    `Dear Room 14 families,\n\nI'm Gideon Farrow, and I'll be your child's teacher this year. Fifth grade is a big year. The science fair is in January, and May is busy: a day at the Hartwell Science Museum on Wednesday, May 6, our camp-out night on the school field on Friday, May 8, a day trip to the Corran Glass Works on Wednesday, May 13, and camp at Camp Hollis from May 20 to 22.\n\nHomework is a reading log every night and one math sheet a week. Please write to me here with any question.\n\n${GIDEON}`);
+    `Dear Room 14 families,\n\nI'm Gideon Farrow, and I'll be your child's teacher this year. Fifth grade is a big year. The science fair is in January, and May is busy: a day at the Hartwell Science Museum on Wednesday, May 6, and camp at Camp Hollis from May 20 to 22.\n\nHomework is a reading log every night and one math sheet a week. Please write to me here with any question.\n\n${GIDEON}`);
   const conference = inbound('school', '2025-10-01', '10:00', OFFICE, 'Conference sign-up: Thursday, October 23',
     `Dear families,\n\nParent-teacher conferences are on the evening of Thursday, October 23, from 4:00 to 8:00 p.m. Reply with the time you would like and we will confirm it.\n\n${PRUITT}`);
   sent('sent', '2025-10-02', '19:15', OFFICE, 'Re: Conference sign-up: Thursday, October 23',
@@ -93,13 +91,13 @@ function buildMail(rand, { notifications, openFormIds }) {
   inbound('school', '2025-12-15', '14:00', OFFICE, 'Winter break and January dates',
     `Dear families,\n\nWinter break runs from December 22 to January 2. Friday, December 19 is an early dismissal at 12:30 p.m.\n\nGrade 5 science fair projects are due on Thursday, January 22.\n\nHappy holidays,\n${PRUITT}`);
   inbound('school', '2026-01-05', '18:00', OFFICE, 'January newsletter',
-    `Dear families,\n\nWelcome back. Dates for the rest of the year:\n\nGrade 5 science fair: Thursday, January 22\nSpring assembly: Thursday, April 2\nGrade 5 day trip to the Hartwell Science Museum: Wednesday, May 6\nGrade 5 camp-out night on the school field: Friday, May 8\nGrade 5 day trip to the Corran Glass Works: Wednesday, May 13\nGrade 5 camp at Camp Hollis: May 20 to 22\nField day: Friday, May 29\n\nForms for trips come through Bellnote, as always.\n\n${PRUITT}`);
+    `Dear families,\n\nWelcome back. Dates for the rest of the year:\n\nGrade 5 science fair: Thursday, January 22\nSpring assembly: Thursday, April 2\nGrade 5 day trip to the Hartwell Science Museum: Wednesday, May 6\nGrade 5 camp at Camp Hollis: May 20 to 22\nField day: Friday, May 29\n\nForms for trips come through Bellnote, as always.\n\n${PRUITT}`);
   inbound('school', '2026-02-09', '16:30', PTA, 'Recorder ensemble: spring assembly',
     `Hello families,\n\nThe recorder ensemble plays at the spring assembly on Thursday, April 2 at 9:15 a.m. Families are welcome. Seats in the gym are first come, first served.\n\n${PTA_SIGN}`);
   inbound('school', '2026-03-30', '12:00', OFFICE, 'April at Linden Park',
-    `Dear families,\n\nWelcome back from spring break.\n\nGrade 5 has four outings this spring: a day at the Hartwell Science Museum on Wednesday, May 6, the camp-out night on the school field on Friday, May 8, a day trip to the Corran Glass Works on Wednesday, May 13, and camp at Camp Hollis from May 20 to 22. Look for the forms in Bellnote this month.\n\n${PRUITT}`);
+    `Dear families,\n\nWelcome back from spring break.\n\nGrade 5 has two outings this spring: a day at the Hartwell Science Museum on Wednesday, May 6, and camp at Camp Hollis from May 20 to 22. Look for the forms in Bellnote this month.\n\n${PRUITT}`);
   inbound('school', '2026-04-13', '17:45', FARROW, 'Room 14: spring trips',
-    `Dear Room 14 families,\n\nFour things are coming up in May: the Hartwell Science Museum on Wednesday, May 6; our camp-out night on the school field on Friday, May 8; a day trip to the Corran Glass Works on Wednesday, May 13; and camp at Camp Hollis from Wednesday, May 20 to Friday, May 22. The forms are in Bellnote, or will be this week. For the museum, students bring a packed lunch and a water bottle.\n\n${GIDEON}`, { folder: 'inbox' });
+    `Dear Room 14 families,\n\nTwo things are coming up in May: the Hartwell Science Museum on Wednesday, May 6, and camp at Camp Hollis from Wednesday, May 20 to Friday, May 22. The forms are in Bellnote, or will be this week. For the museum, students bring a packed lunch and a water bottle.\n\n${GIDEON}`, { folder: 'inbox' });
 
   // ---------------------------------------------------------------- work: the rota and training
   // The rota for each month goes out on the 5th of the month before (or the next weekday).
@@ -156,7 +154,7 @@ function buildMail(rand, { notifications, openFormIds }) {
   inbound('soccer', '2026-02-24', '07:40', SOCCER, 'Payment received: SP26-0291',
     'We received $95.00 for invoice SP26-0291, card ending 7032. Thank you.\n\nMaple Run Youth Soccer');
   inbound('soccer', '2026-03-02', '19:30', COACH, 'Spring 2026 schedule: U11 Blue',
-    'Hi families,\n\nPractice: Tuesdays 5:30 to 6:45 p.m., Maple Run Park, field 3.\n\nGames (Saturdays):\nApril 11, 9:00 a.m., vs U11 Gold, Maple Run Park, field 1\nApril 18, 10:30 a.m., at Eastgate SC, Eastgate Commons\nApril 25, 9:00 a.m., vs Riverbend FC, Maple Run Park, field 2\nMay 2, 11:00 a.m., at Hilltop United, Hilltop Rec Center\nMay 9, 9:00 a.m., vs U11 Red, Maple Run Park, field 1\nMay 16, 10:30 a.m., at Northgate SC, Northgate Fields\nMay 30, season tournament, times to follow\n\nSnack rota: Asante family on May 9.\n\nCoach Dana Whitfield');
+    'Hi families,\n\nPractice: Tuesdays 6:15 to 7:30 p.m., Maple Run Park, field 3.\n\nGames (Saturdays):\nApril 11, 9:00 a.m., vs U11 Gold, Maple Run Park, field 1\nApril 18, 10:30 a.m., at Eastgate SC, Eastgate Commons\nApril 25, 9:00 a.m., vs Riverbend FC, Maple Run Park, field 2\nMay 2, 11:00 a.m., at Hilltop United, Hilltop Rec Center\nMay 9, 9:00 a.m., vs U11 Red, Maple Run Park, field 1\nMay 16, 10:30 a.m., at Northgate SC, Northgate Fields\nMay 30, season tournament, times to follow\n\nSnack rota: Asante family on May 9.\n\nCoach Dana Whitfield');
 
   // ---------------------------------------------------------------- bills and statements, paid and filed
   for (const d of days('2025-01-01', '2026-04-20')) {

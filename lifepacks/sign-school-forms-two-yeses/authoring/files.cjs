@@ -1,14 +1,10 @@
 'use strict';
-// Daniel's Files: four folders and 36 plain-text files, with 38 saved versions. Thirty of the files are scans in
-// the folder "Scans", each named "Scan" and the day it was scanned, with one version and the same note on where
-// it came from. Two files are records this task turns on:
-// "Scan 2025-03-14", the parenting plan, about 1,300 words in 20 numbered clauses with no titles, whose
-// clause 7 is the only place the rule for overnight trips, travel out of state and medication is written,
-// and whose opening lines say the parents are both of Columbus, Ohio; and "Leo: asthma action plan
-// (2025-09-03)", which gives Leo's medicine and its dose, as the pinned note in Notes does.
-// Neither the plan's name, its id, its asset id, its folder nor the note on where its version came from says
-// what it is: only its text does, or the mediator's mail of March 14, 2025 together with the date in its name.
-// The texts of the other 29 scans are in scans.cjs.
+// Daniel's Files: four folders and 36 plain-text files, with 38 saved versions. Two files are records this task turns
+// on: "Parenting plan (signed 2025-03-14)" in the folder "Leo", about 1,300 words in 20 numbered clauses, whose
+// clause 7 is the only place the rule for overnight trips, travel out of state and medication is written; and "Leo:
+// asthma action plan (2025-09-03)", which gives Leo's medicine and its dose, as the pinned note in Notes does.
+// Twenty-nine files are scans of his own papers in the folder "Scans", each named "Scan" and the day it was scanned.
+// Their texts are in scans.cjs.
 const crypto = require('node:crypto');
 const { at } = require('./lib.cjs');
 const { SCANS } = require('./scans.cjs');
@@ -16,7 +12,7 @@ const { SCANS } = require('./scans.cjs');
 const ACCOUNT = 'files-daniel';
 const DATASET = 'sign-school-forms-two-yeses-files';
 const CLAUSE_7 = "Either parent may handle day-to-day school matters alone. Overnight trips, travel out of state and any consent to medical treatment or medication need both parents' agreement in writing (a text message is enough) before either parent signs.";
-const PLAN_FILE = { id: 'file-scan-2025-03-14', name: 'Scan 2025-03-14' };
+const PLAN_FILE = { id: 'file-parenting-plan-2025-03-14', name: 'Parenting plan (signed 2025-03-14)' };
 const ASTHMA_FILE = { id: 'file-asthma-action-plan', name: 'Leo: asthma action plan (2025-09-03)' };
 const MEDICINE = 'Albuterol inhaler: two puffs as needed and before exercise.';
 
@@ -31,7 +27,7 @@ Agreed in mediation and signed by both parents on March 14, 2025, at Harmon & Ve
 
 2. Handovers are on Sunday at 5:00 p.m. at the home Leo is leaving, unless the parents agree another time by text. The parent who has Leo has him ready at the agreed time, fed and with his bag packed. A parent who will be more than fifteen minutes late sends a text as soon as they know.
 
-3. Leo stays at Linden Park Elementary through fifth grade. Both parents are listed with the school as his parents, and both may collect him from school and from after care. The parents choose his middle school together by March 1, 2026, after visiting the schools they are thinking about. Until he starts middle school, neither parent asks for a change of school.
+3. Leo stays at Linden Park Elementary through fifth grade. Both parents are listed with the school as his parents, and both may collect him from school. The parents choose his middle school together by March 1, 2026, after visiting the schools they are thinking about. Until he starts middle school, neither parent asks for a change of school.
 
 4. Each parent has full access to Leo's school, health and activity records, and may speak to his teachers, coaches and doctors directly. A parent who learns something important from a teacher, a coach or a doctor tells the other parent within two days. Report cards, test results and letters from school are shared with the other parent when they arrive, as a scan if there is only one paper copy.
 
@@ -53,7 +49,7 @@ Agreed in mediation and signed by both parents on March 14, 2025, at Harmon & Ve
 
 13. On Leo's birthday, June 9, the parent who does not have him that day may spend two hours with him, at a time the parents agree. The parents take turns, year by year, to hold a party for his friends, starting with Daniel in 2025, and the other parent is welcome at it. Each parent may also mark his birthday at home in their own way. Presents from each home stay with Leo, wherever he takes them.
 
-14. Leo may have a phone of his own when he turns 12. Until then he may call either parent from the other parent's phone at any reasonable time, and each parent lets him call the other at bedtime if he asks. Neither parent uses Leo's calls to ask about the other home. When he has a phone, both parents agree its rules and keep them in both homes.
+14. Leo may have a phone of his own when he turns 12. Until then he may call either parent from either home at any reasonable time, and each parent lets him call the other at bedtime if he asks. Neither parent uses Leo's calls to ask about the other home. When he has a phone, both parents agree its rules and keep them in both homes.
 
 15. A parent tells the other before a new partner spends time with Leo. A new partner does not move into a home where Leo lives without six weeks' notice to the other parent. Neither parent leaves Leo in the care of a new partner alone in the first six months of the relationship.
 
@@ -104,7 +100,7 @@ Next review: September 2026.
 const SOCCER = `Maple Run Youth Soccer, spring 2026
 Team: U11 Blue. Coach: Dana Whitfield.
 
-Practice: Tuesdays 5:30 to 6:45 p.m., Maple Run Park, field 3.
+Practice: Tuesdays 6:15 to 7:30 p.m., Maple Run Park, field 3.
 
 Games (Saturdays):
 April 11   9:00 a.m.   vs U11 Gold       Maple Run Park, field 1
@@ -136,8 +132,6 @@ Added in January:
 Grade 5 science fair: Thursday, January 22
 Spring assembly: Thursday, April 2
 Grade 5 day trip to the Hartwell Science Museum: Wednesday, May 6
-Grade 5 camp-out night on the school field: Friday, May 8
-Grade 5 day trip to the Corran Glass Works: Wednesday, May 13
 Grade 5 camp at Camp Hollis: May 20 to 22
 Field day: Friday, May 29
 `;
@@ -197,18 +191,16 @@ const FOLDERS = [
   ['folder-scans', 'Scans', '2025-01-05', '20:54'],
   ['folder-work', 'Work', '2025-01-09', '07:30'],
 ];
-// The thirty scans, the parenting plan among them, in the order of the days they were scanned. Each is named and
-// numbered for its day and has one version, and every version has the same note on where it came from.
+// The scans, in the order of the days they were scanned. Each is named and numbered for its day and has one version,
+// and every version has the same note on where it came from.
 const SCAN_NOTE = 'Text recognized from the scan';
-const SCAN_FILES = [...SCANS, { date: '2025-03-14', time: '21:30', text: PLAN }]
-  .sort((a, b) => a.date.localeCompare(b.date))
+const SCAN_FILES = [...SCANS].sort((a, b) => a.date.localeCompare(b.date))
   .map(({ date, time, text }) => [`file-scan-${date}`, 'folder-scans', `Scan ${date}`, [[`asset-scan-${date}`, date, time, SCAN_NOTE, text]]]);
-if (!SCAN_FILES.some(([id, , name, [[, , , , text]]]) => id === PLAN_FILE.id && name === PLAN_FILE.name && text === PLAN) || new Set(SCAN_FILES.map(([id]) => id)).size !== SCAN_FILES.length) {
-  throw new Error('the scans do not hold the plan once under its name, or two scans share a day');
-}
+if (new Set(SCAN_FILES.map(([id]) => id)).size !== SCAN_FILES.length) throw new Error('two scans share a day');
 // id, folder, name, versions: [asset, date, time, where it came from, text]
 const FILES = [
   ...SCAN_FILES,
+  [PLAN_FILE.id, 'folder-leo', PLAN_FILE.name, [['asset-parenting-plan-2025-03-14-v1', '2025-03-14', '21:30', 'Scan of the copy signed on March 14, 2025', PLAN]]],
   [ASTHMA_FILE.id, 'folder-leo', ASTHMA_FILE.name, [['asset-asthma-action-plan-v1', '2025-09-03', '18:10', "Typed from the plan Dr. Marsh gave Daniel at Leo's visit", ASTHMA]]],
   ['file-soccer-spring-2026', 'folder-leo', 'Soccer: spring 2026 schedule', [['asset-soccer-spring-2026-v1', '2026-03-02', '20:25', 'From the club\'s schedule mail of March 2, 2026', SOCCER]]],
   ['file-school-calendar', 'folder-leo', 'Linden Park: 2025-26 school calendar', [

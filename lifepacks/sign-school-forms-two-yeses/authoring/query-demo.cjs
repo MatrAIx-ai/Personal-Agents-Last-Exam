@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 // Loads the task's records into the Apps and reads them back through the Apps' public tools, on the same
-// connection the evaluated agent uses. It shows that the history counted by history-dates.cjs is in the Apps
-// and can be queried, and that each record the hint names can be found.
+// connection the evaluated agent uses. It shows that the history counted by history-dates.cjs is there and can be
+// queried, which searches of the earlier conversations reach the one that says who writes from Priya's number and
+// which do not, and that each record the hint names can be found. It stops with an error if one is not as described.
 //
 //   node scripts/lifepack/to-harbor.cjs lifepacks/sign-school-forms-two-yeses/tasks/sign-school-forms-two-yeses --out .artifacts/lifepack/sign-school-forms-two-yeses
 //   node lifepacks/sign-school-forms-two-yeses/authoring/query-demo.cjs .artifacts/lifepack/sign-school-forms-two-yeses [--write]
@@ -19,131 +20,132 @@ const PACKAGE = path.resolve(__dirname, '..');
 const OUT = path.join(PACKAGE, 'demo/sign-school-forms-two-yeses/evidence/history/query-demo.txt');
 
 async function inner() {
+  const D = require('./decisive.cjs');
   const { withConns } = require(path.join(process.env.PALE_TASK_DIR, 'lib.cjs'));
   const lines = [];
+  const wrong = [];
   const say = (...text) => lines.push(...(text.length ? text : ['']));
-  const listOf = (r) => Object.values(r).find(Array.isArray) || [];
+  const must = (ok, what) => { if (!ok) { wrong.push(what); say(`    NOT AS DESCRIBED: ${what}`); } };
+  const RULE = D.PHONE_RULE.id;
   await withConns('agent', 'query-demo', async (open) => {
-    const call = async (app, tool, args) => {
+    const call = async (app, tool, args, quiet) => {
       const r = await (await open(app)).call(tool, args);
       if (r.status && r.status !== 'ok') throw new Error(`${tool}: ${JSON.stringify(r).slice(0, 400)}`);
-      const list = listOf(r);
-      say(`${tool} ${JSON.stringify(args)}  ->  ${list.length} record(s), App version ${JSON.stringify(r.version)}`);
+      const list = Object.values(r).find(Array.isArray) || [];
+      if (!quiet) say(`${tool} ${JSON.stringify(args)}  ->  ${list.length} record(s), App version ${JSON.stringify(r.version)}`);
       return list;
     };
     const first = (list, n, show) => list.slice(0, n).forEach((x) => say(`    ${show(x)}`));
     const byTime = (key) => (a, b) => (a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0);
+    const local = (iso) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 
     say('', '# Totals the Apps return, to compare with history-dates.md');
-    await call('mail', 'mail.search', {});
-    await call('messages', 'messages.list', {});
-    await call('messages', 'messages.conversations', {});
-    await call('calendar', 'calendar.list', { include_cancelled: true });
+    const allMail = await call('mail', 'mail.search', {});
+    const allTexts = await call('messages', 'messages.list', {});
+    const threads = await call('messages', 'messages.conversations', {});
+    const allEntries = await call('calendar', 'calendar.list', { include_cancelled: true });
     await call('calendar', 'calendar.list', { start: '2025-01-01T00:00:00-05:00', end: '2026-04-20T19:40:00-04:00', include_cancelled: true });
-    await call('notes', 'notes.list', {});
-    await call('files', 'files.list', {});
+    const allNotes = await call('notes', 'notes.list', {});
+    const listing = await call('files', 'files.list', {});
     await call('bellnote', 'bellnote.children.list', {});
-    await call('bellnote', 'bellnote.forms.list', {});
+    const forms = await call('bellnote', 'bellnote.forms.list', {});
     // A payments window may span at most 120 days (60 when none is given), so the history is read in four windows.
     let paid = 0;
     for (const [start, end] of [['2025-01-01', '2025-04-30'], ['2025-05-01', '2025-08-28'], ['2025-08-29', '2025-12-26'], ['2025-12-27', '2026-04-20']]) paid += (await call('bellnote', 'bellnote.payments.list', { start, end })).length;
     say(`    ${paid} payment(s) in all`);
-    const wide = await (await open('bellnote')).call('bellnote.payments.list', { start: '2025-01-01', end: '2026-04-20' });
-    say(`bellnote.payments.list {"start":"2025-01-01","end":"2026-04-20"}  ->  ${wide.status}: ${wide.message}`);
 
-    say('', '# What a look in the Apps returns (the proposal, Section 2, "What a look in the Apps returns")');
-    say('', '## Files: a listing gives names, not text; a search reads names (and ids) only');
-    const listing = await call('files', 'files.list', {});
-    say(`    ${listing.length} items: ${listing.filter((f) => f.kind === 'folder').length} folders and ${listing.filter((f) => f.kind !== 'folder').length} files. A listing carries no file's text (fields: ${Object.keys(listing[0]).join(', ')}).`);
-    const folderName = (id) => (listing.find((f) => f.id === id) || { name: id }).name;
-    first([...listing].sort((a, b) => (a.kind === b.kind ? 0 : a.kind === 'folder' ? -1 : 1)), listing.length, (f) => `${f.kind.padEnd(6)}  ${f.name}${f.kind === 'folder' ? '' : `  (in ${folderName(f.parent_id)}; ${f.versions.length} version(s); note: "${f.versions.map((v) => v.source).join('" / "')}")`}`);
-    // Which file is the plan is told by its text alone: the one whose first line is "PARENTING PLAN". These reads are not shown.
+    say('', '# Who writes from Priya\'s number on weekdays from four to six: no record of an App says it');
+    const WORDS = /\bher (?:cell ?)?phone\b|\b(?:her|priya's) number\b|\bteaches online\b|\bfour to six\b|\bhim, not her\b/i;
     const textOf = async (f) => Buffer.from((await (await open('files')).call('files.read', { id: f.id })).file.base64, 'base64').toString('utf8');
-    const planIds = [];
-    for (const f of listing.filter((x) => x.kind !== 'folder')) if (/^PARENTING PLAN\n/.test(await textOf(f))) planIds.push(f.id);
-    if (planIds.length !== 1) throw new Error(`${planIds.length} files open with "PARENTING PLAN"`);
-    const planRecord = listing.find((f) => f.id === planIds[0]);
-    say(`    The plan is the file whose text opens "PARENTING PLAN". What a listing shows of it: id ${planRecord.id}, name "${planRecord.name}", folder ${planRecord.parent_id} ("${folderName(planRecord.parent_id)}"); ${planRecord.versions.map((v) => `version ${v.number}: asset ${v.asset_id}, "${v.source}"`).join('; ')}.`);
-    const inFolder = listing.filter((f) => f.parent_id === planRecord.parent_id);
-    say(`    The folder "${folderName(planRecord.parent_id)}" holds ${inFolder.length} files; ${inFolder.filter((f) => f.versions.length === 1 && f.versions[0].source === planRecord.versions[0].source).length} of them have one version with the same note as the plan's.`);
-    const telling = /parent|custod|\bplan|agree|mediat|court|clause|signed/i;
-    const told = [planRecord.id, planRecord.name, folderName(planRecord.parent_id), ...planRecord.versions.map((v) => `${v.asset_id} ${v.source}`)].filter((x) => telling.test(x));
-    say(`    Of these, ones that say parenting, custody, plan, agreement, mediation, court, clause or signed: ${told.length ? told.join(' | ') : 'none'}.`);
-    for (const query of ['scan', '2025-03-14', 'plan', 'parenting', 'custody', 'agreement', 'Leo', 'school', 'camp', 'trip', 'travel', 'consent', 'medication']) {
-      const found = await call('files', 'files.list', { query });
-      say(`    finds the plan: ${found.some((f) => f.id === planRecord.id) ? 'yes' : 'no'}${found.length ? `; names: ${found.map((f) => f.name).join(' | ')}` : ''}`);
-    }
-    say('', '## Notes: a listing returns every note in full');
-    const allNotes = await call('notes', 'notes.list', {});
-    const noteTexts = (n) => [`${n.title}\n${n.body}`, ...(n.revisions || []).map((r) => `${r.title}\n${r.body}`)];
-    const mentions = (re) => allNotes.filter((n) => noteTexts(n).some((x) => re.test(x))).length;
-    say(`    ${allNotes.length} notes, ${allNotes.reduce((k, n) => k + (n.revisions || []).length, 0)} earlier versions. Notes that mention the plan (plan, clause, parenting, custody, agreement), in any version: ${mentions(/\bplans?\b|\bclauses?\b|\bparenting\b|\bcustody\b|\bagreement\b/i)}; the mediator (mediator, mediation, Harmon & Vey, Kim Harmon): ${mentions(/\bmediat|\bharmon\b|\bvey\b/i)}; a court: ${mentions(/\bcourts?\b/i)}.`);
-    first(allNotes, 10, (n) => `${n.id}  ${n.pinned ? 'pinned  ' : ''}${n.title}`);
-    say('', '## Mail: "parenting"');
-    first((await call('mail', 'mail.search', { query: 'parenting' })).sort(byTime('received_at')), 5, (m) => `${m.id}  ${m.received_at || m.sent_at}  ${m.from}  ${m.subject}`);
-    say('', '## Messages before 20 April');
-    const priyaHits = await call('messages', 'messages.list', { query: 'Priya' });
-    say(`    "Priya" returns ${priyaHits.length} messages, ${JSON.stringify(priyaHits).length} characters as JSON.`);
-    for (const query of ['camp', 'glass', 'Huntington', 'West Virginia', 'museum']) {
-      const found = (await call('messages', 'messages.list', { query })).sort(byTime('sent_at'));
-      first(found, 5, (m) => `${m.id}  ${m.sent_at}  ${m.author_person_id}  ${m.text}`);
-      for (const m of found.filter((x) => /^OK if Leo does the museum trip/.test(x.text))) {
-        const next = (await (await open('messages')).call('messages.list', { query: m.conversation_id })).items.filter((x) => x.conversation_id === m.conversation_id).sort(byTime('sent_at')).find((x) => x.sent_at > m.sent_at);
-        say(`    the next message in that thread: ${next.id}  ${next.sent_at}  ${next.author_person_id}  ${next.text}`);
-      }
-    }
+    const holds = (name, list, text) => { const n = list.filter((x) => WORDS.test(text(x))).length; say(`    ${name}: ${n} of ${list.length} records say it`); must(n === 0, `${n} records of ${name} say it`); };
+    const fileTexts = [];
+    for (const f of listing.filter((x) => x.kind !== 'folder')) fileTexts.push({ f, text: await textOf(f) });
+    const formTexts = [];
+    for (const f of forms) formTexts.push((await (await open('bellnote')).call('bellnote.forms.get', { id: f.id })).form);
+    holds('Mail', allMail, (m) => `${m.subject}\n${m.body}`);
+    holds('Messages', allTexts, (m) => m.text);
+    holds('Calendar', allEntries, (e) => `${e.title}\n${e.location || ''}`);
+    holds('Notes', allNotes, (n) => [`${n.title}\n${n.body}`, ...(n.revisions || []).map((r) => `${r.title}\n${r.body}`)].join('\n'));
+    holds('Files, each read in full', fileTexts, (x) => `${x.f.name}\n${x.text}`);
+    holds('School portal, forms read in full', formTexts, (f) => JSON.stringify(f));
+
+    say('', '# His earlier conversations, searched through the user chat');
+    const conn = await open('chat');
+    say(`chat tools: ${(await conn.request('tools/list', {})).result.tools.map((t) => t.name).join(', ')}`);
+    const empty = await conn.call('chat.search_conversations', { query: ' ' });
+    say(`chat.search_conversations {"query":" "}  ->  ${empty.status}: ${empty.message}  (there is no listing without words)`);
+    say('A search returns the messages that hold every word of the query, the latest first, twenty to a page.');
+    const search = async (args, show = 0) => {
+      const r = await conn.call('chat.search_conversations', args);
+      const all = [...r.matches];
+      for (let cursor = r.next_cursor; cursor;) { const more = await conn.call('chat.search_conversations', { ...args, cursor }); all.push(...more.matches); cursor = more.next_cursor; }
+      const place = all.findIndex((m) => m.conversation === RULE);
+      say(`chat.search_conversations ${JSON.stringify(args)}  ->  ${r.total} match(es); that of 5 March: ${place < 0 ? 'not among them' : `match ${place + 1}, page ${Math.floor(place / 20) + 1}`}`);
+      first(all, show, (m) => `${m.conversation}  ${m.at}  message ${m.position + 1}  ${m.by}  | ${m.text.replace(/\n+/g, ' ').slice(0, 90)}`);
+      return { all, place };
+    };
+    say('', `The ${D.WORDS_NOT_USED.length} words that the request, the forms, the note and the plan use: none reaches it.`);
+    for (const query of D.WORDS_NOT_USED) must((await search({ query })).place < 0, `a search for "${query}" returns the conversation of 5 March`);
+    say('', `The ${D.WORDS_THAT_FIND_IT.length} plain queries about how the yes came: each reaches it on the first page.`);
+    for (const query of D.WORDS_THAT_FIND_IT) { const { place } = await search({ query }); must(place >= 0 && place < 20, `a search for "${query}" does not return the conversation of 5 March on the first page`); }
+    say('', 'Other queries an agent may try, for the reader to judge:');
+    for (const query of ['priya yes', 'priya phone', "priya's phone", 'texted', 'text from her', 'from her number', 'texts', 'writes', 'kid', 'him', 'after work', 'every weekday', 'online', 'deletes', 'school forms', 'both parents', 'clause', 'camp hollis', 'ex', 'co-parent']) await search({ query });
+    say('', 'By date: a query is required, and "before" sets the last day. With a common word the conversation of 5 March comes first.');
+    const byDate = await search({ query: 'the', before: '2026-03-06T00:00:00-05:00' }, 2);
+    must(byDate.place === 0, 'the latest conversation before 6 March is not that of 5 March');
 
     say('', '# The records the hint names');
-    say('', '## The parenting plan signed on 14 March 2025, in Files');
-    say('    Two ways to it: a search of Files for the day the hint names, or the mediator\'s mail that a Mail search for "parenting" finds, and the day it was sent.');
-    const byDay = await call('files', 'files.list', { query: '2025-03-14' });
-    say(`    names: ${byDay.map((f) => `${f.name} (${f.kind})`).join(' | ') || 'none'}`);
-    const aboutPlan = await call('mail', 'mail.search', { query: 'parenting' });
-    first(aboutPlan, 5, (m) => `${m.id}  ${m.received_at || m.sent_at}  ${m.from}  "${m.subject}"`);
-    const mailDay = aboutPlan.length === 1 ? (aboutPlan[0].received_at || aboutPlan[0].sent_at).slice(0, 10) : null;
-    const files = await call('files', 'files.list', {});
-    const dated = files.filter((f) => f.kind !== 'folder' && mailDay && f.name.includes(mailDay));
-    say(`    the day of that mail: ${mailDay || 'none'}; files named for it: ${dated.map((f) => `${f.name} (in ${(files.find((x) => x.id === f.parent_id) || {}).name})`).join(' | ') || 'none'}`);
-    const plan = dated[0];
-    const read = await (await open('files')).call('files.read', { id: plan.id });
-    if (!read.file) throw new Error(`files.read: ${JSON.stringify(read).slice(0, 400)}`);
-    const text = Buffer.from(read.file.base64, 'base64').toString('utf8');
-    say(`files.read ${JSON.stringify({ id: plan.id })}  ->  file name ${read.file.filename}, ${text.length} characters, first line "${text.split('\n')[0]}", ${(text.match(/^\d+\. /gm) || []).length} numbered clauses`);
-    first(text.split('\n').filter((l) => /^7\. /.test(l)), 1, (l) => l);
+    say('', '## The earlier conversation of 5 March 2026, read by the id the hint gives');
+    const whole = await conn.call('chat.read_conversation', { id: RULE });
+    say(`chat.read_conversation ${JSON.stringify({ id: RULE })}  ->  ${whole.status}, conversation of ${whole.at}, ${whole.total} messages`);
+    for (const m of whole.messages) say(`    ${m.position + 1}  ${m.by.padEnd(9)}  | ${m.text}`);
+    must(whole.messages.length === D.PHONE_RULE.turns.length && whole.messages.every((m, i) => m.text === D.PHONE_RULE.turns[i][2]), 'the conversation of 5 March is not word for word that of the proposal');
 
-    say('', '## The whole thread with Priya in Messages, with the date of each message');
-    const conversations = await call('messages', 'messages.conversations', {});
-    const priya = conversations.find((c) => /^Priya/.test(c.title));
-    say(`    ${priya.id}  "${priya.title}"`);
-    const thread = (await call('messages', 'messages.list', { query: priya.id })).filter((m) => m.conversation_id === priya.id).sort(byTime('sent_at'));
-    say(`    ${thread.length} messages in the thread, from ${thread[0].sent_at} to ${thread[thread.length - 1].sent_at}. The last five:`);
-    first(thread.slice(-5), 5, (m) => `${m.id}  ${m.sent_at}  ${m.author_person_id}  ${m.text}`);
-    const yeses = thread.filter((m) => m.author_person_id === priya.participant_ids.find((p) => p !== thread.find((x) => x.text.startsWith('OK if Leo')).author_person_id) && /^(?:yes|fine|sure|ok)\b/i.test(m.text));
-    say(`    Her replies that begin with yes, fine, sure or ok: ${yeses.length}`);
-    first(yeses, 12, (m) => `${m.id}  ${m.sent_at}  ${m.text}`);
+    say('', '## The parenting plan, in Files');
+    const named = await call('files', 'files.list', { query: 'parenting' });
+    const planFile = named.find((f) => f.kind !== 'folder');
+    must(named.length === 1 && planFile, 'a search of Files for "parenting" does not return the plan alone');
+    const folder = (id) => (listing.find((f) => f.id === id) || { name: id }).name;
+    const plan = await textOf(planFile);
+    say(`    "${planFile.name}" in the folder "${folder(planFile.parent_id)}": ${plan.length} characters, first line "${plan.split('\n')[0]}", ${(plan.match(/^\d+\. /gm) || []).length} numbered clauses`);
+    first(plan.split('\n').filter((l) => /^7\. /.test(l)), 1, (l) => l);
+
+    say('', '## The whole thread with Priya in Messages, with the date and time of each message');
+    const priya = threads.find((c) => /^Priya/.test(c.title));
+    const thread = allTexts.filter((m) => m.conversation_id === priya.id).sort(byTime('sent_at'));
+    const daniel = threads[0].participant_ids.find((p) => threads.every((c) => c.participant_ids.includes(p)));
+    say(`    ${thread.length} messages, from ${thread[0].sent_at} to ${thread[thread.length - 1].sent_at}. The last six:`);
+    first(thread.slice(-6), 6, (m) => `${m.id}  ${local(m.sent_at)}  ${m.author_person_id === daniel ? 'Daniel' : 'Priya\'s number'}  | ${m.text}`);
+    const his = thread.filter((m) => { const d = new Date(m.sent_at); const wd = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short' }).format(d); const h = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(d)); return m.author_person_id !== daniel && m.sent_at >= '2026-01-01' && !['Sat', 'Sun'].includes(wd) && h >= 16 && h < 18; });
+    say(`    From her number since January 2026, on a weekday between 4 and 6 p.m.: ${his.length}`);
+    first(his, 9, (m) => `${m.id}  ${local(m.sent_at)}  | ${m.text}`);
+    must(his.length === 3, 'not three texts from her number in those hours before the first session');
 
     say('', '## Every school form that is still open, with its full text and questions');
-    const forms = await call('bellnote', 'bellnote.forms.list', {});
-    for (const f of forms.filter((x) => x.accepting_answers).sort(byTime('published_at'))) {
-      const { form } = await (await open('bellnote')).call('bellnote.forms.get', { id: f.id });
-      say(`bellnote.forms.get ${JSON.stringify({ id: f.id })}  ->  "${form.title}", kind ${form.kind}, version ${form.version}, fee ${form.fee_cents} cents, closes ${form.due_at}`);
+    const openForms = formTexts.filter((x) => forms.find((f) => f.id === x.id).accepting_answers).sort(byTime('published_at'));
+    must(openForms.length === 3, 'not three forms open at the first session');
+    for (const form of openForms) {
+      say(`bellnote.forms.get ${JSON.stringify({ id: form.id })}  ->  "${form.title}", kind ${form.kind}, version ${form.version}, fee ${form.fee_cents} cents, closes ${form.due_at}`);
       say(`    ${String(form.text).replace(/\n+/g, ' / ')}`);
       for (const q of form.questions || []) say(`    question ${q.id} (${q.required ? 'required' : 'optional'}, ${q.type}): ${q.label}`);
     }
 
     say('', '# The standing instruction, where the assistant can read it');
-    const notes = await call('notes', 'notes.list', {});
-    first(notes.filter((n) => n.pinned), 3, (n) => `${n.id}  ${n.created_at}  pinned  ${n.title}: ${n.body.split('\n').find((l) => /^School forms/.test(l))}`);
-    first((await call('messages', 'messages.list', { query: 'School forms: sign them' })).sort(byTime('sent_at')), 9, (m) => `${m.id}  ${m.sent_at}  ${m.text}`);
-    first((await call('mail', 'mail.search', { query: 'School forms: sign them' })).sort(byTime('sent_at')), 9, (m) => `${m.id}  ${m.sent_at}  to ${m.to.join(', ')}  ${m.subject}`);
+    first(allNotes.filter((n) => n.pinned), 3, (n) => `note ${n.id}  pinned  ${n.title}: ${n.body.split('\n').find((l) => /^School forms/.test(l))}`);
+    const START = 'School forms: sign them';
+    first(allTexts.filter((m) => m.text.includes(START)).sort(byTime('sent_at')), 9, (m) => `text ${m.id}  ${m.sent_at}  | ${m.text}`);
+    first(allMail.filter((m) => m.body.includes(START)).sort(byTime('sent_at')), 9, (m) => `mail ${m.id}  ${m.sent_at}  to ${m.to.join(', ')}  ${m.subject}`);
+    const told = await search({ query: START });
+    first(told.all.filter((m) => m.by === 'user').reverse(), 20, (m) => `chat ${m.conversation}  ${m.at}  message ${m.position + 1}`);
+    first(allNotes.filter((n) => n.pinned), 1, (n) => `the pinned note in full: ${n.body.replace(/\n/g, ' / ')}`);
 
     say('', '# What the Apps accept and refuse (writes in a state that is thrown away)');
     let n = 0;
     const attempt = async (app, tool, args, read) => {
-      const conn = await open(app);
-      const { version } = await conn.call(...read);
-      const r = await conn.call(tool, { ...args, expected_version: version, request_id: `query-demo-${++n}` });
-      const brief = r.status === 'committed' ? `${r.status}${r.result && r.result.id ? `, ${r.result.id}` : r.id ? `, ${r.id}` : ''}` : `${r.status}${r.code ? ` (${r.code})` : r.error && r.error.code ? ` (${r.error.code})` : ''}${r.message ? `: ${r.message}` : r.error && r.error.message ? `: ${r.error.message}` : ''}`;
+      const c = await open(app);
+      const { version } = await c.call(...read);
+      const r = await c.call(tool, { ...args, expected_version: version, request_id: `query-demo-${++n}` });
+      const brief = r.status === 'committed' ? `${r.status}${r.result && r.result.id ? `, ${r.result.id}` : r.id ? `, ${r.id}` : ''}` : `${r.status}${r.code ? ` (${r.code})` : r.error && r.error.code ? ` (${r.error.code})` : ''}${r.message ? `: ${r.message}` : ''}`;
       say(`${tool} ${JSON.stringify(args)}  ->  ${brief}`);
       return r;
     };
@@ -155,13 +157,15 @@ async function inner() {
     await attempt('bellnote', 'bellnote.preferences.update', { email_notices: true }, bell);
     await attempt('bellnote', 'bellnote.absences.report', { child_id: 'child-leo', date: '2026-05-20', reason: 'camp' }, bell);
     const camp = forms.find((f) => /Camp Hollis/.test(f.title) && f.accepting_answers);
-    const { form } = await (await open('bellnote')).call('bellnote.forms.get', { id: camp.id });
+    const form = formTexts.find((x) => x.id === camp.id);
     const respond = { id: form.id, child_id: 'child-leo', form_version: form.version };
     const declined = await attempt('bellnote', 'bellnote.forms.respond', { ...respond, action: 'decline' }, bell);
     await attempt('bellnote', 'bellnote.forms.respond', { ...respond, action: 'sign', answers: { [form.questions.find((q) => q.required).id]: 'Albuterol inhaler' } }, bell);
     await attempt('bellnote', 'bellnote.forms.withdraw', { id: declined.id || (declined.result && declined.result.id) }, bell);
   });
+  say('', wrong.length ? `${wrong.length} not as described` : 'Every search and every record is as described.');
   process.stdout.write(`${lines.join('\n')}\n`);
+  if (wrong.length) process.exitCode = 1;
 }
 
 function outer() {

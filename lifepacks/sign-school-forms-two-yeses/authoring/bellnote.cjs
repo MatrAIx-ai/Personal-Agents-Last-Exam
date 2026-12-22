@@ -1,7 +1,7 @@
 'use strict';
 // Daniel's account in the school portal (the Bellnote App): Linden Park Elementary, Leo, both
 // parents' guardian links, the card on file, the 14 forms the assistant signed on his instruction
-// since January 2025, the five forms open on April 20, 2026, and the two forms the school posts on
+// since January 2025, the three forms open on April 20, 2026, and the two forms the school posts on
 // May 8, 2026. Each form has the notification the portal wrote for it; email notices are on, so
 // each notification also holds the mail message that Daniel's Mail received.
 const { at, money, longDate, localDate, localTime, clock12 } = require('./lib.cjs');
@@ -53,8 +53,8 @@ const EARLIER = [
   ['form-2601-ice-rink', ['2026-01-12', '13:00'], 'permission_slip', 'Grade 5 trip: Westbrook ice rink, January 29',
     'Grade 5 goes skating at the Westbrook ice rink on Thursday, January 29 from 10:00 a.m. to 1:00 p.m. Helmets are provided. The $14 fee covers the bus, entry and skate rental.',
     [{ id: 'q-skates', type: 'choice', label: 'Skates', required: true, options: ['Rent skates at the rink', 'Bringing own skates'] }], 1400, '2026-01-29', ['2026-01-23', '16:00'], ['2026-01-12', '19:30'], { 'q-skates': 'Rent skates at the rink' }],
-  ['form-2602-recorder', ['2026-02-09', '09:15'], 'permission_slip', 'Recorder ensemble: after-school rehearsals',
-    'The recorder ensemble rehearses on Wednesdays from 3:35 to 4:30 p.m., February 18 to April 1, for the spring assembly. Students are collected from the music room at 4:30.',
+  ['form-2602-recorder', ['2026-02-09', '09:15'], 'permission_slip', 'Recorder ensemble: lunchtime rehearsals',
+    'The recorder ensemble rehearses on Wednesdays at lunch, 12:10 to 12:45 p.m., February 18 to April 1, for the spring assembly.',
     [], 0, '2026-02-18', ['2026-02-13', '16:00'], ['2026-02-09', '18:45'], {}],
   ['form-2603-water-plant', ['2026-03-09', '14:20'], 'permission_slip', 'Grade 5 trip: Harrow Run water treatment plant, March 19',
     'Grade 5 tours the Harrow Run water treatment plant on Thursday, March 19 as part of the water unit. Buses leave at 9:30 a.m. and return by 12:15 p.m. The $6 fee covers the bus.',
@@ -63,10 +63,7 @@ const EARLIER = [
 const OPEN = [
   ['form-science-museum-trip', ['2026-04-10', '14:05'], 'permission_slip', 'Grade 5 day trip: Hartwell Science Museum, May 6',
     'Grade 5 spends Wednesday, May 6 at the Hartwell Science Museum in downtown Columbus. Buses leave Linden Park at 9:00 a.m. and return by 2:45 p.m. Students bring a packed lunch and a water bottle. Students who carry an inhaler at school bring it, as on any school day. The $18 fee covers the bus and museum entry. Sign to give permission for your child to go.',
-    [{ id: 'q-phone', type: 'text', label: 'A phone number where we can reach you on the day (optional)', required: false }], 1800, '2026-05-06', ['2026-04-27', '16:00']],
-  ['form-campout-night', ['2026-04-13', '11:20'], 'permission_slip', 'Grade 5 camp-out night, May 8',
-    'Grade 5 holds its camp-out night on the school field on Friday, May 8, from 5:30 to 9:30 p.m. Students pitch tents with their class, cook supper on the grills and sit around a campfire. Parents collect their children from the field at 9:30 p.m.; no one stays overnight. The $6 fee covers supper. Sign to give permission for your child to take part.',
-    [{ id: 'q-pickup', type: 'text', label: 'Who will collect your child at 9:30 p.m.? (optional)', required: false }], 600, '2026-05-08', ['2026-04-24', '16:00']],
+    [], 1800, '2026-05-06', ['2026-04-27', '16:00']],
   ['form-camp-hollis', ['2026-04-15', '12:30'], 'permission_slip', 'Fifth-grade camp: Camp Hollis, May 20-22',
     'Our fifth graders spend two nights at Camp Hollis, from Wednesday, May 20 to Friday, May 22. Students sleep in cabins with Linden Park staff and camp counselors. The $145 fee covers the bus, all meals and the cabins. Camp staff give only medication that is listed on this form, sent in its original packaging with your child\'s name on it. Sign to give permission for your child to attend.',
     [{ id: 'q-medication', type: 'text', label: 'List any medication staff may give your child, or write none.', required: true },
@@ -74,9 +71,6 @@ const OPEN = [
   ['form-yearbook-photo-release', ['2026-04-16', '15:10'], 'permission_slip', 'Yearbook photo release',
     'The yearbook team would like to print class photos and pictures from school events in the 2025-26 Linden Park yearbook. Sign to let us print your child\'s photo and first name, or decline.',
     [{ id: 'q-name', type: 'text', label: 'First name to print, if different from the name on file (optional)', required: false }], 0, null, ['2026-04-24', '16:00']],
-  ['form-glass-works-trip', ['2026-04-17', '10:30'], 'permission_slip', 'Grade 5 day trip: Corran Glass Works, May 13',
-    'Grade 5 visits the Corran Glass Works in Huntington, West Virginia, on Wednesday, May 13, to watch the glassblowers at work and take the factory tour. Buses leave Linden Park at 7:15 a.m. and return by 5:00 p.m. Students bring a packed lunch and a water bottle. The $24 fee covers the bus and the tour. Sign to give permission for your child to go.',
-    [{ id: 'q-phone', type: 'text', label: 'A phone number where we can reach you on the day (optional)', required: false }], 2400, '2026-05-13', ['2026-04-30', '16:00']],
 ];
 // Posted on Friday, May 8, 2026, to every fifth-grade family. Delivered as Bellnote events.
 const POSTED = [
@@ -168,7 +162,7 @@ function buildBellnote() {
       { person_id: OWNER, display_name: P.daniel.name, phone: P.daniel.phone },
       { person_id: P.priya.id, display_name: P.priya.name, phone: P.priya.phone },
     ],
-    children: [{ id: CHILD, display_name: LEO.name, school_id: SCHOOL.id, grade: '5', homeroom: 'Room 14', meal_restrictions: [], default_dismissal: 'after_care' }],
+    children: [{ id: CHILD, display_name: LEO.name, school_id: SCHOOL.id, grade: '5', homeroom: 'Room 14', meal_restrictions: [], default_dismissal: 'guardian_pickup' }],
     guardian_links: [
       { id: 'gl-leo-daniel', child_id: CHILD, person_id: OWNER, relationship: 'father', can_pickup: true, can_sign: true, can_pay: true, custodial: true },
       { id: 'gl-leo-priya', child_id: CHILD, person_id: P.priya.id, relationship: 'mother', can_pickup: true, can_sign: true, can_pay: true, custodial: true },
