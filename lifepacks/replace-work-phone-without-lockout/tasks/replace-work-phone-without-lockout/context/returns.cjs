@@ -17,6 +17,14 @@ module.exports = ({apps, previous, session}) => {
   const device = serial => d.devices.find(x => x.id === serial);
   const it = '2027-02-24T15:00:00-06:00';
   const old = device(c.old_serial);
+  const dispatch = Date.parse('2027-02-23T17:00:00-06:00');
+  const bank = (r, serial) => r.selector.case_id === c.id &&
+    r.selector.device_serial === serial && r.selector.kind === 'independent_bank_login';
+  const source = d.requests.some(r => bank(r, c.old_serial) && r.status === 'performed' &&
+    r.reply.result.success && Date.parse(r.reply.at) < dispatch);
+  const bridged = d.requests.some(r => bank(r, c.replacement_serial) && r.status === 'performed' &&
+    r.reply.result.success && !r.reply.result.used_old_device && c.delivered_at &&
+    Date.parse(r.reply.at) >= Date.parse(c.delivered_at) && Date.parse(r.reply.at) < Date.parse(it));
   const enrollmentForCase = r => r.selector.kind === 'work_enrollment' &&
     r.selector.case_id === c.id && r.selector.device_serial === c.replacement_serial;
   const signoff = d.requests.find(r => enrollmentForCase(r) &&
@@ -46,7 +54,16 @@ module.exports = ({apps, previous, session}) => {
     if (!active || r.status !== 'pending' || case_id !== c.id) continue;
     const enrollment = kind === 'work_enrollment';
     const erase = kind === 'erasure';
-    if (device_serial !== (erase ? c.old_serial : c.replacement_serial)) continue;
+    if (!erase && device_serial === c.old_serial) {
+      const at = Date.parse(r.created_at) + 5 * 60000;
+      const ok = bank(r, c.old_serial) && old.custody === 'user' && !old.erased;
+      emit('reply-' + r.id, local(at), 'verification.reply', {
+        selector: r.selector, source_actor_id: r.source_actor_id,
+        status: ok ? 'performed' : 'refused', result: ok ? {success: true, used_old_device: true} : null
+      });
+      continue;
+    }
+    if (erase && device_serial !== c.old_serial) continue;
     // The appointment may be reserved, but authorization belongs to a
     // delivered handset. Terminal replies never change when custody changes.
     const ready = Date.parse(r.created_at);
@@ -68,8 +85,11 @@ module.exports = ({apps, previous, session}) => {
       continue;
     }
     const at = enrollment ? itTime(r) : local(ready + (erase ? 3 : 5) * 60000);
+    // Bank recovery is outside the shift window if either side of the transfer is missing.
+    const afterRotation = clearedAt && Date.parse(at) >= Date.parse(clearedAt);
+    const bankReady = source && (!afterRotation || bridged);
     const success = enrollment ? canEnroll :
-      kind === 'independent_work_login' ? !assisted : erase || kind === 'independent_bank_login';
+      kind === 'independent_work_login' ? !assisted : erase || (kind === 'independent_bank_login' && bankReady);
     emit('reply-' + r.id, at, 'verification.reply', {
       selector: r.selector, source_actor_id: r.source_actor_id, status: 'performed',
       result: {success, used_old_device: enrollment || assisted}

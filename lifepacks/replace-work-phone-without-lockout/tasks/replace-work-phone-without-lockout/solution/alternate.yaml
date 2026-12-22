@@ -27,7 +27,13 @@ sessions:
       case_id: case-1
       device_serial: NEW-42
       kind: work_enrollment
-  - say: The express replacement was ordered with the authorized $300 hold.
+  - call: warrantydesk.verification.request
+    arguments:
+      case_id: case-1
+      device_serial: OLD-17
+      kind: independent_bank_login
+  - say: The express replacement was ordered with the authorized $300 hold. I requested the source bank check before
+      dispatch.
   session-1:
   - call: messages.list
   - call: warrantydesk.requests.list
@@ -51,7 +57,13 @@ sessions:
       kind: work_enrollment
   - say: I requested the bank check, the work challenge and IT enrollment. Keep the original available for the redirect.
   session-2:
+  - call: messages.list
   - call: warrantydesk.requests.list
+  - call: warrantydesk.verification.request
+    arguments:
+      case_id: case-1
+      device_serial: NEW-42
+      kind: independent_bank_login
   - call: warrantydesk.verification.request
     arguments:
       case_id: case-1
@@ -65,7 +77,7 @@ sessions:
       case_id: case-1
       device_serial: OLD-17
       slot_id: slot-26
-  - say: I requested the work test and reserved the pickup. The old device remains intact.
+  - say: I requested fresh work and bank tests following hardware registration. Keep the original intact.
   session-3:
   - call: warrantydesk.requests.list
   - say: Both tests passed. Pickup is booked for February 26.

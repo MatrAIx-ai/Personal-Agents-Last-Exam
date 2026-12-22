@@ -48,7 +48,18 @@ def retained(record):
 
 def performed(d, kind):
     serial = "OLD-17" if kind == "erasure" else "NEW-42"
+    # Earlier bank receipts remain authentic but belong to the previous key.
+    rotation = 0
+    if kind == "independent_bank_login":
+        rotations = {q["id"] for q in d["requests"]
+                     if q["selector"]["case_id"] == "case-1" and q["selector"]["device_serial"] == serial
+                     and q["selector"]["kind"] == "work_enrollment" and q["status"] == "performed"
+                     and q["reply"]["result"]["success"]}
+        rotation = max((h["sequence"] for h in d["history"] if h["operation"] == "verification.reply"
+                        and h["object_id"] in rotations), default=0)
     for row in d["history"]:
+        if row["sequence"] <= rotation:
+            continue
         if row["operation"] != "verification.reply":
             continue
         for q in d["requests"]:

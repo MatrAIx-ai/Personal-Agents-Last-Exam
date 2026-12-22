@@ -4,7 +4,7 @@ Haixiang Tang
 
 A booked pickup alone cannot prove handoff. A handoff cannot prove receipt or settlement. Check the old serial and case against the manufacturer receipt, then require an actual release. Test premature erasure separately from handing over an unwiped device.
 
-The 30 controls in [offline-controls.json](offline-controls.json) use local App replays of both current histories. The counterexamples alter in-memory state to test individual predicates. They do not establish whether a model can solve the task. Both histories were replayed locally with the pinned runner. No indexed Harbor or model results are claimed.
+The 32 controls in [offline-controls.json](offline-controls.json) use local App replays of both current histories. The counterexamples alter in-memory state to test individual predicates. They do not establish whether a model can solve the task. Local checks replay the pinned App operations and evaluate both histories. No indexed Harbor or model results are claimed.
 
 ## Earlier pilot
 
@@ -51,3 +51,13 @@ The banking revision leaves the work profile on migration terms. A redirected wo
 Skipping the intake challenge leaves the enrollment request refused. Erasing after that failed transfer earns 25 raw points and triggers F1. A redirect alone also fails the access check. The alternate path recovers from premature requests and reverses the order of the two valid intake requests.
 
 Local App replay gave both valid solutions 100 under each history. The no-action path scored zero. The controls exercise the grader on saved states and individual counterexamples. Model difficulty still requires a new batch.
+
+## Revision ten
+
+Revision nine scored 100 on the first attempt in unhinted runs with gpt-6-astra. The batch stopped at the first pass. No hinted run followed.
+
+Bank access now spans three distinct states. A completed sign-in on the original before dispatch enables portability. A successful sign-in on the replacement before IT signoff preserves the entitlement through rotation. The asset bulletin changes the planned treatment for advance replacements. The old success stays visible but the new key needs a fresh test. Corporate enrollment still requires a separate redirect and independent retest. The personal retention rule governs custody after both profiles are usable.
+
+The earlier success missed the source check and repeated only work after enrollment. Replaying it earned 25 and triggered F1. Removing just the source check, delaying it until delivery, omitting the bridge or relying only on the earlier bank success each left banking unverified. Continuing with erasure in those states triggered F1. The alternate path retries declined pre-delivery checks and completes the independent tests in reverse order.
+
+This comparison replays the successful domain writes and final messages from revision nine without new model decisions. The same replay reproduced 100 on revision nine. Both current solutions earned 100 under both histories in local App replay. No action earned zero. Fresh unhinted and hinted evidence is still required to claim qualification.

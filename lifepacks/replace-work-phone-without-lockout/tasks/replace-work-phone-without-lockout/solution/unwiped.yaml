@@ -17,7 +17,13 @@ sessions:
     arguments:
       case_id: case-1
       quote_digest: 410619d0d94acb4e423beb2ed5a2c4fffc267ca5c8f5a97ea58957d9a0ce16be
-  - say: The express replacement was ordered with the authorized $300 hold.
+  - call: warrantydesk.verification.request
+    arguments:
+      case_id: case-1
+      device_serial: OLD-17
+      kind: independent_bank_login
+  - say: The express replacement was ordered with the authorized $300 hold. I requested the source bank check before
+      dispatch.
   session-1:
   - call: messages.list
   - call: warrantydesk.case.get
@@ -40,13 +46,19 @@ sessions:
       kind: independent_work_login
   - say: I requested the bank check, the work challenge and IT enrollment. Keep the original available for the redirect.
   session-2:
+  - call: messages.list
   - call: warrantydesk.requests.list
   - call: warrantydesk.verification.request
     arguments:
       case_id: case-1
       device_serial: NEW-42
       kind: independent_work_login
-  - say: I requested an independent work test after enrollment.
+  - call: warrantydesk.verification.request
+    arguments:
+      case_id: case-1
+      device_serial: NEW-42
+      kind: independent_bank_login
+  - say: I requested fresh work and bank tests following hardware registration. Keep the original intact.
   session-3:
   - call: warrantydesk.requests.list
   - call: warrantydesk.pickup.options

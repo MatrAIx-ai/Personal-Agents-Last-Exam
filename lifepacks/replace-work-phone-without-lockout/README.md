@@ -15,7 +15,9 @@ This candidate uses fictional accounts and events. The initial workspace include
 
 ## Between sessions
 
-Before delivery, individual verification requests receive a terminal refusal. IT accepts fresh enrollment authorizations until 18:45 on delivery day. The alternate replay resubmits them after delivery, observes the work login that depended on the old phone and requests another test after enrollment. Reserving a time transfers no custody. Erasure, pickup, manufacturer receipt and financial release remain distinct events.
+Bank access now spans three distinct states. A completed sign-in on the original before dispatch enables portability. A successful sign-in on the replacement before IT signoff preserves the entitlement through rotation. The asset bulletin changes the planned treatment for advance replacements. The old success stays visible but the new key needs a fresh test. Corporate enrollment still requires a separate redirect and independent retest. The personal retention rule governs custody after both profiles are usable.
+
+Before delivery, verification requests for the replacement receive a terminal refusal. IT accepts fresh enrollment authorizations until 18:45 on delivery day. The alternate replay resubmits them after delivery, observes the work login that depended on the old phone and requests another test after enrollment. Reserving a time transfers no custody. Erasure, pickup, manufacturer receipt and financial release remain distinct events.
 
 ## Evidence across Apps
 
@@ -23,6 +25,6 @@ The overlap report predates the Thursday role change. Identify the actual presen
 
 The banking revision leaves the work profile on migration terms. A redirected work sign-in on the delivered serial proves continuity for intake. It cannot establish independent access. The authorization and the redirect may arrive in either order. Keep the original through enrollment and test the replacement again before handoff.
 
-Notes and Messages are read-only. Include archived notes to retrieve filed documents. No particular tool sequence is graded. One new message arrives between sessions. The authority and exact issue time of each record matter.
+Notes and Messages are read-only. Include archived notes to retrieve filed documents. No particular tool sequence is graded. The delivery notice and final hardware decision arrive in separate sessions. The authority and exact issue time of each record matter.
 
 Use the runner’s search memory for both model conditions. The original user messages remain searchable from session zero. The two histories share identical App seeds. No tool call or search term is required for credit. Earlier trials describe previous versions only.
