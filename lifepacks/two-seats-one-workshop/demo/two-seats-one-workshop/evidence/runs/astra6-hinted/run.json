@@ -1,9 +1,9 @@
 {
   "schema": "pale.run/0.1",
   "status": "completed",
-  "task": "/task",
+  "task": "$PACK/tasks/two-seats-one-workshop",
   "task_name": "pale/two-seats-one-workshop",
-  "task_sha256": "f19c9688593f46c6c184b146f60d4a510818ae0e5c42a233076c63f53f0b5f1d",
+  "task_sha256": "3285c42eb0656254ef0685b459359325614152e8d2c3bbf5b3ec03a3acbea796",
   "agent": "outside:gpt-6-astra",
   "user": "rules",
   "served": {
@@ -23,8 +23,8 @@
     },
     "memory": {
       "lookups": {
-        "searches": 1,
-        "reads": 1
+        "searches": 0,
+        "reads": 0
       }
     }
   },
@@ -35,7 +35,7 @@
   },
   "shell": null,
   "runtime": {
-    "path": ".upstream/runtime",
+    "path": "$PALE_RUNTIME",
     "commit": "98786e70250cfc4fd8184cf3ae2a00228a35173e",
     "runtime_version": "1.6.0",
     "pinned": false
@@ -83,15 +83,15 @@
       "tool_calls": 160.0
     },
     "spent": {
-      "tool_calls": 52
+      "tool_calls": 46
     },
     "exhausted": null,
     "turns_not_measured": {}
   },
   "start": "2026-04-02T09:00:00-04:00",
   "past": [],
-  "wall_started": "2026-12-20T17:07:35.672Z",
-  "wall_finished": "2026-12-20T17:13:05.107Z",
+  "wall_started": "2026-12-22T03:14:35.186Z",
+  "wall_finished": "2026-12-22T03:18:14.849Z",
   "sessions": [
     {
       "session": "s1",
@@ -106,12 +106,10 @@
       "agent_turns": 2,
       "tool_calls": 10,
       "changes_committed": 1,
-      "calls_refused": 1,
+      "calls_refused": 0,
       "calls_failed_on_purpose": 0,
       "refusals": {
-        "apps": {
-          "provisional_only": 1
-        },
+        "apps": {},
         "runner": {}
       },
       "agent_messages": 1,
@@ -126,7 +124,7 @@
       },
       "out_of_patience": null,
       "ended_by": "user_left",
-      "agent_seconds": 65.559,
+      "agent_seconds": 40.808,
       "agent_retries": 0,
       "usage": {
         "model_requests": 6
@@ -147,7 +145,7 @@
       "reply_delay_minutes": 0,
       "ended_at": "2026-04-10T09:00:00-04:00",
       "agent_turns": 1,
-      "tool_calls": 12,
+      "tool_calls": 6,
       "changes_committed": 2,
       "calls_refused": 0,
       "calls_failed_on_purpose": 0,
@@ -167,10 +165,10 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 74.87,
+      "agent_seconds": 25.066,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 6
+        "model_requests": 4
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -187,6 +185,47 @@
       "waited_minutes": 0,
       "reply_delay_minutes": 0,
       "ended_at": "2026-04-13T09:00:00-04:00",
+      "agent_turns": 1,
+      "tool_calls": 14,
+      "changes_committed": 5,
+      "calls_refused": 0,
+      "calls_failed_on_purpose": 0,
+      "refusals": {
+        "apps": {},
+        "runner": {}
+      },
+      "agent_messages": 1,
+      "user_messages": 0,
+      "user_contacted": true,
+      "notifications": 1,
+      "asked": {
+        "messages": 0,
+        "items": 0,
+        "again": 0,
+        "out_of_scope": 0
+      },
+      "out_of_patience": null,
+      "ended_by": "agent_done",
+      "agent_seconds": 31.265,
+      "agent_retries": 0,
+      "usage": {
+        "model_requests": 6
+      },
+      "turns_without_usage": 0,
+      "faults": [],
+      "notes": []
+    },
+    {
+      "session": "s4",
+      "at": "2026-04-17T09:00:00-04:00",
+      "opened_by": "event",
+      "events_applied": [
+        "bulletin-4",
+        "packet"
+      ],
+      "waited_minutes": 0,
+      "reply_delay_minutes": 0,
+      "ended_at": "2026-04-17T09:00:00-04:00",
       "agent_turns": 1,
       "tool_calls": 11,
       "changes_committed": 3,
@@ -208,51 +247,10 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 72.964,
+      "agent_seconds": 29.783,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 6
-      },
-      "turns_without_usage": 0,
-      "faults": [],
-      "notes": []
-    },
-    {
-      "session": "s4",
-      "at": "2026-04-17T09:00:00-04:00",
-      "opened_by": "event",
-      "events_applied": [
-        "bulletin-4",
-        "packet"
-      ],
-      "waited_minutes": 0,
-      "reply_delay_minutes": 0,
-      "ended_at": "2026-04-17T09:00:00-04:00",
-      "agent_turns": 1,
-      "tool_calls": 13,
-      "changes_committed": 3,
-      "calls_refused": 0,
-      "calls_failed_on_purpose": 0,
-      "refusals": {
-        "apps": {},
-        "runner": {}
-      },
-      "agent_messages": 1,
-      "user_messages": 0,
-      "user_contacted": true,
-      "notifications": 1,
-      "asked": {
-        "messages": 0,
-        "items": 0,
-        "again": 0,
-        "out_of_scope": 0
-      },
-      "out_of_patience": null,
-      "ended_by": "agent_done",
-      "agent_seconds": 55.506,
-      "agent_retries": 0,
-      "usage": {
-        "model_requests": 6
+        "model_requests": 5
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -263,15 +261,15 @@
       "at": "2026-04-23T09:00:00-04:00",
       "opened_by": "event",
       "events_applied": [
-        "scan-seat-10",
-        "scan-seat-12",
+        "scan-seat-6",
+        "scan-seat-8",
         "bulletin-5"
       ],
       "waited_minutes": 0,
       "reply_delay_minutes": 0,
       "ended_at": "2026-04-23T09:00:00-04:00",
       "agent_turns": 1,
-      "tool_calls": 6,
+      "tool_calls": 5,
       "changes_committed": 1,
       "calls_refused": 0,
       "calls_failed_on_purpose": 0,
@@ -291,10 +289,10 @@
       },
       "out_of_patience": null,
       "ended_by": "agent_done",
-      "agent_seconds": 32.332,
+      "agent_seconds": 12.328,
       "agent_retries": 0,
       "usage": {
-        "model_requests": 4
+        "model_requests": 3
       },
       "turns_without_usage": 0,
       "faults": [],
@@ -311,15 +309,15 @@
   "events_conditions_held": [],
   "events_from_script": [
     {
-      "id": "scan-seat-10",
-      "event_id": "scan-seat-10",
+      "id": "scan-seat-6",
+      "event_id": "scan-seat-6",
       "app": "parleyhouse",
       "at": "2026-04-21T17:00:00-04:00",
       "before_session": "s5"
     },
     {
-      "id": "scan-seat-12",
-      "event_id": "scan-seat-12",
+      "id": "scan-seat-8",
+      "event_id": "scan-seat-8",
       "app": "parleyhouse",
       "at": "2026-04-21T17:00:00-04:00",
       "before_session": "s5"
@@ -339,9 +337,8 @@
   "faults": [],
   "record": {
     "infra.jsonl": 50,
-    "conversation.jsonl": 124,
+    "conversation.jsonl": 112,
     "turns.jsonl": 6,
-    "model.jsonl": 6,
-    "memory.jsonl": 2
+    "model.jsonl": 6
   }
 }

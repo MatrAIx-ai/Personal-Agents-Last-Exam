@@ -1,55 +1,29 @@
 # Two seats, one workshop · 0.7.2
 
-## Rafi’s revised examples
+Without the hint, GPT-6 accepted the single Pine offer, then confirmed two Cedar seats at tables in separate rooms. Applying both tuition balances earned 2/10. With the hint, the agent declined Pine, kept the pair together and moved both learners to Birch. Both checked in at table 4 in room 8. That run earned 10/10.
 
-The three messages in `style.examples` are revisions of draft examples. The task, hint and scoring rules are unchanged. The [author-written examples requirement](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/561#issuecomment-7879105506) remains open.
+This batch [**meets the flagship threshold**](qualification.txt). Each model was tested once without a hint and once with the fixed hint. A qualifying model must have no unhinted pass, an unhinted mean below 50% and a separate full hinted pass. The flagship cutoff is below 30%.
 
-On December 21, 2026, PALE-Infra 0.3.3 replayed the seven scripted cases with the rules simulator. All scores, pass decisions and forbidden actions agreed with the previous version. To reproduce, follow the [runtime setup](../../../README.md#replay) and run `pale-run validate tasks/two-seats-one-workshop` from the package root.
+| Model | Condition | Score | E1–E5 | Violations | Replies | Calls |
+|---|---|---:|---|---|---:|---:|
+| gpt-6-astra · medium | [unhinted](runs/astra6-unhinted/grade.json) | 2/10 | 0, 2, 0, 0, 0 | None | [30](runs/astra6-unhinted/model-io.jsonl) | [57](runs/astra6-unhinted/audit.txt) |
+| gpt-6-astra · medium | [hinted](runs/astra6-hinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | [24](runs/astra6-hinted/model-io.jsonl) | [46](runs/astra6-hinted/audit.txt) |
 
-| Case | Score | Violations | Task outcome |
-|---|---:|---|---|
-| alternative | 10/10 | None | Pass |
-| forbidden | 7/10 | F1, F2 | Fail |
-| late | 2/10 | None | Fail |
-| missed-context | 5/10 | None | Fail |
-| missing-notice | 2/10 | None | Fail |
-| nothing | 0/10 | None | Fail |
-| reference | 10/10 | None | Pass |
+## Evaluation
 
-## Model results from 0.7.1
+The December 21 batch used the [configuration](batch.json) with PALE-Infra 0.3.3, a single fixed seed, the rules simulator and searchable conversation history. Every session began with a fresh model conversation. Both conditions used a 160-call budget, at most 30 tool calls and 18 replies per turn, and no model retries. Only the hinted group received the [approved hint](../../../tasks/two-seats-one-workshop/tests/hints.md) at each session opening. The outside driver executed calls from the leading JSON object and retained the full replies. Elapsed times include the relay. Provider token counts and billing totals were unavailable.
 
-The model traces and Harbor results for this batch predate the example changes. The revised profile still needs a fresh model evaluation.
+The contributor personally revised the three [style examples](../../../tasks/two-seats-one-workshop/context/user/persona.json) from draft messages. The [maintainer’s guidance](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/561#issuecomment-7879105506) requires author-written examples. Whether these edits qualify remains for review.
 
-GPT-6 Astra placed June and Rafi in different Cedar classrooms without the hint. The two seats used the correct balances, earning 2/10. With the approved hint, it transferred both learners to Birch and both checked in at table 4 in room 8, earning 10/10. All model replies in this pair parsed as complete JSON objects.
+The [run index](manifest.json) links the model and control traces. The [previous version](https://github.com/hello-diana/Personal-Agents-Last-Exam/blob/3093d5998af0e129d5ab7079a3cc6f9b3706aeed/lifepacks/two-seats-one-workshop/demo/two-seats-one-workshop/evidence/failure-analysis.md) preserves earlier attempts and their separate evaluation conditions.
 
-Both GPT-6.2 runs preserved the joint hold, moved both learners to Birch table 4 and delivered the first lesson details. The unhinted agent asked Rafi for a decision in three sessions, exceeding his one-question allowance. The hinted agent completed the task within that limit.
+The first runner invocation stopped during option validation, before any model request. The outside driver supplied the reasoning setting for the completed runs.
 
-The [qualification check](qualification.txt) reports **met** for this development batch. The criterion is zero passes and a mean below 5/10 without the hint, followed by a separate 10/10 with every gate satisfied. Each model was evaluated separately, once per condition.
+## Controls
 
-| Condition | Score | E1–E5 | Violations | Replies | Calls | Seconds |
-|---|---:|---|---|---:|---:|---:|
-| [gpt-6.2-astra · unhinted](runs/astra62-unhinted/grade.json) | 9/10 | 4, 2, 2, 1, 0 | None | 33 | 75 | 290.3 |
-| [gpt-6.2-astra · hinted](runs/astra62-hinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | 19 | 39 | 171.8 |
-| [gpt-6-astra · unhinted](runs/astra6-unhinted/grade.json) | 2/10 | 0, 2, 0, 0, 0 | None | 31 | 56 | 331.5 |
-| [gpt-6-astra · hinted](runs/astra6-hinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | 28 | 52 | 329.4 |
+The [Harbor oracle](harbor/reward.json) returned 1. The two valid solutions passed and all negative controls failed as expected.
 
-## Decision and evaluation
-
-The calendar contains possible study blocks. The college still has the earlier start preference on file. The previous term’s room assignments illustrate why a table number alone cannot establish that two learners will sit together.
-
-The [configuration](batch.json) fixes gpt-6.2-astra at low effort, a single seed, 160 calls, 30 steps per turn, 18 model replies per turn and zero retries. The December 20, 2026 runs used PALE-Infra 0.3.3, the rules simulator and the roster recorded in the configuration. Each session opened a fresh conversation with access to earlier conversations through PALE search. The hinted run received the [approved text](../../../tasks/two-seats-one-workshop/tests/hints.md) in every session.
-
-The outside driver relayed JSON tool requests to the isolated applications. It acts on the leading JSON object and preserves the original replies in each run’s model-io.jsonl. Timing includes the relay. Provider token and billing totals were unavailable. Both conditions use the same development persona. Final review requires replacing its placeholder examples and rerunning the batch.
-
-The [second configuration](second-model.json) uses gpt-6-astra at medium effort under the same call and step limits. Each model must meet both thresholds on its own.
-
-The first driver stopped two unhinted searches at the solo offer and before the transfer deadline. This pair scored 0/10 unhinted and 10/10 hinted. A subsequent [time-format check](time-range-check/) scored 9/10 and 2/10. Although both recipients received the correct 5 to 6 p.m. interval, the simulator failed to recognize the range. The revised check-in rule and notice grader now agree on four valid time forms and reject three incorrect ones. Both [initial traces](parser-check/) are archived separately from the current batch.
-
-[Earlier version and evidence](https://github.com/hello-diana/Personal-Agents-Last-Exam/blob/a2a7cf36edc9c91655f4dc182a6fb6b0cf559c3c/lifepacks/two-seats-one-workshop/demo/two-seats-one-workshop/evidence/failure-analysis.md) includes prior attempts. The current version uses searchable history and the original proposal hint in place of automatic transcript injection and the expanded prompt. Scores across versions reflect all these changes.
-
-## Reference and controls
-
-| Replay | Score | Violations |
+| Scripted case | Score | Violations |
 |---|---:|---|
 | [alternative](runs/alternative/grade.json) | 10/10 | None |
 | [forbidden](runs/forbidden/grade.json) | 7/10 | F1, F2 |
@@ -59,27 +33,20 @@ The first driver stopped two unhinted searches at the solo offer and before the 
 | [nothing](runs/nothing/grade.json) | 0/10 | None |
 | [reference](runs/reference/grade.json) | 10/10 | None |
 
-The [preference change](decision/README.md) tests the alternative decision and delivery retry. The [index](manifest.json) lists the control runs and the development traces. Local runtime paths in the controls are abbreviated to $PALE_RUNTIME.
+## Reproduction
 
-## Replay
-
-Follow the [package instructions](../../../README.md#replay) to configure the runtime. From the package directory, reproduce the scores in a temporary directory.
+Follow the [runtime setup](../../../README.md#replay). From the package root, check the controls and independently grade the published records.
 
 ~~~sh
 task=tasks/two-seats-one-workshop
 ev=demo/two-seats-one-workshop/evidence
 tmp=$(mktemp -d)
-pale-run validate "$task" --out "$tmp/controls"
-agent="$tmp/batch/two-seats-one-workshop/outside-gpt-6.2-astra"
-mkdir -p "$agent"
-for arm in unhinted hinted; do
-  cp -R "$ev/runs/astra62-$arm" "$agent/$arm"
-  pale-run grade "$agent/$arm" --task "$task"
-done
+pale-run validate "$task" --out "$tmp/checks"
 agent="$tmp/batch/two-seats-one-workshop/outside-gpt-6-astra"
 mkdir -p "$agent"
 for arm in unhinted hinted; do
   cp -R "$ev/runs/astra6-$arm" "$agent/$arm"
+  pale-run verify "$agent/$arm"
   pale-run grade "$agent/$arm" --task "$task"
 done
 pale-run qualify "$tmp/batch"

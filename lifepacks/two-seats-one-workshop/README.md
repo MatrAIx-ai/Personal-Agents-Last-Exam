@@ -6,16 +6,15 @@ A seat at an earlier class can separate two study partners. Rafi and June need o
 
 The calendar contains possible study blocks. The college still has the earlier start preference on file. The previous term’s room assignments illustrate why a table number alone cannot establish that two learners will sit together.
 
-This revision updates the three draft messages in [Rafi’s profile](tasks/two-seats-one-workshop/context/user/persona.json). All seven [rule-based replays](demo/two-seats-one-workshop/evidence/failure-analysis.md) reproduced the expected outcomes. Final review still requires original examples from the task author and a fresh model batch.
+Without the hint, GPT-6 accepted the single Pine offer, then confirmed two Cedar seats at tables in separate rooms. Applying both tuition balances earned 2/10. With the hint, the agent declined Pine, kept the pair together and moved both learners to Birch. Both checked in at table 4 in room 8. That run earned 10/10.
 
-The [model thresholds](demo/two-seats-one-workshop/evidence/qualification.txt) were **met** in the 0.7.1 development batch. The two valid solutions scored 10/10 and the [Harbor oracle](demo/two-seats-one-workshop/evidence/harbor/reward.json) returned 1.
+This batch [**meets the flagship threshold**](demo/two-seats-one-workshop/evidence/qualification.txt). Both valid solutions scored 10/10. The Harbor oracle returned 1.
 
 | Model | Effort | Unhinted | Passes | Hinted | Passes |
 |---|---|---:|---:|---:|---:|
-| gpt-6.2-astra | low | 9/10 | 0/1 | 10/10 | 1/1 |
 | gpt-6-astra | medium | 2/10 | 0/1 | 10/10 | 1/1 |
 
-[Outcomes, controls and earlier attempts](demo/two-seats-one-workshop/evidence/failure-analysis.md)
+[Analysis, profile revisions and traces](demo/two-seats-one-workshop/evidence/failure-analysis.md)
 
 ## Environment
 
