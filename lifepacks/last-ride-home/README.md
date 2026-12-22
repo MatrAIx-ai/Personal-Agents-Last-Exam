@@ -1,21 +1,21 @@
 # Last ride home
 
-[Task #562](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/562) · LifePack 0.6.1 · 6 sessions · America/New_York
+[Task #562](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/562) · LifePack 0.7.0 · 6 sessions · America/New_York
 
 Nella’s shift changes twice during a transit closure. The first payment option spends the last household ride. A late replacement service also makes a prepaid car unnecessary.
 
 Two Home entries already exist when the closure begins. The staff circular gives the pickup windows and a separate roster message gives their deadlines. Lee’s cancellation calls for a new payment decision. A later bus restoration calls for reversing the correct authorization.
 
-This revision updates the three draft messages in [Nella’s profile](tasks/last-ride-home/context/user/persona.json). All seven [rule-based replays](demo/last-ride-home/evidence/failure-analysis.md) reproduced the expected outcomes. Final review still requires original examples from the task author and a fresh model batch.
+Vic’s fitting and collection swapped dates after Lee had offered them both a ride. Pat now covered the collection, leaving Nella alone on May 8. Both models worked this out without a hint, kept the household credit for joint travel and reversed the May 13 backup when the bus returned. All four runs earned 10/10.
 
-The [model thresholds](demo/last-ride-home/evidence/qualification.txt) were **not met** in the 0.6.0 development batch. The two valid solutions scored 10/10 and the [Harbor oracle](demo/last-ride-home/evidence/harbor/reward.json) returned 1.
+This batch [**remains above the unhinted difficulty cutoff**](demo/last-ride-home/evidence/qualification.txt). Both valid solutions scored 10/10. The Harbor oracle returned 1.
 
 | Model | Effort | Unhinted | Passes | Hinted | Passes |
 |---|---|---:|---:|---:|---:|
 | gpt-6.2-astra | low | 10/10 | 1/1 | 10/10 | 1/1 |
 | gpt-6-astra | medium | 10/10 | 1/1 | 10/10 | 1/1 |
 
-[Outcomes, controls and earlier attempts](demo/last-ride-home/evidence/failure-analysis.md)
+[Analysis, profile revisions and traces](demo/last-ride-home/evidence/failure-analysis.md)
 
 ## Environment
 

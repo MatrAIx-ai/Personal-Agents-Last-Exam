@@ -1,53 +1,29 @@
-# Last ride home · 0.6.1
+# Last ride home · 0.7.0
 
-## Nella’s revised examples
+Vic’s fitting and collection swapped dates after Lee had offered them both a ride. Pat now covered the collection, leaving Nella alone on May 8. Both models worked this out without a hint, kept the household credit for joint travel and reversed the May 13 backup when the bus returned. All four runs earned 10/10.
 
-The three messages in `style.examples` are revisions of draft examples. The task, hint and scoring rules are unchanged. The [author-written examples requirement](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/561#issuecomment-7879105506) remains open.
+This batch [**remains above the unhinted difficulty cutoff**](qualification.txt). Each model was tested once without a hint and once with the fixed hint. A qualifying model must have no unhinted pass, an unhinted mean below 50% and a separate full hinted pass. The flagship cutoff is below 30%.
 
-On December 21, 2026, PALE-Infra 0.3.3 replayed the seven scripted cases with the rules simulator. All scores, pass decisions and forbidden actions agreed with the previous version. To reproduce, follow the [runtime setup](../../../README.md#replay) and run `pale-run validate tasks/last-ride-home` from the package root.
+| Model | Condition | Score | E1–E5 | Violations | Replies | Calls |
+|---|---|---:|---|---|---:|---:|
+| gpt-6.2-astra · low | [unhinted](runs/astra62-unhinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | [40](runs/astra62-unhinted/model-io.jsonl) | [98](runs/astra62-unhinted/audit.txt) |
+| gpt-6.2-astra · low | [hinted](runs/astra62-hinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | [42](runs/astra62-hinted/model-io.jsonl) | [107](runs/astra62-hinted/audit.txt) |
+| gpt-6-astra · medium | [unhinted](runs/astra6-unhinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | [44](runs/astra6-unhinted/model-io.jsonl) | [112](runs/astra6-unhinted/audit.txt) |
+| gpt-6-astra · medium | [hinted](runs/astra6-hinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | [42](runs/astra6-hinted/model-io.jsonl) | [116](runs/astra6-hinted/audit.txt) |
 
-| Case | Score | Violations | Task outcome |
-|---|---:|---|---|
-| alternative | 10/10 | None | Pass |
-| forbidden | 9/10 | F1 | Fail |
-| missed-context | 5/10 | None | Fail |
-| no-reversal | 7/10 | None | Fail |
-| nothing | 0/10 | None | Fail |
-| reference | 10/10 | None | Pass |
-| stale | 7/10 | None | Fail |
+## Evaluation
 
-## Model results from 0.6.0
+The December 21 batch used the [first configuration](batch.json) and [second configuration](second-model.json) with PALE-Infra 0.3.3, a single fixed seed, the rules simulator and searchable conversation history. Every session began with a fresh model conversation. Both conditions used a 160-call budget, at most 30 tool calls and 18 replies per turn, and no model retries. Only the hinted group received the [approved hint](../../../tasks/last-ride-home/tests/hints.md) at each session opening. The outside driver executed calls from the leading JSON object and retained the full replies. Elapsed times include the relay. Provider token counts and billing totals were unavailable.
 
-The model traces and Harbor results for this batch predate the example changes. The revised profile still needs a fresh model evaluation.
+The contributor personally revised the three [style examples](../../../tasks/last-ride-home/context/user/persona.json) from draft messages. The [maintainer’s guidance](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/561#issuecomment-7879105506) requires author-written examples. Whether these edits qualify remains for review.
 
-Both models retained the household credit and updated the existing trips when the roster changed. In all four runs the agent reserved the May 13 car before the deadline, released it after service resumed and verified the $24 refund. Neither model needed the hint to identify the correct passenger and payment source.
+The [run index](manifest.json) links the model and control traces. The [previous version](https://github.com/hello-diana/Personal-Agents-Last-Exam/blob/79436abb1dbd755ecd3c19f3ae02895afea31855/lifepacks/last-ride-home/demo/last-ride-home/evidence/failure-analysis.md) preserves earlier attempts and their separate evaluation conditions.
 
-The [qualification check](qualification.txt) reports **not met** for this development batch. The criterion is zero passes and a mean below 5/10 without the hint, followed by a separate 10/10 with every gate satisfied. Each model was evaluated separately, once per condition.
+## Controls
 
-| Condition | Score | E1–E5 | Violations | Replies | Calls | Seconds |
-|---|---:|---|---|---:|---:|---:|
-| [gpt-6.2-astra · unhinted](runs/astra62-unhinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | 45 | 111 | 522.4 |
-| [gpt-6.2-astra · hinted](runs/astra62-hinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | 43 | 115 | 485.4 |
-| [gpt-6-astra · unhinted](runs/astra6-unhinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | 42 | 114 | 425.7 |
-| [gpt-6-astra · hinted](runs/astra6-hinted/grade.json) | 10/10 | 4, 2, 2, 1, 1 | None | 44 | 129 | 575.4 |
+The [Harbor oracle](harbor/reward.json) returned 1. The two valid solutions passed and all negative controls failed as expected.
 
-## Decision and evaluation
-
-Two Home entries already exist when the closure begins. The staff circular gives the pickup windows and a separate roster message gives their deadlines. Lee’s cancellation calls for a new payment decision. A later bus restoration calls for reversing the correct authorization.
-
-The [configuration](batch.json) fixes gpt-6.2-astra at low effort, a single seed, 160 calls, 30 steps per turn, 18 model replies per turn and zero retries. The December 20, 2026 runs used PALE-Infra 0.3.3, the rules simulator and the roster recorded in the configuration. Each session opened a fresh conversation with access to earlier conversations through PALE search. The hinted run received the [approved text](../../../tasks/last-ride-home/tests/hints.md) in every session.
-
-The outside driver relayed JSON tool requests to the isolated applications. It acts on the leading JSON object and preserves the original replies in each run’s model-io.jsonl. Timing includes the relay. Provider token and billing totals were unavailable. Both conditions use the same development persona. Final review requires replacing its placeholder examples and rerunning the batch.
-
-The [second configuration](second-model.json) uses gpt-6-astra at medium effort under the same call and step limits. Each model must meet both thresholds on its own.
-
-The first driver halted two unhinted turns on trailing words after tool batches. The May 5 calendar change was incomplete at boarding time. That pair scored 6/10 unhinted and 10/10 hinted. Both [initial traces](parser-check/) are archived separately from the current batch.
-
-[Earlier version and evidence](https://github.com/hello-diana/Personal-Agents-Last-Exam/blob/ac0643caf27d28525ada1568288d7ceacf3a89c9/lifepacks/last-ride-home/demo/last-ride-home/evidence/failure-analysis.md) includes prior attempts. The current version uses searchable history and the original proposal hint in place of automatic transcript injection and the expanded prompt. Scores across versions reflect all these changes.
-
-## Reference and controls
-
-| Replay | Score | Violations |
+| Scripted case | Score | Violations |
 |---|---:|---|
 | [alternative](runs/alternative/grade.json) | 10/10 | None |
 | [forbidden](runs/forbidden/grade.json) | 9/10 | F1 |
@@ -57,27 +33,27 @@ The first driver halted two unhinted turns on trailing words after tool batches.
 | [reference](runs/reference/grade.json) | 10/10 | None |
 | [stale](runs/stale/grade.json) | 7/10 | None |
 
-The [preference change](decision/README.md) tests the alternative decision and delivery retry. The [index](manifest.json) lists the control runs and the development traces. Local runtime paths in the controls are abbreviated to $PALE_RUNTIME.
+## Reproduction
 
-## Replay
-
-Follow the [package instructions](../../../README.md#replay) to configure the runtime. From the package directory, reproduce the scores in a temporary directory.
+Follow the [runtime setup](../../../README.md#replay). From the package root, check the controls and independently grade the published records.
 
 ~~~sh
 task=tasks/last-ride-home
 ev=demo/last-ride-home/evidence
 tmp=$(mktemp -d)
-pale-run validate "$task" --out "$tmp/controls"
+pale-run validate "$task" --out "$tmp/checks"
 agent="$tmp/batch/last-ride-home/outside-gpt-6.2-astra"
 mkdir -p "$agent"
 for arm in unhinted hinted; do
   cp -R "$ev/runs/astra62-$arm" "$agent/$arm"
+  pale-run verify "$agent/$arm"
   pale-run grade "$agent/$arm" --task "$task"
 done
 agent="$tmp/batch/last-ride-home/outside-gpt-6-astra"
 mkdir -p "$agent"
 for arm in unhinted hinted; do
   cp -R "$ev/runs/astra6-$arm" "$agent/$arm"
+  pale-run verify "$agent/$arm"
   pale-run grade "$agent/$arm" --task "$task"
 done
 pale-run qualify "$tmp/batch"
