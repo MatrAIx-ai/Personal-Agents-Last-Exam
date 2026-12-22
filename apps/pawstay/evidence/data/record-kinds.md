@@ -1,15 +1,15 @@
 # Record kinds for PawStay, mirroring Rover
 
-Seed `fixtures/dataset.json` covers January 2025 through December 2026 in Etc/UTC. The availability projection covers January and February 2027. No source collection has occurred.
+Seed `fixtures/dataset.json` covers January 2025 through December 2026 in Etc/UTC. The availability projection covers January and February 2027. No directory records were collected.
 
 [Agreed revision](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/250#issuecomment-7826504080) · [Manifest](real-data.json) · [Record labels](labels.json) · [Checker output](real-data-report.md) · [HTML](real-data-report.html)
 
-**Evidence check failed.** The default seed has 499 records, all authored. No public listing was imported. Household history is simulated, including the earlier months. No observation has been backfilled. The six early scenarios reuse a subset of this simulation and are excluded from the default-seed count.
+**Evidence check failed.** The default seed has 661 records, all authored. No public listing was imported. Household history is simulated, including the earlier months. No observation has been backfilled. The six early scenarios reuse a subset of this simulation and are excluded from the default-seed count.
 
 | Record kind | Public? | Time-sensitive? | Source IDs / URLs | Collected locally | In the seed | Real / mixed / filled / synthetic | Reason if synthetic |
 | --- | --- | --- | --- | ---: | ---: | --- | --- |
-| providers | Yes | No | authored | 0 | 6 | 0 / 0 / 0 / 6 | Fictional prices, aliases, areas, household features and policy windows exercise different care constraints and the four deadlines. |
-| usage | Yes, available dates | Yes | authored | 0 | 12 | 0 / 0 / 0 / 12 | One fictional block per sitter per month for January and February 2027. Individual guest identities and occupancy are private. |
+| providers | Yes | No | authored | 0 | 60 | 0 / 0 / 0 / 60 | Fictional prices, aliases, areas, reputation summaries, household features and policy windows exercise different care constraints and the four deadlines. |
+| usage | Yes, available dates | Yes | authored | 0 | 120 | 0 / 0 / 0 / 120 | One fictional block per sitter per month for January and February 2027. Individual guest identities and occupancy are private. |
 | pets | No | No | authored | 0 | 2 | 0 / 0 / 0 / 2 | Household profiles require account access. |
 | care_revisions | No | No | authored | 0 | 48 | 0 / 0 / 0 / 48 | Private instructions vary by dog and stay. |
 | requests | No | No | authored | 0 | 2 | 0 / 0 / 0 / 2 | Private household enquiries. |
@@ -23,11 +23,19 @@ Seed `fixtures/dataset.json` covers January 2025 through December 2026 in Etc/UT
 
 ## Public source status
 
-The [reviewer's Seattle search](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/250#issuecomment-7787302408) reported 2,441 results on December 14. On December 17 both public page checks encountered [access checks](../layout/reference.json). Successful listing pages, records collected and raw listing files each total zero. There is no collection date, raw corpus, distribution, or raw-name scan to report. The published six are fixtures chosen for compatibility, price and policy tests. Each area has one sitter and each policy group has one or two. These small filter groups do not represent Seattle. Neither public kind has a collection manifest or raw files to hash. The checker drew no real examples for side-by-side review. The default JSON is 188,891 bytes before transport and passes the 2 MiB seed request limit in an actual Infra load.
+On December 22 a signed-out browser opened [the public search](https://www.rover.com/search/?location=Seattle%2C%20WA&service_type=overnight-boarding&pet_type=dog) and one linked profile for [layout review](../layout/README.md). The two local MHTML archives were used only to measure layout. Zero directory pages were ingested and zero records selected. No listing source, collection timestamp, raw directory corpus, or corresponding identifier scan exists. The checker drew no examples. Neither the [robots rules](https://www.rover.com/robots.txt) nor the [terms, §§4.1 and 14.1](https://www.rover.com/terms/tos/) provided a documented grant to redistribute a directory in this repository. We imported no names, photographs, personal contacts, addresses or review text.
 
-A permitted export or other documented right to use listing facts is needed. Keep source identities outside Git. Measure the eligible population, sample across nightly price, area and policy within the transport limit, replace identifiers and names, coarsen locations, rewrite text and remove contact details, profile URLs and source photos. Keep real, mixed and filled data distinct. Run the upstream collection statistics and leak scan on the private inputs before shipping an updated seed. The [nine generated images](../README.md#images-and-responsive-views) are original illustrations distributed under MIT to the extent of contributor rights.
+| Comparison | Product | App |
+| --- | ---: | ---: |
+| Seattle boarding on Dec 14, [reviewer count](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/250#issuecomment-7787302408) | 2,441 | 0 real |
+| First page seen on Dec 22 | 20 visible | 20 simulated per city |
+| Cedar Bay, Juniper Falls and Maple Sound | No corresponding real queries | 60 simulated total |
 
-From the repository root with [upstream tools](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/02a6c570be386b9b0fb52437439313efafc66eb5/skills/env/skills/env-real-data) in `$TOOLS`:
+The standard report places the whole simulated seed next to the earlier market count. The two are different populations. The [fixture generator](../../scripts/directory.cjs) retains the original six scenarios and adds test profiles. Per city each neighborhood, ZIP and policy has five examples. Each price band and each resident-dog and sleeping-space value has at least five. [Counts](filter-counts.json) exclude dynamic availability and the personal shortlist. Only individual filter values have this guarantee. The default file is 249,241 bytes. The actual serialized Infra load including bundle and JSON-RPC envelope was 186,272 bytes against 2,097,152 allowed.
+
+The [agreed revision](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/250#issuecomment-7971664511) requires published facts when permitted. Preserve prices, terms, geography, calendars, home facts and aggregate reputation. Replace display names where needed, never expand initials, rewrite expressive descriptions, omit personal contacts and keep household records private and simulated. Record the rights basis and run upstream collection statistics and the private-identifier scan on the permitted inputs before shipping. [Image provenance](../README.md#images-and-responsive-views).
+
+From the repository root with [upstream tools](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/a5d737b532bbe3713d831ac755a0a163953011ff/skills/env/skills/env-real-data) in `$TOOLS`:
 
 ```sh
 node apps/pawstay/scripts/dataset.cjs --check

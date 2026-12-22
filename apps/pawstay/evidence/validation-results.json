@@ -1,13 +1,13 @@
 {
-  "implementation_commit": "9bff05869e980e9132231eb57085923434c25595",
-  "source_sha256": "5c378ff0433a2b3e58dec9f52649d8158b00a4f46ca0f4ffac487eec92f13e84",
-  "upstream_commit": "02a6c570be386b9b0fb52437439313efafc66eb5",
-  "verified_at": "2026-12-18T01:22:45.685Z",
+  "implementation_commit": "70236136e806287ad0f91171f6ea098f386cf895",
+  "source_sha256": "0157619f915d0106c30e3913b6ff390a3548bd700a7a0234df702bff2011bc1b",
+  "upstream_commit": "a5d737b532bbe3713d831ac755a0a163953011ff",
+  "verified_at": "2026-12-22T23:43:58.585Z",
   "node": "v24.18.1",
   "app_verify_checks": 40,
   "upstream_archive_verification": {
     "passed": true,
-    "source_archive_package_sha256": "ef60a6bb8d59f49707f381fb641a4152973be824a22c6f770a3c66168378488d",
+    "source_archive_package_sha256": "9920be41a59b8b17d1e7d8b347df0904d52626e67f14a88aabcb12e069d20304",
     "checks": [
       {
         "name": "Manifest, schemas, seed, references, media and declarations load",
@@ -194,7 +194,9 @@
     "search, preview, offer and receipt agree on the booking fee",
     "the $50 cap covers all dogs and incremental extensions",
     "sitter cancellation cutoffs include noon and limit penalties to seven nights",
-    "provider cancellation returns the entire booking fee and unused nights"
+    "provider cancellation returns the entire booking fee and unused nights",
+    "Five samples per directory filter value in each simulated city",
+    "Search intersects city, area, ZIP, nightly band and same-day policy"
   ],
   "real_mcp_checks": [
     {
@@ -327,6 +329,18 @@
     },
     {
       "name": "Full two-year dataset loads through real Infra MCP",
+      "status": "passed"
+    },
+    {
+      "name": "Full env.load_seed request below 2 MiB (186272 bytes)",
+      "status": "passed"
+    },
+    {
+      "name": "Agent can filter same-day stays by city",
+      "status": "passed"
+    },
+    {
+      "name": "Every match exposes ZIP and reputation",
       "status": "passed"
     },
     {
@@ -485,6 +499,46 @@
       "status": "passed"
     },
     {
+      "name": "City switches to a distinct set of sitters",
+      "status": "passed"
+    },
+    {
+      "name": "Same-day policy returns five sitters in Juniper Falls",
+      "status": "passed"
+    },
+    {
+      "name": "Policy and price filters survive reload",
+      "status": "passed"
+    },
+    {
+      "name": "Saved heart and review summary follow the sitter",
+      "status": "passed"
+    },
+    {
+      "name": "Full gallery advances",
+      "status": "passed"
+    },
+    {
+      "name": "Service and pet details expand",
+      "status": "passed"
+    },
+    {
+      "name": "Gallery includes four scene tiles and a sitter portrait",
+      "status": "passed"
+    },
+    {
+      "name": "Return to the original ZIP matches",
+      "status": "passed"
+    },
+    {
+      "name": "Neighborhood buttons update the search location",
+      "status": "passed"
+    },
+    {
+      "name": "Contact opens the existing request workflow",
+      "status": "passed"
+    },
+    {
       "name": "Read-only GUI cannot change business records",
       "status": "passed"
     },
@@ -493,11 +547,14 @@
       "status": "passed"
     }
   ],
-  "screenshots": 39,
-  "ledger": "2ed324e067fe0cb052b51f6f04c47f5682dbdaa5955ec15476e0bcb8f688b317",
+  "screenshots": 40,
+  "ledger": "8db331bb23b05813c5eab946003ecc5eeb9663a17c48b3d7524319bc261f0d32",
   "reference_comparison": {
     "expected_pairs": 2,
-    "scored_pages": 0,
+    "scored_pages": 2,
+    "boarding": 0.71,
+    "sitter": 0.67,
+    "average": 0.69,
     "report": "layout/layout-compare.txt"
   },
   "real_data": {
