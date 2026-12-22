@@ -268,6 +268,11 @@ const check = (name, ok = true) => { assert.ok(ok, name); checks.push(name); };
       await claimCard(c.claim_id).locator('button', {hasText: 'Edit'}).click(); await formOpen();
       check('"Gift for an exchange" offers only exchanges where the list owner is her giftee', (await page.locator('dialog select[name=exchange] option').allTextContents()).join('|') === 'Not for an exchange');
       check('A claim on a removed item offers no new hold date', await page.locator('dialog [name=until]').count() === 0);
+      // Its count can be kept or lowered, not raised: the form refuses more and nothing changes.
+      await page.fill('dialog [name=quantity]', String(c.quantity + 1)); await page.click('dialog button[type=submit]');
+      await page.waitForFunction(() => document.querySelector('dialog [role=alert]').textContent.length > 0);
+      check('The count of a claim on a removed item cannot be raised in the form', (await alert()) === 'Enter how many, from 1 to ' + c.quantity + '.' &&
+        (await data()).claims.find(x => x.claim_id === c.claim_id).quantity === c.quantity);
       await page.click('dialog button:has-text("Cancel")'); await page.waitForFunction(() => !document.querySelector('dialog').open); }
     // A change by a list manager (Tomas manages Arun's list) is not credited to the owner: the line names nobody.
     await infra.call('env.apply_event', {expected_version: (await snapshot()).version, event: {event_id: 'web-manager', at: '2026-11-24T21:05:00-05:00', operation: 'ribbonwell.item.changed', payload: {actor_member_id: 'mem-tomas', item_id: 'itm-arun-004', patch: {price_cents: 4200}}}});

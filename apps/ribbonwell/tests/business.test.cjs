@@ -595,6 +595,24 @@ test('T19 no new hold on a removed item; an exchange date cannot move into the p
   assert.equal(h.call('exchanges.get', {id}).exchange.exchange_date, '2026-12-22T18:00:00-05:00');
 });
 
+test('T20 a held claim on a removed item can be kept or lowered, not raised', () => {
+  // Jo removes the Night + Day Mugs; Priya still holds 2 of them (clm-priya-013, held to Nov 28).
+  const f = start(), held = f.data.claims.find(c => c.claim_id === 'clm-priya-013');
+  assert.deepEqual([held.item_id, held.status, held.quantity], ['itm-jo-011', 'reserved', 2]);
+  f.event(ev('t20-1', '2026-11-23T11:00:00-05:00', 'item.changed', {actor_member_id: 'mem-jo', item_id: 'itm-jo-011', removed: true}));
+  assert.throws(() => f.call('claims.update', {id: held.claim_id, patch: {quantity: 3}}), e => e.code === 'removed_item' && /keep or lower your 2/.test(e.message));
+  refuses(f, () => f.call('claims.update', {id: held.claim_id, patch: {quantity: 3, note: 'One more.'}}), 'removed_item');
+  assert.equal(f.data.claims.find(c => c.claim_id === held.claim_id).quantity, 2, 'a refused change leaves the claim as it was');
+  f.call('claims.update', {id: held.claim_id, patch: {quantity: 2, note: 'Same count.'}});   // keeping the count works
+  f.call('claims.update', {id: held.claim_id, patch: {quantity: 1}});                       // lowering it works
+  refuses(f, () => f.call('claims.update', {id: held.claim_id, patch: {quantity: 2}}), 'removed_item');   // and cannot be raised back
+  assert.equal(f.data.claims.find(c => c.claim_id === held.claim_id).quantity, 1);
+  // A claim on an item still on its list can still grow.
+  const g = start(), other = g.data.claims.find(c => c.claim_id === 'clm-priya-013');
+  g.call('claims.update', {id: other.claim_id, patch: {quantity: 3}});
+  assert.equal(g.data.claims.find(c => c.claim_id === other.claim_id).quantity, 3);
+});
+
 test('fixtures: history covers every month of 2025 and 2026 to the clock, from the first spring on for claims and notifications', () => {
   const s = seed(), month = r => (r.created_at || r.at).slice(0, 7), months = [];
   for (let y = 2025; y <= 2026; y++) for (let m = 1; m <= (y === 2026 ? 11 : 12); m++) months.push(y + '-' + String(m).padStart(2, '0'));
