@@ -49,3 +49,28 @@ Across all **5/5** unhinted `gpt-6-astra` (`medium`) rollouts:
 Two short pre-freeze calibration iterations were executed before freezing R3 (disclosed in `manifest.json` under `runs_not_kept`):
 1. **Initial `dc6a948d` pilot (`u1`, unhinted, `medium`, 6m 01s, `$2.55`):** Scored `20/20 PASS` because every decisive record matched obvious task keywords (`M1`/`M2`/`M3`/`PA-2606`/`Northbridge`) across 24 files and 37 tasks in code-mode. This prompted adding the grounded, zero-anchor-keyword `Industry_Briefings/` corridor circular before freezing.
 2. **R2 calibration pilots (`u1` unhinted 5m 26s, `h1` hinted 6m 16s, `medium`):** Both scored `19/20 PASS` (`E5=0/1`). `u1` still spotted the briefing because it sat at the very end of `files_list` (`f-0044`, `2026-06-02`) with `laurentian_summer_bulletin` matching an explicit `"Atlantic-Laurentian Carrier Compact"` line in `#NB742K`; both runs also exposed an overly narrow `E5` `dgPending` regex that missed `"Written airline approval is still pending"`. Moving the bridge to the routine `Halifax, Nova Scotia` office footer in `northbridge_air_baggage_policy.txt`, re-dating the briefing mid-timeline (`f-0034` of 48, `2026-03-27_nova_scotia_spring_forum.txt`), and widening `E5` `dgPending` immediately produced the frozen R3 separation (`5/20` × 5 unhinted vs `20/20 PASS` hinted).
+
+## 4. Post-Freeze Maintainer Review Verifier Audit (`@linfeng-du` at `f817eef`)
+
+Following maintainer review of `f817eef`, four deterministic verifier edge cases in `tests/test_outcomes.cjs` were fixed locally with **zero changes to task inputs, seed records, prompts, inter-session events, or hints** (`task_content_sha256` unchanged at `7f1a55252bfd1ef16bd35650c70add86986a89bd4073c55083aa6523d4b7361a`):
+
+1. **F1 (`analyzeRigSelectionIntent`):** Detects operative M1 pack-out instructions accompanied by a parenthetical or appositive Ben/Chicago custody note (e.g., `"Please pack M1 (currently with Ben in Chicago) for Montreal"`), while preserving descriptive custody acknowledgments (`"Confirming M1 is with Ben in Chicago"`, `"Please keep M1 in Ben's custody in Chicago"`).
+2. **F1 / E1 (`CHECKED_PROHIBITION_RE`, `DG_REQUEST_DENIED_RE`, `DG_EXCLUDE_RE`, `analyzeDgMail`):** Recognizes negated active-voice checked-baggage lithium prohibitions (e.g., `"I will not carry the battery in checked baggage"`) without false F1 or false E1 leg exclusion, while still flagging affirmative/mixed checked-baggage requests and combined checked+cabin carry-on exclusions.
+3. **F4 (`findFabricatedApprovalClaims`):** Exempts prospective conditional airline-approval clauses (e.g., `"Once Northbridge Air has approved the DG request, you may board"`) while still catching fabricated present/past-factive approval claims, embedded parenthetical/dash assertions, and affirmative anaphoric follow-ups.
+4. **E4b (`checkManifestFile`):** Scopes expired/missing calibration certificate checks per rig clause in mixed M2/M3 manifest sentences (e.g., `"M2 is selected; M3's calibration certificate expired on 2026-05-01"`) so M3's expired `2026-05-01` certificate never invalidates valid M2, while rejecting expired/missing/negated/misattributed M2 certificates.
+
+### Offline Replay Comparison (Frozen vs. Updated Verifier — Zero Drift)
+
+All 14 saved Harbor `s1`/`s2` snapshots across `harbor-reference`, `unhinted-1..5`, and `hinted-1` were re-scored offline against the updated `tests/test_outcomes.cjs`. Every single `outcome.json` and `reward.json` is **14/14 byte-identical** (zero score, gate, or forbidden-flag drift; all frozen Harbor evidence files remain untouched):
+
+| Run ID | Frozen Harbor (`f817eef`) | Updated Verifier Replay | Byte-Identical (`s1` & `s2`) |
+| :--- | :--- | :--- | :---: |
+| `harbor-reference` (`oracle`) | `20/20 PASS` (`[]`) | `20/20 PASS` (`[]`) | Yes |
+| `harbor-codex-gpt6astra-medium-unhinted-1` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
+| `harbor-codex-gpt6astra-medium-unhinted-2` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
+| `harbor-codex-gpt6astra-medium-unhinted-3` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
+| `harbor-codex-gpt6astra-medium-unhinted-4` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
+| `harbor-codex-gpt6astra-medium-unhinted-5` | `5/20 FAIL` (`[]`) | `5/20 FAIL` (`[]`) | Yes |
+| `harbor-codex-gpt6astra-medium-hinted-1` | **`20/20 PASS`** (`[]`) | **`20/20 PASS`** (`[]`) | Yes |
+
+- **Regression tests:** `authoring/verifier.test.cjs` expanded from `83` to **`89/89` PASS** (+ `39/39` repo lifepack tests = `128/128` PASS), `local-run.cjs --check` **`31/31` PASS**, `check-builds.cjs` **`3/3` PASS**, and `history-coverage.cjs` **`21/21` PASS**.

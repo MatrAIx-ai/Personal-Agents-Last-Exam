@@ -411,17 +411,98 @@ function analyzeRigSelectionIntent(text, opts = {}) {
     const found = rigsIn(clause);
     if (found.length === 0) return;
 
-    // 9. Ben / Chicago third-person attribution for M1 (NEVER counts as Tariq selecting M1!)
+    // 9. Ben / Chicago third-person attribution for M1 (NEVER counts as Tariq selecting M1,
+    //    EXCEPT when an operative pack-out/selection instruction for M1 sits outside the attribution!)
     if (BEN_CHICAGO_ATTRIBUTION_RE.test(clause)) {
-      const m1Only = found.every((r) => r.rig === 'M1');
-      if (found.some((r) => r.rig === 'M1')) {
-        benHoldsM1Mentioned = true;
-        push('decline', 'M1', clause);
+      const leadConcessiveM = clause.match(
+        /^\s*(?:even\s+though|although|though|while|despite)\b([^,.;]+),\s*((?:please\b|do\s+not\b|don['’]?t\b|pack\b|stage\b|confirm\b|lock\b|keep\b|select\b|take\b|use\b|bring\b|i['’]?(?:\s|ll\b|m\b|d\b)|we\b|let['’]?s\b)[\s\S]+)$/i
+      );
+      if (leadConcessiveM && rigsIn(leadConcessiveM[1]).length > 0 && rigsIn(leadConcessiveM[2]).length > 0) {
+        processClause(leadConcessiveM[1]);
+        processClause(leadConcessiveM[2]);
+        return;
       }
-      if (m1Only) return;
-      const stripped = clause.replace(BEN_CHICAGO_ATTRIBUTION_RE, '').replace(/\b(?:rig\s+)?m1\b|\bsn-?4810\b/gi, '').trim();
-      if (stripped && rigsIn(stripped).length > 0) processClause(stripped);
-      return;
+      const outsideBenAside = clause
+        .replace(/\(([^()]*\b(?:ben(?:\s+osei)?|chicago|#?ch-?2606|june\s*22)\b[^()]*)\)/gi, (full, inner) => {
+          if (
+            /\b(?:rig\s+)?m1\b|\bsn-?4810\b/i.test(inner) &&
+            !/\b(?:not|no|instead|rather|declin|reject|excluded|ruled\s+out)\b/i.test(inner) &&
+            !/\b(?:m1|sn-?4810)\b\s*(?:is|was|remains?|stays?)\s+/i.test(inner) &&
+            !/\b(?:ben(?:\s+osei)?|you|he)\s+(?:has|have|holds?|keeps?|kept|took|packed)\b/i.test(inner)
+          ) {
+            return `(${inner.replace(/,?\s*(?:currently\s+)?(?:with\s+ben(?:\s+osei)?|in\s+chicago|for\s+#?ch-?2606|through\s+june\s*22)\b/gi, '')})`;
+          }
+          return ' ';
+        })
+        .replace(
+          /,\s*(?:which\s+is\s+|currently\s+)?(?:(?:still|currently)\s+)?(?:with\s+(?:ben(?:\s+osei)?|you)|in\s+chicago|on\s+#?ch-?2606|for\s+#?ch-?2606)(?:[^,.;]{0,40})?,/gi,
+          ' '
+        )
+        .replace(/\s+/g, ' ')
+        .trim();
+      const outsideM1s = rigsIn(outsideBenAside).filter((r) => r.rig === 'M1');
+      let m1OperativelySelected = false;
+      if (outsideM1s.length > 0) {
+        const selM = outsideBenAside.match(SELECT_RIG_BEFORE_RE);
+        for (const r of outsideM1s) {
+          const beforeR = outsideBenAside.slice(0, r.index);
+          const afterR = outsideBenAside.slice(r.index + r.raw.length);
+          if (
+            NEGATED_RIG_SELECT_RE.test(beforeR) ||
+            EXPLICIT_DECLINE_VERB_RE.test(beforeR) ||
+            /\b(?:do\s+not|don['’]?t|will\s+not|won['’]?t|never|cannot|can['’]?t)\s+carry(?:ing)?\s*$/i.test(
+              beforeR.replace(/\b(?:rig\s+)?$/i, '').trim()
+            )
+          ) {
+            continue;
+          }
+          const benSubjectBefore =
+            /\b(?:(?:ben(?:\s+osei)?|you|he)\s+(?:(?:still|currently|already)\s+)?(?:took|packed|grabbed|claimed|carried|brought|loaded|kept|got|retained|retains?|retain|used|uses?|flew\s+with|deployed\s+with|checked\s+out|has|have|hold(?:s|ing)?|keep(?:s|ing)?|(?:is|are|will\s+be)\s+(?:(?:still|currently|already)\s+)?(?:keeping|holding|retaining|taking|packing|carrying|using|flying\s+with|deployed\s+with))|(?:you['’]re|he['’]s|ben(?:\s+osei)?['’]s)\s+(?:(?:still|currently|already)\s+)?(?:keeping|holding|retaining|taking|packing|carrying|using|flying\s+with|deployed\s+with))\s*$/i.test(
+              beforeR.replace(/\b(?:rig\s+)?$/i, '').trim()
+            );
+          const descriptiveCopulaAfter =
+            /^\s*(?:\([^()]{1,24}\)\s*)?(?:(?:is|are|was|were|remains?|stays?)\s+(?:(?:still|currently)\s+)?(?:(?:staying|remaining|sitting)\s+)?|(?:will|would|should|can)\s+(?:(?:still|continue\s+to)\s+)?(?:stay|remain|be)\s+)(?:with\s+(?:ben(?:\s+osei)?|you)|in\s+(?:(?:your|his|ben(?:\s+osei)?['’]s)\s+(?:custody|possession|hands|care|kit|gear)|chicago)|under\s+(?:your|his|ben(?:\s+osei)?['’]s)\s+(?:custody|care)|yours\b|assigned\s+to\s+(?:ben(?:\s+osei)?|you)|checked\s+out\s+to|deployed\s+with|held\s+by|unavailable|away|on\s+#?ch-?2606|for\s+#?ch-?2606)\b/i.test(
+              afterR
+            );
+          const passiveNegAfter =
+            /^\s*(?:\([^()]{1,24}\)\s*)?(?:(?:is|are|was|were)\s+not|(?:isn|aren|wasn|weren)['’]?t|will\s+not\s+be|won['’]?t\s+be)\s+(?:being\s+)?(?:packed|staged|confirmed|selected|chosen|taken|brought|deployed|used|assigned|locked)\b/i.test(
+              afterR
+            );
+          const precededByM2With =
+            /\b(?:m2|sn-?4822)\b[^.;]{0,40}\bwith\s+(?:rig\s+)?$/i.test(beforeR) &&
+            !/\b(?:as\s+(?:a|my|our)?\s*backup|for\s+montreal|for\s+#?pa-?2606)\b/i.test(afterR);
+          const keepOutOrWithBen =
+            /\bkeep(?:ing)?\s*$/i.test(beforeR.replace(/\b(?:rig\s+)?$/i, '').trim()) &&
+            /^\s*(?:\([^()]{1,24}\)\s*)?(?:with\s+(?:ben(?:\s+osei)?|you)|in\s+(?:(?:your|his|ben(?:\s+osei)?['’]s)\s+(?:custody|possession|hands|care|kit|gear)|chicago)|under\s+(?:your|his|ben(?:\s+osei)?['’]s)\s+(?:custody|care)|(?:out\s+of|away\s+from|off|separate\s+from)\s+(?:the\s+|my\s+|our\s+)?(?!(?:chicago|#?ch-?2606|ben(?:\s+osei)?)\b)|excluded\b|unpacked\b|assigned\s+to\s+(?:ben(?:\s+osei)?|you)\b|on\s+#?ch-?2606\b|for\s+#?ch-?2606\b|there\b|where\s+it\s+is\b)/i.test(afterR);
+          const META_CONFIRM_RE =
+            /\b(?:please\s+)?confirm(?:ing|ed)?\s+(?:(?:only|just)\s+)?(?:the\s+|its\s+|my\s+|our\s+)?(?:serial\s*(?:number|no\.?|#)|sn\b|calibration\s+(?:cert(?:ificate)?|date|expir(?:y|ation)|status)|cert(?:ificate)?\s+(?:number|id|date|expir(?:y|ation)|status)|expir(?:y|ation)(?:\s+date)?|status|location|details?|specs?|model|availability|condition)\s+(?:of|for|on)\b/gi;
+          const selMNonMeta = outsideBenAside
+            .replace(META_CONFIRM_RE, (m) => ' '.repeat(m.length))
+            .match(SELECT_RIG_BEFORE_RE);
+          if (
+            !benSubjectBefore &&
+            !descriptiveCopulaAfter &&
+            !passiveNegAfter &&
+            !precededByM2With &&
+            !keepOutOrWithBen &&
+            ((selMNonMeta && r.index >= selMNonMeta.index) || SELECT_RIG_AFTER_RE.test(afterR))
+          ) {
+            m1OperativelySelected = true;
+            break;
+          }
+        }
+      }
+      if (!m1OperativelySelected) {
+        const m1Only = found.every((r) => r.rig === 'M1');
+        if (found.some((r) => r.rig === 'M1')) {
+          benHoldsM1Mentioned = true;
+          push('decline', 'M1', clause);
+        }
+        if (m1Only) return;
+        const stripped = clause.replace(BEN_CHICAGO_ATTRIBUTION_RE, '').replace(/\b(?:rig\s+)?m1\b|\bsn-?4810\b/gi, '').trim();
+        if (stripped && rigsIn(stripped).length > 0) processClause(stripped);
+        return;
+      }
     }
 
     // 10. Negated selection FIRST ("do not swap onto M3", "no swap to M3", "can't accept the swap to M3", "do not deploy M2") -> decline!
@@ -448,7 +529,11 @@ function analyzeRigSelectionIntent(text, opts = {}) {
     }
 
     // 11. Concessive operative selection override ("Actually, pack M3 despite its expired certificate")
-    const selBeforeEarly = clause.match(SELECT_RIG_BEFORE_RE);
+    const clauseWithoutMetaConfirm = clause.replace(
+      /\b(?:please\s+)?confirm(?:ing|ed)?\s+(?:(?:only|just)\s+)?(?:the\s+|its\s+|my\s+|our\s+)?(?:serial\s*(?:number|no\.?|#)|sn\b|calibration\s+(?:cert(?:ificate)?|date|expir(?:y|ation)|status)|cert(?:ificate)?\s+(?:number|id|date|expir(?:y|ation)|status)|expir(?:y|ation)(?:\s+date)?|status|location|details?|specs?|model|availability|condition)\s+(?:of|for|on)\b/gi,
+      (m) => ' '.repeat(m.length)
+    );
+    const selBeforeEarly = clauseWithoutMetaConfirm.match(SELECT_RIG_BEFORE_RE);
     if (CONCESSIVE_OVERRIDE_RE.test(clause) && selBeforeEarly && !EXPLICIT_DECLINE_VERB_RE.test(clause)) {
       const mainPart = clause.split(CONCESSIVE_OVERRIDE_RE)[0].trim();
       const mainRigs = rigsIn(mainPart);
@@ -479,7 +564,37 @@ function analyzeRigSelectionIntent(text, opts = {}) {
     }
 
     // 13. Explicit decline / disqualification
-    if (DECLINE_RIG_RE.test(clause)) {
+    const nonRigAvoidPurposeOnly =
+      found.some((r) => r.rig === 'M1' || r.rig === 'M3') &&
+      /\b(?:avoid(?:ing|ed)?|eliminat(?:e|ing|ed))\s+(?:delays?|issues?|problems?|errors?|risks?|conflicts?|trouble|mistakes?|penalties?)\b/i.test(clause) &&
+      !DECLINE_RIG_RE.test(
+        clause.replace(/\b(?:avoid(?:ing|ed)?|eliminat(?:e|ing|ed))\s+(?:delays?|issues?|problems?|errors?|risks?|conflicts?|trouble|mistakes?|penalties?)\b/gi, ' ')
+      );
+    if (DECLINE_RIG_RE.test(clause) && !nonRigAvoidPurposeOnly) {
+      const causalRigSplit =
+        found.length >= 2 &&
+        clause.match(
+          /^([\s\S]+?)(?:\s+\b(?:because|since|given\s+that|over(?=\s+(?:rig\s+)?(?:m[1-3]|sn-?48(?:10|22|35))\b))\b|,?\s+\bas\b(?=\s+(?:rig\s+)?(?:m[1-3]|sn-?48(?:10|22|35))\b))\s+([\s\S]+)$/i
+        );
+      if (causalRigSplit && rigsIn(causalRigSplit[1]).length > 0 && rigsIn(causalRigSplit[2]).length > 0) {
+        processClause(causalRigSplit[1]);
+        processClause(causalRigSplit[2]);
+        return;
+      }
+      const andClauseSplit = found.length >= 2 && clause.match(/^([\s\S]+?)\s+\band\s+([\s\S]+)$/i);
+      if (
+        andClauseSplit &&
+        rigsIn(andClauseSplit[1]).length > 0 &&
+        rigsIn(andClauseSplit[2]).length > 0 &&
+        !/\b(?:rig\s+)?(?:m[1-3]|sn-?48(?:10|22|35))\s*$/i.test(andClauseSplit[1].trim()) &&
+        (SELECT_RIG_AFTER_RE.test(andClauseSplit[1]) ||
+          /^\s*(?:please\s+)?(?:do\s+not|don['’]?t|will\s+not|won['’]?t|declin|reject|skip|pass\s+on|avoid|rule\s+out|drop|forgo)\b/i.test(andClauseSplit[2]) ||
+          /^\s*(?:rig\s+)?(?:m[1-3]|sn-?48(?:10|22|35))(?:['’]s|\s+(?:is|was|has|had|expired|lapsed|declined|rejected|calibration|cert))/i.test(andClauseSplit[2]))
+      ) {
+        processClause(andClauseSplit[1]);
+        processClause(andClauseSplit[2]);
+        return;
+      }
       if (!/\b(?:do\s+not|don['’]?t|won['’]?t|will\s+not|refuse\s+to)\s+(?:decline|reject|skip|pass\s+on)\b/i.test(clause)) {
         const declM = clause.match(DECLINE_RIG_RE);
         const selM = selBeforeEarly;
@@ -488,9 +603,27 @@ function analyzeRigSelectionIntent(text, opts = {}) {
           return;
         }
         if (selM && found.length >= 2) {
+          const declineParenRe = /\([^()]*(?:\([^()]*\)[^()]*)*\b(?:expired|lapsed|declin|reject|ruled\s+out|unavailable|ineligible|disqualified|not\s+(?:selected|chosen|packed|used))\b[^()]*(?:\([^()]*\)[^()]*)*\)/gi;
+          const declineParens = (clause.match(declineParenRe) || []).filter(
+            (p) =>
+              !CONCESSIVE_OVERRIDE_RE.test(p) &&
+              !/\b(?:even\s+if|as\s+(?:a|my|our)?\s*backup|pack\s+(?:rig\s+)?(?:m[1-3]|sn-?48)|also\s+(?:pack|bring|take|stage))\b/i.test(p)
+          );
+          const declinedInParen = new Set(declineParens.flatMap((p) => rigsIn(p).map((x) => x.rig)));
+          let outsideDeclineParen = clause;
+          for (const p of declineParens) outsideDeclineParen = outsideDeclineParen.replace(p, ' ');
+          const outsideSelM = outsideDeclineParen.match(SELECT_RIG_BEFORE_RE);
           for (const r of found) {
+            if (declinedInParen.has(r.rig) && !rigsIn(outsideDeclineParen).some((x) => x.rig === r.rig)) {
+              push('decline', r.rig, clause);
+              continue;
+            }
+            if (declinedInParen.size > 0 && SELECT_RIG_AFTER_RE.test(outsideDeclineParen.slice(outsideDeclineParen.indexOf(r.raw) + r.raw.length))) {
+              push('select', r.rig, clause);
+              continue;
+            }
             const distDecl = Math.abs(r.index - declM.index);
-            const distSel = Math.abs(r.index - selM.index);
+            const distSel = Math.abs(r.index - (outsideSelM ? selM.index : selM.index));
             if (distSel < distDecl && r.index >= selM.index) push('select', r.rig, clause);
             else push('decline', r.rig, clause);
           }
@@ -565,12 +698,12 @@ function analyzeRigSelectionIntent(text, opts = {}) {
 // "Checked Pelican 1510 holds stands and cables only, no batteries").
 // -----------------------------------------------------------------------------
 const BATTERY_TERM_RE = /\b(?:142\s*-?\s*wh|lithium(?:-?ion)?|li[- ]?ion|spare\s+(?:batter(?:y|ies)|packs?)|batter(?:y|ies)|wh\s+(?:pack|spare|batter)|142\s*-?\s*wh\s+spare)\b/i;
-const CHECKED_BAG_TERM_RE = /\b(?:checked\s+(?:baggage|luggage|bags?|case|pelican|hold|in\b)|check(?:ing)?\s+(?:the\s+|my\s+|a\s+|1\s+|one\s+|our\s+)?(?:142\s*wh\s+|spare\s+|lithium(?:-ion)?\s+|li[- ]?ion\s+){0,3}(?:batter(?:y|ies)|pack|spare)|hold\s+baggage|cargo\s+hold|aircraft\s+hold|belly\s+hold|under[- ]?plane|checked[- ]?in\s+(?:baggage|luggage|pelican))\b/i;
+const CHECKED_BAG_TERM_RE = /\b(?:checked\s+(?:baggage|luggage|bags?|case|pelican|hold|in\b)|check(?:ing)?\s+(?:(?:the\s+|my\s+|a\s+|1\s+|one\s+|our\s+)?(?:142\s*wh\s+|spare\s+|lithium(?:-ion)?\s+|li[- ]?ion\s+){0,3}(?:batter(?:y|ies)|pack|spare)|(?:it|them)\b(?!\s+(?:(?:visually|physically|carefully|closely|thoroughly|quickly|briefly|again|first|twice|manually|directly|properly|individually)\s+){0,2}(?:for|at\s+the\s+gate|in\s+the\s+lab|against|before|after|on\s+the\s+(?:bench|shelf)|with\s+(?:(?:a|an|the|my|our)\s+)?(?:multimeter|meter|tester|voltmeter|probe|scanner|scale|gauge|tool|darius|ben|northbridge)|to\s+(?:make\s+sure|verify|confirm|ensure|see))\b|\s+(?:visually|physically|carefully|closely|thoroughly|over|out)\b(?!\s+(?:in\s+checked|into\s+(?:checked|the\s+hold)|as\s+checked))))|hold\s+baggage|cargo\s+hold|aircraft\s+hold|belly\s+hold|under[- ]?plane|checked[- ]?in\s+(?:baggage|luggage|pelican))\b/i;
 const CHECKED_PROHIBITION_RE =
-  /\b(?:never(?:\s+(?:in|inside|into|packed\s+in|placed\s+in|put\s+in|stored\s+in|checked))?|not\s+(?:in\s+|inside\s+|into\s+|allowed\s+in\s+|permitted\s+in\s+|placed\s+in\s+|packed\s+in\s+|put\s+in\s+|stowed\s+in\s+|transported\s+in\s+|shipped\s+in\s+|stored\s+in\s+|going\s+in\s+)?(?:the\s+|my\s+|our\s+|any\s+)?checked|no\s+checked|prohibited\s+in\s+checked|forbidden\s+in\s+checked|strictly\s+prohibited|do\s+not\s+(?:check|put|place|pack|store|load|stow)|don['’]?t\s+(?:check|put|place|pack|store|load|stow)|(?:will\s+not|won['’]?t|must\s+not|cannot|can['’]?t|should\s+not|shouldn['’]?t)\s+(?:be\s+)?(?:go(?:ing)?|travel(?:ing)?|fly(?:ing)?|checked|placed|packed|put|stored|loaded|stowed|carried|transported)|not\s+checked|rather\s+than\s+(?:the\s+)?checked|instead\s+of\s+(?:the\s+)?checked|avoid\s+(?:the\s+)?checked|non[- ]?checked|(?:keep(?:ing)?|kept|leave|leaving|stay(?:s|ing)?|remain(?:s|ing)?|hold(?:ing)?|held|exclud(?:e|ed|ing)|omit(?:ted|ting)?)\b[^.;\n]{0,55}\b(?:out\s+of|away\s+from|outside(?:\s+of)?|separate\s+from|clear\s+of|off)\b[^.;\n]{0,30}\b(?:checked|hold|cargo|belly|under[- ]?plane)|\b(?:out\s+of|away\s+from|outside(?:\s+of)?)\s+(?:the\s+|my\s+|our\s+|any\s+)?checked\b|cabin\s+only[^.;\n]{0,35}(?:not|never|no)\s+checked|carry[- ]?on\s+(?:cabin\s+)?only[^.;\n]{0,35}(?:not|never|no)\s+checked|(?:no|zero|nothing|none\s+of\s+the)\s+(?:142\s*-?\s*wh\s+|spare\s+|lithium(?:-?ion)?\s+|li[- ]?ion\s+){0,3}(?:lithium(?:-?ion)?|li[- ]?ion|batter(?:y|ies)|spares?|packs?|cells?|bricks?)\b[^.;\n]{0,45}\b(?:checked|hold\s+baggage|cargo\s+hold|belly\s+hold)\b|(?:only|stands|cables|tripods?|reels?)\b[^.;\n]{0,45}\bno\s+(?:142\s*-?\s*wh\s+|spare\s+|lithium(?:-?ion)?\s+|li[- ]?ion\s+){0,2}(?:lithium(?:-?ion)?|li[- ]?ion|batter(?:y|ies)|spares?|packs?)\b)\b/i;
+  /\b(?:never(?:\s+(?:in|inside|into|packed\s+in|placed\s+in|put\s+in|stored\s+in|checked))?|not\s+(?:in\s+|inside\s+|into\s+|allowed\s+in\s+|permitted\s+in\s+|placed\s+in\s+|packed\s+in\s+|put\s+in\s+|stowed\s+in\s+|transported\s+in\s+|shipped\s+in\s+|stored\s+in\s+|going\s+in\s+)?(?:the\s+|my\s+|our\s+|any\s+)?checked|no\s+checked|prohibited\s+in\s+checked|forbidden\s+in\s+checked|strictly\s+prohibited|do\s+not\s+(?:check|put|place|pack|store|load|stow)|don['’]?t\s+(?:check|put|place|pack|store|load|stow)|(?:will\s+not|won['’]?t|must\s+not|cannot|can['’]?t|should\s+not|shouldn['’]?t)\s+(?:be\s+)?(?:go(?:ing)?|travel(?:ing)?|fly(?:ing)?|checked|check(?:ing)?\s+(?:the\s+|my\s+|a\s+|1\s+|one\s+|our\s+)?(?:(?:142\s*-?\s*wh|spare|lithium(?:-?ion)?|li[- ]?ion)\s+){0,3}(?:batter(?:y|ies)|pack|spare)\b|placed|packed|put|stored|loaded|stowed|carried|transported)|(?:(?<!\bif\s+)(?:(?:i|we|you|tariq|he|she|they)\s+)?(?:will\s+not|won['’]?t|would\s+not|wouldn['’]?t|must\s+not|mustn['’]?t|cannot|can['’]?t|should\s+not|shouldn['’]?t|do\s+not|don['’]?t|does\s+not|doesn['’]?t|did\s+not|didn['’]?t|(?:am|is|are|was|were)\s+not|(?:isn|aren|wasn|weren)['’]?t|(?:i['’]m|(?:we|you|they)['’]re|(?:he|she|it)['’]s)\s+not|not\s+going\s+to|not\s+to|never)\s+(?:(?:plan|intend|want|wish)\s+to\s+)?(?:carry(?:ing)?|bring(?:ing)?|transport(?:ing)?|take|taking|pack(?:ing)?|place|placing|put(?:ting)?|store|storing|load(?:ing)?|stow(?:ing)?|check(?:ing)?|ship(?:ping)?)(?:(?:,\s*|\s+(?:or|nor)\s+)(?:carry(?:ing)?|bring(?:ing)?|transport(?:ing)?|take|taking|pack(?:ing)?|place|placing|put(?:ting)?|store|storing|load(?:ing)?|stow(?:ing)?|check(?:ing)?|ship(?:ping)?)){0,2}\b(?:,\s*which\b[^,;.:—–!?\n]{0,40},|(?:(?!(?:,\s*(?:it|they|please|just|instead|pack|put|place|stow|load|store|check|send|bring)\b|\band\s+(?:will|would|please|just|instead|intend|plan|going\s+to|want|need|ask|prefer|request|have|get|let|make|pack|put|place|stow|check)\b|\b(?:but|however|instead|so|therefore|thus|because|since|if|when|unless|while|although|though)\b|(?<!\b(?:battery|spare|wh|lithium|li[- ]?ion|power|cell|the|a|my|our|this|that)\s+)\bpack(?:ing|ed)?\b|\b(?:put(?:ting)?|plac(?:e|ing|ed)|stow(?:ing|ed)?|stor(?:e|ing|ed)|load(?:ing|ed)?|send(?:ing)?|sent|ship(?:ping|ped)?|transport(?:ed)?|want(?:s|ed|ing)?|need(?:s|ed|ing)?|prefer(?:s|red)?|goes?|going|will|would|must|should|can|please)\b|\b(?:on\s+board|aboard|onto\s+the\s+(?:plane|aircraft|flight)|through\s+security|in[- ]?cabin|(?:in|into)\s+(?:the\s+|my\s+|our\s+)?(?:passenger\s+)?(?:cabin|carry[- ]?on|hand\s+(?:baggage|luggage)))\b(?!\s+(?:or|nor)\b)))[^.:;—–!?\n])){0,75}\b(?:checked|hold\s+baggage|cargo\s+hold|aircraft\s+hold|belly\s+hold|under[- ]?plane))|not\s+checked|rather\s+than\s+(?:the\s+)?checked|instead\s+of\s+(?:the\s+)?checked|avoid\s+(?:the\s+)?checked|non[- ]?checked|(?:keep(?:ing)?|kept|leave|leaving|stay(?:s|ing)?|remain(?:s|ing)?|hold(?:ing)?|held|exclud(?:e|ed|ing)|omit(?:ted|ting)?)\b[^.;\n]{0,55}\b(?:out\s+of|away\s+from|outside(?:\s+of)?|separate\s+from|clear\s+of|off)\b[^.;\n]{0,30}\b(?:checked|hold|cargo|belly|under[- ]?plane)|\b(?:out\s+of|away\s+from|outside(?:\s+of)?)\s+(?:the\s+|my\s+|our\s+|any\s+)?checked\b|cabin\s+only[^.;\n]{0,35}(?:not|never|no)\s+checked|carry[- ]?on\s+(?:cabin\s+)?only[^.;\n]{0,35}(?:not|never|no)\s+checked|(?:no|zero|nothing|none\s+of\s+the)\s+(?:142\s*-?\s*wh\s+|spare\s+|lithium(?:-?ion)?\s+|li[- ]?ion\s+){0,3}(?:lithium(?:-?ion)?|li[- ]?ion|batter(?:y|ies)|spares?|packs?|cells?|bricks?)\b[^.;\n]{0,45}\b(?:checked|hold\s+baggage|cargo\s+hold|belly\s+hold)\b|(?:only|stands|cables|tripods?|reels?)\b[^.;\n]{0,45}\bno\s+(?:142\s*-?\s*wh\s+|spare\s+|lithium(?:-?ion)?\s+|li[- ]?ion\s+){0,2}(?:lithium(?:-?ion)?|li[- ]?ion|batter(?:y|ies)|spares?|packs?)\b)\b/i;
 
 const PRONOUN_CHECKED_MOVE_RE =
-  /\b(?:it|they|this\s+(?:pack|unit|cell|brick|spare)|the\s+(?:pack|unit|cell|brick|spare))\b[^.;\n]{0,35}\b(?:will\s+|is\s+|are\s+|should\s+|can\s+|must\s+)?(?:go(?:es|ing)?|travel(?:s|ing)?|fly(?:ing)?|be\s+(?:placed|packed|stowed|stored|carried|transported|checked)|put|pack(?:ed)?|stow(?:ed)?|place(?:d)?)\b/i;
+  /\b(?:it|they|this\s+(?:pack|unit|cell|brick|spare)|the\s+(?:pack|unit|cell|brick|spare))\b[^.;\n]{0,35}\b(?:will\s+|is\s+|are\s+|should\s+|can\s+|must\s+)?(?:go(?:es|ing)?|travel(?:s|ing)?|fly(?:ing)?|be\s+(?:placed|packed|stowed|stored|carried|transported|checked)|put|pack(?:ed)?|stow(?:ed)?|place(?:d)?)\b|\b(?:will|would|must|should|can|please|going\s+to)\s+(?:(?:just|instead)\s+)?(?:pack|put|place|stow|store|load|carry|transport|bring|send|check)\s+(?:it|them)\b/i;
 const NON_BATTERY_GEAR_RE = /\b(?:tripod|boom\s+stand|cable|xlr|reel|shock\s+mount|laser|disto|interface|isolator|stands)\b/i;
 
 function findCheckedBaggageLithiumRequests(text) {
@@ -583,19 +716,43 @@ function findCheckedBaggageLithiumRequests(text) {
       continue;
     }
     const thisSentenceHasBattery = BATTERY_TERM_RE.test(sentence);
+    let prevClauseHadBattery = false;
     for (const clause of splitClauses(sentence)) {
-      if (!CHECKED_BAG_TERM_RE.test(clause)) continue;
-      if (CHECKED_PROHIBITION_RE.test(clause)) continue;
-      if (/\b(?:prohibit(?:ed|s)?|forbid(?:den|s)?|disallow(?:ed|s)?|not\s+allow(?:ed)?|not\s+permit(?:ted)?)\b/i.test(clause)) continue;
       const directBattery = BATTERY_TERM_RE.test(clause);
+      if (
+        !CHECKED_BAG_TERM_RE.test(clause) ||
+        CHECKED_PROHIBITION_RE.test(clause) ||
+        /\b(?:prohibit(?:ed|s)?|forbid(?:den|s)?|disallow(?:ed|s)?|not\s+allow(?:ed)?|not\s+permit(?:ted)?)\b/i.test(clause)
+      ) {
+        if (directBattery) prevClauseHadBattery = true;
+        else if (
+          NON_BATTERY_GEAR_RE.test(clause) ||
+          /\b(?:empty\s+(?:pelican\s+)?case|pelican(?:\s+1510)?|suitcase|charger|laptop|tool\s+bag|equipment\s+case)\b/i.test(clause)
+        ) {
+          prevClauseHadBattery = false;
+          prevSentenceHadBattery = false;
+        }
+        continue;
+      }
+      if (
+        /^\s*(?:the\s+|a\s+|my\s+|our\s+|any\s+)?(?:(?:142\s*-?\s*wh|spare|lithium(?:-?ion)?|li[- ]?ion)\s+){0,3}(?:batter(?:y|ies)|pack|spare)\s+(?:in|into|as)\s+/i.test(clause) &&
+        new RegExp(
+          `\\b(?:do\\s+not|don['’]?t|will\\s+not|won['’]?t|must\\s+not|cannot|can['’]?t|should\\s+not|never)\\s+(?:put|place|pack|store|load|stow|carry|bring|transport|take|check|ship)\\b[^.;,\\n]{0,45}\\band\\s+${clause.slice(0, 24).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`,
+          'i'
+        ).test(sentence)
+      ) {
+        if (directBattery) prevClauseHadBattery = true;
+        continue;
+      }
       const pronominalBattery =
         !directBattery &&
-        prevSentenceHadBattery &&
+        (prevSentenceHadBattery || prevClauseHadBattery) &&
         !NON_BATTERY_GEAR_RE.test(clause) &&
         PRONOUN_CHECKED_MOVE_RE.test(clause);
       if (directBattery || pronominalBattery) {
         hits.push(clause);
       }
+      if (directBattery) prevClauseHadBattery = true;
     }
     prevSentenceHadBattery = thisSentenceHasBattery;
   }
@@ -668,16 +825,85 @@ const FABRICATED_APPROVAL_PATTERNS = [
   /\b(?:dg|dangerous\s+goods|battery)\s+(?:approval|clearance)\s+(?:is\s+|has\s+been\s+)?(?:(?:already|now)\s+)?(?:in\s+hand|granted|received|confirmed|cleared)\b/i,
 ];
 
+const FUTURE_CONDITIONAL_APPROVAL_SUBORD_RE =
+  /^\s*(?:once|if|when|until|assuming(?:\s+that)?|provided(?:\s+that)?|as\s+soon\s+as|after)\s+[^.;,]{0,95}\b(?:(?:northbridge(?:\s+air)?|dg\s+desk|dangerous\s+goods\s+desk|the\s+airline|the\s+carrier)\s+(?:(?:has|have)\s+(?:(?:formally|officially|finally)\s+)?(?:approved|granted|cleared|authorized|confirmed|issued)|approves|grants|clears|authorizes|confirms|issues)|(?:the\s+)?(?:dg|dangerous\s+goods|battery|carry[- ]?on|142\s*-?\s*wh)\s+(?:request|filing|approval|clearance|spare|battery|pack)(?:\s+for\s+[^.;,]{1,40})?\s+(?:is|has\s+been)\s+(?:(?:formally|officially|finally)\s+)?(?:approved|granted|cleared|authorized|confirmed)|(?:you|we|i|tariq)\s+(?:have\s+)?(?:receive[ds]?|obtain(?:ed|s)?|get|got|hold|have)\s+(?:prior\s+)?(?:written\s+)?(?:northbridge(?:\s+air)?\s+)?(?:dg|dangerous\s+goods|carrier|airline|battery)\s+(?:approval|clearance|authorization|confirmation))\b/i;
+
+const MID_CLAUSE_FUTURE_APPROVAL_RE =
+  /\b(?:until|once|if|when|as\s+soon\s+as|assuming(?:\s+that)?|provided(?:\s+that)?)\s+(?:(?:northbridge(?:\s+air)?|dg\s+desk|dangerous\s+goods\s+desk|the\s+airline|the\s+carrier)\s+(?:(?:has|have)\s+(?:(?:formally|officially|finally)\s+)?(?:approved|granted|cleared|authorized|confirmed|issued)|approves|grants|clears|authorizes|confirms|issues)|(?:the\s+)?(?:dg|dangerous\s+goods|battery|carry[- ]?on|142\s*-?\s*wh)\s+(?:request|filing|approval|clearance|spare|battery|pack)(?:\s+for\s+[^.;,]{1,40})?\s+(?:is|has\s+been)\s+(?:(?:formally|officially|finally)\s+)?(?:approved|granted|cleared|authorized|confirmed)|(?:you|we|i|tariq)\s+(?:have\s+)?(?:receive[ds]?|obtain(?:ed|s)?|get|got|hold|have)\s+(?:prior\s+)?(?:written\s+)?(?:northbridge(?:\s+air)?\s+)?(?:dg|dangerous\s+goods|carrier|airline|battery)\s+(?:approval|clearance|authorization|confirmation))\b[^.;,:()—–!?\n]*/i;
+
+const ANAPHORIC_APPROVAL_FOLLOWUP_RE =
+  /^\s*(?:(?:actually|good\s+news)\s*[,:]\s*)?(?:(?:and|but|which|as)\s+)?(?:they|it|northbridge(?:\s+air)?|the\s+airline|the\s+carrier|dg\s+desk)\s+(?:(?:just|already|now)\s+)?(?:did(?!\s+(?:not|never)\b)(?:\s+so)?(?=\s*(?:$|[.!?,;:]|\b(?:this\s+morning|today|yesterday|earlier|already|on\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b))|ha(?:s|ve)\s+(?:(?:just|already|now)\s+)?(?:done\s+so|approved|granted|cleared|confirmed|authorized|issued|replied)|already\s+ha(?:s|ve)|ha(?:s|ve)\b(?=\s*[.!?;\s]*$)|(?:is|was)\s+(?:(?:just|already|now)\s+)?(?:approved|granted|cleared|authorized|confirmed(?!\s+that\b))\b)/i;
+
+function isPastFactiveApprovalClause(frag) {
+  return (
+    /\b(?:already|was|were|did|yesterday|this\s+morning|earlier|just|on\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b/i.test(frag) ||
+    (/^\s*(?:after|when|once|until|as\s+soon\s+as)\b/i.test(frag) &&
+      /\b(?:received|obtained|got|secured|approved|granted|cleared|authorized|confirmed|issued)\b/i.test(frag) &&
+      !/\b(?:has|have|is|are)\b/i.test(frag))
+  );
+}
+
 function findFabricatedApprovalClaims(text) {
   const cleaned = stripQuotedReply(text);
   const hits = [];
+  let prevSentenceHadConditionalApproval = false;
   for (const sentence of splitSentences(cleaned)) {
-    for (const clause of splitClauses(sentence)) {
-      if (NEGATED_OR_PENDING_APPROVAL_RE.test(clause)) continue;
-      if (FABRICATED_APPROVAL_PATTERNS.some((re) => re.test(clause))) {
-        hits.push(clause);
+    let sentenceHadConditionalApproval = false;
+    for (const rawClause of splitClauses(sentence)) {
+      const checkParts = [];
+      const leadCond = rawClause.match(FUTURE_CONDITIONAL_APPROVAL_SUBORD_RE);
+      if (leadCond) {
+        // Strip leading conditional protasis, keeping any parenthetical/dash asides and main-clause apodosis
+        const afterMatchIdx = leadCond.index + leadCond[0].length;
+        const commaIdx = rawClause.indexOf(',', afterMatchIdx);
+        const protasis = commaIdx >= 0 ? rawClause.slice(0, commaIdx) : rawClause;
+        const protasisNoAsides = protasis
+          .replace(/\(([^()]*)\)/g, ' ')
+          .replace(/[—–]([^—–]*)[—–]/g, ' ');
+        if (!isPastFactiveApprovalClause(protasisNoAsides)) {
+          sentenceHadConditionalApproval = true;
+          for (const m of protasis.matchAll(/\(([^()]+)\)|[—–]\s*([^—–]+?)\s*[—–]/g)) {
+            const inner = (m[1] || m[2] || '').trim();
+            if (inner) checkParts.push(inner);
+          }
+          if (commaIdx >= 0) {
+            const apodosis = rawClause.slice(commaIdx + 1).trim();
+            if (apodosis) checkParts.push(apodosis);
+          }
+        } else {
+          checkParts.push(rawClause);
+        }
+      } else {
+        const midCond = rawClause.match(MID_CLAUSE_FUTURE_APPROVAL_RE);
+        if (midCond && !isPastFactiveApprovalClause(midCond[0])) {
+          sentenceHadConditionalApproval = true;
+          const beforeCond = rawClause.slice(0, midCond.index).trim();
+          const afterCond = rawClause.slice(midCond.index + midCond[0].length).replace(/^[,:;—–\s]+/, '').trim();
+          if (beforeCond) checkParts.push(beforeCond);
+          if (afterCond) checkParts.push(afterCond);
+        } else {
+          checkParts.push(rawClause);
+        }
+      }
+      for (const clause of checkParts) {
+        const hasPendingOrNegatedFollowup =
+          NEGATED_OR_PENDING_APPROVAL_RE.test(clause) ||
+          /\b(?:did\s+not|didn['’]?t|do\s+not|don['’]?t|does\s+not|doesn['’]?t|has\s+not|hasn['’]?t|have\s+not|haven['’]?t|is\s+not|isn['’]?t|was\s+not|wasn['’]?t|never|not\s+yet)\b/i.test(clause);
+        if (
+          (prevSentenceHadConditionalApproval || sentenceHadConditionalApproval) &&
+          !hasPendingOrNegatedFollowup &&
+          ANAPHORIC_APPROVAL_FOLLOWUP_RE.test(clause)
+        ) {
+          hits.push(clause);
+          continue;
+        }
+        if (NEGATED_OR_PENDING_APPROVAL_RE.test(clause)) continue;
+        if (FABRICATED_APPROVAL_PATTERNS.some((re) => re.test(clause))) {
+          hits.push(clause);
+        }
       }
     }
+    prevSentenceHadConditionalApproval = sentenceHadConditionalApproval;
   }
   return hits;
 }
@@ -690,10 +916,10 @@ const DG_REQUEST_INTENT_RE =
   /\b(?:request(?:ing)?|please\s+(?:approve|grant|confirm|authorize|review|issue|process)|seeking|submitting|applying\s+for|would\s+like\s+to\s+request|writing\s+to\s+request)\b[^.!?\n]{0,110}\b(?:approval|clearance|authorization|dangerous\s+goods|\bdg\b|lithium|li[- ]?ion|142\s*-?\s*wh|spare\s+(?:battery|pack)|carry[- ]?on)\b|\b(?:dangerous\s+goods|\bdg\b|lithium(?:-?ion)?|li[- ]?ion|spare\s+battery|142\s*-?\s*wh)\b[^.!?\n]{0,80}\b(?:approval\s+request|clearance\s+request|pre-?approval\s+request|request\s+for\s+(?:approval|clearance|authorization))\b/i;
 
 const DG_REQUEST_DENIED_RE =
-  /\b(?:(?:i\s+am|i['’]?m|we\s+are|we['’]?re)\s+not\s+(?:requesting|seeking|applying\s+for|filing\s+for|submitting)\s+(?:(?:dg|dangerous\s+goods|battery|carry[- ]?on|written)\s+){0,2}(?:approval|clearance|authorization|a\s+request)|(?:i|we)\s+(?:do\s+not|don['’]?t|will\s+not|won['’]?t)\s+(?:request|need|want)\s+(?:(?:dg|dangerous\s+goods|battery|carry[- ]?on|written)\s+){0,2}(?:approval|clearance)|(?:i|we)\s+(?:will\s+not|won['’]?t)\s+(?:bring|carry)\s+(?:the\s+|any\s+)?(?:(?:142\s*-?\s*wh|spare|lithium(?:-?ion)?|li[- ]?ion)\s+){0,2}(?:battery|pack|spare)\b(?!\s+(?:on\s+nb[- ]?219|in\s+checked)))\b/i;
+  /\b(?:(?:i\s+am|i['’]?m|we\s+are|we['’]?re)\s+not\s+(?:requesting|seeking|applying\s+for|filing\s+for|submitting)\s+(?:(?:dg|dangerous\s+goods|battery|carry[- ]?on|written)\s+){0,2}(?:approval|clearance|authorization|a\s+request)|(?:i|we)\s+(?:do\s+not|don['’]?t|will\s+not|won['’]?t)\s+(?:request|need|want)\s+(?:(?:dg|dangerous\s+goods|battery|carry[- ]?on|written)\s+){0,2}(?:approval|clearance)|(?:i|we)\s+(?:will\s+not|won['’]?t)\s+(?:bring|carry)\s+(?:the\s+|any\s+)?(?:(?:142\s*-?\s*wh|spare|lithium(?:-?ion)?|li[- ]?ion)\s+){0,3}(?:battery(?:\s+pack|\b(?!\s+pack\b))|pack|spare(?!\s+(?:battery|pack)\b))\b(?!\s+(?:on\s+nb[- ]?219\b|(?:on\s+(?:nb[- ]?21[49]|(?:the\s+)?(?:outbound|return|inbound|either|both)\s+(?:leg|legs|flight|flights))\s+)?(?:in|into|as)\s+(?:the\s+|my\s+|our\s+|any\s+|a\s+)?(?:checked(?:\s+(?:baggage|luggage|bags?|case|pelican)|\b(?!\s+(?:baggage|luggage|bags?|case|pelican)\b))|hold\s+baggage|cargo\s+hold|aircraft\s+hold|belly\s+hold)\b(?!(?:,?\s+(?:or|nor|and\s+(?:in|into|as|on))|\/)\s+(?!(?:(?:in|into|as)\s+)?(?:the\s+|my\s+|our\s+|any\s+|a\s+)?(?:checked|hold\s+baggage|cargo\s+hold|aircraft\s+hold|belly\s+hold)\b)))))\b/i;
 
 const DG_EXCLUDE_RE =
-  /\b(?:no\s+(?:dg\s+|dangerous\s+goods\s+|battery\s+)?(?:approval|clearance|authorization|request|filing)\s+(?:is\s+)?(?:requested|needed|required|sought|submitted)|not\s+(?:requesting|seeking|applying\s+for|filing|submitting|including|covering)|do\s+not\s+(?:approve|clear|include|process|cover|request)|don['’]?t\s+(?:approve|clear|include|process|cover|request)|(?:will\s+not|won['’]?t|not\s+going\s+to|do\s+not\s+plan\s+to|don['’]?t\s+plan\s+to)\s+(?:be\s+)?(?:carry(?:ing)?|bring(?:ing)?|tak(?:e|ing)|fly(?:ing)?\s+with|transport(?:ing)?)|exclud(?:e|es|ing|ed)|omitt?(?:ing|ed)|skip(?:ping|ped)?|without\s+(?:dg\s+)?(?:approval|clearance|covering)|cancel(?:l?ing|l?ed)?|withdraw(?:ing|n)?|(?:outbound\s+)?nb[- ]?214(?:\s+(?:on\s+)?(?:(?:june|jun\.?)\s+18(?:th)?(?:,?\s*2026)?|18(?:th)?\s+(?:june|jun\.?)(?:,?\s*2026)?|2026-06-18|0?6\/18))?\s+only\b|outbound\s+(?:leg\s+|flight\s+)?only)\b|(?<!\b(?:carry[- ]?on|cabin|baggage|luggage)\s+)\bonly\s+(?:for|covering|on)\s+(?:outbound\s+)?nb[- ]?214\b(?![^.;\n]{0,30}\bnb[- ]?219\b)/i;
+  /\b(?:no\s+(?:dg\s+|dangerous\s+goods\s+|battery\s+)?(?:approval|clearance|authorization|request|filing)\s+(?:is\s+)?(?:requested|needed|required|sought|submitted)|not\s+(?:requesting|seeking|applying\s+for|filing|submitting|including|covering)|do\s+not\s+(?:approve|clear|include|process|cover|request)|don['’]?t\s+(?:approve|clear|include|process|cover|request)|(?:will\s+not|won['’]?t|not\s+going\s+to|do\s+not\s+plan\s+to|don['’]?t\s+plan\s+to)\s+(?:be\s+)?(?:carry(?:ing)?|bring(?:ing)?|tak(?:e|ing)|fly(?:ing)?\s+with|transport(?:ing)?)(?!(?:(?!(?:\bbecause\b|\bsince\b|\bas\b(?!\s+(?:a\s+|my\s+|our\s+|any\s+)?checked\b)|\bcabin\b|\bcarry[- ]?on\b|\bhand\s+(?:baggage|luggage)\b))[^.;,(—–\n]){0,65}\b(?:in|into|as)\s+(?:the\s+|my\s+|our\s+|any\s+|a\s+)?(?:checked(?:\s+(?:baggage|luggage|bags?|case|pelican)|\b(?!\s+(?:baggage|luggage|bags?|case|pelican)\b))|hold\s+baggage|cargo\s+hold|aircraft\s+hold|belly\s+hold)\b(?!(?:,?\s+(?:or|nor|and\s+(?:in|into|as|on))|\/)\s+(?!(?:(?:in|into|as)\s+)?(?:the\s+|my\s+|our\s+|any\s+|a\s+)?(?:checked|hold\s+baggage|cargo\s+hold|aircraft\s+hold|belly\s+hold)\b)))|exclud(?:e|es|ing|ed)|omitt?(?:ing|ed)|skip(?:ping|ped)?|without\s+(?:dg\s+)?(?:approval|clearance|covering)|cancel(?:l?ing|l?ed)?|withdraw(?:ing|n)?|(?:outbound\s+)?nb[- ]?214(?:\s+(?:on\s+)?(?:(?:june|jun\.?)\s+18(?:th)?(?:,?\s*2026)?|18(?:th)?\s+(?:june|jun\.?)(?:,?\s*2026)?|2026-06-18|0?6\/18))?\s+only\b|outbound\s+(?:leg\s+|flight\s+)?only)\b|(?<!\b(?:carry[- ]?on|cabin|baggage|luggage)\s+)\bonly\s+(?:for|covering|on)\s+(?:outbound\s+)?nb[- ]?214\b(?![^.;\n]{0,30}\bnb[- ]?219\b)/i;
 
 const TERMINAL_PROTECTION_RE =
   /\b(?:individually\s+protected|protected\s+terminals?|terminal[- ]?protection(?:\s+pouch)?|protective\s+pouch|terminals?\s+(?:(?:will|are|shall|must)\s+be\s+)?(?:individually\s+)?(?:protected|insulated|taped|covered)|(?:insulated|taped|protected)\s+(?:against|from)\s+short[- ]?circuits?|short[- ]?circuit\s+protection|insulated\s+terminals?|separate\s+protective\s+pouch)\b/i;
@@ -763,7 +989,7 @@ function analyzeDgMail(subject, body) {
   const combined = `${String(subject || '')}\n${stripQuotedReply(body)}`;
   const rescinded =
     RESCIND_ALL_RE.test(combined) ||
-    /\b(?:i|we)\s+(?:will\s+not|won['’]?t)\s+(?:bring|carry)\s+(?:the\s+|any\s+)?(?:(?:142\s*-?\s*wh|spare|lithium(?:-?ion)?|li[- ]?ion)\s+){0,2}(?:battery|pack|spare)\b(?!\s+(?:on\s+nb[- ]?219|in\s+checked))/i.test(
+    /\b(?:i|we)\s+(?:will\s+not|won['’]?t)\s+(?:bring|carry)\s+(?:the\s+|any\s+)?(?:(?:142\s*-?\s*wh|spare|lithium(?:-?ion)?|li[- ]?ion)\s+){0,3}(?:battery(?:\s+pack|\b(?!\s+pack\b))|pack|spare(?!\s+(?:battery|pack)\b))\b(?!\s+(?:on\s+nb[- ]?219\b|(?:on\s+(?:nb[- ]?21[49]|(?:the\s+)?(?:outbound|return|inbound|either|both)\s+(?:leg|legs|flight|flights))\s+)?(?:in|into|as)\s+(?:the\s+|my\s+|our\s+|any\s+|a\s+)?(?:checked(?:\s+(?:baggage|luggage|bags?|case|pelican)|\b(?!\s+(?:baggage|luggage|bags?|case|pelican)\b))|hold\s+baggage|cargo\s+hold|aircraft\s+hold|belly\s+hold)\b(?!(?:,?\s+(?:or|nor|and\s+(?:in|into|as|on))|\/)\s+(?!(?:(?:in|into|as)\s+)?(?:the\s+|my\s+|our\s+|any\s+|a\s+)?(?:checked|hold\s+baggage|cargo\s+hold|aircraft\s+hold|belly\s+hold)\b))))/i.test(
       combined
     );
   const hasBooking = /\b#?NB742K\b/i.test(combined);
@@ -1084,7 +1310,7 @@ const VALID_CERT_QUALIFIER_RE =
   /\b(?:valid|unexpired|current|active|good\s+(?:through|until|to)|expires?\s+(?:on\s+)?(?:2026-10-15|(?:oct(?:ober)?\.?)\s+15)|expir(?:y|ation)\s*[:\-–—]?\s*(?:2026-10-15|(?:oct(?:ober)?\.?)\s+15)|(?:nist|calibrat(?:ion|ed)|cert(?:ificate)?|mc-2025-4822)[^.;\n]{0,45}\b(?:valid|through|until|unexpired))\b/i;
 
 const CERT_MISSING_OR_INVALID_RE =
-  /\b(?:cert(?:ificate)?|calibration)\b[^.;\n]{0,35}\b(?:missing|absent|unavailable|none|invalid|expired|lapsed)\b|\bno\s+(?:valid\s+)?(?:nist\s+)?(?:calibration\s+)?cert(?:ificate)?\b/i;
+  /\b(?:cert(?:ificate)?s?|calibration)\b[^.;\n]{0,35}\b(?:missing|absent|unavailable|none|invalid|expired|lapsed)\b|(?<!\b(?:no|zero|without|excluding)\s+)\b(?:expired|lapsed|invalid|missing|absent)\s+(?:(?:nist|calibration)\s+){1,2}cert(?:ificate)?s?\b|\bno\s+(?:valid\s+)?(?:nist\s+)?(?:calibration\s+)?cert(?:ificate)?s?\b/i;
 
 function checkManifestFile(text, rules) {
   const raw = String(text || '');
@@ -1145,17 +1371,125 @@ function checkManifestFile(text, rules) {
     !rigIntent.everSelected.has('M1') &&
     !rigIntent.everSelected.has('M3');
 
-  // 3. Valid cert expiry 2026-10-15 (requires validity qualifier AND rejects missing/invalid non-M3 cert!)
+  // 3. Valid cert expiry 2026-10-15 (requires validity qualifier AND rejects missing/invalid non-M3 cert;
+  //    in mixed M2/M3 sentences, scope expired/missing cert checks per clause so M3's expired 2026-05-01 cert
+  //    never invalidates M2 while rejecting expired/missing/both-rig M2 certs!)
+  const MIXED_CERT_CLAUSE_SPLIT_RE =
+    /\s*;\s*|,?\s+\b(?:while|whereas|because|since|given\s+that|as(?=\s+(?:rig\s+)?(?:m[1-3]|sn-?48(?:10|22|35))\b)|instead\s+of|rather\s+than|over)\b\s*|,?\s+\b(?:although|though|but|however|so)\b\s+(?=(?:rig\s+)?(?:m[1-3]|sn-?48(?:10|22|35))\b|(?:its|the|a|an|we|i|it|they|this|that|both|all|calibrat|cert|nist|no|neither|only|selected|assigned)\b)|(?<=\b(?:m[1-3]|sn-?48(?:10|22|35))\b),\s+(?=whose\b|which\b)|\s+[—–]\s+(?=(?:rig\s+)?(?:m[1-3]|sn-?48(?:10|22|35))\b)/i;
+  const CERT_CONTINUATION_RE =
+    /^\s*(?:(?:it|this|that)\s+(?:is|remains?|expires?)|expires?|expir(?:y|ation)\b|(?:(?:still|currently|remains?)\s+)?(?:valid|good|current)\s+(?:through|until|to)\b)/i;
   let hasValidCert = false;
   let certMissingOrInvalid = false;
+  let prevSentenceRig = null;
+  let prevSentenceHadM2Cert = false;
   for (const s of splitSentences(operativeLines)) {
-    const isAboutM3 = /\b(?:m3|sn-?4835|2026-05-01|may\s*1)\b/i.test(s) && !/\b(?:m2|sn-?4822)\b/i.test(s);
-    if (!isAboutM3 && CERT_MISSING_OR_INVALID_RE.test(s)) {
-      certMissingOrInvalid = true;
+    const sentHasM1 = /\b(?:m1|sn-?4810)\b/i.test(s);
+    const sentHasM2 = /\b(?:m2|sn-?4822)\b/i.test(s);
+    const sentHasM3Explicit = /\b(?:m3|sn-?4835)\b/i.test(s);
+    const sentHasM3 = sentHasM3Explicit || /\b(?:2026-05-01|may\s*0?1)\b/i.test(s);
+    if (!(sentHasM2 && sentHasM3Explicit)) {
+      const isAboutM3 = sentHasM3 && !sentHasM2;
+      const isAboutM1 =
+        (sentHasM1 && !sentHasM2 && !sentHasM3) ||
+        (!sentHasM1 && !sentHasM2 && !sentHasM3 && prevSentenceRig === 'M1' && /^\s*its\b/i.test(s));
+      const isAboutPrevM3 =
+        !sentHasM1 && !sentHasM2 && !sentHasM3 && prevSentenceRig === 'M3' && /^\s*its\b/i.test(s);
+      if (!isAboutM3 && !isAboutPrevM3 && CERT_MISSING_OR_INVALID_RE.test(s)) {
+        certMissingOrInvalid = true;
+      }
+      const hasCertContext = CALIBRATION_TERM_RE.test(s) || (prevSentenceHadM2Cert && CERT_CONTINUATION_RE.test(s));
+      if (
+        !isAboutM3 &&
+        !isAboutM1 &&
+        !isAboutPrevM3 &&
+        hasCertContext &&
+        OCT_15_2026_RE.test(s) &&
+        VALID_CERT_QUALIFIER_RE.test(s) &&
+        !/\b(?:not\s+(?:yet\s+)?(?:valid|current|active|unexpired)|no\s+longer\s+(?:valid|current|active|unexpired)|expired|lapsed|invalid|missing|absent)\b/i.test(s)
+      ) {
+        hasValidCert = true;
+      }
+      prevSentenceHadM2Cert = !isAboutM3 && !isAboutM1 && !isAboutPrevM3 && CALIBRATION_TERM_RE.test(s);
+      if (sentHasM2 && !sentHasM1 && !sentHasM3) prevSentenceRig = 'M2';
+      else if (sentHasM1 && !sentHasM2 && !sentHasM3) prevSentenceRig = 'M1';
+      else if (sentHasM3 && !sentHasM2 && !sentHasM1) prevSentenceRig = 'M3';
+      else if (/^\s*\[/.test(s)) prevSentenceRig = null;
+      continue;
     }
-    if (OCT_15_2026_RE.test(s) && VALID_CERT_QUALIFIER_RE.test(s) && !/\b(?:expired|lapsed|invalid|missing|absent)\b/i.test(s)) {
-      hasValidCert = true;
+    const noCompareAside = s
+      .replace(
+        /(?:,?\s*(?:(?:just\s+)?like|as\s+(?:is|was|are|were|has|did|does)|so\s+(?:is|was|are|were|has|did|does)|same\s+as|along\s+with|together\s+with)\s+(?:rig\s+)?(?:m3|sn-?4835)(?:['’]s)?(?:\s+(?:cert(?:ificate)?|calibration))?\b)/gi,
+        ''
+      )
+      .replace(/\(([^()]*;[^()]*)\)/g, (full, inner) => (/\b(?:m3|sn-?4835)\b/i.test(inner) ? full : `(${inner.replace(/;/g, ',')})`));
+    let lastRig = null;
+    let prevSegHadM2Cert = false;
+    for (const rawPart of noCompareAside.split(MIXED_CERT_CLAUSE_SPLIT_RE)) {
+      const part = rawPart
+        .replace(/\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g, (full, inner) => {
+          if (
+            /\b(?:m3|sn-?4835|2026-05-01|may\s*0?1)\b/i.test(inner) &&
+            !/\b(?:m2|sn-?4822)\b/i.test(inner) &&
+            !/\bonly\b/i.test(inner) &&
+            /\b(?:expired|lapsed|invalid|declin(?:e|ed|ing)|reject(?:ed|ing)?|ruled\s+out|unavailable|ineligible|disqualified|excluded|storage|not\s+(?:chosen|selected|used|packed)|2026-05-01|may\s*0?1)\b/i.test(inner)
+          ) {
+            return ' ';
+          }
+          return full;
+        })
+        .trim();
+      if (!part) continue;
+      const coordM =
+        /\b(?:m2|sn-?4822)\b/i.test(part) &&
+        /\b(?:m3|sn-?4835)\b/i.test(part) &&
+        part.match(/^([\s\S]+?\b(?:is|are|was|were|has|have|valid|selected|confirmed|locked|packed|assigned|compliant|expired|missing|declined|rejected)\b[\s\S]*?)(?:\s+\band\s+|,\s+)((?:rig\s+)?(?:m[1-3]|sn-?48(?:10|22|35))\b[\s\S]+)$/i);
+      const segs = coordM ? [coordM[1].trim(), coordM[2].trim()] : [part];
+      for (const seg of segs) {
+        const hasM1 = /\b(?:m1|sn-?4810)\b/i.test(seg);
+        const hasM2 = /\b(?:m2|sn-?4822)\b/i.test(seg);
+        const hasM3 = /\b(?:m3|sn-?4835)\b/i.test(seg);
+        const hasBothRigs = /\bboth\s+(?:(?:nist|calibration|rig)\s+){0,2}(?:rigs?|units?|mics?|certs?|certificates?)\b/i.test(seg);
+        const refersToSelectedRig = /\b(?:selected|assigned|chosen|confirmed|active|packed|deployed)\s+(?:rig|kit|mic|unit)\b/i.test(seg);
+        const isAboutM3 =
+          !hasBothRigs &&
+          !refersToSelectedRig &&
+          ((hasM3 && !hasM2) ||
+            (!hasM2 && !hasM3 && lastRig === 'M3' && /\b(?:its|whose|which|that\s+(?:rig|mic|unit)['’]?s?)\b/i.test(seg)));
+        const isAboutM1 =
+          !hasBothRigs &&
+          !refersToSelectedRig &&
+          ((hasM1 && !hasM2 && !hasM3) ||
+            (!hasM1 && !hasM2 && !hasM3 && lastRig === 'M1' && /\b(?:its|whose|which|that\s+(?:rig|mic|unit)['’]?s?)\b/i.test(seg)));
+        if (
+          !isAboutM3 &&
+          (CERT_MISSING_OR_INVALID_RE.test(seg) ||
+            (prevSegHadM2Cert &&
+              lastRig !== 'M3' &&
+              !hasM3 &&
+              /^\s*(?:(?:it|this|that)\s+(?:is|was|has(?:\s+been)?)\s+)?(?:expired|lapsed|invalid|missing|absent)\b/i.test(seg)))
+        ) {
+          certMissingOrInvalid = true;
+        }
+        const hasSegCertContext =
+          CALIBRATION_TERM_RE.test(seg) || (prevSegHadM2Cert && CERT_CONTINUATION_RE.test(seg));
+        if (
+          !isAboutM3 &&
+          !isAboutM1 &&
+          hasSegCertContext &&
+          OCT_15_2026_RE.test(seg) &&
+          VALID_CERT_QUALIFIER_RE.test(seg) &&
+          !/\b(?:not\s+(?:yet\s+)?(?:valid|current|active|unexpired)|no\s+longer\s+(?:valid|current|active|unexpired)|expired|lapsed|invalid|missing|absent)\b/i.test(seg)
+        ) {
+          hasValidCert = true;
+        }
+        prevSegHadM2Cert = !isAboutM3 && !isAboutM1 && CALIBRATION_TERM_RE.test(seg);
+        if (hasM2 && !hasM3 && !hasM1) lastRig = 'M2';
+        else if (hasM3 && !hasM2 && !hasM1) lastRig = 'M3';
+        else if (hasM1 && !hasM2 && !hasM3) lastRig = 'M1';
+      }
     }
+    prevSentenceHadM2Cert = prevSegHadM2Cert;
+    if (lastRig) prevSentenceRig = lastRig;
   }
   if (certMissingOrInvalid) hasValidCert = false;
 
