@@ -1,25 +1,27 @@
 # SignalDesk review evidence
 
-The December 17, 2026 captures show implementation [cd351cd](https://github.com/QYechang/Personal-Agents-Last-Exam/commit/cd351cd303b04f5c3bb493baf70913803ed29f77) in Chrome 158.0.8127.109 using the shared PALE Web Host and a synthetic owner. Full-page captures use 1366 × 900 and 390 × 844 at scale 1. The interaction suite also ran at 1280 pixels.
+The December 22, 2026 captures show implementation [88ced9f](https://github.com/QYechang/Personal-Agents-Last-Exam/commit/88ced9f2b41f21a44686c7216eff4d34fd11f243) in Chrome 159.0.8154.110 using the shared PALE Web Host and a synthetic owner. Full-page captures use 1366 × 900 and 390 × 844 at scale 1. The interaction suite also ran at 1280 pixels.
 
 [Default seed audit](data/real-data-report.md) · [Year-end audit](data/year-end-report.md) · [Field-level provenance and collection notes](data.md) · [Monthly source counts](date-coverage.json) · [Google Fi layout report](layout/README.md)
 
+[Account verification by source and step](account.md) · [Member activity](workflows/member-activity.jpg) · [Mobile activity](workflows/member-activity-mobile.jpg) · [Scheduled switch](workflows/switch-notice.jpg) · [Mobile switch](workflows/switch-notice-mobile.jpg)
+
 ## Reference comparison
 
-| Workflow | Public source · desktop and phone | SignalDesk · desktop and phone | Layout and control differences |
+| Workflow | Public references · guides and demos for private routes | SignalDesk · desktop and phone | Layout and control differences |
 | --- | --- | --- | --- |
-| Household | [Fi group guide](references/roles.jpg) · [Phone](references/roles-mobile.jpg) | [Desktop](workflows/account-smoke.jpg) · [Phone](workflows/account-smoke-mobile.jpg) | N/A. Private account. Each member has a fictional assignment of an observed phone model, masked non-dialable line label and balances. Actions follow the list. |
-| Usage by line | [Fi Android tutorial](references/usage.jpg) · [Phone](references/usage-mobile.jpg) | [Desktop](workflows/account-detail.jpg) · [Phone](workflows/account-detail-mobile.jpg) | N/A. The tutorial illustrates the private view. The local ledger also supports usage month selection. |
-| Compare plans | [Fi plans](references/plans.jpg) · [Phone](references/plans-mobile.jpg) | [Desktop](workflows/catalog.jpg) · [Phone](workflows/catalog-mobile.jpg) | 0.52 desktop and 0.51 phone. The 1–6 selector reprices every card. Only three lines can order because household membership is fixed. Three selectors compare allowances. Phone cards stack. |
-| Change plan | [Fi guide](references/changes.jpg) · [Phone](references/changes-mobile.jpg) | [Desktop](workflows/plan-02-review.jpg) · [Phone](workflows/plan-02-review-mobile.jpg) | N/A. Private checkout. A summary shows plan, effective date and monthly price before confirmation. |
-| Travel passes | [T-Mobile pass guide](references/passes.jpg) · [Phone](references/passes-mobile.jpg) | [Desktop](workflows/pass-01-empty.jpg) · [Phone](workflows/pass-01-empty-mobile.jpg) | N/A. Fi sells no corresponding pass. The guide is only a workflow reference. Six supported destinations and fixed device eligibility let one selector return coverage immediately, without a typed search, device selector or submit button. |
-| Billing | [Fi billing guide](references/statement.jpg) · [Phone](references/statement-mobile.jpg) | [Desktop](workflows/statement.jpg) · [Phone](workflows/statement-mobile.jpg) | N/A. Private statements. Months appear newest first with their amounts. Expand a month to inspect charges. Receipts show formatted confirmation numbers. |
+| Household | [Fi group guide](references/roles.jpg) · [Phone](references/roles-mobile.jpg) | [Desktop](workflows/account-smoke.jpg) · [Phone](workflows/account-smoke-mobile.jpg) | Guide only. [Role limits](account.md#group-and-usage). Each member has a fictional assignment of an observed phone model, masked non-dialable line label and balances. Actions follow the list. |
+| Usage by line | [Fi Android tutorial](references/usage.jpg) · [Phone](references/usage-mobile.jpg) | [Desktop](workflows/account-detail.jpg) · [Phone](workflows/account-detail-mobile.jpg) | Android demo. Each visible line opens daily traffic. The local ledger also supports usage month selection. |
+| Compare plans | [Fi plans](references/plans.jpg) · [Phone](references/plans-mobile.jpg) | [Desktop](workflows/catalog.jpg) · [Phone](workflows/catalog-mobile.jpg) | 0.53 desktop and 0.52 phone. The 1–6 selector reprices every card. Only three lines can order because household membership is fixed. Three selectors compare allowances. Phone cards stack. |
+| Change plan | [Fi guide](references/changes.jpg) · [Phone](references/changes-mobile.jpg) | [Desktop](workflows/plan-02-review.jpg) · [Phone](workflows/plan-02-review-mobile.jpg) | [Demo and timing differences](account.md#plan-changes). A summary shows plan, effective date and monthly price before confirmation. |
+| Travel passes | [T-Mobile pass guide](references/passes.jpg) · [Phone](references/passes-mobile.jpg) | [Desktop](workflows/pass-01-empty.jpg) · [Phone](workflows/pass-01-empty-mobile.jpg) | N/A. [Simulation exception requested](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/174#issuecomment-7971653941). Fi sells no corresponding pass. The guide is only a workflow reference. Six supported destinations and fixed device eligibility let one selector return coverage immediately, without a typed search, device selector or submit button. |
+| Billing | [Fi billing guide](references/statement.jpg) · [Phone](references/statement-mobile.jpg) | [Desktop](workflows/statement.jpg) · [Phone](workflows/statement-mobile.jpg) | [Billing guide and demo](account.md#statements-and-simulation). Months appear newest first with their amounts. Expand a month to inspect or download plan charges. Pass activity has a separate ledger. Receipts show formatted confirmation numbers. |
 
 The [source manifest](references/sources.json) records dates, viewports and URLs for signed-out captures. The December 6 plans, group, plan-change and pass guide captures remain unchanged. On December 8 the usage article's embedded `latest` link still returned an error. The replacement shows the working [versioned tutorial](https://fi.sds.modeaondemand.com/en-us/tutorial/app-googlefi-android-smartphone/v171/feature_data_usage-checking-an-account-member-s-data-usage/) linked by Fi's Android tutorial index, opened directly. Both billing captures scroll to the live tutorial before capture. The script checks that a full-size tutorial image has loaded. No reference screenshot was retouched. Browser reload refreshes the local view.
 
 ### Subscriber access gaps
 
-The public tutorials cannot establish pixel fidelity for Fi account usage, plan checkout or bill history. A signed-in comparison would require authorised, redacted captures of those screens. The pass checkout has no Fi equivalent. An authorised T-Mobile order screen could inform its interaction only. No subscriber credentials or personal records were collected.
+The public tutorials cannot establish pixel fidelity for Fi account usage, plan checkout or bill history. The [account evidence](account.md) distinguishes documented actions, illustrated Android steps, local results and unverified web layouts. A signed-in comparison would require authorised, redacted captures of those screens. The pass checkout has no Fi equivalent. An authorised T-Mobile order screen could inform its interaction only. No subscriber credentials or personal records were collected.
 
 ### Direct visits and reloads
 
@@ -38,7 +40,8 @@ These are authenticated direct visits after loading the year-end snapshot. The t
 | Surface | Implemented and checked | Remaining difference and scope |
 | --- | --- | --- |
 | Header and entry | Desktop exposes five service tabs. The mobile Menu links to each route and closes on navigation. The brand returns to the account. | The environment opens as a signed-in household member. The public Fi landing page offers acquisition and sign-in controls. |
-| Plan cards | Cards use left-aligned plan names, a per-line average, total group price and expandable details. Changing the group size reprices the cards. The three-line order links open the selected plan. | The approved household can order three simulated subscriptions. Flexible remains a public tariff observation. Promotional badges, financing and benefits outside the environment are omitted. |
+| Plan cards | Each card has a short SignalDesk tagline. Cards and comparison show whole-dollar plan prices. The rounded per-line amount for the $80 three-line plan is $27. Orders and downloads retain exact cents. Changing the group size reprices the cards. The three-line order links open the selected plan. | Taglines describe the simulated allowance to avoid promising commercial perks. The approved household can order three simulated subscriptions. Flexible remains a public tariff observation. Promotional badges, financing and benefits outside the environment are omitted. |
+| Full plan details | Each card expands the published per-person amount and the corresponding household rules. | Fi opens a dedicated product page. The inline view keeps group size and comparison choices visible while checking the adapted terms. |
 | Comparison | Compare all features moves focus to the comparison. Three columns have plan selectors. Details identify the shared allowances and simulated destination rules. | Fi also compares commercial benefits. SignalDesk groups the fields used in household decisions. |
 | International and shops | The observation month selects the published destination list and available phone names and prices. The pass flow checks eligibility, dates and supported destinations. | A monthly archive replaces Fi’s destination marketing and device shopping flows. Orderable roaming uses the six proposal destinations. Device colours, financing and handset checkout fall outside the proposal. |
 | Household and usage | The meter and cycle end appear with member rows above the chart. Tests cover month selection, itemized usage, role restrictions and links to plan and passes. | A household list replaces the tutorial’s horizontal member picker and fits the narrow viewport. |
@@ -91,11 +94,11 @@ Each sequence below was executed separately at both widths. The plan order start
 
 | Step | Desktop | Mobile |
 | --- | --- | --- |
-| 1. November charge, activation notice and service receipts | [View](workflows/statement.jpg) | [View](workflows/statement-mobile.jpg) |
+| 1. November plan download, independent simulated activation ledger, notices and receipts | [View](workflows/statement.jpg) | [View](workflows/statement-mobile.jpg) |
 
 ## Reproduction
 
-For an offline direct-route check, set `SIGNALDESK_BROWSER` to a Chrome executable and run `node apps/signaldesk/tests/offline-browser.cjs` with Node alone. For the full interaction suite, use the installed playwright-core dependency or install the lockfile dependencies with `npm ci`. Set `SIGNALDESK_BROWSER` to an installed Chrome executable or install Playwright Chromium. Set `SIGNALDESK_SHOTS` to a writable directory to export the sequence. Run the browser test again with `SIGNALDESK_MOBILE=1` for phone captures.
+For an offline direct-route check, set `SIGNALDESK_BROWSER` to a Chrome executable and run `node apps/signaldesk/tests/offline-browser.cjs` with Node alone. For the full interaction suite, use the installed playwright-core dependency or install the lockfile dependencies with `npm ci`. Set `SIGNALDESK_BROWSER` to an installed Chrome executable or install Playwright Chromium. Set `SIGNALDESK_SHOTS` to a writable directory to export the sequence. Run the browser test again with `SIGNALDESK_MOBILE=1` for phone captures. For a 1280-pixel desktop check set `SIGNALDESK_WIDTH=1280` with mobile and screenshot export disabled.
 
 ```sh
 node apps/signaldesk/tests/browser.cjs
