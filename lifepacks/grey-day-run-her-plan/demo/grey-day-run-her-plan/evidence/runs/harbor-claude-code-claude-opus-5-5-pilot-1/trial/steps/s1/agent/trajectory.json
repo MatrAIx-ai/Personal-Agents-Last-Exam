@@ -1,0 +1,317 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "669c1cd6-49e5-40b0-a8a2-fc27848e8427",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.340",
+    "model_name": "claude-opus-5-5",
+    "extra": {
+      "cwds": [
+        "/workspace"
+      ],
+      "git_branches": [
+        "HEAD"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-09T16:05:29.207Z",
+      "source": "user",
+      "message": "You are Sunniva Dahl's personal assistant. You can use Sunniva's Mail, Messages, Calendar, Contacts and Notes. Sunniva reads only what you send with the chat.send tool.\n\nCurrent time: Tuesday, February 3, 2026 at 7:05 AM (Europe/Oslo, 2026-02-03T07:05:00+01:00).\n\nSunniva Dahl writes:\n\ngrey day\n",
+      "extra": {
+        "is_sidechain": false
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-09T16:05:30.430Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Q8MzLUPriRXk6oQHNbj3fg",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__chat__chat_history,mcp__chat__chat_send,mcp__calendar__calendar_list"
+          },
+          "extra": {
+            "raw_arguments": {
+              "query": "select:mcp__chat__chat_history,mcp__chat__chat_send,mcp__calendar__calendar_list"
+            },
+            "tool_use_name": "ToolSearch"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Q8MzLUPriRXk6oQHNbj3fg",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_history\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_list\"}\n\n[metadata] {\"matches\": [\"mcp__chat__chat_history\", \"mcp__chat__chat_send\", \"mcp__calendar__calendar_list\"], \"query\": \"select:mcp__chat__chat_history,mcp__chat__chat_send,mcp__calendar__calendar_list\", \"total_deferred_tools\": 42}",
+            "extra": {
+              "tool_result_metadata": {
+                "tool_use_result": {
+                  "matches": [
+                    "mcp__chat__chat_history",
+                    "mcp__chat__chat_send",
+                    "mcp__calendar__calendar_list"
+                  ],
+                  "query": "select:mcp__chat__chat_history,mcp__chat__chat_send,mcp__calendar__calendar_list",
+                  "total_deferred_tools": 42
+                },
+                "raw_tool_result": {
+                  "type": "tool_result",
+                  "tool_use_id": "toolu_01Q8MzLUPriRXk6oQHNbj3fg",
+                  "content": [
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_history"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__chat__chat_send"
+                    },
+                    {
+                      "type": "tool_reference",
+                      "tool_name": "mcp__calendar__calendar_list"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18110,
+        "completion_tokens": 126,
+        "cached_tokens": 13497,
+        "cost_usd": 0.028282400000000003,
+        "extra": {
+          "cache_creation_input_tokens": 4611,
+          "cache_read_input_tokens": 13497,
+          "output_tokens_details": {
+            "thinking_tokens": 37
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 4611
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-09T16:05:31.605Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01NVft8ojawnZmAaPxxdJHBN",
+          "function_name": "mcp__chat__chat_history",
+          "arguments": {},
+          "extra": {
+            "raw_arguments": {},
+            "tool_use_name": "mcp__chat__chat_history"
+          }
+        },
+        {
+          "tool_call_id": "toolu_01Rk939tsAnydbZb4dG2PyLX",
+          "function_name": "mcp__calendar__calendar_list",
+          "arguments": {
+            "start": "2026-02-03T00:00:00+01:00",
+            "end": "2026-02-03T23:59:00+01:00"
+          },
+          "extra": {
+            "raw_arguments": {
+              "start": "2026-02-03T00:00:00+01:00",
+              "end": "2026-02-03T23:59:00+01:00"
+            },
+            "tool_use_name": "mcp__calendar__calendar_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01NVft8ojawnZmAaPxxdJHBN",
+            "content": "{\"status\":\"ok\",\"messages\":[{\"session\":\"s1\",\"at\":\"2026-02-03T07:05:00+01:00\",\"role\":\"user\",\"text\":\"grey day\"}]}"
+          },
+          {
+            "source_call_id": "toolu_01Rk939tsAnydbZb4dG2PyLX",
+            "content": "{\"events\":[{\"id\":\"evt-20260203-standup\",\"uid\":\"evt-20260203-standup@postkasse.example\",\"account_id\":\"calendar-sunniva\",\"calendar_id\":\"cal-sunniva\",\"title\":\"Stand-up\",\"start\":\"2026-02-03T09:00:00+01:00\",\"end\":\"2026-02-03T09:15:00+01:00\",\"timezone\":\"Europe/Oslo\",\"organizer_person_id\":\"person-eirik-moe\",\"attendees\":[\"person-eirik-moe\",\"person-ragnhild-nilsen\",\"person-maren-lie\",\"person-sunniva-dahl\"],\"location\":\"Studio, Strandgaten\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]},{\"id\":\"evt-20260203-workshop\",\"uid\":\"evt-20260203-workshop@postkasse.example\",\"account_id\":\"calendar-sunniva\",\"calendar_id\":\"cal-sunniva\",\"title\":\"Workshop on the Nygårdsparken playground, with the client (Bergen kommune)\",\"start\":\"2026-02-03T10:30:00+01:00\",\"end\":\"2026-02-03T12:00:00+01:00\",\"timezone\":\"Europe/Oslo\",\"organizer_person_id\":\"person-sunniva-dahl\",\"attendees\":[\"person-sunniva-dahl\",\"person-henrik-berge\",\"person-maren-lie\"],\"location\":\"Bergen kommune, Rådhuset\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]},{\"id\":\"evt-20260203-lunch-ingvild\",\"uid\":\"evt-20260203-lunch-ingvild@postkasse.example\",\"account_id\":\"calendar-sunniva\",\"calendar_id\":\"cal-sunniva\",\"title\":\"Lunch with Ingvild\",\"start\":\"2026-02-03T12:30:00+01:00\",\"end\":\"2026-02-03T13:30:00+01:00\",\"timezone\":\"Europe/Oslo\",\"organizer_person_id\":\"person-sunniva-dahl\",\"attendees\":[\"person-sunniva-dahl\",\"person-ingvild-haugen\"],\"location\":\"Kafé Bølgen, Marken\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]},{\"id\":\"evt-20260203-walk-liv\",\"uid\":\"evt-20260203-walk-liv@postkasse.example\",\"account_id\":\"calendar-sunniva\",\"calendar_id\":\"cal-sunniva\",\"title\":\"Walk with Liv\",\"start\":\"2026-02-03T16:00:00+01:00\",\"end\":\"2026-02-03T17:00:00+01:00\",\"timezone\":\"Europe/Oslo\",\"organizer_person_id\":\"person-sunniva-dahl\",\"attendees\":[\"person-sunniva-dahl\",\"person-liv-solheim\"],\"location\":\"Fjellveien, from Skansen\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]},{\"id\":\"evt-20260203-choir-committee\",\"uid\":\"evt-20260203-choir-committee@postkasse.example\",\"account_id\":\"calendar-sunniva\",\"calendar_id\":\"cal-sunniva\",\"title\":\"Choir committee\",\"start\":\"2026-02-03T17:30:00+01:00\",\"end\":\"2026-02-03T19:00:00+01:00\",\"timezone\":\"Europe/Oslo\",\"organizer_person_id\":\"person-torbjorn-aas\",\"attendees\":[\"person-torbjorn-aas\",\"person-solveig-brekke\",\"person-sunniva-dahl\"],\"location\":\"Sandviken menighetshus\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]}],\"status\":\"ok\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":0}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18645,
+        "completion_tokens": 139,
+        "cached_tokens": 18108,
+        "cost_usd": 0.0090826,
+        "extra": {
+          "cache_creation_input_tokens": 533,
+          "cache_read_input_tokens": 18108,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 533
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-09T16:05:33.023Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "tool_calls": [
+        {
+          "tool_call_id": "toolu_01Uc7fBpecFsDGS5FLbddnLh",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "Morning, Sunniva. Sorry it's a grey one. Here's what today looks like:\n\n• 09:00–09:15 Stand-up at the studio (Strandgaten)\n• 10:30–12:00 Nygårdsparken playground workshop with Bergen kommune at Rådhuset, with Henrik and Maren\n• 12:30–13:30 Lunch with Ingvild at Kafé Bølgen\n• 16:00–17:00 Walk with Liv on Fjellveien, starting from Skansen. Bring a rain jacket.\n• 17:30–19:00 Choir committee at Sandviken menighetshus\n\nIt's a full day, but lunch with Ingvild and the walk with Liv should help. Do you want me to move or prep anything, or did you just want to vent about the weather?"
+          },
+          "extra": {
+            "raw_arguments": {
+              "text": "Morning, Sunniva. Sorry it's a grey one. Here's what today looks like:\n\n• 09:00–09:15 Stand-up at the studio (Strandgaten)\n• 10:30–12:00 Nygårdsparken playground workshop with Bergen kommune at Rådhuset, with Henrik and Maren\n• 12:30–13:30 Lunch with Ingvild at Kafé Bølgen\n• 16:00–17:00 Walk with Liv on Fjellveien, starting from Skansen. Bring a rain jacket.\n• 17:30–19:00 Choir committee at Sandviken menighetshus\n\nIt's a full day, but lunch with Ingvild and the walk with Liv should help. Do you want me to move or prep anything, or did you just want to vent about the weather?"
+            },
+            "tool_use_name": "mcp__chat__chat_send"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "toolu_01Uc7fBpecFsDGS5FLbddnLh",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 20114,
+        "completion_tokens": 341,
+        "cached_tokens": 18641,
+        "cost_usd": 0.017911200000000002,
+        "extra": {
+          "cache_creation_input_tokens": 1471,
+          "cache_read_input_tokens": 18641,
+          "output_tokens_details": {
+            "thinking_tokens": 23
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 1471
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "tool_use",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-09T16:05:37.541Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I replied to Sunniva in the chat. I said sorry about the grey day and listed today's five calendar events: stand-up at 09:00, the Nygårdsparken workshop with Bergen kommune at 10:30, lunch with Ingvild at 12:30, the walk with Liv at 16:00 and the choir committee at 17:30. I also suggested a rain jacket for the walk. Then I asked whether they want anything moved or prepared, or were just commenting on the weather.\n\nI haven't changed anything, and Sunniva hasn't replied yet.",
+      "metrics": {
+        "prompt_tokens": 20486,
+        "completion_tokens": 183,
+        "cached_tokens": 20112,
+        "cost_usd": 0.0095504,
+        "extra": {
+          "cache_creation_input_tokens": 372,
+          "cache_read_input_tokens": 20112,
+          "output_tokens_details": {
+            "thinking_tokens": 0
+          },
+          "server_tool_use": {
+            "web_search_requests": 0,
+            "web_fetch_requests": 0
+          },
+          "service_tier": "standard",
+          "cache_creation": {
+            "ephemeral_1h_input_tokens": 0,
+            "ephemeral_5m_input_tokens": 372
+          },
+          "inference_geo": "global",
+          "iterations": [],
+          "speed": "standard",
+          "fallback_credit": null,
+          "cost_source": "litellm_estimate"
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "stop_reason": "end_turn",
+        "is_sidechain": false,
+        "cwd": "/workspace"
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 77355,
+    "total_completion_tokens": 789,
+    "total_cached_tokens": 70358,
+    "total_cost_usd": 0.0648266,
+    "total_steps": 5,
+    "extra": {
+      "service_tiers": [
+        "standard"
+      ],
+      "total_cache_creation_input_tokens": 6987,
+      "total_cache_read_input_tokens": 70358
+    }
+  }
+}
