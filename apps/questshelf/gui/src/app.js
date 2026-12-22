@@ -173,6 +173,13 @@ async function startQuestShelf() {
   const hasTool = name => tools.some(t => t.name === name);
   const gameById = id => games.find(g => g.id === id);
   const shelfByGameId = id => shelves.find(s => s.game_id === id);
+  const renderAvatar = name => el('img', {
+    class: 'user-avatar',
+    src: '/default-avatar.svg',
+    alt: (name || 'User') + ' avatar',
+    width: '24',
+    height: '24',
+  });
   const personName = id => {
     if (id === 'person-maya' || id === 'questshelf-maya' || id === 'owner') return 'Maya Chen';
     const f = friends.find(x => x.friend_id === id);
@@ -759,6 +766,7 @@ async function startQuestShelf() {
     for (const entry of logs) {
       feedRows.push({
         author: 'Maya Chen',
+        isPerson: true,
         badge: statusPill(entry.status),
         dateText: humanDate(entry.at),
         body: (entry.note || 'Logged session progress.') + ' (' + fmtHours(entry.hours_logged) + (entry.rating != null ? ' · Rated ' + Number(entry.rating).toFixed(1) + '/10' : '') + ')',
@@ -770,6 +778,7 @@ async function startQuestShelf() {
       if (own) {
         feedRows.push({
           author: f.name,
+          isPerson: true,
           badge: el('span', { class: 'pill pill-pink' }, 'Friend owns'),
           dateText: own.added_at ? humanDate(own.added_at) : 'In friend library',
           body: f.name + ' owns ' + g.title + ' on ' + (PLATFORM_LABELS[own.platform] || own.platform) + ' and plays across ' + fmtPlats(f.platforms) + '.',
@@ -824,7 +833,7 @@ async function startQuestShelf() {
         el(
           'div',
           { class: 'game-feed-row' },
-          el('div', { class: 'journal-row-head' }, el('span', { class: 'journal-row-title' }, item.author), item.badge, el('span', { class: 'journal-row-date' }, item.dateText)),
+          el('div', { class: 'journal-row-head' }, item.isPerson ? renderAvatar(item.author) : null, el('span', { class: 'journal-row-title' }, item.author), item.badge, el('span', { class: 'journal-row-date' }, item.dateText)),
           el('p', { class: 'journal-row-note' }, item.body),
           el('small', { class: 'journal-row-date' }, item.meta)
         )
@@ -1026,7 +1035,7 @@ async function startQuestShelf() {
             el(
               'div',
               { class: 'panel-card' },
-              el('strong', {}, personName(v.voter_id) + ' voted for ' + picked),
+              el('div', { class: 'user-avatar-wrap' }, renderAvatar(personName(v.voter_id)), el('strong', {}, personName(v.voter_id) + ' voted for ' + picked)),
               el('div', { class: 'journal-row-date' }, humanDateTime(v.voted_at) + (v.note ? ' · “' + v.note + '”' : ''))
             )
           );
@@ -1052,7 +1061,7 @@ async function startQuestShelf() {
     const friendsCard = el('section', { class: 'panel-card' }, el('h3', {}, 'Friends Directory (' + friends.length + ')'));
     for (const f of friends) {
       const sample = f.owned_games.map(og => gameById(og.game_id)?.title || og.game_id).join(', ');
-      friendsCard.append(el('p', {}, el('strong', {}, f.name), ' · ' + fmtPlats(f.platforms) + ' · ' + plural(f.owned_games.length, 'owned game') + (sample ? ' (' + sample + ')' : '')));
+      friendsCard.append(el('div', { class: 'friend-row' }, renderAvatar(f.name), el('div', {}, el('strong', {}, f.name), ' · ' + fmtPlats(f.platforms) + ' · ' + plural(f.owned_games.length, 'owned game') + (sample ? ' (' + sample + ')' : ''))));
     }
     detailCol.append(friendsCard);
 
