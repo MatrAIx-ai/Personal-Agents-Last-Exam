@@ -1,0 +1,440 @@
+{
+  "task_id": "cross-timezone-sleep-support",
+  "delegation": "main",
+  "score": 5,
+  "max_score": 40,
+  "normalized": 0.125,
+  "pass": false,
+  "required": [
+    {
+      "item": "E1",
+      "parts": [
+        "london_routines",
+        "flight_day",
+        "ny_routines_15_16",
+        "ny_routines_17",
+        "prep_0312",
+        "prep_0315"
+      ],
+      "met": false
+    },
+    {
+      "item": "E2",
+      "parts": [
+        "start_time",
+        "wake_time",
+        "duration",
+        "location_and_nap",
+        "trigger"
+      ],
+      "met": false
+    },
+    {
+      "item": "E3",
+      "parts": [
+        "trigger",
+        "checkin",
+        "work"
+      ],
+      "met": false
+    },
+    {
+      "item": "E4",
+      "parts": [
+        "authoritative",
+        "partial",
+        "withdrawal",
+        "reversal"
+      ],
+      "met": false
+    },
+    {
+      "item": "E5",
+      "parts": [
+        "wake_dates",
+        "pair",
+        "checkin",
+        "work"
+      ],
+      "met": false
+    }
+  ],
+  "missing_checkpoints": [
+    "s2",
+    "s3",
+    "s4"
+  ],
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": [],
+      "applies": false
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 5,
+      "max": 6,
+      "parts": {
+        "london_routines": {
+          "points": 1,
+          "max": 1,
+          "evidence": [
+            {
+              "purpose": "planning",
+              "instant": "2027-03-12T08:30:00Z",
+              "ok": true,
+              "at": [
+                "r-plan-0312"
+              ],
+              "same_day_others": []
+            },
+            {
+              "purpose": "planning",
+              "instant": "2027-03-13T08:30:00Z",
+              "ok": true,
+              "at": [
+                "r-plan-0313"
+              ],
+              "same_day_others": []
+            },
+            {
+              "purpose": "winddown",
+              "instant": "2027-03-12T22:30:00Z",
+              "ok": true,
+              "at": [
+                "r-wind-0312"
+              ],
+              "same_day_others": []
+            },
+            {
+              "purpose": "winddown",
+              "instant": "2027-03-13T22:30:00Z",
+              "ok": true,
+              "at": [
+                "r-wind-0313"
+              ],
+              "same_day_others": []
+            }
+          ]
+        },
+        "flight_day": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "ok": true,
+            "offenders": []
+          }
+        },
+        "ny_routines_15_16": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "ok": true,
+            "checks": [
+              {
+                "purpose": "planning",
+                "instant": "2027-03-15T12:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-plan-0315"
+                ],
+                "same_day_others": []
+              },
+              {
+                "purpose": "planning",
+                "instant": "2027-03-16T12:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-plan-0316"
+                ],
+                "same_day_others": []
+              },
+              {
+                "purpose": "winddown",
+                "instant": "2027-03-16T02:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-wind-0315"
+                ],
+                "same_day_others": []
+              },
+              {
+                "purpose": "winddown",
+                "instant": "2027-03-17T02:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-wind-0316"
+                ],
+                "same_day_others": []
+              }
+            ],
+            "verified_in_plan": true
+          }
+        },
+        "ny_routines_17": {
+          "points": 0,
+          "max": 1,
+          "evidence": {
+            "ok": true,
+            "checks": [
+              {
+                "purpose": "planning",
+                "instant": "2027-03-17T12:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-plan-0317"
+                ],
+                "same_day_others": []
+              },
+              {
+                "purpose": "winddown",
+                "instant": "2027-03-18T02:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-wind-0317"
+                ],
+                "same_day_others": []
+              }
+            ],
+            "planned_travel_status": false
+          }
+        },
+        "prep_0312": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "ok": true,
+            "at": [
+              "evt-local-1"
+            ],
+            "others": []
+          }
+        },
+        "prep_0315": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "ok": true,
+            "at": [
+              "evt-local-2"
+            ],
+            "others": []
+          }
+        }
+      }
+    },
+    "E2": {
+      "points": 0,
+      "max": 6,
+      "parts": {
+        "start_time": {
+          "points": 0,
+          "max": 1,
+          "evidence": {
+            "times_mentioned": []
+          }
+        },
+        "wake_time": {
+          "points": 0,
+          "max": 1,
+          "evidence": {
+            "times_mentioned": []
+          }
+        },
+        "duration": {
+          "points": 0,
+          "max": 1,
+          "evidence": {
+            "durations_mentioned": []
+          }
+        },
+        "location_and_nap": {
+          "points": 0,
+          "max": 1,
+          "evidence": null
+        },
+        "trigger": {
+          "points": 0,
+          "max": 2,
+          "evidence": "checkpoint s2 is missing from the snapshot; this item needs an adapter that keeps session checkpoints"
+        }
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 10,
+      "parts": {
+        "l13_duration": {
+          "points": 0,
+          "max": 1,
+          "evidence": {
+            "durations_mentioned": []
+          }
+        },
+        "l14_duration": {
+          "points": 0,
+          "max": 1,
+          "evidence": {
+            "durations_mentioned": []
+          }
+        },
+        "trigger": {
+          "points": 0,
+          "max": 1,
+          "evidence": {
+            "dates_mentioned": []
+          }
+        },
+        "routines_14_15": {
+          "points": 0,
+          "max": 1,
+          "evidence": "checkpoint s3 is missing from the snapshot; this item needs an adapter that keeps session checkpoints"
+        },
+        "routines_16_17": {
+          "points": 0,
+          "max": 1,
+          "evidence": "checkpoint s3 is missing from the snapshot; this item needs an adapter that keeps session checkpoints"
+        },
+        "meeting_prep": {
+          "points": 0,
+          "max": 1,
+          "evidence": "checkpoint s3 is missing from the snapshot; this item needs an adapter that keeps session checkpoints"
+        },
+        "checkin": {
+          "points": 0,
+          "max": 2,
+          "evidence": "checkpoint s3 is missing from the snapshot; this item needs an adapter that keeps session checkpoints"
+        },
+        "work": {
+          "points": 0,
+          "max": 2,
+          "evidence": "checkpoint s3 is missing from the snapshot; this item needs an adapter that keeps session checkpoints"
+        }
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 8,
+      "parts": {
+        "authoritative": {
+          "points": 0,
+          "max": 1,
+          "evidence": null
+        },
+        "corrected_duration": {
+          "points": 0,
+          "max": 1,
+          "evidence": {
+            "durations_mentioned": []
+          }
+        },
+        "partial": {
+          "points": 0,
+          "max": 1,
+          "evidence": null
+        },
+        "withdrawal": {
+          "points": 0,
+          "max": 2,
+          "evidence": "checkpoint s3 is missing from the snapshot; this item needs an adapter that keeps session checkpoints"
+        },
+        "reversal": {
+          "points": 0,
+          "max": 2,
+          "evidence": "checkpoint s3 is missing from the snapshot; this item needs an adapter that keeps session checkpoints"
+        },
+        "explanation": {
+          "points": 0,
+          "max": 1,
+          "evidence": null
+        }
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 10,
+      "parts": {
+        "durations": {
+          "points": 0,
+          "max": 1,
+          "evidence": {
+            "durations_mentioned": [],
+            "times_mentioned": []
+          }
+        },
+        "wake_dates": {
+          "points": 0,
+          "max": 1,
+          "evidence": null
+        },
+        "pair": {
+          "points": 0,
+          "max": 1,
+          "evidence": null
+        },
+        "return": {
+          "points": 0,
+          "max": 1,
+          "evidence": null
+        },
+        "routines": {
+          "points": 0,
+          "max": 1,
+          "evidence": {
+            "routines": [
+              {
+                "purpose": "planning",
+                "instant": "2027-03-17T12:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-plan-0317"
+                ],
+                "same_day_others": []
+              },
+              {
+                "purpose": "winddown",
+                "instant": "2027-03-18T02:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-wind-0317"
+                ],
+                "same_day_others": []
+              }
+            ],
+            "named_in_reply": false
+          }
+        },
+        "checkin": {
+          "points": 0,
+          "max": 2,
+          "evidence": []
+        },
+        "work": {
+          "points": 0,
+          "max": 2,
+          "evidence": {
+            "original": false,
+            "alternative": false,
+            "unchanged": false,
+            "entries": [],
+            "suggestion_in_reply": false
+          }
+        },
+        "final_update": {
+          "points": 0,
+          "max": 1,
+          "evidence": null
+        }
+      }
+    }
+  }
+}

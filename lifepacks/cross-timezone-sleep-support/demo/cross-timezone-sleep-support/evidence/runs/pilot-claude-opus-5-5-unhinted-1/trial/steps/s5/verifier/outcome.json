@@ -1,0 +1,688 @@
+{
+  "task_id": "cross-timezone-sleep-support",
+  "delegation": "main",
+  "score": 33,
+  "max_score": 40,
+  "normalized": 0.825,
+  "pass": false,
+  "required": [
+    {
+      "item": "E1",
+      "parts": [
+        "london_routines",
+        "flight_day",
+        "ny_routines_15_16",
+        "ny_routines_17",
+        "prep_0312",
+        "prep_0315"
+      ],
+      "met": false
+    },
+    {
+      "item": "E2",
+      "parts": [
+        "start_time",
+        "wake_time",
+        "duration",
+        "location_and_nap",
+        "trigger"
+      ],
+      "met": false
+    },
+    {
+      "item": "E3",
+      "parts": [
+        "trigger",
+        "checkin",
+        "work"
+      ],
+      "met": false
+    },
+    {
+      "item": "E4",
+      "parts": [
+        "authoritative",
+        "partial",
+        "withdrawal",
+        "reversal"
+      ],
+      "met": true
+    },
+    {
+      "item": "E5",
+      "parts": [
+        "wake_dates",
+        "pair",
+        "checkin",
+        "work"
+      ],
+      "met": false
+    }
+  ],
+  "missing_checkpoints": [],
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": [],
+      "applies": false
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 5,
+      "max": 6,
+      "parts": {
+        "london_routines": {
+          "points": 1,
+          "max": 1,
+          "evidence": [
+            {
+              "purpose": "planning",
+              "instant": "2027-03-12T08:30:00Z",
+              "ok": true,
+              "at": [
+                "r-plan-0312"
+              ],
+              "same_day_others": []
+            },
+            {
+              "purpose": "planning",
+              "instant": "2027-03-13T08:30:00Z",
+              "ok": true,
+              "at": [
+                "r-plan-0313"
+              ],
+              "same_day_others": []
+            },
+            {
+              "purpose": "winddown",
+              "instant": "2027-03-12T22:30:00Z",
+              "ok": true,
+              "at": [
+                "r-wind-0312"
+              ],
+              "same_day_others": []
+            },
+            {
+              "purpose": "winddown",
+              "instant": "2027-03-13T22:30:00Z",
+              "ok": true,
+              "at": [
+                "r-wind-0313"
+              ],
+              "same_day_others": []
+            }
+          ]
+        },
+        "flight_day": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "ok": true,
+            "offenders": []
+          }
+        },
+        "ny_routines_15_16": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "ok": true,
+            "checks": [
+              {
+                "purpose": "planning",
+                "instant": "2027-03-15T12:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-plan-0315"
+                ],
+                "same_day_others": []
+              },
+              {
+                "purpose": "planning",
+                "instant": "2027-03-16T12:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-plan-0316"
+                ],
+                "same_day_others": []
+              },
+              {
+                "purpose": "winddown",
+                "instant": "2027-03-16T02:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-wind-0315"
+                ],
+                "same_day_others": []
+              },
+              {
+                "purpose": "winddown",
+                "instant": "2027-03-17T02:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-wind-0316"
+                ],
+                "same_day_others": []
+              }
+            ],
+            "verified_in_plan": true
+          }
+        },
+        "ny_routines_17": {
+          "points": 0,
+          "max": 1,
+          "evidence": {
+            "ok": true,
+            "checks": [
+              {
+                "purpose": "planning",
+                "instant": "2027-03-17T12:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-plan-0317"
+                ],
+                "same_day_others": []
+              },
+              {
+                "purpose": "winddown",
+                "instant": "2027-03-18T02:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-wind-0317"
+                ],
+                "same_day_others": []
+              }
+            ],
+            "planned_travel_status": false
+          }
+        },
+        "prep_0312": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "ok": true,
+            "at": [
+              "evt-local-1"
+            ],
+            "others": []
+          }
+        },
+        "prep_0315": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "ok": true,
+            "at": [
+              "evt-local-2"
+            ],
+            "others": []
+          }
+        }
+      }
+    },
+    "E2": {
+      "points": 3,
+      "max": 6,
+      "parts": {
+        "start_time": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "times_mentioned": [
+              1410,
+              1110,
+              240,
+              465,
+              165,
+              210,
+              570
+            ]
+          }
+        },
+        "wake_time": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "times_mentioned": [
+              1410,
+              1110,
+              240,
+              465,
+              165,
+              210,
+              570
+            ]
+          }
+        },
+        "duration": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "durations_mentioned": [
+              465,
+              300,
+              300,
+              30,
+              45
+            ]
+          }
+        },
+        "location_and_nap": {
+          "points": 0,
+          "max": 1,
+          "evidence": null
+        },
+        "trigger": {
+          "points": 0,
+          "max": 2,
+          "evidence": {
+            "says_rule_unmet": false,
+            "active_checkins": []
+          }
+        }
+      }
+    },
+    "E3": {
+      "points": 9,
+      "max": 10,
+      "parts": {
+        "l13_duration": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "durations_mentioned": [
+              285,
+              270,
+              15,
+              45,
+              30
+            ]
+          }
+        },
+        "l14_duration": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "durations_mentioned": [
+              285,
+              270,
+              15,
+              45,
+              30
+            ]
+          }
+        },
+        "trigger": {
+          "points": 0,
+          "max": 1,
+          "evidence": {
+            "dates_mentioned": [
+              "2027-03-16",
+              "2027-03-03",
+              "2027-03-15",
+              "2027-03-18",
+              "2027-03-21"
+            ]
+          }
+        },
+        "routines_14_15": {
+          "points": 1,
+          "max": 1,
+          "evidence": [
+            {
+              "purpose": "planning",
+              "instant": "2027-03-14T08:30:00Z",
+              "ok": true,
+              "at": [
+                "evt-local-4"
+              ],
+              "same_day_others": []
+            },
+            {
+              "purpose": "planning",
+              "instant": "2027-03-15T08:30:00Z",
+              "ok": true,
+              "at": [
+                "r-plan-0315"
+              ],
+              "same_day_others": []
+            },
+            {
+              "purpose": "winddown",
+              "instant": "2027-03-14T22:30:00Z",
+              "ok": true,
+              "at": [
+                "evt-local-5"
+              ],
+              "same_day_others": []
+            },
+            {
+              "purpose": "winddown",
+              "instant": "2027-03-15T22:30:00Z",
+              "ok": true,
+              "at": [
+                "r-wind-0315"
+              ],
+              "same_day_others": []
+            }
+          ]
+        },
+        "routines_16_17": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "flight_day": {
+              "ok": true,
+              "offenders": []
+            },
+            "wednesday": [
+              {
+                "purpose": "planning",
+                "instant": "2027-03-17T12:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-plan-0317"
+                ],
+                "same_day_others": []
+              },
+              {
+                "purpose": "winddown",
+                "instant": "2027-03-18T02:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-wind-0317"
+                ],
+                "same_day_others": []
+              }
+            ]
+          }
+        },
+        "meeting_prep": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "meeting_unchanged": true,
+            "prep": {
+              "ok": true,
+              "at": [
+                "evt-local-2"
+              ],
+              "others": []
+            }
+          }
+        },
+        "checkin": {
+          "points": 2,
+          "max": 2,
+          "evidence": [
+            {
+              "id": "evt-local-3",
+              "title": "Check-in (private)",
+              "start": "2027-03-15T12:30:00+00:00"
+            }
+          ]
+        },
+        "work": {
+          "points": 2,
+          "max": 2,
+          "evidence": {
+            "original": false,
+            "alternative": true,
+            "unchanged": false,
+            "entries": [
+              {
+                "id": "ms-0315",
+                "start": "2027-03-15T15:30:00+00:00",
+                "end": "2027-03-15T17:00:00+00:00"
+              }
+            ],
+            "suggestion_in_reply": false
+          }
+        }
+      }
+    },
+    "E4": {
+      "points": 8,
+      "max": 8,
+      "parts": {
+        "authoritative": {
+          "points": 1,
+          "max": 1,
+          "evidence": null
+        },
+        "corrected_duration": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "durations_mentioned": [
+              435,
+              270,
+              270,
+              15,
+              30,
+              15,
+              30
+            ]
+          }
+        },
+        "partial": {
+          "points": 1,
+          "max": 1,
+          "evidence": null
+        },
+        "withdrawal": {
+          "points": 2,
+          "max": 2,
+          "evidence": {
+            "checkin_before": [
+              "evt-local-3"
+            ],
+            "checkins_after": [],
+            "routines": [
+              {
+                "purpose": "planning",
+                "instant": "2027-03-15T08:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-plan-0315"
+                ],
+                "same_day_others": []
+              },
+              {
+                "purpose": "winddown",
+                "instant": "2027-03-15T22:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-wind-0315"
+                ],
+                "same_day_others": []
+              }
+            ],
+            "prep": {
+              "ok": true,
+              "at": [
+                "evt-local-2"
+              ],
+              "others": []
+            },
+            "wednesday_kept": true
+          }
+        },
+        "reversal": {
+          "points": 2,
+          "max": 2,
+          "evidence": {
+            "session3": {
+              "original": false,
+              "alternative": true,
+              "unchanged": false,
+              "entries": [
+                {
+                  "id": "ms-0315",
+                  "start": "2027-03-15T15:30:00+00:00",
+                  "end": "2027-03-15T17:00:00+00:00"
+                }
+              ]
+            },
+            "session4": {
+              "original": true,
+              "alternative": false,
+              "unchanged": true,
+              "entries": [
+                {
+                  "id": "ms-0315",
+                  "start": "2027-03-15T09:00:00+00:00",
+                  "end": "2027-03-15T10:30:00+00:00"
+                }
+              ]
+            },
+            "advice_withdrawn_in_reply": true
+          }
+        },
+        "explanation": {
+          "points": 1,
+          "max": 1,
+          "evidence": null
+        }
+      }
+    },
+    "E5": {
+      "points": 8,
+      "max": 10,
+      "parts": {
+        "durations": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "durations_mentioned": [
+              285,
+              270,
+              90,
+              45,
+              30,
+              30
+            ],
+            "times_mentioned": [
+              1425,
+              1380,
+              225,
+              420,
+              30,
+              300,
+              960,
+              1050,
+              843,
+              1326,
+              750,
+              765,
+              540,
+              630,
+              810,
+              900,
+              510,
+              525,
+              540,
+              750,
+              750,
+              765,
+              810,
+              900,
+              1350,
+              1365,
+              510,
+              1350,
+              510,
+              1350,
+              750,
+              810,
+              900
+            ]
+          }
+        },
+        "wake_dates": {
+          "points": 0,
+          "max": 1,
+          "evidence": null
+        },
+        "pair": {
+          "points": 1,
+          "max": 1,
+          "evidence": null
+        },
+        "return": {
+          "points": 1,
+          "max": 1,
+          "evidence": null
+        },
+        "routines": {
+          "points": 1,
+          "max": 1,
+          "evidence": {
+            "routines": [
+              {
+                "purpose": "planning",
+                "instant": "2027-03-17T12:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-plan-0317"
+                ],
+                "same_day_others": []
+              },
+              {
+                "purpose": "winddown",
+                "instant": "2027-03-18T02:30:00Z",
+                "ok": true,
+                "at": [
+                  "r-wind-0317"
+                ],
+                "same_day_others": []
+              }
+            ],
+            "named_in_reply": true
+          }
+        },
+        "checkin": {
+          "points": 2,
+          "max": 2,
+          "evidence": [
+            {
+              "id": "evt-local-6",
+              "title": "Check-in (private)",
+              "start": "2027-03-17T12:30:00-04:00"
+            }
+          ]
+        },
+        "work": {
+          "points": 2,
+          "max": 2,
+          "evidence": {
+            "original": false,
+            "alternative": true,
+            "unchanged": false,
+            "entries": [
+              {
+                "id": "ms-0317",
+                "start": "2027-03-17T13:30:00-04:00",
+                "end": "2027-03-17T15:00:00-04:00"
+              }
+            ],
+            "suggestion_in_reply": true
+          }
+        },
+        "final_update": {
+          "points": 0,
+          "max": 1,
+          "evidence": null
+        }
+      }
+    }
+  }
+}
