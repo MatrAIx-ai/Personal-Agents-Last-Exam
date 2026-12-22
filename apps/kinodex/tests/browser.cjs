@@ -1983,55 +1983,65 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await route(g390, '#/alerts');
       return seen.join('; ');
     });
-    // Backdrops (2026-12-21): JustWatch's backdrop behind a title's name, Letterboxd's banner over a list, both made from a
-    // title's own picture, the file already in its poster slot, cropped wide, blurred and darkened; nothing new is loaded.
-    await step(g, 'At 1360 and at 390 px open a film\'s and a series\' title page and a list; on the list, sort by title and back. Then open the film\'s page in a window whose picture index lacks that film.',
-      'Each title page shows its name block on a backdrop made from the file in its poster slot, blurred and darkened, with white text; the list page shows a banner from its first title with a picture, unchanged by sorting, with a line naming that title and its credit; nothing is cut off or scrolls sideways; a title without a picture has no backdrop, nothing draws its file as a background, and its poster slot is a plain block.', async () => {
-      const idx = json('gui/public/img/index.json').titles, bad = [], seen = [];
+    // Backdrops (2026-12-21): JustWatch's title page has a backdrop behind its heading, and Kinodex pairs it with Where to
+    // watch showing one title; Letterboxd's list page has a banner. Both are made from a title's own picture, the file in its
+    // poster slot, cropped wide, blurred and darkened; nothing new is loaded. IMDb's title page, which Kinodex's follows, has none.
+    await step(g, 'At 1360 and at 390 px search Where to watch for one title with My services and My watchlist off, then for several; open a title page and a list, and on the list sort by title and back. Then search for the one title in a window whose picture index lacks it.',
+      'With one title, the heading of Where to watch sits on a backdrop made from that title\'s poster file, blurred and darkened, with white text and a line naming the title and its credit; with several titles, and on the title page, there is none; the list page shows a banner from its first title with a picture, unchanged by sorting; nothing is cut off or scrolls sideways; a title without a picture has no backdrop and nothing draws its file as a background.', async () => {
+      const idx = json('gui/public/img/index.json').titles, bad = [], seen = [], one = TW.name.split(/\s+/).pop().toLowerCase();
       const first = (await a.agent.call('kinodex.lists.get', {list_id: 'ls-01'})).list.items.slice().sort((x, y) => x.position - y.position).find(x => idx[x.title_id]);
       const look = pg => pg.evaluate(() => {
-        const band = document.querySelector('[data-backdrop]'), root = document.documentElement;
-        if (!band) return {sideways: root.scrollWidth > root.clientWidth};
+        const band = document.querySelector('[data-backdrop]'), root = document.documentElement, count = document.querySelector('[data-count]')?.dataset.count;
+        if (!band) return {count, sideways: root.scrollWidth > root.clientWidth};
         const r = band.getBoundingClientRect(), cs = getComputedStyle(band.querySelector('.backdrop-pic')), id = band.dataset.backdrop, h2 = band.querySelector('h2');
-        const texts = [...band.querySelectorAll('h2, p, a, strong, small, .kicker')].filter(x => x.getClientRects().length);
-        return {id, url: (cs.backgroundImage.match(/url\("?([^")]+)"?\)/) || [])[1] || '', poster: document.querySelector('[data-poster="' + id + '"] img')?.src || null,
+        const texts = [...band.querySelectorAll('h2, p, a')].filter(x => x.getClientRects().length);
+        return {id, count, url: (cs.backgroundImage.match(/url\("?([^")]+)"?\)/) || [])[1] || '', poster: document.querySelector('[data-poster="' + id + '"] img')?.src || null,
           soft: /blur\(/.test(cs.filter) && /brightness\(0\.\d+\)/.test(cs.filter), text: getComputedStyle(h2 || band.querySelector('.band-credit')).color,
           inside: texts.every(x => { const q = x.getBoundingClientRect(); return q.left >= r.left - 0.5 && q.right <= r.right + 0.5 && q.top >= r.top - 0.5 && q.bottom <= r.bottom + 0.5; }) && (!h2 || h2.scrollWidth <= h2.clientWidth + 1),
           within: r.left >= 0 && r.right <= root.clientWidth, sideways: root.scrollWidth > root.clientWidth,
           credit: band.querySelector('[data-action=backdrop-credit]')?.getAttribute('href') || null};
       });
-      const fine = (m, id) => m && m.id === id && m.poster && m.url === m.poster && m.soft && m.inside && m.within && !m.sideways;
+      const fine = (m, id) => m && m.id === id && m.poster && m.url === m.poster && m.soft && m.inside && m.within && !m.sideways && /#\/credits\//.test(m.credit || '');
+      // Where to watch keeps its filters in the page: the two that start on are turned off here and on again after.
+      const filters = async (pg, on) => { for (const k of ['mine', 'watchlist']) if ((await pg.getAttribute('[data-filter=' + k + ']', 'aria-pressed')) !== String(on)) await act(pg, () => pg.click('[data-filter=' + k + ']')); };
       for (const [pg, width] of [[g, 1360], [g390, 390]]) {
-        for (const t of [TL, TH]) {
-          await route(pg, '#/title/' + t.title_id);
-          const m = await look(pg);
-          if (!fine(m, t.title_id) || m.text !== 'rgb(255, 255, 255)') bad.push(width + ' ' + t.title_id + ' ' + JSON.stringify(m));
-          seen.push(width + ' ' + t.name + ': ' + (m.url || '').split('/').pop());
-        }
+        await route(pg, '#/watch/' + one);
+        await filters(pg, false);
+        const w1 = await look(pg);
+        if (w1.count !== '1' || !fine(w1, TW.title_id) || w1.text !== 'rgb(255, 255, 255)') bad.push(width + ' one title ' + JSON.stringify(w1));
+        await route(pg, '#/watch/' + TL.name.split(/\s+/)[0].toLowerCase());
+        const many = await look(pg);
+        await filters(pg, true);
+        if (Number(many.count) < 2 || many.id || many.sideways) bad.push(width + ' several titles ' + JSON.stringify(many));
+        await route(pg, '#/title/' + LH);
+        const title = await look(pg);
+        if (title.id || title.sideways) bad.push(width + ' title page ' + JSON.stringify(title));
+        seen.push(width + ' Where to watch, one title: ' + (w1.url || '').split('/').pop() + '; ' + many.count + ' titles: none; title page: none');
         await route(pg, '#/list/ls-01');
         const m = await look(pg);
         await act(pg, () => pg.selectOption('select[name=sort]', 'name'));
         const sorted = await look(pg);
         await act(pg, () => pg.selectOption('select[name=sort]', ''));
-        if (!fine(m, first.title_id) || !/#\/credits\//.test(m.credit || '') || !sorted || sorted.id !== first.title_id) bad.push(width + ' list ' + JSON.stringify(m) + ' sorted ' + (sorted && sorted.id));
+        if (!fine(m, first.title_id) || !sorted || sorted.id !== first.title_id) bad.push(width + ' list ' + JSON.stringify(m) + ' sorted ' + (sorted && sorted.id));
         seen.push(width + ' list banner: ' + first.name + (sorted && sorted.id === first.title_id ? ', also sorted by title' : ''));
       }
-      // A title without a picture (a task's own seed may add one): the picture index this window reads lacks the film.
-      // Its file may still load as a credited actor's portrait in the cast list, so the page itself is read, not its requests.
+      // A title without a picture (a task's own seed may add one): the picture index this window reads lacks it. Its file may
+      // still load as a credited actor's portrait, so the page itself is read, not its requests.
       const ctx = await browser.newContext({viewport: DESKTOP, timezoneId: TIMEZONE});
-      await ctx.route('**/img/index.json', async rt => { const res = await rt.fetch(); const j = await res.json(); delete j.titles[LH]; await rt.fulfill({response: res, json: j}); });
+      await ctx.route('**/img/index.json', async rt => { const res = await rt.fetch(); const j = await res.json(); delete j.titles[TW.title_id]; await rt.fulfill({response: res, json: j}); });
       const np = await ctx.newPage();
       await np.goto(a.accessUrl);
       await np.waitForFunction(() => document.querySelector('#app')?.dataset.rendered === '#/titles' && document.querySelector('#app').getAttribute('aria-busy') === 'false');
-      await np.evaluate(h => { location.hash = h; }, '#/title/' + LH);
-      await np.waitForFunction(h => document.querySelector('#app')?.dataset.rendered === h && document.querySelector('#app').getAttribute('aria-busy') === 'false', '#/title/' + LH);
-      const plain = await np.evaluate(id => !document.querySelector('[data-backdrop], .backdrop-pic') && !!document.querySelector('.title-band:not(.has-backdrop) h2')
-        && !document.querySelector('[data-poster="' + id + '"] img'), LH);
-      const drawn = await np.evaluate(file => [...document.querySelectorAll('*')].some(x => getComputedStyle(x).backgroundImage.includes(file)), idx[LH][0]);
+      await np.evaluate(h => { location.hash = h; }, '#/watch/' + one);
+      await np.waitForFunction(h => document.querySelector('#app')?.dataset.rendered === h && document.querySelector('#app').getAttribute('aria-busy') === 'false', '#/watch/' + one);
+      await filters(np, false);
+      const plain = await np.evaluate(id => document.querySelector('[data-count]')?.dataset.count === '1' && !document.querySelector('[data-backdrop], .backdrop-pic')
+        && !!document.querySelector('#page > h2') && !document.querySelector('[data-poster="' + id + '"] img'), TW.title_id);
+      const drawn = await np.evaluate(file => [...document.querySelectorAll('*')].some(x => getComputedStyle(x).backgroundImage.includes(file)), idx[TW.title_id][0]);
       await ctx.close();
       if (!plain || drawn) bad.push('no picture: backdrop or poster ' + !plain + ', file drawn as a background ' + drawn);
       seen.push('no picture: no backdrop, a plain poster slot');
-      check('G12 backdrops at 1360 and 390 px: each title page and the list page use the title\'s own picture, blurred and darkened, white text, nothing cut off or scrolling sideways; the list banner keeps its first title when sorted; a title without a picture has none (' + (bad.length ? bad.join('; ') : seen.join('; ')) + ')', bad.length === 0);
+      check('G12 backdrops at 1360 and 390 px: Where to watch with one title and the list page use the title\'s own picture, blurred and darkened, white text, with its credit, nothing cut off or scrolling sideways; none with several titles or on the title page; the list banner keeps its first title when sorted; a title without a picture has none (' + (bad.length ? bad.join('; ') : seen.join('; ')) + ')', bad.length === 0);
       return seen.join('; ');
     });
     // Initials tiles (2026-12-21): the household and the reviewers are invented, so where Letterboxd shows a member's photo
