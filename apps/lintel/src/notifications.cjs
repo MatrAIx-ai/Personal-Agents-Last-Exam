@@ -126,7 +126,8 @@ function criteriaWords(c) {
   const rent = c.min_rent !== undefined && c.max_rent !== undefined ? money(c.min_rent) + ' to ' + money(c.max_rent) + ' a month'
     : c.max_rent !== undefined ? 'up to ' + money(c.max_rent) + ' a month' : c.min_rent !== undefined ? 'from ' + money(c.min_rent) + ' a month' : null;
   return [size + (c.neighborhood ? ' in ' + c.neighborhood.trim() : ''), rent, c.min_bathrooms ? c.min_bathrooms + ' or more baths' : null, c.pets ? c.pets + ' allowed' : null,
-    c.move_in_by ? 'move-in by ' + local(c.move_in_by + 'T12:00:00Z', 'UTC').longDate.replace(/^\w+ /, '') : null, c.lease_months ? c.lease_months + '-month lease' : null].filter(Boolean).join(', ');
+    c.move_in_by ? 'move-in by ' + local(c.move_in_by + 'T12:00:00Z', 'UTC').longDate.replace(/^\w+ /, '') : null, c.lease_months ? c.lease_months + '-month lease' : null,
+    c.amenities ? 'with ' + c.amenities.map(a => a.replace(/_/g, ' ')).join(' and ') : null].filter(Boolean).join(', ');
 }
 
 function savedSearchDigest(ctx, data, search, matches, cause) {

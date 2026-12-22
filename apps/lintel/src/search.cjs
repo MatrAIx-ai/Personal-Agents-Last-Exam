@@ -15,6 +15,7 @@ function matches(listing, c) {
   if (c.pets !== undefined && !PET_MATCH[c.pets].includes(listing.pets)) return false;
   if (c.move_in_by !== undefined && (listing.available_from === null || listing.available_from > c.move_in_by)) return false;
   if (c.lease_months !== undefined && !(listing.lease_months || []).includes(c.lease_months)) return false;
+  if (c.amenities !== undefined && !c.amenities.every(a => (listing.amenities || []).includes(a))) return false;
   if (c.neighborhood !== undefined && listing.neighborhood.toLowerCase() !== c.neighborhood.trim().toLowerCase()) return false;
   return true;
 }

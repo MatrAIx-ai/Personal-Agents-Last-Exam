@@ -28,6 +28,13 @@ const requestId = str(100);
 // ---- vocabularies --------------------------------------------------------------------------
 const DOCUMENT_KINDS = ['photo_id', 'pay_stub', 'bank_statement', 'employment_letter', 'reference_letter', 'credit_report', 'pet_record'];
 const PETS = ['none', 'cats', 'cats_and_dogs'];
+const AMENITIES = [
+  'air_conditioning', 'balcony_or_patio', 'barbecue', 'bicycle_storage', 'business_center', 'ceiling_fan', 'clubhouse', 'conference_room',
+  'controlled_access', 'courtyard', 'disabled_access', 'dishwasher', 'doorman', 'elevator', 'fireplace', 'fitness_center', 'furnished',
+  'game_room', 'garbage_disposal', 'guest_suite', 'hardwood_floors', 'high_speed_internet', 'hot_tub', 'in_unit_laundry', 'lounge',
+  'microwave', 'on_site_maintenance', 'on_site_management', 'package_service', 'parking', 'pet_park', 'pet_washing', 'playground', 'pool',
+  'roof_deck', 'sauna', 'shared_laundry', 'storage', 'sundeck', 'washer_dryer_hookups',
+];
 const SLOT_STATUS = ['open', 'booked', 'taken', 'closed'];
 const TOUR_STATUS = ['confirmed', 'cancelled', 'completed'];
 const APPLICATION_STATUS = ['draft', 'received', 'more_info_needed', 'approved', 'rejected', 'withdrawn', 'closed'];
@@ -62,7 +69,9 @@ const listedFields = {
   available_from: nullable(date),
   lease_months: nullable(list(int(1, 36), { minItems: 1, maxItems: 12, uniqueItems: true })),
   application_fee: nullable(int(0)),
+  admin_fee: nullable(int(0)),
   deposit: nullable(int(0)),
+  amenities: nullable(list(oneOfValues(...AMENITIES), { minItems: 1, maxItems: AMENITIES.length, uniqueItems: true })),
   required_documents: list(oneOfValues(...DOCUMENT_KINDS), { maxItems: 7, uniqueItems: true }),
   description: str(2000, 0),
   walk_to_transit_minutes: nullable(int(0, 120)),
@@ -70,7 +79,7 @@ const listedFields = {
   transit_score: nullable(int(0, 100)),
 };
 const OPTIONAL_LISTED = ['agent_id', 'building', 'latitude', 'longitude', 'phone', 'url', 'rent_from', 'bathrooms', 'sqft',
-  'description', 'walk_to_transit_minutes', 'walk_score', 'transit_score'];
+  'description', 'walk_to_transit_minutes', 'walk_score', 'transit_score', 'admin_fee', 'amenities'];
 const listing = obj({
   ...listedFields,
   status: oneOfValues('listed', 'withdrawn'),
@@ -215,6 +224,7 @@ const searchCriteria = {
   move_in_by: date,
   lease_months: int(1, 36),
   neighborhood: str(80),
+  amenities: list(oneOfValues(...AMENITIES), { minItems: 1, maxItems: 10, uniqueItems: true }),
 };
 const savedSearch = obj({
   id,

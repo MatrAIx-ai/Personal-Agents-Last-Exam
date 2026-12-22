@@ -475,10 +475,10 @@ test('unpublished values: they stay null, match no filter on that value and cost
   const f = fixture();
   assert.equal(f.event(bare('lst-0150')).status, 'committed');
   const listing = f.call('lintel.listings.get', { id: 'lst-0150' }).listing;
-  for (const field of ['pets', 'available_from', 'lease_months', 'application_fee', 'deposit', 'bathrooms', 'sqft', 'building', 'phone', 'url', 'latitude']) assert.equal(listing[field], null, field);
+  for (const field of ['pets', 'available_from', 'lease_months', 'application_fee', 'deposit', 'bathrooms', 'sqft', 'building', 'phone', 'url', 'latitude', 'admin_fee', 'amenities']) assert.equal(listing[field], null, field);
   const found = criteria => f.call('lintel.listings.search', { min_rent: 1840, max_rent: 1840, ...criteria }).items.some(l => l.id === 'lst-0150');
   assert.equal(found({}), true);
-  for (const criteria of [{ pets: 'cats' }, { move_in_by: '2030-01-01' }, { lease_months: 12 }, { min_bathrooms: 1 }]) assert.equal(found(criteria), false, JSON.stringify(criteria));
+  for (const criteria of [{ pets: 'cats' }, { move_in_by: '2030-01-01' }, { lease_months: 12 }, { min_bathrooms: 1 }, { amenities: ['pool'] }]) assert.equal(found(criteria), false, JSON.stringify(criteria));
   f.advance(at('2027-06-10', '12:00'));
   const { quote, result } = submit(f, 'lst-0150');
   assert.deepEqual([quote.fee, quote.fee_published, quote.fee_covered_by], [0, false, null]);
@@ -493,6 +493,32 @@ test('unpublished values: any term can be asked for, half baths filter, and coor
   const { id } = f.call('lintel.applications.start', { id: 'lst-0150' });
   assert.equal(f.call('lintel.applications.update', { id, patch: { desired_lease_months: 7 } }).status, 'committed');
   unchanged(f, () => f.event(bare('lst-0151', { latitude: 41.9 })), 'invalid_seed');
+});
+test('amenities: a search needs every one it names, and a digest names them in words', () => {
+  const f = fixture();
+  assert.equal(f.event(bare('lst-0150', { amenities: ['pool', 'in_unit_laundry'], admin_fee: 250 })).status, 'committed');
+  const has = amenities => f.call('lintel.listings.search', { amenities }).items.some(l => l.id === 'lst-0150');
+  assert.deepEqual([has(['pool']), has(['in_unit_laundry', 'pool']), has(['pool', 'elevator'])], [true, true, false]);
+  f.call('lintel.saved_searches.create', { criteria: { amenities: ['pool', 'in_unit_laundry'] } });
+  assert.equal(f.event({ ...bare('lst-0151', { amenities: ['in_unit_laundry', 'pool', 'elevator'] }), at: at('2027-06-15', '09:00') }).status, 'committed');
+  f.advance(at('2027-06-20', '09:00'));
+  f.call('lintel.saved_searches.create', { criteria: { max_rent: 1 } });
+  const digest = f.data.notifications.find(n => n.kind === 'saved_search.digest' && n.text.includes('with pool and in unit laundry'));
+  assert.ok(digest && digest.listing_ids.includes('lst-0151'));
+});
+test('evaluation seeds: every time an account holds is in its own city\'s time zone', () => {
+  const dir = path.join(__dirname, '../fixtures/evaluation'), clocks = JSON.parse(fs.readFileSync(path.join(dir, 'clocks.json'), 'utf8'));
+  const zones = { chi: 'America/Chicago', aus: 'America/Chicago', phl: 'America/New_York' };
+  for (const [file, { initial_time }] of Object.entries(clocks)) {
+    const text = fs.readFileSync(path.join(dir, file), 'utf8'), zone = zones[file.slice(0, 3)];
+    assert.equal(JSON.parse(text).timezone, zone, file);
+    const format = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' }), offsets = new Map();
+    for (const time of new Set([initial_time, ...text.match(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d/g)])) {
+      const day = time.slice(0, 10);     // nothing is dated in the hour the clocks change
+      if (!offsets.has(day)) offsets.set(day, format.formatToParts(new Date(day + 'T18:00:00Z')).find(p => p.type === 'timeZoneName').value.replace('GMT', ''));
+      assert.equal(time.slice(-6), offsets.get(day), file + ' ' + time);
+    }
+  }
 });
 test('notifications: no title or text a person reads shows a record ID', () => {
   const f = withListing();

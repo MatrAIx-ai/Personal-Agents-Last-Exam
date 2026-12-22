@@ -24,13 +24,17 @@ const plugin = require('../plugin.cjs');
 const root = path.resolve(__dirname, '..');
 const OUT = path.join(root, 'fixtures/evaluation');
 const catalog = JSON.parse(fs.readFileSync(path.join(root, 'data/catalog.json'), 'utf8'));
-const ZONE = catalog.time_zone;
-const zoneName = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, timeZoneName: 'longOffset' });
-const offset = date => zoneName.formatToParts(new Date(date + 'T16:00:00Z')).find(p => p.type === 'timeZoneName').value.replace('GMT', '');
+// Each city's records use that city's own time zone; build() sets it before it writes any time.
+const formats = {};
+for (const { time_zone: timeZone } of Object.values(catalog.cities)) formats[timeZone] = {
+  name: new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'longOffset' }),
+  parts: new Intl.DateTimeFormat('en-US', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
+};
+let zone = null;
+const offset = date => formats[zone].name.formatToParts(new Date(date + 'T16:00:00Z')).find(p => p.type === 'timeZoneName').value.replace('GMT', '');
 const at = (date, time) => date + 'T' + time + ':00' + offset(date);
-const CLOCK = at('2026-12-17', '09:00');
-const partsFormat = new Intl.DateTimeFormat('en-US', { timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const local = ms => { const p = Object.fromEntries(partsFormat.formatToParts(new Date(ms)).filter(x => x.type !== 'literal').map(x => [x.type, x.value])); return at(p.year + '-' + p.month + '-' + p.day, p.hour + ':' + p.minute); };
+const clock = () => at('2026-12-17', '09:00');      // 09:00 in the renter's city
+const local = ms => { const p = Object.fromEntries(formats[zone].parts.formatToParts(new Date(ms)).filter(x => x.type !== 'literal').map(x => [x.type, x.value])); return at(p.year + '-' + p.month + '-' + p.day, p.hour + ':' + p.minute); };
 const PREFIX = { chicago: 'chi', austin: 'aus', philadelphia: 'phl' };
 // Rents in earlier months are the collected rent scaled back 3% a year, a stated assumption.
 const RENT_INDEX = monthsBack => 1 - 0.0025 * monthsBack;
@@ -79,7 +83,7 @@ function market(city) {
   // The collected catalog: real listing dates where the page gave one, otherwise between 20 October
   // and 16 December 2026 (filled: a listing page does not show when it was posted).
   const current = c.listings.map(l => {
-    const real = l.listed_at && Date.parse(l.listed_at) < Date.parse(CLOCK);
+    const real = l.listed_at && Date.parse(l.listed_at) < Date.parse(clock());
     const when = real ? local(Date.parse(l.listed_at)) : at(addDays('2026-10-20', hash(l.id, 'listed') % 58), '07:' + String(hash(l.id, 'm') % 60).padStart(2, '0'));
     const slots = slotsFor(l.id, '2026-12-18', 2, l.id);
     labels[l.id] = { label: l.provenance.label, source_id: 'zillow-rentals-pages', collected_at: l.provenance.collected_at, page_sha256: l.provenance.page_sha256,
@@ -213,12 +217,13 @@ function story(m, kind) {
 
 // ---- replay ------------------------------------------------------------------------------------
 function build(city, kind) {
+  zone = catalog.cities[city].time_zone;
   const m = market(city);
   const { steps: renterSteps, leases } = story(m, kind);
   const account = 'lintel-' + PREFIX[city] + '-' + kind;
   const personId = 'person-' + PREFIX[city] + '-' + kind;
   const binding = { people: [{ person_id: personId, name: NAMES[city][RENTERS.indexOf(kind)] }], accounts: [{ app_id: 'lintel', account_id: account, owner_person_id: personId }], objects: {} };
-  let data = { account_id: account, owner_person_id: personId, timezone: ZONE,
+  let data = { account_id: account, owner_person_id: personId, timezone: zone,
     rules: { application_fee_window_days: 30, digest_hour_local: 8 }, landlords: m.landlords, agents: m.agents, listings: [], slots: [], tours: [],
     applications: [], ledger: [], lease_templates: TEMPLATES.filter(t => leases.some(l => l.template_id === t.id)), leases, renewals: [], terms_requests: [],
     offers: [], notices: [], saved_searches: [], notifications: [] };
@@ -254,7 +259,7 @@ function build(city, kind) {
 
   const appIds = [];
   for (const s of all) {
-    if (Date.parse(s.when) > Date.parse(CLOCK)) continue;
+    if (Date.parse(s.when) > Date.parse(clock())) continue;
     if (s.ev) event(s.when, ...s.ev);
     else if (s.tour) write(plus(s.when, 2), 'lintel.tours.book.confirm', { id: s.tour, quote: read(s.when, 'lintel.tours.book.preview', { id: s.tour }).quote });
     else if (s.write) write(s.when, ...s.write);
@@ -285,7 +290,7 @@ function build(city, kind) {
       write(plus(s.when, 1), 'lintel.notice.confirm', { quote: read(s.when, 'lintel.notice.preview', { end_date: end }).quote });
     }
   }
-  plugin.validateSeed(context('agent', CLOCK), data);
+  plugin.validateSeed(context('agent', clock()), data);
   const labels = {};
   for (const l of [...data.listings, ...data.landlords]) labels[l.id] = m.labels[l.id];
   return { account, personId, name: binding.people[0].name, seed: data, labels };
@@ -298,7 +303,7 @@ function files() {
     const b = build(city, kind);
     const name = PREFIX[city] + '-' + kind + '.json';
     out[name] = b.seed;
-    clocks[name] = { initial_time: CLOCK };
+    clocks[name] = { initial_time: clock() };
     people.push({ person_id: b.personId, name: b.name });
     accounts.push({ app_id: 'lintel', account_id: b.account, owner_person_id: b.personId });
     Object.assign(labels, b.labels);
@@ -329,7 +334,7 @@ function files() {
   return { main, seeds: out, clocks, labels, allLabels: all, catalogFile, binding: { people, accounts, objects: {} } };
 }
 
-module.exports = { files, CLOCK };
+module.exports = { files };
 if (require.main === module) {
   const check = process.argv.includes('--check');
   const { main, seeds, clocks, labels, allLabels, catalogFile, binding } = files();

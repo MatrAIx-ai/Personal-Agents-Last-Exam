@@ -3,8 +3,8 @@
 // of each search is remembered only until the page reloads.
 const UNIT = 12;                       // drawing coordinates are pixels at this zoom, measured from the city's centre
 const MIN_ZOOM = 9.5, MAX_ZOOM = 17, STREETS_FROM = 12.7;
-const COLORS = { land: '#f4f3ef', water: '#a5d8ec', street: '#ffffff', long: '#ffffff', main: '#ffffff', mainEdge: '#d3d6dc', highway: '#9fb0cc', highwayEdge: '#7f93b5' };
-const views = new Map();
+const COLORS = { land: '#f4f3ef', water: '#a5d8ec', street: '#ffffff', long: '#ffffff', main: '#ffffff', mainEdge: '#d3d6dc', highway: '#9fb0cc', highwayEdge: '#7f93b5', outline: '#0b57d0' };
+const views = new Map(), hiddenEdges = new Set();
 const files = new Map();
 const load = path => { if (!files.has(path)) files.set(path, fetch(path).then(r => { if (!r.ok) throw new Error('Map data did not load'); return r.json(); }).catch(e => { files.delete(path); throw e; })); return files.get(path); };
 
@@ -27,12 +27,14 @@ function decode(lines, ox, oy, close) {
 
 // places: [{ key, lat, lng }], one per building with published coordinates.
 // makePin(place) and makeCluster(places) return the elements the page wants; the map only positions them.
-export async function cityMap({ city, places, hoods, viewKey, makePin, makeCluster, badge, el }) {
+// The section it returns has highlight(key), which marks the tag that holds a place.
+export async function cityMap({ city, places, hoods, viewKey, makePin, makeCluster, badge, el, closest = 15, boundary = false }) {
   const data = await load('/map/' + city + '.json');
   const [west, south, east, north] = data.box, ox = worldX((west + east) / 2, UNIT), oy = worldY((south + north) / 2, UNIT);
   const layers = {
     water: data.water.map(rings => decode(rings, ox, oy, true)), highways: decode(data.highways, ox, oy), main: decode(data.main, ox, oy), long: decode(data.long, ox, oy), streets: null,
   };
+  const outline = data.outline ? decode(data.outline, ox, oy, true) : null;
   const points = places.map(p => ({ p, x: worldX(p.lng, UNIT) - ox, y: worldY(p.lat, UNIT) - oy }));
   const labels = hoods.map(([name, [lat, lng]]) => ({ name: name.toUpperCase(), x: worldX(lng, UNIT) - ox, y: worldY(lat, UNIT) - oy }));
   const shields = data.shields.map(([kind, number, x, y]) => ({ kind, number, x: worldX(x / 1e5, UNIT) - ox, y: worldY(y / 1e5, UNIT) - oy }));
@@ -40,12 +42,15 @@ export async function cityMap({ city, places, hoods, viewKey, makePin, makeClust
   const canvas = el('canvas', { class: 'map-canvas', 'aria-hidden': 'true' }), pins = el('div', { class: 'map-pins' });
   const control = (text, name, onclick) => el('button', { type: 'button', class: 'map-button', 'aria-label': name, title: name, onclick }, text);
   const zoomIn = control('+', 'Zoom in', () => zoomBy(1)), zoomOut = control('−', 'Zoom out', () => zoomBy(-1));
+  let showEdge = boundary && !hiddenEdges.has(city);
+  const edgeText = () => (showEdge ? 'Remove boundary' : 'Show boundary');
+  const edge = el('button', { type: 'button', class: 'map-button text map-edge', onclick: () => { showEdge = !showEdge; if (showEdge) hiddenEdges.delete(city); else hiddenEdges.add(city); edge.textContent = edgeText(); draw(); } }, edgeText());
   const root = el('section', { class: 'map real', 'aria-label': 'Map of results', tabindex: '0' }, canvas, pins,
-    el('div', { class: 'map-badge' }, badge),
+    badge ? el('div', { class: 'map-badge' }, badge) : null, boundary && outline ? edge : null,
     el('div', { class: 'map-controls' }, zoomIn, zoomOut, el('button', { type: 'button', class: 'map-button text', onclick: () => { view = null; draw(); } }, 'Show all')),
     el('div', { class: 'map-attrib' }, 'Streets: US Census Bureau, TIGER/Line 2025'));
 
-  let view = views.get(viewKey) || null, width = 0, height = 0, queued = false;
+  let view = views.get(viewKey) || null, width = 0, height = 0, queued = false, hot = null;
   const limits = [worldX(west, UNIT) - ox, worldY(north, UNIT) - oy, worldX(east, UNIT) - ox, worldY(south, UNIT) - oy];
   const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
   function fit(list, most) {
@@ -64,7 +69,7 @@ export async function cityMap({ city, places, hoods, viewKey, makePin, makeClust
   function draw() { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; if (width && height) paint(); }); } }
 
   function paint() {
-    if (!view) view = fit(points, 15);
+    if (!view) view = fit(points, closest);
     view.x = clamp(view.x, limits[0], limits[2]); view.y = clamp(view.y, limits[1], limits[3]);
     views.set(viewKey, view);
     zoomIn.disabled = view.z >= MAX_ZOOM; zoomOut.disabled = view.z <= MIN_ZOOM;
@@ -81,6 +86,7 @@ export async function cityMap({ city, places, hoods, viewKey, makePin, makeClust
     line(layers.long, view.z > 11.5 ? COLORS.mainEdge : '#e0e2e6', 1 + 4 * grow); if (view.z > 11.5) line(layers.long, COLORS.long, 0.2 + 3.8 * grow);
     line(layers.main, '#c3c8d2', 1.8 + 6 * grow); line(layers.main, COLORS.main, 0.8 + 5.4 * grow);
     line(layers.highways, COLORS.highwayEdge, 2.6 + 6 * grow); line(layers.highways, COLORS.highway, 1.6 + 5 * grow);
+    if (showEdge && outline) line(outline, COLORS.outline, 2);
     c.setTransform(ratio, 0, 0, ratio, 0, 0);
     const at = p => [(p.x - view.x) * k + width / 2, (p.y - view.y) * k + height / 2], taken = [];
     const free = (x, y, w, h, gap) => x > -w && y > -h && x < width + w && y < height + h && !taken.some(t => Math.abs(t[0] - x) < (t[2] + w) / 2 + gap && Math.abs(t[1] - y) < (t[3] + h) / 2 + gap) && taken.push([x, y, w, h]);
@@ -114,9 +120,11 @@ export async function cityMap({ city, places, hoods, viewKey, makePin, makeClust
         const next = fit(g.list, MAX_ZOOM); view = { ...next, z: Math.max(next.z, Math.min(MAX_ZOOM, view.z + 1)) }; draw();
       });
       node.style.left = g.x + 'px'; node.style.top = g.y + 'px';
+      node.keys = g.list.map(q => q.p.key); node.classList.toggle('hot', node.keys.includes(hot));
       return node;
     }));
   }
+  root.highlight = key => { hot = key; for (const node of pins.children) node.classList.toggle('hot', hot !== null && node.keys.includes(hot)); };
 
   // Drag, wheel, double click and arrow keys.
   let drag = null, dragged = false;

@@ -74,10 +74,36 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
       await shot('default-search');
       await page.getByRole('button', { name: /Beds & baths/ }).click();
       await page.getByRole('group', { name: 'Bathrooms' }).getByRole('button', { name: '2+', exact: true }).click();
-      await page.waitForURL(/min_bathrooms=2/);
       const baths = await call('lintel.listings.search', { min_bathrooms: 2, limit: 100 });
+      await see(baths.total); await page.waitForURL(/min_bathrooms=2/);
       await page.locator('.count', { hasText: baths.total + ' rental' }).waitFor();
       record('Default seed: the bathroom filter matches listings.search', baths.total > 0 && baths.items.every(l => l.bathrooms >= 2) && await page.locator('.card').count() === buildings(baths.items));
+      const applied = async (criteria, pattern) => { const { total } = await call('lintel.listings.search', { ...criteria, limit: 1 }); await see(total); await page.waitForURL(pattern); await page.locator('.count', { hasText: total + ' rental' }).waitFor(); return total; };
+      await page.goto(real.url + '/rentals'); await page.getByRole('button', { name: 'Beds & baths' }).click();
+      await page.getByRole('group', { name: 'Bedrooms' }).getByRole('button', { name: '2+', exact: true }).click(); await page.getByLabel('Use exact match').check();
+      record('Default seed: an exact bedroom match leaves out larger homes', await applied({ bedrooms: 2 }, /[?&]bedrooms=2/) < (await call('lintel.listings.search', { min_bedrooms: 2, limit: 1 })).total);
+      await page.goto(real.url + '/rentals'); await page.getByRole('button', { name: 'Price' }).click();
+      const highest = page.getByLabel('Highest rent'); await highest.focus(); for (let i = 0; i < 25; i++) await highest.press('ArrowLeft');
+      const cap = Number(await page.getByLabel('Maximum rent').inputValue());
+      record('Default seed: the price slider fills the amount and its bars, and filters by it', cap > 0 && cap === Number(await highest.inputValue()) && await page.locator('.bars .out').count() > 0 && await page.locator('.bars span').evaluateAll(b => b.some(x => x.offsetHeight > 60)) && await applied({ max_rent: cap }, new RegExp('max_rent=' + cap)) < found.total);
+      await page.goto(real.url + '/rentals'); await page.getByRole('button', { name: 'Filters' }).click();
+      await page.getByRole('button', { name: 'In-unit laundry' }).click(); await page.getByRole('button', { name: 'Elevator' }).click();
+      const equipped = found.items.filter(l => l.amenities?.includes('in_unit_laundry') && l.amenities.includes('elevator'));
+      record('Default seed: amenities filter to the homes that publish all of them', equipped.length > 0 && await applied({ amenities: ['in_unit_laundry', 'elevator'] }, /amenities=/) === equipped.length);
+      await page.getByRole('button', { name: 'Save search' }).click(); await toast(/Search saved/);
+      await page.goto(real.url + '/updates'); const kept = page.locator('.saved', { hasText: 'In-unit laundry, Elevator' }); await kept.locator('h3 a').click(); await page.locator('.count', { hasText: equipped.length + ' rental' }).waitFor();
+      record('Default seed: a saved amenity search opens the same results');
+      await page.goto(real.url + '/rentals?min_bathrooms=2'); await page.locator('.card').first().waitFor(); const before = await page.locator('.card').evaluateAll(n => n.map(x => x.dataset.listing).join());
+      await page.locator('select.sort').selectOption('sqft'); await page.waitForFunction(old => { const now = [...document.querySelectorAll('.card')].map(x => x.dataset.listing).join(); return now && now !== old; }, before);
+      const area = id => Math.max(...baths.items.filter(l => building(l) === building(found.items.find(x => x.id === id))).map(l => l.sqft ?? -1)), areas = (await page.locator('.card').evaluateAll(n => n.map(x => x.dataset.listing))).map(area);
+      record('Default seed: sorting by square feet puts the largest home first and keeps the filters', areas.length > 2 && areas.every((n, i) => i === 0 || areas[i - 1] >= n) && page.url().includes('min_bathrooms=2'));
+      await page.goto(real.url + '/rentals'); await page.locator('.map .cluster').first().waitFor();
+      const edgeInk = () => page.locator('.map-canvas').evaluate(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 60 && d[i + 1] < 125 && d[i + 2] > 185) n++; return n; });
+      const withEdge = await edgeInk(); await page.getByRole('button', { name: 'Remove boundary' }).click(); await page.getByRole('button', { name: 'Show boundary' }).waitFor(); await page.waitForTimeout(100); const withoutEdge = await edgeInk();
+      await page.getByRole('button', { name: 'Show boundary' }).click(); await page.waitForTimeout(100);
+      record('Default seed: the city boundary can be removed and shown again', withEdge > 200 && withoutEdge === 0 && await edgeInk() > 200);
+      const placed = (await page.locator('.card').evaluateAll(n => n.map(x => x.dataset.listing))).find(id => located.some(l => l.id === id)); await page.locator('.card[data-listing="' + placed + '"]').hover();
+      record('Default seed: pointing at a card marks its tag on the map', await page.locator('.map .hot').count() === 1);
       const routes = ['/rentals', '/updates', '/inbox', '/help', '/plan/tours', '/plan/applications', '/plan/lease', '/plan/renewal', '/plan/offers', '/plan/notice', '/plan/payments'];
       const bare = found.items.find(l => l.application_fee === null && l.description === ''), full = (await call('lintel.listings.search', { lease_months: 12, limit: 100 })).items.find(l => l.application_fee > 0 && l.phone);
       const draft = (await call('lintel.applications.list')).applications.find(a => a.status === 'draft');
@@ -101,16 +127,27 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
       const groups = Object.values(Object.groupBy(found.items, building)).filter(g => new Set(g.map(l => l.bedrooms)).size > 1).sort((x, y) => y.length - x.length), homes = groups[0], opened = homes[homes.length - 1];
       await page.goto(real.url + '/listing/' + opened.id); await page.locator('.unit-table').waitFor();
       const row = page.locator('.unit-table tbody tr');
-      const more = page.locator('.show-more'), openAll = async () => { if (await more.isVisible()) await more.click(); };
-      record('Default seed: a long table starts short and says how many homes it hides', homes.length <= 6 ? !(await more.isVisible()) : (await more.innerText()) === 'Show ' + (homes.length - await row.count()) + ' more homes');
-      await openAll();
       record('Default seed: a listing\'s table holds every home in its building', homes.length > 1 && await row.count() === homes.length && await page.locator('.unit-table tr.current').getAttribute('data-home') === opened.id);
-      await page.locator('.size-tab').last().click(); const largest = Math.max(...homes.map(l => l.bedrooms));
+      const column = async n => (await page.locator('.unit-table tbody td:nth-child(' + n + ')').allInnerTexts()).filter(x => x !== '—').map(x => Number(x.replace(/[^0-9]/g, '')));
+      await page.getByRole('button', { name: 'Rent', exact: true }).click(); const rising = await column(4); await page.getByRole('button', { name: 'Rent', exact: true }).click(); const falling = await column(4);
+      record('Default seed: the table sorts by rent both ways', rising.length === homes.length && rising.every((n, i) => i === 0 || rising[i - 1] <= n) && falling.every((n, i) => i === 0 || falling[i - 1] >= n) && await page.locator('[aria-sort="descending"]').count() === 1);
+      await page.locator('.units .size-tab').last().click(); const largest = Math.max(...homes.map(l => l.bedrooms));
       record('Default seed: the size tabs filter the table', await row.count() === homes.filter(l => l.bedrooms === largest).length);
-      await page.locator('.size-tab').first().click();
-      const otherHome = homes.find(l => l.id !== opened.id); await openAll(); await page.locator('[data-home="' + otherHome.id + '"] a').click(); await page.waitForURL('**/listing/' + otherHome.id);
+      await page.locator('.units .size-tab').first().click();
+      const otherHome = homes.find(l => l.id !== opened.id); await page.locator('[data-home="' + otherHome.id + '"] a').click(); await page.waitForURL('**/listing/' + otherHome.id);
       await page.locator('.unit-table').waitFor();
       record('Default seed: View opens another home of the building', await page.locator('.unit-table tr.current').getAttribute('data-home') === otherHome.id);
+      const rich = found.items.find(l => l.amenities && l.admin_fee && l.latitude !== null); await page.goto(real.url + '/listing/' + rich.id); await page.locator('.unit-table').waitFor();
+      record('Default seed: a listing lists its published amenities', await page.locator('.fact-group .ticks li').count() === rich.amenities.length);
+      record('Default seed: the calculator shows the administration fee it publishes', (await page.locator('.cost-totals').innerText()).includes('$' + (rich.admin_fee + (rich.deposit || 0)).toLocaleString('en-US')));
+      await page.getByLabel('Home for the estimate').selectOption(''); const span = homes => { const r = homes.map(l => l.rent); return '$' + Math.min(...r).toLocaleString('en-US') + ' – $' + Math.max(...r).toLocaleString('en-US'); };
+      record('Default seed: the calculator gives a building its range of rents', (await page.locator('.cost-totals').innerText()).includes(span(found.items.filter(l => building(l) === building(rich)))));
+      record('Default seed: the neighborhood map marks the building', await page.locator('.area-map .pin.here').count() === 1 && !(await page.locator('.detail-tabs').isVisible()));
+      await page.locator('.main').evaluate(m => { m.scrollTop = 900; }); await page.locator('.detail-tabs').waitFor(); const marked = [];
+      for (const name of ['Facts, features & policies', 'Neighborhood', 'Cost calculator']) { await page.locator('.detail-tabs').getByRole('link', { name }).click(); await page.waitForTimeout(80); marked.push(await page.locator('.detail-tabs [aria-current]').innerText() === name); }
+      record('Default seed: once the picture is gone the section tabs show and mark the section', marked.every(Boolean));
+      await page.setViewportSize({ width: 390, height: 800 }); await page.goto(real.url + '/listing/' + rich.id); await page.locator('.unit-table').waitFor();
+      record('Default seed: a listing fits a phone', await page.locator('.main').evaluate(m => m.scrollWidth <= m.clientWidth)); await page.setViewportSize({ width: 1440, height: 900 });
       await page.goto(real.url + '/listing/' + found.items.find(l => !photos[building(l)]).id); await page.locator('.gallery').waitFor();
       const current = () => page.locator('.dot').evaluateAll(d => d.findIndex(x => x.getAttribute('aria-current') === 'true')), seenAt = [await current()];
       await page.getByRole('button', { name: 'Next picture' }).click(); seenAt.push(await current()); await page.getByRole('button', { name: 'Previous picture' }).click(); await page.getByRole('button', { name: 'Previous picture' }).click(); seenAt.push(await current());
@@ -145,6 +182,9 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     const toast = async pattern => { const t = page.locator('#toast:not(.hide)', { hasText: pattern }); await t.waitFor(); return t.innerText(); };
     const shot = name => page.screenshot({ path: path.join(out, name + '.png') });
 
+    // The button of a filter panel says how many homes the choice leaves, then applies it.
+    const see = total => page.getByRole('button', { name: 'See ' + total + (total === 1 ? ' rental' : ' rentals') + ' available', exact: true }).click();
+
     // Search results: list beside the map, filters in the URL, history.
     await page.goto(host.accessUrl);
     await page.locator('.card').first().waitFor();
@@ -160,13 +200,14 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
 
     await page.getByRole('button', { name: 'Price' }).click();
     await page.getByLabel('Maximum rent').fill('1500');
-    await page.getByRole('button', { name: 'Apply' }).click();
+    await see((await mcp('lintel.listings.search', { max_rent: 1500, limit: 1 })).total);
     await page.waitForURL(/max_rent=1500/);
     const cheap = await mcp('lintel.listings.search', { max_rent: 1500, limit: 100 });
     await page.locator('.count', { hasText: cheap.items.length + ' rental' }).waitFor();
     record('Price filter matches listings.search with max_rent', await page.locator('.card').count() === buildings(cheap.items) && cheap.items.length < all.items.length);
     await page.getByRole('button', { name: /Beds & baths/ }).click();
     await page.getByRole('group', { name: 'Bedrooms' }).getByRole('button', { name: '2+' }).click();
+    await see((await mcp('lintel.listings.search', { max_rent: 1500, min_bedrooms: 2, limit: 1 })).total);
     await page.waitForURL(/min_bedrooms=2/);
     const two = await mcp('lintel.listings.search', { max_rent: 1500, min_bedrooms: 2, limit: 100 });
     await page.locator('.count', { hasText: two.items.length + ' rental' }).waitFor();
@@ -353,6 +394,9 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     // The one request the test aborted on purpose logs a failed load; anything else is a problem.
     const aborted = problems.findIndex(p => p.includes('net::ERR_FAILED'));
     if (aborted >= 0) problems.splice(aborted, 1);
+    // The boundary check reads the map's pixels several times, which Chrome warns about; the pages never do.
+    const readback = problems.findIndex(p => p.startsWith('warning: Canvas2D: Multiple readback'));
+    if (readback >= 0) problems.splice(readback, 1);
     record('Console is clean', problems.length === 0, problems.join(' | '));
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ schema: 'lintel.gui-acceptance.v1', checked_at: new Date().toISOString(), browser: browser.version(), node: process.version, checks, passed: true }, null, 2) + '\n');
     console.log(checks.length + ' checks passed; screenshots in ' + out);
