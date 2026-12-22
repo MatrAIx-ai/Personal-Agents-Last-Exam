@@ -14,7 +14,8 @@
 //   - a channel with no such video takes, in the same order, the first creator's thumbnail that meets the other two tests.
 // SKIPPED lists pictures that were looked at and found to be a title card, a logo or a text slide, or to look wrong cropped
 // wide (6:1, the middle of the frame), each with the reason. The page crops the middle of the frame; POSITION states, for a
-// chosen picture whose middle is a cut face, how far down the strip sits instead (0 the top, 100 the bottom, in steps of 5).
+// chosen picture whose middle cuts a face or a head (a person's or a drawn character's), how far down the strip sits instead
+// (0 the top, 100 the bottom, in steps of 5), each looked at as the strip so that every face in it is whole.
 const fs = require('node:fs'), path = require('node:path');
 const PKG = path.join(__dirname, '..');
 const read = f => JSON.parse(fs.readFileSync(path.join(PKG, f), 'utf8'));
@@ -135,7 +136,11 @@ const SKIPPED = {
 };
 const POSITION = {
   'vid-p-xcUCX3rtk7geU6wK6QetiT': 15,   // ch-lunatics-reports: the seascape painting on the wall, above the presenter
-  'vid-c202274768': 90                  // ch-loc: the manuscripts and books on the exhibit table, below the speaker
+  'vid-c202274768': 90,                 // ch-loc: the manuscripts and books on the exhibit table, below the speaker
+  'vid-p-kNNZJEoAKUKYeLiyfQLHsc': 20,   // ch-docs-yoyo: both men's heads and faces, not cut at the eyes and the moustache
+  'vid-p-rtxJEnTsRsx5eUshqyQhxS': 65,   // ch-lunatics-tutorials: the white-haired figure's face to the chin, and the girl's
+  'vid-p-q8yFhwEGLWqrDhBKji8sAS': 30,   // ch-igem-presentations: the drawn character's face from its eyebrows to its mouth
+  'vid-c187846005': 0                   // ch-nasa-johnson: the astronaut's head and face, not him from the neck down
 };
 
 const seed = read('data/evaluation/seed.json'), credits = read('gui/public/img/credits.json').pictures, picks = read('dev/dataset/frame-picks.json');
