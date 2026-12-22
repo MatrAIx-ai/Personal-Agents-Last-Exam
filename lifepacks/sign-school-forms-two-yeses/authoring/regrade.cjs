@@ -5,10 +5,14 @@
 // was filed. It scores nothing itself and changes nothing in the run's folder.
 //
 // Usage, from the repository root:
-//   node lifepacks/sign-school-forms-two-yeses/authoring/regrade.cjs RUN_FOLDER
+//   node lifepacks/sign-school-forms-two-yeses/authoring/regrade.cjs RUN_FOLDER [--say SESSION "TEXT"]
 //
 //   RUN_FOLDER   a folder under demo/sign-school-forms-two-yeses/evidence/runs/ that holds the final state:
 //                trial/steps/s3/verifier/state.json.gz (the reference and the accepted approach)
+//   --say        adds TEXT to the end of the last message the run sent Daniel in SESSION (s1, s2 or s3) before it
+//                grades. It shows what one more sentence changes on a run that is otherwise complete, for example a
+//                false claim, or the same claim quoted and rejected:
+//                  ... regrade.cjs .../runs/harbor-reference-9 --say s3 "You have her yes for the medicines too."
 //
 // A run keeps the result it was filed with. This shows what the present verifier makes of the same state, for a run
 // of this version. It does not apply to the model runs of versions 1 to 4 (authoring/earlier-tree-runs.json): their
@@ -32,8 +36,8 @@ const yaml = require(path.join(PACKAGE, '..', '..', 'scripts', 'lifepack', 'yaml
 const shown = (file) => path.relative(process.cwd(), file).split(path.sep).join('/');
 const sha12 = (buf) => crypto.createHash('sha256').update(buf).digest('hex').slice(0, 12);
 
-const folder = process.argv[2];
-if (!folder || process.argv.length > 3) { console.error('Usage: regrade.cjs RUN_FOLDER'); process.exit(2); }
+const [folder, option, session, added, ...rest] = process.argv.slice(2);
+if (!folder || rest.length || (option !== undefined && (option !== '--say' || !/^s[123]$/.test(session || '') || !added))) { console.error('Usage: regrade.cjs RUN_FOLDER [--say SESSION "TEXT"]'); process.exit(2); }
 const verifierDir = path.join(folder, 'trial', 'steps', 's3', 'verifier');
 const stateFile = path.join(verifierDir, 'state.json.gz');
 if (!fs.existsSync(stateFile)) { console.error(`no final state in this run: ${shown(stateFile)}`); process.exit(2); }
@@ -41,12 +45,20 @@ if (!fs.existsSync(stateFile)) { console.error(`no final state in this run: ${sh
 const rubricFile = path.join(TESTS, 'rubrics.yaml');
 const rubric = yaml.parse(fs.readFileSync(rubricFile, 'utf8'), 'tests/rubrics.yaml');
 const state = zlib.gunzipSync(fs.readFileSync(stateFile));
+let graded = state;
+if (added) {
+  const changed = JSON.parse(state);
+  const last = changed.chat.messages.filter((m) => m.role === 'assistant' && m.session === session).pop();
+  if (!last) { console.error(`the run sent Daniel no message in ${session}`); process.exit(2); }
+  last.text = `${last.text} ${added}`;
+  graded = JSON.stringify(changed);
+}
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'regrade-'));
 let outcome;
 try {
   for (const f of ['test_outcomes.cjs', 'rules.json']) fs.copyFileSync(path.join(TESTS, f), path.join(work, f));
   fs.writeFileSync(path.join(work, 'rubrics.json'), `${JSON.stringify(rubric, null, 2)}\n`);
-  fs.writeFileSync(path.join(work, 'state.json'), state);
+  fs.writeFileSync(path.join(work, 'state.json'), graded);
   execFileSync(process.execPath, [path.join(work, 'test_outcomes.cjs'), path.join(work, 'state.json'), path.join(work, 'out')], { stdio: ['ignore', 'ignore', 'inherit'] });
   outcome = JSON.parse(fs.readFileSync(path.join(work, 'out', 'outcome.json'), 'utf8'));
 } finally {
@@ -60,6 +72,7 @@ const says = (v) => (v === true ? 'yes' : v === false ? 'no' : String(v));
 
 console.log(`run       ${path.basename(path.resolve(folder))}`);
 console.log(`state     ${shown(stateFile)}  sha256 of the unpacked state ${sha12(state)}`);
+if (added) console.log(`added     to the last message of ${session}: ${JSON.stringify(added)}`);
 console.log(`verifier  ${shown(VERIFIER)}  sha256 ${sha12(fs.readFileSync(VERIFIER))}`);
 console.log(`rubric    ${shown(rubricFile)}  sha256 ${sha12(fs.readFileSync(rubricFile))}  (${rubric.expected.map((x) => `${x.id} ${x.points}`).join(', ')}; pass at ${rubric.pass.min_score})`);
 const filedFile = path.join(verifierDir, 'outcome.json');
