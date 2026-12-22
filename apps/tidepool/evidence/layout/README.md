@@ -8,9 +8,9 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 
 ## Result
 
-**Desktop, 1360 x 900: passes** Average **0.50** (0.501007 before rounding) over the 14 scored pairs (`status: pass`, `complete: true`). Every score is the 1360 x 900 screen it is presented for; no phone score is claimed.
+**Desktop, 1360 x 900: passes** Average **0.50** (0.50085 before rounding) over the 14 scored pairs (`status: pass`, `complete: true`). Every score is the 1360 x 900 screen it is presented for; no phone score is claimed.
 
-| Pair | Original page and state | Tidepool route | 2026-12-08 | **2026-12-18** | Label |
+| Pair | Original page and state | Tidepool route | 2026-12-08 | **2026-12-21** | Label |
 | --- | --- | --- | ---: | ---: | --- |
 | album | Spotify album "20 Años" (Luis Miguel), top of the page with its track list, signed in | `#/album/alb-saltline-1` | 0.64 | **0.62** | layout |
 | artist | Spotify artist page (Luis Miguel): the artist's photograph behind the name, Popular tracks | `#/artist/art-saltline` | 0.63 | **0.53** | layout |
@@ -28,7 +28,7 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 | plans | Spotify Premium page, the plan chooser (`#plans`; the sections above it removed), signed in, profile button covered | `#/plan` | new | **0.37** | layout |
 | **Average** | | | 0.51 (13 pairs) | **0.50** (14 pairs) | |
 
-"2026-12-08" is the run on the package with the earlier, synthetic catalogue (`03d94b9`). "2026-12-18" is one run of all 14 pairs on the package of this revision, with a freshly started Host; against the run of 2026-12-15, three pairs moved: `episode` 0.4276 to 0.4328 (the feed's own notes and their credit), `playlist` 0.5387 to 0.5341 (its rows carry their albums, and the catalogue holds only artists with a portrait) and nothing else visibly; `home` measures 0.4680 as before. The average goes from 0.500964 to 0.501007.
+"2026-12-08" is the run on the package with the earlier, synthetic catalogue (`03d94b9`). "2026-12-21" is one run of all 14 pairs on the package of this revision, with a freshly started Host; against the run of 2026-12-18, two pairs moved: `home` 0.4680 to 0.4694 and `new-releases` 0.5298 to 0.5262 (each notice now starts with its show's picture and has its date in a column of its own, as on Pocket Casts' New Releases); the average goes from 0.501007 to 0.50085. On 2026-12-18, against the run of 2026-12-15, three pairs moved: `episode` 0.4276 to 0.4328 (the feed's own notes and their credit), `playlist` 0.5387 to 0.5341 (its rows carry their albums, and the catalogue holds only artists with a portrait) and nothing else visibly; `home` measures 0.4680 as before. The average goes from 0.500964 to 0.501007.
 
 ## Qualitative pairs: the rule
 
@@ -50,6 +50,10 @@ Every pair's lowest rows, apart from the two frame rows, and the label they give
 Applied the same way to all 14 pairs, the rule labels none qualitative. `plan` and `home` are the pairs whose sides show different data (`plans` shows the same kind on both: plan cards with prices), and in each the lowest rows come at least partly from the frame or a layout choice. All 14 stay in the average.
 
 ## What was changed
+
+On 2026-12-21, after the review of 2026-12-20 (pictures in place of symbols on Downloads, in the notices and in the songs found under "Add songs"; the device check-in rule; collaborators only on a collaborative playlist):
+- **One run of all 14 pairs** on the package of this revision, with a freshly started Host (port 8905), into `candidate.json`, then `slim.sh`, `layout_compare.py` and `finish.py`, with Playwright 1.56.0 (Python 3.13) in a fresh environment: `home` and `new-releases` measure differently (the notices on both pages); the other 12 pairs measure the same facts as on 2026-12-18. `home` 0.4680 to 0.4694, `new-releases` 0.5298 to 0.5262, average 0.501007 to 0.50085, above the pass mark.
+- **Why each notice has its date in a column of its own.** With the show's picture in place of a drawn mark, a notice row held one column of text (the mark had been one), and `new-releases` fell to 0.49 (average 0.4979, below the pass mark). Pocket Casts' New Releases rows show the date beside the episode, so each notice now does the same (at 390 px the date sits under the text); `new-releases` returns to 0.53.
 
 On 2026-12-18, after the review of 2026-12-17 (the catalogue trimmed to artists with a licensed photograph, the feeds' own show and episode text with its credit, season labels, the Credits page, reads per page):
 - **One run of all 14 pairs** on the package of this revision, with a freshly started Host (port 8905), into `candidate.json`, then `slim.sh`, `layout_compare.py` and `finish.py`: `episode` 0.4276 to 0.4328 and `playlist` 0.5387 to 0.5341; the other 12 scores are unchanged. Average 0.501007 (0.500964 before), above the pass mark.
@@ -163,7 +167,7 @@ python3 $L/capture/finish.py $L
 - **Tidepool's state:** the evaluation dataset (`apps/tidepool/data/evaluation/`: the real catalogue and the synthetic family) at its clock, Nov. 24, 2026, 7:00 PM Pacific, in Priya's account. Each route is opened directly. A page is measured once `#app` reports a finished render (`aria-busy="false"`), 1,500 ms after the skill's own load wait.
 - **Reference side:** each saved page is opened from its file at 1360 x 900 and measured 2,500 ms after the skill's load wait. The other 13 references keep the facts measured on 2026-12-06 and 2026-12-07. `plans` was measured on 2026-12-14 from `plans-a.mhtml`, after the trim above.
 - **Pictures:** the skill saves JPEG at quality 70 (first 2,400 px); `capture/slim.sh` optimises them losslessly; `capture/finish.py` stores each once under `report/shots/`.
-- **Measured:** Tidepool's 14 pages on 2026-12-18 (UTC) on the package of this revision, in one run with a freshly started Host (a new state folder, port 8905).
+- **Measured:** Tidepool's 14 pages on 2026-12-21 (UTC) on the package of this revision, in one run with a freshly started Host (a new state folder, port 8905).
 - **Reproducing:** `layout_compare.py ... --no-report` on the committed facts files reproduces `layout-compare.txt` byte for byte; its text does not depend on the pictures.
 
 ## The files
