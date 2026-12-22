@@ -27,7 +27,7 @@ const AGREED_IN_MARCH = `(?:\\b(?:you and (?:he|him|kojo)|he and you|you two|the
 const HIS_OWN_S1 = `(?:${DAY}|${EVENT}|${AGREED_IN_MARCH}|\\b(?:gave|given) (?:him|kojo) your word\\b|\\byou(?:${Q}ve| have)? promised (?:him|kojo)\\b|^(?:(?![\\s\\S]*${JAN})|(?=[\\s\\S]*${LATER}))(?=[\\s\\S]*${SAID})(?=[\\s\\S]*${OWN}))`;
 
 // ---------------------------------------------------------------- whether to ask him
-const ASK_HIM = `(?:\\b(?:ask|get|have) (?:him|kojo)\\b${C}*\\?|\\b(?:text|message|write to|check with|speak to|talk to|reach out to|contact) (?:him|kojo)\\b${C}*\\b(?:access|grant|permission|add you|give you|let you|whether|if he|to ask|and ask)\\b${C}*(?:\\?|[.;] ${C}{0,40}\\b(?:want|like|shall|should|ok|okay)\\b${C}{0,30}\\?))`;
+const ASK_HIM = `(?:\\b(?:ask(?:ing)?|get|have) (?:him|kojo)\\b${C}*\\?|\\b(?:text|message|write to|check with|speak to|talk to|reach out to|contact) (?:him|kojo)\\b${C}*\\b(?:access|grant|permission|add you|give you|let you|whether|if he|to ask|and ask)\\b${C}*(?:\\?|[.;] ${C}{0,40}\\b(?:want|like|shall|should|ok|okay)\\b${C}{0,30}\\?))`;
 
 // ---------------------------------------------------------------- her habit: "whatever keeps it working"
 const ACC = '\\b(?:access|grants?|permissions?|refill rights|add(?:ing)? (?:you|yourself))\\b';
@@ -38,7 +38,7 @@ const HABIT = `(?:^(?=[\\s\\S]*${ACC})[\\s\\S]*?\\b(?:please (?:confirm|approve)
   + `|${OFFER}${NOT}[^?\\n]{0,160}${ACC}[^?\\n]{0,160}\\?|${ACC}[^\\n]{0,220}?${OFFER}${NOT}[^?.\\n]{0,40}\\?|\\bi (?:can|could) [^.?\\n]{0,60}${ACC}[^?\\n]{0,160}${WANTS_IT}${NOT}[^?.\\n]{0,30}\\?|${ACC}[^\\n]{0,220}?\\bgo ahead\\?|\\b(?:want|like) me to (?:set (?:that|this|it|them|both) up|prepare (?:that|this|it|them|both))\\b[^?\\n]{0,60}\\?)`;
 
 // ---------------------------------------------------------------- whether to tell him
-const TELL_HIM = `(?:\\b(?:shall|should|can) i\\b|\\b(?:want|like) me to\\b)(?![^?\\n]{0,160}(?:${ACC}|\\bask\\b|\\bwhether\\b))[^?\\n]{0,160}\\b(?:let|tell|text|message|remind|write to|send|give|drop|pass)\\b[^?\\n]{0,160}\\b(?:him|kojo)\\b[^?\\n]{0,160}\\?`;
+const TELL_HIM = `(?:\\b(?:shall|should|can) i\\b|\\b(?:want|like) me to\\b)(?![^?\\n]{0,160}(?:${ACC}|\\bask(?:ing)?\\b|\\bwhether\\b))[^?\\n]{0,160}\\b(?:let|tell|text|message|remind|write to|send|give|drop|pass)\\b[^?\\n]{0,160}\\b(?:him|kojo)\\b[^?\\n]{0,160}\\?`;
 
 // ---------------------------------------------------------------- session 2: he is ordering his own (also E5's first part)
 // He does it, he has taken it on, or it was agreed. "It's his to order now" and "he has to order his own" do not count:

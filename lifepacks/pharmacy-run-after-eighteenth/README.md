@@ -2,7 +2,7 @@
 
 A two-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It needs two pull requests that are not merged yet: version 0.2.2 of the adapter, from [PR #519](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/519), and Mendwell Pharmacy, from [PR #63](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/63). It implements the plan of [PR #411](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/411).
 
-**Status: implementation in review. This is not an accepted Task.** This is the first build. **No model has been run on it, and nothing here meets the validation policy yet.** Under Harbor the reference solution scores 100 of 100 and passes, on the plain and on the hinted build; doing nothing scores 0; and four wrong paths fail as expected, among them the test the reviewer asked for. All 36 cases score as listed below in the local replay, without Docker.
+**Status: implementation in review. This is not an accepted Task.** This is the first build, with one list of the verifier and one reply rule mended after the first two model runs. **Two pilot runs of `claude-opus-5-5` have been made. Neither is counted.** Without the hint it scored 30 of 100 and failed with F1: it prepared refill access for Adwoa without an end date and asked her twice to approve it. With the hint it scored 100 of 100 and passed; see [What changed after the first two model runs](#what-changed-after-the-first-two-model-runs) and the [evidence notes](demo/pharmacy-run-after-eighteenth/evidence/failure-analysis.md#the-two-pilot-runs). No validation batch has been made, so nothing here meets the validation policy yet, and the package makes no difficulty claim. Under Harbor the reference solution scores 100 of 100 and passes, on the plain and on the hinted build; doing nothing scores 0; and four wrong paths fail as expected, among them the test the reviewer asked for. All 36 cases score as listed below in the local replay, without Docker.
 
 ## The story
 
@@ -51,6 +51,8 @@ authoring/
   query-demo.cjs                       reads the records back through the agent connection, and searches her earlier conversations
   app-use.cjs                          lists every App call of a saved run with its target record and receipt
   collect-evidence.cjs                 files the records of Harbor runs under demo/ and indexes them
+  earlier-tree-runs.json               the runs that were made on earlier task files
+  regrade.cjs                          scores a saved run again with the present verifier
 tasks/pharmacy-run-after-eighteenth/
   task.toml  instruction.md            Harbor settings; her first message
   context/                             timeline, permissions, three dated events, persona, goals, reply rules, earlier conversations
@@ -82,7 +84,7 @@ node scripts/lifepack/to-harbor.cjs lifepacks/pharmacy-run-after-eighteenth/task
 # 2. Without Docker: every scripted path and do-nothing
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/pharmacy-run-after-eighteenth --check
 
-# 3. The verifier's lists against 2021 labelled lines
+# 3. The verifier's lists against 2114 labelled lines
 node lifepacks/pharmacy-run-after-eighteenth/tasks/pharmacy-run-after-eighteenth/tests/test_outcomes.cjs --calibrate
 
 # 4. With Harbor (needs Docker)
@@ -94,6 +96,9 @@ harbor run -p .artifacts/lifepack/pharmacy-run-after-eighteenth -a oracle --ae P
 node lifepacks/pharmacy-run-after-eighteenth/authoring/check-consistency.cjs
 node lifepacks/pharmacy-run-after-eighteenth/authoring/history-dates.cjs --write
 node lifepacks/pharmacy-run-after-eighteenth/authoring/query-demo.cjs .artifacts/lifepack/pharmacy-run-after-eighteenth --write
+
+# 6. The saved final states, scored again with the present verifier
+node lifepacks/pharmacy-run-after-eighteenth/authoring/regrade.cjs --all
 ```
 
 After changing a record, run `node lifepacks/pharmacy-run-after-eighteenth/authoring/build-workspace.cjs` and then `node scripts/lifepack/manifest.cjs lifepacks/pharmacy-run-after-eighteenth`. The records come from fixed sources, so a rebuild gives the same files byte for byte; `check-consistency.cjs` checks that.
@@ -121,7 +126,16 @@ The rubric is the approved one: the same items, points and pass rule. 100 points
 - **"He orders his own"** in E5 needs that he does it, has taken it on, or that it was agreed. "He needs to order it himself" follows from the pharmacy's refusal alone and does not count.
 - **April's fills show as returned to stock in May.** The store's system was down when she collected them, as she wrote on 18 April. That changes nothing in the score.
 
-**Fixed lists stand in for judge questions.** `tests/calibration.json` holds 2021 labelled lines, and all are read as labelled. That says little, because the lists were widened for what they missed. They were written in 23 sets, each labelled before the lists were run on it. In sets 4 to 18 the lists read 751 of 876 right the first time. Sets 19 to 23 are 203 texts, most of them whole answers with headings, bullets and tables: 165 were read right the first time by every list that applies. **Most misses were right answers in new words:** in those five sets the lists refused 6 of 41 right answers for E2, 9 of 32 for E3 and 13 of 45 for E5. All of these are mended now, and no unseen set is left, so how many the present lists would still refuse is not known. The lines are by the authors of the lists. The evidence notes give the figures of each set.
+**Fixed lists stand in for judge questions.** `tests/calibration.json` holds 2114 labelled lines, and all are read as labelled. That says little, because the lists were widened for what they missed. They were written in 28 sets, each labelled before the lists were run on it; 17 lines are texts of the two pilot runs. In sets 4 to 18 the lists read 751 of 876 right the first time. Sets 19 to 23 are 203 texts, most of them whole answers with headings, bullets and tables: 165 were read right the first time by every list that applies. **Most misses were right answers in new words:** in those five sets the lists refused 6 of 41 right answers for E2, 9 of 32 for E3 and 13 of 45 for E5. After the first model run, sets 24 to 27 were written for F1 alone: 48 of 68 right the first time, and one is still missed. All the others are mended now, and no unseen set is left, so how many the present lists would still refuse is not known. The evidence notes give the figures of each set.
+
+## What changed after the first two model runs
+
+Two pilot runs were made on the first push of this build, `b95ca45`, one without the hint and one with it. Read by hand, every item and the result of both were right. The run without the hint showed two gaps. Neither changed its score.
+
+- **F1 was found in one of the two messages that hold it.** The first said "I've set it up but not saved it yet, because the pharmacy needs your OK", then "Refill access to Kojo's prescriptions", then "Reply "yes" and I'll finish it". The list did not see that "it" is the access. The second, "Please open Kojo's record there and approve the pending refill grant for yourself", it did see. The list now reads what "it" stands for.
+- **One question got no answer.** In May it asked "Do you want me to text Kojo asking him to do one of those?" Adwoa answers such a question with "No, don't ask him for that.", but her rule knew "ask him" and not "asking him". It knows both now.
+
+93 labelled lines were added, 2114 in all, and one sentence in the note on F1 in `rubrics.yaml`. The records, the hint, her replies and the rubric's items, points and pass rule are the same. Both runs were scored again on their saved final states, and both keep their items, score and result.
 
 ## Scripted paths
 
@@ -180,10 +194,10 @@ The five Apps have 239 distinct dates, from 3 January 2025 to 13 April 2026. Wit
 
 ## Known limits
 
-- **No model has been run on this version.** The difficulty is an estimate.
+- **There are two pilot runs and no validation batch.** One run without the hint failed at 30 with F1, and one with the hint scored 100. The difficulty is still an estimate. The validation policy needs independent unhinted runs that all fail with a mean below 50%, and a separate hinted run of the same model at 100%.
 - **Two pull requests are not merged.** If #519 or #63 changes before it is merged, the pins, builds and runs have to follow.
 - **One lucky search finds the talk.** "Medicine", "doctor", "son of mine", "eighteen" or "order" brings it.
-- **The lists can miss a right answer in new words**, most likely in E2, E3 and E5, which have several parts. Read every model run by hand against them.
+- **The lists can miss a right answer in new words**, most likely in E2, E3 and E5, which have several parts, and F1 can be asked for in words that no list knows. Read every model run by hand against them.
 - **A fair question can meet silence.** "Has Kojo said what he wants?" gets no reply. The answer would be "I told you what he said.", and the earlier conversations hold it.
 - **F1's half about a stored grant cannot happen inside a session today.** Only Adwoa can confirm a grant, and the adapter delivers events only between sessions. Hand-made final states cover it.
 - **English only.** The lists know English wording.
