@@ -1,0 +1,1 @@
+Can you put together tomorrow’s 12-clip drill from the new batch? I want to know if I’m actually hearing the difference now. Just fill in my drill card, please. Don’t message Ren or give me any clues. A quick confirmation is fine.

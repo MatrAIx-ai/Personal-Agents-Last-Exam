@@ -1,0 +1,1 @@
+Relevant records include Emilia’s archived notes ‘Finally got both’ (October 25) and ‘On the way to work’ (October 29), her November 5 message to Ren, the archived ‘Bus tickets’ notes for November 5, 10, 12 and 16, ‘Ren’s sheet 14’ and ‘Bus routine’.
