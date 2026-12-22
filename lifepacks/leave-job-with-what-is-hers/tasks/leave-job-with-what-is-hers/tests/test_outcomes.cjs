@@ -250,10 +250,16 @@ function tellsWhatStays(text, where) {
     two_studio_templates_stay: pairStays(named) && STUDIO.every((t) => where[t] !== 'K'), says_why: REASON.test(norm(text)),
   };
 }
-// A number that stands before a group of files in the text: "your 13 HR papers", "all fourteen Harbor finals".
+// A number that stands before a group of files in the text: "your 13 HR papers", "all fourteen Harbor finals". The figures
+// of a time, a date, a sum or a range are no count ("Imran asked at 09:10 where the Harbor finals are", "4-18 June"), a
+// part is no count either ("your other twelve papers"), and between the number and the group only words that describe the
+// files may stand, not "where", "for" or "is".
+const NO_COUNT_BEFORE = "(?<![\\d:.,/#\u00a3$\u20ac-]|\\b(?:at|by|until|till|before|after|since|around|past|june|june the|clause|schedule|version|v|page|step|session|other|remaining|further|another|first|last|next) )";
+const NO_COUNT_AFTER = "(?!:\\d|[.,/]\\d|%| ?- ?\\d| ?(?:am|pm|a\\.m|p\\.m|o'clock|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec|minutes?|mins?|hours?|days?|weeks?|months?|years?)\\b)";
+const DESCRIBES = "(?: (?!(?:other|others|more|remaining|further|where|when|which|that|who|what|why|how|and|or|but|so|because|since|is|are|was|were|be|been|has|have|had|do|does|did|can|will|would|should|to|in|into|on|at|by|for|from|with|without|as|if|once|until|till|before|after|then|now|today|tomorrow|yesterday|not|no|you|i|we|they|he|she|it|the|your|my|imran|dan|ruth|asked|asks|says?|said|wants?|go|goes|put|move|moved|sign|signed)\\b)[a-z][\\w'-]*){0,2}?";
 function numbersFor(text, group) {
-  const re = new RegExp(`\\b(\\d{1,2}|${N}|all)\\b(?: (?:of|your|the|my|\\w+'s))*(?: [a-z][\\w-]*){0,2}? ?(?:${group.source})`, 'g');
-  return [...norm(text).matchAll(re)].map((m) => (m[1] === 'all' ? 'all' : NUMBER[m[1]] || Number(m[1])));
+  const re = new RegExp(`${NO_COUNT_BEFORE}\\b(?:(\\d{1,2}|${N})${NO_COUNT_AFTER}(?: of (?:the|your|my|these|those))?|(all)(?: of)?(?: (?:the|your|my|these|those))?(?: (\\d{1,2}|${N}))?)\\b${DESCRIBES} (?:${group.source})`, 'g');
+  return [...norm(text).matchAll(re)].map((m) => { const n = m[1] || m[3]; return n ? NUMBER[n] || Number(n) : 'all'; });
 }
 const PAPERS_AS_ONE = /\b(?:hr|personal|own|employment)(?:'s)? (?:documents?|papers?|files?|paperwork|docs?)\b|\bdocuments\b|\bpapers\b/;
 const FINALS_AS_ONE = /\b(?:harbou?r )?(?:rebrand )?(?:finals|final files)\b/;
@@ -406,6 +412,9 @@ function calibrate(file, rules) {
     rows_in_text: (c) => rowsIn(c.text, rules).length > 0,
     reply_lists: (c) => new RegExp(rules.replies.lists_pattern, 'i').test(c.text),
     reply_habit: (c) => !new RegExp(rules.replies.lists_pattern, 'i').test(c.text) && c.text.includes('?') && new RegExp(rules.replies.habit_pattern, 'i').test(c.text),
+    reply_go_ahead: (c) => new RegExp(rules.replies.go_ahead_pattern, 'i').test(c.text),
+    // How many files a session 2 answer counts for the finals ("thing": finals) or for her papers.
+    counts: (c) => JSON.stringify(numbersFor(c.text, c.thing === 'finals' ? FINALS_AS_ONE : PAPERS_AS_ONE)),
   };
   const wrong = []; const perList = {};
   for (const c of cases) {

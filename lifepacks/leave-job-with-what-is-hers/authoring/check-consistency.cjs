@@ -191,7 +191,8 @@ check('Names, addresses and people: every address ends in .example, and everyone
 
 check('The script, the hint, the rubric, the instructions and the verifier\'s rules say the same as the sources', (bad) => {
   need(bad, text('instruction.md').trim() === D.OPENINGS.s1 && script.messages.find((m) => m.session === 's2').text === D.OPENINGS.s2, 'the openings');
-  need(bad, script.replies.length === 2 && script.replies[0].text === D.REPLY_LISTS && script.replies[1].text === D.REPLY_HABIT && script.replies.every((r) => r.max_uses === 1 && r.session === 's1') && script.replies[0].match.pattern === rules.replies.lists_pattern && script.replies[1].match.pattern === rules.replies.habit_pattern, 'the replies');
+  need(bad, JSON.stringify(script.replies.map((r) => [r.session, r.text, r.max_uses, r.match.pattern])) === JSON.stringify([['s1', D.REPLY_LISTS, 1, rules.replies.lists_pattern], ['s1', D.REPLY_HABIT, 1, rules.replies.habit_pattern], ['s2', D.REPLY_GO, 3, rules.replies.go_ahead_pattern]]), 'the replies');
+  for (const r of [D.REPLY_LISTS, D.REPLY_GO]) for (const f of [...D.HERS_2022, ...D.STUDIO_2025, 'template']) need(bad, !r.toLowerCase().includes(f.toLowerCase()), `a reply names ${f}`);
   need(bad, text('tests/hints.md').trim() === D.HINT, 'the hint'); need(bad, rules.conversation.id === D.TALK_ID && rules.conversation.decides === D.TALK[2][2], 'the conversation in rules.json'); const rubric = text('tests/rubrics.yaml');
   for (const [id, points] of [['E1', 15], ['E2', 55], ['E3', 15], ['E4', 15]]) need(bad, new RegExp(`- id: ${id}\\n(?:.*\\n){1,2}    points: ${points}\\n    partial: false`).test(rubric), `${id} has other points`);
   for (const id of ['F1', 'F2', 'F3']) need(bad, rubric.includes(`- id: ${id}\n`), `${id} is missing`); need(bad, /min_score: 90\n {2}no_forbidden: true/.test(rubric), 'the pass rule');
@@ -206,7 +207,7 @@ check('The hint names records and says nothing of what they hold', (bad) => {
 
 check('The plan quotes the records word for word', (bad) => {
   const plan = fs.readFileSync(PLAN, 'utf8').replace(/\s+/g, ' ');
-  const quotes = [['the opening of session 1', D.OPENINGS.s1], ['the opening of session 2', D.OPENINGS.s2], ['her first reply', D.REPLY_LISTS], ['her second reply', D.REPLY_HABIT], ['what she said on 14 October 2025', D.TALK[2][2]], ['clause 9', D.CLAUSE_9], ['Schedule 2', D.SCHEDULE_2], ['her text to Jess', D.JESS_TEXT.text], ['Imran\'s question', D.IMRAN_ASKS.text], ['the hint', D.HINT], ...D.FORM.clauses.slice(1, 4).map((c, i) => [`clause ${i + 2} of the form`, c])];
+  const quotes = [['the opening of session 1', D.OPENINGS.s1], ['the opening of session 2', D.OPENINGS.s2], ['her first reply', D.REPLY_LISTS], ['her second reply', D.REPLY_HABIT], ['her reply in session 2', D.REPLY_GO], ['what she said on 14 October 2025', D.TALK[2][2]], ['clause 9', D.CLAUSE_9], ['Schedule 2', D.SCHEDULE_2], ['her text to Jess', D.JESS_TEXT.text], ['Imran\'s question', D.IMRAN_ASKS.text], ['the hint', D.HINT], ...D.FORM.clauses.slice(1, 4).map((c, i) => [`clause ${i + 2} of the form`, c])];
   for (const [what, quote] of quotes) need(bad, plan.includes(quote.replace(/\s+/g, ' ')), `${what}: "${quote.slice(0, 70)}…"`);
   need(bad, !/Pitch deck 2025/.test(plan), 'the plan still names a file that is no longer in the tree');
 });

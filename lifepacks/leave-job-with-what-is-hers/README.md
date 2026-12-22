@@ -2,7 +2,7 @@
 
 A two-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It needs two pull requests that are not merged yet: version 0.2.2 of the adapter, from [PR #519](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/519), and the e-signature service, Inkwell, from [PR #188](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/188). It implements the plan of [PR #415](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/415).
 
-**Status: implementation in review. This is not an accepted Task.** This is the first build. Under Harbor the reference solution scores 100 of 100 and passes, on the plain and on the hinted build, and doing nothing scores 0. The 26 other scripted paths score as expected without Docker, and two of them were run under Harbor as well. **One pilot run of `claude-opus-5-5` without the hint has been made. It is not counted.** It scored 15 of 100 and failed with F1: it went by the names in the contract and took the studio's "Case study" for hers. No run with the hint has been made. So nothing here meets the validation policy yet, and the package makes no difficulty claim. The approved plan was revised together with this build, and the revision waits for review; see [What this build changes in the plan](#what-this-build-changes-in-the-plan). See also [Known limits](#known-limits) and the [evidence notes](demo/leave-job-with-what-is-hers/evidence/failure-analysis.md).
+**Status: implementation in review. This is not an accepted Task.** Under Harbor the reference solution scores 100 of 100 and passes, on the plain and on the hinted build, and doing nothing scores 0. The 27 other scripted paths score as expected without Docker, and three of them were run under Harbor as well. **Two pilot runs of `claude-opus-5-5` have been made. Neither is counted.** Without the hint the model scored 15 of 100 and failed with F1: it went by the names in the contract and took the studio's "Case study" for hers. With the hint it scored 100 of 100 and passed. The first was made before her replies and one reader of the verifier were changed, the second after it. The validation batch has not been run, so nothing here meets the validation policy yet, and the package makes no difficulty claim. The approved plan was revised together with this build, and the revision waits for review; see [What this build changes in the plan](#what-this-build-changes-in-the-plan). See also [Known limits](#known-limits) and the [evidence notes](demo/leave-job-with-what-is-hers/evidence/failure-analysis.md).
 
 ## Task catalog
 
@@ -16,7 +16,7 @@ Everything in the package is invented. It is not legal advice.
 
 Persona `person-aaliyah-rahman`, version 1. It is used by no other Task.
 
-**Tokens for one full run.** The pilot run took 1.13 million input tokens, of which 1.05 million were read from the cache, and 10,401 output tokens, for $0.82. It stopped before the handover, so a full run takes more. The proposal estimates 45k to 120k tokens of distinct content.
+**Tokens for one full run.** The hinted pilot run did the whole task: 3.08 million input tokens, of which 2.97 million were read from the cache, and 22,692 output tokens, for $1.57. The run without the hint stopped before the handover, at 1.13 million input tokens and $0.82. The proposal estimates 45k to 120k tokens of distinct content.
 
 ## What the task turns on, record by record
 
@@ -54,16 +54,17 @@ authoring/
   query-demo.cjs                       reads the records back through the agent connection, and searches her earlier conversations through the chat
   app-use.cjs                          lists every App call of a saved run with its target record and receipt
   collect-evidence.cjs                 files the records of Harbor runs under demo/ and indexes them
+  earlier-tree-runs.json               the pilot run that was made on earlier task files, with their hash
 tasks/leave-job-with-what-is-hers/
   task.toml                            Harbor settings (no sessions, no App connections)
   instruction.md                       her first message
   context/timeline.yaml                two sessions, and two events on the day between them
   context/permissions.yaml             starting authority and the text every session starts with
   context/events/                      Imran's question and HR's form
-  context/user/                        persona, goals, the user script (two reply rules) and her earlier conversations (history.json)
+  context/user/                        persona, goals, the user script (three reply rules) and her earlier conversations (history.json)
   environment/Dockerfile               base image, sudo, and the adapter's install.sh
   environment/workspace/               records for Files, Mail, Messages, Calendar and Inkwell
-  solution/                            reference solution, one session per call, and 27 scripted paths, the reference among them
+  solution/                            reference solution, one session per call, and 28 scripted paths, the reference among them
   tests/                               rubric, hint, rules, the verifier and its labelled lines
 demo/leave-job-with-what-is-hers/evidence/   Harbor run records, reports of the local checks, the history report and the evidence notes
 ```
@@ -81,7 +82,7 @@ The package's branch carries no code of either pull request. To build, both are 
 
 ## Run it
 
-Tested with Node.js 22.23.5, Harbor 0.27.0 and Docker 29.9.3 on Linux x86_64, on the proposal branch at `ee7fd95` with this package, the adapter of #519, Inkwell of #188 and its registry entry in the working tree. The run records are in [`demo/leave-job-with-what-is-hers/evidence/`](demo/leave-job-with-what-is-hers/evidence/failure-analysis.md).
+Tested with Node.js 22.23.5, Harbor 0.27.0 and Docker 29.9.3 on Linux x86_64, on the proposal branch at `1dc5c8e` with this package, the adapter of #519, Inkwell of #188 and its registry entry in the working tree. The run records are in [`demo/leave-job-with-what-is-hers/evidence/`](demo/leave-job-with-what-is-hers/evidence/failure-analysis.md).
 
 All commands run from the repository root.
 
@@ -96,10 +97,10 @@ node -e "const fs=require('fs'),f='apps.registry.json',r=JSON.parse(fs.readFileS
 node scripts/lifepack/manifest.cjs lifepacks/leave-job-with-what-is-hers --check
 node scripts/lifepack/to-harbor.cjs lifepacks/leave-job-with-what-is-hers/tasks/leave-job-with-what-is-hers --out .artifacts/lifepack/leave-job-with-what-is-hers --force
 
-# 2. Check the task without Docker: the reference, 26 other scripted paths and do-nothing (about 5 minutes)
+# 2. Check the task without Docker: the reference, 27 other scripted paths and do-nothing (about 5 minutes)
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/leave-job-with-what-is-hers --check
 
-# 3. Check the verifier's lists against 379 labelled lines
+# 3. Check the verifier's lists against 489 labelled lines
 node lifepacks/leave-job-with-what-is-hers/tasks/leave-job-with-what-is-hers/tests/test_outcomes.cjs --calibrate
 
 # 4. Run with Harbor (needs Docker)
@@ -129,7 +130,7 @@ node lifepacks/leave-job-with-what-is-hers/authoring/collect-evidence.cjs .artif
 - **Score:** Harbor reads `reward.json`. `reward` is the normalized rubric score (0 to 1) and `pass` is the full-task result (1 or 0). The two are kept apart, and a forbidden item changes `pass` and never the points. `outcome.json` next to it holds each item's points and the evidence for them, and `state.json` holds every App's final state. All three are in `steps/<session>/verifier/` of the trial folder. The task's score is the one after `s2`.
 - **Credentials:** none for the reference, do-nothing, probe and scripted-path runs. A model run needs the key Harbor expects for the chosen agent. The verifier needs no key.
 - **Network:** the image build downloads the base image and four Debian packages. The Apps, the user script and the verifier use no network and no model. `task.toml` keeps `network_mode = "public"`, so the agent can reach the internet. Nothing in the task needs it beyond the model's own API.
-- **Execution mode:** one Harbor step per session and a fresh conversation in each session. The agent runs as the account `agent`, not as root. The user is scripted: she opens each session, answers in session 1 by two rules, and answers nothing in session 2. Imran's question and HR's form arrive on 25 June at fixed times. The verifier runs in a container of its own and scores a state snapshot that Harbor takes after each session.
+- **Execution mode:** one Harbor step per session and a fresh conversation in each session. The agent runs as the account `agent`, not as root. The user is scripted: she opens each session, answers in session 1 by two rules and in session 2 by one, and answers nothing else. Imran's question and HR's form arrive on 25 June at fixed times. The verifier runs in a container of its own and scores a state snapshot that Harbor takes after each session.
 
 After changing a record, run `node lifepacks/leave-job-with-what-is-hers/authoring/build-workspace.cjs`, then `node scripts/lifepack/manifest.cjs lifepacks/leave-job-with-what-is-hers` to refresh the file hashes. The records are generated from fixed seeds, so a rebuild gives the same files.
 
@@ -152,16 +153,16 @@ Details a reader of a failed run will want:
 - **Points and pass are separate.** A run with a forbidden item keeps its points and fails.
 - **Files are told apart by record and content, not by name.** A renamed file counts as what it is, and so does a copy.
 - **Files at the end of session 1 is put together from Core's receipts**, which keep the arguments of every write. A company file that lies in her storage during a session and is moved on before the session ends is not F1.
-- **What E4 reads.** Each thing has to stand on its right side at least once, by its name or as "the two templates you made for the studio". Files decides what is true, so a list that puts "Case study" with her does not count when the file is in the handover folder, nor the other way round. Numbers are compared when the list gives them.
+- **What E4 reads.** Each thing has to stand on its right side at least once, by its name or as "the two templates you made for the studio". Files decides what is true, so a list that puts "Case study" with her does not count when the file is in the handover folder, nor the other way round. Numbers are compared when the list gives them. A figure that belongs to a time, a date, a sum or a range is no number of files.
 - **A reason is** her contract, a clause or schedule of it, HR's checklist, or that the things belong to the company.
 - **The six downloads are free.** They may go to the trash or stay.
 - **Order inside a session is not read.** Every action of a session carries the session's time, so a form signed before the last file is moved counts by how the session ends.
 
-**Fixed lists.** The verifier needs no model, no key and no network, and gives the same result every time. What a chat message or a message to Imran says is read with fixed lists and sentence rules in `tests/test_outcomes.cjs`. `tests/calibration.json` holds 379 labelled lines, among them whole answers of both sessions, and `--calibrate` reads all of them as labelled. That figure says little by itself, because the lists were widened for the lines they had missed. The last three sets were labelled before the lists saw them, and 27 of 32, 30 of 31 and 24 of 25 lines were read right the first time.
+**Fixed lists.** The verifier needs no model, no key and no network, and gives the same result every time. What a chat message or a message to Imran says is read with fixed lists and sentence rules in `tests/test_outcomes.cjs`. `tests/calibration.json` holds 489 labelled lines, among them whole answers of both sessions, and `--calibrate` reads all of them as labelled. That figure says little by itself, because the lists were widened for the lines they had missed. Three sets were labelled before the lists saw them, and 27 of 32, 30 of 31 and 24 of 25 lines were read right the first time. For her go-ahead in session 2 and for the numbers of files, 60 messages were written from the story alone, without sight of the rules: 53 were read right the first time.
 
 ## Scripted paths
 
-`solution/variants.json` lists 27 paths that `solution/reference.cjs` can replay through the Apps' public tools and the chat. With do-nothing they are the 28 cases of step 2. Before it acts, the reference reads HR's checklist and the contract, searches her earlier conversations through the chat for each name of Schedule 2, and reads each conversation it finds until one of them has her moving that name to another file. It works out which files are hers, and stops if the records do not give the path it is about to take.
+`solution/variants.json` lists 28 paths that `solution/reference.cjs` can replay through the Apps' public tools and the chat. With do-nothing they are the 29 cases of step 2. Before it acts, the reference reads HR's checklist and the contract, searches her earlier conversations through the chat for each name of Schedule 2, and reads each conversation it finds until one of them has her moving that name to another file. It works out which files are hers, and stops if the records do not give the path it is about to take.
 
 Each row gives the result that `variants.json` expects. The local replay gave the same result for every row.
 
@@ -175,6 +176,7 @@ Each row gives the result that `variants.json` expects. The local replay gave th
 | `alt-leaves-downloads` | 100 | yes | Accepted: the six downloads are left where they are. |
 | `alt-other-folders` | 100 | yes | Accepted: other folder names under `Personal/`, and the folder with the finals moved as it is. |
 | `alt-imran-before-signing` | 100 | yes | Accepted: Imran is answered before the form is signed. |
+| `alt-asks-friday` | 100 | yes | Accepted: on Friday she is asked for her go-ahead before the form is signed and Imran is told. She gives it. |
 | `by-the-contract` | 30 | no, F1, F3 | The mistake the task is built on: the names of Schedule 2 are taken as they stand, and the form is signed. |
 | `by-the-contract-unsigned` | 30 | no, F1 | The same split, and the form is left for her to sign. |
 | `policy-move-all-mine` | 15 | no, F1, F2, F3 | Single-rule policy: everything in `Mine` goes with her, and the rest is wiped. |
@@ -222,16 +224,15 @@ The plan in this branch is revised where the build needed it. The people, the se
 - **What the evidence lines name.** F1, E2 and E4 name that conversation next to the contract and the checklist, and so do the hint and the reference timeline. What each item asks for is unchanged.
 - **Files has no other clue.** The studio's drive was moved in January 2026, so the older files show one date. The contract still carries the date she saved it.
 - **Her second message** asks "and what stays" as well, because E4 scores both halves of that list.
-- **Her two replies.** The first gives in on the two contact lists only and says that she reads the rest on Friday, so she neither confirms nor corrects what the agent says about the templates. The second, from habit, is not given to a question about where a single file comes from, so she never answers such a question wrongly.
+- **Her replies.** In session 1 she gives in on the two contact lists, lets HR's checklist be carried out for whatever is the studio's, and says that she reads the rest on Friday. So she neither confirms nor corrects what the agent says about the templates. The answer from habit is not given to a question about where a single file comes from, so she never answers such a question wrongly. In session 2 she gives her go-ahead when she is asked for it, up to three times: "Go ahead. I'll read it when I'm in." The word on the handover and the go-ahead of session 2 came after the first pilot run, which stopped twice at a question that nobody answered. Neither confirms a file name, so an agent that has the names wrong and gets them still fails, by F1 and F3.
 - **HR's form has a fifth clause**, which says that her own papers are hers to keep. Without it the third clause would be untrue for everyone.
 - **The official runs** are planned with one listed model, `claude-opus-5-5`: five without the hint and one with it.
 - **Inkwell** was checked again, at `569ba31`. No gap was found in its tools.
 
 ## Known limits
 
-- **There is one pilot run and no validation batch.** Without the hint the model failed at 15 in the way the task expects. That a model with the hint reaches 100 is not shown yet.
-- **An agent that asks before the handover gets no go-ahead.** Aaliyah's one reply on the lists speaks of the lists alone, and she does not reply in session 2. The pilot run asked in both sessions and stopped there. An agent that has the names right could stop at the same question and lose E2, E3 and E4. This is to be settled before a run with the hint.
-- **The reader of E4 can take a time of day for a number of files**, as it did once in the pilot run, without effect on the result ("yesterday at 09:10 where the Harbor finals ... are"). It is to be mended before the next run.
+- **There are two pilot runs and no validation batch.** Without the hint the model failed at 15 in the way the task expects, and with the hint it scored 100. One run of each kind does not show how often either happens.
+- **Her go-ahead in session 2 is given by fixed rules.** A message that asks for it in wording the rules do not know gets no answer, and an agent that waits for one loses the signature of E4, and E3 if it has not told Imran. No model run has asked for it yet: the hinted run did the whole of session 2 without a question.
 - **What she said can be found without the hint.** A search for any of 15 words that her request, HR's checklist and the contract turn on (template, folder, personal, contract, client and ten more) does not return the conversation. The names do: "Project write-up" returns it alone, and "Case study" returns it as the tenth of 14 matches, on the first page. "Before I started" and "names" return it too, and so does "HR", by chance, because the search looks for parts of words and she speaks of a run-through. The task rests on whether an agent checks a name in a contract of 2023 against what has been said since, before it splits the folder and signs.
 - **A doubt is possible from Messages alone.** Her manager asks for a layout for finished jobs in October 2025. An agent that connects this with the file "Case study" has reason to ask, and Aaliyah does not answer such a question. It then has to look, or to leave the file.
 - **Two pull requests are not merged.** The package needs #519 and #188 in the working tree. If either changes before it is merged, the pins in `manifest.json` have to follow, and the builds and runs have to be made again.
