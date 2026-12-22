@@ -172,7 +172,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 dialog{border:1px solid var(--th-line);border-radius:12px;max-width:440px;width:calc(100% - 32px)}
 dialog .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 .drop-pick{border:1px solid var(--th-line);border-radius:8px;padding:6px 10px;margin:8px 0;max-height:260px;overflow:auto}
-.drop-pick label{gap:8px;padding:3px 0}
+.drop-pick label{display:flex;flex-direction:row;justify-content:flex-start;gap:8px;align-items:center;font-size:14px;color:var(--th-ink);text-align:left;width:auto;margin:0;padding:3px 0}
+.drop-pick input[type=checkbox]{width:auto;flex:none;margin:0}
 .crumbs{font-size:13px;margin-bottom:6px}
 .crumbs a{color:var(--th-brand)}
 .th-strip{display:flex;align-items:stretch;gap:4px;overflow-x:auto;background:#eef2f4;color:var(--th-ink);margin:-10px -16px 10px;padding:6px 12px;border-bottom:1px solid #c7d2d9;scrollbar-width:thin}
