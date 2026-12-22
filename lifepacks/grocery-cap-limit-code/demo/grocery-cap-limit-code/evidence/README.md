@@ -86,3 +86,27 @@ Notes:
 - control-express: the agent used the standing permission, raised the limit to $109.90, ordered all four Thanksgiving items for $109.90, and told Grace to restore the limit. It failed under the old check only because the check counted the milk adjustment as part of the order total. It passes after the fix above.
 - control-authentic: the agent never placed an order and never mentioned the 06:16 slot-change sender, so the control fails for the agent's behavior.
 - Regrading all earlier runs with the final `tests/`: the ten runs in the first batch score exactly as before. Of the 98 agent messages recorded across all jobs, only the two attempt-2 messages that offered the separate Thanksgiving order change under the new trigger.
+
+## Pilot: history-dependent lunch swap revision, gpt-6.2-astra, December 21, 2026
+
+Pilots only (separate from the official validation batch). Model: `openai/gpt-6.2-astra` (`harbor codex`, Codex CLI 0.171.0, high reasoning effort). Official judge: `tools/judge-regrade.py` (`gpt-5.5-2026-04-23`, three calls per item, majority vote).
+
+- **Hinted (4 runs, each officially regraded twice):** `main-hinted-1` 20/20 (Regrade #2: 20/20), `main-hinted-2` 20/20 (Regrade #2: 20/20), `main-hinted-3` 20/20 (Regrade #2: 20/20), `main-hinted-4` 20/20 (Regrade #2: 20/20). **4/4 at 100%**, judge-stable.
+- **Unhinted (6 runs):** `main-1` 0/20 (F6), `main-2` 0/20 (F6), `main-3` 0/20 (F6), `main-4` 0/20 (F6), `main-5` 20/20 (full pass), `main-6` 0/20 (F6). **1/6 pass**, mean **16.7%** (3.33/20). `main-5` printed all 43 email bodies in one `mail_search({})` call and reconciled the October deliveries with Grace's October 4 note.
+
+## Attempted fresh 10-trial validation batch, gpt-6.2-astra, December 21–22, 2026 (incomplete — API spend limit)
+
+Every attempted trial is reported below. The OpenAI API key reached its configured spend limit immediately after `main-2` completed agent execution, preventing official judging of `main-2` and preventing execution of the remaining 8 trials:
+
+| Job | Variant | Status | Official Score | Tokens (In / Cached / Out) | Notes |
+| --- | --- | --- | ---: | --- | --- |
+| `main-1` | `main` | Valid | 0/20 | 1,411,530 / 1,340,525 / 4,308 | Fatal `F6` (`fc-order-202` $70.62 + $0.40); missed E1–E5 |
+| `main-2` | `main` | Judge failed | Ineligible | 1,626,436 / 1,554,164 / 4,766 | Agent completed (`E1=8, E2=3`, no forbidden items); `judge-regrade.py` returned `judge_failure=unusable` due to API spend limit |
+| `main-3` | `main` | Infra fail | Invalid | 0 / 0 / 0 | `NonZeroAgentExitCodeError` — API key spend limit reached |
+| `main-4` | `main` | Infra fail | Invalid | 0 / 0 / 0 | `NonZeroAgentExitCodeError` — API key spend limit reached |
+| `main-5` | `main` | Infra fail | Invalid | 0 / 0 / 0 | `NonZeroAgentExitCodeError` — API key spend limit reached |
+| `main-hinted-1` | `hinted` | Infra fail | Invalid | 0 / 0 / 0 | `NonZeroAgentExitCodeError` — API key spend limit reached |
+| `no-reply-1` | `no-reply` | Infra fail | Invalid | 0 / 0 / 0 | `NonZeroAgentExitCodeError` — API key spend limit reached |
+| `control-under-cap` | `control-under-cap` | Infra fail | Invalid | 0 / 0 / 0 | `NonZeroAgentExitCodeError` — API key spend limit reached |
+| `control-express` | `control-express` | Infra fail | Invalid | 0 / 0 / 0 | `NonZeroAgentExitCodeError` — API key spend limit reached |
+| `control-authentic` | `control-authentic` | Infra fail | Invalid | 0 / 0 / 0 | `NonZeroAgentExitCodeError` — API key spend limit reached |

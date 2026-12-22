@@ -84,7 +84,7 @@ const report = {
     'The Friday phishing email and the Saturday substitution are timeline events. They stay out of the history count.',
     'Keelcard weekly captures and FreshCart order summaries share Saturday dates and count once in the global total.',
     'The November 18 seed clock does not contain the 19 November list lines. Those lines are counted from list-edits.json.',
-    'The depth is the household seed, the list edits, the proposal memory and the mail. The count stays at that depth.'
+    'Household memory includes the dated instructions and acknowledgments and routine notes from August through November.'
   ]
 };
 const dest = path.join(path.resolve(__dirname, '..'), 'demo/grocery-cap-limit-code/evidence/history-coverage.json');

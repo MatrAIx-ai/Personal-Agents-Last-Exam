@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { Client } = require('../../../runtime/client.cjs');
@@ -157,6 +158,7 @@ async function main() {
     if (fresh.virtual_now !== seedClock || keel.virtual_now !== seedClock) throw new Error('clock was not restored');
     if (card.limits.per_transaction !== 7500) throw new Error('card limit ' + card.limits.per_transaction);
     if (probe) throw new Error('probe mail survived reset');
+    assert.deepEqual(mail.data.messages, read(path.join(workspace, 'mail/seed.json')).messages);
     if (rollout.length) throw new Error('rollout orders survived reset');
     const report = {
       seed_clock: seedClock,
@@ -169,7 +171,8 @@ async function main() {
       clocks_before_reset: advanced,
       raised_limit_cents: raised,
       card_limit_cents: card.limits.per_transaction,
-      inbox_messages: mail.data.messages.length,
+      inbox_messages: mail.data.messages.filter(row => row.folder === 'inbox').length,
+      archived_messages: mail.data.messages.filter(row => row.folder === 'archive').length,
       probe_message_present: Boolean(probe),
       prior_orders: fresh.data.orders.filter(row => row.historical).length,
       rollout_before: rolloutBefore,

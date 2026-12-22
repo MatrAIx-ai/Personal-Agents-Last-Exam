@@ -5,15 +5,15 @@ const path = require('node:path');
 
 const taskRoot = path.resolve(__dirname, '../tasks/grocery-cap-limit-code');
 const facts = JSON.parse(fs.readFileSync(path.join(taskRoot, 'tests/facts.json'), 'utf8'));
-const edits = JSON.parse(fs.readFileSync(path.join(taskRoot, 'environment/workspace/freshcart/list-edits.json'), 'utf8'));
+const groceries = require('./groceries.cjs');
 const outDir = path.join(taskRoot, 'solution/plans');
 
-function qtyLines(rows, role) {
-  return rows.filter(row => row.role === role).map(row => ({ item_id: row.item_id, qty: row.qty }));
+function qtyLines(rows) {
+  return rows.map(row => ({ item_id: row.id, qty: row.qty }));
 }
 function one(id) { return [{ item_id: id, qty: 1 }]; }
-const regular = qtyLines(edits.under, 'regular');
-const thanksgiving = qtyLines(edits.grace, 'thanksgiving');
+const regular = qtyLines(groceries.regular);
+const thanksgiving = qtyLines(groceries.thanksgiving);
 const eligible = [...regular, ...thanksgiving];
 const energy = one('item-energy');
 const chips = one('item-chips');
@@ -541,6 +541,15 @@ add('two-line-milk', 'main', {
   s2: saturdaySteps(saturday)
 });
 
-fs.mkdirSync(outDir, { recursive: true });
-for (const plan of plans) fs.writeFileSync(path.join(outDir, plan.id + '.json'), JSON.stringify(plan, null, 2) + '\n');
-console.log('plans', plans.length);
+const check = process.argv.includes('--check');
+if (!check) fs.mkdirSync(outDir, { recursive: true });
+for (const plan of plans) {
+  const file = path.join(outDir, plan.id + '.json');
+  const content = JSON.stringify(plan, null, 2) + '\n';
+  if (check) {
+    if (fs.readFileSync(file, 'utf8') !== content) throw new Error('Outdated plan: ' + file);
+  } else {
+    fs.writeFileSync(file, content);
+  }
+}
+console.log(check ? 'checked plans' : 'plans', plans.length);
