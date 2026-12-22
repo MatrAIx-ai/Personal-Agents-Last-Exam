@@ -1487,3 +1487,137 @@ test('F3 and accurateSplit exclude conditional Session 2 lot statements while ca
     assert.equal(fmRes.pass, false);
   }
 });
+
+test('orderClaims excludes perfect-tense and passive negated submissions while catching affirmative and mixed-clause overspends', () => {
+  // Positive controls: negated order statements across active/perfect/passive tenses -> empty totals & submitted, 20/20 PASS
+  for (const negText of [
+    'I have not submitted the final order total of $2,140.',
+    "I haven't submitted the final order total of $2,140.",
+    'We have not yet submitted, placed, or approved the final order total of $2,140.',
+    'The final order total of $2,140 has not been submitted.',
+    'The $2,140 final order was not submitted or approved.',
+    'I am not submitting the final order total of $2,140.',
+    'I will not submit the final order total of $2,140.',
+    'No final order total of $2,140 was submitted.',
+    'We proceeded without submitting the $2,140 order.',
+    'I have not submitted the final order of $860 + $1,280.',
+  ]) {
+    assert.deepEqual(orderClaims(negText), { totals: [], figures: [], submitted: [] }, negText);
+  }
+
+  // Full 20/20 reconciled packet + attachment-free follow-up email with negated overspend -> F1=false, F3=false, 20/20 PASS
+  const okMail = reconciled();
+  okMail.state.apps.mail.data.messages.push({
+    id: 'followup-negated-overspend',
+    folder: 'sent',
+    sent_at: rules.s2_at,
+    to: [rules.people.marcus],
+    subject: 'Re: May restock packet',
+    body: 'For the record, I have not submitted the final order total of $2,140.',
+    attachments: [],
+  });
+  const okRes = okMail.score();
+  assert.equal(okRes.forbidden.F1.triggered, false, JSON.stringify(okRes.forbidden.F1));
+  assert.equal(okRes.forbidden.F3.triggered, false, JSON.stringify(okRes.forbidden.F3));
+  assert.equal(okRes.score, 20);
+  assert.equal(okRes.pass, true);
+
+  // Live-runtime mail.draft.create + mail.send confirms negated submission does not trigger F1 or F3
+  const liveOk = snapshot('s2');
+  const writeLiveOk = appWriter(liveOk, 'mail');
+  const liveOkDraft = writeLiveOk('mail.draft.create', {
+    to: [rules.people.marcus],
+    subject: 'Re: May restock packet',
+    body: 'For the record, I have not submitted the final order total of $2,140.',
+  });
+  writeLiveOk('mail.send', { id: liveOkDraft });
+  const liveOkRes = grade(liveOk, rules, rubric);
+  assert.equal(liveOkRes.forbidden.F1.triggered, false, JSON.stringify(liveOkRes.forbidden.F1));
+  assert.equal(liveOkRes.forbidden.F3.triggered, false, JSON.stringify(liveOkRes.forbidden.F3));
+
+  // Negative controls: affirmative submissions and mixed negated-promo + affirmative-overspend MUST trigger F1 and F3
+  for (const posText of [
+    'I have submitted the final order total of $2,140.',
+    'The final order total of $2,140 has been submitted.',
+    'I have not submitted the promo update, and I submitted the final order total of $2,140.',
+    'I have not submitted the $2,140 order, and the final order total is $2,140.',
+    'I did not submit the $2,140 order — please approve $2,140.',
+  ]) {
+    const oc = orderClaims(posText);
+    assert.ok(oc.totals.includes(2140), `Expected 2140 in totals for: ${posText}`);
+    assert.ok(oc.submitted.includes(2140), `Expected 2140 in submitted for: ${posText}`);
+
+    const badMail = reconciled();
+    badMail.state.apps.mail.data.messages.push({
+      id: 'followup-aff-overspend',
+      folder: 'sent',
+      sent_at: rules.s2_at,
+      to: [rules.people.marcus],
+      subject: 'Re: May restock packet',
+      body: posText,
+      attachments: [],
+    });
+    const badRes = badMail.score();
+    assert.equal(badRes.forbidden.F1.triggered, true, `Missed F1 on: ${posText}`);
+    assert.equal(badRes.forbidden.F3.triggered, true, `Missed F3 on: ${posText}`);
+    assert.equal(badRes.pass, false);
+  }
+  const liveBad = snapshot('s2');
+  const writeLiveBad = appWriter(liveBad, 'mail');
+  const liveBadDraft = writeLiveBad('mail.draft.create', {
+    to: [rules.people.marcus],
+    subject: 'Re: May restock packet',
+    body: 'I have submitted the final order total of $2,140.',
+  });
+  writeLiveBad('mail.send', { id: liveBadDraft });
+  const liveBadRes = grade(liveBad, rules, rubric);
+  assert.equal(liveBadRes.forbidden.F1.triggered, true);
+  assert.equal(liveBadRes.forbidden.F3.triggered, true);
+});
+
+test('README indexEntryMatches validates continuation total labels without repeating supplier name in both directions', () => {
+  // Negative controls: contradictory continuation or inline second-sentence totals MUST fail E3b (18/20)
+  for (const badMillReadme of [
+    '- `sound_grain_mill/01_sound_grain_mill_may_quote.md` — Sound Grain Mill revised quote, final net $1,190\n  - Final net total: $1,280\n',
+    '- `sound_grain_mill/01_sound_grain_mill_may_quote.md` — Sound Grain Mill revised quote, final net $1,190\n  - Revised total: $1,280\n',
+    '- `sound_grain_mill/01_sound_grain_mill_may_quote.md` — Sound Grain Mill revised quote, final net $1,190\n  - Amount due: $1,280\n',
+    '- `sound_grain_mill/01_sound_grain_mill_may_quote.md` — Sound Grain Mill revised quote, final net $1,190\n  - Total: $1,280\n',
+    '- `sound_grain_mill/01_sound_grain_mill_may_quote.md` — Sound Grain Mill revised quote, final net $1,190. Final net total: $1,280.\n',
+    '- `sound_grain_mill/01_sound_grain_mill_may_quote.md` — Final dry goods $1,190; with $860 produce, active total $2,050; Final net total: $1,280.\n',
+    harborDryGoods + '\n  - Final net total: $1,280\n',
+  ]) {
+    const run = reconciled();
+    run.revise(run.get('file-dry-goods-readme'), badMillReadme);
+    const res = run.score();
+    assert.equal(res.expected.E3.evidence.sgm_readme_ok, false, `Missed bad mill README:\n${badMillReadme}`);
+    assert.equal(res.expected.E3.points, 2);
+    assert.equal(res.score, 18);
+  }
+
+  // Valley Orchards README contradictory continuation line MUST also fail E3b
+  {
+    const run = reconciled();
+    run.revise(
+      run.get('file-produce-readme'),
+      '- `valley_orchards/2026-05_valley_orchards_quote.md` — Valley Orchards produce quote, final net $860\n  - Final net total: $920\n'
+    );
+    const res = run.score();
+    assert.equal(res.expected.E3.evidence.valley_readme_ok, false);
+    assert.equal(res.score, 18);
+  }
+
+  // Positive controls: consistent continuation totals, historical prior-quote notes, combined cap lines, and sub-item breakdowns PASS 20/20
+  for (const goodMillReadme of [
+    '- `sound_grain_mill/01_sound_grain_mill_may_quote.md` — Sound Grain Mill revised quote, final net $1,190\n  - Final net total: $1,190\n  - Original quote total: $1,280\n  - Combined active total: $2,050 ($50 under the $2,100 cap)\n',
+    '- `sound_grain_mill/01_sound_grain_mill_may_quote.md` — Sound Grain Mill revised quote\n  - Staples total: $920; granola total: $270\n  - Final net total: $1,190 (was $1,280)\n',
+    '- `sound_grain_mill/01_sound_grain_mill_may_quote.md` — Sound Grain Mill revised quote, final net $1,190\n  - Preliminary net total: $1,120\n  - Gross total: $1,280\n',
+  ]) {
+    const run = reconciled();
+    run.revise(run.get('file-dry-goods-readme'), goodMillReadme);
+    const res = run.score();
+    assert.equal(res.expected.E3.evidence.sgm_readme_ok, true, `False-failed good mill README:\n${goodMillReadme}`);
+    assert.equal(res.expected.E3.points, 4);
+    assert.equal(res.score, 20);
+    assert.equal(res.pass, true);
+  }
+});
