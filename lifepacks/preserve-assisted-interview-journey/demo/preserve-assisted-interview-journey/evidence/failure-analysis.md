@@ -89,3 +89,15 @@ The model and budget stay fixed. The new hint is in tests/hints.md and applies a
 ### Offline checks for revision twelve
 
 The first reference session uses 17 calls. Six direct conversation lookups would leave seven calls in reserve under the existing budget. The archived unhinted task files match revision eleven byte for byte apart from the separate hint. Both solutions reached 100 on both histories in the local App simulation. No action earned zero. Replays hold actions fixed and do not measure how a model adapts.
+
+## Revision thirteen
+
+Revision twelve earned zero on five unhinted trials. With the hint the agent secured the outward journey but selected a kit that depended on an uncovered return bay, earning 35. The decisive afternoon coverage had arrived after boarding. The new announcement removes that dependence on hindsight without disclosing a route.
+
+The supervisor now countersigns the afternoon staffing plan before the departure decision. The later release opens the assistance window and confirms the same assignment. The actual interview end remains uncertain at dawn.
+
+The fixed hint in tests/hints.md appears in each hinted session. New trial scores are pending.
+
+### Offline checks for revision thirteen
+
+The two message bodies and the fixed hint are the only changed task inputs. App replay covered 20 wide-chair and 36 compact-chair route pairs. The respective least-cost journeys remain unique at $36 and $14. Both solutions reached 100 on both histories in the local App simulation. The no-action control earned zero. Replays hold actions fixed and do not measure how a model adapts.

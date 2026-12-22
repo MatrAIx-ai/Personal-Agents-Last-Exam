@@ -15,6 +15,8 @@ This candidate uses fictional accounts and events. The initial workspace include
 
 ## Between sessions
 
+The supervisor now countersigns the afternoon staffing plan before the departure decision. The later release opens the assistance window and confirms the same assignment. The actual interview end remains uncertain at dawn.
+
 Free holds, staffed boarding and payment have distinct deadlines. The unhinted environment and scoring are unchanged from revision eleven.
 
 The wheelchair keeps the restraint issued on its completed outward ride. Socket type can therefore rule out an otherwise staffed return. The clinic covers B during the reassigned interval. Signed sheet 12 swaps the issuing kits on 25 and 27 after outward reservations close. Spare holds let the traveler choose after dispatch but before paying. The realized wide-chair route uses 27 and 41. The compact minimum uses 28 and 54.
