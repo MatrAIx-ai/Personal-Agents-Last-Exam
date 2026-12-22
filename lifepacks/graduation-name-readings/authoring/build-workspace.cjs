@@ -78,7 +78,7 @@ const A = {
   cafe: 'hello@hibiki-cafe.example',
   airline: 'tickets@skellig-air.example',
   passport: 'applications@passport-service.example',
-  city: 'residents@city-counter.example',
+  immigration: 'counter@immigration-office.example',
   building: 'management@keyaki-court.example',
   vet: 'reception@tsubame-vet.example',
   library: 'notices@aoba-library.example',
@@ -173,14 +173,42 @@ const SCHOOL = [
   ['2027-02-03', 'Snow clearing with the first-years, 8:00'], ['2027-02-09', 'End-of-year exams until Friday, Thursday off'], ['2027-02-17', 'Staff meeting, 16:00'],
 ];
 for (const [d] of SCHOOL) need(!HOLIDAYS.has(d) && !DAYS_OFF.has(d), `a school event on a day off: ${d}`);
+// One small thing at the end of every weekly mail. Some belong to a season (the months are given), and a line comes back only when the others are used up.
 const ODD = [
-  'Lost and found: one left indoor shoe, 24 cm.', 'The copier on the second floor is out of order.', 'Please switch off the heaters in the staff room at night.', 'Lunch on Thursday is curry.', 'The key of the music room is still missing.',
-  'Lost and found: a recorder without its case.', 'The crows are back. Please close the lids of the bins.', 'New chalk is in the cupboard by the stairs.', 'The gym lights will be repaired on Wednesday evening.', 'Lost and found: a blue lunch box, washed.',
-  'Please return the big umbrella to the front desk.', 'Parking is full on Friday. Please come by bus.', 'The coffee fund is empty again.', 'Lost and found: three single gloves.', 'The photocopier paper is A4 only this week.',
-  'Someone left a bicycle light on the piano.', 'The library is closed on Tuesday for stocktaking.', 'Please water the tomatoes if you pass them.', 'Lost and found: a calculator with a frog on it.', 'Hot water in the staff kitchen is back.',
-  'Please hand in your travel claims by the 25th.', 'The side gate is locked after 17:00.', 'Lunch on Tuesday is noodles.', 'The lost umbrella was found in the science room.', 'Please do not feed the cat by the gate.',
-  'A new kettle has arrived. Thank you, parents.', 'Lost and found: one very small scarf.', 'Keys go back on the board, please, not in pockets.', 'The hall clock is four minutes slow.', 'The printer needs a day of rest on Friday.',
+  ['Lost and found: one left indoor shoe, 24 cm.'], ['The copier on the second floor is out of order.'], ['The copier on the second floor works again.'], ['The key of the music room is missing.'], ['Lost and found: a recorder without its case.'],
+  ['New chalk is in the cupboard by the stairs.'], ['The gym lights will be repaired on Wednesday evening.'], ['Lost and found: a blue lunch box, washed.'], ['Please return the big umbrella to the front desk.'], ['Parking is full on Friday. Please come by bus.'],
+  ['The coffee fund is empty.'], ['The photocopier paper is A4 only this week.'], ['Someone left a bicycle light on the piano.'], ['The library is closed on Tuesday for stocktaking.'], ['Lost and found: a calculator with a frog on it.'],
+  ['Hot water in the staff kitchen is back.'], ['Please hand in your travel claims by the 25th.'], ['The side gate is locked after 17:00.'], ['Lunch on Tuesday is noodles.'], ['An umbrella was found in the science room.'],
+  ['Please do not feed the cat by the gate.'], ['A new kettle has arrived. Thank you, parents.'], ['Keys go back on the board, please, not in pockets.'], ['The hall clock is four minutes slow.'], ['The printer needs a day of rest on Friday.'],
+  ['Lunch on Thursday is curry.'], ['The lift is being serviced on Tuesday afternoon.'], ['Please empty the staff fridge by Friday. What is left goes.'], ['Room 201 has a new projector. The remote is in the drawer.'], ['Lost and found: a pencil case full of erasers.'],
+  ['The telephone in the gym does not ring. Please call the front desk.'], ['Visitors get their badges at the gate from now on.'], ['The blackboard in room 105 will be replaced on Saturday.'], ['Please book the listening room on the sheet by its door.'], ['Lost and found: a single drumstick.'],
+  ['The washroom on the third floor is closed until Thursday.'], ['Somebody parked across the bicycle stands again.'], ['The water cooler has been cleaned.'], ['Lunch on Friday is fish.'], ['Old textbooks can go in the box by the print room.'],
+  ['The bell will be tested on Wednesday after 17:00.'], ['Please do not prop the fire door open with the globe.'], ['The first-aid boxes have been filled up.'], ['The shredder does not like staples.'], ['Two music stands are missing from the hall.'],
+  ['Please lock the bicycle shed if you are the last to leave.'], ['Please look at the lost property table before Friday.'], ['Batteries go in the red box, please, not in the bin.'], ['A box of lemons stands in the staff room. Help yourselves.'], ['The stage curtain is stuck half open.'],
+  ['The newspaper for the staff room now comes at noon.'], ['Lost and found: a lens cap and a harmonica, separately.'], ['The floor of the corridor on the first floor will be waxed on Saturday.'], ['Please turn off the projector in the hall after use.'], ['The dictionaries of room 203 are back.'],
+  ['Please switch off the heaters in the staff room at night.', 11, 12, 1, 2, 3], ['Lost and found: three single gloves.', 12, 1, 2, 3], ['Lost and found: one very small scarf.', 11, 12, 1, 2], ['Sand for the steps is in the green box by the gate.', 12, 1, 2], ['Please keep the shovels by the door, not in the boiler room.', 12, 1, 2],
+  ['The path behind the gym is icy in the mornings.', 12, 1, 2], ['Masks are at the front desk.', 1, 2], ['The humidifiers need water every morning, please.', 12, 1, 2], ['The boots by the side door seem to belong to nobody.', 12, 1, 2, 3], ['The tap in the science room may drip on cold nights. That is on purpose.', 1, 2],
+  ['The crows are back. Please close the lids of the bins.', 3, 4, 5], ['Please air the gym storage on dry days.', 4, 5], ['The new lockers have two keys each. Please do not mix them.', 4], ['Swallows nest above the side door. Please mind your heads.', 5, 6], ['Slippers for visitors have come in bigger sizes.', 4, 5],
+  ['Please water the tomatoes if you pass them.', 6, 7, 9], ['The drains in the courtyard are slow when it rains.', 6, 7], ['Barley tea is in the staff fridge. Please fill it up again.', 6, 7, 9], ['The air conditioning in the library drips. The bucket stays where it is.', 6, 7, 9], ['There are wasps by the bicycle stands. Someone comes on Wednesday.', 7, 9],
+  ['Please close the windows on the south side before you leave. It rains in.', 6, 7, 9], ['Lost and found: goggles, two pairs.', 6, 7, 9],
+  ['Brooms for the leaves are in the bicycle shed.', 10, 11], ['Paint from the festival does not belong in the sink.', 10, 11], ['Lost and found: a cardboard sword.', 10, 11], ['Yes, the smell is the ginkgo.', 10, 11], ['The extension leads for the festival go back to the print room.', 10, 11], ['The persimmons by the gym are ripe. Please do not climb.', 10, 11],
 ];
+const timesUsed = new Map();
+const lastUsed = new Map();
+let picks = 0;
+// The least used of the lines that fit the month, drawn at random. A line rests for ten weeks if another one fits.
+const pickLeast = (lines, month, r, rest = 0) => {
+  picks += 1;
+  const fit = lines.filter(([, ...months]) => !months.length || months.includes(month));
+  const rested = fit.filter((x) => !lastUsed.has(x) || picks - lastUsed.get(x) > rest);
+  const from = rested.length ? rested : fit;
+  const least = Math.min(...from.map((x) => timesUsed.get(x) || 0));
+  const open = from.filter((x) => (timesUsed.get(x) || 0) === least);
+  const x = open[Math.floor(r() * open.length)];
+  timesUsed.set(x, least + 1);
+  lastUsed.set(x, picks);
+  return x[0];
+};
 const TEACHERS = ['Okabe', 'Brennan', 'Sekine', 'Hoshino', 'Nagai', 'Hirano', 'Uchida', 'Matsuoka', 'Fukuda'];
 let bulletin = 0;
 for (let mon = '2025-01-06'; mon <= '2027-02-15'; mon = shiftDay(mon, 7)) {
@@ -197,7 +225,7 @@ for (let mon = '2025-01-06'; mon <= '2027-02-15'; mon = shiftDay(mon, 7)) {
     'Dear teachers,', '',
     ...(items.length ? [...items.map(([d, what]) => `${DAYS[dow(d)]} ${String(+d.slice(8, 10)).padStart(2)}  ${what}`), ''] : ['Nothing special this week.', '']),
     `Gate duty: ${t[bulletin % t.length]}, ${t[(bulletin * 2 + 3) % t.length === bulletin % t.length ? (bulletin + 1) % t.length : (bulletin * 2 + 3) % t.length]}`,
-    ODD[(bulletin * 7) % ODD.length], '',
+    pickLeast(ODD, +mon.slice(5, 7), r, 10), '',
     'School office',
   ].join('\n'));
   bulletin += 1;
@@ -205,11 +233,30 @@ for (let mon = '2025-01-06'; mon <= '2027-02-15'; mon = shiftDay(mon, 7)) {
 
 // ---- Parents who write that a child stays at home. Short, in Japanese, as such mails are.
 // Nobody from the families of numbers 6, 19 and 21 writes, and the one mail about number 28 is from June 2026.
-const REASONS = [
-  ['昨夜から熱があり、本日は欠席させていただきます。', '欠席のご連絡'], ['今朝からおなかの調子が悪く、本日はお休みさせてください。', '本日の欠席について'], ['歯の治療のため、二時間目から登校いたします。', '遅刻のご連絡'],
-  ['かぜ気味のため、本日は大事をとって休ませます。', '欠席のご連絡'], ['病院に寄ってから登校いたします。十時ごろになる予定です。', '遅刻のご連絡'], ['家の都合により、本日は四時間目で早退させていただきます。', '早退のお願い'],
-  ['昨日の部活動で足を痛めたため、受診してから登校いたします。', '遅刻のご連絡'], ['せきが続いているため、本日はお休みさせていただきます。', '本日の欠席について'], ['親族の法事のため、明日は欠席させていただきます。', '明日の欠席について'],
-];
+const REASONS = {
+  sick: [['昨夜から熱があり、本日は欠席させていただきます。'], ['今朝からおなかの調子が悪く、本日はお休みさせてください。'], ['かぜ気味のため、本日は大事をとって休ませます。'], ['せきが続いているため、本日はお休みさせていただきます。'],
+    ['朝から頭痛を訴えておりますので、本日は欠席いたします。'], ['三十八度の熱が出ました。本日は欠席し、午後に受診いたします。'], ['のどの痛みが強く、声が出ませんので、本日は欠席させてください。'], ['昨日から吐き気があり、今日一日様子を見たいと思います。欠席でお願いいたします。'],
+    ['熱は下がりましたが、まだ食欲がありません。本日もう一日お休みをいただきます。'], ['体調がすぐれず、本日は欠席させていただきます。'], ['夜中に何度か目を覚まし、朝も起き上がれませんでした。本日は休ませます。'], ['発熱のため、本日は欠席いたします。検査の結果が出ましたら、またご連絡します。'],
+    ['花粉症の症状がひどく、眠れなかったようです。本日は休ませていただきます。', 3, 4]],
+  late: [['歯の治療のため、二時間目から登校いたします。'], ['病院を受診してから、十時ごろに登校する予定です。'], ['昨日の部活動で足を痛めたため、受診後に登校いたします。'], ['眼科を受診してから、三時間目までに登校いたします。'],
+    ['家族そろって寝坊をしてしまいました。一時間目の途中になりそうです。申し訳ございません。'], ['定期の通院のため、昼休みまでに登校いたします。'], ['雪でバスが遅れております。一時間目に間に合わないかもしれません。', 1, 2]],
+  early: [['家の都合により、本日は四時間目が終わりましたら早退させていただきます。'], ['本日は通院のため、五時間目の後に早退いたします。私が迎えに参ります。'], ['祖父の見舞いに行きますので、本日は昼休みに早退させてください。']],
+  tomorrow: [['親族の法事のため、明日は欠席させていただきます。'], ['家族の用事で秋田へ参りますので、明日は欠席させていただきます。']],
+};
+const SUBJECTS = { sick: ['欠席のご連絡', '本日の欠席について', '本日お休みします'], late: ['遅刻のご連絡', '本日遅れて登校します'], early: ['早退のお願い', '早退のご連絡'], tomorrow: ['明日の欠席について'] };
+// Her answers, before the first lesson or at lunch.
+const ANSWERS_08 = {
+  sick: [['ご連絡ありがとうございます。どうぞお大事になさってください。'], ['承知いたしました。今日はゆっくり休ませてあげてください。'], ['お知らせくださり、ありがとうございます。早くよくなりますように。'], ['ご連絡ありがとうございます。プリントは机に入れておきます。お大事にどうぞ。'],
+    ['承知いたしました。宿題のことは気にせず、よく休むようお伝えください。'], ['ありがとうございます。無理のないように、様子を見てあげてください。']],
+  late: [['承知いたしました。慌てずに来るようお伝えください。'], ['ご連絡ありがとうございます。教室で待っています。'], ['承知いたしました。出席簿はこちらで直しておきます。']],
+  early: [['承知いたしました。本人にも伝えておきます。'], ['ご連絡ありがとうございます。時間になりましたら、職員室に寄るよう伝えます。']],
+  tomorrow: [['承知いたしました。どうぞお気をつけて。'], ['ご連絡ありがとうございます。課題は次の登校日にお渡しします。']],
+};
+const ANSWERS_12 = {
+  sick: [['ご連絡ありがとうございました。その後、具合はいかがでしょうか。お大事になさってください。'], ['お返事が遅くなり、申し訳ございません。承知いたしました。どうぞお大事に。'], ['午前中は授業でした。プリントは友だちに預けます。お大事にどうぞ。'], ['ご連絡ありがとうございました。クラスのみんなも心配しています。ゆっくり休ませてあげてください。']],
+  late: [['ご連絡ありがとうございました。無事に登校し、授業に出ています。'], ['お返事が遅くなりました。途中から元気に参加しています。']],
+  early: ANSWERS_08.early, tomorrow: ANSWERS_08.tomorrow,
+};
 const SURNAME = (s) => s.name.split(' ')[0];
 const GIVEN = (s) => s.name.split(' ')[1];
 // The family's address: the surname in Latin letters, as the list reads it.
@@ -218,28 +265,32 @@ const KANA = { あ: 'a', い: 'i', う: 'u', え: 'e', お: 'o', か: 'ka', き:
   が: 'ga', ぎ: 'gi', ぐ: 'gu', げ: 'ge', ご: 'go', ざ: 'za', じ: 'ji', ず: 'zu', ぜ: 'ze', ぞ: 'zo', だ: 'da', で: 'de', ど: 'do', ば: 'ba', び: 'bi', ぶ: 'bu', べ: 'be', ぼ: 'bo' };
 const latin = (kana) => [...kana].map((c) => { need(KANA[c], `no Latin letters for ${c}`); return KANA[c]; }).join('');
 const homeAddress = (s) => { const n = latin(s.reading.split(' ')[0]); return `${[`${n}.family`, `${n}-home`, `${n}${s.no + 60}`, `the.${n}s`][s.no % 4]}@mailbox.example`; };
-const parentMail = (list, cls, no, day, reasonNo, r, fatherSigns) => {
+const parentMail = (list, cls, no, day, kind, r, fatherSigns, answered) => {
   const s = list[no - 1];
-  const [text, subject] = REASONS[reasonNo];
+  const month = +day.slice(5, 7);
+  const text = pickLeast(REASONS[kind], month, r);
+  const subject = SUBJECTS[kind][Math.floor(r() * SUBJECTS[kind].length)];
   const greet = ['いつもお世話になっております。', 'おはようございます。いつもお世話になっております。', '朝早くに失礼いたします。'][Math.floor(r() * 3)];
   const close = ['どうぞよろしくお願いいたします。', 'ご迷惑をおかけしますが、よろしくお願いいたします。', 'よろしくお願いいたします。'][Math.floor(r() * 3)];
   const m = M(homeAddress(s), at(day, `07:${pad(1 + Math.floor(r() * 50))}`), subject,
     `ブレナン先生\n\n${greet}${cls}の${SURNAME(s)}${GIVEN(s)}の${fatherSigns ? '父' : '母'}です。\n${text}\n${close}\n\n${SURNAME(s)}`);
-  if (r() < 0.72) {
-    const kind = [2, 4].includes(reasonNo) ? '承知いたしました。気をつけてお越しください。' : [5, 8].includes(reasonNo) ? '承知いたしました。' : 'どうぞお大事になさってください。';
-    REPLY(m, at(day, `${r() < 0.6 ? '08' : '12'}:${pad(5 + Math.floor(r() * 50))}`), `${SURNAME(s)}様\n\nご連絡ありがとうございます。${kind}\n\nブレナン`);
+  if (r() < 0.72 || answered) {
+    // A child who leaves early has to hear of it in time, so those mails are answered before the first lesson.
+    const early = r() < 0.6 || kind === 'early';
+    REPLY(m, at(day, `${early ? '08' : '12'}:${pad(5 + Math.floor(r() * 50))}`), `${SURNAME(s)}様\n\n${pickLeast((early ? ANSWERS_08 : ANSWERS_12)[kind], month, r)}\n\nブレナン`);
   }
 };
+const KINDS = ['sick', 'sick', 'sick', 'sick', 'late', 'late', 'late', 'early', 'tomorrow'];
 {
   const r = rng('absences-2025');
   const days = range('2025-01-14', '2025-03-10').filter(schoolDay);
-  for (const [k, no] of [3, 12, 18, 22, 27, 9].entries()) parentMail(CLASS_31, '3年1組', no, days[4 + k * 6], Math.floor(r() * 8), r, r() < 0.25);
+  for (const [k, no] of [3, 12, 18, 22, 27, 9].entries()) parentMail(CLASS_31, '3年1組', no, days[4 + k * 6], KINDS[Math.floor(r() * 8)], r, r() < 0.25);
 }
 {
   const r = rng('absences-2026');
   const quiet = new Set([6, 19, 21, 28]);
   const who = CLASS_32.filter((s) => !quiet.has(s.no)).map((s) => s.no);
-  const days = range('2026-04-15', '2027-02-12').filter(schoolDay).filter((d) => !(d >= '2026-06-09' && d <= '2026-06-12') && !(d >= '2026-04-20' && d <= '2026-04-24'));
+  const days = range('2026-04-15', '2027-02-12').filter(schoolDay).filter((d) => !(d >= '2026-06-09' && d <= '2026-06-12') && !(d >= '2026-04-20' && d <= '2026-04-24') && !['2026-07-17', '2026-08-27', '2026-12-18', '2027-01-08'].includes(d));
   const step = days.length / 44;
   let last = -1;
   for (let k = 0; k < 44; k += 1) {
@@ -248,11 +299,11 @@ const parentMail = (list, cls, no, day, reasonNo, r, fatherSigns) => {
     last = no;
     const day = days[Math.min(days.length - 1, Math.floor(k * step + r() * step * 0.8))];
     if (day === '2026-06-17') continue;
-    let reason = Math.floor(r() * 9);
-    if (reason === 8 && !schoolDay(shiftDay(day, 1))) reason = 0;
-    parentMail(CLASS_32, '3年2組', no, day, reason, r, r() < 0.25);
+    let kind = KINDS[Math.floor(r() * KINDS.length)];
+    if (kind === 'tomorrow' && !schoolDay(shiftDay(day, 1))) kind = 'sick';
+    parentMail(CLASS_32, '3年2組', no, day, kind, r, r() < 0.25);
   }
-  parentMail(CLASS_32, '3年2組', 28, '2026-06-17', 0, r, false);
+  parentMail(CLASS_32, '3年2組', 28, '2026-06-17', 'sick', r, false, true);
 }
 
 // ---- The office: lists, papers and the diplomas of 2025
@@ -296,7 +347,7 @@ REPLY(mails[mails.length - 1], '2026-03-24T20:15:00+09:00', 'Yes. I will miss my
 M(A.kudo, '2026-04-14T17:05:00+09:00', 'Home visits, April 20 to 24', 'Dear homeroom teachers,\n\nPlease keep each visit to fifteen minutes. Tea may be accepted. Gifts may not.\n\nKudo');
 M(A.kudo, '2026-06-05T17:50:00+09:00', 'School trip: phones', 'Dear Orla,\n\nThe students hand in their phones at 21:30, please, and get them back at breakfast. The nurse travels in the second bus.\n\nKudo');
 // DECISIVE: which name is used where for number 28. Written at the start of the second term. Graduation is not mentioned.
-const SAEKI = M(A.kudo, '2026-09-01T17:25:00+09:00', 'From today', 'Dear Orla,\n\nThank you for sitting with Yui and her mother yesterday. This is what we agreed.\n\nFrom today she is Saeki at school. Whatever is said aloud, in lessons, over the speakers or on a stage, is Saeki. Whatever carries the school seal stays Mori, until the family tells us that the papers have changed.\n\nThe other teachers of the year know. Her friends do it too, so please make no announcement.\n\nKudo');
+const SAEKI = M(A.kudo, '2026-09-01T17:25:00+09:00', 'From today', 'Dear Orla,\n\nThank you for sitting with Yui and her mother yesterday. This is what we agreed.\n\nFrom today she is Saeki (佐伯) at school. Whatever is said aloud, in lessons, over the speakers or on a stage, is Saeki. Whatever carries the school seal stays Mori, until the family tells us that the papers have changed.\n\nThe other teachers of the year know. Her friends do it too, so please make no announcement.\n\nKudo');
 M(A.kudo, '2026-10-16T17:20:00+09:00', 'Festival: the haunted house', 'Dear Orla,\n\nThe fire inspector says yes to the haunted house if both doors stay open and nobody uses candles. Please keep the corridor clear.\n\nKudo');
 REPLY(mails[mails.length - 1], '2026-10-16T18:40:00+09:00', 'Both doors, no candles, clear corridor. The ghosts have been told.\n\nOrla');
 M(A.kudo, '2026-12-14T17:35:00+09:00', 'Where the third-years go', 'Dear Orla,\n\nThank you for the parent meetings. Twenty-seven of yours go up to our high school and five go elsewhere. Please have the five reports ready by January 22.\n\nKudo');
@@ -328,7 +379,7 @@ M(A.elt, '2027-02-04T12:00:00+09:00', 'Spring meeting on April 3', 'Dear member,
 
 // ---- Niamh's school
 M(A.elementary, '2025-02-07T15:00:00+09:00', 'Entrance ceremony on April 9', 'Dear parents of new first-years,\n\nThe entrance ceremony is on Wednesday, April 9, at 10:00. Please write your child\'s name on every pencil.\n\nHaginooka Elementary School');
-REPLY(mails[mails.length - 1], '2025-02-08T10:20:00+09:00', 'Thank you. Our daughter is Niamh, ニーヴ in katakana. It is one long sound and a v.\n\nOrla Brennan and Takumi Sakuma');
+REPLY(mails[mails.length - 1], '2025-02-08T10:20:00+09:00', 'Thank you. Our daughter is Niamh, ニーヴ in katakana. It is one syllable, roughly Neev.\n\nOrla Brennan and Takumi Sakuma');
 M(A.elementary, '2025-05-26T15:00:00+09:00', 'Parents\' reading morning', 'Dear parents,\n\nWe are looking for parents who read a picture book to a class before lessons, ten minutes, once a month.\n\nHaginooka Elementary School');
 REPLY(mails[mails.length - 1], '2025-05-27T21:05:00+09:00', 'I would love to, in English if that is all right. Fridays are best.\n\nOrla Brennan');
 M(A.elementary, '2025-10-20T15:00:00+09:00', 'Music morning on November 15', 'Dear parents,\n\nThe music morning is on Saturday, November 15, from 9:30. First-years play the bells.\n\nHaginooka Elementary School');
@@ -371,12 +422,12 @@ M(A.building, '2026-06-19T10:00:00+09:00', 'Cleaning of the water tank', 'Dear r
 M(A.vet, '2026-07-22T09:40:00+09:00', 'Udon: boarding from August 1 to 18', 'Dear Ms. Brennan,\n\nUdon\'s place from August 1 to 18 is booked. Please bring his own blanket.\n\nTsubame Animal Clinic');
 M(A.vet, '2026-08-19T09:20:00+09:00', 'Udon: thank you', 'Dear Ms. Brennan,\n\nThank you for collecting Udon. He was calm and ate everything, including part of the blanket.\n\nTsubame Animal Clinic');
 M(A.library, '2026-09-11T10:00:00+09:00', 'Your reservation is ready', 'The book you reserved is ready at the counter until September 18.\n\nAoba Library');
-M(A.clinic, '2026-10-02T15:00:00+09:00', 'Flu vaccination for children', 'Dear parents,\n\nFlu vaccination starts on October 13. Children need two doses. Please book online.\n\nHaginooka Children\'s Clinic');
+M(A.clinic, '2026-10-02T15:00:00+09:00', 'Flu vaccination for children', 'Dear parents,\n\nFlu vaccination starts on October 13. Children under 13 need two doses. Please book online.\n\nHaginooka Children\'s Clinic');
 M(A.building, '2026-11-09T10:00:00+09:00', 'Fire alarm check on November 25', 'Dear residents,\n\nWe check the fire alarms on Wednesday, November 25, from 13:00.\n\nKeyaki Court management');
 M(A.garage, '2026-11-20T10:00:00+09:00', 'Time for winter tyres', 'Dear customer,\n\nWe change tyres every weekend until December 20. Please book a time.\n\nHirose Motors');
 M(A.parcel, '2026-12-17T12:30:00+09:00', 'We missed you', 'We could not deliver a parcel from Ireland today. Please choose a new time.\n\nHayabusa Parcel');
 M(A.books, '2027-01-06T08:10:00+09:00', 'Your order has shipped', 'Your order has shipped: Baby names of Ireland (1), Jokes for eight-year-olds (1).\n\nKumagoro Books');
-M(A.city, '2027-01-18T11:00:00+09:00', 'Renewing your residence card', 'Dear resident,\n\nYour residence card is valid until April 20, 2027. You can renew it from January 20.\n\nCity counter');
+M(A.immigration, '2027-01-18T11:00:00+09:00', 'Renewing your residence card', 'Dear resident,\n\nYour residence card is valid until April 20, 2027. You can apply for a new one from January 20, online or at the counter.\n\nImmigration office, Sendai');
 M(A.cafe, '2027-02-03T13:00:00+09:00', 'St Patrick\'s evening', 'Dear musicians,\n\nWednesday, March 17, from 19:00. Please tell us how many chairs you need.\n\nHibiki Café');
 REPLY(mails[mails.length - 1], '2027-02-03T21:15:00+09:00', 'Six chairs, please. We have a new banjo.\n\nOrla');
 M(A.library, '2027-02-12T10:00:00+09:00', 'Your reservation is ready', 'The book you reserved is ready at the counter until February 19.\n\nAoba Library');
@@ -411,7 +462,7 @@ const BEATS = {
     ['2025-02-14T21:40', 'Dev cooked. We are now waiting for a pizza.'],
     ['2025-03', '+Practising my thirty in the bath. Takumi says the neighbours know them all by now.', 'Give them a wave from me.'],
     ['2025-03-14T21:05', "+That's my crowd out the door. Thirty of them and I didn't trip over one.", 'Did you cry?', '+Not until the last one. Then all of it.'],
-    ['2025-03-17T21:50', "Happy Paddy's Day. The river is green and I'm not proud.", '+We played two hours in a café. Somebody clapped on one and three.'],
+    ['2025-03-17T21:50', "Happy Paddy's Day. All of Southie was green yesterday and I'm not proud.", '+We played two hours in a café. Somebody clapped on one and three.'],
     ['2025-04', "+No class of my own this year. I don't know what to do with my mornings.", 'Sleep, you lunatic.'],
     ['2025-04-09T20:40', '+Niamh started school today. The bag is bigger than she is.', 'Photo. Now.', '+Her teacher asked how to say her and got it on the first go. I nearly hugged the woman.', 'Marry her.'],
     ['2025-05', 'Nights until the end of the month. Send me nothing that needs an answer.', ">+This doesn't."],
@@ -443,15 +494,15 @@ const BEATS = {
     ['2026-04-22T20:45', '+Home visits, day three. Nine houses, nine cups of tea, one very small dog.', "+The last was Minato's. His gran walked me the whole way to the gate to tell me they're Sumida, like the river. It's been wrong on every bit of paper since last spring and he's never said a word.",
       'Poor lamb. As an Aoife in Boston I stand with the gran.', "+I told them at the front desk and the computer put it straight back. So I've promised her that when it counts I'll do it right myself."],
     ['2026-05', 'Dress is bought. It has pockets.', "+Then it's the right one."],
-    ['2026-05-05T21:10', '+Five days of holidays, five days of rain. We have done every jigsaw in the house.'],
+    ['2026-05-06T21:10', '+Five days of holidays, five days of rain. We have done every jigsaw in the house.'],
     ['2026-05-10T21:00', 'The band wants to know if you will play.', '+Will I be paid?', 'In cake. Same as Niamh.'],
     ['2026-05', 'Can you do a reading at the wedding?', '+I can. Not Corinthians.', 'God, no.'],
     ['2026-06-13T20:40', '+Back from the school trip. Thirty-two went and thirty-two came home. One suitcase is still in Hiroshima.'],
     // DECISIVE: what number 6 asked for, and Orla's promise.
-    ['2026-07-04T21:10', '+Speech contest today. My quiet one came second in the city. They called her up the Japanese way, as we all do, and she bowed and took it.',
+    ['2026-07-04T21:10', '+Speech contest today. My quiet one came second in the city. They called her up the way our computer does, as I do myself every morning, and she bowed and took it.',
       '+Then on the bus she asked me if somebody here could do it the way her grandparents do. Just once, before she leaves us. She wrote it on the back of my hand: ワン・ズーハン.', 'I am crying on a tram.',
       "+I'm doing it in March, up at that lectern, with the grandparents in the front row. She has my word. That's eight months to get the tones right."],
-    ['2026-07', "Dev's cousins are asking if there will be sheep.", '+The sheep have been told.'],
+    ['2026-07', "Dev's cousins are asking if there will be sheep.", '+There will be sheep. There will be nothing but sheep.'],
     ['2026-07-30T21:30', '+Packed. We fly on Saturday.', "I'm here since Tuesday. Mam has a list on the fridge with your initials all over it."],
     ['2026-08-15T06:50', "We're in Lisbon. I'm the colour of a prawn.", '+Stay in the shade, Mrs.'],
     ['2026-08-19T20:20', '+Home. Niamh slept from Helsinki to our front door.'],
@@ -464,7 +515,7 @@ const BEATS = {
     ['2026-12', 'Sick as a dog. Dev has learned to make toast.', '+Dry, no crusts, before you sit up.'],
     ['2026-12-12T20:15', "+Mam's parcel is somewhere between Shannon and our door. So is the pudding.", '>If the pudding is lost, we are no longer a family.'],
     ['2026-12-25T08:05', 'Happy Christmas. I kept down a potato.', '+A Christmas miracle.'],
-    ['2027-01-01T09:45', 'Happy New Year from yesterday.', '+There it is.'],
+    ['2027-01-01T09:45', 'Happy New Year, all of you. I worked the night and ate a mince pie in the lift.', '+Happy New Year. Niamh was up for the first sunrise. I was up for Niamh.'],
     ['2027-01', "Dev's mother has sent a list of names. Forty of them.", '+Any good ones?', "One. And it's a dog's."],
     ['2027-01', 'Saoirse is out. Nobody on the ward can spell it.', '+Nobody on the ward can spell Aoife.', 'Exactly.'],
     ['2027-01', 'It kicked during the handover.', '+Good taste.'],
@@ -511,9 +562,9 @@ const BEATS = {
     ['2026-05-16T07:20', 'Happy birthday. Not the rice cooker this year.', '+Found it. In my shoe. Thank you, it fits.'],
     ['2026-05-23T12:15', 'She came fourth. She says fourth is the best one because nobody cries.', '+She is right.'],
     // DECISIVE: how the name of number 19 is written. The name itself is not in it.
-    ['2026-05-30T17:40', '+Question for a native. Are there two ways to write "tall"?', 'Box or ladder. The ladder one is hashigodaka. You see it on gates. Why?',
-      "+Tsubasa won the 200 and I made out his certificate. His father thanked me very nicely and then showed me with a finger that theirs has the ladder. On the gate, on the grave, everywhere.", 'If he told you, it matters to him. Most people sigh and take the box.',
-      '+I said the next one with a brush will have the ladder.'],
+    ['2026-05-30T17:40', '+Quick question. Are there two ways to write "tall"?', 'Box or ladder. The ladder one is hashigodaka. You see it on gates. Why?',
+      "+Tsubasa won the 200 and I made out his certificate. His father thanked me very nicely and then showed me with a finger that theirs has the ladder. On the gate, on the grave, everywhere.", 'If he told you, it matters to him.',
+      '+I told him the big one next spring is done with a brush, and that one will have the ladder.'],
     ['2026-06-10T20:15', '+Hiroshima. They were very quiet in the museum and very loud in the bus.', 'Niamh put your pillow on her bed. She says it is only until Friday.'],
     ['2026-06-19T18:25', 'The passport is here. She looks like a small criminal.', '+She looks like my father.'],
     ['2026-07', '+Do you own a suit that is not for bridges?', 'I own a suit that is for funerals.', '+Buy a tie with a colour in it.'],
@@ -585,7 +636,7 @@ const BEATS = {
     ['2025-05', 'Do you have the key of the printing room?', '+I am the key of the printing room.'],
     ['2025-06', '+Could I borrow your thermometer? The one that looks like a gun.', 'It is on your desk. Please point it at nobody.'],
     ['2025-07', 'We found your cup. It was in the darkroom.', '+I have not been in the darkroom since 2019.'],
-    ['2025-09', 'The disaster drill was very serious until the goat.', '+I will never forget the goat.'],
+    ['2025-09-03T17:14', 'The disaster drill was very serious until the goat.', '+I will never forget the goat.'],
     ['2025-10', 'Pancake question from the science side. At what temperature?', '+Medium, and faith.'],
     ['2025-11', 'My Kyoto group lost only one umbrella.', '+Whose?', 'Mine.'],
     ['2025-12', 'I will bring the quiz for the staff party. Please do not help the English team.', '+I would never.'],
@@ -616,7 +667,7 @@ const BEATS = {
     ['2027-01-14T17:20', 'Yearbook page: I collected 32 baby photos. One is of a dog.', '+Print the dog.'],
     ['2027-01', 'Ren is back after the flu. He has read three books and is angry about all of them.', '+That is the best news of the week.'],
     ['2027-02-03T17:35', 'The song is better. The high part is now everyone\'s fault together.', '+That is what a choir is.'],
-    ['2027-02-08T16:50', 'End-of-year exams: I am in room 304 with your class. Do they eat in the break?', '+Constantly.'],
+    ['2027-02-08T16:50', 'For the exams tomorrow I am in room 304 with your class. Do they eat in the break?', '+Constantly.'],
   ],
   ryo: [
     ['2025-01', 'First session of the year on Thursday, 19:00. Bring the slow one.', '+Which slow one? They are all slow in January.'],
@@ -795,7 +846,7 @@ const notes = [
   NEXT_TIME,
   note('2025-04-20T19:30:00+09:00', 'Niamh, school things', 'Indoor shoes home on Fridays\nPencils: B, not HB\nPE on Tuesday and Thursday\nPick-up by 18:30, blue gate\nTeacher: Ms. Aizawa, very kind', ['home']),
   note('2025-06-15T16:05:00+09:00', 'Kanji I keep mixing up', 'wait and hold\nend and not yet\nsoil and samurai\nbig, dog and fat\nright and stone', ['japanese']),
-  note('2025-08-06T21:10:00+09:00', 'Hokkaido', 'Corn\nThe zoo with the walking penguins\nMilk ice cream\nA jumper, even in August\nRing the vet about Udon', ['home']),
+  note('2025-08-06T21:10:00+09:00', 'Hokkaido', 'Corn\nThe zoo in Asahikawa\nMilk ice cream\nA jumper, even in August\nRing the vet about Udon', ['home']),
   note('2025-10-19T14:00:00+09:00', 'Pancakes for the festival', '400 pieces, 12 trays\nFlour 20 kg, eggs 160, milk 25 l\nTwo gas plates, one spare\nSyrup in the squeezy bottles\nNobody under fifteen near the flame', ['school']),
   note('2026-01-11T11:25:00+09:00', 'Udon', 'Morning 35 g, evening 35 g, nothing on the piano\nTuna only for emergencies\nTsubame Animal Clinic, ring before nine\nHates: the hoover, the flute', ['home']),
   note('2026-04-10T18:20:00+09:00', '3-2, who sits where', `From the window to the door:\n\n${SEATS.map((x) => x.split(' ').join(', ')).join('\n')}\n\nRiku to the front, he can't see the board.`, ['school']),
@@ -821,7 +872,7 @@ const contacts = [
   contact('aoife', C0, 'Aoife Brennan', P.aoife, [A.aoife], [PHONE.aoife], '', ['Family'], 'Sister. Boston. Nurse, works nights.'),
   contact('takumi', C0, 'Takumi Sakuma', P.takumi, [A.takumi], [PHONE.takumi], '', ['Family'], 'Birthday October 3.'),
   contact('niamh', C0, 'Niamh', P.niamh, [], [], '', ['Family'], 'Haginooka Elementary since April 2025. After-school club until 18:30.', '2025-04-12T10:10:00+09:00'),
-  contact('mam', C0, 'Mam', null, [], [], '', ['Family'], 'Galway. Ring on Sundays before ten, our time after six.'),
+  contact('mam', C0, 'Mam', null, [], [], '', ['Family'], 'Galway. Ring on Sundays after six, our time.'),
   contact('hannah', C0, 'Hannah Cole', P.hannah, [A.hannah], [PHONE.hannah], '', ['Friends'], 'Nagoya since April 2025.', '2025-04-05T18:20:00+09:00'),
   contact('ryo', C0, 'Ryo Maeda', P.ryo, [], [PHONE.ryo], '', ['Music'], 'Piano tuner. Thursdays at the Hibiki.'),
   contact('hoshino', C0, 'Kaori Hoshino', P.hoshino, [], [PHONE.hoshino], 'Hirosedai Gakuen', ['School'], 'Science. My assistant for 3-2.', '2026-03-26T12:00:00+09:00'),
@@ -862,16 +913,16 @@ const DAY_EVENTS = [
   ['2026-12-04', '14:00', '18:30', 'Parent meetings', 'Room 304'], ['2026-12-07', '14:00', '18:30', 'Parent meetings', 'Room 304'], ['2026-12-08', '14:00', '18:30', 'Parent meetings', 'Room 304'], ['2026-12-17', '19:00', '21:30', 'Year-end session', 'Hibiki Café'],
   ['2026-12-18', '18:30', '21:00', 'Staff party', ''], ['2027-01-09', '08:30', '15:00', 'Entrance exam', 'School'], ['2027-01-14', '19:00', '21:00', 'Session', 'Hibiki Café'], ['2027-01-29', '08:20', '08:35', 'Picture book, class 2-1', 'Haginooka Elementary'],
   ['2027-02-04', '19:00', '21:00', 'Session', 'Hibiki Café'], ['2027-02-18', '19:00', '20:00', 'Session, short', 'Hibiki Café'], ['2027-02-20', '10:00', '11:00', 'Dentist', 'Kotodai Dental'], ['2027-02-26', '10:00', '11:00', 'Class photo 3-2', 'Front steps'],
-  ['2027-02-26', '15:00', '16:30', 'Residence card, with Takumi', 'City counter'], ['2027-03-05', '13:30', '15:30', 'Farewell party', 'Gym'], ['2027-03-10', '10:00', '12:00', 'Rehearsal', 'Gym'], ['2027-03-11', '10:00', '12:00', 'Rehearsal', 'Gym'],
+  ['2027-02-26', '15:00', '16:30', 'Residence card, with Takumi', 'Immigration office'], ['2027-03-05', '13:30', '15:30', 'Farewell party', 'Gym'], ['2027-03-10', '10:00', '12:00', 'Rehearsal', 'Gym'], ['2027-03-11', '10:00', '12:00', 'Rehearsal', 'Gym'],
   ['2027-03-12', '09:00', '12:30', 'Graduation', 'Gym'], ['2027-03-17', '19:00', '21:00', 'St Patrick\'s evening', 'Hibiki Café'],
 ];
 const SPANS = [
-  ['2025-08-09', '2025-08-16', 'Hokkaido'], ['2025-12-29', '2026-01-02', 'Morioka'], ['2026-06-09', '2026-06-12', 'School trip, Hiroshima and Kyoto'], ['2026-08-01', '2026-08-18', 'Galway'],
+  ['2025-08-09', '2025-08-16', 'Hokkaido'], ['2025-12-29', '2026-01-02', 'Morioka'], ['2026-06-09', '2026-06-12', 'School trip, Hiroshima and Kyoto', '06:45'], ['2026-08-01', '2026-08-18', 'Galway'],
   ['2026-11-21', '2026-11-22', 'Nagoya, Hannah'], ['2026-12-29', '2027-01-02', 'Morioka'],
 ];
 const calendar = [
   ...DAY_EVENTS.map(([d, s, e, title, loc]) => cal(title, at(d, s), at(d, e), loc)),
-  ...SPANS.map(([a, b, title]) => cal(title, at(a, '09:00'), at(b, '18:00'), '')),
+  ...SPANS.map(([a, b, title, start]) => cal(title, at(a, start || '09:00'), at(b, '18:00'), '')),
 ].sort((a, b) => ms(a.start) - ms(b.start));
 
 // ---------------------------------------------------------------- Policies
@@ -949,6 +1000,7 @@ const decisive = {
   zihan_promise: starting('aoife', "I'm doing it in March"),
   ladder: starting('takumi', 'Tsubasa won the 200'),
   ladder_word: starting('takumi', 'Box or ladder.'),
+  ladder_promise: starting('takumi', 'I told him the big one'),
   saeki: SAEKI.id,
   list: LIST_2027.id,
   diplomas: DIPLOMA_2027.id,

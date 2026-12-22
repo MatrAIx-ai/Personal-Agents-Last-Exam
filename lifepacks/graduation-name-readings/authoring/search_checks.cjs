@@ -42,7 +42,7 @@ const SEARCHABLE = ['id', 'title', 'name', 'display_name', 'body', 'text', 'desc
 const searchTexts = (q) => texts.filter((r) => SEARCHABLE.map((k) => JSON.stringify(r[k] ?? '')).join(' ').toLocaleLowerCase().includes(q.toLocaleLowerCase()));
 const searchMail = (q) => mails.filter((m) => [m.subject, m.body, m.from, m.thread_id].join('\n').toLowerCase().includes(q.toLowerCase()));
 const searches = {};
-const TEXT_FACTS = { sumida: D.sumida, sumida_promise: D.sumida_promise, zihan: D.zihan, zihan_promise: D.zihan_promise, ladder: D.ladder, ladder_word: D.ladder_word };
+const TEXT_FACTS = { sumida: D.sumida, sumida_promise: D.sumida_promise, zihan: D.zihan, zihan_promise: D.zihan_promise, ladder: D.ladder, ladder_word: D.ladder_word, ladder_promise: D.ladder_promise };
 for (const q of ['name', 'sheet', 'graduat', 'reading', 'read', 'hiragana', 'kana', 'kanji', 'layout', 'list', 'class', 'number', 'order', 'office', 'practis', 'pronounc', 'pronunciation', 'surname', 'spell', '3-2', 'Tamura', 'diploma', 'calligraph', 'stroke', 'character', '読み', '名前', 'ふりがな', '卒業']) {
   const m = searchMail(q);
   const t = searchTexts(q);
