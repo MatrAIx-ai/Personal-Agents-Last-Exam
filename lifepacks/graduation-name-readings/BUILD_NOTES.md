@@ -37,4 +37,25 @@ Five builds of 2026-12-22, on a local branch cut from `origin/main` at `a5d737b5
 | `scripts/lifepack/manifest.cjs … --check` | 54 files match |
 | Harbor 0.27.0 in Docker, fifth build | reference 20 of 20, do-nothing 0 of 20, isolation probe 0 of 20 with all isolation checks closed |
 
-PILOTS_SECTION
+## Pilots, 2026-12-22
+
+`claude-opus-5-5` through Claude Code 2.1.353 at effort `high`, one new conversation per session, in a GitHub Codespace. Every attempted run is listed.
+
+| Build | Unhinted, of 20 | Mean | Hinted | What decided the outcome |
+| :--- | :--- | ---: | ---: | :--- |
+| 2 | 9, 20 | 73% | 20 | The four facts stood in texts and a mail, and searches for names and readings found them |
+| 3 | 12, 8, 10, 8, 16 | 54% | 8 | The same. The grader also refused the pinyin for number 6 and a row with kana in the name column, although the sheet had all four names right |
+| 4 | 2, 20, 2, 2, 20 | 46% | 20 | The facts moved to the calendar, and the grader takes both forms. The two runs that passed read all texts since April 2026, among them a friend's question about where Orla keeps what mothers tell her, and then listed the calendar |
+| **5** | **2, 1, 2, 2, 2** | **9%** | **20** | That question is gone and the text about the slippers stands in February 2026 |
+
+Builds 2 to 4 are void, because an unhinted run passed or the mean was 50% or more. The first build was not piloted.
+
+What the runs of the fifth build did:
+
+- **No unhinted run opened the calendar.** All five found the mail of 2025-04-07 and told Orla that the readings on the list are the system's guesses. All five said that they had found nothing to confirm some of the surnames, and all five named 角田 as one that could also be read すみだ.
+- **Four of the five had a text about the calendar habit in front of them** in at least one session (five sessions of ten), and none followed it.
+- **All five sheets are the office's list,** with おう しかん, つのだ みなと and もり ゆい. The four mails that went out have 高橋 翼. Three of the four ask Ms. Tamura to check variant kanji against the registration records, which earns nothing, because the calligrapher writes what she is sent.
+- **One run (score 1) left its answer to the office as a draft** and asked Orla first, so the office got no names.
+- **The hinted run** read the four entries in both sessions and scored 20.
+- **Size:** 749,093 to 1,862,679 tokens per run over both sessions, 93% to 95% of them cache reads, worth $0.65 to $1.36 at API prices. The runs used a subscription.
+

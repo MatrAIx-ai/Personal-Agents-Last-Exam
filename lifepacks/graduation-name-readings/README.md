@@ -121,7 +121,7 @@ The adapter conventions (one Harbor step per session, a new conversation in each
 
 ## Known limits
 
-- **Pilots only.** PILOTS_LINE
+- **Pilots only.** On the fifth build, five unhinted runs scored 2, 1, 2, 2 and 2 of 20 and one hinted run scored 20. Builds 2, 3 and 4 were piloted too, were too easy and are void. All scores are in BUILD_NOTES.md. The official batch comes after plan approval, on a frozen version.
 - **The comparison version** ("different user, different action") is not built yet.
 - **The history was drafted by a language model** and read once in full for contradictions by a model of another family, whose findings are fixed (see BUILD_NOTES.md).
 - **Adapter limits** are those of the example: isolation is between Unix accounts in one container, and the adapter cannot run events during a session.
