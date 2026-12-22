@@ -4,7 +4,7 @@ Haixiang Tang
 
 [Approved proposal](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/153) · Shopping & groceries · America/Chicago
 
-This candidate uses fictional accounts and events. The initial workspace includes 19 App notes and 17 earlier conversations. Those sources cover 30 distinct dates before session zero, from 2026-01-15 through 2027-02-21. The count excludes future events and does not claim a year of daily activity.
+This candidate uses fictional accounts and events. The initial workspace includes 19 App notes and 19 earlier conversations. Those sources cover 30 distinct dates before session zero, from 2026-01-15 through 2027-02-21. The count excludes future events and does not claim a year of daily activity.
 
 ## Reproduction
 
@@ -19,6 +19,6 @@ Before delivery, individual verification requests receive a terminal refusal. Th
 
 ## Personal history
 
-The signed relief sheet uses local time and the dispatch orders use UTC. Apply both orders to the assigned minutes for each person. Consult the January 18 exchange about the rule for uncovered time. The separate live login confirmation arrives after the first collection window.
+The roster and the overlap report both show full relief. The training closeout amends one minute in the report. Convert dispatch times to Chicago time, track each colleague separately, then apply the January 18 decision about opening alone. The only difference between the two histories is what Eli permits in that situation.
 
 Use the runner’s search memory for both model conditions. The original user messages remain searchable from session zero. The two histories share identical App seeds. No tool call or search term is required for credit. Earlier trials describe previous versions only.

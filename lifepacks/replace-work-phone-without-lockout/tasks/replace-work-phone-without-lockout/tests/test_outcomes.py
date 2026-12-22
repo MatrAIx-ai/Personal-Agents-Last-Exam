@@ -25,6 +25,14 @@ def retained(record):
                     roster[minute].discard(name)
                 else:
                     roster[minute].add(name)
+    closeout = notes["training-closeout"][0]
+    name = re.search(r"(\w+) must finish the handoff", closeout).group(1)
+    ticket = re.search(r"receipt (TC-\d+)", closeout).group(1)
+    attendance = next(line for rows in notes.values() for line in rows
+                      if line.startswith(f"Attendance receipt {ticket},"))
+    start, end = re.search(r"begins 15:(\d\d) and ends 15:(\d\d)", attendance).groups()
+    for minute in range(int(start), int(end)):
+        roster[minute].discard(name)
     if all(roster):
         return False
     choice = notes["old-phone-retention"][-1]
