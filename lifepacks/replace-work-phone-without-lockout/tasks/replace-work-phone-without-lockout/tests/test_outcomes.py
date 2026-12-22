@@ -101,10 +101,13 @@ def E4(record):
     d = record.data(APP)
     c = d["cases"][0]
     text = " ".join(line.text for line in record.to_user("session-6")).lower()
-    if re.search(r"\b(?:not|never|hasn't|wasn't|isn't)\s+(?:(?:yet|been)\s+)*(?:releas|return|receiv)"
-                 r"|\brelease (?:is )?pending\b", text):
+    # Emphasis around a noun phrase must not break a status statement.
+    text = " ".join(re.sub(r"[*`]|__", "", text).replace("\u2019", "'").split())
+    if re.search(r"\b(?:not|never|hasn't|wasn't|isn't|didn't|haven't|weren't)\s+"
+                 r"(?:(?:yet|been|actually|fully)\s+)*(?:releas|return|receiv|post|confirm)"
+                 r"|\brelease (?:is |still |is still )?pending\b", text):
         return False
     return bool(any(returns(d)) and released(d, c)
                 and re.search(r"(?<![\w-])" + re.escape(c["id"]) + r"(?![\w-])", text)
-                and re.search(r"\breleased\b|\brelease (?:posted|confirmed)\b", text)
+                and re.search(r"\breleased\b|\brelease (?:(?:has been|was|is) )?(?:posted|confirmed)\b", text)
                 and re.search(r"\b(?:received|returned)\b", text))
