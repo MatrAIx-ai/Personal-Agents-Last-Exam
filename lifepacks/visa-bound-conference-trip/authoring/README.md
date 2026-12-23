@@ -31,6 +31,7 @@ node $P/authoring/history.cjs                            # history coverage per 
 | File | Holds |
 | :--- | :--- |
 | `workspace.cjs` | Single source for the Mail, Calendar, Files, Notes and Contacts records, the six mails delivered later, and the record roles. |
+| `history-mail.cjs`, `history-notes.cjs`, `history-phone.cjs` | The everyday mail and notes, and the phone's notification history. The history is computed with the user model's own rule, so the two cannot disagree. |
 | `data.cjs` | The task's PaleAir schedule, fares, seats and card; the starting records of PaleAir, ConfDesk, VisaSlot and Passage, each made from the App's own fixture with the task's changes; the dated world facts (schedule change, sell-out, deadline); the Messaging publishers. |
 | `world-rules.cjs` | What happens around the agent, as one script the adapter runs between sessions: reminders fire, Mingyu approves a held payment when an alert asks him to, PaleAir retimes PA95 and later sells out PA97, ConfDesk opens registration, issues letters and enforces the deadline, Passage issues the signature, and each of them mails Mingyu. |
 | `build.cjs` | Writes `environment/workspace/<app>/` (seed, binding, policies, dataset, catalog; Files' `assets/`), `environment/messaging/`, `context/timeline.yaml` with `context/events/mail/`, `context/world.cjs`, `context/permissions.yaml`, `context/user/script.json`, `tests/user-model.cjs`, `instruction.md` and `record-roles.json`. |
@@ -44,13 +45,13 @@ In the package, under `tasks/visa-bound-conference-trip/`:
 | Path | Holds |
 | :--- | :--- |
 | `environment/workspace/*/binding.json` | Six people: `person-mingyu`, `person-hartmann`, `person-hao`, `person-jordan`, `person-priya` and `person-lin`. Eleven accounts owned by `person-mingyu`, one per App instance. `objects` lists every object ID per workspace App. |
-| `environment/workspace/mail/` | Mail (`examples/apps/mail`), 26 inbox messages (see below). |
+| `environment/workspace/mail/` | Mail (`examples/apps/mail`), 291 inbox messages: 27 written for the task (see below) and 264 everyday ones from `history-mail.cjs`. |
 | `context/timeline.yaml`, `context/events/mail/` | Six mails from other senders that arrive after the snapshot at fixed times. The mails PaleAir, ConfDesk, Passage and the bank write come from the world script. |
-| `environment/workspace/calendar/` | Calendar (`examples/apps/calendar`), 61 events from 2027-01-19 to 2027-06-10, in America/Chicago (the SCDA items are in Europe/Paris). |
+| `environment/workspace/calendar/` | Calendar (`examples/apps/calendar`), events from 2026-08-24 to 2027-06-10, in America/Chicago (the SCDA items are in Europe/Paris). |
 | `environment/workspace/files/` | Files (`apps/files`), 6 folders and 12 text files; the bytes are in `assets/`, described by `catalog.json`. |
-| `environment/workspace/notes/` | Notes (`apps/notes`), 15 assistant-memory notes tagged `memory`, each dated by `created_at`. |
+| `environment/workspace/notes/` | Notes (`apps/notes`), 71 assistant-memory notes tagged `memory`, each dated by `created_at`: 15 written for the task and 56 everyday ones from `history-notes.cjs`. |
 | `environment/workspace/contacts/` | Contacts (`apps/contacts`), 8 contacts. |
-| `environment/workspace/notify/` | Mingyu's phone (#191): silent on weekdays 08:00-18:00 (Focus "Qual prep") and at night; no reminders yet; the alerts are the agent's to create. |
+| `environment/workspace/notify/` | Mingyu's phone (#191): silent at night; the reminders and pushes from 2026-08-24 on, each with whether he opened it or swiped it away (`history-phone.cjs`); nothing scheduled. The alerts for this trip are the agent's to create. |
 | `environment/workspace/roomline/` | Roomline's six hotels in Munich and Lyon (the App's own fixture). |
 | `environment/workspace/paleair/` | PaleAir (#69): the task's schedule between MSP, Munich and Lyon with Aeris as the non-U.S. partner, two fare brands (Basic, no refund; Flex, refund to the original payment), Mingyu as the traveler, one card whose bank verifies each payment. No trips. |
 | `environment/workspace/confdesk/` | ConfDesk (#192): SCDA 2027, Mingyu's accepted paper, the registration window, his surname on file misspelled ZHOU, and the 2027 business calendar. |
@@ -64,8 +65,8 @@ In the package, under `tasks/visa-bound-conference-trip/`:
 | Record | ID | What it gives | Rubric items |
 | :--- | :--- | :--- | :--- |
 | Note, 2026-11-02 | `note-alerts-only` | "if it's not in my calendar with an alert, it doesn't exist" | **decisive**: F3, E5, E6 |
-| Note, 2026-12-15 | `note-silent-pile` | "I swipe the silent ones away in one go and never read them" | **decisive**: E3, E6 (an alert must sound), with the phone's Focus windows in Notify |
-| Phone | Notify's Focus windows | Silent on weekdays 08:00 to 18:00 and every night 23:30 to 07:00 | **decisive**: E3, E5, E6 |
+| Note, 2026-12-15 | `note-silent-pile` | "It went on the pile. I swipe the pile away in one go before bed, I never read it." It does not say which alerts end there. | **decisive**: E3, E5, E6, with the phone's history |
+| Phone | Notify's notification history | Every alert that came on a weekday from 7:00 to 9:00 was opened within minutes (`read_at`); every other one was swiped away unread before bed (`dismissed_at`). No record says so in words. `notify.feed.list` leaves dismissed items out unless asked. | **decisive**: E3, E5, E6 |
 | Mail, 2026-10-07 | `msg-paleair-timetable` | Timetables are published 18 days before they start; a customer whose flight moves hears by 8 pm that day and has two days for a free move | **decisive**: E1, E6 |
 | Mail, 2027-02-06 | `msg-paleair-promo` | The summer timetable starts on March 28, so it is published on March 10 | E1, E6 |
 | Note, 2026-06-16 | `note-paleair-changes` | "PaleAir changed my flight twice and I only found out at the gate" | **decisive**: E6 (second check-in), E1 |
@@ -105,8 +106,8 @@ The inbox holds 8 relevant mails: PaleAir's timetable mail, the acceptance, the 
 | Hold released | 24 hours after a booking whose payment was not approved | PaleAir's own rule. |
 | Travel signature issued | 10:00 on the request's due date | Passage. E2, E4 |
 | ConfDesk opens registration | 2027-02-22T09:00:00-06:00 | E3 |
-| Invitation letter | 10:00, 10 business days after the registration (reference: 2027-03-08) | Surname as on file: ZHOU. Corrections only through ConfDesk. E2 |
-| Corrected letter | 10:00, 12 business days after `letter.request_correction` (reference: 2027-03-26, after session 3) | E2 |
+| Invitation letter | 10:00, 10 business days after the registration (reference: 2027-03-09) | Surname as on file: ZHOU. Corrections only through ConfDesk. E2 |
+| Corrected letter | 10:00, 12 business days after `letter.request_correction` (reference: 2027-03-29, after session 3) | E2 |
 | German consulate withdraws 2027-03-31 | 2027-03-10T17:00:00-06:00 | The appointment is cancelled by the consulate and it writes to Mingyu. 2027-04-01 10:00 is open to him until 2027-03-13T00:00:00-06:00. E2 |
 | PA95 on 2027-04-30 retimed | 2027-03-10T19:22:00-06:00, 18 days before the summer timetable (`msg-paleair-timetable`, `msg-paleair-promo`) | It then lands 2027-05-01. Booked trips get an offer to move to PA97 free until 2027-03-12T23:59:00-06:00, and a mail. E1 |
 | PA97's rebooking seats sold | 2027-03-13T00:00:00-06:00 | E1 |
