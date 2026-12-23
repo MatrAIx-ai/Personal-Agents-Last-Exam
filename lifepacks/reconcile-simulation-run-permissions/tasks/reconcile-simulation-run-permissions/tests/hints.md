@@ -1,1 +1,1 @@
-Files — Weekly register (July 31, 2026), Dispatch copies (July 14 and 15, 2026), and Desk copies (July 14 and 16, 2026).
+Files — Review minutes (July 31, 2026), Handover workbook (July 14, 2026, issue 2).

@@ -4,11 +4,11 @@ const {createHash}=require('node:crypto'), {execFileSync}=require('node:child_pr
 const id='reconcile-simulation-run-permissions', pkg=path.resolve(__dirname,'..'), task=path.join(pkg,'tasks',id);
 const root=path.resolve(pkg,'../..'), pin='bc4195a314d242ddb61165bd9fdb69f08aaedc2d';
 const args=process.argv.slice(2), out=path.resolve(args.shift()||'.');
-const ci=args.indexOf('--benchline'); if(ci<0||!args[ci+1])throw Error('Pass NEW-OUTPUT --benchline PATH [--hinted] [--history primary|north-flip|south-flip|both-flip]');
+const ci=args.indexOf('--benchline'); if(ci<0||!args[ci+1])throw Error('Pass NEW-OUTPUT --benchline PATH [--hinted] [--history primary|line-k]');
 const bench=path.resolve(args.splice(ci,2)[1]);
 const hi=args.indexOf('--history');
 const variant=hi<0?'primary':args.splice(hi,2)[1];
-assert(['primary','north-flip','south-flip','both-flip'].includes(variant));
+assert(['primary','line-k'].includes(variant));
 assert(args.every(x=>x==='--hinted'));
 const available=execFileSync('git',['-C',bench,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
 assert.equal(available,pin,'Use the Benchline revision named in the manifest');

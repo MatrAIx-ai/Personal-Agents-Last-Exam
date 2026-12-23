@@ -12,12 +12,12 @@ cd "$repo"
 node scripts/lifepack/manifest.cjs "$pkg" --check
 node "$pkg/authoring/benchline-check.cjs" runtime "$bench/apps/benchline" > "$out/benchline-mcp-check.json"
 node "$pkg/authoring/build.cjs" "$out/primary" --benchline "$bench"
-for profile in north-flip south-flip both-flip; do
-  node "$pkg/authoring/build.cjs" "$out/$profile" --benchline "$bench" --history "$profile"
-  node "$pkg/authoring/run-control.cjs" "$out/$profile" reference > "$out/controls/$profile.json"
-done
+node "$pkg/authoring/test-registration.cjs" | tee "$out/decision-check.txt"
+node "$pkg/authoring/build.cjs" "$out/line-k" --benchline "$bench" --history line-k
+node "$pkg/authoring/run-control.cjs" "$out/line-k" reference > "$out/controls/line-k.json"
+node "$pkg/authoring/run-control.cjs" "$out/line-k" alternate > "$out/controls/line-k-alternate.json"
 node "$pkg/authoring/build.cjs" "$out/hinted" --benchline "$bench" --hinted
-for mode in reference alternate nop identity expansion overlap proof badproof badcharges wrongmark backfill path checks queue protected early missing late duplicate latest rawtable reserve release north south noproofs wrongcards; do
+for mode in reference alternate nop missing late duplicate raw loan equal noqa repeat tiebreak cards badclaim noproof caps backfill path checks identity queue protected early; do
   node "$pkg/authoring/run-control.cjs" "$out/primary" "$mode" > "$out/controls/$mode.json"
 done
 node "$pkg/authoring/run-control.cjs" "$out/hinted" reference > "$out/controls/hint.json"

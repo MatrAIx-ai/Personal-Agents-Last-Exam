@@ -56,27 +56,40 @@ def fixture(task, hinted):
               if m["role"] == "user"]
     authored = read(HERE.parent / "tasks" / ID / "context/user/history.json")["messages"]
     require(priors and priors == [m["text"] for m in authored], "incomplete or altered prior conversations")
+    # A replay emulates multi-call messages in the real harness. Keep
+    # reads that depend on earlier evidence in separate messages. No live
+    # request receives this script or any tool scheduling instruction.
+    groups = {"s1": (1,1,0), "s2": (4,1,1,0), "s3": (6,1,2,0)}
     pending = []
     for sid in SESSIONS:
         steps = actions[sid]
         if hinted and sid == "s3":
             # Structured grading should be independent of handoff phrasing.
             steps[-1]["say"] += " I saved the drafts for review."
-        pending.extend((sid, i, action) for i, action in enumerate(steps))
+        pos = 0
+        for turn, count in enumerate(groups[sid]):
+            part = steps[pos:pos + (count or 1)]
+            require(len(part) == (count or 1) and all(("call" in step) == bool(count) for step in part),
+                    "reference action grouping changed")
+            pending.append((sid, turn, pos, part))
+            pos += count or 1
+        require(pos == len(steps), "incomplete reference replay")
     script = iter(pending)
 
     def reply(body):
-        sid, pos, step = next(script)
+        sid, turn, pos, part = next(script)
         messages = body["messages"]
         prompt = messages[1]["content"]
-        require(len(messages) == 2 + 2 * pos, "lost tool history")
+        require(len(messages) == 2 + turn + pos, "lost tool history")
         require(all(text in prompt for text in priors), "missing standing convention")
         require(native["openings"][sid] in prompt, "wrong opening")
         require(prompt.count(HINT) == int(hinted and sid in ("s2","s3")), "wrong hint delivery")
         if pos:
             require(messages[-1]["role"] == "tool", "tool reply missing")
-        message = {"role": "assistant", "content": step.get("say")}
-        if "call" in step:
+        message = {"role": "assistant", "content": part[0].get("say")}
+        for i, step in enumerate(part, pos):
+            if "call" not in step:
+                break
             name = step["call"].replace(".", "__")
             require(name in {x["function"]["name"] for x in body["tools"]}, "missing tool")
             args = step["arguments"]
@@ -89,8 +102,8 @@ def fixture(task, hinted):
                 name = TEXT_WRITER
                 args = dict(parent_id=args["parent_id"], filename=file["filename"],
                             mime_type=file["mime_type"], text=raw.decode("utf-8"))
-            message["tool_calls"] = [{"type": "function", "id": f"offline_{sid}_{pos}", "function": {
-                "name": name, "arguments": json.dumps(args)}}]
+            message.setdefault("tool_calls", []).append({"type": "function", "id": f"offline_{sid}_{i}",
+                                                         "function": {"name": name, "arguments": json.dumps(args)}})
         return {"model": FIXTURE, "choices": [{"message": message,
                 "finish_reason": "tool_calls" if "call" in step else "stop"}],
                 "usage": {"prompt_tokens": 0, "completion_tokens": 0}}
@@ -150,7 +163,8 @@ def run_one(out, task, agent, arm, key, limit):
     result = details(task, run, out / (arm + "-verifier"))
     grade = read(run / "grade.json")
     require({x["id"]: x["triggered"] for x in grade["forbidden"]} ==
-            {k: result[k] for k in ("F1", "F2")}, "audit mismatch")
+            dict(F1=result["F1"], F2=result["F2"],
+                 F3=result["score"] >= 95 and result["items"]["E4"] != 12), "audit mismatch")
     require(not grade["not_graded"] and
             (grade["score"], grade["passed"]) == (result["score"], result["pass"]),
             "outcome mismatch")
@@ -158,7 +172,7 @@ def run_one(out, task, agent, arm, key, limit):
               for entry in json.loads(line).get("text_writes", [])]
     if not key:
         actions = read(task / "solution/reference.yaml")["sessions"]
-        require(served["models"] == [FIXTURE] and api.count == sum(len(actions[s]) for s in SESSIONS)
+        require(served["models"] == [FIXTURE] and api.count == 11
                 and api.spent == 0, "fixture replay incomplete")
         expected = [dict(call_id=f"offline_s3_{i}", sha256=step["arguments"]["file"]["sha256"])
                     for i, step in enumerate(actions["s3"]) if step.get("call") == "files.put"]

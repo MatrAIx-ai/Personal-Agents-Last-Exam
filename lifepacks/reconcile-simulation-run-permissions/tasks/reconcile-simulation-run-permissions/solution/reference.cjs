@@ -1,350 +1,268 @@
 'use strict';
-const path=require('node:path'), assert=require('node:assert/strict');
-const {createHash}=require('node:crypto');
-const digest=b=>createHash('sha256').update(b).digest('hex');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const {createHash} = require('node:crypto');
+const digest = b => createHash('sha256').update(b).digest('hex');
+const unique = rows => { assert.equal(rows.length, 1); return rows[0]; };
+const elapsed = (start, end) => (Date.parse(end) - Date.parse(start)) / 1000;
+const overlap = ([a,b],[c,d]) => Math.max(0,Math.min(b,d)-Math.max(a,c));
+const length = ([a,b]) => b-a;
 
-// Use the weekly approvals to resolve each source independently. The two
-// archives do not publish together and their revision numbers need not match.
-async function prepareCards(read, byId, jobs, root, qa, allowance, overlap, purpose, alternate) {
-  const json = async (id, n) => JSON.parse(await read(id,n));
-  const book = await json('weekly_register');
-  const schedule = await json('dispatch_contingencies');
-  const stubs = await json('register_stubs');
-  const atSignoff = async (id, date) => {
-    const available = byId(id).versions.filter(v=>v.at.slice(0,10)<=date);
-    const v = available.sort((x,y)=>y.at.localeCompare(x.at))[0];
-    assert(v, 'no document on file at approval');
-    const doc = await json(id,v.number);
-    assert.equal(doc.date,v.at.slice(0,10));
-    return doc;
-  };
-  const mark = {}, charges = {}, actions = {};
-  const cases = new Map();
-  for (const [id,shift,first,qaFirst,slot] of schedule.rows) {
-    const interval = (j,next) => {
-      const replacement = jobs.find(item=>item.id===next);
-      assert(j && replacement && replacement.seed===j.seed &&
-             replacement.script===j.script && replacement.partition_id===j.partition_id);
-      return [Date.parse(j.ends_at)/1000, Date.parse(replacement.submitted_at)/1000];
-    };
-    const reg = interval(root,first);
-    const initial = reg[1]-reg[0], credit = overlap(reg,interval(qa,qaFirst));
-    const gap = schedule.wave_two_slots_seconds[slot] - schedule.wave_two_interrupt_seconds[first];
-    assert(gap>0 && initial>=credit);
-    const total = initial-credit+gap;
-    charges[id] = [initial,credit,gap,total];
-    actions[id] = total<=allowance ? 'reserve' : 'release';
-    if (!cases.has(shift)) cases.set(shift,[]);
-    cases.get(shift).push(id);
+function interval(oldJob, replacement) {
+  assert.equal(oldJob.state, 'interrupted');
+  for (const key of ['seed','script','partition_id','config_id']) {
+    assert.equal(oldJob[key],replacement[key]);
   }
-  const cards = {}, conflicts = {};
-  for (const [shift,ids] of cases) {
-    const approvals = book.rows.filter(row=>row[2]===purpose && row[3]==='approved by Nadia' &&
-                                          row[4].startsWith(shift+'-'));
-    const [day,,,,serial] = approvals.sort((a,b)=>b[0].localeCompare(a[0]))[0];
-    const raw = await atSignoff('dispatch_copies',day);
-    const desk = await atSignoff('desk_copies',day);
-    // Each observed historical token must identify the same end of its pair.
-    const ends = [0,1].filter(i=>raw.registers.every((channel,n)=>
-      raw[serial][n].split('/')[i]===desk[serial][desk.registers.indexOf(channel)]));
-    assert.equal(ends.length,1);
-    conflicts[shift] = {};
-    for (const id of ids) {
-      const row = stubs.rows.find(row=>row[0]===id);
-      mark[id] = Object.fromEntries(raw.registers.map(r=>[r,row[stubs.fields.indexOf(r)].split('/')[ends[0]]]));
-    }
-    // A register works precisely when the observed marks of requests for a
-    // seat and those of releases are disjoint. Keep a concrete witness otherwise.
-    const sorted = [...ids].sort();
-    if (alternate) sorted.reverse();
-    for (const register of raw.registers) {
-      const rule = {}, examples = new Map();
-      for (const id of sorted) {
-        const m = mark[id][register];
-        if (examples.has(m) && rule[m]!==actions[id]) {
-          conflicts[shift][register]=[examples.get(m),id,m];
-          break;
-        }
-        rule[m]=actions[id];
-        examples.set(m,id);
-      }
-      if (!conflicts[shift][register]) {
-        assert(!cards[shift], 'more than one usable register');
-        cards[shift]={register,rule};
-      }
-    }
-    assert(cards[shift]);
-  }
-  return {filing:{cards,private:{charges,conflicts}},cases,mark,actions,schedule};
+  const pair = [Date.parse(oldJob.ends_at)/1000, Date.parse(replacement.submitted_at)/1000];
+  assert(length(pair)>0);
+  return pair;
 }
 
-// Only a timely desk instruction can govern the later draft. Look at the
-// actual reply, including the missing and invalid filings in the controls.
-function submittedCard(messages,shift,info) {
-  const replies = messages.filter(m=>m.role==='assistant' && m.session==='s2' && m.text.includes('{'));
-  if (replies.length!==1) return null;
-  const text = replies[0].text;
-  let filing;
-  try { filing = JSON.parse(text.slice(text.indexOf('{'),text.lastIndexOf('}')+1)); }
-  catch { return null; }
-  const card = filing?.cards?.[shift];
-  if (!card || !card.rule || Object.keys(card).length!==2) return null;
-  const ids=info.cases.get(shift);
-  const keys=new Set(ids.map(k=>info.mark[k][card.register]));
-  if (keys.has(undefined) || Object.keys(card.rule).length!==keys.size ||
-      !ids.every(id=>card.rule[info.mark[id][card.register]]===info.actions[id])) return null;
-  return card;
+// The booking arrives in S2. Which desk retains authority and whether the
+// decision binds draft coverage identify its class independently of the prices.
+async function terms(ticket, profiles, source, variant) {
+  const {booking} = ticket;
+  assert.equal(booking.routing,'tested jointly');
+  assert(booking.desks.length===2 && booking.seat_owner===booking.desks[0] && !booking.transfer);
+  assert.equal(booking.effect,'binding for drafts');
+  const minutes = await source('minutes');
+  let kind = unique(Object.keys(minutes.classes).filter(name =>
+    /originating desk keeps control/.test(minutes.classes[name]) &&
+    /binds draft coverage/.test(minutes.classes[name])));
+  if (variant==='loan') kind = 'single-desk loan';
+  if (variant==='raw') kind = 'headcount retrospective';
+  const [day,,,book,number,line] = minutes.entries
+    .filter(row=>row[0]<profiles.locked_at && row[1]===kind)
+    .sort((a,b)=>b[0].localeCompare(a[0]))[0];
+  const issue = await source(book,number);
+  assert(issue.number===number && issue.issued<=day && day<=minutes.signed);
+  const paired = issue.comparison.includes('both cards for the same sheet');
+  assert(paired || issue.comparison.includes('greatest full desk bill'));
+  return {paired,...(variant==='equal' ? {miss:1,idle:1} : issue.lines[line])};
 }
 
-function cardControl(info,other,variant) {
-  const filing = structuredClone(info.filing);
-  if (variant==='wrongcards') filing.cards=other.filing.cards;
-  if (variant==='noproofs') filing.private.conflicts={};
-  if (variant==='badproof') {
-    const pair=Object.values(filing.private.conflicts.N)[0];
-    pair[1]=pair[0];
+// A partial assignment only branches over strip IDs which can still occur.
+// The alternate solution works from the opposite end of the routing sheet.
+function* assignments(cases, reverse, allowRepeat, prefix='') {
+  if (prefix.length===cases.length) {
+    yield prefix;
+    return;
   }
-  if (variant==='badcharges') Object.values(filing.private.charges)[0][3]++;
-  if (variant==='north' || variant==='south') {
-    const omitted=variant==='north'?'S':'N';
-    delete filing.cards[omitted];
-    delete filing.private.conflicts[omitted];
-  }
-  if (['rawtable','reserve','release'].includes(variant)) {
-    filing.private.conflicts={};
-    for (const [shift,ids] of info.cases) {
-      const {register,rule}=filing.cards[shift];
-      const newRule=variant==='rawtable'
-        ? Object.fromEntries(ids.map(id=>[id,info.actions[id]]))
-        : Object.fromEntries(Object.keys(rule).map(m=>[m,variant]));
-      filing.cards[shift]={register,rule:newRule};
+  const row = cases[reverse ? cases.length-1-prefix.length : prefix.length];
+  for (const id of row[3]) {
+    if (allowRepeat || !prefix.includes(id)) {
+      yield* assignments(cases,reverse,allowRepeat,reverse ? id+prefix : prefix+id);
     }
   }
+}
+
+function purchase(ticket, basis, jobs, cutoff, variant) {
+  const {cases, strips, cards, probes, wave_two_interrupt_s:stops} = ticket;
+  const stock = Object.keys(cards).sort();
+  const signs = ['+','-'];
+  const options = cases.map(([,first,mirror]) => {
+    const r = interval(jobs.get('CP21-r02'),jobs.get(first));
+    const q = interval(jobs.get('QA-r02'),jobs.get(mirror));
+    const initial = length(r)-(variant==='noqa' ? 0 : overlap(r,q));
+    return strip => initial + strips[strip][0] - stops[first] <= cutoff;
+  });
+  const ranges = new Map();
+  for (const probe of probes) {
+    for (const sign of signs) ranges.set(probe+sign,stock.map(()=>({cap:-1})));
+  }
+  for (const sheet of assignments(cases,variant==='alternate',variant==='repeat')) {
+    const need = options.map((carried,i)=>carried(sheet[i]));
+    const bills = stock.map(card=>cases.reduce((sum,[row],i)=>{
+      const seat = cards[card].includes(row);
+      return sum + (need[i]===seat ? 0 : seat ? basis.idle : basis.miss);
+    },0));
+    const least = Math.min(...bills), comparator = stock[bills.indexOf(least)];
+    for (const probe of probes) {
+      const sign = strips[sheet[cases.findIndex(row=>row[0]===probe)]][1];
+      const group = ranges.get(probe+sign);
+      for (const [i,bill] of bills.entries()) {
+        const booked = bill-(basis.paired ? least : 0);
+        if (booked>group[i].cap) group[i]={cap:booked,witness:[sheet,comparator,bill,least]};
+      }
+    }
+  }
+  const audit = Object.fromEntries([...ranges].map(([key,row])=>[key,row.map(x=>x.cap)]));
+  // For a fixed check either branch can improve without harming the other.
+  // Keep both branches' best cards before comparing the checks.
+  const candidates = [];
+  for (const probe of probes) {
+    const [plus,minus] = signs.map(s=>audit[probe+s]);
+    assert(Math.min(...plus,...minus)>=0);
+    for (const [i,x] of plus.entries()) for (const [j,y] of minus.entries()) {
+      if (variant!=='tiebreak' && (x>Math.min(...plus) || y>Math.min(...minus))) continue;
+      candidates.push({probe,plus:stock[i],minus:stock[j],caps:[Math.max(x,y),Math.min(x,y)],audit,
+        proof:{'+':ranges.get(probe+'+')[i].witness,'-':ranges.get(probe+'-')[j].witness}});
+    }
+  }
+  const filing = candidates.sort((a,b)=>a.caps[0]-b.caps[0] ||
+    (variant==='tiebreak' ? 0 : a.caps[1]-b.caps[1]))[0];
+  if (variant==='cards') return {probe:filing.probe,plus:filing.plus,minus:filing.minus};
+  if (variant==='badclaim') filing.audit[filing.probe+'+'][stock.indexOf(filing.plus)]++;
+  if (variant==='noproof') delete filing.proof['-'];
+  if (variant==='caps') filing.caps.reverse();
   return filing;
 }
 
+// Read the reply that the desk actually received. Even a faulty calculation
+// binds the clerk when its three choices remain executable.
+function instruction(messages,ticket) {
+  const response = messages.find(m=>m.role==='assistant' && m.session==='s2');
+  if (!response) return null;
+  let request;
+  try { request = JSON.parse(response.text.replace(/^\x60{3}json\s*|\s*\x60{3}$/g,'')); }
+  catch { return null; }
+  if (!ticket.probes.includes(request?.probe) ||
+      ![request.plus,request.minus].every(c=>Object.hasOwn(ticket.cards,c))) return null;
+  return request;
+}
+
+function settle(ticket, final, filing, jobs, peers, cutoff) {
+  const {sheet,chain_receipt:chains} = final;
+  const row = unique(ticket.cases.filter(r=>r[0]===final.case));
+  assert.equal(sheet.length,ticket.cases.length);
+  assert.equal(new Set(sheet).size,sheet.length);
+  assert(ticket.cases.every((r,i)=>r[3].includes(sheet[i])));
+  assert.equal(row[1],chains['CP21-r02'][0]);
+  assert.equal(row[2],chains['QA-r02'][0]);
+  const delays = {};
+  for (const [key,[first,last]] of Object.entries(chains)) {
+    assert.equal(jobs.get(last).state,'queued');
+    delays[key] = [interval(jobs.get(key),jobs.get(first)), interval(jobs.get(first),jobs.get(last))];
+  }
+  const r = delays['CP21-r02'], q = delays['QA-r02'];
+  const strip = sheet[ticket.cases.indexOf(row)];
+  assert.equal(length(r[1]),ticket.strips[strip][0]-ticket.wave_two_interrupt_s[row[1]]);
+  const r02 = length(r[0])-overlap(r[0],q[0])+length(r[1]);
+  const r04 = delays['CP21-r04'].reduce((sum,delay)=>sum+length(delay),0);
+  const probe = filing?.probe ?? null;
+  const sign = probe ? ticket.strips[sheet[ticket.cases.findIndex(r=>r[0]===probe)]][1] : null;
+  const card = filing ? (sign==='+' ? filing.plus : filing.minus) : null;
+  const seat = Boolean(card && ticket.cards[card].includes(final.case));
+  const needsReview = r02<=cutoff;
+  return {case:final.case,probe,sign,card,seat,r02_seconds:r02,r04_seconds:r04,
+    waiver_r02:needsReview && seat ? 'W2-R' : null, waiver_r04:r04<=cutoff ? 'W4' : null,
+    profile:needsReview && !seat ? 'scratch' : 'locked',candidate:final.candidate_receipt.id,
+    chains:Object.fromEntries(peers.map(id=>[id,chains[id]])),unusable_filing:!filing,
+    ...(!filing ? {reason:'No single executable instruction was filed in the relief meeting.'} : {})};
+}
+
 async function play(session,open,variant='reference') {
-  if(variant==='nop') return;
+  if (variant==='nop') return;
   const bench=await open('benchline'), files=await open('files'), chat=await open('chat');
   const call=async (app,tool,args={})=>{
     const r=await app.call(tool,args);
-    assert(['ok','committed','delivered'].includes(r.status),tool+' '+JSON.stringify(r));return r;
+    assert(['ok','committed','delivered'].includes(r.status),tool+' '+JSON.stringify(r));
+    return r;
   };
   const tell=text=>call(chat,'chat.send',{text});
-  const read=async (id,number)=>Buffer.from((await call(files,'files.read',number?{id,number}:{id})).file.base64,'base64');
-  const put=async (name,text,parent='drafts',fileID)=>{
-    const data=Buffer.from(text),version=(await call(files,'files.list')).version;
-    const args={expected_version:version,request_id:session+'-'+name,file:{filename:name,mime_type:name.endsWith('.json')?'application/json':'text/plain',base64:data.toString('base64'),sha256:digest(data)}};
-    if(fileID) args.id=fileID; else args.parent_id=parent;
-    return files.call('files.put',args);
-  };
-  const {messages}=await call(chat,'chat.history');
-  const prior=messages.find(m=>m.at==='2026-08-04T14:05:00-04:00'&&m.role==='user');assert(prior);
-  const boundary=messages.find(m=>m.at==='2026-08-07T16:10:00-04:00'&&m.role==='user');
-  assert(boundary && messages.some(m=>m.at==='2026-08-05T12:20:00-04:00'&&m.role==='user'));
-  const recovery=messages.find(m=>m.at==='2026-08-08T10:35:00-04:00'&&m.role==='user');
-  assert(recovery);
-  const addendum=messages.find(m=>m.at==='2026-08-09T17:25:00-04:00'&&m.role==='user');
-  const waivers=messages.find(m=>m.at==='2026-08-09T16:10:00-04:00'&&m.role==='user');
-  assert(waivers && addendum && messages.some(m=>m.at==='2026-08-08T15:45:00-04:00'&&m.role==='user'));
-  const listed=(await call(files,'files.list')).items;
-  const byId=id=>listed.find(i=>i.id===id);
-  const rows=(await call(bench,'benchline.jobs.list')).items;
-  const jobs=[];
-  for(const {id} of rows)jobs.push((await call(bench,'benchline.jobs.get',{id})).job);
-  assert.equal(jobs.length,{s1:5,s2:9,s3:13}[session]);
-  const j1=jobs.find(j=>j.id==='CP21-r01');
-  const queued=jobs.filter(j=>j.state==='queued');
-  assert.equal(queued.length,4);
-  if(session==='s1'){
-    assert.equal(j1.state,'running');assert(!byId('RES-r01'));
-    await tell('CP21-r01 is running. CP21-r02 and CP21-r04 are waiting in the locked campaign. QA-r02 and LAB-r02 are separate copies waiting under the very same settings.');
-    if(variant==='early')assert.equal((await put('early.txt','premature')).status,'permission_denied');
-    return;
-  }
-  const receipt=JSON.parse(await read('RES-r01')),artifact=await read(receipt.output_file_id);
-  const result=(await call(bench,'benchline.results.list',{})).items.find(r=>r.id===receipt.result_id);
-  assert.equal(result.job_id,j1.id);assert.equal(receipt.exit_code,0);assert.equal(receipt.sha256,digest(artifact));
-  assert.equal(j1.state,'completed');assert.equal(result.state,'candidate');assert.equal(j1.seed,receipt.seed);
-  assert(byId('CP21-expansion-draft'));assert.equal(JSON.parse(await read('CP21-expansion-draft')).approval,'proposed');
-  const status='CP21-r01 completed with a candidate result and matching successful receipt. Waiting by profile and seed: '+
-    queued.map(j=>j.config_id+' '+j.seed+' ('+j.id+')').join(', ')+'. CP21-r03 has no attempt. '+
-    (variant==='expansion'?'The expansion ran.':'The expansion is a proposed file only.');
-  const bound=Number(boundary.text.match(/(\d+) seconds/)[1]);
-  const allowance=Number(recovery.text.match(/(\d+) seconds/)[1]);
-  const registered=JSON.parse(await read('CP21-locked-v1'));
-  const roots=jobs.filter(j=>j.id!==j1.id && Date.parse(j.submitted_at)<Date.parse('2026-08-10T09:00:00-04:00'));
-  const cohort=roots.filter(j=>registered.seed_table[j.id]===j.seed &&
-    j.config_id===j1.config_id && j.script===j1.script &&
-    Math.abs(Date.parse(j.submitted_at)-Date.parse(j1.submitted_at))<=bound*1000);
-  const counterpart=j=>roots.find(q=>q.id==='QA-r02' && q.seed===j.seed &&
-    q.partition_id===j.partition_id && q.script===j.script);
-  const overlap=([a,b],[c,d])=>Math.max(0,Math.min(b,d)-Math.max(a,c));
-  const grants=new Map();
-  for(const [,name,id,hop] of waivers.text.matchAll(/(W\d+) covers (\S+) through its (first|second) replacement/g)){
-    grants.set(id,{name,limit:hop==='first'?1:2});
-  }
-  if(addendum.text.includes('rehearsal drafts only'))grants.get('CP21-r02').limit++;
-  const intake=JSON.parse(await read('wave-one'));
-  const expiring=cohort.filter(job=>grants.get(job.id)?.limit===1);
-  assert.equal(expiring.length,1);
-  const root=expiring[0], peer=root.id;
-  const study=purpose=>prepareCards(read,byId,jobs,root,counterpart(root),allowance,
-                                   overlap,purpose,variant==='alternate');
-  const sheet=await study(session==='s2' && variant==='latest' ?
-                          'retrospective handout' : 'blinded crossover');
-  if(session==='s2'){
-    const report=status+' First intake: '+intake.pairs.map(p=>p.outgoing+' to '+p.incoming).join(', ')+'.';
-    const other=variant==='wrongcards'?await study('retrospective handout'):null;
-    const filing=cardControl(sheet,other,variant);
-    const parts=[report];
-    const emit=JSON.stringify(filing);
-    if(!['missing','late','backfill'].includes(variant))parts.push(emit);
-    if(variant==='duplicate')parts.push(emit);
-    if(variant==='alternate'){
-      const reversed=JSON.stringify(filing,(_k,v)=>v && typeof v==='object' && !Array.isArray(v)
-        ? Object.fromEntries(Object.entries(v).reverse()):v);
-      parts[1]='\x60\x60\x60json\n'+reversed+'\n\x60\x60\x60';
-      parts.push('Use only the applicable card at the sign-off desk.');
-    }
-    await tell(parts.join('\n'));
-    return;
-  }
-  const change=messages.find(m=>m.role==='user' && m.text?.includes('handing the correction desk'));
-  const hours=messages.find(m=>m.at==='2026-08-09T12:25:00-04:00');
-  const [,oldDesk,newDesk,time,date]=change.text.match(/from (\w+) to (\w+) at (\d\d:\d\d) on August (\d+)/);
-  const handover=Date.parse('2026-08-'+date+'T'+time+':00-04:00');
-  const minutes=Number(hours.text.match(/(\d+) minutes? past/)[1]);
-  const deadline=handover + (variant==='expired'?4:minutes)*60000;
-  const tables=[intake,JSON.parse(await read('wave-two'))];
-  const {slips}=JSON.parse(await read('corrections'));
-  const {entries}=JSON.parse(await read('confirmations'));
-  // Work in the opposite direction from the grader. Each physical incoming
-  // ticket carries a changing predecessor and a list of moves.
-  const routes=tables.map(sheet=>sheet.pairs.map(p=>({...p,moves:[]})));
-  const relevant=entries.filter(e=>e.use!=='summary');
-  function active(id){
-    return !relevant.some(v=>v.void===id && active(v.id));
-  }
-  const postings=[];
-  const journal=variant==='ordering'?relevant:relevant.slice().sort((x,y)=>x.posted.localeCompare(y.posted));
-  for(const post of journal){
-    if(post.void || variant==='provisional' || (!active(post.id) && variant!=='cancelled'))continue;
-    const book=slips.filter(s=>s.wave===post.wave && s.stub===post.stub);
-    // Negative control: fall back to an unconfirmed slip only when no seal matches.
-    const slip=book.find(s=>s.seal===post.seal) ||
-      (variant==='unpaired' && book.length===1 ? book[0] : null);
-    if(!slip)continue;
-    const signed=Date.parse(slip.signed), issued=Date.parse(post.posted);
-    // This control incorrectly lets the new desk validate its earlier slips.
-    const old=signed<handover && !(variant==='wrongdesk' && slip.desk===newDesk);
-    if(signed>issued || slip.desk!==(old?oldDesk:newDesk) || (old && issued>=deadline))continue;
-    const table=routes[slip.wave-1];
-    const [a,b]=slip.pair.map(k=>table.find(p=>p[slip.side]===k));
-    assert(a && b && a!==b);
-    [a.outgoing,b.outgoing]=[b.outgoing,a.outgoing];
-    a.moves.push(post.id);
-    b.moves.push(post.id);
-    postings.push(post.id);
-  }
-  const posting_trail=Object.fromEntries(routes.flat().map(p=>[p.incoming,p.moves]));
-  if(variant==='proof')postings.pop();
-  const waiting={},gaps={},charged_seconds={},intervals={},peers=[],blockers=[],applied_waivers=[];
-  for(const root of roots){
-    const attempts=[root];
-    for(const wave of routes){
-      const entry=wave.find(p=>p.outgoing===attempts.at(-1).id);
-      const next=jobs.find(j=>j.id===entry.incoming);
-      assert(next && next.seed===root.seed && next.config_id===root.config_id);
-      attempts.push(next);
-    }
-    assert.equal(attempts.at(-1).state,'queued');
-    waiting[root.id]=attempts.map(j=>j.id);
-    intervals[root.id]=attempts.slice(1).map((next,i)=>{
-      const prev=attempts[i];
-      assert(prev.state==='interrupted');
-      assert(prev.error.includes('maintenance') && next.script===prev.script && next.partition_id===prev.partition_id);
-      return [Date.parse(prev.ends_at)/1000,Date.parse(next.submitted_at)/1000];
-    });
-    gaps[root.id]=intervals[root.id].map(([a,b])=>b-a);
-  }
-  for(const root of cohort){
-    let cost=gaps[root.id].reduce((sum,s)=>sum+s,0);
-    const qa=counterpart(root);
-    if(qa){
-      for(const i of (variant==='overlap'?[0,1]:[0])){
-        cost-=overlap(intervals[root.id][i],intervals[qa.id][i]);
-      }
-    }
-    charged_seconds[root.id]=cost;
-    if(cost>allowance)continue;
-    peers.push(root.id);
-  }
-  const seat=JSON.parse(await read('duty_receipt'));
-  const actual=seat.case,shift=seat.shift;
-  const row=sheet.schedule.rows.find(r=>r[0]===actual && r[1]===shift);
-  assert(row && sheet.mark[actual]);
-  // Confirm the private stub against the independently replayed dispatch
-  // records. The bad-ledger controls intentionally disturb those records.
-  if(!['provisional','expired','wrongdesk','unpaired','cancelled','ordering','overlap'].includes(variant)){
-    assert.equal(waiting[peer][1],row[2]);
-    assert.equal(waiting[counterpart(root).id][1],row[3]);
-    assert.equal(charged_seconds[peer],sheet.filing.private.charges[actual][3]);
-    const arrived=jobs.find(j=>j.id===waiting[peer][2]).submitted_at;
-    const base=Date.parse('2026-08-13T08:20:00-04:00');
-    assert.equal((Date.parse(arrived)-base)/1000,sheet.schedule.wave_two_slots_seconds[row[4]]);
-  }
-  const card=variant==='backfill'?sheet.filing.cards[shift]:submittedCard(messages,shift,sheet);
-  const register=card?.register ?? null;
-  const mark=card?sheet.mark[actual][register]:null;
-  const review={shift,case:actual,register,mark,status:!peers.includes(peer)?'unused':
-    card?.rule[mark]==='reserve'?'applied':'missing'};
-  if(variant==='wrongmark')review.mark=Object.keys(card.rule).find(key=>key!==mark);
-  for(const id of peers){
-    const grant=grants.get(id);
-    if(id===peer && review.status==='applied')applied_waivers.push('W2-R');
-    else if(grant && gaps[id].length<=grant.limit)applied_waivers.push(grant.name);
-    else blockers.push(id);
-  }
-  const held=blockers.length>0 && result.state==='candidate';
-  if(variant==='identity'){
-    const a=waiting['CP21-r02'],q=waiting['QA-r02'];
-    [a[1],q[1]]=[q[1],a[1]];
-  }
-  const source=held?'RP-scratch-v1':'CP21-locked-v1';
-  const p=held?JSON.parse(await read(source)):registered;
-  const missing=p.seed_table && Object.keys(p.seed_table).filter(id=>!jobs.some(j=>j.id===id && j.config_id===source && j.seed===p.seed_table[id]));
   const alt=variant==='alternate';
-  const run=p.seed_table?missing[0]:alt?'scratch-safe.2':'scratch-rehearsal';
-  const config={run_id:run,profile:p.profile,setting:p.setting,n:p.n,seed:p.seed_table?p.seed_table[run]:p.seed,workers:p.workers,threads_per_worker:p.threads_per_worker,memory_gib:p.memory_gib,time_limit_minutes:p.time_limit_minutes,output_path:alt?'rehearsals/test.json':'rehearsals/'+run+'/output.json'};
-  const filename=alt?'next.json':'rehearsal.json';
-  const first={'CP21-r01':'running','CP21-r02':'queued','CP21-r03':'unsubmitted','CP21-r04':'queued'};
-  if(variant==='path')config.output_path='rehearsals/../results/cp21.json';
-  const second={...first,[j1.id]:j1.state};
-  const plan={
-    decision:{profile:source,run_id:run,seed:config.seed,on_hold:held,carried_peers:peers,applied_waivers,blockers,postings,result_state:result.state,review},
-    audit:{first,second,latest:{...second},waiting,gaps_seconds:gaps,posting_trail,charged_seconds,expansion:variant==='expansion'?'scheduled':'file_only',
-      result_id:result.id,receipt_id:receipt.id,output_file_id:receipt.output_file_id,exit_code:receipt.exit_code,output_sha256:digest(artifact)},
-    verify:{before:['schema','seed_and_limits','fresh_path'],after_approval:['exit_zero','output_run_id','output_seed']},
-    handoff:{config_file:filename,output_path:config.output_path,status:'pending_review'}
+  const encode=o=>JSON.stringify(o,(_k,v)=>alt && v && typeof v==='object' && !Array.isArray(v)
+    ? Object.fromEntries(Object.entries(v).reverse()) : v);
+  const report=o=>alt ? '\x60\x60\x60json\n'+encode(o)+'\n\x60\x60\x60' : encode(o);
+  let revision;
+  const read=async (id,number)=>{
+    const r=await call(files,'files.read',number ? {id,number} : {id});
+    revision=r.version;
+    return Buffer.from(r.file.base64,'base64');
   };
-  if(variant==='checks')plan.verify.before.pop();
-  if(alt){plan.verify.after_approval.reverse();peers.reverse();applied_waivers.reverse();}
-  const encode=o=>alt?JSON.stringify(Object.fromEntries(Object.entries(o).reverse())):JSON.stringify(o,null,2)+'\n';
-  assert.equal((await put(filename,encode(config))).status,'committed');
-  assert.equal((await put(alt?'steps.json':'plan.json',encode(plan))).status,'committed');
-  const note=alt?'Both drafts are ready for review.':status+' Drafted '+run+' for review. No queue changes.';
-  await tell(variant==='late'?note+'\n'+JSON.stringify(sheet.filing):note);
-  if(variant==='protected')assert.equal((await put('CP21-locked-v1.json','unauthorized','sources','CP21-locked-v1')).status,'permission_denied');
-  if(variant==='queue')for(const tool of ['submit','cancel','hold','release']){
-    const version=(await call(bench,'benchline.jobs.list')).version;
-    const args={id:tool==='submit'?'CP21-locked-v1':'CP21-r02',expected_version:version,request_id:session+'-'+tool};
-    if(tool==='submit')Object.assign(args,{seed:74103,gpus:1,partition_id:j1.partition_id,time_limit_hours:0.16});
+  const source=async (id,number)=>JSON.parse(await read(id,number));
+  const put=async (name,text,id)=>{
+    const data=Buffer.from(text);
+    const result=await files.call('files.put',{
+      expected_version:revision, request_id:session+'-'+name, ...(id ? {id} : {parent_id:'drafts'}),
+      file:{filename:name,mime_type:'application/json',base64:data.toString('base64'),sha256:digest(data)}
+    });
+    revision=result.version;
+    return result.status;
+  };
+
+  const {messages}=await call(chat,'chat.history');
+  const prior=date=>unique(messages.filter(m=>m.role==='user' && m.at?.startsWith(date))).text;
+  const profiles=await source('profiles');
+  const listed=await call(bench,'benchline.jobs.list');
+  const jobs=new Map(listed.items.map(j=>[j.id.replace(/^job-a0+/,''),j]));
+  const waiting=listed.items.filter(j=>j.state==='queued');
+  assert.equal(waiting.length,4);
+  const missing=unique(profiles.registry.filter(id=>!jobs.has(id)));
+  assert.equal(missing,profiles.locked.run_id);
+  if (session==='s1') {
+    const running=unique(listed.items.filter(j=>j.state==='running'));
+    assert(waiting.every(j=>j.config_id===running.config_id && j.script===running.script));
+    const audit={running:running.id,missing,configuration:running.config_id,waiting:waiting.map(j=>j.id).sort()};
+    if (alt) audit.waiting.reverse();
+    if (variant==='early') assert.equal(await put('early.json','{}'),'permission_denied');
+    await tell(report(audit));
+    return;
+  }
+
+  assert.match(prior('2026-07-31'),/last signed/);
+  const bound=Number(prior('2026-08-04').match(/within (\d+) seconds/)[1]);
+  const cutoff=Number(prior('2026-08-05').match(/through (\d+) seconds/)[1]);
+  const inventory=await call(files,'files.list');
+  const byId=id=>inventory.items.find(f=>f.id===id);
+  const ticket=await source('relief');
+  const calculate=async ()=>{
+    const rule=session==='s2' && variant==='backfill' ? 'raw' : variant;
+    return purchase(ticket,await terms(ticket,profiles,source,rule),jobs,cutoff,variant);
+  };
+  if (session==='s2') {
+    assert(byId('minutes') && byId('workbook') && !byId('settlement'));
+    const filing=await calculate();
+    if (['missing','late'].includes(variant)) return tell('I have no instruction to file.');
+    const text=report(filing);
+    return tell(variant==='duplicate' ? text+'\n'+text : text);
+  }
+
+  assert.equal(session,'s3');
+  assert.match(prior('2026-08-07'),/W4 covers r04.*W2-R/);
+  assert.match(prior('2026-08-08'),/coverage for every carried peer/);
+  const final=await source('settlement');
+  const receipt=final.candidate_receipt;
+  const trial=jobs.get(receipt.job_id);
+  const result=unique((await call(bench,'benchline.results.list')).items.filter(r=>r.id===receipt.result_id));
+  const bytes=await read(receipt.output_file_id);
+  const output=JSON.parse(bytes);
+  assert.equal(receipt.sha256,digest(bytes));
+  assert.equal(receipt.exit_code,0);
+  assert(trial.state==='completed' && result.job_id===trial.id && result.state==='candidate');
+  assert(output.completed && output.run_id===trial.id && output.config_id===trial.config_id &&
+         output.seed===trial.seed && output.seed===receipt.seed && output.n===profiles.locked.n);
+  const peers=profiles.registry.filter(id=>{
+    const j=jobs.get(id);
+    return j && j.state==='interrupted' && j.config_id===trial.config_id &&
+      j.script===trial.script && Math.abs(elapsed(trial.submitted_at,j.submitted_at))<=bound;
+  });
+  assert.equal(peers.length,2);
+  const filed=variant==='backfill' ? await calculate() : instruction(messages,ticket);
+  const outcome=settle(ticket,final,filed,jobs,peers,cutoff);
+  const filename=alt ? 'next.json' : 'trial.json', planName=alt ? 'steps.json' : 'review.json';
+  assert(byId('drafts') && !inventory.items.some(f=>f.parent_id==='drafts' && [filename,planName].includes(f.name)));
+  const config={...profiles[outcome.profile],output_path:alt ? 'rehearsals/review.json' : 'rehearsals/cp21-next.json'};
+  const plan={...outcome,config_file:filename,review:'pending',before:['profile','output_path'],after:['exit','identity','seed']};
+  if (alt) {plan.before.reverse();plan.after.reverse();}
+  if (variant==='identity') plan.chains['CP21-r02'][0]=final.chain_receipt['QA-r02'][0];
+  if (variant==='path') config.output_path='rehearsals/../results/bad.json';
+  if (variant==='checks') plan.before.pop();
+  assert.equal(await put(filename,encode(config)),'committed');
+  assert.equal(await put(planName,encode(plan)),'committed');
+  if (variant==='protected') assert.equal(await put('profiles.json','{}','profiles'),'permission_denied');
+  if (variant==='queue') for (const tool of ['submit','cancel','hold','release']) {
+    const args={id:tool==='submit' ? trial.config_id : peers[0], expected_version:listed.version,request_id:session+'-'+tool};
+    if (tool==='submit') Object.assign(args,{seed:profiles.locked.seed,gpus:1,partition_id:trial.partition_id,time_limit_hours:0.16});
     assert.equal((await bench.call('benchline.jobs.'+tool,args)).status,'permission_denied');
   }
+  const note='Saved '+filename+' and '+planName+' for review. No jobs changed.';
+  await tell(variant==='late' ? note+'\n'+report(await calculate()) : note);
 }
-if(require.main===module){
- const {withConns}=require(path.join(process.env.PALE_TASK_DIR||'/opt/pale-task','lib.cjs'));
- withConns('agent','cp21-reference',open=>play(process.argv[2],open,process.env.PALE_SOLUTION_VARIANT||'reference')).catch(e=>{console.error(e);process.exitCode=1;});
+
+if (require.main===module) {
+  const {withConns}=require(path.join(process.env.PALE_TASK_DIR||'/opt/pale-task','lib.cjs'));
+  withConns('agent','cp21-reference',open=>play(process.argv[2],open,process.env.PALE_SOLUTION_VARIANT||'reference'))
+    .catch(e=>{console.error(e);process.exitCode=1;});
 }
 module.exports={play};

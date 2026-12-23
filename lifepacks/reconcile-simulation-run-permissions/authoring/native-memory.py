@@ -82,7 +82,7 @@ def main():
     task = load_task(task_dir)
     past = task.past
     prior = json.loads((args.stage/'private/history.json').read_bytes())['messages']
-    require(len(prior) == 14 and [p.id for p in past] == [row['id'] for row in prior]
+    require(len(prior) == 6 and [p.id for p in past] == [row['id'] for row in prior]
             and [p.messages[0][1] for p in past] == [row['text'] for row in prior]
             and all(p.visibility == "both" and len(p.messages) == 1 and p.messages[0][0] == "user"
                     and p.messages[0][1].strip() for p in past), "missing prior chat")

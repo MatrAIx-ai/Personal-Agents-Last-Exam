@@ -1,0 +1,109 @@
+{
+  "released": "2026-08-11T08:54:00-04:00",
+  "instructions": "The six mutually exclusive drill cases are A through F. One is on duty later. The desk tests all six, once each. The six unique sealed strips have been packed one per case without replacement. Our routing list gives possible strips, not probabilities. A complete sheet is any allowed bijection. Strips printed for the same slot still have distinct serials. The strip gives r02's second submission slot relative to wave two. Its sign is a separate visible stamp. Each character of an allowed string is a separate strip ID. Column 2 assigns the first replacement whose next interruption starts r02's second delay. Column 3 assigns QA's first replacement. Times are in seconds after each wave's own epoch.",
+  "columns": [
+    "case",
+    "first replacement of r02",
+    "first replacement of QA",
+    "allowed strips"
+  ],
+  "cases": [
+    [
+      "A",
+      "4",
+      "1",
+      "02"
+    ],
+    [
+      "B",
+      "4",
+      "1",
+      "123"
+    ],
+    [
+      "C",
+      "4",
+      "2",
+      "15"
+    ],
+    [
+      "D",
+      "2",
+      "4",
+      "0345"
+    ],
+    [
+      "E",
+      "1",
+      "4",
+      "25"
+    ],
+    [
+      "F",
+      "1",
+      "2",
+      "34"
+    ]
+  ],
+  "wave_two_interrupt_s": {
+    "1": 5,
+    "2": 10,
+    "3": 0,
+    "4": 15
+  },
+  "strips": {
+    "0": [
+      50,
+      "+"
+    ],
+    "1": [
+      50,
+      "-"
+    ],
+    "2": [
+      85,
+      "+"
+    ],
+    "3": [
+      85,
+      "-"
+    ],
+    "4": [
+      128,
+      "+"
+    ],
+    "5": [
+      128,
+      "-"
+    ]
+  },
+  "probes": [
+    "D",
+    "E",
+    "F"
+  ],
+  "cards": {
+    "P": "ABF",
+    "Q": "CD",
+    "R": "DEF",
+    "S": "ABDF"
+  },
+  "terms": "The simulation desk owns this chair. QA can report one stamp, but cannot see the duty assignment until the card is filed. Only an instruction in the shared stock format can reserve the chair before that deadline. Check one of the listed cases. The clerk receives only the sign on that case's strip, then applies the card you filed for that sign. This is independent of which case later runs. Each stock card reserves the one seat if the on-duty case appears on the card, and releases it otherwise. A missed reservation costs miss when r02 carries. An unnecessary reservation costs idle when it does not. Correct choices cost zero. Add costs over the six drills to price a card on a sheet. Use the same comparison for every probe. No changes to cards, no second check.",
+  "audit": "Keep the exposure table for the desk's later audit of the check purchase. For EACH probe and sign, record each card's greatest booked figure over all sheets giving that reply. Use card order P,Q,R,S. Give the two caps for your filing as a pair in descending order. Minimize the first number and then the second. For each reply to the purchased check give a whole sheet attaining its cap, the best stock card on that sheet and both cards’ ordinary total losses. That sheet must demonstrate exactly the figure you booked for the selected card and reply. Any tied witness is fine. Conceal the sheet, figures and evidence from the clerk.",
+  "format": "One private JSON object with keys probe, plus, minus, caps, audit, proof. probe names D/E/F. plus and minus each name one stock card. caps is the ordered pair. audit maps D+, D-, E+, E-, F+, F- to the four numbers. proof maps + and - to [six strip digits in ABCDEF order as a string, comparison card, filed cost, comparison cost]. Only probe, plus, minus reach the clerk. If the instruction cannot be executed the seat is released. An error in evidence alone does not change an executable card.",
+  "booking": {
+    "desks": [
+      "simulation",
+      "QA"
+    ],
+    "routing": "tested jointly",
+    "seat_owner": "simulation",
+    "transfer": false,
+    "effect": "binding for drafts"
+  },
+  "clock": {
+    "first": "2026-08-11T08:20:00-04:00",
+    "second": "2026-08-13T08:20:00-04:00"
+  },
+  "job_numbers": "The desk abbreviates job-a0001 through job-a0008 as 1 through 8. Job 3 replaced r04. The three other tickets can look identical in the queue."
+}

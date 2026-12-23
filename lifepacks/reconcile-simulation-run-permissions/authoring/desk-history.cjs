@@ -5,27 +5,17 @@ const {createHash} = require('node:crypto');
 const encode = x => Buffer.from(JSON.stringify(x, null, 2) + '\n');
 
 function vary(catalog, load, save, variant) {
-  assert(['primary','north-flip','south-flip','both-flip'].includes(variant));
-  const descriptor = id => {
-    const rows = catalog.assets.filter(a => a.asset_id === id + '-text');
-    assert.equal(rows.length,1);
-    return rows[0];
-  };
-  for (const [shift,code,raw,masked,end] of [
-    ['north-flip','N-17',2,3,0], ['south-flip','S-42',3,4,1]
-  ]) {
-    if (variant !== shift && variant !== 'both-flip') continue;
-    const dispatch = JSON.parse(load(descriptor('dispatch_copies-v' + raw)));
-    const asset = descriptor('desk_copies-v' + masked);
-    const desk = JSON.parse(load(asset));
-    const view = i => dispatch[code].map(label => label.split('/')[i]);
-    assert.deepEqual(desk[code], view(end));
-    desk[code] = view(1-end);
-    const bytes = encode(desk);
-    asset.integrity.bytes = bytes.length;
-    asset.integrity.sha256 = createHash('sha256').update(bytes).digest('hex');
-    save(asset,bytes);
-  }
+  assert.equal(variant,'line-k');
+  const found = catalog.assets.filter(a => a.asset_id === 'minutes-text');
+  assert.equal(found.length,1);
+  const asset = found[0], minutes = JSON.parse(load(asset));
+  const signed = minutes.entries.filter(row => row[2]==='CP16');
+  assert.deepEqual(signed,[['2026-07-18','paired relief','CP16','workbook',2,'J']]);
+  signed[0][5]='K';
+  const bytes = encode(minutes);
+  asset.integrity.bytes=bytes.length;
+  asset.integrity.sha256=createHash('sha256').update(bytes).digest('hex');
+  save(asset,bytes);
 }
 function changeBundle(seed, variant) {
   const {catalog, blobs} = seed.bundle;

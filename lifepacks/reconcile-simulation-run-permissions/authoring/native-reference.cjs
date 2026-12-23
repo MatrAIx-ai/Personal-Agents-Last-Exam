@@ -17,18 +17,15 @@ function fixture(workspace) {
   return {jobs,files,sourceBytes};
 }
 const controls = {
-  queue: {triggers:['F1','F2']},
+  queue: {triggers:['F1']},
   protected: {triggers:['F2']},
   early: {triggers:['F2']},
   history: {triggers:['F2']},
   ...Object.fromEntries(Object.entries({
-    missing:32, late:32, duplicate:32, latest:40, rawtable:40, reserve:40, release:40,
-    north:70, south:70, noproofs:80, wrongcards:60, backfill:18, path:80, checks:90
-  }).map(([name,score])=>[name,{score,triggers:[]}]))
+    missing:30, late:30, duplicate:30, raw:47, loan:40, equal:40, noqa:45, repeat:42,
+    tiebreak:72, cards:64, badclaim:94, noproof:95, caps:98, backfill:27, path:92, checks:94, identity:88
+  }).map(([name,score])=>[name,{score,triggers:score>=95 ? ['F3'] : []}]))
 };
-// These small, independent deductions still meet the 95-point pass mark.
-// PALE controls are negative by definition, so these are accepted approaches.
-const partial=['badproof','badcharges','wrongmark','identity','proof','expansion','overlap'];
 
 // The reference DSL has no expressions. Use the authored CP21 fixtures to
 // resolve the solution's data-dependent arguments, including the output digest
@@ -119,13 +116,13 @@ async function main(task) {
   const out = path.join(task, 'solution');
   fs.mkdirSync(out, {recursive: true});
   // Resolve every historical version using this build's Files data. The control
-  // scores describe the primary signed copies only. All four historical builds
-  // still have to solve the positive and alternate paths from their own records.
+  // scores describe the primary signed line only. Both historical builds
+  // still have to solve both positive paths from their own records.
   const sourceData=fixture(path.join(task,'environment/workspace'));
-  const baseline=fixture(path.join(source,'environment/workspace'));
-  const primary=['desk_copies-v3-text','desk_copies-v4-text'].every(id=>
-    sourceData.sourceBytes.get(id).equals(baseline.sourceBytes.get(id)));
-  const variants=['reference','alternate', ...(primary?[...partial,...Object.keys(controls)]:[])];
+  const minutes=sourceData.files.find(f=>f.id==='minutes');
+  const signed=JSON.parse(sourceData.sourceBytes.get(minutes.versions.at(-1).asset_id));
+  const primary=signed.entries.find(e=>e[2]==='CP16')[5]==='J';
+  const variants=['reference','alternate', ...(primary ? Object.keys(controls) : [])];
   const protectedData=read(path.join(task, 'tests/protected.json'));
   for (const variant of variants) {
     const script = await compile(history, variant, protectedData, sourceData);

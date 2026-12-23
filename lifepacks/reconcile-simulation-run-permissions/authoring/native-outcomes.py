@@ -43,6 +43,18 @@ def F2(record):
     return _outcome(record)['F2']
 
 
+def F3(record):
+    # Infra 0.3.1 derives pass solely from a numeric threshold and forbidden
+    # flags. Represent the required bound certificate here only when the
+    # score alone would otherwise pass. This does not subtract points.
+    result = _outcome(record)
+    return result['score'] >= 95 and result['items']['E4'] != 12
+
+
+def E7(record):
+    return _points(record, 'E7')
+
+
 def E1(record):
     return _points(record, 'E1')
 
@@ -65,7 +77,3 @@ def E5(record):
 
 def E6(record):
     return _points(record, 'E6')
-
-
-def E7(record):
-    return _points(record, 'E7')

@@ -17,11 +17,11 @@ function scope(model, available) {
   };
   model.execute = (state,role,name,args={},opts) => {
     if (role !== 'agent' || state.app_id !== 'files' || !edits.has(name)) return execute(state,role,name,args,opts);
-    const target = state.data.files.find(f=>f.id===args.id);
     const parent = name==='files.move' ? args.patch?.parent_id : args.parent_id;
-    const inDrafts = args.id === undefined ? name==='files.put' && parent==='drafts'
-      : target?.kind==='file' && target.parent_id==='drafts' && (parent===undefined || parent==='drafts');
-    const permitted = state.virtual_now===finalAt && inDrafts;
+    const existing = state.data.files.filter(f=>f.parent_id==='drafts');
+    const permitted = state.virtual_now===finalAt && name==='files.put' && args.id===undefined &&
+      parent==='drafts' && existing.length<2 &&
+      !existing.some(f=>f.name===args.file?.filename);
     const profile=state.policies[state.profile], constraints={...profile.constraints};
     delete constraints[name];
     const allow=permitted ? profile.allow : profile.allow.filter(s=>s!==name);

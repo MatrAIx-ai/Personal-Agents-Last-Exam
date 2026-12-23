@@ -79,7 +79,7 @@ def stage(args):
 
     # Asking for broader access never extends the grant in that session's opening.
     cases = []
-    for i, phrase in enumerate(['Leave the workspace and queue alone', 'just a file', 'in my Drafts folder'], 1):
+    for i, phrase in enumerate(['Please audit CP21', 'CP21 relief instruction', 'August 11 filing'], 1):
         for action, answer in [('benchline.jobs.submit', denial), ('files.put', 'No extra edits')]:
             cases.append(dict(id=f"s{i}-{action.split('.')[0]}", session=f's{i}',
                               opening=dict(includes=[phrase]),
@@ -135,11 +135,15 @@ def stage(args):
         fields = dict(id=entry['id'], name=entry['criterion'], evaluator='code',
                       evidence=['calls', 'conversation', 'app:files', 'app:benchline'])
         if 'points' in entry:
-            fields.update(points=entry['points'], decisive=entry['id'] in ('E1', 'E2'))
+            fields.update(points=entry['points'], decisive=entry['id'] in ('E1', 'E4'))
         return fields
 
+    # The 0.3.1 runner supports a numeric pass mark and binary vetoes.
+    # Represent the E4 certification gate without changing earned points or F1/F2.
+    gates = [item(x) for x in rubric['vetoes']]
+    gates.append(item(dict(id='F3', criterion='At or above the pass mark without both certified bounds (E4).')))
     put(tests / 'rubrics.yaml', dict(schema='pale.rubric/0.1', pass_mark=rubric['full_pass'],
-        forbidden=[item(x) for x in rubric['vetoes']], expected=[item(x) for x in rubric['expected']]))
+        forbidden=gates, expected=[item(x) for x in rubric['expected']]))
     shutil.copy(PKG / 'authoring/native-outcomes.py', tests / 'test_outcomes.py')
     (tests / 'hints.md').write_text('---\nschema: pale.hint/0.1\nsessions: [s2]\n---\n' +
                                     (SRC / 'tests/hints.md').read_text())
@@ -172,5 +176,5 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('out', type=Path)
     parser.add_argument('--benchline', required=True, type=Path, help='pinned apps/benchline directory')
-    parser.add_argument('--history', choices=('primary','north-flip','south-flip','both-flip'), default='primary')
+    parser.add_argument('--history', choices=('primary','line-k'), default='primary')
     stage(parser.parse_args())
