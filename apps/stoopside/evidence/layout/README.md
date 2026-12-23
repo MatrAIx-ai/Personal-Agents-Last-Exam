@@ -10,6 +10,10 @@ measurement of 2026-12-03 gave 0.86; the re-measurement of 2026-12-06 below, aft
 same Stoopside structures (only picture shares moved, by under one point) but Meetup's event page now shows one
 "You may also like" card instead of three, so it has no card grid and the event pair fell from 0.76 to 0.48.
 
+**2026-12-22, published names.** The six Stoopside pages were measured again at `2cf2c73`, after the public place
+names were put back, against the same reference facts: every fact and score is the same (average 0.81). The report's
+Stoopside pictures are the new ones; the Meetup pictures are those of 2026-12-06.
+
 | Pair | Stoopside page | Meetup page | Before | After |
 | --- | --- | --- | --- | --- |
 | home | `/` | https://www.meetup.com/ | 0.38 | 0.66 |
@@ -71,7 +75,7 @@ evidence index as image pairs for a manual look. No help article stands in for a
 
 | Item | Value |
 | --- | --- |
-| App commit | `812f6a2` (branch `proposal/env-stoopside`); the measured pages are the ones in that commit. The measurements at `e95e33f` and `9ad3ca5` (2026-12-03) gave the same Stoopside facts apart from picture shares |
+| App commit | `2cf2c73` (branch `proposal/env-stoopside`, candidate measured 2026-12-22); the measured pages are the ones in that commit. `812f6a2` (2026-12-06) gave the same facts. The measurements at `e95e33f` and `9ad3ca5` (2026-12-03) gave the same Stoopside facts apart from picture shares |
 | Host | public runtime 1.6.0, business Web Host `runtime/web/server.cjs` (last change `0456db5`), started by `apps/stoopside/scripts/web-fixture.cjs hillcrest` |
 | Browser | Google Chrome 158.0.8127.108 (`--browser chrome`), driven by Playwright 1.56.0 (Python), headless |
 | Viewport and settle | 1280 x 900 CSS px, settle 4000 ms after load, on both sides |
@@ -79,7 +83,7 @@ evidence index as image pairs for a manual look. No help article stands in for a
 | Reference capture | live pages, measured on 2026-12-06 (05:13 UTC) from this machine, no sign-in, no cookies set (Meetup's cookie notice is open on its pages, as for any first visit) |
 | Raw material | reference and App pictures, the before-redesign facts and report, and the downloaded original photos are kept outside the repository in `~/dev/PersonalAgentEval/gui-raw/stoopside/` |
 
-| Pair | Stoopside URL (origin `http://127.0.0.1:55985`) | Reference URL |
+| Pair | Stoopside URL (origin `http://127.0.0.1:52807`) | Reference URL |
 | --- | --- | --- |
 | home | `/` | https://www.meetup.com/ |
 | find-events | `/find?source=EVENTS` | https://www.meetup.com/find/?source=EVENTS&location=us--ny--New%20York |
