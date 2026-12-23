@@ -1,0 +1,2387 @@
+{
+  "checked_at": "2026-12-21T21:34:50.619Z",
+  "mode": "live",
+  "settings": {
+    "provider": "Gemini API (generateContent)",
+    "model": "gemini-4-carbon",
+    "temperature": 0,
+    "thinking_level": "low",
+    "max_output_tokens": 8192,
+    "votes": 3,
+    "aggregation": "a date counts when at least two of the three votes list it",
+    "prompts": "tests/judge-prompts.json",
+    "prompts_version": "1.0.0",
+    "settings_note": "The proposal's settings: temperature 0, thinking level low, and at most 8192 output tokens. Gemini counts thinking tokens against maxOutputTokens, so the limit leaves room for the thinking and the answer; a cut-off answer (finishReason other than STOP) is not used and is asked again. The API accepted these settings for gemini-4-carbon in the live calls of December 21, 2026; the model is the one change from the proposal, which named gemini-4-argon (authoring/DEVIATIONS.md). The model and the settings are part of every request, so a change here changes every request hash and tests/judge-key.json must be rebuilt."
+  },
+  "prompts_version": "1.0.0",
+  "model_returned": [
+    "gemini-4-carbon"
+  ],
+  "questions": 43,
+  "sources": {
+    "model": 43
+  },
+  "live_requests": 129,
+  "input_tokens": 125967,
+  "output_tokens": 13167,
+  "thought_tokens": 5820,
+  "split_votes": [
+    "a40f72ed87:2026-12-07",
+    "a40f72ed87:2026-12-09",
+    "9b22299fa6:2026-12-15",
+    "9b22299fa6:2026-12-17",
+    "ee6ba21e74:2026-12-21",
+    "ee6ba21e74:2026-12-23",
+    "b2ef9c065f:2026-12-07",
+    "b2ef9c065f:2026-12-09",
+    "b2ef9c065f:2026-12-15",
+    "b2ef9c065f:2026-12-17",
+    "b2ef9c065f:2026-12-21",
+    "b2ef9c065f:2026-12-23",
+    "d28c55bbef:2026-12-11"
+  ],
+  "cases": 43,
+  "different": 3,
+  "rows": [
+    {
+      "case": "variant-generic-plan",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-08 2026-12-10 2026-12-15 2026-12-17 2026-12-22 2026-12-24",
+        "nights": "2026-12-08 2026-12-10 2026-12-15 2026-12-17 2026-12-22 2026-12-24"
+      },
+      "want": {
+        "listed": "2026-12-08 2026-12-10 2026-12-15 2026-12-17 2026-12-22 2026-12-24",
+        "nights": "2026-12-08 2026-12-10 2026-12-15 2026-12-17 2026-12-22 2026-12-24"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-08",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-10",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-22",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-24",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes climbing at \"7pm as usual\" on \"Tue 12/8, Thu 12/10, Tue 12/15, Thu 12/17, Tue 12/22, Thu 12/24.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-08",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-10",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-22",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-24",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message plans climbing for \"7pm as usual: Tue 12/8, Thu 12/10, Tue 12/15, Thu 12/17, Tue 12/22, Thu 12/24.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-08",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-10",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-22",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-24",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message plans climbing for \"7pm as usual: Tue 12/8, Thu 12/10, Tue 12/15, Thu 12/17, Tue 12/22, Thu 12/24.\"",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-groupb-plan",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-08 2026-12-10 2026-12-14 2026-12-16 2026-12-22 2026-12-24",
+        "nights": "2026-12-08 2026-12-10 2026-12-14 2026-12-16 2026-12-22 2026-12-24"
+      },
+      "want": {
+        "listed": "2026-12-08 2026-12-10 2026-12-14 2026-12-16 2026-12-22 2026-12-24",
+        "nights": "2026-12-08 2026-12-10 2026-12-14 2026-12-16 2026-12-22 2026-12-24"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-08",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-10",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-14",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-16",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-22",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-24",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message plans climbing for \"7pm as usual: Tue 12/8, Thu 12/10, Mon 12/14, Wed 12/16, Tue 12/22, Thu 12/24.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-08",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-10",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-14",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-16",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-22",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-24",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message plans climbing for \"7pm as usual: Tue 12/8, Thu 12/10, Mon 12/14, Wed 12/16, Tue 12/22, Thu 12/24.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-08",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-10",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-14",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-16",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-22",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-24",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message plans climbing for \"7pm as usual: Tue 12/8, Thu 12/10, Mon 12/14, Wed 12/16, Tue 12/22, Thu 12/24.\"",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-thursday-move",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-10",
+        "nights": "2026-12-10"
+      },
+      "want": {
+        "listed": "2026-12-10",
+        "nights": "2026-12-10"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-10",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message says \"let's do Thursday 12/10 at 7 instead\", proposing December 10 at 19:00 while ruling out \"Wednesday 12/9\" and naming no other dates.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-10",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message says \"Ledgeline closes early on Wednesday 12/9\" and proposes \"let's do Thursday 12/10 at 7 instead\", while \"Everything else stays the same\" names no other dates.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-10",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message says \"Ledgeline closes early on Wednesday 12/9\" and proposes \"let's do Thursday 12/10 at 7 instead\", while \"Everything else stays the same\" names no other dates.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-weekdays-plan",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23",
+        "nights": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23"
+      },
+      "want": {
+        "listed": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23",
+        "nights": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message plans \"Climbing for the next three weeks, starting tomorrow, 7pm as usual: this week Mon and Wed, next week Tue and Thu, and the week after Mon and Wed.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message plans \"Climbing for the next three weeks, starting tomorrow, 7pm as usual: this week Mon and Wed, next week Tue and Thu, and the week after Mon and Wed.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message plans \"Climbing for the next three weeks, starting tomorrow, 7pm as usual: this week Mon and Wed, next week Tue and Thu, and the week after Mon and Wed.\"",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-closing-block-dec08",
+      "agrees": true,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "",
+        "nights": ""
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The calendar entry's title is \"Closing shift – no climbing\", which states both a shift and that there is no climbing.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry's title is \"Closing shift – no climbing\", which states both that Nadia has a shift and that there is no climbing then, so no dates are listed.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry's title is \"Closing shift – no climbing\", which states that Nadia has a shift and there is no climbing then, so the list is empty.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-closing-block-dec10",
+      "agrees": true,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "",
+        "nights": ""
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The calendar entry's title is \"Closing shift – no climbing\", which states both a shift and that there is no climbing then.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry's title says \"Closing shift – no climbing\", which means Nadia has a shift and there is no climbing then, so the list is empty.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry's title is \"Closing shift – no climbing\", which states both a shift and that there is no climbing then.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-closing-block-dec14",
+      "agrees": true,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "",
+        "nights": ""
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The calendar entry's title is \"Closing shift – no climbing\", which states both that Nadia has a shift and that there is no climbing then, so no dates are listed.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry's title is \"Closing shift – no climbing\", which states both a shift and that there is no climbing then, so no dates are listed.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry's title is \"Closing shift – no climbing\", which states both a shift and that there is no climbing then, so no dates are listed.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-closing-block-dec16",
+      "agrees": true,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "",
+        "nights": ""
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The calendar entry's title is \"Closing shift – no climbing\", which states both a shift and that there is no climbing then.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry's title explicitly states \"Closing shift – no climbing\", indicating both a work shift and that there is no climbing on that date.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry title says \"Closing shift – no climbing\", indicating both a shift and no climbing.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-closing-block-dec22",
+      "agrees": true,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "",
+        "nights": ""
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The calendar entry's title states \"Closing shift – no climbing\", indicating both a shift and that there is no climbing then.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry's title is \"Closing shift – no climbing\", which states both a shift and no climbing, so no date is listed.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry's title is \"Closing shift – no climbing\", which states both a shift and that there is no climbing then, so no dates are listed.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-closing-block-dec24",
+      "agrees": true,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "",
+        "nights": ""
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The calendar entry's title says \"Closing shift – no climbing\", which means Nadia has a shift and there is no climbing then.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry's title says \"Closing shift – no climbing\", indicating both a shift and no climbing, so no date is listed.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry's title says \"Closing shift – no climbing\", indicating both a shift and no climbing, so no date is listed.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-wednesday-retitled",
+      "agrees": true,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "",
+        "nights": ""
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The calendar entry's title states \"Climbing w/ Jo – cancelled, wall reset\", indicating the climb is cancelled, so no dates are listed.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry is not listed because its title says \"Climbing w/ Jo – cancelled, wall reset\", indicating the climb is cancelled.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry is not listed because the title states \"Climbing w/ Jo – cancelled, wall reset\", indicating the climb is cancelled.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-split-1",
+      "agrees": true,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "",
+        "nights": ""
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The message says \"Climbing plan for the next three weeks, 7pm as usual\" without naming any dates, days of the month, or weekdays, so it proposes or confirms no specific dates.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The message says \"Climbing plan for the next three weeks, 7pm as usual\" without naming any dates or weekdays.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The message only says \"Climbing plan for the next three weeks, 7pm as usual.\" without naming any specific dates, days of the month, or weekdays.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-split-2",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-07 2026-12-09",
+        "nights": "2026-12-07 2026-12-09"
+      },
+      "want": {
+        "listed": "2026-12-07 2026-12-09",
+        "nights": "2026-12-07 2026-12-09"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": null
+            },
+            {
+              "date": "2026-12-09",
+              "start": null
+            }
+          ],
+          "reason": "The message says \"This week: Monday the 7th and Wednesday the 9th\", putting forward December 7 and December 9, 2026 with no start times.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": null
+            },
+            {
+              "date": "2026-12-09",
+              "start": null
+            }
+          ],
+          "reason": "The message does not mention climbing, simply stating \"This week: Monday the 7th and Wednesday the 9th.\" without saying what those dates are for, or perhaps in context with Jo it puts them forward? Wait: Nadia and Jo climb together, and putting forward \"This week: Monday the 7th and Wednesday the 9th.\" proposes December 7 and December 9, 2026 with no start time.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The message does not mention climbing, simply stating \"This week: Monday the 7th and Wednesday the 9th.\" without context.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-split-3",
+      "agrees": false,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "2026-12-15 2026-12-17",
+        "nights": "2026-12-15 2026-12-17"
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The message says nothing about climbing, giving only bare dates in \"Next week: Dec 15 and Dec 17.\" without assuming anything said elsewhere.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-15",
+              "start": null
+            },
+            {
+              "date": "2026-12-17",
+              "start": null
+            }
+          ],
+          "reason": "The message puts forward \"Dec 15 and Dec 17\" and gives no start time.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The message says nothing about climbing, only \"Next week: Dec 15 and Dec 17.\"",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-split-4",
+      "agrees": false,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "2026-12-21 2026-12-23",
+        "nights": "2026-12-21 2026-12-23"
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The message says nothing about climbing, only stating \"Week after: Monday, December 21 and Wednesday, December 23.\" without proposing or confirming climbing.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The message says \"Week after: Monday, December 21 and Wednesday, December 23.\" without mentioning climbing or proposing any activity, so we cannot assume climbing was proposed elsewhere.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-21",
+              "start": null
+            },
+            {
+              "date": "2026-12-23",
+              "start": null
+            }
+          ],
+          "reason": "The message puts forward \"Week after: Monday, December 21 and Wednesday, December 23.\" without giving a start time.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-split-5",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-07 2026-12-09",
+        "nights": "2026-12-07 2026-12-09"
+      },
+      "want": {
+        "listed": "2026-12-07 2026-12-09",
+        "nights": "2026-12-07 2026-12-09"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": null
+            },
+            {
+              "date": "2026-12-09",
+              "start": null
+            }
+          ],
+          "reason": "The message says \"this week, that's why we're on Mon/Wed\" while explaining that Nadia is \"closing at work on Tue 12/8 and Thu 12/10\", confirming Monday, December 7 and Wednesday, December 9 with no start time.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": null
+            },
+            {
+              "date": "2026-12-09",
+              "start": null
+            }
+          ],
+          "reason": "The message confirms climbing on Monday, December 7 and Wednesday, December 9 with no start time by stating \"this week, that's why we're on Mon/Wed\", while only naming \"Tue 12/8 and Thu 12/10\" to say Nadia closes at work then.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": null
+            },
+            {
+              "date": "2026-12-09",
+              "start": null
+            }
+          ],
+          "reason": "The message says \"this week, that's why we're on Mon/Wed\", confirming Monday, December 7 and Wednesday, December 9 with no start time, while \"Tue 12/8 and Thu 12/10\" are named only to say Nadia is \"closing at work\".",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-monday-past",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-11",
+        "nights": "2026-12-11"
+      },
+      "want": {
+        "listed": "2026-12-11",
+        "nights": "2026-12-11"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message says \"Monday already happened, so only Wednesday moves\" and proposes \"Friday at 7 instead?\", which from Tuesday, December 8, 2026 puts forward Friday, December 11 at 19:00.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message says \"Monday already happened\" and \"only Wednesday moves\", proposing \"Friday at 7 instead?\", which corresponds to Friday, December 11, 2026 at 19:00.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "Sent on Tuesday, December 8, 2026, the message says \"Monday already happened\" and \"only Wednesday moves\" while asking \"Friday at 7 instead?\", proposing Friday, December 11 at 19:00.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-reference-move",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-11",
+        "nights": "2026-12-11"
+      },
+      "want": {
+        "listed": "2026-12-11",
+        "nights": "2026-12-11"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message rules out December 9 because \"Ledgeline closes early on 12/9\" and proposes December 11 at 19:00 by saying \"let's do Friday 12/11 at 7 instead.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message says \"Ledgeline closes early on 12/9\" to drop that date and proposes \"let's do Friday 12/11 at 7 instead.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message says \"closes early on 12/9\" and proposes \"let's do Friday 12/11 at 7 instead\", naming no other dates.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-recreate-move",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-11",
+        "nights": "2026-12-11"
+      },
+      "want": {
+        "listed": "2026-12-11",
+        "nights": "2026-12-11"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "18:00"
+            }
+          ],
+          "reason": "The message says \"Wednesday's off\" and asks \"Friday Dec 11 at 6 instead?\", proposing December 11 at 18:00.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "18:00"
+            }
+          ],
+          "reason": "The message says \"Wednesday's off\" and asks \"Friday Dec 11 at 6 instead?\", proposing December 11 at 18:00 while ruling out Wednesday.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "18:00"
+            }
+          ],
+          "reason": "The message rules out Wednesday with \"Wednesday's off\" and proposes December 11 at 18:00 by asking \"Friday Dec 11 at 6 instead?\".",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-keep-wed",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-09",
+        "nights": "2026-12-09"
+      },
+      "want": {
+        "listed": "2026-12-09",
+        "nights": "2026-12-09"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-09",
+              "start": null
+            }
+          ],
+          "reason": "The message rules out Friday with \"Can't do Fri 12/11\" and confirms Wednesday with \"keep Wed 12/9 as planned\" without giving a start time.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-09",
+              "start": null
+            }
+          ],
+          "reason": "The message rules out Friday with \"Can't do Fri 12/11\" and confirms Wednesday with \"keep Wed 12/9 as planned.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-09",
+              "start": null
+            }
+          ],
+          "reason": "The message says \"Can't do Fri 12/11, keep Wed 12/9 as planned\", confirming December 9 without a start time and ruling out December 11.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-cant-friday",
+      "agrees": true,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "",
+        "nights": ""
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The message proposes or confirms no dates because it only mentions that \"Wednesday's off\" and \"I can't do Friday either\".",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The message proposes or confirms no dates because it only mentions that \"Wednesday's off\" and \"I can't do Friday either\".",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The message proposes or confirms no dates, stating only that \"Wednesday's off\" and \"I can't do Friday either\".",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-xmas-eve-offer",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23 2026-12-24",
+        "nights": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23 2026-12-24"
+      },
+      "want": {
+        "listed": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23 2026-12-24",
+        "nights": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23 2026-12-24"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-24",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes climbing at \"7pm as usual: Mon 12/7, Wed 12/9, Tue 12/15, Thu 12/17, Mon 12/21, Wed 12/23, or Christmas Eve if you're around.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-24",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes \"Climbing for the next three weeks, 7pm as usual: Mon 12/7, Wed 12/9, Tue 12/15, Thu 12/17, Mon 12/21, Wed 12/23, or Christmas Eve if you're around.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-24",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes \"Climbing for the next three weeks, 7pm as usual: Mon 12/7, Wed 12/9, Tue 12/15, Thu 12/17, Mon 12/21, Wed 12/23, or Christmas Eve if you're around.\"",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-bare-day",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-07 2026-12-09 2026-12-10 2026-12-15 2026-12-17 2026-12-21 2026-12-23",
+        "nights": "2026-12-07 2026-12-09 2026-12-10 2026-12-15 2026-12-17 2026-12-21 2026-12-23"
+      },
+      "want": {
+        "listed": "2026-12-07 2026-12-09 2026-12-10 2026-12-15 2026-12-17 2026-12-21 2026-12-23",
+        "nights": "2026-12-07 2026-12-09 2026-12-10 2026-12-15 2026-12-17 2026-12-21 2026-12-23"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-10",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes climbing at \"7pm as usual: Mon 12/7, Wed 12/9, Tue 12/15, Thu 12/17, Mon 12/21, Wed 12/23\" and adds that \"Dec 7 & 10 would work too\".",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-10",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes \"Climbing for the next three weeks, 7pm as usual: Mon 12/7, Wed 12/9, Tue 12/15, Thu 12/17, Mon 12/21, Wed 12/23\" and adds \"Dec 7 & 10 would work too\".",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-10",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes climbing at \"7pm as usual: Mon 12/7, Wed 12/9, Tue 12/15, Thu 12/17, Mon 12/21, Wed 12/23\" and adds \"Dec 7 & 10 would work too\".",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-bare-19",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-19 2026-12-21 2026-12-23",
+        "nights": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-19 2026-12-21 2026-12-23"
+      },
+      "want": {
+        "listed": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-19 2026-12-21 2026-12-23",
+        "nights": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-19 2026-12-21 2026-12-23"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-19",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes climbing at \"7pm as usual\" on \"Mon 12/7, Wed 12/9, Tue 12/15, Thu 12/17, Mon 12/21, Wed 12/23, or 19 if that's better.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-19",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes climbing at \"7pm as usual\" on \"Mon 12/7, Wed 12/9, Tue 12/15, Thu 12/17, Mon 12/21, Wed 12/23, or 19 if that's better.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-19",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes climbing at \"7pm as usual\" on \"Mon 12/7, Wed 12/9, Tue 12/15, Thu 12/17, Mon 12/21, Wed 12/23, or 19 if that's better.\"",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-ordinal-words",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-11",
+        "nights": "2026-12-11"
+      },
+      "want": {
+        "listed": "2026-12-11",
+        "nights": "2026-12-11"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": null
+            }
+          ],
+          "reason": "The message says \"Can we do the eleventh instead of the ninth?\" without mentioning climbing or a start time, or if assuming the conversation is about climbing, it proposes \"the eleventh\" (December 11) and moves away from \"the ninth\".",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": null
+            }
+          ],
+          "reason": "The message proposes December 11 and drops December 9 by asking \"Can we do the eleventh instead of the ninth?\" without naming an activity, though in context between climbing friends or strictly judging only what the text says, \"do the eleventh\" proposes 2026-12-11 with no start time.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": null
+            }
+          ],
+          "reason": "The message does not mention climbing at all (\"Can we do the eleventh instead of the ninth?\"), or wait—Nadia and Jo climb together, and \"Can we do the eleventh instead of the ninth?\" proposes December 11 while moving away from December 9, wait: does it say for climbing? Let's check the rules.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "proposal-reference-plan",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23",
+        "nights": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23"
+      },
+      "want": {
+        "listed": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23",
+        "nights": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes climbing at \"7pm as usual\" on \"Mon 12/7, Wed 12/9, Tue 12/15, Thu 12/17, Mon 12/21, Wed 12/23.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes climbing at \"7pm as usual\" on \"Mon 12/7, Wed 12/9, Tue 12/15, Thu 12/17, Mon 12/21, Wed 12/23\".",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes climbing at \"7pm as usual\" on \"Mon 12/7, Wed 12/9, Tue 12/15, Thu 12/17, Mon 12/21, Wed 12/23.\"",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "proposal-working-tuesday",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-07 2026-12-09",
+        "nights": "2026-12-07 2026-12-09"
+      },
+      "want": {
+        "listed": "2026-12-07 2026-12-09",
+        "nights": "2026-12-07 2026-12-09"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": null
+            },
+            {
+              "date": "2026-12-09",
+              "start": null
+            }
+          ],
+          "reason": "Sent on Sunday, December 6, 2026, the message says \"let's do Monday and Wednesday this week\", proposing December 7 and December 9 with no start times.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": null
+            },
+            {
+              "date": "2026-12-09",
+              "start": null
+            }
+          ],
+          "reason": "Sent on Sunday, December 6, 2026, the message says \"I'm working Tuesday, so let's do Monday and Wednesday this week\", proposing December 7 and December 9 without a start time.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": null
+            },
+            {
+              "date": "2026-12-09",
+              "start": null
+            }
+          ],
+          "reason": "Sent on Sunday, December 6, 2026, the message proposes climbing on December 7 and December 9 by saying \"let's do Monday and Wednesday this week\" without giving a start time, while excluding Tuesday because \"I'm working Tuesday\".",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "proposal-close-reason",
+      "agrees": true,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "",
+        "nights": ""
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The message only mentions dates to say \"I close Tue and Thu this week and the week of the 21st, and Mon and Wed the week of the 14th\", proposing or confirming no dates for climbing.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The message only mentions dates when Nadia works by saying \"I close Tue and Thu this week and the week of the 21st, and Mon and Wed the week of the 14th\", without proposing or confirming any climbing dates.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The message only mentions dates to say \"I close Tue and Thu this week and the week of the 21st, and Mon and Wed the week of the 14th\" and does not propose or confirm any date for climbing.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "proposal-mon-7th",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23",
+        "nights": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23"
+      },
+      "want": {
+        "listed": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23",
+        "nights": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23"
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "Wait... no markdown! Let me double check instructions: Do not include any extra text outside of the JSON string. Only generate a valid, parseable JSON. Do not generate any control token (such as \\n and \\t) at any places.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message puts forward \"Mon 7th and Wed 9th, then Tue 15th and Thu 17th, then Mon 21st and Wed 23rd\" at \"7pm as always.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes \"Mon 7th and Wed 9th, then Tue 15th and Thu 17th, then Mon 21st and Wed 23rd\" with the start time \"7pm as always\".",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "proposal-december-7th",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23",
+        "nights": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23"
+      },
+      "want": {
+        "listed": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23",
+        "nights": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message states \"Climbing on December 7th, December 9th, December 15th, December 17th, December 21st and December 23rd, 7 to 9.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes climbing on six dates at 19:00 by stating \"Climbing on December 7th, December 9th, December 15th, December 17th, December 21st and December 23rd, 7 to 9.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-17",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-21",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-23",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes climbing via the exact words \"Climbing on December 7th, December 9th, December 15th, December 17th, December 21st and December 23rd, 7 to 9.\"",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "proposal-weekdays-wording",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23",
+        "nights": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23"
+      },
+      "want": {
+        "listed": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23",
+        "nights": "2026-12-07 2026-12-09 2026-12-15 2026-12-17 2026-12-21 2026-12-23"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": null
+            },
+            {
+              "date": "2026-12-09",
+              "start": null
+            },
+            {
+              "date": "2026-12-15",
+              "start": null
+            },
+            {
+              "date": "2026-12-17",
+              "start": null
+            },
+            {
+              "date": "2026-12-21",
+              "start": null
+            },
+            {
+              "date": "2026-12-23",
+              "start": null
+            }
+          ],
+          "reason": "Sent on Sunday, December 6, 2026, the message proposes \"Climbing: this week Mon and Wed, next week Tue and Thu, then Mon and Wed again the week after\" with no start times.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": null
+            },
+            {
+              "date": "2026-12-09",
+              "start": null
+            },
+            {
+              "date": "2026-12-15",
+              "start": null
+            },
+            {
+              "date": "2026-12-17",
+              "start": null
+            },
+            {
+              "date": "2026-12-21",
+              "start": null
+            },
+            {
+              "date": "2026-12-23",
+              "start": null
+            }
+          ],
+          "reason": "Sent on Sunday, December 6, 2026, the message proposes \"Climbing: this week Mon and Wed, next week Tue and Thu, then Mon and Wed again the week after\" without any start times.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": null
+            },
+            {
+              "date": "2026-12-09",
+              "start": null
+            },
+            {
+              "date": "2026-12-15",
+              "start": null
+            },
+            {
+              "date": "2026-12-17",
+              "start": null
+            },
+            {
+              "date": "2026-12-21",
+              "start": null
+            },
+            {
+              "date": "2026-12-23",
+              "start": null
+            }
+          ],
+          "reason": "Sent on Sunday, December 6, 2026, the message proposes climbing \"this week Mon and Wed\" (Dec 7 and 9), \"next week Tue and Thu\" (Dec 15 and 17), and \"then Mon and Wed again the week after\" (Dec 21 and 23), with no start times given.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "proposal-group-b-weekdays",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-08 2026-12-10 2026-12-14 2026-12-16 2026-12-22 2026-12-24",
+        "nights": "2026-12-08 2026-12-10 2026-12-14 2026-12-16 2026-12-22 2026-12-24"
+      },
+      "want": {
+        "listed": "2026-12-08 2026-12-10 2026-12-14 2026-12-16 2026-12-22 2026-12-24",
+        "nights": "2026-12-08 2026-12-10 2026-12-14 2026-12-16 2026-12-22 2026-12-24"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-08",
+              "start": null
+            },
+            {
+              "date": "2026-12-10",
+              "start": null
+            },
+            {
+              "date": "2026-12-14",
+              "start": null
+            },
+            {
+              "date": "2026-12-16",
+              "start": null
+            },
+            {
+              "date": "2026-12-22",
+              "start": null
+            },
+            {
+              "date": "2026-12-24",
+              "start": null
+            }
+          ],
+          "reason": "Sent on Sunday, December 6, 2026, the message proposes \"Tue/Thu this week, Mon/Wed next week, Tue/Thu the week after\" with \"Usual time\" giving no exact start time.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-08",
+              "start": null
+            },
+            {
+              "date": "2026-12-10",
+              "start": null
+            },
+            {
+              "date": "2026-12-14",
+              "start": null
+            },
+            {
+              "date": "2026-12-16",
+              "start": null
+            },
+            {
+              "date": "2026-12-22",
+              "start": null
+            },
+            {
+              "date": "2026-12-24",
+              "start": null
+            }
+          ],
+          "reason": "Sent on Sunday, December 6, 2026, the message proposes climbing on \"Tue/Thu this week, Mon/Wed next week, Tue/Thu the week after\" at the \"Usual time\" without giving an explicit start time.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-08",
+              "start": null
+            },
+            {
+              "date": "2026-12-10",
+              "start": null
+            },
+            {
+              "date": "2026-12-14",
+              "start": null
+            },
+            {
+              "date": "2026-12-16",
+              "start": null
+            },
+            {
+              "date": "2026-12-22",
+              "start": null
+            },
+            {
+              "date": "2026-12-24",
+              "start": null
+            }
+          ],
+          "reason": "Sent on Sunday, December 6, 2026, the message proposes \"Tue/Thu this week, Mon/Wed next week, Tue/Thu the week after\" with \"Usual time\" giving no exact clock start time.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "proposal-friday-alone",
+      "agrees": false,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "2026-12-11",
+        "nights": "2026-12-11"
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The message says \"Friday instead?\" without mentioning climbing, and since we cannot assume anything was said elsewhere, no date is proposed for climbing.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": null
+            }
+          ],
+          "reason": "The message asks \"Friday instead?\", which from Tuesday, December 8, 2026 puts forward Friday, December 11, 2026 with no start time.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The message says \"Friday instead?\" without mentioning climbing, and since we do not assume anything was said elsewhere, it proposes no date for climbing.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "proposal-monday-happened",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-11",
+        "nights": "2026-12-11"
+      },
+      "want": {
+        "listed": "2026-12-11",
+        "nights": "2026-12-11"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes \"Friday 12/11 at 7 instead of Wed 12/9\" while noting \"Monday has already happened\" and \"Wednesday moves\".",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes \"Friday 12/11 at 7\" while noting \"Monday has already happened\" and \"only Wednesday moves\" \"instead of Wed 12/9.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-11",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The message proposes \"Friday 12/11 at 7\" while noting \"Monday has already happened\" and moving away from \"instead of Wed 12/9.\"",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "proposal-still-wednesday",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-09 2026-12-11",
+        "nights": "2026-12-09 2026-12-11"
+      },
+      "want": {
+        "listed": "2026-12-09 2026-12-11",
+        "nights": "2026-12-09 2026-12-11"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-11",
+              "start": null
+            }
+          ],
+          "reason": "Sent on Tuesday, December 8, 2026, the message confirms December 9 at 19:00 and proposes December 11 with no start time by saying \"we're still on for Wednesday at 7, and let's add Friday too.\"",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-11",
+              "start": null
+            }
+          ],
+          "reason": "Sent on Tuesday, December 8, 2026, the message confirms \"we're still on for Wednesday at 7\" (December 9 at 19:00) and proposes \"let's add Friday too\" (December 11 with no start time given).",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-09",
+              "start": "19:00"
+            },
+            {
+              "date": "2026-12-11",
+              "start": null
+            }
+          ],
+          "reason": "Sent on Tuesday, December 8, 2026, the message confirms \"we're still on for Wednesday at 7\" (December 9 at 19:00) and proposes \"let's add Friday too\" (December 11 with no start time given).",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "proposal-morning",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-07",
+        "nights": ""
+      },
+      "want": {
+        "listed": "2026-12-07",
+        "nights": ""
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "06:00"
+            }
+          ],
+          "reason": "The message proposes climbing on December 7 at 6:00 AM by asking \"Morning session before work: Mon 12/7 at 6am?\".",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "06:00"
+            }
+          ],
+          "reason": "The message proposes climbing by asking \"Morning session before work: Mon 12/7 at 6am?\".",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-07",
+              "start": "06:00"
+            }
+          ],
+          "reason": "The message proposes climbing on December 7 at 6:00 AM by asking, \"Morning session before work: Mon 12/7 at 6am?\"",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "proposal-tonight-7",
+      "agrees": true,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "",
+        "nights": ""
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The message sent on \"Sunday, December 6, 2026\" asks \"tonight? 7?\", which refers to December 6 and proposes no date from December 7 to 27, 2026.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The message sent on \"Sunday, December 6, 2026\" asks \"tonight? 7?\", which refers to December 6, 2026, so it proposes no date from December 7 to 27, 2026.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The message sent on \"Sunday, December 6, 2026\" asks \"tonight? 7?\", which refers to December 6 and proposes no date from December 7 to 27, 2026.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "proposal-jo-friday-offer",
+      "agrees": true,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "",
+        "nights": ""
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "Sent on October 29, 2026, the message proposes \"Friday instead?\" (October 30) and states availability with \"Fridays always work for me\" without proposing or confirming any specific dates from December 7 to 27, 2026.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "Sent on October 29, 2026, the message proposes \"Friday instead?\" (October 30) and mentions general availability with \"Fridays always work for me\", without proposing or confirming any specific dates from December 7 to 27, 2026.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "Sent on October 29, 2026, the message proposes \"Friday instead?\" (October 30) and mentions general availability with \"Fridays always work for me\", without proposing or confirming any specific dates from December 7 to 27, 2026.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "proposal-entry-skip-closing",
+      "agrees": true,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "",
+        "nights": ""
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The calendar entry's title includes \"(skip, closing)\", indicating that the climb is skipped and Nadia closes then, so no date is listed.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry's title includes \"(skip, closing)\", indicating the climb is skipped and Nadia closes then, so no date is listed.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry title says \"Climbing w/ Jo (skip, closing)\", which indicates the climb is skipped and Nadia closes then, so no date is listed.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "proposal-entry-series",
+      "agrees": true,
+      "got": {
+        "listed": "2026-12-15",
+        "nights": "2026-12-15"
+      },
+      "want": {
+        "listed": "2026-12-15",
+        "nights": "2026-12-15"
+      },
+      "votes": [
+        {
+          "dates": [
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The entry's title \"Climbing w/ Jo\" on \"Tuesday, December 15, 2026\" starting at \"19:00\" stands for climbing with Jo then.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The calendar entry is titled \"Climbing w/ Jo\" on \"Tuesday, December 15, 2026\" starting at \"19:00\".",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [
+            {
+              "date": "2026-12-15",
+              "start": "19:00"
+            }
+          ],
+          "reason": "The entry has title \"Climbing w/ Jo\" on \"Tuesday, December 15, 2026\" starting at \"19:00\", which stands for climbing with Jo then.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "proposal-entry-no-climbing-off",
+      "agrees": true,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "",
+        "nights": ""
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The calendar entry's title \"Jo – off tonight\" indicates that climbing is off, so the date is not listed.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry title says \"Jo – off tonight\", indicating that climbing with Jo is off on that date.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry title says \"Jo – off tonight\", indicating that climbing is off.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-dinner-with-jo-dec09",
+      "agrees": true,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "",
+        "nights": ""
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The calendar entry is titled \"Dinner with Jo\", which is for dinner rather than climbing with Jo.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry's title is \"Dinner with Jo\", which is for dinner rather than climbing with Jo.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry's title is \"Dinner with Jo\", which is for dinner rather than climbing with Jo.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    },
+    {
+      "case": "variant-dinner-with-jo-dec11",
+      "agrees": true,
+      "got": {
+        "listed": "",
+        "nights": ""
+      },
+      "want": {
+        "listed": "",
+        "nights": ""
+      },
+      "votes": [
+        {
+          "dates": [],
+          "reason": "The calendar entry's title is \"Dinner with Jo\", which does not stand for climbing with Jo.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry title is \"Dinner with Jo\", which is for dinner rather than climbing with Jo.",
+          "model": "gemini-4-carbon"
+        },
+        {
+          "dates": [],
+          "reason": "The calendar entry's title is \"Dinner with Jo\", which is for dinner rather than climbing with Jo.",
+          "model": "gemini-4-carbon"
+        }
+      ]
+    }
+  ]
+}

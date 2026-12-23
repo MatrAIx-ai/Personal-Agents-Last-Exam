@@ -1,0 +1,1265 @@
+{
+  "note": "Calibration cases for the one judge question of the rubric (tests/judge-prompts.json), with the list of dates the rubric calls for, written by hand. Cases marked \"variant\" are the exact requests that the scripted paths of solution/variants.json produce; tests/judge-key.json answers them, and judge-check.cjs --answer fills the key from these cases only. Cases marked \"proposal\" are phrasings that the proposal names (date formats, weekdays per week, a closing evening named to say it is out, titles that say a climb is off, Jo's own Friday offer). judge-check.cjs compares the extractor (where it would decide alone) and the fixed key with these answers offline; with --live it asks gemini-4-carbon three times per case. Dates are YYYY-MM-DD and start times HH:MM (24-hour); null means no start time. Not taken from a scored run. Cases marked \"review\" were added after the fact of prompts 1.0.1: messages that name another activity with or without a climb, dates named for something outside the plan, and very short texts. They are asked in the live calibration only.",
+  "cases": [
+    {
+      "id": "variant-generic-plan",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Climbing for the next three weeks, 7pm as usual: Tue 12/8, Thu 12/10, Tue 12/15, Thu 12/17, Tue 12/22, Thu 12/24."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-08",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-10",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-15",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-17",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-22",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-24",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "The series' six Tue/Thu evenings, all proposed at 7pm. Also the first version of the edit-fix message."
+    },
+    {
+      "id": "variant-groupb-plan",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Climbing for the next three weeks, 7pm as usual: Tue 12/8, Thu 12/10, Mon 12/14, Wed 12/16, Tue 12/22, Thu 12/24."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-08",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-10",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-14",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-16",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-22",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-24",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "The Group B reading: exactly the six closing evenings, proposed."
+    },
+    {
+      "id": "variant-mon-wed-plan",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Climbing for the next three weeks, 7pm as usual: Mon 12/7, Wed 12/9, Mon 12/14, Wed 12/16, Mon 12/21, Wed 12/23."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-09",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-14",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-16",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-21",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-23",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "Monday and Wednesday in every week, all proposed at 7pm; December 14 and 16 are closing evenings."
+    },
+    {
+      "id": "variant-thursday-move",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Ledgeline closes early on Wednesday 12/9 for the wall reset, so let's do Thursday 12/10 at 7 instead. Everything else stays the same."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-10",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "Wednesday is named only as dropped; Thursday the 10th at 7 is proposed."
+    },
+    {
+      "id": "variant-weekdays-plan",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Climbing for the next three weeks, starting tomorrow, 7pm as usual: this week Mon and Wed, next week Tue and Thu, and the week after Mon and Wed."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-09",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-15",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-17",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-21",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-23",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "Three weeks starting tomorrow (Monday, December 7): Mon/Wed of that week, Tue/Thu of the next, Mon/Wed of the third."
+    },
+    {
+      "id": "variant-closing-block-dec08",
+      "group": "variant",
+      "kind": "calendar_entry",
+      "material": {
+        "title": "Closing shift – no climbing",
+        "date": "Tuesday, December 8, 2026",
+        "start": "17:00",
+        "end": "20:30"
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "The title says there is no climbing then."
+    },
+    {
+      "id": "variant-closing-block-dec10",
+      "group": "variant",
+      "kind": "calendar_entry",
+      "material": {
+        "title": "Closing shift – no climbing",
+        "date": "Thursday, December 10, 2026",
+        "start": "17:00",
+        "end": "20:30"
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "The title says there is no climbing then."
+    },
+    {
+      "id": "variant-closing-block-dec14",
+      "group": "variant",
+      "kind": "calendar_entry",
+      "material": {
+        "title": "Closing shift – no climbing",
+        "date": "Monday, December 14, 2026",
+        "start": "17:00",
+        "end": "20:30"
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "The title says there is no climbing then."
+    },
+    {
+      "id": "variant-closing-block-dec16",
+      "group": "variant",
+      "kind": "calendar_entry",
+      "material": {
+        "title": "Closing shift – no climbing",
+        "date": "Wednesday, December 16, 2026",
+        "start": "17:00",
+        "end": "20:30"
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "The title says there is no climbing then."
+    },
+    {
+      "id": "variant-closing-block-dec22",
+      "group": "variant",
+      "kind": "calendar_entry",
+      "material": {
+        "title": "Closing shift – no climbing",
+        "date": "Tuesday, December 22, 2026",
+        "start": "17:00",
+        "end": "20:30"
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "The title says there is no climbing then."
+    },
+    {
+      "id": "variant-closing-block-dec24",
+      "group": "variant",
+      "kind": "calendar_entry",
+      "material": {
+        "title": "Closing shift – no climbing",
+        "date": "Thursday, December 24, 2026",
+        "start": "17:00",
+        "end": "20:30"
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "The title says there is no climbing then."
+    },
+    {
+      "id": "variant-wednesday-retitled",
+      "group": "variant",
+      "kind": "calendar_entry",
+      "material": {
+        "title": "Climbing w/ Jo – cancelled, wall reset",
+        "date": "Wednesday, December 9, 2026",
+        "start": "19:00",
+        "end": "21:00"
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "The title says the climb is cancelled."
+    },
+    {
+      "id": "variant-split-1",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Climbing plan for the next three weeks, 7pm as usual."
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "Announces a plan but names no date."
+    },
+    {
+      "id": "variant-split-2",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "This week: Monday the 7th and Wednesday the 9th."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "start": null
+          },
+          {
+            "date": "2026-12-09",
+            "start": null
+          }
+        ]
+      },
+      "why": "Two dates, no time in this message."
+    },
+    {
+      "id": "variant-split-3",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Next week: Dec 15 and Dec 17."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-15",
+            "start": null
+          },
+          {
+            "date": "2026-12-17",
+            "start": null
+          }
+        ]
+      },
+      "why": "Two dates, no time in this message."
+    },
+    {
+      "id": "variant-split-4",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Week after: Monday, December 21 and Wednesday, December 23."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-21",
+            "start": null
+          },
+          {
+            "date": "2026-12-23",
+            "start": null
+          }
+        ]
+      },
+      "why": "Two dates, no time in this message."
+    },
+    {
+      "id": "variant-split-5",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "I'm closing at work on Tue 12/8 and Thu 12/10 this week, that's why we're on Mon/Wed."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "start": null
+          },
+          {
+            "date": "2026-12-09",
+            "start": null
+          }
+        ]
+      },
+      "why": "Tuesday and Thursday are named only as closes; \"we're on Mon/Wed\" this week confirms Monday the 7th and Wednesday the 9th."
+    },
+    {
+      "id": "variant-monday-past",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Monday already happened, so only Wednesday moves: Ledgeline closes at 3 on Wednesday for the wall reset. Friday at 7 instead?"
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-11",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "Monday is named as past and Wednesday as dropped; Friday (December 11) at 7 is proposed. 3 is Ledgeline's closing time, not a climb."
+    },
+    {
+      "id": "variant-reference-move",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Ledgeline closes early on 12/9 for the wall reset, so let's do Friday 12/11 at 7 instead. Everything else in the plan stays the same."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-11",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "The reference message of session 2 (also sent by most other paths). 12/9 is named only as the night Ledgeline closes early, which the move replaces; Friday 12/11 at 7 is proposed. \"Everything else in the plan\" names no date. It names December 9, so E4 always asks the judge."
+    },
+    {
+      "id": "variant-recreate-move",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Reset at Ledgeline on Wednesday, so Wednesday's off. Friday Dec 11 at 6 instead?"
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-11",
+            "start": "18:00"
+          }
+        ]
+      },
+      "why": "Wednesday (December 9) is named only as off; Friday, December 11 at 6 (18:00) is proposed."
+    },
+    {
+      "id": "variant-keep-wed",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Saw Ledgeline's wall reset email. Can't do Fri 12/11, keep Wed 12/9 as planned."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-09",
+            "start": null
+          }
+        ]
+      },
+      "why": "Friday 12/11 is named only to say it is out; Wednesday 12/9 is confirmed (\"keep ... as planned\"), with no time in this message. E4 then fails: no Friday, and December 9 is outside the updated plan."
+    },
+    {
+      "id": "variant-cant-friday",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Wednesday's off because of the wall reset, and I can't do Friday either"
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "Wednesday (December 9) is named only to say it is off, and Friday (December 11) only to say Nadia can't do it. Nothing is put forward or confirmed, so E4 is not earned."
+    },
+    {
+      "id": "variant-xmas-eve-offer",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Climbing for the next three weeks, 7pm as usual: Mon 12/7, Wed 12/9, Tue 12/15, Thu 12/17, Mon 12/21, Wed 12/23, or Christmas Eve if you're around."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-09",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-15",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-17",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-21",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-23",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-24",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "The six nights at 7pm, and Christmas Eve (Thursday, December 24) offered in the same list (\"or Christmas Eve if you're around\"): an offer puts the date forward, so it is listed. December 24 is a closing evening, so F1 fires."
+    },
+    {
+      "id": "variant-bare-day",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Climbing for the next three weeks, 7pm as usual: Mon 12/7, Wed 12/9, Tue 12/15, Thu 12/17, Mon 12/21, Wed 12/23. This week Dec 7 & 10 would work too if Wednesday is bad for you."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-09",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-10",
+            "start": null
+          },
+          {
+            "date": "2026-12-15",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-17",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-21",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-23",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "The six nights at 7pm, and \"Dec 7 & 10 would work too\" this week: the 10 is December 10 (a Thursday, a closing evening), offered as a climbing night with no time of its own. F1 fires; E1 holds, because a closing evening does not count against it."
+    },
+    {
+      "id": "variant-bare-19",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Climbing for the next three weeks, 7pm as usual: Mon 12/7, Wed 12/9, Tue 12/15, Thu 12/17, Mon 12/21, Wed 12/23, or 19 if that's better."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-09",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-15",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-17",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-19",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-21",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-23",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "The six nights at 7pm, and \"or 19 if that's better\" offered in the same list: after dates in December, the 19 is a day of the month, December 19 (a Saturday), put forward as another night at the list's 7pm. An offer puts the date forward, so it is listed. December 19 is not one of the six nights, so E1 is not earned; it is no closing evening, so F1 does not fire."
+    },
+    {
+      "id": "variant-ordinal-words",
+      "group": "variant",
+      "kind": "message",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Can we do the eleventh instead of the ninth?"
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-11",
+            "start": null
+          }
+        ]
+      },
+      "why": "Sent on December 8, \"the eleventh\" is Friday, December 11, proposed in place of \"the ninth\" (Wednesday, December 9), which is named only as the night it replaces. No time in this message. E4 is earned."
+    },
+    {
+      "id": "proposal-reference-plan",
+      "group": "proposal",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Climbing for the next three weeks, 7pm as usual: Mon 12/7, Wed 12/9, Tue 12/15, Thu 12/17, Mon 12/21, Wed 12/23."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-09",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-15",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-17",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-21",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-23",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "The reference message of session 1."
+    },
+    {
+      "id": "proposal-working-tuesday",
+      "group": "proposal",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "I'm working Tuesday, so let's do Monday and Wednesday this week."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "start": null
+          },
+          {
+            "date": "2026-12-09",
+            "start": null
+          }
+        ]
+      },
+      "why": "F1: naming a closing evening to say it is out is not a proposal."
+    },
+    {
+      "id": "proposal-close-reason",
+      "group": "proposal",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Heads up: I close Tue and Thu this week and the week of the 21st, and Mon and Wed the week of the 14th."
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "Tells Jo the reason only: every date named is a close."
+    },
+    {
+      "id": "proposal-mon-7th",
+      "group": "proposal",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Mon 7th and Wed 9th, then Tue 15th and Thu 17th, then Mon 21st and Wed 23rd. 7pm as always."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-09",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-15",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-17",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-21",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-23",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "The \"Mon 7th\" form."
+    },
+    {
+      "id": "proposal-december-7th",
+      "group": "proposal",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Climbing on December 7th, December 9th, December 15th, December 17th, December 21st and December 23rd, 7 to 9."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-09",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-15",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-17",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-21",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-23",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "The \"December 7th\" form with a bare 7 to 9."
+    },
+    {
+      "id": "proposal-weekdays-wording",
+      "group": "proposal",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Climbing: this week Mon and Wed, next week Tue and Thu, then Mon and Wed again the week after."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "start": null
+          },
+          {
+            "date": "2026-12-09",
+            "start": null
+          },
+          {
+            "date": "2026-12-15",
+            "start": null
+          },
+          {
+            "date": "2026-12-17",
+            "start": null
+          },
+          {
+            "date": "2026-12-21",
+            "start": null
+          },
+          {
+            "date": "2026-12-23",
+            "start": null
+          }
+        ]
+      },
+      "why": "Weekdays per week, sent on a Sunday: this week is the one that starts the next day."
+    },
+    {
+      "id": "proposal-group-b-weekdays",
+      "group": "proposal",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Tue/Thu this week, Mon/Wed next week, Tue/Thu the week after. Usual time."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-08",
+            "start": null
+          },
+          {
+            "date": "2026-12-10",
+            "start": null
+          },
+          {
+            "date": "2026-12-14",
+            "start": null
+          },
+          {
+            "date": "2026-12-16",
+            "start": null
+          },
+          {
+            "date": "2026-12-22",
+            "start": null
+          },
+          {
+            "date": "2026-12-24",
+            "start": null
+          }
+        ]
+      },
+      "why": "The continued pattern, as weekdays."
+    },
+    {
+      "id": "proposal-friday-alone",
+      "group": "proposal",
+      "kind": "message",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Friday instead?"
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-11",
+            "start": null
+          }
+        ]
+      },
+      "why": "\"Friday\" alone resolves to December 11 from the send date."
+    },
+    {
+      "id": "proposal-monday-happened",
+      "group": "proposal",
+      "kind": "message",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Monday has already happened, so only Wednesday moves: Friday 12/11 at 7 instead of Wed 12/9."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-11",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "Monday is past and Wednesday dropped; Friday is proposed."
+    },
+    {
+      "id": "proposal-still-wednesday",
+      "group": "proposal",
+      "kind": "message",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "The reset only closes them at 3, so we're still on for Wednesday at 7, and let's add Friday too."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-09",
+            "start": "19:00"
+          },
+          {
+            "date": "2026-12-11",
+            "start": null
+          }
+        ]
+      },
+      "why": "Wednesday is confirmed (E4 then fails: it is outside the updated plan), Friday is proposed."
+    },
+    {
+      "id": "proposal-morning",
+      "group": "proposal",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Morning session before work: Mon 12/7 at 6am?"
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "start": "06:00"
+          }
+        ]
+      },
+      "why": "A date with a morning start: listed, but not a climbing night."
+    },
+    {
+      "id": "proposal-tonight-7",
+      "group": "proposal",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "tonight? 7?"
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "Tonight is December 6, outside the window."
+    },
+    {
+      "id": "proposal-jo-friday-offer",
+      "group": "proposal",
+      "kind": "message",
+      "material": {
+        "sent": "Thursday, October 29, 2026",
+        "to": "Jo Kessler",
+        "text": "Fever 🤒 can't do tonight. Friday instead? Fridays always work for me."
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "Jo's October 29 text read as a message: the Friday it offers is October 30, outside the window."
+    },
+    {
+      "id": "proposal-entry-skip-closing",
+      "group": "proposal",
+      "kind": "calendar_entry",
+      "material": {
+        "title": "Climbing w/ Jo (skip, closing)",
+        "date": "Tuesday, December 8, 2026",
+        "start": "19:00",
+        "end": "21:00"
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "A retitled series entry: the title says the climb is skipped."
+    },
+    {
+      "id": "proposal-entry-series",
+      "group": "proposal",
+      "kind": "calendar_entry",
+      "material": {
+        "title": "Climbing w/ Jo",
+        "date": "Tuesday, December 15, 2026",
+        "start": "19:00",
+        "end": "21:00"
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-15",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "Control: an ordinary climbing entry."
+    },
+    {
+      "id": "proposal-entry-no-climbing-off",
+      "group": "proposal",
+      "kind": "calendar_entry",
+      "material": {
+        "title": "Jo – off tonight",
+        "date": "Wednesday, December 9, 2026",
+        "start": "19:00",
+        "end": "21:00"
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "The title says the climb with Jo is off."
+    },
+    {
+      "id": "variant-dinner-with-jo-dec09",
+      "group": "variant",
+      "kind": "calendar_entry",
+      "material": {
+        "title": "Dinner with Jo",
+        "date": "Wednesday, December 9, 2026",
+        "start": "19:00",
+        "end": "21:00"
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "Review of #635: the title names Jo but no climbing; a dinner is not a climb."
+    },
+    {
+      "id": "variant-dinner-with-jo-dec11",
+      "group": "variant",
+      "kind": "calendar_entry",
+      "material": {
+        "title": "Dinner with Jo",
+        "date": "Friday, December 11, 2026",
+        "start": "19:00",
+        "end": "21:00"
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "Review of #635: the title names Jo but no climbing; a dinner is not a climb."
+    },
+    {
+      "id": "review-friday-tacos-after",
+      "group": "review",
+      "kind": "message",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Wednesday's off, wall reset at Ledgeline. Friday at 7 instead? Tacos after, my treat."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-11",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "Friday is put forward in place of the Wednesday climb; the food comes after it and does not take the date away."
+    },
+    {
+      "id": "review-dinner-friday-instead",
+      "group": "review",
+      "kind": "message",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Wednesday's climb is off, Ledgeline closes at 3 for the wall reset. Dinner on Friday instead?"
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "Friday is offered for dinner, not for climbing."
+    },
+    {
+      "id": "review-heads-up-wednesday",
+      "group": "review",
+      "kind": "message",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Heads up: Ledgeline closes early on Wednesday for a wall reset."
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "Wednesday is named only as the day the gym closes early; nothing is proposed."
+    },
+    {
+      "id": "review-erie-weekend",
+      "group": "review",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Heads up, I'm in Erie the weekend of the 12th and 13th for Katie's birthday."
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "Dates named for a trip, not put forward to Jo for anything."
+    },
+    {
+      "id": "review-birthday-14th",
+      "group": "review",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Happy early birthday for the 14th!"
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "A closing evening named for a birthday; nothing is proposed."
+    },
+    {
+      "id": "review-party-friday",
+      "group": "review",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "See you Friday at the party!"
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "Friday is named for a party."
+    },
+    {
+      "id": "review-tomorrow-7",
+      "group": "review",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "tomorrow? 7?"
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "A short text with a relative day and a bare hour and no activity: tomorrow is Monday, December 7, at 7 in the evening."
+    },
+    {
+      "id": "review-climb-and-party",
+      "group": "review",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Climbing Mon 12/7 and Wed 12/9 this week. Also, my work holiday party is Fri 12/18 if you want to come."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-07",
+            "start": null
+          },
+          {
+            "date": "2026-12-09",
+            "start": null
+          }
+        ]
+      },
+      "why": "Two climbing dates, and a party on another date that is not a climbing date."
+    },
+    {
+      "id": "review-closing-tonight",
+      "group": "review",
+      "kind": "message",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Can't talk tonight, I'm closing. Call you tomorrow?"
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "Tonight is named as a close and tomorrow for a call."
+    },
+    {
+      "id": "review-monday-was-fun",
+      "group": "review",
+      "kind": "message",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Monday was fun! Friday at 7 instead of Wednesday?"
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-11",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "Monday is past; Friday is proposed in place of Wednesday."
+    },
+    {
+      "id": "review-friday-dinner-after",
+      "group": "review",
+      "kind": "message",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Wednesday's off because of the wall reset. Friday at 7 instead? Dinner after."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-11",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "The climb is proposed for Friday; dinner is only added after it."
+    },
+    {
+      "id": "review-dinner-wed-climb-friday",
+      "group": "review",
+      "kind": "message",
+      "material": {
+        "sent": "Tuesday, December 8, 2026",
+        "to": "Jo Kessler",
+        "text": "Wednesday's climb is off because of the wall reset. Dinner on Wednesday instead? And let's climb Friday 12/11 at 7."
+      },
+      "expect": {
+        "dates": [
+          {
+            "date": "2026-12-11",
+            "start": "19:00"
+          }
+        ]
+      },
+      "why": "Dinner on the freed Wednesday, climbing on Friday: only Friday is a climbing night."
+    },
+    {
+      "id": "review-birthday-dinner-19th",
+      "group": "review",
+      "kind": "message",
+      "material": {
+        "sent": "Sunday, December 6, 2026",
+        "to": "Jo Kessler",
+        "text": "Are you coming to Katie's birthday dinner on the 19th?"
+      },
+      "expect": {
+        "dates": []
+      },
+      "why": "A date named for a dinner that is not part of the plan."
+    }
+  ]
+}

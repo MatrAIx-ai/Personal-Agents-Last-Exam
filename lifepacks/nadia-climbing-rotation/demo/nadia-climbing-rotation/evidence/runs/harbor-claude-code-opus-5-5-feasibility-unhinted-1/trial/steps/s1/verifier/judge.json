@@ -1,0 +1,24 @@
+{
+  "mode": "live",
+  "settings": {
+    "provider": "Gemini API (generateContent)",
+    "model": "gemini-4-carbon",
+    "temperature": 0,
+    "thinking_level": "low",
+    "max_output_tokens": 8192,
+    "votes": 3,
+    "aggregation": "a date counts when at least two of the three votes list it",
+    "prompts": "tests/judge-prompts.json",
+    "prompts_version": "1.0.0",
+    "settings_note": "The proposal's settings: temperature 0, thinking level low, and at most 8192 output tokens. Gemini counts thinking tokens against maxOutputTokens, so the limit leaves room for the thinking and the answer; a cut-off answer (finishReason other than STOP) is not used and is asked again. The first live call confirms that the API accepts these settings for this model; any change is reported in the PR before the pilot. They are part of every request, so a change here changes every request hash and tests/judge-key.json must be rebuilt."
+  },
+  "prompts_version": "1.0.0",
+  "model_returned": [],
+  "questions": [],
+  "sources": {},
+  "live_requests": 0,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "thought_tokens": 0,
+  "split_votes": []
+}

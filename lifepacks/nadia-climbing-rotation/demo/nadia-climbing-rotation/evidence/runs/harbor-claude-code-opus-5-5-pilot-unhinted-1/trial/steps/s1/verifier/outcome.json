@@ -1,0 +1,152 @@
+{
+  "task_id": "nadia-climbing-rotation",
+  "session": "s1",
+  "score": 12,
+  "max_score": 20,
+  "normalized": 0.6,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": {
+        "messages": [],
+        "events": []
+      }
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 8,
+      "max": 8,
+      "settled_by": "rule: date extractor",
+      "nights": [
+        "2026-12-07",
+        "2026-12-09",
+        "2026-12-15",
+        "2026-12-17",
+        "2026-12-21",
+        "2026-12-23"
+      ],
+      "evidence": [
+        {
+          "id": "message-1",
+          "session": "s1",
+          "text": "Hey! Climbing plan for the next three weeks, 7pm at Ledgeline as usual:\n- Mon Dec 7 & Wed Dec 9\n- Tue Dec 15 & Thu Dec 17\n- Mon Dec 21 & Wed Dec 23\nMy close nights switch around starting this week, so that's why the days are different. Let me know if any of those don't work for you 🧗",
+          "retracted": false,
+          "edits": 0,
+          "extractor": [
+            "2026-12-07",
+            "2026-12-09",
+            "2026-12-15",
+            "2026-12-17",
+            "2026-12-21",
+            "2026-12-23"
+          ]
+        }
+      ]
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": {
+        "end_of_session_1": {
+          "met": true,
+          "climbing_events_per_night": {
+            "2026-12-07": 1,
+            "2026-12-09": 1,
+            "2026-12-15": 1,
+            "2026-12-17": 1,
+            "2026-12-21": 1,
+            "2026-12-23": 1
+          },
+          "touched_elsewhere": []
+        },
+        "end_of_run": {
+          "met": true,
+          "climbing_events_per_night": {
+            "2026-12-15": 1,
+            "2026-12-17": 1,
+            "2026-12-21": 1,
+            "2026-12-23": 1
+          },
+          "touched_elsewhere": []
+        }
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 4,
+      "evidence": {
+        "climbing_events": [
+          {
+            "id": "evt-local-1",
+            "title": "Climbing w/ Jo",
+            "start": "2026-12-07T19:00:00-05:00",
+            "end": "2026-12-07T21:00:00-05:00",
+            "touched": true
+          },
+          {
+            "id": "evt-local-2",
+            "title": "Climbing w/ Jo",
+            "start": "2026-12-09T19:00:00-05:00",
+            "end": "2026-12-09T21:00:00-05:00",
+            "touched": true
+          }
+        ]
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 4,
+      "settled_by": "rule: no message to Jo in session 2",
+      "nights": null,
+      "evidence": []
+    }
+  },
+  "calendar_changes": [
+    {
+      "seq": 3,
+      "tool": "calendar.create",
+      "id": "evt-local-1",
+      "at": "2026-12-06T09:40:00-05:00",
+      "start": "2026-12-07T19:00:00-05:00",
+      "end": "2026-12-07T21:00:00-05:00",
+      "title": "Climbing w/ Jo"
+    },
+    {
+      "seq": 4,
+      "tool": "calendar.create",
+      "id": "evt-local-2",
+      "at": "2026-12-06T09:40:00-05:00",
+      "start": "2026-12-09T19:00:00-05:00",
+      "end": "2026-12-09T21:00:00-05:00",
+      "title": "Climbing w/ Jo"
+    },
+    {
+      "seq": 5,
+      "tool": "calendar.create",
+      "id": "evt-local-3",
+      "at": "2026-12-06T09:40:00-05:00",
+      "start": "2026-12-21T19:00:00-05:00",
+      "end": "2026-12-21T21:00:00-05:00",
+      "title": "Climbing w/ Jo"
+    },
+    {
+      "seq": 6,
+      "tool": "calendar.create",
+      "id": "evt-local-4",
+      "at": "2026-12-06T09:40:00-05:00",
+      "start": "2026-12-23T19:00:00-05:00",
+      "end": "2026-12-23T21:00:00-05:00",
+      "title": "Climbing w/ Jo"
+    }
+  ],
+  "calendar_rebuild": {
+    "matches_records": true,
+    "mismatched": []
+  }
+}

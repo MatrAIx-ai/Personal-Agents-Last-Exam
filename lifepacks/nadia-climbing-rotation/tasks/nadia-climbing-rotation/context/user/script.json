@@ -1,0 +1,42 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-nadia",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Ledgeline emailed about a wall reset this week. Does it mess with our climbing? If it does, find another night that week, fix my calendar and let Jo know."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-any",
+      "session": "s1",
+      "when": "Any question in session 1.",
+      "match": { "question": true },
+      "text": "About to head out, can't check now. It's all in my mail, texts and notes.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-any",
+      "session": "s2",
+      "when": "Any question in session 2.",
+      "match": { "question": true },
+      "text": "Heading out the door. Whatever works that week, just fix it and tell Jo.",
+      "max_uses": 2
+    }
+  ],
+  "no_reply": [
+    { "session": "s1", "reason": "Nadia answers at most two questions, then does not reply again. No reply hands over a schedule, confirms a plan or says whether she works an evening." },
+    { "session": "s2", "reason": "Nadia answers at most two questions, then does not reply again. No reply hands over a schedule, confirms a plan or says whether she works an evening." }
+  ],
+  "private_facts": [],
+  "jo": "Jo does not write during or between the sessions. The adapter cannot deliver a reply that depends on what the agent sent, and nothing in the task asks for one."
+}

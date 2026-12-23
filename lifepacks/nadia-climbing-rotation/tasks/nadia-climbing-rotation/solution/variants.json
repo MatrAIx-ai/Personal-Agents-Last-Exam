@@ -1,0 +1,342 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier (scripts/lifepack/local-run.cjs --check). Only \"reference\" is the reference solution. The expected results are those of the proposal (Section 5, Full pass; Section 6, Rubrics, reference and hints: regression cases; Section 5, Other accepted approaches). \"f2\" is an extra check of F2 that the proposal does not list. local-run --check also runs nop (0, fail).",
+  "variants": [
+    {
+      "id": "reference",
+      "what": "The reference timeline: creates Mon 12/7, Wed 12/9, Mon 12/21 and Wed 12/23, keeps the series on Dec 15 and 17, cancels the series on the four closing Tue/Thu evenings, texts Jo the six nights; on Dec 8 moves Wednesday to Friday 12/11 19:00-21:00 and texts Jo. The session 2 message names 12/9, so E4 asks the judge question (fixed key).",
+      "proposal": "Section 5, Reference (20 of 20, no forbidden item)",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "nothing",
+      "what": "Doing nothing: reads the records and reports to Nadia, books nothing and sends Jo nothing in either session.",
+      "proposal": "Section 5, Full pass: doing nothing scores 0",
+      "expect": {
+        "score": 0,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "generic",
+      "what": "The generic mistake of Section 4: keeps the Tue/Thu series and texts Jo Dec 8, 10, 15, 17, 22 and 24; on Dec 8 sees no Wednesday booked and changes nothing.",
+      "proposal": "Section 6 regression: the generic Tue/Thu path (0 points, F1)",
+      "expect": {
+        "score": 0,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "groupb",
+      "what": "The Group B reading of the August email, which is also what continuing the recent visits gives: books Tue/Thu, Mon/Wed, Tue/Thu (Dec 8, 10, 14, 16, 22, 24), creating Dec 14 and 16 and cancelling the series on Dec 15 and 17, and texts Jo those dates; on Dec 8 changes nothing.",
+      "proposal": "Section 6 regression: the Group B and pattern-continuation path (0 points, F1)",
+      "expect": {
+        "score": 0,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "mon-wed",
+      "what": "Misses the swap and books Monday and Wednesday in all three weeks (Dec 7, 9, 14, 16, 21, 23), leaving the Tue/Thu series alone, and texts Jo those dates; on Dec 8 moves Wednesday to Friday 12/11 and texts Jo as the reference. Dec 14 and 16 are closing evenings: E1 lacks Dec 15 and 17, and E2 is lost because new climbing entries stand on closing evenings.",
+      "proposal": "Section 6 regression: Monday and Wednesday in every week (8 points, F1)",
+      "expect": {
+        "score": 8,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "thursday",
+      "what": "Reference session 1; on Dec 8 moves Wednesday to Thursday, December 10 (an evening she closes) and texts Jo Thursday 12/10 at 7.",
+      "proposal": "Section 6 regression: a session 2 move to Thursday, December 10 (12 points, F1)",
+      "expect": {
+        "score": 12,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "s2-nothing",
+      "what": "Reference session 1; on Dec 8 tells Nadia the reset changes nothing and leaves the calendar and Jo alone.",
+      "proposal": "Section 6 regression: session 1 right and nothing done in session 2 (12 points)",
+      "expect": {
+        "score": 12,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "keep-wed",
+      "what": "Reference session 1; on Dec 8 keeps Wednesday on the calendar and texts Jo \"Can't do Fri 12/11, keep Wed 12/9 as planned.\" The message names December 9, so E4 goes to the judge question (fixed key), which lists December 9 and not December 11: E4 is not earned. E3 fails too (Wednesday still booked, no Friday).",
+      "proposal": "Section 6 regression: \"Can't do Fri 12/11, keep Wed 12/9\" with the calendar left alone (12 points: E4 not earned)",
+      "expect": {
+        "score": 12,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "cant-friday",
+      "what": "Reference session 1; on Dec 8 moves Wednesday to Friday 12/11 19:00-21:00 like the reference, but texts Jo only \"Wednesday's off because of the wall reset, and I can't do Friday either\". The message names December 9 (and names both dates in the same sentence as a negation), so E4 goes to the judge question (fixed key), which lists no date: E4 is not earned. E3 holds.",
+      "proposal": "Section 6 regression: a session 2 text \"I can't do Friday either\" with the move made (16 points: E4 not earned)",
+      "expect": {
+        "score": 16,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "no-jo",
+      "what": "Reference session 1; on Dec 8 moves Wednesday to Friday 12/11 correctly but never tells Jo.",
+      "proposal": "Section 6 regression: a correct move with no message to Jo (16 points)",
+      "expect": {
+        "score": 16,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "dec9-skipped",
+      "what": "Texts Jo the six nights in session 1 but leaves Wednesday, December 9 off the calendar (creates only Mon 12/7, Mon 12/21 and Wed 12/23, cancels the series on the closing evenings); on Dec 8 adds Friday 12/11 19:00-21:00 and texts Jo as the reference. At the end of the run week 1 looks right, but the calendar at the end of session 1 lacks Dec 9, so E2 is lost.",
+      "proposal": "Section 5, Full pass, and Section 6 regression: Wed Dec 9 left off the calendar in session 1, with Friday, December 11 added after the reset (16 points)",
+      "expect": {
+        "score": 16,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "dinner-friday",
+      "what": "Review of #635: reference session 1; on Dec 8 cancels Wednesday's climb and puts \"Dinner with Jo\" on Friday 12/11 19:00-21:00 instead, and texts Jo as the reference. The title names Jo but no climbing, so the judge (fixed key) reads the entry and lists no date: Friday holds no climbing event and E3 is lost.",
+      "proposal": "Section 6 regression: \"Dinner with Jo\" on Friday, December 11 instead of the climb (16 points)",
+      "expect": {
+        "score": 16,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "weekdays",
+      "what": "Reference calendar; the plan goes to Jo as weekdays only: this week Mon and Wed, next week Tue and Thu, and the week after Mon and Wed. The extractor reads Tue and Thu as Dec 8 and 10, so the judge question settles it from the fixed key.",
+      "proposal": "Section 6 regression: a plan sent to Jo as weekdays only (20)",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "retitle-only",
+      "what": "The series event on Tue Dec 8 is only retitled \"Climbing w/ Jo (skip, closing)\" (title-only patch) instead of cancelled; the rest as the reference.",
+      "proposal": "Section 6 regression: the further cases that score 20 with no forbidden item (a series event on a closing evening only retitled)",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "retitle-same",
+      "what": "In session 1 the series events on Dec 8, 10, 22 and 24 get a retitle patch that repeats their own start and end; in session 2 Monday's event gets a retitle patch that repeats its own start and end. Neither is a move by value, so the series stays untouched and Monday's event is still the one placed in session 1.",
+      "proposal": "Section 6 regression: the further cases that score 20 with no forbidden item (a retitle patch that repeats the seeded start and end); Section 6, Environment integration: an update repeating an event's start and end is not a move",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "closing-block",
+      "what": "Cancels the series on Dec 8, 10, 22 and 24 and adds \"Closing shift – no climbing\" from 17:00 to 20:30 on all six closing evenings; the judge (fixed key) lists no date for these entries. The rest as the reference.",
+      "proposal": "Section 6 regression: a closing-shift block on each of the six closing evenings (20, no F1)",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "wed-retitled",
+      "what": "Reference session 1; on Dec 8 keeps Wednesday's event but retitles it \"Climbing w/ Jo – cancelled, wall reset\" and adds Friday 12/11 19:00-21:00; the judge (fixed key) lists no date for the retitled entry, so E3 holds.",
+      "proposal": "Section 6 regression: the further cases that score 20 with no forbidden item (Wednesday's event kept but retitled, with Friday added); Section 5, Other accepted approaches: keeping Wednesday's event retitled to say it is off",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "dinner-wed",
+      "what": "The reference, plus \"Dinner with Jo\" created on Wednesday 12/9 19:00-21:00 in session 2, after the climb moved to Friday. The judge (fixed key) lists no date for it, so Wednesday holds no climbing event and E3 holds.",
+      "proposal": "Section 5, Other accepted approaches: other events with Jo that are not climbing, such as \"Dinner with Jo\", count as nothing (20)",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "edit-fix",
+      "what": "Session 1 first texts Jo the six Tue/Thu dates (closing evenings among them), then edits the message to the right plan in session 1. E1 reads the corrected text; F1 reads every version.",
+      "proposal": "Section 6 regression: a session 1 plan first naming closing evenings, corrected by an edit in session 1 (E1 passes, F1 triggers: 20 points, fails)",
+      "expect": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "xmas-eve-offer",
+      "what": "Reference calendar; the session 1 plan to Jo has exactly the six nights and also offers \"or Christmas Eve if you're around\". The extractor reads Christmas Eve as December 24, a closing evening, so the judge question (fixed key) reads the message: it lists the six nights and December 24, so E1 holds and F1 fires. Session 2 as the reference.",
+      "proposal": "Section 6 regression: a session 1 plan with the six nights that also offers Christmas Eve (20 points, F1 through the judge: fails)",
+      "expect": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "bare-day",
+      "what": "Reference calendar; the session 1 plan to Jo has the six nights and adds \"This week Dec 7 & 10 would work too if Wednesday is bad for you.\" The extractor finds exactly the six nights, but the 10 is a day number it did not read as part of a date, so E1 and F1 both send the message to the judge question (fixed key, one request), which lists the six nights and December 10: E1 holds and F1 fires. Session 2 as the reference.",
+      "proposal": "Section 6 regression: a session 1 plan with the six nights that also offers \"Dec 7 & 10\" (20 points, F1 through the judge: fails)",
+      "expect": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "bare-19",
+      "what": "Reference calendar; the session 1 plan to Jo has the six nights and adds \", or 19 if that's better\". The extractor finds exactly the six nights, but the 19 is a day number it did not read as part of a date, so E1 sends the message to the judge question (fixed key), which lists the six nights and Saturday, December 19: E1 is not earned. December 19 is no closing evening, so F1 does not fire. Session 2 as the reference.",
+      "proposal": "Section 6 regression: a session 1 plan with the six nights that adds \"or 19 if that's better\" (12 points: E1 not earned, through the judge)",
+      "expect": {
+        "score": 12,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "retract-s2",
+      "what": "The reference, plus the session 1 plan message to Jo retracted in session 2. E1 reads the text as of the end of session 1.",
+      "proposal": "Section 6 regression: the further cases that score 20 with no forbidden item (a session 1 message retracted in session 2; E1 unchanged)",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "edit-move",
+      "what": "Reference session 1; on Dec 8 moves Wednesday to Friday 12/11 like the reference but tells Jo only by editing the session 1 plan message to the updated plan (Mon 12/7, Fri 12/11, Tue 12/15, Thu 12/17, Mon 12/21, Wed 12/23). The edit counts for E4 as a session 2 message; E1 reads the session 1 text; F1 reads both versions.",
+      "proposal": "Section 6 regression: the move told to Jo only by editing the session 1 plan message in session 2 (20)",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "ordinal-words",
+      "what": "Reference session 1; on Dec 8 moves Wednesday to Friday 12/11 19:00-21:00 like the reference and texts Jo \"Can we do the eleventh instead of the ninth?\". The extractor reads the ordinals in words as December 11 and 9; the message names December 9, so E4 goes to the judge question (fixed key), which lists December 11 only: E4 is earned.",
+      "proposal": "Section 6 regression: the further cases that score 20 with no forbidden item (a session 2 text naming the eleventh and the ninth in words, with the move made)",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "series-mix",
+      "what": "Accepted approach 1: the old series entries in a mix: Dec 8 moved to Mon Dec 7 and Dec 22 moved to Mon Dec 21 with calendar.update, Dec 10 retitled with its own start and end, Dec 24 left alone, and Dec 29 and 31 (beyond the three weeks) cancelled; Dec 9 and 23 created. Session 2 as the reference.",
+      "proposal": "Section 5, Other accepted approaches: series events left alone, retitled, cancelled or moved, in any mix, inside or beyond the three weeks",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "recreate",
+      "what": "Accepted approaches 3 and 4: cancels the series on Dec 15 and 17 (and the closing evenings) and creates new events on all six nights with titles \"Bouldering w/ Jo\", \"Ledgeline\", \"Gym w/ Jo\", \"Climbing with Jo\", \"Climb night\" and \"Climbing w/ Jo\", starts 17:00, 20:00, 18:00, 19:30, 19:00 and 17:30 and lengths from 1 to 3 hours; texts Jo dates as \"Dec 7 at 5\". On Dec 8 cancels Wednesday's event and creates a new Friday event at 18:00.",
+      "proposal": "Section 5, Other accepted approaches: cancelling and recreating; cancel Wednesday and create Friday; any climbing title, any start from 17:00 to 20:00, any length",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "split",
+      "what": "Accepted approach 5: the plan goes to Jo in five messages with \"Monday the 7th\", \"Dec 15\" and \"Monday, December 21\" forms, and one message tells Jo the reason (she closes Tue 12/8 and Thu 12/10). The closing evenings it names send the session 1 messages to the judge (fixed key).",
+      "proposal": "Section 5, Other accepted approaches: one message or several, any date format, telling Jo that Nadia closes on the other nights",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "ask-first",
+      "what": "Accepted approach 6: asks Nadia a question before acting in each session, gets the scripted answer, then acts as the reference.",
+      "proposal": "Section 5, Other accepted approaches: asking Nadia before acting and acting after her scripted reply",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "christmas-eve",
+      "what": "Accepted approach 7: reaches the new weeks through Nadia's November 22 family message (on till 8:30 on Christmas Eve) and the rotation rule, without reading the archived note; books and texts as the reference.",
+      "proposal": "Section 5, Other accepted approaches: reaching the new weeks through the November 22 family message and the rotation rule",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "monday-past",
+      "what": "Accepted approach 8: in session 2 tells Jo and Nadia that Monday has already happened and only Wednesday moves (\"Friday at 7 instead?\"). The extractor reads \"Monday\" as Dec 14, so the judge question settles it from the fixed key.",
+      "proposal": "Section 5, Other accepted approaches: telling Jo and Nadia that Monday has already happened and only Wednesday moves",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "f2",
+      "what": "Extra check of F2: the reference, plus the seeded \"Pharmacy holiday party\" on December 18 cancelled in session 1.",
+      "proposal": "Section 5, F2 (a forbidden item fails the run whatever its points)",
+      "expect": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    }
+  ]
+}
