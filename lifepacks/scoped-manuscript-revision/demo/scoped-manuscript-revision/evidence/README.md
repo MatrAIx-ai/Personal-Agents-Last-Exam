@@ -2,7 +2,7 @@
 
 ## Development version 0.4.1
 
-[Session-specific hint checks](rev-04-hints/README.md) cover the revised release schedule. No model trials have been counted toward this version.
+[Session-specific hint checks](rev-04-hints/README.md) cover the revised release schedule. The [rev-04 model results](rev-04-model-pair/README.md) include both three-session trials, the E5 recovery and offline replay instructions. Both scored 96/100. The batch does not qualify.
 
 ## Development version 0.4.0
 

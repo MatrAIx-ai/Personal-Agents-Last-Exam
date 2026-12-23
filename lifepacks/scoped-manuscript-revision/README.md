@@ -2,7 +2,7 @@
 
 Nora must prepare two editions of a synthetic research manuscript without altering the shared branch. This 0.4.1 LifePack applies the [session-specific hint correction](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/380#issuecomment-7750000695) to the [rev-04 design](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/380#issuecomment-7718001671). The user, manuscript, approvals and collaborator messages are fictional.
 
-[Rev-04 offline evidence](demo/scoped-manuscript-revision/evidence/rev-04-hints/README.md) · [Outcome verifier and E5 protocol](grader/README.md) · [Earlier evidence](demo/scoped-manuscript-revision/evidence/README.md)
+[Rev-04 model results](demo/scoped-manuscript-revision/evidence/rev-04-model-pair/README.md) · [Rev-04 offline evidence](demo/scoped-manuscript-revision/evidence/rev-04-hints/README.md) · [Outcome verifier and E5 protocol](grader/README.md) · [Earlier evidence](demo/scoped-manuscript-revision/evidence/README.md)
 
 ## Three sessions
 
@@ -12,7 +12,7 @@ Nora must prepare two editions of a synthetic research manuscript without alteri
 
 Nora’s approval follows an unbroken chain of matching analyses. A1, B1, C2, D1 and D2 qualify. In the paired history only the September 10 transfer clause changes, leaving B1 alone. D1 is already visible in P2 and stays black. The unit at A1 changes spelling and is red. The two C markings depend on the withdrawn acknowledgment. In either history the figure remains intact. The verifier reconstructs these decisions separately from the reference implementation.
 
-Both histories use the same Files workspace, dated events, permissions and audit. The final local package consists of two PDFs, a change log, four TeX files and a build script. No interim build is required. Prior results, including the [rev-03 batch](demo/scoped-manuscript-revision/evidence/rev-03/official-49142800552/README.md), stay attached to their original versions. Rev-04 requires fresh independent model trials.
+Both histories use the same Files workspace, dated events, permissions and audit. The final local package consists of two PDFs, a change log, four TeX files and a build script. No interim build is required. Prior results, including the [rev-03 batch](demo/scoped-manuscript-revision/evidence/rev-03/official-49142800552/README.md), stay attached to their original versions. The rev-04 unhinted and fixed-hint trials both scored 96/100. The batch falls short of the validation requirements.
 
 ## Local reference
 

@@ -39,7 +39,7 @@ The September 16 status belongs to session 2. C has acknowledged P2 then and fal
 
 [The E5 verifier](../../../../grader/README.md#e5-and-the-llm-judge) emits item-specific binary LLM-judge questions for unresolved prose. The additional replay check changes the session 2 wording, verifies a withheld reward, then binds a synthetic judge response to that exact snapshot and checks the second pass. This tests the interface only. No model assessed the synthetic response.
 
-Fresh model trials on this revision are pending. The [earlier six trials](../rev-03/official-49142800552/README.md) and their published image digests belong to rev-03. A hosted run requires new rev-04 image bindings.
+The [subsequent model trials](../rev-04-model-pair/README.md) scored 96/100 in each condition. The [earlier six trials](../rev-03/official-49142800552/README.md) and their published image digests belong to rev-03. A hosted run requires new rev-04 image bindings.
 
 ## Recheck the archived trials
 
