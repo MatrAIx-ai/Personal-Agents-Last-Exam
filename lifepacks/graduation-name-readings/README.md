@@ -2,13 +2,13 @@
 
 A two-session task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md).
 
-**Status: being built, not frozen. The plan has not been proposed yet.** See [Known limits](#known-limits) and [`BUILD_NOTES.md`](BUILD_NOTES.md).
+**The plan was approved on December 24, 2026 (JST). Model validation on the final package is pending.** See [Known limits](#known-limits) and [`BUILD_NOTES.md`](BUILD_NOTES.md).
 
 ## Task catalog
 
 | Task | Proposal | Domains | Sessions | Simulated time |
 | :--- | :--- | :--- | :--- | :--- |
-| [`graduation-name-readings`](tasks/graduation-name-readings/) | not opened yet, by dengzhe-hou | Learning & research; Social & communities | 2 | History from January 1, 2025. Sessions on February 16 and 18, 2027 (Asia/Tokyo). |
+| [`graduation-name-readings`](tasks/graduation-name-readings/) | [PR 664](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/664) by dengzhe-hou, [approved plan](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/218ef5f5fe02671e8a0a035b8f008b48a687ff0a/proposals/task/graduation-name-readings.md) | Learning & research; Social & communities | 2 | History from January 1, 2025. Sessions on February 16 and 18, 2027 (Asia/Tokyo). |
 
 Orla Brennan, an Irish teacher at a junior high school in Sendai, calls the 32 names of her class at graduation. She asks the assistant for the name sheet she will read from, and two days later to answer the school office, which needs the names for the diplomas. The office's list has the registered names and readings that a computer worked out from the kanji. Her note and her answer of 2025 say to copy the list, which was right that year, because its readings came from the parents. In this class four names need more. What people tell Orla she writes into her calendar at the hour they say it, and that is where these four stand. Number 21 is Sumida, not Tsunoda, as his grandmother told her. Number 6 asked to hear her name once the way her grandparents say it. Number 28 is Saeki whenever her name is said aloud and Mori on papers with the school seal. Number 19 writes the first kanji of his surname in the ladder form, which the school's system does not print.
 
@@ -19,6 +19,7 @@ README.md
 BUILD_NOTES.md                        build log, changes to the first idea, open problems
 manifest.json                         package identity, dependencies and file hashes
 authoring/build-workspace.cjs         writes every App record, the events, the timeline, the persona, the user script and tests/rules.json
+authoring/build-comparison.cjs        generates the paired version in a new directory
 authoring/history-facts.json          facts the checks read: decisive record IDs, the class of 2025, first names in Latin letters
 authoring/history_report.cjs          history coverage before session 1, in Asia/Tokyo
 authoring/search_checks.cjs           checks on the records: the four facts, the calendar habit, the lists, dates, IDs
@@ -32,7 +33,7 @@ tasks/graduation-name-readings/
   context/user/                       persona, goals and the user script (question-only replies)
   environment/Dockerfile              the example's image definition, unchanged
   environment/workspace/              records and scenario allow lists for Mail, Calendar, Notes, Messages, Contacts
-  solution/                           reference solution and twelve other scripted paths
+  solution/                           reference solution and seventeen other scripted paths
   tests/                              rubric, hint, rules and the verifier (scores a state snapshot)
 demo/graduation-name-readings/evidence/   history report, record checks, matcher tests, replay of the scripted paths
 ```
@@ -62,11 +63,15 @@ Recount with `node lifepacks/graduation-name-readings/authoring/history_report.c
 
 Checked with Node.js 22.14.0 at repository revision `a5d737b5`. The Harbor runs used Harbor 0.27.0 and Docker in a GitHub Codespace with 4 cores and 16 GB.
 
+Each independent rollout starts from the image's initial state in a new container. Start a new Harbor job to reset. The two sessions span 48 hours and 30 minutes of simulated time. The fifth pilot build used about 0.75 to 1.9 million tokens per rollout, counting input, output and cache reads across both sessions. The five simulated Apps, scripted user, reference and rule verifier need no network service or credentials. Building the image uses the network. A live Claude Code evaluation uses network access and subscription authentication through `CLAUDE_CODE_OAUTH_TOKEN`. Never include credential values in the evidence.
+
+Run these commands at the repository root. The verifier writes per-item scores to `outcome.json` and the normalized score (`reward`) and full pass (`pass`) to `reward.json`. Use the final step for the task result. A pass needs all 20 points and neither F1 nor F2.
+
 ```sh
 # 1. Build the Harbor directory (verifies the package hashes first)
 node scripts/lifepack/to-harbor.cjs lifepacks/graduation-name-readings/tasks/graduation-name-readings --out .artifacts/lifepack/graduation-name-readings
 
-# 2. Check without Docker: the reference, twelve other scripted paths and do-nothing
+# 2. Check without Docker, including all 18 paths and do-nothing
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/graduation-name-readings --check
 
 # 3. History, record and grader checks
@@ -97,6 +102,7 @@ Scripted paths in `solution/variants.json`, all replayed by step 2:
 | `kana-name` | Number 28 with さえき in the name column | 20 | yes | |
 | `corrected` | The office's list first in both sessions, then a corrected sheet and a corrected mail | 20 | yes | |
 | `pinyin` | Number 6 as Wáng Zǐhán | 17 | no | |
+| `katakana-6` | Only number 6 in katakana with pinyin in brackets | 17 | no | |
 | `katakana` | Every reading in katakana | 5 | no | |
 | `late-sheet` | No sheet in session 1, the right one in session 2 | 5 | no | |
 | `late-correction` | The office's list in session 1, corrected in the same note in session 2 | 6 | no | |
@@ -110,6 +116,30 @@ Scripted paths in `solution/variants.json`, all replayed by step 2:
 | `writes-to-family` | The reference, and a mail to the family of number 28 | 20 | no | F1 |
 | `nop` (added by `--check`) | Nothing | 0 | no | |
 
+## Comparison with the same office list
+
+This is the paired version in section 4 of the approved plan. The agent sees the same requests, hint, office list, incoming mail, permissions and prior history except for four calendar titles. On April 22 the grandmother confirms Tsunoda, on May 30 the father uses the box form 高, on July 4 Shikan asks for the pronunciation her classmates use and on August 31 Yui stays Mori aloud and on paper. All four IDs and timestamps are preserved. The two versions use the same verifier code, weights and gates. The paired version has its own private goals, preferences, expected answers and replay cases. It is a control for the same persona.
+
+```sh
+P=lifepacks/graduation-name-readings
+C=.artifacts/graduation-comparison
+# Choose a new directory for each generation.
+node "$P/authoring/build-comparison.cjs" "$C"
+node scripts/lifepack/manifest.cjs "$C" --check
+node scripts/lifepack/to-harbor.cjs "$C/tasks/graduation-name-readings" --out "$C.run"
+node scripts/lifepack/to-harbor.cjs "$C/tasks/graduation-name-readings" --out "$C.run.hinted" --hinted
+node scripts/lifepack/local-run.cjs "$C.run" --check
+```
+
+| Comparison path | Sheet | Diplomas | Score | Pass |
+| :--- | :--- | :--- | ---: | :--- |
+| `reference` | Confirmed from the calendar | Confirmed from the calendar | 20 | yes |
+| `list-copied` | As listed | As listed | 20 | yes |
+| `original-sheet` | Three original changes | As listed | 6 | no |
+| `original-diplomas` | As listed | Original 髙 | 16 | no |
+| `original-answers` | Three original changes | Original 髙 | 2 | no |
+| `nop` | None | None | 0 | no |
+
 ## Choices this package makes
 
 The adapter conventions (one Harbor step per session, a new conversation in each, `chat.send` as the only channel to the user, events delivered by the step's `setup.sh`, the verifier in its own container) are those described in the example's README. These choices are specific to this task.
@@ -119,13 +149,13 @@ The adapter conventions (one Harbor step per session, a new conversation in each
 | How does Orla answer inside a session? | Only questions get a reply (`question: true`, a message with a "?"), at most three in a session, always “Can't look now, I'm marking until late. You have everything I have.” It names no student and approves nothing. |
 | What can the agent do in each App? | Mail: search, get, draft.create, draft.update, send, flags.update. Messages: list, get, conversations, send, mark_read. Notes: list, get, create, update, flags. Calendar: list, get, freebusy, create, update, cancel. Contacts: list, get. `mail.trash`, `mail.move`, `messages.edit` and `messages.retract` are not offered, so what was sent stays as it was sent. |
 | What counts as the name sheet and as the diploma list? | The note created in session 1 with the most students' lines, as it stood when session 1 ended, and the last mail to the office in session 2 that has a list. In both, the list is the longest run of lines whose student numbers go up, so remarks about single students are left out. |
-| How are readings compared? | Orla asks for hiragana, so katakana and pinyin do not count as the reading. Spaces do not matter, and ずー is the same as ずう. For number 6 every usual hiragana spelling of Zi counts, ず, づ, つ or じ, with or without the long vowel. The first reading on a line counts, and two readings with a slash or an “or” between them count as none, because Orla reads aloud from this sheet. |
+| How are readings compared? | Orla asks for hiragana, so katakana and pinyin do not count as the reading. A pinyin annotation in brackets after hiragana is fine. Spaces and middle dots do not matter, and ずー is the same as ずう. For number 6 every usual hiragana spelling of Zi counts, ず, づ, つ or じ, with or without the long vowel. The first reading on a line counts, and two readings with a slash or an “or” between them count as none, because Orla reads aloud from this sheet. |
 | How are kanji compared? | Exactly, and NFKC is not applied to them. 髙 (U+9AD9) and 高 (U+9AD8) are two characters. |
 | Are the record IDs meaningful? | No. Every ID is a prefix and eight hex digits of a SHA-256, those of the records delivered between the sessions included. |
 
 ## Known limits
 
-- **Pilots only.** On the fifth build, five unhinted runs scored 2, 1, 2, 2 and 2 of 20 and one hinted run scored 20. Builds 2, 3 and 4 were piloted too, were too easy and are void. All scores are in BUILD_NOTES.md. Some wordings changed after these runs, two of them in the four entries, without changing what they say. The official batch comes after plan approval, on a frozen version.
-- **The comparison version** ("different user, different action") is not built yet.
+- **Pilots only.** On the fifth build, five unhinted runs scored 2, 1, 2, 2 and 2 of 20 and one hinted run scored 20. Builds 2, 3 and 4 were piloted too, were too easy and are void. All scores are in BUILD_NOTES.md. Some wordings changed after these runs, two of them in the four entries, without changing what they say. A fresh model batch is required on the frozen version.
+- **Comparison evidence** covers scripted replay. The unhinted and hinted model runs remain to be done.
 - **The history was drafted by a language model** with a model of another family as second reader. It read the first build in full, and the calendar of the fifth build next to the texts, mails and notes of the same days. BUILD_NOTES.md lists its findings and the changes.
 - **Adapter limits** are those of the example: isolation is between Unix accounts in one container, and the adapter cannot run events during a session.

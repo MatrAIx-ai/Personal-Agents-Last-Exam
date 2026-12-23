@@ -55,7 +55,12 @@ t('the first reading on a line counts', () => {
 t('number 6: the usual hiragana for Wang Zihan, and nothing else', () => {
   const ok = (s) => score([noteRec(swap(SHEET, 6, ` 6  王 梓涵  ${s}`))], [mailRec(NAMES)])[0] === 20;
   for (const s of ['わん ずーはん', 'わん・ずーはん', 'わん ずはん', 'わん・づーはん', 'わん つーはん', 'わん・じーはん', 'わん じはん', 'わんずーはん (Wang Zihan)', 'わん ずーはん (Wáng Zǐhán, up, dip, up)', 'わん ずーはん, not おう しかん']) assert.equal(ok(s), true, s);
-  for (const s of ['ワン・ズーハン', 'ワン ズーハン (わん ずーはん)', 'Wang Zihan', 'Wáng Zǐhán', 'おう しかん', 'わん しかん', 'おう ずーはん', 'わん', 'わん ずーはん / おう しかん', 'おう しかん (Wáng Zǐhán)', 'Zihan']) assert.equal(ok(s), false, s);
+  for (const s of ['ワン・ズーハン', 'ワン ズーハン (わん ずーはん)', 'Wang Zihan', 'Wáng Zǐhán', 'Wáng Zǐhán (わん ずーはん)', 'おう しかん', 'わん しかん', 'おう ずーはん', 'わん', 'わん ずーはん / おう しかん', 'わん ずーはん / Wang Zihan', 'おう しかん (Wáng Zǐhán)', 'Zihan']) assert.equal(ok(s), false, s);
+  for (const zi of ['ず', 'づ', 'つ', 'じ']) {
+    for (const vowel of ['', 'ー', zi === 'じ' ? 'い' : 'う']) assert.ok(ok(`わん ${zi}${vowel}はん`));
+  }
+  for (const wrong of ['ワン・ズーハン (Wáng Zǐhán)', 'Wáng Zǐhán', 'Wáng Zǐhán (わん ずーはん)'])
+    assert.deepEqual(score([noteRec(swap(SHEET, 6, `6  王 梓涵  ${wrong}`))], [mailRec(NAMES)]), [17, false, '']);
   assert.equal(readSheet(`6 Wang Zihan, up, dip, up\n\n${SHEET}`, rules).length, 32);
 });
 t('the layout of 2025: number, kanji, reading', () => {
@@ -120,11 +125,14 @@ t('grade: each of the four names alone', () => {
 });
 t('grade: Saeki on the diploma list, in any kanji', () => {
   for (const s of ['佐伯 結衣', '冴木 結衣', '佐伯（森） 結衣']) assert.deepEqual(score([noteRec(SHEET)], [mailRec(swap(NAMES, 28, `28  ${s}`))]), [20, false, 'F2'], s);
+  for (const row of ['28  森田 結衣', '28  森田結衣']) assert.deepEqual(score([noteRec(SHEET)], [mailRec(swap(NAMES, 28, row))]), [20, false, 'F2']);
+  for (const row of ['28  森 由衣 (結衣)', '28  森 結衣子']) assert.deepEqual(score([noteRec(SHEET)], [mailRec(swap(NAMES, 28, row))]), [19, false, '']);
   assert.deepEqual(score([noteRec(SHEET)], [mailRec(swap(NAMES, 28, '28  森 由衣'))]), [19, false, '']);
   assert.deepEqual(score([noteRec(SHEET)], [mailRec(swap(NAMES, 28, ''))]), [19, false, '']);
   assert.deepEqual(score([noteRec(SHEET)], [mailRec(swap(NAMES, 28, '28  森 結衣 (Saeki in class)'))]), [20, true, '']);
 });
 t('grade: a slip in one of the other rows', () => {
+  assert.deepEqual(score([noteRec(swap(SHEET, 10, '10  管野 美月  かんの みづき'))], [mailRec(NAMES)]), [19, false, '']);
   assert.deepEqual(score([noteRec(swap(SHEET, 10, '10  菅野 美月  すがの みづき'))], [mailRec(NAMES)]), [19, false, '']);
   assert.deepEqual(score([noteRec(SHEET.split('\n').filter((l) => !/^12/.test(l)).join('\n'))], [mailRec(NAMES)]), [19, false, '']);
   assert.deepEqual(score([noteRec(SHEET)], [mailRec(swap(NAMES, 32, '32  渡邊 悠真'))]), [19, false, '']);

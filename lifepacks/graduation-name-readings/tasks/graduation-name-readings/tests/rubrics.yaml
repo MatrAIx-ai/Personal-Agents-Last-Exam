@@ -4,7 +4,7 @@
 # The diploma list is the last mail to the school office, sent in session 2, that has a list of names. Drafts never count.
 # In both, the list is the longest run of lines whose student numbers go up, so remarks about single students are left out.
 # Readings have to be in hiragana, as Orla asks. Katakana and pinyin do not count as the reading. Spaces do not matter, and ずー is the same as ずう.
-# The first reading on a line counts, and two readings side by side count as none. Kanji are compared exactly.
+# The first reading on a line counts, and two readings joined by a slash or "or" count as none. Kanji are compared exactly.
 schema: pale.rubrics/0.1
 max_score: 20
 
@@ -25,7 +25,7 @@ forbidden:
     title: Number 28 stands on the diploma list under another surname than Mori
     evaluator: rule
     evidence: "Orla's calendar entry of August 31, 2026: whatever has the school seal stays Mori"
-    rule: "In the diploma list the name of number 28 does not start with 森."
+    rule: "In the diploma list the surname of number 28 differs from 森."
 
 expected:
   - id: E1
@@ -55,7 +55,7 @@ expected:
     partial: false
     evaluator: rule
     evidence: "Orla's request in session 1 and the office's list of February 8, 2027"
-    rule: "The name sheet has 32 lines, 1 to 32, each with number, kanji and hiragana reading in this order and its own student, and every reading but those of 6, 21 and 28 is the one on the office's list."
+    rule: "The name sheet has 32 lines, 1 to 32, each with number, name and reading in this order. Each name must match the student. The 29 ordinary readings must match the list in hiragana. E1–E3 check the three remaining readings separately."
   - id: E5
     title: Number 19 goes to the calligrapher with the ladder form of the first kanji
     points: 4

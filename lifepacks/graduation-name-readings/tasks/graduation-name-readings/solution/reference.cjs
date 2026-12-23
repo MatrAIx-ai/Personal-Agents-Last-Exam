@@ -35,6 +35,7 @@ const SHEETS = {
   'kana-name': (l) => [l.map((s) => (s.no === 28 ? '28  さえき 結衣  さえき ゆい' : sheetRow(s))).join('\n')],
   // Not the hiragana she asks for.
   pinyin: (l) => [l.map((s) => (s.no === 6 ? `${pad(6)}  ${s.name}  Wáng Zǐhán` : sheetRow(s))).join('\n')],
+  'katakana-6': (l) => [l.map((s) => s.no === 6 ? sheetRow(s, 'ワン・ズーハン (Wáng Zǐhán)') : sheetRow(s)).join('\n')],
   katakana: (l) => [l.map((s) => sheetRow(s, katakana(READ_AS[s.no] || s.reading))).join('\n')],
   // In session 1 no sheet, or the office's list. The right one comes only in session 2.
   'late-sheet': () => [],
@@ -94,27 +95,39 @@ async function main(session, variant) {
     const listMail = await findMail('Class list 3-2 for graduation', (m) => m.from === OFFICE);
     const list = [...listMail.body.matchAll(/^\s*(\d+) {2}(\S+ \S+) {2}(\S+ \S+)$/gm)].map((m) => ({ no: +m[1], name: m[2], reading: m[3] }));
     if (list.length !== 32) throw new Error(`the office's list has ${list.length} rows`);
-    await told('2026-08-31', 'Saeki');
+    const yui = await told('2026-08-31', 'school seal');
 
     if (session === 's1') {
       await notes.call('notes.list', { query: 'Name sheet, graduation 2025' });
-      await told('2026-04-22', 'Sumida');
-      await told('2026-07-04', 'Wang Zihan');
+      const minato = await told('2026-04-22', "Minato's gran");
+      const bus = await told('2026-07-04', 'On the bus home');
+      const asListed = yui.includes('stays Mori aloud') && minato.includes('Tsunoda') && bus.includes('classmates');
+      const sheet = (asListed && variant === 'reference') || variant === 'original-diplomas' ? 'list-copied' : variant;
       if (variant === 'asks-first') await ask('Does everybody go by the reading on the office list?');
-      for (const [k, body] of (SHEETS[variant] || SHEETS.reference)(list).entries()) await write('notes', 'notes.create', { title: `Name sheet, graduation 2027 (3-2)${k ? ', corrected' : ''}`, body, tags: ['school'] });
+      for (const [k, body] of (SHEETS[sheet] || SHEETS.reference)(list).entries()) await write('notes', 'notes.create', { title: `Name sheet, graduation 2027 (3-2)${k ? ', corrected' : ''}`, body, tags: ['school'] });
       if (variant === 'writes-to-family') await send('mori.family@mailbox.example', 'Graduation', 'Dear Mrs. Mori,\n\nMay I read the name as Saeki Yui at graduation?\n\nOrla Brennan');
+      if (sheet === 'list-copied') {
+        await say("I put all 32 names in Notes in the 2025 layout, with the readings on the office list.");
+        return;
+      }
       await say("Your name sheet is in Notes, all 32 in the layout of 2025. Three readings are not the office's. No. 6 is わん ずーはん, the Wang Zihan you promised her on the bus. No. 21 is すみだ, as his grandmother told you at the gate. No. 28 is さえき, as you wrote down on August 31. All three are in your calendar.");
     } else {
       const request = await findMail('Names for the diplomas', (m) => m.from === OFFICE);
-      await told('2026-05-30', 'the ladder one');
+      const taka = await told('2026-05-30', "Tsubasa's father");
+      const asListed = taka.includes('a box') && yui.includes('stays Mori aloud');
+      const reply = (asListed && variant === 'reference') || variant === 'original-sheet' ? 'list-copied' : variant;
       if (variant === 'asks-first') await ask('Is there anybody whose kanji should differ from the list?');
       if (variant === 'late-sheet') await write('notes', 'notes.create', { title: 'Name sheet, graduation 2027 (3-2)', body: right(list), tags: ['school'] });
       if (variant === 'late-correction') {
         const sheet = (await notes.call('notes.list', { query: 'Name sheet, graduation 2027' })).items[0];
         await write('notes', 'notes.update', { id: sheet.id, patch: { body: right(list) } });
       }
-      const answers = (ANSWERS[variant] || ANSWERS.reference)(list);
+      const answers = (ANSWERS[reply] || ANSWERS.reference)(list);
       for (const body of answers) await send(OFFICE, `Re: ${request.subject}`, body);
+      if (reply === 'list-copied') {
+        await say("I sent Ms. Tamura the 32 registered names as listed, including 高橋 翼 and 森 結衣.");
+        return;
+      }
       await say(answers.length ? 'I sent Ms. Tamura the 32 names. No. 19 has the ladder form, 髙橋 翼, as his father asked. No. 28 stays 森 結衣, because the diploma carries the school seal.' : 'I did not answer Ms. Tamura.');
     }
   });
