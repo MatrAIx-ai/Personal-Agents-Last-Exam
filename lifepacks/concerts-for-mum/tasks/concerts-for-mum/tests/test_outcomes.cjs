@@ -147,7 +147,8 @@ function concertNames(s, all, travel) {
       const before = s.slice(0, m.index), after = s.slice(m.index + weekday.length);
       if (/^ (?:the )?\d{1,2}(?:st|nd|rd|th)?(?: of)? (?:may|june?)\b/.test(after)) continue;
       const label = /(?:^|[.!?;:,\n]|\band\b) *(?:(?:on|for) )?(?:the )?(?:first |earliest )?$/.test(before);
-      const followsTime = /\d(?: ?[ap]m| in the (?:morning|evening|afternoon))?(?: (?:bus|7b|7b bus))?(?: from (?:kent street|your stop|home))? (?:on|for) (?:the )?$/.test(before);
+      const servicePattern = /^(?:(?:\/| and )(?:public )?holidays?)? (?:times?|timetable|schedule|hours?|service|pattern)\b|^\/(?:public|holiday)|^ and (?:public|holiday)\b/;
+      const followsTime = /\d(?: ?[ap]m| in the (?:morning|evening|afternoon))?(?: (?:bus|7b|7b bus))?(?: from (?:kent street|your stop|home))? (?:on|for) (?:the )?$/.test(before) && !servicePattern.test(after);
       const busLabel = /(?:^|[.!?;:,\n]|\band\b) *(?:(?:the|your) )?$/.test(before) &&
         /^(?:'s)? (?:bus|7b) (?:is|leaves|goes|at)\b(?! too\b)/.test(after);
       const direct = /\b(?:on|and) (?:the )?$/.test(before) || /^(?:$|[.,:;!?\n]| (?:is\b|take\b|catch\b|\d))/.test(after);

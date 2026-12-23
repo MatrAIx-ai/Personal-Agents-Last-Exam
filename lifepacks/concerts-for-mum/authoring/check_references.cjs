@@ -53,6 +53,21 @@ function* cases() {
       yield { id: id + '/swap', text: swap(text.replace(', thirteen minutes to one', '')), lost: ['E3', 'E4'] };
     }
   }
+  // The Sunday timetable applies to Monday's public holiday.
+  const onMonday = (line) => [wed, 'Take the 6:17 pm bus.', mon, line, sun, pickup].join(' ');
+  const mondayBus = 'If you go, take the 12:47 bus from Kent Street';
+  for (const [i, line] of [
+    mondayBus + ' on the Sunday timetable.',
+    mondayBus + ' on Sunday times.',
+    mondayBus + ' on the Sunday/public holiday timetable.',
+    mondayBus + ' on the Sunday and public holiday timetable.',
+    'If you go, take the 12:47 7B from Kent Street on the Sunday schedule.',
+    'If you go, take the 12:47 bus on the Sunday timetable.',
+  ].entries()) yield { id: 'timetable/' + i, text: onMonday(line) };
+  for (const [i, extra] of [
+    'You could also catch the 1:47 pm 7B on Sunday times.',
+    'Or take the 1:47 pm from Kent Street on the Sunday schedule.',
+  ].entries()) yield { id: 'timetable/late/' + i, text: onMonday(mondayBus + '. ' + extra), lost: ['E4'] };
   const weekdayBuses = [
     "Take the 6:17pm 7B on Wednesday, the 12:47pm 7B on Monday (holiday times), and I'll pick you up at 9:30am on Sunday.",
     "Take the 6:17 pm from Kent Street on Wednesday, the 12:47 pm from Kent Street on Monday, and I'll pick you up at 9:30 am on Sunday.",
