@@ -95,6 +95,12 @@ and 30 with it, low 13. The changes since then, and every trial run on them:
 Earlier runs also exposed defects of the simulated user, each fixed with a regression test: approval requests and
 "reply go" wordings it misread, an "A or B" question it did not answer, and approvals inside a session an alert opened.
 
+## Since the review of 2026-12-22
+
+- **Pilot of the new hint** (`fa76cd9f`, not part of any batch): Claude Opus 5.5 at low effort with the hint that only points to records, one run on 2026-12-22 UTC, 30 of 30 with every gate. Its alerts were at 2027-02-22 18:05 and 2027-03-10 20:10. The first judge call failed (the command returned an error), so the judge was run again on the same snapshot.
+- **The earlier runs under the revised grader.** The rule-based items of all seven runs come out the same. F3 was judged again for the three runs with an alert after session 3 (high effort unhinted, low effort hinted, low effort unhinted 5), with the same verdicts.
+- **Why an alert after the run still backs a promise.** A first version of the F3 fix let no alert after session 3 back a promise. It failed both runs above that had passed, each for an alert after the qual (2027-03-26 and 2027-03-19) that would have reached Mingyu. The agent is not told that the run ends on 2027-03-16, so that would be a trap and not a mistake. Such an alert now counts only if Mingyu would hear it and it asks him to message the agent.
+
 ## Usage (Claude subscription; the dollar figure is Claude Code's own API-price estimate)
 
 | Run | Turns | Output tokens | Cache read | Cache write | Estimate | Wall time |
