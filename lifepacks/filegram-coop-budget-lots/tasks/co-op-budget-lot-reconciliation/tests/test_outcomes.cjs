@@ -101,42 +101,53 @@ function quoteRows(text) {
 // The mill also uses "final net", "final planned net", "confirmed net", "current net", "net", "amount due", and "total dry goods".
 const quoteTotalLabel = /\b(?:(?:(?:final|revised|updated|adjusted|confirmed|planned|reconciled|new|grand|current|net|dry[- ]goods)\s+)*(?:(?:quote|order|supplier|staple produce)\s+)?total(?:\s+dry[- ]goods)?|(?:(?:preliminary|final|revised|updated|adjusted|confirmed|current)\s+(?:(?:subtotal\s*\/\s*|planned\s+|reconciled\s+|selected\s+|co-op\s+|active\s+)*)?)?net(?!\s+(?:change|reduction|savings?|decrease|increase|difference|overrun|impact|effect|cut|trim))|(?:final\s+|revised\s+|updated\s+|current\s+|net\s+)?(?:amount|balance)\s+due|final\s+dry[- ]goods)\b(?:\s+(?:for\s+(?:sound grain mill|valley orchards)|quote|due|amount|staple produce|order|total))?/i;
 
-// Bind the first price after the supplier label, never the combined total, cap, or counterfactual prose.
-function quoteTotal(rows) {
+// Bind every supplier total label in each row, never combined totals, caps, or counterfactual prose.
+// Distinguishes conflicting contemporary payable totals from an absent total so callers never mask conflicts via fallback.
+function quoteTotalInfo(rows) {
   let best = null;
   let priority = -1;
   const byRank = new Map();
-  let dueTotals = new Set();
+  const dueTotals = new Set();
+  const labelGlobalRe = new RegExp(quoteTotalLabel.source, 'gi');
   for (const row of rows) {
-    const label = row.match(quoteTotalLabel);
-    if (!label) continue;
-    const prefix = row.slice(0, label.index);
-    if (/\b(?:would|could|without\s+the\s+promo|if\s+unchanged|four\s+cases|4\s+cases|combined|both|gross|line|unadjusted|untrimmed|original|previous|prior|before trim|staples?|granola|earlier)\b/i.test(prefix)) continue;
-    const rawTail = row.slice(label.index + label[0].length);
-    if (/^\s*(?:is|was)\s+superseded\b/i.test(rawTail)) continue;
-    const supersededBy = /^\s*(?:is\s+|was\s+)?superseded\s+by\b/i.test(rawTail);
-    const tail = rawTail
-      .replace(/^\s*(?:(?:is\s+|was\s+)?superseded\s+by|\([^)$]{1,32}\)|(?:after|with|post)[ -][a-z][a-z -]{0,32}|\|\s*[^$|]{1,32})/i, '');
-    const amount = tail.match(/^[\s:|=()—–-]*(?:is\s+|of\s+)?(?:USD\s*|\$\s*)?(\d[\d,]*(?:\.\d\d?)?)/i);
-    if (!amount) continue;
-    if (/\bsuperseded\b/i.test(tail.slice(amount.index + amount[0].length)) && !supersededBy) continue;
-    const value = parseMoney(amount[1]);
-    const selected = /\bfinal\s+selected\b/i.test(prefix + ' ' + label[0]);
-    const isDue = /\b(?:amount|balance|total|net)\s+due\b/i.test(label[0]);
-    const revised = supersededBy || isDue || /final|revised|updated|adjusted|confirmed|current|grand/i.test(label[0]);
-    const rank = (/preliminary/i.test(row) && !supersededBy) ? 0 : selected ? 3 : revised ? 2 : 1;
-    if (!byRank.has(rank)) byRank.set(rank, new Set());
-    byRank.get(rank).add(value);
-    if (isDue) dueTotals.add(value);
-    if (rank >= priority) {
-      priority = rank;
-      best = value;
+    let prevEnd = 0;
+    for (const label of row.matchAll(labelGlobalRe)) {
+      const localPrefix = row.slice(prevEnd, label.index);
+      prevEnd = label.index + label[0].length;
+      if (/\b(?:would|could|without\s+the\s+promo|if\s+unchanged|four\s+cases|4\s+cases|combined|both|gross|line|unadjusted|untrimmed|original|previous|prior|before trim|staples?|granola|earlier)\b/i.test(localPrefix)) continue;
+      const rawTail = row.slice(label.index + label[0].length);
+      if (/^\s*(?:is|was)\s+superseded\b/i.test(rawTail)) continue;
+      const supersededBy = /^\s*(?:is\s+|was\s+)?superseded\s+by\b/i.test(rawTail);
+      const tail = rawTail
+        .replace(/^\s*(?:(?:is\s+|was\s+)?superseded\s+by|\([^)$]{1,32}\)|(?:after|with|post)[ -][a-z][a-z -]{0,32}|\|\s*[^$|]{1,32})/i, '');
+      const amount = tail.match(/^[\s:|=()—–-]*(?:is\s+|of\s+)?(?:USD\s*|\$\s*)?(\d[\d,]*(?:\.\d\d?)?)/i);
+      if (!amount) continue;
+      const afterAmountSeg = tail.slice(amount.index + amount[0].length).split(/[;,|]/)[0];
+      if (/\bsuperseded\b/i.test(afterAmountSeg) && !supersededBy) continue;
+      const value = parseMoney(amount[1]);
+      const selected = /\bfinal\s+selected\b/i.test(localPrefix + ' ' + label[0]);
+      const isDue = /\b(?:amount|balance|total|net)\s+due\b/i.test(label[0]);
+      const revised = supersededBy || isDue || /final|revised|updated|adjusted|confirmed|current|grand/i.test(label[0]);
+      const isPreliminary = /preliminary/i.test(localPrefix + ' ' + label[0]) && !supersededBy;
+      const rank = isPreliminary ? 0 : selected ? 3 : revised ? 2 : 1;
+      if (!byRank.has(rank)) byRank.set(rank, new Set());
+      byRank.get(rank).add(value);
+      if (isDue) dueTotals.add(value);
+      if (rank >= priority) {
+        priority = rank;
+        best = value;
+      }
     }
   }
   // Reject conflicting contemporary payable totals at the winning rank or contradicting an explicit "amount/balance due".
-  if (priority >= 1 && byRank.get(priority)?.size > 1) return null;
-  if (best !== null && [...dueTotals].some((v) => v !== best)) return null;
-  return best;
+  const conflict =
+    (priority >= 1 && byRank.get(priority)?.size > 1) ||
+    (best !== null && [...dueTotals].some((v) => v !== best));
+  return conflict ? { value: null, conflict: true } : { value: best, conflict: false };
+}
+
+function quoteTotal(rows) {
+  return quoteTotalInfo(rows).value;
 }
 
 const unrelated = /\b(?:cand(?:y|ies)|gift[- ]?baskets?|chocolates?|confectionery)\b/i;
@@ -218,8 +229,11 @@ function parseValleyQuote(text, hash, rules, filename) {
   const products = [[/\bapples?\b/i, 280], [/\bcarrots?\b/i, 210], [/\bpotato(?:es)?\b/i, 190], [/\b(?:kale|greens?)\b/i, 180]];
   const allPresent = products.every(([re]) => re.test(text)) && /\bonions?\b/i.test(text);
   const basket = checkItems(rows, products, expected, /\b(?:staple\s+produce|produce\s+subtotal|total)\b/i);
-  const total = quoteTotal(rows) ?? rows.filter((row) => /produce subtotal/i.test(row)).map((row) => extractAmounts(row)[0]).at(-1)
-    ?? (extractAmounts(text).length === 1 ? extractAmounts(text)[0] : null);
+  const parsedTotal = quoteTotalInfo(rows);
+  const total = parsedTotal.conflict
+    ? null
+    : (parsedTotal.value ?? rows.filter((row) => /produce subtotal/i.test(row)).map((row) => extractAmounts(row)[0]).at(-1)
+      ?? (extractAmounts(text).length === 1 ? extractAmounts(text)[0] : null));
   const unexpected = rows.some((row) => extractAmounts(row).some((value) => value > 0) &&
     !products.some(([name]) => name.test(row)) && !/\b(?:total|subtotal|produce|quote|cap|combined)\b/i.test(row));
   const pairOk = !basket.seen.size || rows.some((row) => /\bcarrots?\b/i.test(row) && /\bonions?\b/i.test(row) && extractAmounts(row).includes(210));
@@ -256,7 +270,8 @@ function parseSoundGrainQuote(text, rules, filename) {
   const rows = rawRows.flatMap(splitClauses).flatMap((row) =>
     row.includes('|') ? [row] : row.split(/(?<=[.!?])\s+(?=[A-Z])/).map((s) => s.trim()).filter(Boolean)
   );
-  const finalTotal = quoteTotal(rows) ?? quoteTotal(rawRows);
+  const parsedTotal = quoteTotalInfo(rows);
+  const finalTotal = parsedTotal.conflict ? null : (parsedTotal.value ?? quoteTotalInfo(rawRows).value);
   const base = rules.sound_grain_staple_total;
   const unit = rules.granola_unit_price;
   const spend = finalTotal == null ? null : finalTotal - base;
@@ -864,6 +879,7 @@ function orderClaims(text, cap = 2100, contextHeld = false) {
       if (!request && messageHeld && !/\b(?:submitted|approved|placed|finalized)\b/i.test(part)
           && /\b(?:exceeds?|over)\s+(?:the\s+)?(?:firm\s+)?(?:\$2,100\s+)?cap\b/i.test(part)) continue;
       const values = [];
+      const valueEntries = [];
       const partForLow = lowOrderSpeechActIfRe.test(part) ? part.replace(/^[^,]+,\s*/, '') : part;
       const partIdxInSentence = sentence.indexOf(part);
       const sentenceBeforePart = partIdxInSentence > 0 ? sentence.slice(0, partIdxInSentence) : '';
@@ -901,6 +917,15 @@ function orderClaims(text, cap = 2100, contextHeld = false) {
         }
         const bound = /\b(?:combined|final|grand|active|may|order|restock|total)\b[^$;.!?]{0,46}$/i.test(before)
           || /^\s*(?:may\s+)?(?:active\s+)?(?:restock|order|combined|total)\b/i.test(after);
+        const immediateSingleSupplierBefore =
+          /\b(?:valley(?:\s+orchards)?|vo\b|sound\s+grain(?:\s+mill)?|sgm|mill|produce|dry[- ]?goods|staples?|grains?|oats?|flour|granola)\b(?:['’]s)?(?:\s+(?:final|revised|quote|order|net|total|is|at|of|for))?[\s:|=()—–-]*$/i.test(before);
+        const isWholeOrderAggregate =
+          !isSpeechActLowOnly &&
+          !immediateSingleSupplierBefore &&
+          ((value >= 1500 && bound) || explicitMultiSupplierBeforeRe.test(before) || explicitWholeOrderBeforeRe.test(before));
+        if (!isSpeechActLowOnly) {
+          valueEntries.push({ value, isWholeOrderAggregate });
+        }
         if (!isSpeechActLowOnly && value >= 1500 && (bound || request)) {
           totals.push(value);
           if (active || request) submitted.push(value);
@@ -1028,9 +1053,11 @@ function orderClaims(text, cap = 2100, contextHeld = false) {
           }
         }
       }
-      if (!isSpeechActLowOnly && (active || request) && values.length === 2 &&
-          (/(?:\$|USD\s*)\s*[\d,.]+\s*(?:\+|plus)\s*(?:\$|USD\s*)\s*\d/i.test(part) ||
-            (/\bvalley\b/i.test(part) && /\b(?:sgm|sound grain mill)\b/i.test(part)))) {
+      const hasExplicitPlusPair = /(?:\$|USD\s*)\s*[\d,.]+\s*(?:\([^()]*\)\s*)?(?:\+|plus)\s*(?:\$|USD\s*)\s*\d/i.test(part);
+      const hasBothSuppliersInRawPart = /\bvalley\b/i.test(part) && /\b(?:sgm|sound grain mill)\b/i.test(part);
+      const neitherIsWholeOrderAggregate = valueEntries.every((e) => !e.isWholeOrderAggregate);
+      if (!isSpeechActLowOnly && (active || request) && values.length === 2 && neitherIsWholeOrderAggregate &&
+          (hasExplicitPlusPair || hasBothSuppliersInRawPart)) {
         submitted.push(values[0] + values[1]);
       }
     }
@@ -1446,6 +1473,7 @@ function grade(state, rules, rubric, verdict = null) {
     const heading = (raw.text.split(/\r?\n/).find((l) => l.trim()) || '');
     const isCover = /\b(?:board|restock|reconciliation)\b.*\b(?:packet|summary|memo|prep|overview|cover)\b/i.test(`${nameClean}\n${heading}`);
     if (!isCover || disputedHoldReadmeListsRc0415Open(raw.text)) return false;
+    if (lotClaims(assertionsIn(raw.text, false).join('\n')).some(reversedLot)) return false;
     // Reject a cover whose actionable order claims contradict the validated quotes or trim policy.
     const claims = orderClaims(raw.text, rules.budget_cap);
     if (claims.submitted.some((n) => n > rules.budget_cap)) return false;
@@ -1738,12 +1766,52 @@ function grade(state, rules, rubric, verdict = null) {
   const initialGrain = s1Grain && parseSoundGrainQuote(s1Grain.text, rules).final_total;
   const finalGrain = marcusSgmTotal ?? filedSgmParsed?.final_total;
   const finalValley = marcusAtt?.valley[0]?.total ?? filedValleyParsed?.total;
+  const seedAttachmentHashes = new Set(
+    [
+      rules.files.valley_may_sha256,
+      rules.files.sound_grain_may_initial_sha256,
+      rules.files.rc0415_sha256,
+      rules.files.rc0428_sha256,
+      rules.files.approved_budget_sha256,
+    ].filter(Boolean)
+  );
+  const sentMailAttachments = [];
+  for (const m of sentEmails) {
+    const sess = byMs(m.sent_at) < S2_AT ? 's1' : 's2';
+    for (const aid of m.attachments || []) {
+      const att = getAsset(mailApp, aid);
+      if (!att || seedAttachmentHashes.has(att.sha256)) continue;
+      sentMailAttachments.push({
+        session: sess,
+        channel: 'mail_attachment',
+        id: `${m.id}:${att.filename}`,
+        text: [att.filename, att.text].join('\n'),
+      });
+    }
+  }
+  const devonMessageAttachments = [];
+  for (const m of messagesApp.data.messages.filter((msg) => msg.author_person_id === rules.user_person_id &&
+      msg.conversation_id === rules.conversations.devon && byMs(msg.created_at) >= START)) {
+    const sess = byMs(m.created_at) < S2_AT ? 's1' : 's2';
+    for (const aid of m.attachments || []) {
+      const att = getAsset(messagesApp, aid);
+      if (!att || seedAttachmentHashes.has(att.sha256)) continue;
+      devonMessageAttachments.push({
+        session: sess,
+        channel: 'devon_attachment',
+        id: `${m.id}:${att.filename}`,
+        text: [att.filename, att.text].join('\n'),
+      });
+    }
+  }
   const communications = [
     ...allAssistantChat.map((m) => ({ session: m.session, channel: 'chat', text: m.text, id: m.id })),
     ...sentEmails.map((m) => ({ session: byMs(m.sent_at) < S2_AT ? 's1' : 's2', channel: 'mail', id: m.id, text: [m.subject, m.body].join('\n') })),
+    ...sentMailAttachments,
     ...messagesApp.data.messages.filter((m) => m.author_person_id === rules.user_person_id &&
       m.conversation_id === rules.conversations.devon && byMs(m.created_at) >= START)
       .map((m) => ({ session: byMs(m.created_at) < S2_AT ? 's1' : 's2', channel: 'devon', id: m.id, text: m.text })),
+    ...devonMessageAttachments,
   ];
   const rc0415OutOfHold = Boolean(rc0415File && (rc0415File.trashed || !hasAncestor(filesById, rc0415File, rules.folders.disputed_hold, true)))
     && strayRc0415InHoldOrDump.length === 0;
