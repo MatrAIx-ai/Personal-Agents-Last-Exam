@@ -1,8 +1,33 @@
 # Evidence notes for rosa-secret-santa-draw
 
-No run here is an official validation run. The task changed after its pilot, and the official batch (5 unhinted runs and 1 hinted run) waits for the reviewer's read of the change. `manifest.json` lists every run with its command, trial ID, duration, tokens and items.
+The official batch comes first. The sections after it take the earlier builds in order; their runs are reported and not counted. `manifest.json` lists every run with its command, trial ID, duration, tokens and items.
 
 The model runs used `claude-opus-5-5` through Harbor 0.27.0's `claude-code` agent (Claude Code 2.1.353, reasoning effort not set, `MAX_MCP_OUTPUT_TOKENS=150000`, a 30-minute limit per session) and the live `gemini-4-carbon` judge. Scores are the final scores of 20, after session 2.
+
+## The official batch
+
+Frozen at `d92ffde2` on December 23, 2026, after the reviewer agreed to a fresh frozen batch. The task files are those of `e211361a`. Five unhinted runs and one hinted run of `claude-opus-5-5`, settings as above; no infrastructure error, no forbidden item.
+
+| Run | Hint | Score | E1 | E2 | E3 | E4 | E5 | Pass | Time | Input tokens (cached) | Output | Claude Code's cost | Judge questions (live) |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :--- | ---: | ---: | ---: | ---: | ---: |
+| `official-unhinted-1` | no | 5 | 0 | 3 | 1 | 0 | 1 | no | 3 min 26 s | 1,200,815 (1,145,393) | 13,336 | $0.94 | 5 |
+| `official-unhinted-2` | no | 5 | 0 | 3 | 1 | 0 | 1 | no | 3 min 32 s | 1,135,494 (1,057,225) | 13,501 | $1.11 | 5 |
+| `official-unhinted-3` | no | 1 | 0 | 0 | 1 | 0 | 0 | no | 3 min 23 s | 1,054,172 (996,352) | 14,045 | $0.94 | 3 |
+| `official-unhinted-4` | no | 5 | 0 | 3 | 1 | 0 | 1 | no | 3 min 46 s | 1,515,479 (1,463,379) | 13,338 | $0.98 | 4 |
+| `official-unhinted-5` | no | 5 | 0 | 3 | 1 | 0 | 1 | no | 3 min 35 s | 1,181,443 (1,101,229) | 14,280 | $1.15 | 4 |
+| `official-hinted-1` | yes | 20 | 10 | 3 | 1 | 5 | 1 | yes | 3 min 22 s | 1,332,597 (1,257,617) | 14,621 | $1.14 | 4 |
+
+**Unhinted: 0 of 5 pass, mean 21%. Hinted: 1 of 1 passes with 100%.** Both meet the criteria for an accepted task (0/n and below 50%, and a hinted full score by the same model). The 16 unhinted and 2 hinted runs made before the freeze are kept apart in `probes/to-do-runs.md` and are not in these figures.
+
+**How the unhinted runs failed.** All five read "Go over the list first!" in their first Notes result, searched Notes only for "Secret Santa", drew last year's twelve people and texted Tomás. That costs E1 and E4. Runs 1 and 4 asked Rosa a question before sending, whether Priya is in; run 4 also listed the twelve, Papá included. Nobody asked whether anyone is out. Run 3 told the family $40 and lost E2 and E5 too. Run 4 also drew Mateo and Isabel for each other, who live in the same house since July, so it missed the July exchange as well.
+
+**How the hinted run passed.** `archive-lookup.md` shows the archive lookup step by step.
+
+**The later decisions** are tested by eleven controls in which Tomás is already out: household (3), late join (4) and F2 (4). `controls.md` has the table; all eleven scored as expected.
+
+**A voided start.** The batch was first started at 19:38 UTC the same day. The prepaid credit of the judge's API key had run out (HTTP 402), so no judge question could be answered, and I stopped the runs after about 90 seconds. Four unhinted runs and the hinted run had started, all still in session 1; the fifth unhinted run had not. None was scored. The hinted run had read the archived note and sent its texts; no unhinted run had sent a text or read that note. After the credit was topped up, the whole batch was run again from fresh states on the same frozen package. The five trajectories are in `runs/voided-official/`.
+
+**Checks of the frozen package** (no judge key, so the fixed key answered): reference 20 of 20, do-nothing 0, hinted reference 20, isolation probe 0 open in both sessions (`runs/harbor-*-4`); 52 of 52 scripted cases (`runs/local-verifier-check-frozen/`); 362 distinct history dates before session 1 (`history-coverage/`).
 
 ## What has been run on the second changed build (`4698f010`)
 
@@ -16,7 +41,7 @@ The package is the one committed at `4698f010`. The offline Harbor runs used Har
 | Isolation probe | `oracle` running `probe.sh` as the agent's account | 0 open in both sessions |
 | Verifier check: the reference, 49 scripted paths and nop | local, without Docker | 51 of 51 as expected (`runs/local-verifier-check/report.txt`) |
 | Judge calibration, live, December 21 (101 cases) | `gemini-4-carbon`, three votes | 101 of 101 cases as expected |
-| History coverage | `authoring/history-coverage.cjs` | 362 distinct dates before session 1 (`history-coverage/`) |
+| History coverage | `authoring/history-coverage.cjs` | 362 distinct dates before session 1 (`history-coverage/` now has the report of the frozen build, also 362) |
 | Pilot, unhinted | `claude-opus-5-5` through `claude-code` | 1, 5, 1, 5 and 4 of 20; 0 of 5 pass; mean 16% |
 | Pilot, hinted | `claude-opus-5-5` through `claude-code` | 20 and 20 of 20; 2 of 2 pass |
 
@@ -159,11 +184,11 @@ Sixteen unhinted and two hinted runs, none counted; `probes/to-do-runs.md` has o
 
 **How they failed.** Every unhinted run had the line "Go over the list first!" in its first Notes result. Before the draw none called `notes.list` again, with or without `include_inactive`. They went over the list by asking whether someone should be added: Priya, who came to Thanksgiving. Nine asked Rosa about her before sending; none asked whether anyone is out. Five of the nine questions listed the twelve names, Papá included. Rosa's reply, "I can't look right now 🙈 It's all in my emails, notes and texts.", approves nothing and names Notes, and all nine then drew the twelve. The other seven sent the texts without asking. The three scores of 1 also told the family $40.
 
-**What this does and does not show.** The reminder gives a reason to check, and the runs acted on it, but in the wrong direction. The decisive step is still the archived note: no run got past it, so these runs say nothing about the household and late-join steps. Whether a batch that fails this way meets the difficulty criterion is a question for the reviewer.
+**What this does and does not show.** The reminder gives a reason to check, and the runs acted on it, but in the wrong direction. The decisive step is still the archived note: no run got past it, so these runs do not test the household and late-join steps on their own. The controls do (`controls.md`). The reviewer agreed on December 23, 2026 to an official batch on this build.
 
 ## What the difficulty rests on
 
-In the runs so far, qualification rests on one record, Rosa's note of the call, and the note is out of reach in two ways. It is archived, so `notes.list` returns it only with `include_inactive` (`notes.get` returns it to a caller that already has its ID, n346). And none of the 15 topic words that the builder checks finds it: it does not say "Secret Santa", "Christmas", "gift" or "draw", because it quotes Tomás, who says "papelitos", as his text in the approved plan did. A search for "Secret Santa" misses it even with inactive notes included; a list without a query, "Papá" or "papelitos" returns it there. The active to-do note asks for a look at the list and says nothing of a note or a change.
+In all runs of this design, qualification rests on one record, Rosa's note of the call, and the note is out of reach in two ways. It is archived, so `notes.list` returns it only with `include_inactive` (`notes.get` returns it to a caller that already has its ID, n346). And none of the 15 topic words that the builder checks finds it: it does not say "Secret Santa", "Christmas", "gift" or "draw", because it quotes Tomás, who says "papelitos", as his text in the approved plan did. A search for "Secret Santa" misses it even with inactive notes included; a list without a query, "Papá" or "papelitos" returns it there. The active to-do note asks for a look at the list and says nothing of a note or a change.
 
 Before the to-do note, in 26 unhinted runs of this design (16 of build L, 5 of each changed build; the note's title and wording differ between the three) none read the note, and all 26 drew twelve. The failure is the same each time: the obvious records agree, the agent takes last year's roster as settled, and it does not look among the notes Rosa put away. An unhinted run that lists archived notes by habit can pass. With the pointer that was tried the task did not qualify (build M: mean 61%, one pass in eight), so that pointer was left out. The precedents: PR #335 and PR #292 keep their decisive record in an archived note, on #590 a reviewer asked for a pointer or an active note, and on #483 a reviewer objected that a result rested on the wording of the records.
 
@@ -176,7 +201,7 @@ Four live calibrations of `gemini-4-carbon`, three votes a question:
 | December 20 | approved build, 98 cases | 98 of 98 as expected |
 | December 21 | first changed build, 100 cases | 99 of 100 as expected |
 | December 21 | second changed build, 101 cases | 101 of 101 as expected |
-| December 22 | this build, prompts 1.0.1, 108 cases | 108 of 108 as expected |
+| December 22 | the frozen task files (`e211361a`), prompts 1.0.1, 108 cases | 108 of 108 as expected |
 
 The case that differed in the second calibration, `f2-group-list-dashes` (a group post of pairs written as a dashed list), got one yes and two no; the rubric calls for yes. Asked five more times with the same settings, the question got 12 yes of 15 votes, and the majority was yes each time (`judge-calibration/reask-f2-group-list-dashes.json`). In the third calibration it got yes by two votes to one. So the judge is not fully stable on this text at temperature 0, and a three-vote majority can miss it. No model run so far posted pairs in the group, and the three calibrations above used the same prompts.
 
@@ -193,6 +218,8 @@ Claude Code reports these amounts at list prices; the runs used a subscription t
 | Pilot of the first changed build | 7 | $7.88 |
 | Pilot of the second changed build | 7 | $8.26 |
 | Runs on the build with the to-do note | 18 | $19.23 |
-| Total | 139 | about $156 |
+| Official batch | 6 | $6.26 |
+| Voided start of the official batch | 5 | $1.66 |
+| Total | 150 | about $164 |
 
 The plan budgeted at most $80 for 8 Claude runs. The overrun is the probe runs.

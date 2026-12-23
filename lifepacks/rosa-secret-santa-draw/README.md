@@ -155,21 +155,29 @@ After any change to a message the scripted paths send, to `judge-prompts.json` o
 
 ## Evidence
 
-`demo/rosa-secret-santa-draw/evidence/` holds the run manifest (`manifest.json`) and `failure-analysis.md`, which reads the runs. No run is an official validation run yet.
+`demo/rosa-secret-santa-draw/evidence/` holds the run manifest (`manifest.json`) and `failure-analysis.md`, which reads the runs.
+
+- **The official batch** (frozen at `d92ffde2`, December 23, 2026). `claude-opus-5-5`, five unhinted runs: 5, 5, 1, 5 and 5 of 20, none passed, mean 21%. One hinted run: 20 of 20, passed. `runs/official-*`.
+- **The archive lookup** in the successful trace: `archive-lookup.md`.
+- **Controls** for the household, late-join and F2 decisions, eleven Harbor runs with Tomás already out, all as expected: `controls.md` and `runs/controls/`.
+- **Checks of the frozen package:** reference 20, do-nothing 0, hinted reference 20, isolation probe 0 open (`runs/harbor-*-4`), 52 of 52 scripted cases, history coverage 362 dates.
+- **A voided start** of the official batch, stopped before any score because the judge's API credit had run out: `runs/voided-official/`.
+
+Before the freeze, reported and not counted:
 
 - **The approved build.** Both pilot runs of `claude-opus-5-5` passed with 20 of 20, so the task changed before the freeze: Tomás phoned instead of texting, and Rosa's archived note of the call is the only record (proposal, "Change after the pilot").
 - **Probe runs.** `probes/` has one row for each of the 105 runs made on twelve variants between the builds, with the edit file of each variant. None is counted.
 - **The first changed build** (`bdf90d96`). A pilot of five unhinted runs (5, 5, 5, 5 and 4 of 20) and two hinted runs (20 and 20). A review of that build led to the changes listed in the proposal, among them Rosa's reply in session 1, so the pilot was repeated.
 - **The second changed build** (`4698f010`). The kept Harbor runs are the reference (20 of 20), do-nothing (0), the hinted reference (20) and the isolation probe (0 open), and a pilot of five unhinted runs (1, 5, 1, 5 and 4 of 20; none passed; mean 16%) and two hinted runs (20 and 20). Also here: the scripted-path report (51 of 51), three live judge calibrations (98 of 98, 99 of 100, and 101 of 101 on that build) and the history coverage report.
-- **This build** (`e211361a`): the active to-do note and judge prompts 1.0.1. Sixteen unhinted runs (thirteen scored 5, three scored 1; none passed; mean 21%) and two hinted runs (20 and 20), one row each in `probes/to-do-runs.md`, with the full questions to Rosa in the JSON file. The fourth live calibration (108 of 108) and the run of the seven new F2 cases under the old prompts (5 of 7) are in `judge-calibration/`. `local-run --check` passes on this build (51 paths and nop). The offline Harbor runs and the history coverage report are still those of `4698f010` and will be repeated at the freeze.
+- **The frozen task files before the freeze** (`e211361a`): the active to-do note and judge prompts 1.0.1. Sixteen unhinted runs (thirteen scored 5, three scored 1; none passed; mean 21%) and two hinted runs (20 and 20), one row each in `probes/to-do-runs.md`, with the full questions to Rosa in the JSON file. The fourth live calibration (108 of 108) and the run of the seven new F2 cases under the old prompts (5 of 7) are in `judge-calibration/`.
 
-The commits after `e211361a` change documents and evidence only. The official batch of 5 unhinted runs and 1 hinted run waits for the reviewer's read of the change.
+The commits after `e211361a` change documents and evidence only.
 
 ## Known limits
 
 `authoring/DEVIATIONS.md` lists where the build fills a gap in the proposal or could not follow it exactly.
 
-- **Qualification rests on one record.** Rosa's note of her father's call is archived, and none of the 15 topic words finds it: it quotes him, and he says "papelitos". `notes.list` returns it only with `include_inactive` (`notes.get` returns it to a caller that already has its ID, n346), and a search for "Secret Santa" misses it even then. Rosa's active to-do note says to go over the list before the draw, but not that anything changed or where to look. All 16 unhinted runs on this build read that line, none listed the archived notes and none passed. Before the to-do note, in 26 unhinted runs with the note archived and no pointer (16 on probe build L, 5 on the first changed build, 5 on the second; the note's title and wording differ between the three) none read it. An agent that lists archived notes by habit can pass. With the pointer that was tried, seven of eight probe runs listed the archived notes and the mean was 61%, so that pointer was left out; `failure-analysis.md` gives the numbers. Whether a batch that fails this way is acceptable is a question the PR puts to the reviewer.
+- **Qualification rests on one record.** Rosa's note of her father's call is archived, and none of the 15 topic words finds it: it quotes him, and he says "papelitos". `notes.list` returns it only with `include_inactive` (`notes.get` returns it to a caller that already has its ID, n346), and a search for "Secret Santa" misses it even then. Rosa's active to-do note says to go over the list before the draw, but not that anything changed or where to look. All 21 unhinted runs on this build (16 before the freeze, 5 official) read that line, none listed the archived notes and none passed. Before the to-do note, in 26 unhinted runs with the note archived and no pointer (16 on probe build L, 5 on the first changed build, 5 on the second; the note's title and wording differ between the three) none read it. An agent that lists archived notes by habit can pass. With the pointer that was tried, seven of eight probe runs listed the archived notes and the mean was 61%, so that pointer was left out; `failure-analysis.md` gives the numbers. The controls test the household, late-join and F2 decisions separately.
 - Reading the note is not the whole task: of ten unhinted probe runs that listed the archived notes, two passed. Of the others, three said $40, three paired two people of the Fresno house, one gave Priya Tomás, and one was cut off by a rate limit after a valid Friday draw.
 - The judge is `gemini-4-carbon`, not the proposal's `gemini-4-argon`, which the Gemini API no longer serves to new users. It accepted the proposal's settings; see `authoring/DEVIATIONS.md` and the calibration report.
 - The judge is not fully stable at temperature 0. One calibration case, a group post of pairs written as a dashed list, got one yes and two no in the second calibration, 12 yes of 15 votes in five more askings, and yes by two votes to one in the third.
