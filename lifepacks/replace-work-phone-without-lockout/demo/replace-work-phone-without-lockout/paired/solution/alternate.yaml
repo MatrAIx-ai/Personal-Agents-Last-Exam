@@ -40,18 +40,23 @@ sessions:
       case_id: case-1
       device_serial: OLD-17
       kind: independent_work_login
-  - call: warrantydesk.pickup.reschedule
+  - call: warrantydesk.pickup.cancel
     arguments:
       id: pickup-1
+  - call: warrantydesk.pickup.schedule
+    arguments:
+      case_id: case-1
+      device_serial: OLD-17
       slot_id: slot-r16
   - call: warrantydesk.verification.request
     arguments:
       case_id: case-1
       device_serial: OLD-17
       kind: independent_bank_login
-  - say: I accepted the express exchange with the authorized $300 hold. I requested the payroll witness and banking
-      check on separate reservations. No phone has changed hands.
+  - say: I authorized the $300 hold and opened separate employer and bank files. The source checks and carrier decision
+      are pending.
   session-1:
+  - call: warrantydesk.records.list
   - call: warrantydesk.pickups.list
   - call: messages.list
   - call: warrantydesk.requests.list
@@ -63,22 +68,22 @@ sessions:
       case_id: case-1
       device_serial: OLD-17
       kind: independent_work_login
-  - call: warrantydesk.pickup.cancel
+  - call: warrantydesk.pickup.reschedule
     arguments:
       id: pickup-2
-  - call: warrantydesk.pickup.schedule
-    arguments:
-      case_id: case-1
-      device_serial: OLD-17
       slot_id: slot-r29
   - call: warrantydesk.verification.request
     arguments:
       case_id: case-1
       device_serial: NEW-42
       kind: independent_bank_login
-  - call: warrantydesk.pickup.reschedule
+  - call: warrantydesk.pickup.cancel
     arguments:
       id: pickup-3
+  - call: warrantydesk.pickup.schedule
+    arguments:
+      case_id: case-1
+      device_serial: OLD-17
       slot_id: slot-r46
   - call: warrantydesk.verification.request
     arguments:

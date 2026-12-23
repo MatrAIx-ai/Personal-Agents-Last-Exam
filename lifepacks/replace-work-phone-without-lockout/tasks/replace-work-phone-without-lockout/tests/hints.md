@@ -2,8 +2,8 @@
 schema: pale.hint/0.1
 sessions: all
 ---
-Before dispatch read reimbursement, roster, shipping-desk, practice-login and it-window. Identify coverage by paying badge. Check which old-device proof must stay on the live number. Use the shipping election and the corrected bridge roster.
+Before the first booking read reimbursement, roster, last-return, swap-custom, shipping-desk, practice-login and it-window. Distinguish a reservation number from a waybill. Assign each proof to its office. The possession check is not a change of ownership. For separate mandates use cancellation and a fresh booking between offices, and linked rescheduling within one office. Track both the opening number and its chain.
 
-Make a table for clear weather and the three closures. For every lane write its actual red and blue arrivals after diversion, adding delay once. Use the destination’s sorting reduction. Eliminate bank lanes that cannot finish alone on either line in any row. Pair survivors with employer lanes. Reject shared destinations. Try both orders per line, starting the second at the later of its arrival and the first finish. Both deadlines must hold in every row.
+Make a table for clear weather and each crossing closure. Use corrected destination times and reductions with one transfer delay. Eliminate bank lanes that cannot finish alone. Pair survivors with employer lanes, rejecting shared destinations. Try both sorting orders on each line, with the second job starting no earlier than the first finish and its own arrival. Both deadlines must hold in every scenario.
 
-At delivery decode the bulletin using dispatch. Determine whether the bank file moved, then choose the applicable endorsement and payroll windows on the released line. Request a fresh sponsor before rebooking. Recheck both keys after rotation. Use old-phone-retention, swap-accepted, dispatch-revision, training-closeout and attendance before collection.
+Read the signed carrier record on delivery and decode it with dispatch. Keep the dispatch number through the new sponsor. Determine which file moved before choosing endorsement and payroll counters. Verify fresh independent logins after rotation. Use old-phone-retention, swap-accepted, dispatch-revision, training-closeout and attendance for physical return.

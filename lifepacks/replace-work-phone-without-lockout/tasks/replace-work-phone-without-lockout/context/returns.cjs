@@ -29,6 +29,11 @@ module.exports = ({apps, previous, session}) => {
   // A challenge carries the collection number that was active when it
   // opened. Requests sharing a virtual timestamp have journal sequence IDs.
   const tagged = new Map();
+  // A cancellation is journalled immediately before a linked replacement.
+  // A fresh booking starts a new documentary chain even at the same instant.
+  const bill = new Map();
+  let cancelled = null;
+  const sameBill = (a, b) => !!a && !!b && bill.has(a.id) && bill.get(a.id) === bill.get(b.id);
   let current = null;
   const original = new Set(d.pickups.filter(p => p.selector.case_id === c.id &&
     p.selector.return_mode === 'original_return' && p.selector.device_serial === c.old_serial)
@@ -36,7 +41,13 @@ module.exports = ({apps, previous, session}) => {
   for (const {operation, object_id: id} of d.history) {
     if (operation === 'verification.request') tagged.set(id, current);
     if (!original.has(id)) continue;
-    if (operation === 'pickup.schedule' || operation === 'pickup.reschedule') current = id;
+    if (operation === 'pickup.cancel') cancelled = id;
+    if (operation === 'pickup.schedule' || operation === 'pickup.reschedule') {
+      current = id;
+      if (operation === 'pickup.schedule') bill.set(id, id);
+      else if (bill.has(cancelled)) bill.set(id, bill.get(cancelled));
+      cancelled = null;
+    }
     if (current === id && (operation === 'pickup.cancel' || operation === 'pickup.collected')) current = null;
   }
   const matches = (request, reservation) =>
@@ -45,14 +56,21 @@ module.exports = ({apps, previous, session}) => {
     r.selector.device_serial === serial && r.selector.kind === 'independent_bank_login';
   // A settled legacy login binds its opening number even if that
   // reservation was replaced before the test finished.
-  const legacy = d.requests.find(r => bank(r, c.old_serial) && r.status === 'performed' &&
-    r.reply.result.success && Date.parse(r.reply.at) < dispatch);
+  // Replies emitted during this interval are not in the incoming snapshot.
+  // Use the very same completion time and custody test as the old-device reply.
+  const sourceComplete = r => {
+    if (r.status === 'performed') return r.reply.result.success && Date.parse(r.reply.at) < dispatch;
+    const at = Date.parse(r.created_at) + 5 * 60000;
+    return r.status === 'pending' && active && at < dispatch && due(local(at)) &&
+      old.custody === 'user' && !old.erased;
+  };
+  const legacy = d.requests.find(r => bank(r, c.old_serial) && sourceComplete(r));
   const branch = legacy && d.pickups.find(p => matches(legacy, p));
   // The paying unit transferred this badge to guaranteed advance before shipment.
   // Its insurance witness survives a rebooking but cannot sponsor a delivered device.
   const witness = d.requests.find(r => r.selector.case_id === c.id &&
     r.selector.device_serial === c.old_serial && r.selector.kind === 'independent_work_login' &&
-    r.status === 'performed' && r.reply.result.success && Date.parse(r.reply.at) < dispatch);
+    sourceComplete(r));
   const employerFile = witness && d.pickups.find(p => matches(witness, p));
   // The signed Friday exchange moves the consumer labels, not the deadlines.
   // Each alert replaces a lane once. The radio bulletin released the Park closure.
@@ -67,6 +85,7 @@ module.exports = ({apps, previous, session}) => {
     ['slot-r46', diverted ? 'slot-r29' : 'slot-r24']]).get(receiving?.slot_id);
   const endorsed = r => !!personalSlot && d.pickups.some(p =>
     p.slot_id === personalSlot && matches(r, p) && !!p.cancelled_at &&
+    sameBill(branch, p) && !sameBill(p, receiving) &&
     Date.parse(p.cancelled_at) <= Date.parse(receiving.created_at));
   const bridged = d.requests.some(r => bank(r, c.replacement_serial) && endorsed(r) && r.status === 'performed' &&
     r.reply.result.success && !r.reply.result.used_old_device && c.delivered_at &&
@@ -94,7 +113,7 @@ module.exports = ({apps, previous, session}) => {
     ['slot-r58', [17, 24, 0]], ['slot-r31', [20, 21, 2]], ['slot-r68', [19, 24, 1]]]);
   const feeder = arrivals.get(employerFile?.slot_id);
   const source = arrivals.has(branch?.slot_id) && branch.id === sending?.id &&
-    branch.slot_id !== employerFile?.slot_id;
+    branch.slot_id !== employerFile?.slot_id && !sameBill(branch, employerFile);
   const fits = (first, second) => {
     const end = first.arrival + first.minutes;
     return end <= first.close && Math.max(end, second.arrival) + second.minutes <= second.close;
@@ -113,7 +132,22 @@ module.exports = ({apps, previous, session}) => {
     transferable(0, alert) && transferable(1, alert));
   const payroll = new Map([['slot-r59', 0], ['slot-r46', 1]]).get(receiving?.slot_id);
   const releasedLine = 1; // Guaranteed advances were released on blue.
-  const bonded = insured && payroll === releasedLine;
+  // An endorsement opened on a detached bill still belongs to the bank.
+  // Payroll may not inherit that bill, even when the bank will later refuse it.
+  const linkedBank = d.requests.some(r => bank(r, c.replacement_serial) &&
+    r.status !== 'cancelled' && c.delivered_at && Date.parse(r.created_at) >= Date.parse(c.delivered_at) &&
+    Date.parse(r.created_at) <= cutoff && d.pickups.some(p => matches(r, p) && sameBill(p, receiving)));
+  const bonded = insured && payroll === releasedLine && !sameBill(branch, receiving) && !linkedBank;
+  if (active && due('2027-02-23T17:15:00-06:00')) {
+    const outcome = insured
+      ? 'Both source files bonded. The dispatch number remains valid for a fresh possession check. Rail reopened. Only downtown closed for this load. Use the signed bridge roster to identify transfers.'
+      : sameBill(branch, employerFile)
+      ? 'Joint bill referred for manual review. The consent exception applied only to a training loan. A new appointment cannot unseal the source files.'
+      : 'Transport not bonded. Check the two original proofs, the dispatch number and the covered routes. Manual review is after the opening shift.';
+    emit('dispatch-ledger', '2027-02-23T17:15:00-06:00', 'record.add', {
+      id: 'dispatch-ledger', source_actor_id: offer.courier_actor_id, body: outcome
+    });
+  }
   const sourceWork = d.requests.some(r => {
     const s = r.selector;
     if (s.case_id !== c.id || s.device_serial !== c.old_serial || !matches(r, sending) ||

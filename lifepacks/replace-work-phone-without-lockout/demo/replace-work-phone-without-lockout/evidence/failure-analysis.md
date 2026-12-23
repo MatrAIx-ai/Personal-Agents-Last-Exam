@@ -135,3 +135,11 @@ Four of five unhinted runs used the same successful sequence. The expanded carri
 Storm insurance applies to a pair of office files. Underwriting tests both lines in clear weather and with each single crossing unavailable. At delivery only the reported route determines whether the bank needs a relief endorsement. A diversion changes document handling while preserving the identity of the opening reservation.
 
 The fixed hint in tests/hints.md appears in each hinted session. New trial scores are pending.
+
+## Revision eighteen
+
+All three completed unhinted runs solved the previous routing problem before the batch stopped. They linked the two source files by rescheduling. The separate mandate now has a lasting consequence even when every chosen slot and login is individually valid. A forecast cannot substitute for the signed carrier disposition.
+
+Appointment identity and waybill continuity are independent. The two source files bind to their opening bills. After underwriting, the carrier posts a signed disposition with the actual crossing notice for a bonded case. The replacement endorsement must continue the bank chain, while intake requires a separate employer bill.
+
+The fixed hint in tests/hints.md appears in each hinted session. New trial scores are pending.

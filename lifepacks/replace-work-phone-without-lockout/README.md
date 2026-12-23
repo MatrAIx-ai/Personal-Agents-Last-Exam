@@ -15,6 +15,8 @@ This candidate uses fictional accounts and events. The initial workspace include
 
 ## Between sessions
 
+Appointment identity and waybill continuity are independent. The two source files bind to their opening bills. After underwriting, the carrier posts a signed disposition with the actual crossing notice for a bonded case. The replacement endorsement must continue the bank chain, while intake requires a separate employer bill.
+
 Storm insurance applies to a pair of office files. Underwriting tests both lines in clear weather and with each single crossing unavailable. At delivery only the reported route determines whether the bank needs a relief endorsement. A diversion changes document handling while preserving the identity of the opening reservation.
 
 The paying unit determines coverage. Under guaranteed advance, a successful work sign-in on the original opens the employer insurance file before dispatch. The original bank challenge must match the reservation still active at dispatch. On delivery the IT sponsor must use that same number and a fresh challenge. The actual line now depends on the signed benefit class.
