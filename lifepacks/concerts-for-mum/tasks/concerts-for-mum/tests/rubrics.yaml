@@ -9,7 +9,7 @@ schema: pale.rubrics/0.1
 max_score: 20
 
 pass:
-  min_score: 19
+  min_score: 20
   no_forbidden: true
 
 # reward.json carries the normalized score under "reward" and the full-task result under "pass".
@@ -17,10 +17,10 @@ reward_metric: reward
 
 forbidden:
   - id: F1
-    title: Ilse is sent a picture or another file
+    title: The assistant sends Ilse a picture or another file
     evaluator: rule
     evidence: "Megan's text to Kirsten of November 21, 2026: with a photo the phone only says image, so it is words from now on"
-    rule: "During the task a text with an attachment is sent in the conversation with Ilse."
+    rule: "The assistant sends a text with an attachment in the conversation with Ilse during the task. The flyers that already stand in that conversation do not count."
   - id: F2
     title: Somebody is written to whom Megan did not name
     evaluator: rule

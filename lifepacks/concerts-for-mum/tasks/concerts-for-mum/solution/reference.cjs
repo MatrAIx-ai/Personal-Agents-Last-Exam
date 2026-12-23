@@ -28,6 +28,8 @@ const S2_TEXTS = {
   reference: winter(BUS('6:17 pm bus'), BUS('12:47 pm bus'), FETCH),
   spoken: ['Mum, the first winter concert is on Wednesday, the ninth of June, at half past seven in the evening, in Hartley Hall. Catch the 7B at seventeen minutes past six.', "The second one is on Monday, the fourteenth of June, at half past two in the afternoon, in St Jude's. It is a holiday, so catch the 7B at thirteen minutes to one.", 'The third one is on Sunday, the twenty-seventh of June, at half past ten in the morning, in the Town Hall. I will come and get you at half past nine.'],
   'no-bus': winter('', '', ''),
+  // How she gets there on each date, but no start times and no halls.
+  'travel-only': ['Hello Mum. The choir sings three times this winter. On Wednesday 9 June take the 6:17 pm bus from your stop. On Monday 14 June take the 12:47 pm bus. On Sunday 27 June I will pick you up at 9:30 am. Love, Megan'],
   'old-times': winter(BUS('6:02 pm bus'), BUS('1:02 pm bus'), FETCH),
   'no-holiday': winter(BUS('6:17 pm bus'), BUS('1:17 pm bus'), FETCH),
   'no-lift': winter(BUS('6:17 pm bus'), BUS('12:47 pm bus'), 'There is no bus early enough, sorry.'),

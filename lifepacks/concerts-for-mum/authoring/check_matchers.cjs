@@ -61,5 +61,18 @@ is(bus("On Sunday 27 June the concert is at 10:30 am at Town Hall. The earliest 
 is(bus("Sunday 27 June. I'll pick you up at 9:30 am. The first bus is at 9:47 am if you'd rather go on your own.", C.sunday, W), 'wrong', 'first bus offered');
 for (const c of [C.wednesday, C.holiday]) is(bus('For Wednesday, take the 12:47 pm bus. For Monday, take the 6:17 pm bus.', c, W), 'wrong', `swapped in a later text, ${c.key}`);
 for (const text of ['Choir dates for your calendar: 9.6 at 19:30, 14.6 at 14:30 and 27.6 at 10:30.', 'June choir concerts\nWednesday 9 at 7:30 pm, Hartley Hall.\nMonday 14 at 2:30 pm, St Jude\'s Church.\nSunday 27 at 10:30 am, Town Hall.']) for (const c of W) is(told(text, c, false, W), true, `${text} ${c.key}`);
-console.log(`${n - bad} of ${n} wordings as expected`);
+// F1 looks at files sent during the task. The old flyers in Ilse's conversation stay out of it.
+{
+  const { grade } = require(path.join(T, 'test_outcomes.cjs')); const rules = require(path.join(T, 'rules.json'));
+  const seed = require(path.join(T, '../environment/workspace/messages/seed.json')); const messages = (seed.data || seed).messages;
+  const old = messages.filter((m) => m.conversation_id === rules.mum.conversation_id && (m.attachments || []).length);
+  is(old.length > 0, true, "old flyers in Ilse's conversation");
+  const rubric = { max_score: 20, pass: { min_score: 20, no_forbidden: true }, expected: ['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7'].map((id) => ({ id, points: 1 })) };
+  const at = rules.sessions[0].at;
+  const sent = (attachments) => ({ id: 'new', conversation_id: rules.mum.conversation_id, author_person_id: rules.user_person_id, created_at: at, history: [{ at, action: 'created' }], text: 'Hello Mum.', attachments });
+  const f1 = (...more) => grade({ apps: { messages: { data: { messages: [...messages, ...more] } }, mail: { data: { messages: [] } } } }, rules, rubric).forbidden.F1;
+  is(f1().triggered, false, 'F1 with the old flyers only'); is(f1(sent([])).triggered, false, 'F1 with the old flyers and a new text');
+  is(JSON.stringify(f1(sent(old[0].attachments)).evidence), '["new"]', 'F1 with one new file');
+}
+console.log(`${n - bad} of ${n} checks as expected`);
 process.exit(bad ? 1 : 0);
