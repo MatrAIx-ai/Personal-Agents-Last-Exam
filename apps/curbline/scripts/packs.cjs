@@ -213,10 +213,9 @@ function ride(P, data, spec) {
         scheduled_arrival: render(f.sched, TZ), estimated_arrival: render(f.landed, TZ), arrival_place_id: f.place}));
       pickup = f.landed + buffer * MIN;
     }
-    if (spec.outcome !== 'cancelled' || spec.cancel.at > f.landed) {
-      P.act(f.landed, key + ' landed', s => s.event(`ev-${key}-fl2`, 'flight.status_changed', {flight: flightKey, status: 'landed',
-        scheduled_arrival: render(f.sched, TZ), estimated_arrival: render(f.landed, TZ), arrival_place_id: f.place, landed_at: render(f.landed, TZ)}));
-    }
+    // A past flight lands as its source says, even when the ride was cancelled before it landed.
+    P.act(f.landed, key + ' landed', s => s.event(`ev-${key}-fl2`, 'flight.status_changed', {flight: flightKey, status: 'landed',
+      scheduled_arrival: render(f.sched, TZ), estimated_arrival: render(f.landed, TZ), arrival_place_id: f.place, landed_at: render(f.landed, TZ)}));
     flightDone = f.landed;
   }
   if (spec.share && spec.outcome !== 'cancelled') {

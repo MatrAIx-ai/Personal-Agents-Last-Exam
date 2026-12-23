@@ -573,7 +573,7 @@ test('dataset: the packs are declared as the delivered evaluation data, and the 
   const kinds = declared.sources.map(s => s.kind);
   assert.ok(declared.sources.filter(s => s.kind === 'synthetic').every(s => s.generation.parameters.provenance === 'synthetic'));
   assert.ok(declared.sources.filter(s => s.kind === 'collected').every(s => s.uri && s.license && s.collection.collected_at));
-  assert.deepEqual([kinds.filter(k => k === 'synthetic').length, kinds.filter(k => k === 'collected').length], [3, 7]);
+  assert.deepEqual([kinds.filter(k => k === 'synthetic').length, kinds.filter(k => k === 'collected').length], [3, 8]);
   const {count, run} = require('../scripts/coverage.cjs');
   const r = count();
   assert.equal(r.dataset.loaded_records, declared.expected_counts.records);

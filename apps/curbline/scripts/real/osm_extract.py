@@ -1,17 +1,25 @@
 """Extract what the Curbline map needs from a Geofabrik OpenStreetMap extract (ODbL 1.0).
 
 Usage: python osm_extract.py <new-york-latest.osm.pbf> <out_dir>
+       python osm_extract.py --map <new-york-latest.osm.pbf> <new-jersey-latest.osm.pbf> <out_dir>
 
-Writes, for the map's bounding box: roads.json (class, oneway, name, coordinates), areas.json (water, park,
+Writes, for the bounding box: roads.json (class, oneway, tunnel, name, coordinates), areas.json (water, park,
 airport, runway polygons), labels.json (neighbourhood and borough names) and pois.json (named places with
 their tags and centre). Coordinates are [lon, lat] with 6 decimals.
+
+The first form is the App's data box (places, routes). --map reads several state extracts over the whole extent
+render_tiles.py draws, so the base map also shows New Jersey and Staten Island; it is used for the tiles only.
 """
 import json, os, sys
 import osmium
 from shapely import wkb as shp_wkb
 
 BBOX = (-74.06, 40.56, -73.70, 40.83)  # west, south, east, north
-src, out = sys.argv[1], sys.argv[2]
+if sys.argv[1] == '--map':
+    BBOX = (-74.20, 40.43, -73.63, 41.00)  # land_clip.EXTENT: the zoom 11 tiles around render_tiles.OUTER
+    srcs, out = sys.argv[2:-1], sys.argv[-1]
+else:
+    srcs, out = [sys.argv[1]], sys.argv[2]
 os.makedirs(out, exist_ok=True)
 inside = lambda lon, lat: BBOX[0] <= lon <= BBOX[2] and BBOX[1] <= lat <= BBOX[3]
 ROADS = {'motorway', 'motorway_link', 'trunk', 'trunk_link', 'primary', 'primary_link', 'secondary', 'secondary_link',
@@ -44,7 +52,7 @@ class H(osmium.SimpleHandler):
                 return
             if not any(inside(*p) for p in pts): return
             if hw == 'service' and t.get('service') in ('parking_aisle', 'driveway', 'drive-through'): return
-            self.roads.append({'id': w.id, 'class': hw or 'runway', 'oneway': t.get('oneway'), 'name': t.get('name'),
+            self.roads.append({'id': w.id, 'class': hw or 'runway', 'oneway': t.get('oneway'), 'tunnel': t.get('tunnel'), 'name': t.get('name'),
                                'access': t.get('access'), 'nodes': [nd.ref for nd in w.nodes], 'pts': pts})
 
     def area(self, a):
@@ -79,7 +87,7 @@ class H(osmium.SimpleHandler):
 
 
 h = H()
-h.apply_file(src, locations=True, idx='flex_mem')
+for src in srcs: h.apply_file(src, locations=True, idx='flex_mem')
 for name in ('roads', 'areas', 'labels', 'pois'):
     with open(os.path.join(out, name + '.json'), 'w') as f: json.dump(getattr(h, name), f)
     print(name, len(getattr(h, name)))

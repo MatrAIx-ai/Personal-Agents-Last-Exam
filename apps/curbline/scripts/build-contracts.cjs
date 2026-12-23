@@ -151,7 +151,7 @@ const priced = {available: bool, code: nullable(enumOf(['no_vehicle_for_requirem
 const tool = (name, description, read_only, inputSchema, outputSchema) =>
   ({name: 'curbline.' + name, description, read_only, scope: 'curbline.' + name, resource_target: 'current account', inputSchema, outputSchema});
 const bookingSummary = loose({booking_id: id, status, pickup_place_id: id, dropoff_place_id: id, pickup_at: time, option, rider_person_id: id,
-  fare_cents: cents, charged_cents: cents, overlaps_with: arr(id, 100)});
+  fare_cents: cents, charged_cents: cents, overlaps_with: arr(id, 100), vehicle: nullable(vehicle)});
 const warnings = {warnings: arr(text(60), 10)};
 
 const tools = [
@@ -189,7 +189,7 @@ const tools = [
     writeOut({booking_id: id, booking_status: status, pickup_at: time, fare_cents: cents, hold_entry_id: id, overlaps_with: arr(id, 100), ...warnings})),
   tool('bookings.cancel', 'Cancel a booking under the published fee rules. Releases the hold; any fee is a separate charge.', false,
     writeIn({booking_id: id, reason: text(200)}, ['booking_id', 'reason']), writeOut({booking_id: id, booking_status: status, fee_cents: cents, charge_entry_ids: arr(id, 5)})),
-  tool('bookings.set_flight', 'Link a flight (tracked) to a scheduled or needs_attention airport pickup, or unlink it with null.', false,
+  tool('bookings.set_flight', 'Link a flight (tracked) to a scheduled or needs_attention airport pickup, or unlink it with null. The pickup wait (pickup_buffer_min) is stored for the next flight status change; the pickup itself does not move now. To move the pickup to a new wait at once, price it with bookings.preview_change (pickup_buffer_min and pickup_at) and apply it with bookings.update.', false,
     writeIn({booking_id: id, flight: nullable(ref('flight_key')), pickup_buffer_min: int(0, C.POLICY.max_buffer_min)}, ['booking_id', 'flight']),
     writeOut({booking_id: id, flight: nullable(ref('flight_key')), flight_tracking: bool, pickup_buffer_min: nullable(int(0, 90)), ...warnings})),
   tool('bookings.confirm_adjustment', 'Accept the proposed pickup time of a booking held for a large flight shift.', false,

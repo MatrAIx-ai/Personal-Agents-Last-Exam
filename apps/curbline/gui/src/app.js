@@ -68,7 +68,7 @@ const ERRORS = {
   share_not_found: 'That share has already ended.', no_change: 'Nothing changed. Pick a different time, ride or number of riders.',
   stale_version: 'Something changed since this page loaded. Refresh to see the latest, then try again.',
   permission_denied: 'This action isn’t allowed for your account.', no_vehicle_for_requirements: 'No vehicle of this class is available then.',
-  not_found: 'We couldn’t find that ride on your account.'};
+  not_found: 'We couldn’t find that ride on your account.', place_not_found: 'We couldn’t find that place. Choose it again.'};
 
 // ---------- formatting ----------
 const money = c => (c < 0 ? '−' : '') + '$' + (Math.abs(c) / 100).toFixed(2);
@@ -144,6 +144,7 @@ async function load() {
   for (const b of S.bookings) riders.set(b.rider_person_id, (riders.get(b.rider_person_id) || 0) + 1);
   for (const n of S.notifications) if (!riders.has(n.recipient_person_id)) riders.set(n.recipient_person_id, 0);
   S.people = [...riders.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+  seen = JSON.stringify([version, S.asOf]);
 }
 async function loadTrip(id) {
   const [b, shares, cases, notes] = await Promise.all([call('curbline.bookings.get', {booking_id: id}), call('curbline.shares.list', {booking_id: id}),
@@ -208,6 +209,21 @@ document.addEventListener('click', e => {
 window.addEventListener('popstate', () => { S.flash = null; S.notice = null; S.trip = null; S.reload = true; render(); });
 // The page re-reads the run when it comes back into view, as other clients and Infra may have changed it.
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && csrf) refresh(); });
+// An open page also follows changes made elsewhere (an agent over MCP, Infra moving the clock): every few seconds it
+// asks the App for its version and time, and re-reads the page when either moved. This check never updates the
+// version a write carries, so a write from a page that hasn't re-read yet still gets "Something changed". It waits
+// while someone is typing or a dialog is open.
+let seen = null;
+const typing = () => document.activeElement?.matches?.('input:not([type=radio]):not([type=checkbox]), textarea') || !!document.querySelector('dialog[open]');
+setInterval(async () => {
+  if (!csrf || seen === null || document.hidden || acting || painting || typing()) return;
+  let r;
+  try { r = await request('/api/call', 'POST', {name: 'curbline.bookings.list', arguments: {from: '2100-01-01T00:00:00Z'}}); } catch { return; }
+  if (r.status !== 'ok' || JSON.stringify([r.version, r.as_of]) === seen || acting || painting || typing()) return;
+  const y = window.scrollY;
+  await refresh();
+  window.scrollTo(0, y);
+}, 4000);
 
 // ---------- shell ----------
 const root = document.querySelector('#app');
@@ -352,9 +368,19 @@ function riderMenu(d) {
 }
 
 // ---------- when do you want to be picked up ----------
+// A draft address naming a place this run doesn't have: say so plainly and lead back to the booking form.
+function missingPlace(d) {
+  const bad = [d.from, d.to].filter(id => id && !placeOf(id));
+  if (!bad.length) return null;
+  const keep = {...d, from: placeOf(d.from) ? d.from : null, to: placeOf(d.to) ? d.to : null};
+  return mapLayout(el('section', {class: 'cb-card cb-book', 'aria-label': 'Place not found'}, el('h1', {class: 'cb-h2'}, 'Place not found'),
+    el('p', {}, ERRORS.place_not_found), link('/' + draftQuery(keep), {class: 'cb-primary cb-wide'}, 'Back to Get a ride')), {from: keep.from, to: keep.to});
+}
 function reservePage() {
   const d = draft();
   if (!d.from || !d.to) return homePage();
+  const missing = missingPlace(d);
+  if (missing) return missing;
   const airport = isAirport(d.from), flightMode = airport && d.mode === 'flight';
   const days = [...Array(31)].map((_, i) => wall(plusMinutes(S.asOf, i * 1440)).date);
   const dayLabel = (date, i) => i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : shortDay(isoAt(date, '12:00'));
@@ -431,6 +457,8 @@ function tripSummary(d, href) {
 async function choosePage() {
   const d = draft();
   if (!d.from || !d.to) return homePage();
+  const missing = missingPlace(d);
+  if (missing) return missing;
   let q = null, err = null;
   try { q = await quotesFor(d); } catch (e) { err = e; }
   const all = q?.items || [], firstErr = err || (all.length && all.every(i => i.error) ? all.find(i => i.error.code !== 'no_vehicle_for_requirements')?.error || all[0].error : null);
@@ -474,6 +502,8 @@ const notes = {text: ''};
 async function confirmPage() {
   const d = draft();
   if (!d.from || !d.to || !d.ride) return homePage();
+  const missing = missingPlace(d);
+  if (missing) return missing;
   let q = null, err = null;
   try { q = await quotesFor(d); } catch (e) { err = e; }
   const c = q?.items.find(i => i.option === d.ride);
@@ -563,7 +593,8 @@ async function trip(id) {
 }
 function timeline(b) {
   const steps = ['scheduled', 'driver_assigned', 'driver_arrived', 'on_trip', 'completed'], reached = new Set(b.history.map(h => h.to).filter(Boolean));
-  const at = s => b.history.filter(h => h.to === s).slice(-1)[0]?.at;
+  // "Booked" is when the ride was made; a later change also ends in scheduled but doesn't re-book it.
+  const at = s => s === 'scheduled' ? b.history.find(h => h.action === 'created')?.at : b.history.filter(h => h.to === s).slice(-1)[0]?.at;
   if (['cancelled', 'rider_no_show', 'lapsed'].includes(b.status)) return el('p', {class: 'cb-pill big ' + b.status}, STATUS[b.status]);
   return el('ol', {class: 'cb-steps'}, steps.map(s => el('li', {class: (reached.has(s) || b.status === s ? 'done' : '') + (b.status === s ? ' current' : '')},
     el('span', {class: 'cb-step-dot', 'aria-hidden': 'true'}), el('strong', {}, {scheduled: 'Booked', driver_assigned: 'Driver assigned', driver_arrived: 'Arrived', on_trip: 'On trip', completed: 'Completed'}[s]),
@@ -732,13 +763,32 @@ async function tripSubPage(id, sub) {
   }
   if (sub === 'flight') {
     if (!canChange || !isAirport(b.pickup_place_id)) return closed('Flight');
-    const f = form('flight-' + id, () => ({code: b.flight ? `${b.flight.carrier} ${b.flight.number}` : '', date: b.flight?.local_date || wall(b.pickup_at).date, buffer: b.pickup_buffer_min ?? 20}));
+    const f = form('flight-' + id, () => ({code: b.flight ? `${b.flight.carrier} ${b.flight.number}` : '', date: b.flight?.local_date || wall(b.pickup_at).date, buffer: b.pickup_buffer_min ?? 20, preview: null}));
+    const reset = () => { if (f.preview) { f.preview = null; render(); } };
+    // A new wait on the tracked flight moves the pickup now: landing (or expected landing) plus the wait, priced first.
+    const landing = b.flight && (b.flight.landed_at || b.flight.estimated_arrival || b.flight.scheduled_arrival);
+    const save = () => act(async () => {
+      const flight = parseFlight(f.code, f.date), same = b.flight_tracking && b.flight && flight.carrier === b.flight.carrier && flight.number === b.flight.number && flight.local_date === b.flight.local_date;
+      S.flash = null;
+      if (same && landing && f.buffer !== b.pickup_buffer_min) {
+        f.preview = await call('curbline.bookings.preview_change', {booking_id: b.booking_id, changes: {pickup_buffer_min: f.buffer, pickup_at: plusMinutes(landing, f.buffer)}});
+        return render();
+      }
+      await write('curbline.bookings.set_flight', {booking_id: b.booking_id, flight, pickup_buffer_min: f.buffer}); delete forms['flight-' + id]; await afterWrite(b.booking_id, 'Flight saved. The pickup now follows it.');
+    });
+    const pv = f.preview;
     return frame(b.flight_tracking ? 'Change flight' : 'Add your flight', el('p', {}, 'We’ll move the pickup when your flight’s arrival time changes, at this airport only.'),
-      el('label', {class: 'cb-field cb-select'}, icon('plane'), el('input', {type: 'text', class: 'cb-input', 'aria-label': 'Flight number', value: f.code, placeholder: 'Flight number, e.g. AA 2178', oninput: e => { f.code = e.target.value; }})),
-      el('label', {class: 'cb-field cb-select'}, icon('cal'), el('input', {type: 'date', class: 'cb-input', 'aria-label': 'Arrival date', value: f.date, onchange: e => { f.date = e.target.value; }})),
-      el('label', {class: 'cb-field cb-select'}, icon('hourglass'), el('select', {'aria-label': 'Pick me up', onchange: e => { f.buffer = +e.target.value; }}, WAITS.map(m => el('option', {value: m, selected: f.buffer === m}, m ? `${m} min after landing` : 'At landing'))), icon('chev')),
+      el('label', {class: 'cb-field cb-select'}, icon('plane'), el('input', {type: 'text', class: 'cb-input', 'aria-label': 'Flight number', value: f.code, placeholder: 'Flight number, e.g. AA 2178', oninput: e => { f.code = e.target.value; }, onchange: reset})),
+      el('label', {class: 'cb-field cb-select'}, icon('cal'), el('input', {type: 'date', class: 'cb-input', 'aria-label': 'Arrival date', value: f.date, onchange: e => { f.date = e.target.value; reset(); }})),
+      el('label', {class: 'cb-field cb-select'}, icon('hourglass'), el('select', {'aria-label': 'Pick me up', onchange: e => { f.buffer = +e.target.value; reset(); }}, WAITS.map(m => el('option', {value: m, selected: f.buffer === m}, m ? `${m} min after landing` : 'At landing'))), icon('chev')),
+      pv ? el('div', {class: 'cb-preview'}, pv.available
+        ? [el('p', {}, el('strong', {}, `New pickup ${when(pv.pickup_at)}`), ` · ${f.buffer ? f.buffer + ' min after landing' : 'at landing'} · ${money(pv.fare_cents)}`),
+          el('p', {class: 'cb-muted'}, pv.fare_difference_cents === 0 ? 'Same price as now.' : `${money(Math.abs(pv.fare_difference_cents))} ${pv.fare_difference_cents > 0 ? 'more' : 'less'} than now. This price is held until ${clock(pv.expires_at)}.`)]
+        : [el('p', {}, ERRORS.no_vehicle_for_requirements)]) : null,
       el('div', {class: 'cb-row'},
-        el('button', {type: 'button', class: 'cb-primary', onclick: () => act(async () => { await write('curbline.bookings.set_flight', {booking_id: b.booking_id, flight: parseFlight(f.code, f.date), pickup_buffer_min: f.buffer}); delete forms['flight-' + id]; await afterWrite(b.booking_id, 'Flight saved. The pickup now follows it.'); })}, 'Save flight'),
+        pv?.available ? el('button', {type: 'button', class: 'cb-primary', onclick: () => act(async () => {
+          await write('curbline.bookings.update', {booking_id: b.booking_id, change_token: pv.change_token}); delete forms['flight-' + id]; await afterWrite(b.booking_id, `Pickup moved to ${when(pv.pickup_at)}.`);
+        })}, 'Confirm new pickup') : el('button', {type: 'button', class: 'cb-primary', onclick: save}, 'Save flight'),
         b.flight_tracking ? el('button', {type: 'button', class: 'cb-secondary', onclick: () => act(async () => { await write('curbline.bookings.set_flight', {booking_id: b.booking_id, flight: null}); delete forms['flight-' + id]; await afterWrite(b.booking_id, 'Flight tracking stopped.'); })}, 'Stop tracking') : null));
   }
   if (sub === 'share') {

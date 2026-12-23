@@ -1,6 +1,6 @@
 # Real data: curbline mirroring Uber (riders.uber.com and m.uber.com, New York City)
 
-Collected sources (dataset.json): tlc-hvfhv (2026-12-16), tlc-taxi-zones (2026-12-16), osm-new-york (2026-12-16), osm-land-polygons (2026-12-16), bts-ontime (2026-12-16), noaa-central-park (2026-12-16), wikipedia-airports (2026-12-16), commons-photos (2026-12-04)
+Collected sources (dataset.json): tlc-hvfhv (2026-12-16), tlc-taxi-zones (2026-12-16), osm-new-york (2026-12-16), osm-new-jersey (2026-12-22), osm-land-polygons (2026-12-16), bts-ontime (2026-12-16), noaa-central-park (2026-12-16), wikipedia-airports (2026-12-16), commons-photos (2026-12-04)
 
 | Record kind | Month | real | mixed | filled | synthetic | Check |
 | --- | --- | ---: | ---: | ---: | ---: | --- |

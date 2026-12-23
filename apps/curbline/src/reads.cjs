@@ -35,7 +35,7 @@ const chargedSoFar = (data, b) => data.ledger.filter(e => e.booking_id === b.boo
 const summary = (ctx, data, b) => ({booking_id: b.booking_id, status: b.status, pickup_place_id: b.pickup_place_id,
   dropoff_place_id: b.dropoff_place_id, pickup_at: b.pickup_at, option: b.option, rider_person_id: b.rider_person_id,
   fare_cents: b.fare.fare_cents, charged_cents: chargedSoFar(data, b), overlaps_with: [...b.overlaps_with], attention: copy(b.attention),
-  flight: b.flight ? copy(b.flight) : null});
+  flight: b.flight ? copy(b.flight) : null, vehicle: b.vehicle ? copy(b.vehicle) : null});
 
 function quote(ctx, data, args) {
   const request = fare.normalRequest(args), p = fare.price(ctx, data, request), zone = p.route.pickup.time_zone;

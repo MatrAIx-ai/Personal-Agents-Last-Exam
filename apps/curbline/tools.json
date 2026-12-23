@@ -857,6 +857,44 @@
                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                 },
                 "maxItems": 100
+              },
+              "vehicle": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "vehicle_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "make_model": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "color": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      "plate": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 20
+                      }
+                    },
+                    "required": [
+                      "vehicle_id",
+                      "make_model",
+                      "color",
+                      "plate"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -869,7 +907,8 @@
               "rider_person_id",
               "fare_cents",
               "charged_cents",
-              "overlaps_with"
+              "overlaps_with",
+              "vehicle"
             ],
             "additionalProperties": true
           },
@@ -2481,7 +2520,7 @@
   },
   {
     "name": "curbline.bookings.set_flight",
-    "description": "Link a flight (tracked) to a scheduled or needs_attention airport pickup, or unlink it with null.",
+    "description": "Link a flight (tracked) to a scheduled or needs_attention airport pickup, or unlink it with null. The pickup wait (pickup_buffer_min) is stored for the next flight status change; the pickup itself does not move now. To move the pickup to a new wait at once, price it with bookings.preview_change (pickup_buffer_min and pickup_at) and apply it with bookings.update.",
     "read_only": false,
     "scope": "curbline.bookings.set_flight",
     "resource_target": "current account",

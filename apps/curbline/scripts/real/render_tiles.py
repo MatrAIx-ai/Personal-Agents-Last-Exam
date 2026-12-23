@@ -1,8 +1,10 @@
 """Render Curbline's base map tiles from OpenStreetMap data (ODbL 1.0, (c) OpenStreetMap contributors).
 
-Usage: python render_tiles.py <osm dir> <out dir>
+Usage: python render_tiles.py <land.json> <extract dir> <out dir>
 
-<osm dir> holds land.json (OSM land polygons clipped to the map box) and extract/ (osm_extract.py output).
+<land.json> is land_clip.py output (OSM land polygons over every tile drawn here); <extract dir> is
+`osm_extract.py --map` output from the New York and New Jersey extracts, so the land and streets across the Hudson
+and on Staten Island are drawn too. Roads in tunnels are left off, as on other street maps.
 Writes <out dir>/<z>/<x>/<y>.webp for zooms 11-15 over BOX, and <out dir>/index.json. Each zoom is drawn as
 one image (twice the size, then reduced, for smooth edges) and cut into 256-pixel Web Mercator tiles, so
 labels never break at a tile edge. Nothing is fetched at run time: the App shows these files.
@@ -10,7 +12,7 @@ labels never break at a tile edge. Nothing is fetched at run time: the App shows
 import json, math, os, sys
 from PIL import Image, ImageDraw, ImageFont
 
-OSM, OUT = sys.argv[1], sys.argv[2]
+LAND, EXTRACT, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 BOX = (-74.06, 40.615, -73.755, 40.805)  # west, south, east, north: every place the riders use (zoom 15)
 OUTER = (-74.12, 40.54, -73.68, 40.89)  # zooms 11-14: room for a whole trip on a tall map
 ZOOMS = range(11, 16)
@@ -33,9 +35,10 @@ def tile_xy(lon, lat, z):
     y = (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n
     return x, y
 
-def load(name): return json.load(open(os.path.join(OSM, 'extract', name)))
-land = json.load(open(os.path.join(OSM, 'land.json')))
+def load(name): return json.load(open(os.path.join(EXTRACT, name)))
+land = json.load(open(LAND))
 roads, areas, labels = load('roads.json'), load('areas.json'), load('labels.json')
+roads = [r for r in roads if r.get('tunnel') in (None, 'no')]  # a tunnel is under the water or the ground
 
 # road style per class: (min zoom, width at z15 in px, kind)
 ROAD = {'motorway': (11, 9, 'motorway'), 'trunk': (11, 8, 'motorway'), 'motorway_link': (13, 4, 'motorway'), 'trunk_link': (13, 4, 'motorway'),

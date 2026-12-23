@@ -5,6 +5,7 @@
 
 const TILE = 256, ZMIN = 11, ZMAX = 15;
 const LAND = '#eceff4';
+const ZOOM_W = 16 + 40 + 6, ZOOM_H = 16 + 81 + 6; // the zoom control's corner, with a small gap
 let INDEX = null, ROUTES = {};
 const images = new Map(), live = new Set();
 let queued = false;
@@ -55,6 +56,12 @@ function label(ctx, sx, sy, text, cw, ch, below) {
   const t = text.length > 30 ? text.slice(0, 29) + '…' : text, w = ctx.measureText(t).width + 34, h = 30;
   let bx = sx + 12, by = below ? sy + 10 : sy - h - 10;
   bx = Math.min(Math.max(bx, 8), cw - w - 8); by = Math.min(Math.max(by, 8), ch - h - 8);
+  // Keep clear of the zoom buttons in the bottom right corner (.cb-zoom: 40 x 81 px, 16 px from the edges).
+  const zx = cw - ZOOM_W, zy = ch - ZOOM_H;
+  if (bx + w > zx && by + h > zy) {
+    if (zx - w - 8 >= 8) bx = zx - w - 8;
+    else by = Math.max(8, zy - h - 8);
+  }
   ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
   ctx.fillStyle = '#fff'; ctx.fillRect(bx, by, w, h); ctx.shadowColor = 'transparent';
   ctx.fillStyle = '#111'; ctx.fillText(t, bx + 10, by + 19); ctx.fillText('›', bx + w - 16, by + 19);
