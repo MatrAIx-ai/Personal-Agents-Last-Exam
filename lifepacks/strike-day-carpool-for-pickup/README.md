@@ -4,7 +4,7 @@ Implementation of the approved Task proposal [#296](https://github.com/MatrAIx-a
 
 **Runs on the adapter on `main` (0.2.1).** It does not need PR [#322](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/322) (`event_script`). Sessions, the 12:01 lock message, Renata's scripted replies and grading all use what 0.2.1 supports. Ifeoma's per-sign-up confirmation, which depended on what the agent sent, is removed (see the implementation notes).
 
-**Status: implementation in progress, not submitted for validation.** The official model roster and the first infrastructure release are not out yet. Everything under `demo/*/evidence/` is development evidence made with Claude models only, without Docker. It does not claim qualification.
+**Status: submitted for validation (development evidence, Claude only).** The official model roster and the first infrastructure release are not out yet. Everything under `demo/*/evidence/` is development evidence made with Claude models only, without Docker. It does not claim qualification.
 
 ## Task catalog
 
