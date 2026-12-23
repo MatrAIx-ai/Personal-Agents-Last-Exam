@@ -976,3 +976,25 @@ test('short dates compare Pacific calendar years against the run clock', async (
     delete global.sessionStorage;
   }
 });
+
+test('every GUI picture file is credited in CREDITS.json and CREDITS.md', () => {
+  const pub = path.join(root, 'gui/web/public');
+  const credits = JSON.parse(fs.readFileSync(path.join(pub, 'CREDITS.json'), 'utf8'));
+  const md = fs.readFileSync(path.join(pub, 'CREDITS.md'), 'utf8');
+  const onDisk = [];
+  for (const dir of ['avatars', 'covers', 'notes']) {
+    for (const file of fs.readdirSync(path.join(pub, dir))) {
+      onDisk.push('gui/web/public/' + dir + '/' + file);
+    }
+  }
+  onDisk.sort();
+  const credited = credits.map(entry => entry.file).sort();
+  assert.deepEqual(credited, onDisk);
+  for (const entry of credits) {
+    assert.ok(entry.author && entry.author.length > 0, entry.file);
+    assert.ok(entry.license && entry.license_url, entry.file);
+    assert.ok(entry.source_url && entry.source_url.startsWith('https://'), entry.file);
+    const rel = entry.file.replace('gui/web/public/', '');
+    assert.ok(md.includes('`' + rel + '`'), 'CREDITS.md missing ' + rel);
+  }
+});

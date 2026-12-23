@@ -1,5 +1,100 @@
 import { h } from './ui.js';
-const covers = {
+
+const publicationAvatars = {
+  'ac-2001': ['kubernetesblog.svg', 'Kubernetes Blog logo'],
+  'ac-2002': ['goblog.svg', 'The Go Blog gopher mascot'],
+  'ac-2003': ['rustblog.svg', 'Rust Blog logo'],
+  kubernetesblog: ['kubernetesblog.svg', 'Kubernetes Blog logo'],
+  goblog: ['goblog.svg', 'The Go Blog gopher mascot'],
+  rustblog: ['rustblog.svg', 'Rust Blog logo'],
+};
+
+const personAvatarPool = [
+  ['compass.jpg', 'Antique brass and wood compass'],
+  ['lighthouse.jpg', 'Illuminated lighthouse on a coast at dusk'],
+  ['keyboard.jpg', 'Close view of mechanical keyboard keycaps'],
+  ['typewriter.jpg', 'Vintage Adler typewriter keys'],
+  ['camera-lens.jpg', 'Macro camera lens on a white surface'],
+  ['succulent.jpg', 'Potted succulents in terracotta pots'],
+  ['ferry.jpg', 'Ferry boat docked along a harbor'],
+  ['coffee-cup.jpg', 'Glass coffee cup beneath an espresso spout'],
+  ['origami.jpg', 'Strings of colorful origami paper cranes'],
+  ['teapot.jpg', 'Green ceramic cube teapot on wood'],
+  ['telescope.jpg', 'Dobsonian astronomy telescope outdoors'],
+  ['film-roll.jpg', 'Macro view of a 35mm film strip'],
+  ['cactus.jpg', 'Round cactus in a terracotta pot'],
+  ['clockwork.jpg', 'Brass clock gears and pendulum'],
+  ['radio.jpg', 'Vintage 1962 transistor radio outdoors'],
+  ['lantern.jpg', 'Red paper lantern'],
+  ['moss.jpg', 'Forest moss and bilberry shoots'],
+];
+
+const fixedPersonAvatars = {
+  'ac-0001': 0,  // Tomás Reyes -> compass
+  'ac-0002': 1,  // Ingrid Halvorsen -> lighthouse
+  'ac-0007': 6,  // Ship -> ferry
+  'ac-0021': 2,  // Lee Kern -> keyboard
+  'ac-0022': 3,  // Noor Bell -> typewriter
+  'ac-0023': 13, // Alix Dunn -> clockwork
+  'ac-0024': 16, // Robin Moss -> moss
+  'ac-0003': 2,
+  'ac-0004': 3,
+  'ac-0005': 4,
+  'ac-0006': 5,
+  'ac-0008': 7,
+  'ac-0009': 8,
+  'ac-0010': 9,
+  'ac-0011': 10,
+  'ac-0012': 11,
+  'ac-0013': 12,
+  'ac-0014': 13,
+  'ac-0015': 14,
+  'ac-0016': 15,
+};
+
+function stableHash(text) {
+  return Array.from(String(text || '')).reduce((n, ch) => (31 * n + ch.codePointAt(0)) >>> 0, 0);
+}
+
+export function avatar(c, person, size = '') {
+  const pub = publicationAvatars[person.account_id] || publicationAvatars[person.handle];
+  if (pub) {
+    return h('img', {
+      class: 'avatar ' + size + ' avatar-logo',
+      src: '/avatars/' + pub[0],
+      alt: '',
+    });
+  }
+  const idx = Object.hasOwn(fixedPersonAvatars, person.account_id)
+    ? fixedPersonAvatars[person.account_id]
+    : stableHash(person.account_id || person.handle || person.display_name) % personAvatarPool.length;
+  const [file] = personAvatarPool[idx];
+  return h('img', {
+    class: 'avatar ' + size,
+    src: '/avatars/' + file,
+    alt: '',
+  });
+}
+
+const articleHeaderCovers = {
+  'ac-2002:p39': 'go-17years',
+  'ac-2001:p12': 'k8s-1-33',
+  'ac-2001:p70': 'k8s-1-35',
+  'ac-2001:p102': 'k8s-1-36',
+  'ac-2001:p136': 'k8s-1-37',
+};
+
+const articleHeaderByTitle = {
+  'Go Turns 17': 'go-17years',
+  'Kubernetes v1.33: Octarine': 'k8s-1-33',
+  'Kubernetes v1.35: Timbernetes (The World Tree Release)': 'k8s-1-35',
+  'Kubernetes v1.36: ハル (Haru)': 'k8s-1-36',
+  'Kubernetes v1.37: Garhwal': 'k8s-1-37',
+};
+
+const containCovers = new Set(['go-17years', 'k8s-1-33', 'k8s-1-35', 'k8s-1-36', 'k8s-1-37']);
+
+const fixedCoversById = {
   'ac-0002:p1': 'server-rack',
   'ac-0014:p1': 'desk-flowchart',
   'ac-0004:p1': 'pipeline',
@@ -8,35 +103,84 @@ const covers = {
   'ac-0013:p1': 'kanban-board',
   'ac-0015:p1': 'rainy-cafe',
   'ac-0011:p1': 'database',
+  'ac-0024:p4': 'server-rack',
+  'ac-0023:p4': 'desk-flowchart',
+  'ac-0022:p3': 'pipeline',
+  'ac-0021:p3': 'mountain-trail',
+  'ac-0022:p4': 'circuit-board',
+  'ac-0021:p4': 'kanban-board',
+  'ac-0022:p5': 'rainy-cafe',
+  'ac-0001:p13': 'database',
 };
+
+const fixedCoversByTitle = {
+  'What the server rack taught me about graceful shutdown': 'server-rack',
+  'A desk check before the incident review': 'desk-flowchart',
+  'The invisible queue in our delivery pipeline': 'pipeline',
+  'Packing a map for a day offline': 'mountain-trail',
+  'An afternoon with the slowest key on my keyboard': 'circuit-board',
+  'Why our board has a column for waiting': 'kanban-board',
+  'A notebook for the on-call handover': 'rainy-cafe',
+  'Reading a Postgres plan from the leaves': 'database',
+};
+
+const topicCovers = [
+  ['database', /\b(postgres|database|sql|storage|disk|table|migration|backup|checksum)\b/i],
+  ['server-rack', /\b(server|rack|kubernetes|k8s|cluster|node|kube|karpenter|kueue|pod|cgroup|network|ingress|gateway|container)\b/i],
+  ['pipeline', /\b(pipeline|release|build|deploy|train|queue|delivery|ci|announcing|rollout|schedule)\b/i],
+  ['circuit-board', /\b(circuit|hardware|simd|cpu|compiler|memory|parser|keyboard|kernel|runtime|gc|garbage|profiler|gopls)\b/i],
+  ['kanban-board', /\b(board|roadmap|goals|planning|project|review|management|survey|spotlight|director|steering|maintainer)\b/i],
+  ['desk-flowchart', /\b(desk|incident|docs|design|checklist|guide|diagram|diff|css|settings|correction|envelope)\b/i],
+  ['mountain-trail', /\b(trail|map|offline|journey|all hands|community|summit|conference)\b/i],
+  ['rainy-cafe', /\b(notebook|on-call|handover|notes|coffee|morning|boring|quiet)\b/i],
+];
+
+const coverPool = [
+  'server-rack',
+  'desk-flowchart',
+  'pipeline',
+  'circuit-board',
+  'kanban-board',
+  'database',
+  'mountain-trail',
+  'rainy-cafe',
+];
+
 const coverAlt = {
   'circuit-board': 'Close view of a green circuit board with a large chip',
   database: 'Close view of the platters and read arm inside a hard disk drive',
   'desk-flowchart': 'A laptop and a notepad with a pen on a wooden desk',
+  'go-17years': 'The Go gopher popping out of a 17th birthday cake',
+  'k8s-1-33': 'Kubernetes v1.33 Octarine release badge with a castle tower and dragon at night',
+  'k8s-1-35': 'Kubernetes v1.35 Timbernetes release badge with a world tree and three squirrels',
+  'k8s-1-36': 'Kubernetes v1.36 Haru release badge with two cats before Mount Fuji',
+  'k8s-1-37': 'Kubernetes v1.37 Garhwal release badge with Himalayan peaks and terraced hills',
   'kanban-board': 'Yellow, blue and pink sticky notes on a hand-drawn ToDo, Doing, Done board',
   'mountain-trail': 'Hikers on a mountain trail at sunrise above a misty valley',
   pipeline: 'Curved conveyor belts in a factory hall',
   'rainy-cafe': 'A cup of coffee beside a window with raindrops on the glass',
-  'server-rack': 'Rows of server racks with blinking status lights'
+  'server-rack': 'Rows of server racks with blinking status lights',
 };
-export function avatar(c, person, size = '') {
-  const cls = 'avatar ' + size;
-  const hash = Array.from(person.account_id).reduce((n, ch) => (31 * n + ch.codePointAt(0)) >>> 0, 0);
-  return h(
-    'span',
-    { class: cls + ' ink-' + (hash % 6), 'aria-hidden': 'true' },
-    person.display_name
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((w) => w[0])
-      .join(''),
-  );
+
+function chooseCover(c, post) {
+  if (!post) return null;
+  if (articleHeaderCovers[post.id]) return articleHeaderCovers[post.id];
+  if (post.title && articleHeaderByTitle[post.title]) return articleHeaderByTitle[post.title];
+  if (c.demo && fixedCoversById[post.id]) return fixedCoversById[post.id];
+  if (!c.demo && post.id !== 'ac-0002:p1' && fixedCoversById[post.id]) return fixedCoversById[post.id];
+  if (post.title && fixedCoversByTitle[post.title]) return fixedCoversByTitle[post.title];
+  const text = [post.title || '', ...(post.tags || [])].join(' ');
+  for (const [name, pattern] of topicCovers) {
+    if (pattern.test(text)) return name;
+  }
+  return coverPool[stableHash(post.id || post.title) % coverPool.length];
 }
+
 export function cover(c, post) {
-  const file = c.demo && covers[post.id];
-  return (
-    file && h('img', { class: 'cover', src: '/covers/' + file + '.jpg', alt: coverAlt[file] })
-  );
+  const file = chooseCover(c, post);
+  if (!file) return null;
+  const cls = containCovers.has(file) ? 'cover cover-contain' : 'cover';
+  return h('img', { class: cls, src: '/covers/' + file + '.jpg', alt: coverAlt[file] });
 }
 
 const notePhotos = {
@@ -44,9 +188,12 @@ const notePhotos = {
   'ac-0014:n4': ['whiteboard', 'A whiteboard covered in a handwritten project timeline with notes and arrows'],
   'ac-0002:n6': ['homelab', 'A small wall cabinet holding network equipment and cables'],
   'ac-0012:n4': ['conference-hallway', 'People talking over coffee in a conference break area'],
+  'ac-0001:n48': ['homelab', 'A small wall cabinet holding network equipment and cables'],
+  'ac-0021:n24': ['whiteboard', 'A whiteboard covered in a handwritten project timeline with notes and arrows'],
 };
+
 export function notePhoto(c, id) {
-  const photo = c.demo && notePhotos[id];
+  const photo = notePhotos[id];
   return photo
     ? h('img', {
         class: 'note-photo',

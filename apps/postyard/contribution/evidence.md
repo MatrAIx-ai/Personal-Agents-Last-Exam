@@ -2,7 +2,7 @@
 
 Images require the platform registration in `runtime/registrations/postyard.json`. A maintainer must approve and merge it with the App so the Host can authorize post and note resource reads.
 
-The GUI demo seed shows 12 photographs from Wikimedia Commons under CC0, CC BY or CC BY-SA (8 covers and 4 note photos). Their authors, licences and original file pages are in [`gui/web/public/CREDITS.md`](../gui/web/public/CREDITS.md). No picture is drawn or generated, and the GUI has no avatar photographs.
+All seeds show 37 licensed pictures from Wikimedia Commons, The Go Blog, and the Kubernetes Blog under CC0, CC BY, CC BY-SA, or Apache-2.0 (20 account avatars including official logos for The Go Blog, Rust Blog, and Kubernetes Blog, 13 article covers including 5 original CC BY 4.0 header pictures kept from imported Go and Kubernetes blog posts, and 4 note photos). Their authors, licences, and original file pages are in [`gui/web/public/CREDITS.md`](../gui/web/public/CREDITS.md). No picture is drawn or generated, and no avatar shows a real person's face.
 
 Postyard serves its web interface through the public Host. The commands below run from a checkout that contains `runtime/`.
 

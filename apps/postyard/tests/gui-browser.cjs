@@ -571,6 +571,42 @@ async function embargo({
   assert.deepEqual(denied, []);
 }
 
+
+async function pictures({ page, visit, denied }) {
+  const checkImages = async (route, { expectCover = false } = {}) => {
+    await visit(route);
+    const stats = await page.evaluate(() => {
+      const spanAvatars = document.querySelectorAll('span.avatar').length;
+      const imgs = Array.from(document.querySelectorAll('img'));
+      const broken = imgs
+        .filter((img) => !img.complete || img.naturalWidth === 0)
+        .map((img) => img.getAttribute('src'));
+      const avatars = imgs.filter((img) => img.classList.contains('avatar')).map((img) => img.getAttribute('src'));
+      const covers = imgs.filter((img) => img.classList.contains('cover')).map((img) => img.getAttribute('src'));
+      return { spanAvatars, total: imgs.length, broken, avatars, covers };
+    });
+    assert.equal(stats.spanAvatars, 0, route + ' rendered initials avatar');
+    assert.deepEqual(stats.broken, [], route + ' has broken images');
+    assert.ok(stats.avatars.length > 0, route + ' has no avatar images');
+    if (expectCover) assert.ok(stats.covers.length > 0, route + ' has no cover image');
+    return stats;
+  };
+  await checkImages('/', { expectCover: true });
+  await checkImages('/notes');
+  await checkImages('/@goblog');
+  await checkImages('/@kubernetesblog');
+  await checkImages('/@rustblog');
+  const go17 = await checkImages('/posts/' + encodeURIComponent('ac-2002:p39'), { expectCover: true });
+  assert.ok(go17.covers.includes('/covers/go-17years.jpg'), 'Go Turns 17 should show its CC BY 4.0 header image');
+  assert.ok(go17.avatars.includes('/avatars/goblog.svg'), 'Go Turns 17 should show the Go gopher avatar');
+  const k8s137 = await checkImages('/posts/' + encodeURIComponent('ac-2001:p136'), { expectCover: true });
+  assert.ok(k8s137.covers.includes('/covers/k8s-1-37.jpg'), 'Kubernetes v1.37 should show its CC BY 4.0 release logo');
+  assert.ok(k8s137.avatars.includes('/avatars/kubernetesblog.svg'), 'Kubernetes Blog should show the Kubernetes logo');
+  const rustProfile = await checkImages('/@rustblog');
+  assert.ok(rustProfile.avatars.includes('/avatars/rustblog.svg'), 'Rust Blog should show the Rust logo');
+  assert.deepEqual(denied, []);
+}
+
 module.exports = { session };
 
 if (require.main === module)
@@ -579,6 +615,7 @@ if (require.main === module)
     try {
       await session(browser, 'gui-demo', publishing);
       await session(browser, 'embargo', embargo);
+      await session(browser, 'later-2026', pictures);
     } finally {
       await browser.close();
     }
