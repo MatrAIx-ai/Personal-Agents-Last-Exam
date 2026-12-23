@@ -7,12 +7,12 @@
 const REAL = require('./real-listings.cjs');
 
 const ANCHOR_SOURCE = 'cambridge-open-data-2026';
-// The rule of the reviewed real-data apps: a record is real (anonymised) when
-// every field its source publishes is taken from one dated source record and
-// only the name, wording, exact place and ID are invented.
+// A record is real when every field its source publishes and the app has a
+// field for is taken from one dated source record, the published place name
+// included (docs/submission-evidence.md, "Public facts and private fields").
 const DEFINITIONS = [
-  ['real', 'real (anonymised): every field the source publishes is taken from one dated source record. For an event: the date, the local start and end, the kind of event (kept as the group\'s topic and the event\'s title), the area (kept as the fixture\'s neighbourhood), the kind of place (the event\'s venue is the same kind of place as the record\'s, for example a park for a park event or a library room for a library programme) and the capacity where the source sets one. For a group: the topic, cadence, season and area of one real organiser or programme. For a venue: the kind of place and the area of one real public place (the app keeps a venue as a name only; the sources publish no accessibility for these places). Invented: the name, title, description wording, exact place and street, the record ID, and app settings the source has no field for (RSVP window, guest limit, host, and the capacity where the source sets none)'],
-  ['mixed', 'at least one field the source publishes is invented or inferred, as the note says: for example a weekly or monthly session placed by the programme\'s cadence on a day the listing gives no session for, a record of a different activity that shares only the category with the event (or one the event had to leave its own weekday for), a record of the same activity held at another kind of place (for example a library book discussion placed in a member\'s flat, or a street festival placed in a school gym), a record from another city, or a group or venue that combines several real organisers or places'],
+  ['real', 'real: every field the source publishes and the app has a field for is taken from one dated source record, under its published name. For an event: the date, the local start and end, the kind of event (kept as the group\'s topic and the event\'s title), the area (kept as the fixture\'s neighbourhood), the place (the event\'s venue is the published name of the record\'s first place) and the capacity where the source sets one. For a group: the topic, cadence, season and area of one real organiser or programme. For a venue: the published name (with the address, where the source gives one) of a real public place. Invented: the group that holds the event and its hosts, the event\'s own title and description, RSVPs, the record ID, and app settings the source has no field for (RSVP window, guest limit, host, and the capacity where the source sets none)'],
+  ['mixed', 'at least one field the source publishes is invented or inferred, as the note says: for example a weekly or monthly session placed by the programme\'s cadence on a day the listing gives no session for, a record of a different activity that shares only the category with the event (or one the event had to leave its own weekday for), a record of the same activity held at another kind of place (for example a library book discussion placed in a member\'s flat, or a street festival placed in a school gym) or away from the made-up group\'s own ground (a block party on the association\'s own block), a record from another city, a group that combines several real organisers, or a place of a made-up group (its school, garden, block, building) that only follows a kind of place the source lists'],
   ['synthetic', 'nothing comes from a source: made up by the scripts in scripts/ (hand-written specs and a fixed-seed generator)'],
 ];
 const SYNTHETIC_KINDS = ['members', 'memberships', 'rsvps', 'posts', 'sheets', 'swaps', 'deliveries', 'mail.messages'];
@@ -37,19 +37,22 @@ function eventLabel(key, e, {basis, anchored, clock}) {
     return {label: 'mixed', sources: [ANCHOR_SOURCE], note: `${capWord(fields.join(', ').replace(/, ([^,]*)$/, ' and $1'))} from one public event record of Cambridge, Massachusetts (${a.record.source} ${a.record.source_record_id}), not of the fixture's city: the area is not the record's. Group, title, venue, description and RSVPs made up.`};
   }
   const b = basis[e.id];
+  // How the source publishes the record, for the note.
+  const as = r => r.listing?.name ? ` The source publishes it as "${r.listing.name}"${r.listing.place ? `, at ${r.listing.place}` : ''}${r.listing.listing ? ` (listing ${r.listing.listing}${r.listing.place_note ? '; ' + r.listing.place_note : ''})` : ''}; the group did not take part in it.` : r.listing?.withheld ? ` The record's name is left out: ${r.listing.withheld}.` : '';
   if (b && b.basis === 'record') {
     const r = f.events[b.key];
     const capOk = !r.capacity || r.capacity === e.capacity;
     const took = ['date', 'local start and end', r.capacity && capOk && 'capacity'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1');
     const base = `${capWord(took)} from one dated "${r.kind}" record (${r.area}); the kind of event and the area are kept as the group's topic and the neighbourhood.`;
+    const madeUp = `Title, description, host and RSVPs made up${r.capacity ? '' : '; the source sets no capacity, so the capacity is an app setting'}.${as(r)}`;
     if (r.activity_differs) return {label: 'mixed', sources: [r.source_id], record: r.record,
-      note: `Date, local start and end from one dated "${r.kind}" record (${r.area}), but only the category matches: ${r.activity_differs}. The event's activity, title, description, exact place and RSVPs are made up.`};
+      note: `Date, local start and end from one dated "${r.kind}" record (${r.area}), but only the category matches: ${r.activity_differs}. The event's activity, title, description, place and RSVPs are made up.${as(r)}`};
     if (r.place_differs) return {label: 'mixed', sources: [r.source_id], record: r.record,
-      note: `Date, local start and end from one dated "${r.kind}" record (${r.area}) of the same kind of activity, but held at another kind of place: ${r.place_differs}. Title, description, exact place and RSVPs made up.`};
+      note: `Date, local start and end from one dated "${r.kind}" record (${r.area}) of the same kind of activity, but held at another kind of place: ${r.place_differs}. Title, description, place and RSVPs made up.${as(r)}`};
     if (!capOk) return {label: 'mixed', sources: [r.source_id], record: r.record,
-      note: `${base} The record's capacity (${r.capacity}) is not used, so the capacity is made up. Title, description, exact place and RSVPs made up.`};
+      note: `${base} The record's capacity (${r.capacity}) is not used, so the capacity is made up. The venue is the record's place. Title, description and RSVPs made up.${as(r)}`};
     return {label: 'real', sources: [r.source_id], record: r.record,
-      note: `${base} Title, description, exact place, host and RSVPs made up${r.capacity ? '' : '; the source sets no capacity, so the capacity is an app setting'}.`};
+      note: `${base} The venue is the record's place, as published. ${madeUp}`};
   }
   if (b && b.basis === 'series') {
     const [g] = b.key.split('|');
@@ -84,11 +87,11 @@ function labels(fx) {
   const venues = venueNames.map(v => {
     const m = f.venues[v];
     if (!m?.source_id) return [v, {label: 'synthetic', sources: [], note: 'A home, a building room or a place no listing of the source covers; made up.'}];
-    if (m.places === 1) return [v, {label: 'real', sources: [m.source_id], record: m.place,
-      note: `Kind of place (${m.type}) and area (${m.area}) of one real public place, the one the ${m.events_on_records} event record${m.events_on_records === 1 ? '' : 's'} held here ${m.events_on_records === 1 ? 'is' : 'are'} at; name and street made up.`}];
-    return [v, {label: 'mixed', sources: [m.source_id], note: m.places
-      ? `Kind of place (${m.type}) and area (${m.area}) from the listings; the event records held here are at ${m.places} different real places, so the venue combines them. Name and address made up.`
-      : `Kind of place (${m.type}) and area (${m.area}) from the listings, not from one place: no event held here is based on a record. Name and address made up.`}];
+    if (m.published) return [v, {label: 'real', sources: [m.source_id],
+      note: `Published name of a real public place (${m.type}; ${m.area}), as the source lists it. ${m.events_on_records
+        ? `${m.events_on_records} event${m.events_on_records === 1 ? '' : 's'} held here ${m.events_on_records === 1 ? 'takes its' : 'take their'} place from a dated record; any other event here is made up.` : 'The events held here are made up.'}`}];
+    return [v, {label: 'mixed', sources: [m.source_id],
+      note: `Kind of place (${m.type}) and area (${m.area}) from the listings; the place itself belongs to the made-up groups, so its name and address are made up.`}];
   });
   const events = [...data.events].sort((a, b) => a.id.localeCompare(b.id)).map(e => [e.id, eventLabel(fx.key, e, {basis: fx.basis || {}, anchored: fx.anchored || [], clock: fx.clock})]);
   return {fixture: fx.key, schema: 'stoopside.provenance-labels.v1', definitions: DEFINITIONS,

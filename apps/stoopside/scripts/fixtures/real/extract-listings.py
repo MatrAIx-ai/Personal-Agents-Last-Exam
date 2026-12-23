@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the anonymised real-listing extract the fixtures are based on.
+"""Builds the real-listing extract the fixtures are based on.
 
 Reads raw downloads kept outside the repository (default
 ~/dev/PersonalAgentEval/gui-raw/stoopside/data-r8, or the first argument) and
@@ -7,19 +7,23 @@ writes:
 
   scripts/fixtures/real/listings.json    per fixture: which real record each
                                          past event, weekly series, group and
-                                         venue is based on, with only public
-                                         event fields (date, local start and
-                                         end, kind, place type, area)
+                                         venue is based on, with the public
+                                         event fields (published name, place
+                                         and listing number, date, local start
+                                         and end, kind, area)
   scripts/fixtures/real/provenance.json  sources: address, licence, collection
                                          time, SHA-256 and size of every raw file
-  <raw dir>/selection.json               local only: the raw names and places
-                                         behind each choice, for a reviewer
-                                         with the raw files
+  <raw dir>/selection.json               local only: the raw fields behind
+                                         each choice
 
-Names of applicants, organisers, people, businesses and exact places are not
-written to the repository. A record is identified by the first 16 hex digits
-of the SHA-256 of its raw row, so it can be checked against the raw files
-without naming it.
+Public facts stay as published: event names, places, addresses and listing
+numbers. A listing whose title names a private person (a teacher's student
+recital) keeps its record hash only. "record" is the first 16 hex digits of
+the SHA-256 of the raw row's key.
+
+An event is held at the place its record gives, under the published name,
+unless LOOSE or PLACE_DIFFERS says why not; the build stops if a venue written
+in a spec is not the published place of the event's record.
 
 Selection rule, the same for every event: for each past event of a fixture
 (keyed by group and the date written in its spec), take the records of the
@@ -79,7 +83,7 @@ SOURCES = [
      'files': ['nyc-permitted-historical-sel.csv', 'nyc-permitted-historical-special-bk.csv'],
      'query': ['$where start_date_time between 2025-01-01 and 2026-12-31 and event_type in (Block Party, Clean-Up, Street Event, Single Block Festival, Athletic Race / Tour, Street Festival, Plaza Event, Health Fair, Open Culture, Bike the Block, Miscellaneous), all boroughs',
                '$where event_type = Special Event and event_borough = Brooklyn and start_date_time between 2025-01-01 and 2026-12-31'],
-     'gave': 'Permitted public events in Brooklyn, 2025-01 to 2026-12: date, permitted local start and end time, event type, park or street location, community board. Used for Maple St events, groups and venues (event names and places are not kept).'},
+     'gave': 'Permitted public events in Brooklyn, 2025-01 to 2026-12: date, permitted local start and end time, event type, park or street location, community board. Used for Maple St events, groups and venues.'},
     {'source_id': 'nyc-permitted-events-wayback', 'city': 'New York City (Brooklyn)', 'fixture': 'maple-street',
      'title': 'NYC Permitted Event Information (current dataset), as archived by the Internet Archive Wayback Machine',
      'uri': 'https://data.cityofnewyork.us/d/tvpp-9vvx',
@@ -263,12 +267,14 @@ def load_portland():
                 tt = re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', times.group(1)))).strip() if times else ''
                 part = tt.split(' to ')
                 places = [html.unescape(x) for x in re.findall(r'<a href="/locations/[^"]+"[^>]*>(.*?)</a>', b)]
+                where = re.search(r'morsel__location.*', b, flags=re.S)
                 summary = re.search(r'field--name-field-summary.*?<div class="field__item">(.*?)</div>', b, flags=re.S)
                 if not day:
                     continue
                 out.append({'src': src, 'id': rid('pdx', href), 'date': day.group(1), 'start': t12(part[0]) if part[0] else None,
                             'end': t12(part[1].replace('–', '').strip()) if len(part) > 1 else None,
                             'kind': label.group(1).strip() if label else '', 'name': title + ' :: ' + (html.unescape(re.sub(r'<[^>]+>', '', summary.group(1))) if summary else ''),
+                            'at': [html.unescape(x).strip() for x in re.findall(r'<a href="[^"]+"[^>]*>(.*?)</a>', where.group(0))] if where else [],
                             'place': '; '.join(places), 'area': 'Portland, Oregon', 'raw': {'page': href, 'title': title, 'places': places}})
     seen, uniq = set(), []
     for r in out:
@@ -306,33 +312,72 @@ def specs():
 MAPLE_AREA = r'^Brooklyn( community board (6|7|6/7)\b|, large city park)'
 
 
-def _sha(text):
-    return hashlib.sha256(re.sub(r'\s+', ' ', text or '').strip().encode()).hexdigest()
+def squeeze(text):
+    return re.sub(r'\s+', ' ', text or '').strip()
 
 
-# Two organisers are matched by the SHA-256 of their name or street segment,
-# so the repository does not name a school or a residential block: the school
-# by the first two words of its event names, the block association by the
-# street segment it closes.
-SCHOOL = '59af478c6e574501c861b4627b811aac38b5489ee1cea2ee3b1fe6af84c79bf9'
-BLOCK = 'bb650355265f99d29bc7dc48ef6c3b909709a168c03039aebe960f8d99bed378'
+# Portland volunteer days whose listing has no location field but names the
+# park in its title or summary.
+PLACES_IN_TEXT = ['Mt. Tabor Park', 'Oaks Bottom Wildlife Refuge']
+
+
+def park_of(r):
+    m = re.search(r' at ([A-Z][A-Za-z. ]+)$', squeeze(r['name']))
+    return m.group(1) if m else None
+
+
+def published_places(r, pool):
+    """The places a record gives, as its source writes them (spaces squeezed).
+    A Chicago park programme names its park after "at" and gives the address in
+    a field of its own; one listing leaves the address out, and then the address
+    the same source prints for the other programmes at that park is used."""
+    if r['src'].startswith('nyc-'):
+        return [squeeze(x) for x in (r['place'] or '').split(',') if x.strip()]
+    if r['src'] == 'chicago-programs':
+        if not r['area'].startswith('Chicago Park District'):
+            return [r['raw']['org_name'] + ', ' + squeeze(r['place'])] if r['place'] else []
+        park, address = park_of(r), squeeze(r['place'])
+        if park and not address:
+            same = collections.Counter(squeeze(x['place']) for x in pool if x['src'] == r['src'] and x['place'] and park_of(x) == park)
+            address = same.most_common(1)[0][0] if same else ''
+        return [park + ', ' + address] if park and address else []
+    if r['src'] in ('portland-parks-events', 'portland-transportation-events'):
+        return r['at'] or [p for p in PLACES_IN_TEXT if p in r['name']]
+    return [squeeze(r['place'])] if r['place'] else []
+
+
+def published_as(r, pool):
+    """Published name, first place and listing number of a record."""
+    name = squeeze(r['raw'].get('title') or r['name'])
+    if re.search(r'\bStudents? of\b', name):
+        return {'withheld': 'the published title names a private person'}
+    place = published_places(r, pool)
+    ref = next((str(r['raw'][k]) for k in ('event_id', 'program_id', 'page', 'activity_number') if r['raw'].get(k)), None)
+    borrowed = {'place_note': 'this listing leaves the address out; it is the one the source prints for the other programmes at the park'} \
+        if place and r['src'] == 'chicago-programs' and not r['place'] else {}
+    return {'name': name, **({'place': place[0]} if place else {}), **({'listing': ref} if ref else {}), **borrowed}
+
+
+# Two organisers are followed by name: a school by the first two words of its
+# event names, a block association by the street segment it closes.
+SCHOOL = 'PS 107'
+BLOCK = '11 STREET between 7 AVENUE and 6 AVENUE'
 
 
 def school(r):
-    return _sha(' '.join((r['name'] or '').split()[:2])) == SCHOOL
+    return ' '.join((r['name'] or '').split()[:2]) == SCHOOL
 
 
 def block(r):
-    return _sha(r['place']) == BLOCK
+    return squeeze(r['place']) == BLOCK
 
 
-# Riverside's book circle follows one library branch, matched the same way
-# by the SHA-256 of its street address.
-BRANCH = 'a65248794c80fa2bfa18ce8ef5991b3ee48c188f3d67fcb003d096c624466c69'
+# Riverside's book circle follows one library branch, by its street address.
+BRANCH = '6348 S. Archer Avenue'
 
 
 def branch(r):
-    return r['src'] == 'chicago-programs' and _sha(r['place']) == BRANCH
+    return r['src'] == 'chicago-programs' and squeeze(r['place']) == BRANCH
 
 
 def programme(r):
@@ -543,20 +588,27 @@ SYNTHETIC_GROUP_NOTE = {
     'g-library': 'No Portland library programme listing for 2025 and 2026 could be read (the county library lists upcoming events only), so the group and its programme are made up.',
 }
 
-# Venue strings of each fixture and the real place type behind them. Names
-# and exact places are invented; only the kind of place and the area are kept.
+# Venue strings of each fixture: source, kind of place, area, and how the
+# source is checked. PUBLISHED marks the published name of a real public place,
+# which must be one the source lists; the other names are places of the invented
+# groups (their school, garden, block, building) and only follow a kind of place.
+PUBLISHED = 'published'
+BK_PARK = 'Brooklyn, large city park (community board 55)'
 VENUES = {
     'maple-street': {
         'Maple St School gym': ('nyc-permitted-events', 'public elementary school (gym)', 'Brooklyn community board 6', school),
         'Maple St School yard': ('nyc-permitted-events', 'public elementary school (yard)', 'Brooklyn community board 6', school),
         'Maple St School lobby': ('nyc-permitted-events', 'public elementary school (lobby)', 'Brooklyn community board 6', school),
-        'Maple St School field': ('nyc-permitted-events', 'picnic lawn in a large city park used for school events', 'Brooklyn, large city park (community board 55)', (school, r'Picnic')),
         'Maple St School track': ('nyc-permitted-events', 'school running track', 'Brooklyn community board 6', None),
         'Maple St School library': (None, None, None, None),
-        'Linden Park east field': ('nyc-permitted-events', 'picnic lawn in a large city park', 'Brooklyn, large city park (community board 55)', r'Picnic'),
-        'Linden Park boathouse': ('nyc-permitted-events', 'park boathouse and lawn, race start area', 'Brooklyn, large city park (community board 55)', r'5K|Run'),
-        'Linden Park north hill': ('nyc-permitted-events', 'hill in a large city park', 'Brooklyn, large city park (community board 55)', r'5K|Run'),
-        'River path at Elm Ave': (None, None, None, None),
+        'Prospect Park: Bandshell North': ('nyc-permitted-events', 'picnic lawn in a large city park', BK_PARK, PUBLISHED),
+        'Prospect Park: Boathouse': ('nyc-permitted-events', 'park boathouse', BK_PARK, PUBLISHED),
+        'Prospect Park: Lincoln Road Lawns': ('nyc-permitted-events', 'park lawn, race start area', BK_PARK, PUBLISHED),
+        'Prospect Park: CONCERT GROVE PAVILION': ('nyc-permitted-events', 'park pavilion, race start area', BK_PARK, PUBLISHED),
+        'Prospect Park: Nethermead West': ('nyc-permitted-events', 'park meadow, race start area', BK_PARK, PUBLISHED),
+        'Prospect Park: Nethermead East': ('nyc-permitted-events', 'park meadow, race start area', BK_PARK, PUBLISHED),
+        'Prospect Park: Lefferts House Garden': ('nyc-permitted-events', 'park garden (volunteer work days)', BK_PARK, PUBLISHED),
+        'Canarsie Park: Oval Path': ('nyc-permitted-events-wayback', 'path in a city park', 'Brooklyn city park', PUBLISHED),
         'Elm Ave garden': ('nyc-permitted-events', 'park garden (volunteer work days)', 'Brooklyn, large city park (community board 55)', r'Park Pitch In'),
         'Elm Ave garden gate': ('nyc-permitted-events', 'park garden (volunteer work days)', 'Brooklyn, large city park (community board 55)', r'Park Pitch In'),
         'Elm Ave garden shed': ('nyc-permitted-events', 'park garden (volunteer work days)', 'Brooklyn, large city park (community board 55)', r'Park Pitch In'),
@@ -576,16 +628,24 @@ VENUES = {
         'Courtyard tables': (None, None, None, None),
         "Pippa's flat, Building C 4F": (None, None, None, None),
         'Building B bike room': (None, None, None, None),
-        'Riverside Park field 3': ('chicago-programs', 'park soccer field', 'Chicago Park District park', (park_programme, nm(r'soccer'))),
+        'Addams, 1301 W. 14th St.': ('chicago-programs', 'park with a youth soccer programme', 'Chicago Park District park', PUBLISHED),
+        'Gately, 810 E. 103rd St.': ('chicago-programs', 'park with a youth soccer programme', 'Chicago Park District park', PUBLISHED),
+        'Eckhart, 1330 W. Chicago Ave.': ('chicago-programs', 'park with an indoor soccer league', 'Chicago Park District park', PUBLISHED),
+        'Horner, 2741 W. Montrose Ave.': ('chicago-programs', 'park grounds used for a pumpkin patch', 'Chicago Park District park', PUBLISHED),
+        'Chicago Public Library, 6348 S. Archer Avenue': ('chicago-programs', 'library branch', 'Chicago Public Library branch', PUBLISHED),
         'Riverside Park pavilion 2': ('chicago-programs', 'park picnic and fishing area', 'Chicago Park District park', (park_programme, nm(r'fishing|picnic'))),
         'Riverside rec center': ('chicago-programs', 'park fieldhouse', 'Chicago Park District park', (park_programme, nm(r'soccer'))),
-        'Riverside rec center gym': ('chicago-programs', 'park fieldhouse gym', 'Chicago Park District park', (park_programme, nm(r'soccer|futsal'))),
         'Riverside rec center room 2': ('chicago-programs', 'park fieldhouse meeting room', 'Chicago Park District park', park_programme),
-        'Hollins Farm': ('chicago-programs', 'park grounds used for a pumpkin patch', 'Chicago Park District park', nm(r'pumpkin')),
     },
     'hillcrest': {
-        'Hillcrest Community Church hall': ('portland-parks-class-listing', 'community music centre hall (city recreation building)', 'Portland, Oregon (southeast)', None),
-        'Hillcrest Community Church, side chapel': ('portland-parks-class-listing', 'community music centre side room', 'Portland, Oregon (southeast)', None),
+        'Community Music Center': ('portland-parks-class-listing', 'community music centre (city recreation building)', 'Portland, Oregon (southeast)', PUBLISHED),
+        'Mt. Tabor Park': ('portland-parks-events', 'city park (volunteer work day)', 'Portland, Oregon', PUBLISHED),
+        'Oaks Bottom Wildlife Refuge': ('portland-parks-events', 'city wildlife refuge (volunteer work day)', 'Portland, Oregon', PUBLISHED),
+        'Hoyt Arboretum': ('portland-parks-events', 'city arboretum (volunteer work day)', 'Portland, Oregon', PUBLISHED),
+        'Colonel Summers Park': ('portland-transportation-events', 'city park, ride meeting point', 'Portland, Oregon', PUBLISHED),
+        'Clever Cycles': ('portland-transportation-events', 'bike shop, ride meeting point', 'Portland, Oregon', PUBLISHED),
+        'Parkrose Middle School': ('portland-transportation-events', 'public school, ride meeting point', 'Portland, Oregon', PUBLISHED),
+        'Portland Cà Phê NE': ('portland-transportation-events', 'coffee shop, ride meeting point', 'Portland, Oregon', PUBLISHED),
         'Hillcrest Park bandstand': (None, None, None, None),
         'Hillcrest dog park': (None, None, None, None),
         'Hillcrest dog park, north gate': ('portland-parks-events', 'city park entrance (volunteer work day meeting point)', 'Portland, Oregon', r'Volunteer event'),
@@ -644,19 +704,20 @@ LOOSE = {
 
 # Events of the same activity as their record but held at a different kind of
 # place: the record's place is not the kind the event's venue is (checked by
-# hand against the raw place of each record, round 9 of the review). They keep
-# the record's date and times but are labelled mixed, and their records do not
-# make their venue a model of a real place.
+# hand against the raw place of each record, round 9 of the review), or the
+# event is on the invented group's own ground and so cannot be at the record's
+# place. They keep the record's date and times but are labelled mixed.
 PLACE_DIFFERS = {
     'maple-street': {
         'g-block|2025-04-12': 'the record is a clean-up in a waterfront park; the event meets at a street lot',
         'g-runclub|2025-06-03': 'the record is a fitness class in a park next to a school; the event is on a school running track',
         'g-parents|2025-09-04': 'the record is a back-to-school event on a closed street; the event is in a school yard',
+        **{'g-block|' + d: 'the record is a block party on another street; the event is on the association\'s own block, which is made up'
+           for d in ('2025-06-21', '2026-06-27')},
         'g-block|2025-10-19': 'the record is street tree care on the sidewalks at a large park\'s edge; the event is on a residential street',
         'g-parents|2025-10-24': 'the record is a school fall festival on a closed street; the event is in the school gym',
         'g-block|2026-04-18': 'the record is a beach clean-up on a waterfront park lawn; the event meets at a street lot',
         'g-garden|2026-06-21': 'the record is a solstice celebration at a park concert pavilion; the event is in a park garden',
-        'g-runclub|2026-08-16': 'the record is a 5K on the drives of a large park; the event is on a riverside path',
         'g-garden|2026-11-08': 'the record is street tree care on sidewalks beside a park; the event is in a park garden',
     },
     'riverside': {
@@ -666,6 +727,8 @@ PLACE_DIFFERS = {
            for d in ('2025-06-05', '2025-07-10', '2025-09-04')},
         'g-coop|2025-06-13': 'the record is a film night in a city park; the event is in the building\'s courtyard',
         'g-coop|2025-10-11': 'the record is a stewardship day at a large nature park; the event is in the building\'s courtyard',
+        'g-coop|2025-12-13': 'the record is a holiday event at a city park; the event is in the co-op\'s own building',
+        'g-coop|2026-03-25': 'the record is a seed swap at a library branch; the event is in the co-op\'s own building',
     },
     'hillcrest': {
         'g-choir|2025-06-20': 'the record is a sing-along class at the parks music centre; the event is at a park bandstand',
@@ -673,14 +736,15 @@ PLACE_DIFFERS = {
 }
 
 
-def entry(r):
+def entry(r, pool):
     """A listings.json event entry. Every event field the source publishes is
     taken: the date, the local start and end, the kind of event, the area and
-    the capacity where the source sets one."""
+    the capacity where the source sets one. `listing` is how the source
+    publishes it."""
     published = ['date', 'start', 'end', 'kind', 'area'] + (['capacity'] if r.get('capacity') else [])
     return {'source_id': r['src'], 'record': r['id'], 'date': r['date'], 'start': r['start'], 'end': r['end'],
             'kind': re.sub(r'\s+', ' ', r['kind']).strip(), 'area': r['area'],
-            **({'capacity': r['capacity']} if r.get('capacity') else {}), 'published': published}
+            **({'capacity': r['capacity']} if r.get('capacity') else {}), 'published': published, 'listing': published_as(r, pool)}
 
 
 def choir_terms(pool):
@@ -717,7 +781,7 @@ def main():
     spec = specs()
     pools = {'nyc': load_nyc(), 'chicago': load_chicago_permits() + load_chicago_programs(), 'portland': load_portland() + load_activenet()}
     out = {'schema': 'stoopside.real-listings.v1',
-           'note': 'Anonymised extract of real public event listings (see provenance.json). Built by extract-listings.py from raw files kept outside the repository. Each entry keeps only the date, local start and end, the kind of event, the kind of place and the area; names of people, organisers, businesses and exact places are not kept. "record" is the first 16 hex digits of the SHA-256 of the raw row.',
+           'note': 'Extract of real public event listings (see provenance.json). Built by extract-listings.py from raw files kept outside the repository. Each entry keeps the date, local start and end, the kind of event, the area and, under "listing", the published name, first place and listing number. The groups, hosts, RSVPs and posts of the fixtures are made up: nothing here says that they took part in the published event. "record" is the first 16 hex digits of the SHA-256 of the raw row.',
            'fixtures': {}}
     selection = {}
     for fx, rules in RULES.items():
@@ -735,7 +799,7 @@ def main():
                 continue
             used.add(r['id'])
             taken.setdefault(slot[0], set()).add(r['date'])
-            events[key] = entry(r)
+            events[key] = entry(r, pool)
             if key in LOOSE.get(fx, {}):
                 events[key]['activity_differs'] = LOOSE[fx][key]
             if key in PLACE_DIFFERS.get(fx, {}):
@@ -748,7 +812,7 @@ def main():
             sessions = {r['date']: r for r in pool if r['src'] == 'portland-parks-class-listing' and 'chorus' in r['kind']}
             for day in rehearsal_days(sp, 'g-choir'):
                 if day in sessions:
-                    events['g-choir|' + day] = entry(sessions[day])
+                    events['g-choir|' + day] = entry(sessions[day], pool)
                     selection[fx + ' g-choir|' + day] = {'title': 'Tuesday rehearsal', 'record': sessions[day]['id'], **sessions[day]['raw'], 'date': day}
             series['g-choir|Tuesday rehearsal'] = {'source_id': 'portland-parks-class-listing', 'start': '18:30', 'end': '20:30',
                                                    'terms': choir_terms(pool),
@@ -772,20 +836,25 @@ def main():
                 {'source_id': None, 'note': SYNTHETIC_GROUP_NOTE.get(g, '')}
         venues, by_id = {}, {r['id']: r for r in pool}
         for v, (src, vtype, area, rx) in VENUES[fx].items():
+            published = rx == PUBLISHED
             if src and rx:
-                # The kind of place must be one the source actually lists.
-                seen = sum(1 for r in pool if r['src'] == src and (matches(rx, r, r['kind'] + ' ' + r['name']) if callable(rx) or isinstance(rx, tuple) else any(re.search(rx, x or '', re.I) for x in (r['kind'], r['name'], r['place']))))
+                # The place, or the kind of place, must be one the source lists.
+                seen = sum(1 for r in pool if r['src'] == src and (v in published_places(r, pool) if published else
+                           matches(rx, r, r['kind'] + ' ' + r['name']) if callable(rx) or isinstance(rx, tuple) else any(re.search(rx, x or '', re.I) for x in (r['kind'], r['name'], r['place']))))
                 if not seen:
                     raise SystemExit(f'{fx}: no {src} record for venue {v!r}')
-            # The real places behind the records this venue's events are
-            # based on (records of another activity left out): one place
-            # makes the venue a model of that place. Records of another kind of place
-            # (PLACE_DIFFERS) are left out too.
+            # An event is at its record's published place, unless it is of
+            # another activity or held at another kind of place.
             keys = [p[0] + '|' + p[1] for p in sp['past'] if p[5] == v] + \
                 [x['g'] + '|' + day for x in sp['series'] for day in rehearsal_days(sp, x['g']) if (x['venues'].get(day) or x['venue']) == v]
-            places = collections.Counter(_sha(by_id[events[k]['record']]['place'])[:16] for k in keys if k in events and not events[k].get('activity_differs') and not events[k].get('place_differs'))
-            venues[v] = {'source_id': src, 'type': vtype, 'area': area, 'events_on_records': sum(places.values()),
-                         **({'place': places.most_common(1)[0][0], 'places': len(places)} if places else {'places': 0})} if src else {'source_id': None}
+            at = [k for k in keys if k in events and not events[k].get('activity_differs') and not events[k].get('place_differs')]
+            for k in at:
+                if events[k]['listing'].get('place') != v:
+                    raise SystemExit(f"{fx} {k}: the venue {v!r} is not the published place of its record, {events[k]['listing'].get('place')!r}")
+            venues[v] = {'source_id': src, 'type': vtype, 'area': area, **({'published': True, 'events_on_records': len(at)} if published else {})} if src else {'source_id': None}
+        for p in sp['past']:
+            if p[5] not in venues:
+                raise SystemExit(f'{fx}: venue {p[5]!r} is not in VENUES')
         out['fixtures'][fx] = {'events': events, 'series': series, 'groups': groups, 'venues': venues}
     path = os.path.join(HERE, 'listings.json')
     with open(path, 'w') as f:
@@ -795,7 +864,7 @@ def main():
     # Provenance: every raw file with its size, time and SHA-256.
     import glob
     prov = {'schema': 'stoopside.real-data-provenance.v1',
-            'note': 'Sources of scripts/fixtures/real/listings.json. Raw files stay outside the repository; their SHA-256 values are listed so a copy can be checked. selection.json (local, next to the raw files) names the raw record behind each choice; it is kept out of the repository so the extract carries no organiser or place name. No account was created, no API key or app token was requested and nothing was signed in to.',
+            'note': 'Sources of scripts/fixtures/real/listings.json. Raw files stay outside the repository; their SHA-256 values are listed so a copy can be checked. selection.json (local, next to the raw files) holds the raw fields behind each choice. No account was created, no API key or app token was requested and nothing was signed in to.',
             'selection_sha256': sha_file(os.path.join(BASE, 'selection.json')),
             'listings_sha256': sha_file(path),
             'user_agent': USER_AGENT,

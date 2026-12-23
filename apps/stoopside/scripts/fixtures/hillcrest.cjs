@@ -137,29 +137,29 @@ module.exports = {
   // already open (a post says so); `moved` is how many minutes later than first
   // posted the event was held; `cancelled` is when it was called off.
   past: [
-    [H, '2025-03-16', '15:00', 2, 'Spring sing-along', 'Hillcrest Community Church hall', 80, 2],
-    [H, '2025-05-09', '19:30', 1.5, 'Spring concert', 'Hillcrest Community Church hall', 150, 4],
+    [H, '2025-03-16', '15:00', 2, 'Spring sing-along', 'Community Music Center', 80, 2],
+    [H, '2025-05-09', '19:30', 1.5, 'Spring concert', 'Community Music Center', 150, 4],
     [H, '2025-06-20', '19:30', 1.5, 'Summer solstice sing', 'Hillcrest Park bandstand', 100, 3],
-    [H, '2025-09-13', '10:00', 2, 'Fall season kickoff', 'Hillcrest Community Church hall', 45, 0],
-    [H, '2025-12-13', '19:00', 2, 'Winter concert', 'Hillcrest Community Church hall', 150, 4],
-    [H, '2026-03-14', '15:00', 2, 'Spring sing-along', 'Hillcrest Community Church hall', 80, 2, {yes: [50, 20]}],
-    [H, '2026-05-09', '19:00', 2, 'Spring concert', 'Hillcrest Community Church hall', 150, 4],
-    [H, '2026-09-08', '18:30', 2, 'Fall season kickoff', 'Hillcrest Community Church hall', 45, 0],
-    [D, '2025-02-22', '09:00', 2, 'Park cleanup', 'Hillcrest dog park, north gate', 25, 1],
-    [D, '2025-04-19', '09:00', 2.5, 'Spring cleanup', 'Hillcrest dog park, north gate', 25, 1],
+    [H, '2025-09-13', '10:00', 2, 'Fall season kickoff', 'Community Music Center', 45, 0],
+    [H, '2025-12-13', '19:00', 2, 'Winter concert', 'Community Music Center', 150, 4],
+    [H, '2026-03-14', '15:00', 2, 'Spring sing-along', 'Community Music Center', 80, 2, {yes: [50, 20]}],
+    [H, '2026-05-09', '19:00', 2, 'Spring concert', 'Community Music Center', 150, 4],
+    [H, '2026-09-08', '18:30', 2, 'Fall season kickoff', 'Community Music Center', 45, 0],
+    [D, '2025-02-22', '09:00', 2, 'Park cleanup', 'Mt. Tabor Park', 25, 1],
+    [D, '2025-04-19', '09:00', 2.5, 'Spring cleanup', 'Oaks Bottom Wildlife Refuge', 25, 1],
     [D, '2025-07-13', '10:00', 2, 'Pup splash day', 'Hillcrest dog park', 40, 2],
     [D, '2025-10-26', '11:00', 1.5, 'Howl-o-ween costume parade', 'Hillcrest dog park', 60, 3],
     [D, '2025-12-13', '10:00', 2, 'Holiday pup photos', 'Hillcrest dog park', 40, 2, {yes: [26]}],
-    [D, '2026-04-18', '09:00', 2.5, 'Spring cleanup', 'Hillcrest dog park, north gate', 25, 1, {openBy: '2026-03-31'}],
+    [D, '2026-04-18', '09:00', 2.5, 'Spring cleanup', 'Hoyt Arboretum', 25, 1, {openBy: '2026-03-31'}],
     [D, '2026-07-12', '10:00', 2, 'Pup splash day', 'Hillcrest dog park', 40, 2, {openBy: '2026-06-24'}],
     [D, '2026-10-25', '11:00', 1.5, 'Howl-o-ween costume parade', 'Hillcrest dog park', 60, 3],
-    [Y, '2025-03-23', '08:00', 3, 'Season opener ride', 'Hillcrest bike shop', 30, 0],
+    [Y, '2025-03-23', '08:00', 3, 'Season opener ride', 'Colonel Summers Park', 30, 0],
     [Y, '2025-06-01', '07:30', 4, 'Lakeshore 40', 'Lakeshore trailhead', 30, 0],
     [Y, '2025-08-14', '06:30', 1.5, 'Hill climb morning', 'Ridge Road turnout', 18, 0],
-    [Y, '2025-10-05', '08:30', 3.5, 'Fall colors ride', 'Hillcrest bike shop', 30, 0, {moved: 30}],
-    [Y, '2026-03-22', '08:00', 2.5, 'Season opener ride', 'Hillcrest bike shop', 30, 0],
+    [Y, '2025-10-05', '08:30', 3.5, 'Fall colors ride', 'Clever Cycles', 30, 0, {moved: 30}],
+    [Y, '2026-03-22', '08:00', 2.5, 'Season opener ride', 'Parkrose Middle School', 30, 0],
     [Y, '2026-06-13', '07:30', 4, 'Lakeshore 40', 'Lakeshore trailhead', 30, 0, {yes: [26], openBy: '2026-05-29'}],
-    [Y, '2026-09-19', '07:00', 5, 'Century practice ride', 'Hillcrest bike shop', 25, 0, {openBy: '2026-08-25', moved: -30}],
+    [Y, '2026-09-19', '07:00', 5, 'Century practice ride', 'Portland Cà Phê NE', 25, 0, {openBy: '2026-08-25', moved: -30}],
     [L, '2025-02-08', '09:00', 6, 'Book sale', 'Hillcrest Library community room', 12, 0, {yes: [28]}],
     [L, '2025-04-24', '18:30', 1.5, 'Author talk', 'Hillcrest Library community room', 50, 1],
     [L, '2025-06-28', '10:30', 1, 'Summer reading kickoff', 'Hillcrest Library children\'s room', 40, 2],
@@ -173,11 +173,11 @@ module.exports = {
   // the city community chorus it is based on (scripts/fixtures/real/
   // listings.json). Each rehearsal is its own event, posted about a week
   // ahead (the app has no recurrence feature). It skips the week after each
-  // concert, the winter break and the Tuesday before the fall kickoff; one week it met in the side chapel, and one was called off for a
+  // concert, the winter break and the Tuesday before the fall kickoff; one week was called off for a
   // wedding in the hall.
-  series: [{g: H, title: 'Tuesday rehearsal', start: '18:30', hours: 2, venue: 'Hillcrest Community Church hall', capacity: 35, guest_limit: 0,
+  series: [{g: H, title: 'Tuesday rehearsal', start: '18:30', hours: 2, venue: 'Community Music Center', capacity: 35, guest_limit: 0,
     from: '2025-01-21', to: '2026-11-17', skip: ['2025-05-13', '2025-12-16', '2025-12-23', '2025-12-30', '2026-05-12', '2026-09-08'],
-    venues: {'2025-02-04': 'Hillcrest Community Church, side chapel'}, cancelled: {'2026-07-28': '2026-07-23 13:05'},
+    cancelled: {'2026-07-28': '2026-07-23 13:05'},
     descriptions: [
       ['2025-01-21', 'Weekly rehearsal for the spring program. We start at 6:30 with warm-ups and finish by 8:30. Folders stay on the shelf by the piano. Answer no if you will miss a week, so the section leads know.'],
       ['2025-05-20', 'Summer rehearsals are lighter: the summer songbook, a few rounds and whatever people bring. Come when you can, and answer so we know how many chairs to set out.'],
@@ -195,7 +195,7 @@ module.exports = {
   ],
   upcoming: [
     {id: 'e-0301', g: H, title: 'Winter concert', description: 'Our winter program, with the children\'s choir joining for two songs. Free; donations welcome.',
-      start: '2026-12-12T19:00:00-08:00', end: '2026-12-12T21:00:00-08:00', venue: 'Hillcrest Community Church hall', capacity: 150, guest_limit: 4,
+      start: '2026-12-12T19:00:00-08:00', end: '2026-12-12T21:00:00-08:00', venue: 'Community Music Center', capacity: 150, guest_limit: 4,
       open: '2026-11-01T08:12:00-08:00', close: '2026-12-11T18:00:00-08:00', hosts: [1, 3], created: '2026-10-28T20:07:00-07:00', stepHours: 9,
       rsvps: [[1, 'yes', 1, 0], [3, 'yes', 1, 0], [9, 'yes', 2, 0], [11, 'yes', 1, 0], [14, 'yes', 2, 0], [15, 'yes', 0, 0], [20, 'yes', 3, 0],
         [24, 'yes', 1, 1], [30, 'yes', 2, 0], [37, 'yes', 1, 0]],
@@ -203,7 +203,7 @@ module.exports = {
       later: [[23, 'yes', 2, 0], [33, 'yes', 1, 0], [41, 'yes', 3, 0], [45, 'yes', 2, 0], [49, 'yes', 1, 0], [50, 'yes', 2, 1], [54, 'yes', 0, 0],
         [58, 'yes', 4, 0], [62, 'yes', 2, 0], [66, 'yes', 1, 0], [74, 'no', 0, 0], [77, 'yes', 2, 0], [81, 'yes', 1, 0], [2, 'yes', 2, 0]]},
     {id: 'e-0302', g: H, title: 'Concert dress rehearsal', description: 'Full run with risers and lights. Black clothes.',
-      start: '2026-12-10T19:00:00-08:00', end: '2026-12-10T21:30:00-08:00', venue: 'Hillcrest Community Church hall', capacity: 45, guest_limit: 0,
+      start: '2026-12-10T19:00:00-08:00', end: '2026-12-10T21:30:00-08:00', venue: 'Community Music Center', capacity: 45, guest_limit: 0,
       open: '2026-11-01T09:41:00-08:00', close: '2026-12-10T12:00:00-08:00', hosts: [1], created: '2026-10-28T20:43:00-07:00', stepHours: 8,
       rsvps: [[1, 'yes', 0, 0], [3, 'yes', 0, 0], [9, 'yes', 0, 0], [11, 'yes', 0, 0], [14, 'yes', 0, 0], [15, 'yes', 0, 0], [20, 'yes', 0, 0], [24, 'yes', 0, 0]]},
     {id: 'e-0303', g: D, title: 'Saturday park cleanup', description: 'Rake, restock bags and spread mulch by the benches. Coffee provided.',
@@ -266,7 +266,7 @@ module.exports = {
     [L, 8, '2026-09-20T12:09:00-07:00', 'Bernadette (Bernie here) has the storeroom keys for the sale.'],
     [L, 6, '2026-10-10T10:21:00-07:00', 'Winifred (Freddie here) donated two boxes of picture books.'],
     [H, 1, '2026-11-02T09:04:00-08:00', 'Winter concert is December 12. The volunteer sheet for ushers, bake sale and risers is on the event page.', {kind: 'announcement'}],
-    [H, 3, '2026-11-05T20:14:00-08:00', 'Section leads: the riser crew arrives at 17:00, keys from the church office.', {audience: 'hosts_only', event_id: 'e-0301'}],
+    [H, 3, '2026-11-05T20:14:00-08:00', 'Section leads: the riser crew arrives at 17:00, keys from the front office.', {audience: 'hosts_only', event_id: 'e-0301'}],
     [D, 10, '2026-11-06T17:26:00-08:00', 'Hosts: the city drops off mulch Friday afternoon.', {audience: 'hosts_only', event_id: 'e-0303'}],
     [L, 8, '2026-11-06T09:08:00-08:00', 'Volunteers: aprons and the cash box are in the storeroom.', {audience: 'event_guests', event_id: 'e-0304'}],
     [H, 1, '2026-11-10T21:19:00-08:00', 'Planning meeting at our place on the 24th. Coffee from 6:45.', {audience: 'event_guests', event_id: 'e-0308'}],
@@ -302,7 +302,7 @@ module.exports.mail.threads = [
   {id: 'hc-cleanup-swap', subject: 'Swap for Saturday?', messages: [
     {from: 29, at: '2026-11-17T20:05:00-08:00', body: 'I asked on the sheet: would you swap the coffee for the mulch run? My truck might be in the shop. Archie'}]},
   {id: 'hc-risers', subject: 'Risers', messages: [
-    {from: 20, at: '2026-11-11T19:30:00-08:00', body: 'Risers are in the church basement behind the piano. Desmond'}]},
+    {from: 20, at: '2026-11-11T19:30:00-08:00', body: 'Risers are in the storage room behind the piano. Desmond'}]},
   {id: 'hc-library-board', subject: 'Friends board notes', messages: [
     {from: 6, at: '2026-10-15T20:00:00-07:00', body: 'Notes from the board meeting are on the Friends page. Next sale is December 5.'}]},
   {id: 'hc-water-bowls', subject: 'Water bowls', messages: [

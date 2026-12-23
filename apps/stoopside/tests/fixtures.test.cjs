@@ -242,7 +242,7 @@ test('the committed coverage report (evidence/coverage.json and .md) matches a f
     }
     assert.equal(s.provenance.synthetic.records + s.provenance.mixed.records + s.provenance.real.records, s.history_records_in_window);
     // Past events in the window rest on real records: at least nine in ten
-    // are real or mixed, and at least a quarter are real (anonymised). The
+    // are real or mixed, and at least a quarter are real. The
     // ninth review relabelled as mixed the events held at another kind of
     // place than their record, which lowered the real share (see README, Data).
     const past = s.past_events_in_window, n = past.real + past.mixed + past.synthetic;

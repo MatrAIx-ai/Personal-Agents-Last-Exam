@@ -12,18 +12,18 @@
   "label_definitions": [
     {
       "label": "real",
-      "meaning": "real (anonymised): every field the source publishes is taken from one dated source record. For an event: the date, the local start and end, the kind of event (kept as the group's topic and the event's title), the area (kept as the fixture's neighbourhood), the kind of place (the event's venue is the same kind of place as the record's, for example a park for a park event or a library room for a library programme) and the capacity where the source sets one. For a group: the topic, cadence, season and area of one real organiser or programme. For a venue: the kind of place and the area of one real public place (the app keeps a venue as a name only; the sources publish no accessibility for these places). Invented: the name, title, description wording, exact place and street, the record ID, and app settings the source has no field for (RSVP window, guest limit, host, and the capacity where the source sets none)"
+      "meaning": "real: every field the source publishes and the app has a field for is taken from one dated source record, under its published name. For an event: the date, the local start and end, the kind of event (kept as the group's topic and the event's title), the area (kept as the fixture's neighbourhood), the place (the event's venue is the published name of the record's first place) and the capacity where the source sets one. For a group: the topic, cadence, season and area of one real organiser or programme. For a venue: the published name (with the address, where the source gives one) of a real public place. Invented: the group that holds the event and its hosts, the event's own title and description, RSVPs, the record ID, and app settings the source has no field for (RSVP window, guest limit, host, and the capacity where the source sets none)"
     },
     {
       "label": "mixed",
-      "meaning": "at least one field the source publishes is invented or inferred, as the note says: for example a weekly or monthly session placed by the programme's cadence on a day the listing gives no session for, a record of a different activity that shares only the category with the event (or one the event had to leave its own weekday for), a record of the same activity held at another kind of place (for example a library book discussion placed in a member's flat, or a street festival placed in a school gym), a record from another city, or a group or venue that combines several real organisers or places"
+      "meaning": "at least one field the source publishes is invented or inferred, as the note says: for example a weekly or monthly session placed by the programme's cadence on a day the listing gives no session for, a record of a different activity that shares only the category with the event (or one the event had to leave its own weekday for), a record of the same activity held at another kind of place (for example a library book discussion placed in a member's flat, or a street festival placed in a school gym) or away from the made-up group's own ground (a block party on the association's own block), a record from another city, a group that combines several real organisers, or a place of a made-up group (its school, garden, block, building) that only follows a kind of place the source lists"
     },
     {
       "label": "synthetic",
       "meaning": "nothing comes from a source: made up by the scripts in scripts/ (hand-written specs and a fixed-seed generator)"
     }
   ],
-  "provenance": "Groups, venues and past events are labelled real (anonymised), mixed or synthetic per record in fixtures/provenance/<fixture>.json, by the definitions below. They are based on real public listings of 2025 and 2026 in one city per fixture (scripts/fixtures/real/listings.json and provenance.json); four events take date, times and size from Cambridge open data (the anchor source below), so they are mixed. Names, titles, description wording, exact places and IDs are always made up. Maple St events based on a New York City permit take the permit window as published, which for races and park events often includes set-up and break-down (for example a sunrise run 06:00 to 11:00 and hill repeats 17:00 to 21:00); the times are kept as the record gives them. Members, memberships, RSVPs, posts, sheets, swaps, notifications and Mail are all synthetic: they are private account activity, which no public source has. No real group name, person, post or message is used. The fixtures come from deterministic scripts in apps/stoopside/scripts/ (a fixed-seed generator plus hand-written specs); those scripts and their text were written with AI assistance, and no language model runs at generation time. The human read-through of every member and event row is pending. See contribution/dataset.json, generation.parameters.provenance.",
+  "provenance": "Groups, venues and past events are labelled real, mixed or synthetic per record in fixtures/provenance/<fixture>.json, by the definitions below. They are based on real public listings of 2025 and 2026 in one city per fixture (scripts/fixtures/real/listings.json and provenance.json); four events take date, times and size from Cambridge open data (the anchor source below), so they are mixed. Real events are held at their record's place under its published name; group names, event titles, description wording and IDs are always made up. Maple St events based on a New York City permit take the permit window as published, which for races and park events often includes set-up and break-down (for example a sunrise run 06:00 to 11:00 and hill repeats 17:00 to 21:00); the times are kept as the record gives them. Members, memberships, RSVPs, posts, sheets, swaps, notifications and Mail are all synthetic: they are private account activity, which no public source has. No real group name, person, post or message is used, and no group here took part in a published event. The fixtures come from deterministic scripts in apps/stoopside/scripts/ (a fixed-seed generator plus hand-written specs); those scripts and their text were written with AI assistance, and no language model runs at generation time. The human read-through of every member and event row is pending. See contribution/dataset.json, generation.parameters.provenance.",
   "authoritative_fields": [
     {
       "collection": "groups",
@@ -145,7 +145,7 @@
       "kind": "synthetic with real and mixed records",
       "labels": {
         "file": "fixtures/provenance/maple-street.json",
-        "sha256": "1837cb3a02961cfb7811476014d0b4f4109d47835fe3d956a4c462a6296e19e0"
+        "sha256": "de98f67280292368ceead9dfa60fd4f1b56880b6f0ddb566f835cdc4e02f7a80"
       },
       "by_kind": {
         "groups": {
@@ -154,13 +154,13 @@
           "synthetic": 0
         },
         "venues": {
-          "real": 5,
-          "mixed": 12,
-          "synthetic": 5
+          "real": 8,
+          "mixed": 13,
+          "synthetic": 4
         },
         "events": {
-          "real": 11,
-          "mixed": 20,
+          "real": 10,
+          "mixed": 21,
           "synthetic": 9
         },
         "members": {
@@ -211,7 +211,7 @@
           "2025-03": 1,
           "2025-04": 1,
           "2025-05": 1,
-          "2025-06": 1,
+          "2025-06": 0,
           "2025-07": 0,
           "2025-08": 1,
           "2025-09": 0,
@@ -223,8 +223,8 @@
           "2026-03": 2,
           "2026-04": 0,
           "2026-05": 0,
-          "2026-06": 2,
-          "2026-07": 0,
+          "2026-06": 1,
+          "2026-07": 1,
           "2026-08": 0,
           "2026-09": 0,
           "2026-10": 0,
@@ -237,7 +237,7 @@
           "2025-03": 0,
           "2025-04": 1,
           "2025-05": 1,
-          "2025-06": 1,
+          "2025-06": 2,
           "2025-07": 1,
           "2025-08": 1,
           "2025-09": 0,
@@ -249,8 +249,8 @@
           "2026-03": 1,
           "2026-04": 0,
           "2026-05": 1,
-          "2026-06": 1,
-          "2026-07": 1,
+          "2026-06": 2,
+          "2026-07": 0,
           "2026-08": 0,
           "2026-09": 1,
           "2026-10": 4,
@@ -285,19 +285,19 @@
         }
       },
       "past_events_in_window": {
-        "real": 11,
-        "mixed": 20,
+        "real": 10,
+        "mixed": 21,
         "synthetic": 1
       },
       "sources_used": {
         "nyc-permitted-events": {
           "groups": 4,
-          "venues": 17,
+          "venues": 20,
           "events": 26
         },
         "nyc-permitted-events-wayback": {
           "groups": 0,
-          "venues": 0,
+          "venues": 1,
           "events": 2
         },
         "cambridge-open-data-2026": {
@@ -308,15 +308,15 @@
       },
       "provenance": {
         "real": {
-          "records": 13,
-          "distinct_dates": 13,
+          "records": 12,
+          "distinct_dates": 12,
           "records_by_month": {
             "2025-01": 2,
             "2025-02": 0,
             "2025-03": 1,
             "2025-04": 1,
             "2025-05": 1,
-            "2025-06": 1,
+            "2025-06": 0,
             "2025-07": 0,
             "2025-08": 1,
             "2025-09": 0,
@@ -328,8 +328,8 @@
             "2026-03": 2,
             "2026-04": 0,
             "2026-05": 0,
-            "2026-06": 2,
-            "2026-07": 0,
+            "2026-06": 1,
+            "2026-07": 1,
             "2026-08": 0,
             "2026-09": 0,
             "2026-10": 0,
@@ -363,11 +363,6 @@
               "date": "2025-05-28"
             },
             {
-              "record": "events/e-0088",
-              "field": "start",
-              "date": "2025-06-14"
-            },
-            {
               "record": "events/e-0091",
               "field": "start",
               "date": "2025-08-27"
@@ -393,9 +388,9 @@
               "date": "2026-06-11"
             },
             {
-              "record": "events/e-0103",
+              "record": "events/e-0104",
               "field": "start",
-              "date": "2026-06-13"
+              "date": "2026-07-25"
             },
             {
               "record": "events/e-0109",
@@ -405,15 +400,15 @@
           ]
         },
         "mixed": {
-          "records": 22,
-          "distinct_dates": 22,
+          "records": 23,
+          "distinct_dates": 23,
           "records_by_month": {
             "2025-01": 2,
             "2025-02": 1,
             "2025-03": 0,
             "2025-04": 1,
             "2025-05": 1,
-            "2025-06": 1,
+            "2025-06": 2,
             "2025-07": 1,
             "2025-08": 1,
             "2025-09": 0,
@@ -425,8 +420,8 @@
             "2026-03": 1,
             "2026-04": 0,
             "2026-05": 1,
-            "2026-06": 1,
-            "2026-07": 1,
+            "2026-06": 2,
+            "2026-07": 0,
             "2026-08": 0,
             "2026-09": 1,
             "2026-10": 4,
@@ -463,6 +458,11 @@
               "record": "events/e-0087",
               "field": "start",
               "date": "2025-06-03"
+            },
+            {
+              "record": "events/e-0088",
+              "field": "start",
+              "date": "2025-06-14"
             },
             {
               "record": "events/e-0089",
@@ -510,9 +510,9 @@
               "date": "2026-06-21"
             },
             {
-              "record": "events/e-0104",
+              "record": "events/e-0103",
               "field": "start",
-              "date": "2026-07-25"
+              "date": "2026-06-13"
             },
             {
               "record": "events/e-0105",
@@ -579,7 +579,7 @@
       },
       "files": {
         "seed": "fixtures/minimal.json",
-        "seed_sha256": "60a0be171ab538bcb5611a1ea06c8c9f3baa9deb5eb46f75c18536dd6a6f6b5f",
+        "seed_sha256": "9ff035cb2828f0a246311f1add065f7ebdcfa40ec0c5032caffc34adcf022511",
         "binding": "fixtures/binding.json",
         "binding_sha256": "d142277ba9064803d9079347152c3d4828b99bb22adb72e4a3c57b53e7469cb8",
         "mail_seed": "fixtures/mail/maple-street.json",
@@ -714,7 +714,7 @@
       "kind": "synthetic with real and mixed records",
       "labels": {
         "file": "fixtures/provenance/riverside.json",
-        "sha256": "a9cef6c124205da6adf24591a825e2ae949ada5aa7675fc94b82e2878d3f4a63"
+        "sha256": "faac8388533a1cb16d1206185458bca4b7bcf4aca68a8c552503aa50b66d6840"
       },
       "by_kind": {
         "groups": {
@@ -723,13 +723,13 @@
           "synthetic": 0
         },
         "venues": {
-          "real": 2,
-          "mixed": 5,
+          "real": 5,
+          "mixed": 4,
           "synthetic": 4
         },
         "events": {
-          "real": 10,
-          "mixed": 21,
+          "real": 8,
+          "mixed": 23,
           "synthetic": 8
         },
         "members": {
@@ -786,10 +786,10 @@
           "2025-09": 0,
           "2025-10": 1,
           "2025-11": 0,
-          "2025-12": 2,
+          "2025-12": 1,
           "2026-01": 1,
           "2026-02": 0,
-          "2026-03": 2,
+          "2026-03": 1,
           "2026-04": 0,
           "2026-05": 0,
           "2026-06": 0,
@@ -812,10 +812,10 @@
           "2025-09": 1,
           "2025-10": 3,
           "2025-11": 1,
-          "2025-12": 0,
+          "2025-12": 1,
           "2026-01": 1,
           "2026-02": 2,
-          "2026-03": 1,
+          "2026-03": 2,
           "2026-04": 1,
           "2026-05": 0,
           "2026-06": 0,
@@ -854,21 +854,21 @@
         }
       },
       "past_events_in_window": {
-        "real": 10,
-        "mixed": 21,
+        "real": 8,
+        "mixed": 23,
         "synthetic": 1
       },
       "sources_used": {
         "chicago-programs": {
           "groups": 3,
-          "venues": 7,
+          "venues": 9,
           "events": 31
         }
       },
       "provenance": {
         "real": {
-          "records": 11,
-          "distinct_dates": 11,
+          "records": 9,
+          "distinct_dates": 9,
           "records_by_month": {
             "2025-01": 1,
             "2025-02": 0,
@@ -881,10 +881,10 @@
             "2025-09": 0,
             "2025-10": 1,
             "2025-11": 0,
-            "2025-12": 2,
+            "2025-12": 1,
             "2026-01": 1,
             "2026-02": 0,
-            "2026-03": 2,
+            "2026-03": 1,
             "2026-04": 0,
             "2026-05": 0,
             "2026-06": 0,
@@ -932,11 +932,6 @@
               "date": "2025-12-11"
             },
             {
-              "record": "events/e-0173",
-              "field": "start",
-              "date": "2025-12-13"
-            },
-            {
               "record": "events/e-0177",
               "field": "start",
               "date": "2026-01-10"
@@ -945,17 +940,12 @@
               "record": "events/e-0180",
               "field": "start",
               "date": "2026-03-21"
-            },
-            {
-              "record": "events/e-0181",
-              "field": "start",
-              "date": "2026-03-18"
             }
           ]
         },
         "mixed": {
-          "records": 23,
-          "distinct_dates": 23,
+          "records": 25,
+          "distinct_dates": 25,
           "records_by_month": {
             "2025-01": 2,
             "2025-02": 2,
@@ -968,10 +958,10 @@
             "2025-09": 1,
             "2025-10": 3,
             "2025-11": 1,
-            "2025-12": 0,
+            "2025-12": 1,
             "2026-01": 1,
             "2026-02": 2,
-            "2026-03": 1,
+            "2026-03": 2,
             "2026-04": 1,
             "2026-05": 0,
             "2026-06": 0,
@@ -1074,6 +1064,11 @@
               "date": "2025-10-14"
             },
             {
+              "record": "events/e-0173",
+              "field": "start",
+              "date": "2025-12-13"
+            },
+            {
               "record": "events/e-0174",
               "field": "start",
               "date": "2026-01-08"
@@ -1092,6 +1087,11 @@
               "record": "events/e-0179",
               "field": "start",
               "date": "2026-03-12"
+            },
+            {
+              "record": "events/e-0181",
+              "field": "start",
+              "date": "2026-03-18"
             },
             {
               "record": "events/e-0182",
@@ -1133,7 +1133,7 @@
       },
       "files": {
         "seed": "fixtures/riverside.json",
-        "seed_sha256": "ec86ac1ee44e813f184126d3540982954831011d117331917f880d0e0b5c6399",
+        "seed_sha256": "e64703344303ba3456f0ed2f23d49724ed6b6ad766ee3fd5094850765d8d9337",
         "binding": "fixtures/riverside.binding.json",
         "binding_sha256": "f1c499e31450bda4c44a1c7a2ba53825a256337ecc20b9a10c171ea84c657a35",
         "mail_seed": "fixtures/mail/riverside.json",
@@ -1277,7 +1277,7 @@
       "kind": "synthetic with real and mixed records",
       "labels": {
         "file": "fixtures/provenance/hillcrest.json",
-        "sha256": "4993a2cbd4c6744de51858e8b3762010cb9e38b89f2a9af981f41abc417b4828"
+        "sha256": "661c0f4f42387cd8f5125f16a322008742981f7677f07d8198a018507959f46c"
       },
       "by_kind": {
         "groups": {
@@ -1286,7 +1286,7 @@
           "synthetic": 1
         },
         "venues": {
-          "real": 2,
+          "real": 8,
           "mixed": 5,
           "synthetic": 4
         },
@@ -1424,17 +1424,17 @@
       "sources_used": {
         "portland-parks-class-listing": {
           "groups": 1,
-          "venues": 2,
+          "venues": 1,
           "events": 91
         },
         "portland-parks-events": {
           "groups": 1,
-          "venues": 1,
+          "venues": 4,
           "events": 11
         },
         "portland-transportation-events": {
           "groups": 1,
-          "venues": 4,
+          "venues": 8,
           "events": 10
         },
         "cambridge-open-data-2026": {
@@ -2121,11 +2121,11 @@
       },
       "files": {
         "seed": "fixtures/hillcrest.json",
-        "seed_sha256": "daf1f70c0440906c1b5b8806f63a1a43a92a6c6d19f7477e2d2270f8ed63b6bf",
+        "seed_sha256": "c65e14b31ecf7abe805848561abcf25fd12a9f1f380fca1891b7d19f3b308c9d",
         "binding": "fixtures/hillcrest.binding.json",
         "binding_sha256": "f9a2acc7e4e5816e631c9ae7d08698b2957f9e467dc16601bbb242ba9312b491",
         "mail_seed": "fixtures/mail/hillcrest.json",
-        "mail_seed_sha256": "e76503da2573e0d8ab24db78d117e7a3c049d770909d84db5ed4d9af63feafee",
+        "mail_seed_sha256": "89d566684af9343bac42bf8a3e2cb14201d65a0768994bf07c601a7f988df22f",
         "scenario": "examples/scenarios/hillcrest.json",
         "scenario_sha256": "a148a87f2b926e601d40ae15f069723c6e36f7d4ec862613556ca00013b6c38a"
       },
@@ -2325,9 +2325,9 @@
   },
   "real_listings": {
     "file": "scripts/fixtures/real/listings.json",
-    "sha256": "20ff5a0cf8997f53db5074c86292318c55bd9d4496949d72c762cb2a78ec3b44",
+    "sha256": "823d78e18c3c9d469012a0e22f24c6679934f0512b6bf53776f0e147d2729bb8",
     "provenance": "scripts/fixtures/real/provenance.json",
-    "provenance_sha256": "bcf21ba766caf24f082479d033645d1b17f5e8946eef89fc9499e6c6b792919d",
+    "provenance_sha256": "b92ce3e0463fa46cfdda1350f0f8df7c3499792e8a7560094e053a8bfc57ed1a",
     "sources": [
       {
         "source_id": "nyc-permitted-events",
@@ -2340,7 +2340,7 @@
         "used": {
           "maple-street": {
             "groups": 4,
-            "venues": 17,
+            "venues": 20,
             "events": 26
           }
         }
@@ -2356,7 +2356,7 @@
         "used": {
           "maple-street": {
             "groups": 0,
-            "venues": 0,
+            "venues": 1,
             "events": 2
           }
         }
@@ -2392,7 +2392,7 @@
         "used": {
           "riverside": {
             "groups": 3,
-            "venues": 7,
+            "venues": 9,
             "events": 31
           }
         }
@@ -2408,7 +2408,7 @@
         "used": {
           "hillcrest": {
             "groups": 1,
-            "venues": 1,
+            "venues": 4,
             "events": 11
           }
         }
@@ -2424,7 +2424,7 @@
         "used": {
           "hillcrest": {
             "groups": 1,
-            "venues": 4,
+            "venues": 8,
             "events": 10
           }
         }
@@ -2440,7 +2440,7 @@
         "used": {
           "hillcrest": {
             "groups": 1,
-            "venues": 2,
+            "venues": 1,
             "events": 91
           }
         }
@@ -2454,13 +2454,13 @@
       "synthetic": 1
     },
     "venues": {
-      "real": 9,
+      "real": 21,
       "mixed": 22,
-      "synthetic": 13
+      "synthetic": 12
     },
     "events": {
-      "real": 99,
-      "mixed": 76,
+      "real": 96,
+      "mixed": 79,
       "synthetic": 34
     },
     "members": {
@@ -2512,20 +2512,20 @@
         "2025-03": 3,
         "2025-04": 10,
         "2025-05": 4,
-        "2025-06": 3,
+        "2025-06": 2,
         "2025-07": 5,
         "2025-08": 6,
         "2025-09": 1,
         "2025-10": 5,
         "2025-11": 3,
-        "2025-12": 5,
+        "2025-12": 4,
         "2026-01": 6,
         "2026-02": 4,
-        "2026-03": 7,
+        "2026-03": 6,
         "2026-04": 6,
         "2026-05": 3,
-        "2026-06": 5,
-        "2026-07": 4,
+        "2026-06": 4,
+        "2026-07": 5,
         "2026-08": 3,
         "2026-09": 1,
         "2026-10": 4,
@@ -2538,20 +2538,20 @@
         "2025-03": 3,
         "2025-04": 3,
         "2025-05": 3,
-        "2025-06": 8,
+        "2025-06": 9,
         "2025-07": 3,
         "2025-08": 4,
         "2025-09": 6,
         "2025-10": 7,
         "2025-11": 3,
-        "2025-12": 2,
+        "2025-12": 3,
         "2026-01": 1,
         "2026-02": 2,
-        "2026-03": 5,
+        "2026-03": 6,
         "2026-04": 1,
         "2026-05": 3,
-        "2026-06": 3,
-        "2026-07": 2,
+        "2026-06": 4,
+        "2026-07": 1,
         "2026-08": 1,
         "2026-09": 5,
         "2026-10": 6,
