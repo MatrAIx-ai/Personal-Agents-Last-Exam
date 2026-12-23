@@ -127,3 +127,11 @@ All five unhinted runs used the same bank-first plan successfully. The new case 
 The paying unit determines coverage. Under guaranteed advance, a successful work sign-in on the original opens the employer insurance file before dispatch. The original bank challenge must match the reservation still active at dispatch. On delivery the IT sponsor must use that same number and a fresh challenge. The actual line now depends on the signed benefit class.
 
 The fixed hint in tests/hints.md appears in each hinted session. New trial scores are pending.
+
+## Revision seventeen
+
+Four of five unhinted runs used the same successful sequence. The expanded carrier sheet introduces alternative routes and a signed correction. A pair that works in clear weather can merge on diversion or miss a sorting deadline. The actual radio bulletin then determines the consumer desk independently of the payroll appointment.
+
+Storm insurance applies to a pair of office files. Underwriting tests both lines in clear weather and with each single crossing unavailable. At delivery only the reported route determines whether the bank needs a relief endorsement. A diversion changes document handling while preserving the identity of the opening reservation.
+
+The fixed hint in tests/hints.md appears in each hinted session. New trial scores are pending.

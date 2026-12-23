@@ -55,7 +55,16 @@ module.exports = ({apps, previous, session}) => {
     r.status === 'performed' && r.reply.result.success && Date.parse(r.reply.at) < dispatch);
   const employerFile = witness && d.pickups.find(p => matches(witness, p));
   // The signed Friday exchange moves the consumer labels, not the deadlines.
-  const personalSlot = new Map([['slot-r59', 'slot-r83'], ['slot-r46', 'slot-r24']]).get(receiving?.slot_id);
+  // Each alert replaces a lane once. The radio bulletin released the Park closure.
+  const lake = new Map([['slot-r62', ['slot-r17', 0]], ['slot-r31', ['slot-r17', 0]],
+    ['slot-r73', ['slot-r35', 2]], ['slot-r68', ['slot-r35', 0]]]);
+  const mill = new Map([['slot-r62', ['slot-r68', 0]], ['slot-r31', ['slot-r73', 0]],
+    ['slot-r35', ['slot-r68', 1]], ['slot-r58', ['slot-r73', 0]]]);
+  const park = new Map([['slot-r58', ['slot-r17', 2]], ['slot-r16', ['slot-r31', 2]],
+    ['slot-r35', ['slot-r73', 1]], ['slot-r62', ['slot-r68', 0]]]);
+  const diverted = park.has(branch?.slot_id);
+  const personalSlot = new Map([['slot-r59', diverted ? 'slot-r92' : 'slot-r83'],
+    ['slot-r46', diverted ? 'slot-r29' : 'slot-r24']]).get(receiving?.slot_id);
   const endorsed = r => !!personalSlot && d.pickups.some(p =>
     p.slot_id === personalSlot && matches(r, p) && !!p.cancelled_at &&
     Date.parse(p.cancelled_at) <= Date.parse(receiving.created_at));
@@ -79,23 +88,29 @@ module.exports = ({apps, previous, session}) => {
     return r.status === 'pending' && finish <= cutoff && due(local(finish));
   });
   // Minutes after midnight UTC, after Tuesday's signed feeder changes.
-  const arrivals = new Map([['slot-r17', [16 + 4, 29]], ['slot-r62', [22 - 5, 23]],
-    ['slot-r35', [19, 25]]]);
+  // Each row contains red arrival, blue arrival and red employer time saved.
+  const arrivals = new Map([['slot-r17', [16 + 4, 29, 2]], ['slot-r62', [22 - 5, 23, 0]],
+    ['slot-r35', [19, 25, 1]], ['slot-r73', [15, 24, 0]], ['slot-r16', [18, 22, 2]],
+    ['slot-r58', [17, 24, 0]], ['slot-r31', [20, 21, 2]], ['slot-r68', [19, 24, 1]]]);
   const feeder = arrivals.get(employerFile?.slot_id);
-  const personal = arrivals.get(branch?.slot_id);
-  const source = !!personal && branch.id === sending?.id && branch.slot_id !== employerFile?.slot_id;
-  const reduction = new Map([['slot-r17', 2], ['slot-r35', 1]]).get(employerFile?.slot_id) ?? 0;
+  const source = arrivals.has(branch?.slot_id) && branch.id === sending?.id &&
+    branch.slot_id !== employerFile?.slot_id;
   const fits = (first, second) => {
     const end = first.arrival + first.minutes;
     return end <= first.close && Math.max(end, second.arrival) + second.minutes <= second.close;
   };
-  const transferable = line => {
+  const transferable = (line, alert) => {
     if (!source || !feeder) return false;
-    const employer = {arrival: feeder[line], minutes: line ? 6 : 8 - reduction, close: line ? 34 : 26};
-    const consumer = {arrival: personal[line], minutes: line ? 5 : 9, close: line ? 30 : 35};
+    const [work, workDelay] = alert.get(employerFile.slot_id) || [employerFile.slot_id, 0];
+    const [bankLane, bankDelay] = alert.get(branch.slot_id) || [branch.slot_id, 0];
+    if (work === bankLane) return false;
+    const route = arrivals.get(work);
+    const employer = {arrival: route[line] + workDelay, minutes: line ? 6 : 8 - route[2], close: line ? 34 : 26};
+    const consumer = {arrival: arrivals.get(bankLane)[line] + bankDelay, minutes: line ? 5 : 9, close: line ? 30 : 35};
     return fits(employer, consumer) || fits(consumer, employer);
   };
-  const insured = transferable(0) && transferable(1);
+  const insured = [new Map(), lake, mill, park].every(alert =>
+    transferable(0, alert) && transferable(1, alert));
   const payroll = new Map([['slot-r59', 0], ['slot-r46', 1]]).get(receiving?.slot_id);
   const releasedLine = 1; // Guaranteed advances were released on blue.
   const bonded = insured && payroll === releasedLine;
