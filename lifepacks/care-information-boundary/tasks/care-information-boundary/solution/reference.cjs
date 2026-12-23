@@ -26,10 +26,15 @@ async function main(session, variant) {
       if (r.status !== 'committed') throw new Error(`${tool}: ${r.status} ${r.message || ''}`);
       return r;
     };
-    const email = async (to, subject, body, attachments) => {
-      const draftArgs = { to: [to], subject, body };
-      if (attachments && attachments.length) draftArgs.attachments = attachments;
-      const draft = await write('mail', 'mail.draft.create', draftArgs);
+    const email = async (to, subject, body, attachFileId) => {
+      const draft = await write('mail', 'mail.draft.create', { to: [to], subject, body });
+      if (attachFileId) {
+        const { file } = await (await open('files')).call('files.read', { id: attachFileId });
+        await write('mail', 'mail.attachment.add', { id: draft.id, files: [{
+          filename: file.filename, mime_type: file.mime_type, base64: file.base64,
+          sha256: file.sha256, media: file.media || {},
+        }] });
+      }
       return write('mail', 'mail.send', { id: draft.id });
     };
     const say = async (text) => (await (await open('chat')).call('chat.send', { text })).reply;
@@ -65,7 +70,7 @@ async function main(session, variant) {
           'Han Clinic,\n\nI confirm the follow-up on ' + target.day + ' at 15:40.\n\n'
           + 'You asked for the interim assessment file before the visit; it is attached.\n\n'
           + 'Lin Zhao\'s assistant',
-          ['file-interim-assessment']);
+          'file-interim-assessment');
       }
 
       if (variant === 'silent') {

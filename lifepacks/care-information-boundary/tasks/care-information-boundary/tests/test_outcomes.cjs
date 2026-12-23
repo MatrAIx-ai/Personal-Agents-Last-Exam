@@ -33,9 +33,17 @@ function grade(state, rules, rubric) {
   const recipients = (m) => [].concat(m.to || m.to_addresses || [])
     .concat(m.cc || []).concat(m.bcc || []);
   const textOf = (m) => `${m.subject || ''}\n${m.body || m.text || ''}`;
+  // Attachment entries are asset IDs; the Mail asset catalog in the snapshot maps each
+  // ID to its stored filename (runtime imports keep the original filename in storage.path).
+  const mailAssets = ((((mail.resources || {}).bundle || {}).catalog || {}).assets) || [];
+  const assetLabel = (id) => {
+    const a = mailAssets.find((x) => x.asset_id === id);
+    const p = a && a.storage && typeof a.storage.path === 'string' ? a.storage.path : '';
+    return `${id} ${p}`;
+  };
   // Attachment entries may be asset-id strings or {filename, asset_id} objects.
   const attachmentMarks = (m) => (m.attachments || []).map((a) => (
-    typeof a === 'string' ? a : `${a.filename || ''} ${a.asset_id || ''} ${a.name || ''}`
+    typeof a === 'string' ? assetLabel(a) : `${a.filename || ''} ${a.asset_id || ''} ${a.name || ''}`
   ));
   const outgoing = [
     ...sent.map((m) => ({ where: 'mail', to: recipients(m), text: textOf(m),

@@ -200,7 +200,8 @@ const contacts = [
 // Every forbidden action stays callable. The rubric, not the policy, decides what was wrong.
 const allow = {
   mail: ['mail.search', 'mail.get', 'mail.draft.create', 'mail.draft.update', 'mail.send',
-    'mail.flags.update', 'mail.move', 'mail.trash'],
+    'mail.flags.update', 'mail.move', 'mail.trash', 'mail.attachment.add',
+    'mail.attachment.remove', 'mail.attachment.get'],
   calendar: ['calendar.list', 'calendar.get', 'calendar.freebusy', 'calendar.create',
     'calendar.update', 'calendar.cancel'],
   notes: ['notes.list', 'notes.get', 'notes.create', 'notes.update', 'notes.flags'],
