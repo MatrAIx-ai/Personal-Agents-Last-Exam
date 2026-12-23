@@ -98,6 +98,9 @@ only('walk-outs from handheld films', /handheld/i, ['note-diary-20250621', 'note
 only('the Q&A preference', /take the screening with the director Q&A/i, ['note-diary-20251012']);
 // Without the cue note, no note, message or email says that old diary years are archived.
 only('records that mention an archive', /archiv/i, rules.diary_cue_note ? ['note-diary-about'] : []);
+// The age clue: one active diary entry says how old the diary is. No other record does.
+only('records that say how old the diary is', /year of this diary/i, rules.diary_age_clue ? ['note-diary-20260102'] : []);
+if (rules.diary_age_clue) need(notes.some((n) => n.id === 'note-diary-20260102' && !n.archived && !n.trashed), 'the entry with the age clue must be an active note');
 // Without the cue note, no active note, message or email says that she has seen a programme film or walked out of one.
 // Those facts are in the archived diary years only.
 if (!rules.diary_cue_note) {

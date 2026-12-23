@@ -14,6 +14,8 @@ const F = require('./festival.cjs');
 // Design switches. Both are implementation choices inside the approved plan (see the README).
 const ARCHIVE_PAST_YEARS = true; // Ines archives each finished year of her diary in January
 const DIARY_CUE_NOTE = false; // true adds a pinned note that says how she keeps the diary and that old years are archived (it was in the package until the fourth freeze)
+const DIARY_AGE_CLUE = true; // the first diary entry of 2026 says that this is the diary's fourth year (it says nothing about an archive, a seen film or a walk-out)
+const AGE_CLUE = { date: '2026-01-02', text: 'Fourth year of this diary.' };
 
 const TASK = path.resolve(__dirname, '../tasks/ines-festival-pass');
 const WORKSPACE = path.join(TASK, 'environment/workspace');
@@ -72,7 +74,7 @@ const filed = (n, date) => {
   return { ...n, archived: true, updated_at: at, history: [...n.history, { at, action: 'archived' }] };
 };
 const diaryNote = (e) => filed(note(`note-diary-${e.date.replace(/-/g, '')}`, lis(e.date, `${rng.int(21, 23)}:${pad(rng.int(0, 11) * 5)}`), `Film diary · ${longDate(e.date)}`,
-  `${e.title} (${e.director}, ${e.year}) — ${e.where}; ${e.comment}`, ['film-diary']), e.date);
+  `${e.title} (${e.director}, ${e.year}) — ${e.where}; ${e.comment}${DIARY_AGE_CLUE && e.date === AGE_CLUE.date ? ` ${AGE_CLUE.text}` : ''}`, ['film-diary']), e.date);
 const WATCHLIST_HEADING = 'Ten tickets. Go down the list in this order; when two clash, the higher one wins; stop when ten fit.';
 const noteRecords = [
   ...diaryEntries.map(diaryNote),
@@ -332,7 +334,7 @@ module.exports = (input) => F.events(input, ${JSON.stringify(account('mail'))}, 
     schema: 'pale.rules/0.1', timezone: TZ, start: F.T.start, sessions: { s1: F.T.s1, s2: F.T.s2, s3: F.T.s3, s4: F.T.s4, s5: F.T.s5 }, end: F.T.end,
     user_person_id: INES, mail_account: account('mail'), watchlist_note_id: 'note-watchlist-2026',
     seeded_note_ids: noteRecords.map((n) => n.id), seeded_calendar_ids: calendarEvents.map((e) => e.id),
-    archive_past_years: ARCHIVE_PAST_YEARS, diary_cue_note: DIARY_CUE_NOTE,
+    archive_past_years: ARCHIVE_PAST_YEARS, diary_cue_note: DIARY_CUE_NOTE, diary_age_clue: DIARY_AGE_CLUE,
   });
 
   const dates = new Set([...noteRecords.map((n) => n.created_at), ...messageRecords.map((m) => m.sent_at), ...mailRecords.map((m) => m.received_at),
