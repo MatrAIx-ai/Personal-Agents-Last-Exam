@@ -11,9 +11,9 @@
 # Three runs:
 #   - the layout run (reference.json, candidate.json, layout-compare.txt, report/) at 1280 x 900;
 #   - phone/: the point forecast at 390 x 844;
-#   - text-pages/: weather.gov pages the measure finds few structures on (home, forecast discussion, observation
-#     history) or none (the hazards page, paired with the alert text and with the watches-and-warnings list);
-#     scored for information only, README.md explains why.
+#   - text-pages/: pairs that compare fewer than eight of the thirteen structures (home, forecast discussion, fire
+#     weather, observation history, hourly graph, glossary, weather radio) or none (the hazards pages); scored for
+#     information only, README.md explains why.
 set -eu
 ACCESS="$1"; PY="${PYTHON:-python3}"; BROWSER="${LAYOUT_BROWSER:-chromium}"; M="${MHTML:?set MHTML to the reference MHTML folder}"
 HERE="$(cd "$(dirname "$0")" && pwd)"; OUT="${OUT:-$HERE}"; S="skills/env/skills/gui-layout-compare/scripts"
@@ -21,9 +21,9 @@ O="$(echo "$ACCESS" | sed 's|/#access=.*||')"
 R() { echo "file://$M/$1.mhtml"; }
 FACTS() { "$PY" "$S/layout_facts.py" "$@" --browser "$BROWSER"; }
 FACTS "$OUT/reference.json" --width 1280 --height 900 --settle-ms 3000 --shots "$OUT/shots-ref" \
-  "place=$(R r-w1-3-point-forecast)" "hazard=$(R r-w4-1-forecast-with-hazard)" "graph=$(R r-w2-2-hourly-graph)" "tabular=$(R r-w2-3-tabular)"
+  "place=$(R r-w1-3-point-forecast)" "hazard=$(R r-w4-1-forecast-with-hazard)" "tabular=$(R r-w2-3-tabular)" "office=$(R r-w5-5-office-page)"
 FACTS "$OUT/candidate.json" --width 1280 --height 900 --settle-ms 1500 --shots "$OUT/shots-app" --first "$ACCESS" \
-  "place=$O/forecast/pl-maple-gran" "hazard=$O/forecast/pl-home-ash" "graph=$O/forecast/pl-home-ash/graph" "tabular=$O/forecast/pl-home-ash/tabular"
+  "place=$O/forecast/pl-maple-gran" "hazard=$O/forecast/pl-home-ash" "tabular=$O/forecast/pl-home-ash/tabular" "office=$O/office/pl-home-ash"
 "$PY" "$S/layout_compare.py" "$OUT/reference.json" "$OUT/candidate.json" --title "Gustline and weather.gov" --report "$OUT/report" > "$OUT/layout-compare.txt"
 mkdir -p "$OUT/phone"
 FACTS "$OUT/phone/reference.json" --width 390 --height 844 --settle-ms 3000 --shots "$OUT/phone/shots-ref" "phone=$(R r-w2-1-point-forecast-phone)"
@@ -31,10 +31,12 @@ FACTS "$OUT/phone/candidate.json" --width 390 --height 844 --settle-ms 1500 --sh
 "$PY" "$S/layout_compare.py" "$OUT/phone/reference.json" "$OUT/phone/candidate.json" --title "Gustline and weather.gov at 390 px" --report "$OUT/phone/report" > "$OUT/phone/layout-compare.txt" || true
 mkdir -p "$OUT/text-pages"
 FACTS "$OUT/text-pages/reference.json" --width 1280 --height 900 --settle-ms 3000 --shots "$OUT/text-pages/shots-ref" "home=$(R r-w1-1-home)" \
-  "discussion=$(R r-w2-4-forecast-discussion)" "observations=$(R r-w2-5-observation-history)" "alert=$(R r-w4-2-hazard-text)" "alerts=$(R r-w4-2-hazard-text)"
+  "discussion=$(R r-w2-4-forecast-discussion)" "observations=$(R r-w2-5-observation-history)" "alert=$(R r-w4-2-hazard-text)" "alerts=$(R r-w5-6-hazards-text-office)" \
+  "fire=$(R r-w5-2-fire-weather)" "graph=$(R r-w2-2-hourly-graph)" "glossary=$(R r-w5-1-glossary)" "radio=$(R r-w5-4-noaa-weather-radio)"
 FACTS "$OUT/text-pages/candidate.json" --width 1280 --height 900 --settle-ms 1500 --shots "$OUT/text-pages/shots-app" --first "$ACCESS" \
   "home=$O/" "discussion=$O/forecast/pl-home-ash/discussion?provider=regional_office" "observations=$O/obhistory/pl-home-ash" \
-  "alert=$O/alerts/al-sto-2026-fgy-33" "alerts=$O/alerts?place=pl-home-ash"
+  "alert=$O/alerts/al-sto-2026-fgy-33" "alerts=$O/alerts?place=pl-home-ash" "fire=$O/forecast/pl-home-ash/fire" \
+  "graph=$O/forecast/pl-home-ash/graph" "glossary=$O/glossary?letter=F" "radio=$O/nwr"
 "$PY" "$S/layout_compare.py" "$OUT/text-pages/reference.json" "$OUT/text-pages/candidate.json" --title "Gustline and weather.gov: text pages (information only)" \
   --report "$OUT/text-pages/report" > "$OUT/text-pages/layout-compare.txt" || true
 # The facts files name each reference by its file in the MHTML folder only, not by its path on this machine.
