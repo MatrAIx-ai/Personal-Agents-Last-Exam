@@ -181,6 +181,20 @@
               }
             ]
           },
+          "home_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "apartment",
+                  "house",
+                  "townhouse"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "address": {
             "type": "string",
             "minLength": 1,
@@ -507,6 +521,7 @@
           "landlord_id",
           "agent_id",
           "building",
+          "home_type",
           "address",
           "neighborhood",
           "latitude",
@@ -1641,6 +1656,13 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 20
+              },
+              "home_type": {
+                "enum": [
+                  "apartment",
+                  "house",
+                  "townhouse"
+                ]
               },
               "pets": {
                 "enum": [

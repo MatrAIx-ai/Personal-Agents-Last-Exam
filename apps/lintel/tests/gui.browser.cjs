@@ -45,7 +45,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
       await page.locator('.map .cluster').first().waitFor();
       const located = found.items.filter(l => l.latitude !== null), first = await tags();
       const onMap = first.reduce((n, t) => n + (t.id ? located.filter(l => building(l) === building(found.items.find(f => f.id === t.id))).length : Number(/^(\d+) homes?$/.exec(t.text)[1])), 0);
-      record('Default seed: pins and clusters hold every home with a published location', onMap === located.length && (await page.locator('.map-badge').innerText()).startsWith(located.length + ' of ' + found.total));
+      record('Default seed: pins and clusters hold every home with a published location', onMap === located.length && (await page.locator('.map-badge').innerText()).startsWith(located.length === found.total ? found.total + ' homes' : located.length + ' of ' + found.total));
       const priced = first.filter(t => t.id).map(t => ({ ...t, lat: found.items.find(l => l.id === t.id).latitude })).sort((a, b) => b.lat - a.lat);
       record('Default seed: price pins run north to south by their published latitude', priced.length > 5 && priced.every((t, i) => i === 0 || t.y >= priced[i - 1].y - 0.01));
       record('Default seed: no two map tags overlap', first.every((a, i) => first.every((b, j) => i === j || Math.abs(a.x - b.x) >= 60 || Math.abs(a.y - b.y) >= 22)));
@@ -93,6 +93,13 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
       await page.getByRole('button', { name: 'Save search' }).click(); await toast(/Search saved/);
       await page.goto(real.url + '/updates'); const kept = page.locator('.saved', { hasText: 'In-unit laundry, Elevator' }); await kept.locator('h3 a').click(); await page.locator('.count', { hasText: equipped.length + ' rental' }).waitFor();
       record('Default seed: a saved amenity search opens the same results');
+      for (const [text, home_type, tile] of [['Houses', 'house', /^House/], ['Townhomes', 'townhouse', /^Townhome/]]) {
+        await page.goto(real.url + '/rentals'); await page.getByRole('button', { name: 'Property type' }).click(); await page.getByRole('group', { name: 'Home type' }).getByRole('button', { name: text, exact: true }).click();
+        const of = found.items.filter(l => l.home_type === home_type), n = await applied({ home_type }, new RegExp('home_type=' + home_type));
+        await page.locator('.card').first().waitFor(); const chosen = await page.locator('.card').evaluateAll(x => x.map(c => c.dataset.listing));
+        await page.locator('.card a.card-address').first().click(); const kind = page.locator('.fact-tile').first(); await kind.waitFor();
+        record('Default seed: ' + text + ' filters to that home type, and its listing says so', n > 30 && n === of.length && chosen.every(id => of.some(l => l.id === id)) && tile.test((await kind.innerText()).trim()));
+      }
       await page.goto(real.url + '/rentals?min_bathrooms=2'); await page.locator('.card').first().waitFor(); const before = await page.locator('.card').evaluateAll(n => n.map(x => x.dataset.listing).join());
       await page.locator('select.sort').selectOption('sqft'); await page.waitForFunction(old => { const now = [...document.querySelectorAll('.card')].map(x => x.dataset.listing).join(); return now && now !== old; }, before);
       const area = id => Math.max(...baths.items.filter(l => building(l) === building(found.items.find(x => x.id === id))).map(l => l.sqft ?? -1)), areas = (await page.locator('.card').evaluateAll(n => n.map(x => x.dataset.listing))).map(area);

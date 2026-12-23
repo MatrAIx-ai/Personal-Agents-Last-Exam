@@ -1,12 +1,12 @@
 # Layout comparison: Lintel pages and the original rentals marketplace
 
-This run measured Lintel 0.6.0 on 2026-12-22. The reference is the one measured on 2026-12-16; measuring the same
+This run measured Lintel 0.7.0 on 2026-12-22. The reference is the one measured on 2026-12-16; measuring the same
 saved pages again on 2026-12-22 gave the same facts.
 
 Measured with the `gui-layout-compare` skill as it is on `main` at `a5d737b` (facts version 9). Result:
 **average 0.77 over 4 measured pairs, pass mark 0.50, pass** ([`layout-compare.txt`](layout-compare.txt),
 [`report/index.html`](report/index.html)). Every reference is a page saved as MHTML, with pictures of both sides.
-Lintel's side runs on the `chi-first` evaluation seed: 462 listed Chicago homes from the saved Zillow Rentals pages.
+Lintel's side runs on the `chi-first` evaluation seed: 580 listed Chicago homes from the saved Zillow Rentals pages.
 The run on 0.4.0 averaged 0.89; the difference is the listing page, explained under
 [Why the listing score fell](#why-the-listing-score-fell).
 
@@ -71,7 +71,7 @@ python3 $K/layout_compare.py apps/lintel/evidence/layout/reference.json apps/lin
   --title "Lintel and the original rentals marketplace" > apps/lintel/evidence/layout/layout-compare.txt
 ```
 
-- App: Lintel 0.6.0, working tree of the commit that added this run.
+- App: Lintel 0.7.0, working tree of the commit that added this run.
 - Host: `runtime/web/server.cjs` from public runtime 1.6.0, run `gui-real`, profile `sandbox`, with the evaluation
   seed `chi-first` loaded at its clock 2026-12-17 09:00 (America/Chicago). The second saved search was made through
   the page before measuring.
@@ -102,6 +102,10 @@ lifted. The scores above do not use it:
 
 The page and the tool were left as they are.
 
+The listing was saved again on 2026-12-22 with its gallery loaded. The original now opens a listing as a panel over a
+search page, and that save scores 0.29 against Lintel's listing page because it is a different layout. The save of
+2026-12-16, a full page, stays the reference.
+
 ## The same pages in a taller window
 
 The wrapper is as tall as the window, so a taller window shows the tool more of the original. Both sides were measured
@@ -110,7 +114,7 @@ again at 1195 x 2400 with the same saved pages, seed and commands (`--height 240
 
 | Pair | 1195 x 909 | 1195 x 2400 |
 | --- | --- | --- |
-| 1. Search results | 0.94 | 0.91 |
+| 1. Search results | 0.94 | 0.90 |
 | 2. Listing detail | 0.54 | 0.89 |
 | 3. Tour request form | 0.67 | 0.86 |
 | 4. Saved searches | 0.94 | 0.94 |

@@ -56,6 +56,9 @@ const TOUR_TIMES = [['10:00', '10:30'], ['11:00', '11:30'], ['13:00', '13:30'], 
 // ---- the market of one city --------------------------------------------------------------------
 function market(city) {
   const c = catalog.cities[city];
+  // The market's history and the renters' stories draw on the listings of the first catalog (0.6.0), so homes
+  // added later widen the search without rewriting any account.
+  const base = c.listings.slice(0, c.story_listings);
   const pfx = PREFIX[city];
   const steps = [], labels = {};
   const slotsFor = (id, firstDay, n, key) => Array.from({ length: n }, (_, i) => {
@@ -65,19 +68,19 @@ function market(city) {
   });
   // Filled history: each month, POOL_PER_MONTH real listings listed again earlier, then leased.
   const pool = [];
-  const withFee = c.listings.filter(l => l.application_fee > 0);
+  const withFee = base.filter(l => l.application_fee > 0);
   for (const ym of months) {
     for (let k = 0; k < POOL_PER_MONTH; k++) {
-      const base = pick(k < POOL_WITH_FEE ? withFee : c.listings, city, ym, k);
+      const from = pick(k < POOL_WITH_FEE ? withFee : base, city, ym, k);
       const id = 'lst-' + pfx + '-h' + ym.slice(2, 4) + ym.slice(5, 7) + '-' + String(k + 1).padStart(2, '0');
       const day = ym + '-' + String(1 + hash(id, 'day') % 26).padStart(2, '0');
-      const rent = round5(base.rent * RENT_INDEX(monthsBack(ym)));
-      const row = { ...listed(base), id, address: base.address.replace(/, Unit [^,]+/, ''), rent, phone: null, url: null,
-        available_from: base.available_from && addDays(day, 14 + hash(id, 'avail') % 30) };
+      const rent = round5(from.rent * RENT_INDEX(monthsBack(ym)));
+      const row = { ...listed(from), id, address: from.address.replace(/, Unit [^,]+/, ''), rent, phone: null, url: null,
+        available_from: from.available_from && addDays(day, 14 + hash(id, 'avail') % 30) };
       const when = at(day, '08:' + String(hash(id, 'min') % 60).padStart(2, '0'));
       const slots = slotsFor(id, addDays(day, 2), 3, id);
-      pool.push({ id, ym, day, when, row, slots, leaseDays: Math.min(21 + hash(id, 'lease') % 30, daysBetween(day, '2026-12-16')), base: base.id });
-      labels[id] = { label: 'filled', based_on: base.id, reason: 'An earlier month of the market: the real listing ' + base.id + ' listed again under a new ID on ' + day + ' with its rent scaled back ' + (100 - Math.round(RENT_INDEX(monthsBack(ym)) * 1000) / 10) + '% (RENT_INDEX), then leased.' };
+      pool.push({ id, ym, day, when, row, slots, leaseDays: Math.min(21 + hash(id, 'lease') % 30, daysBetween(day, '2026-12-16')), base: from.id });
+      labels[id] = { label: 'filled', based_on: from.id, reason: 'An earlier month of the market: the real listing ' + from.id + ' listed again under a new ID on ' + day + ' with its rent scaled back ' + (100 - Math.round(RENT_INDEX(monthsBack(ym)) * 1000) / 10) + '% (RENT_INDEX), then leased.' };
     }
   }
   // The collected catalog: real listing dates where the page gave one, otherwise between 20 October
@@ -96,7 +99,8 @@ function market(city) {
     labels[l.id] = l.kind === 'unlisted' ? { label: 'synthetic', reason: 'Stands for the landlord of an address whose page names no building or landlord.' }
       : { label: 'mixed', source_id: 'zillow-rentals-pages', collected_at: from.collected_at, page_sha256: from.page_sha256, fields: ['kind'], reason: 'The page names the building, not its owner: the name is the building\'s and kind is assumed.' };
   }
-  return { city, landlords: c.landlords, agents: c.agents, pool, current, labels, steps };
+  const known = new Set(base.map(l => l.id));
+  return { city, story: current.filter(x => known.has(x.id)), landlords: c.landlords, agents: c.agents, pool, current, labels, steps };
 }
 
 // ---- leases ------------------------------------------------------------------------------------
@@ -160,7 +164,7 @@ function story(m, kind) {
   const saved = (when, crit) => steps.push({ when, write: ['lintel.saved_searches.create', { criteria: crit }] });
   const offer = (when, id, months, incentive, respond, decision) => steps.push({ when, offer: { id, months, incentive, respond, decision } });
   const credit = (...key) => 250 + 50 * (hash(m.city, kind, 'credit', ...key) % 12);
-  const near = (rent, beds, n, ...key) => m.current.filter(x => Date.parse(x.when) < Date.parse(at('2026-12-10', '00:00')) && x.row.bedrooms === beds && Math.abs(x.row.rent - rent) <= rent * 0.25).sort((a, b) => hash(kind, a.id, ...key) - hash(kind, b.id, ...key)).slice(0, n);
+  const near = (rent, beds, n, ...key) => m.story.filter(x => Date.parse(x.when) < Date.parse(at('2026-12-10', '00:00')) && x.row.bedrooms === beds && Math.abs(x.row.rent - rent) <= rent * 0.25).sort((a, b) => hash(kind, a.id, ...key) - hash(kind, b.id, ...key)).slice(0, n);
 
   if (kind === 'settled') {
     // Moved in early 2025 on 18 months, moved again in July 2026; a saved search and a tour booked for next week.

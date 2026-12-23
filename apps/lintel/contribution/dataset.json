@@ -1,8 +1,8 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "lintel-minimal",
-  "version": "0.6.0",
-  "description": "Two datasets with one set of sources. fixtures/evaluation/ is the evaluation dataset: 12 renter accounts, four each in Chicago, Austin and Philadelphia, 33,282 records loaded, each a loadable seed with its clock on 17 December 2026. The App's default seed is one of them, chi-renewing.json (the counts below are this seed's). Its catalog is 1,440 Zillow Rentals listings saved by hand from the contributor's own browser on 16 December 2026 (17 December UTC), in data/catalog.json with the published building names, addresses, phone numbers and page links; a value a page does not publish is null. Earlier months of the market from January 2025 are filled from those listings; everything inside a renter account is generated. fixtures/minimal.json is the smoke fixture the tests use: an invented renter account in a fictional metro, 99 records. Raw pages stay on the collector's machine.",
+  "version": "0.7.0",
+  "description": "Two datasets with one set of sources. fixtures/evaluation/ is the evaluation dataset: 12 renter accounts, four each in Chicago, Austin and Philadelphia, 37,478 records loaded, each a loadable seed with its clock on 17 December 2026. The App's default seed is one of them, chi-renewing.json (the counts below are this seed's). Its catalog is 1,771 Zillow Rentals listings from pages saved by hand from the contributor's own browser on 16 and 22 December 2026, in data/catalog.json with the published building names, addresses, phone numbers and page links; a value a page does not publish is null. Earlier months of the market from January 2025 are filled from those listings; everything inside a renter account is generated. fixtures/minimal.json is the smoke fixture the tests use: an invented renter account in a fictional metro, 99 records. Raw pages stay on the collector's machine.",
   "record_source_ids": [
     "scripted",
     "zillow-rentals-pages",
@@ -23,7 +23,7 @@
       "generation": {
         "method": "deterministic template script with scripted replay through the App handlers",
         "tool": "apps/lintel/scripts/build-fixture.cjs",
-        "tool_version": "0.6.0",
+        "tool_version": "0.7.0",
         "seed": null,
         "parameters": {
           "listings": 17,
@@ -38,12 +38,12 @@
     {
       "source_id": "zillow-rentals-pages",
       "kind": "collected",
-      "description": "Zillow Rentals pages saved by hand as MHTML from the contributor's own browser session, because Zillow's terms bar scrapers and its bot check refuses scripted requests: 15 results pages (pages 1 to 5 of the rentals search in Chicago, Austin and Philadelphia, each scrolled so all 41 cards loaded) and 30 listing pages (10 per city across the price range). Facts are kept as published: building name, address, map position, phone, page link, rent, bedrooms, bathrooms, size, move-in date, application fee, administration fee, deposit, amenities, lease terms, pet policy, walk and transit scores, and the posting date where a card shows one. These are public business details, declared in public_fields. Descriptions (268 listings; the rest have none) are written from the facts; Zillow's own text and photos are not used, and no agent or other person is recorded.",
+      "description": "Zillow Rentals pages saved by hand as MHTML from the contributor's own browser session, because Zillow's terms bar scrapers and its bot check refuses scripted requests: 15 results pages (pages 1 to 5 of the rentals search in Chicago, Austin and Philadelphia, each scrolled so all 41 cards loaded), 30 listing pages (10 per city across the price range) and 9 filtered results pages (page 1 of houses, townhomes, and five or more bedrooms in each city). 52 of the 54 pages were opened, filtered and scrolled by a browser assistant (Claude in Chrome) working one page at a time in the contributor's own signed-in Chrome, and the other two by the contributor; the contributor saved every page by hand. Facts are kept as published: building name, home type, address, map position, phone, page link, rent, bedrooms, bathrooms, size, move-in date, application fee, administration fee, deposit, amenities, lease terms, pet policy, walk and transit scores, and the posting date where a card shows one. These are public business details, declared in public_fields. Descriptions (268 listings; the rest have none) are written from the facts; Zillow's own text and photos are not used, and no agent or other person is recorded.",
       "uri": "https://www.zillow.com/chicago-il/rentals/",
       "license": "Facts only; Zillow's own text and photos are not redistributed",
       "usage": "review_required",
       "collection": {
-        "method": "Hand-saved MHTML (Webpage, Single File) from the contributor's own browser session, 45 pages in Chicago, Austin and Philadelphia, saved between 20:43 on 16 December and 01:05 on 17 December 2026 New York time; parsed on the collector's machine",
+        "method": "Hand-saved MHTML (Webpage, Single File) from the contributor's own browser session, 54 pages in Chicago, Austin and Philadelphia: 45 saved between 20:43 on 16 December and 01:44 on 17 December 2026 New York time, 9 between 19:59 and 20:07 on 22 December. 52 of the 54 pages were opened, filtered and scrolled by a browser assistant (Claude in Chrome) working one page at a time in the contributor's own signed-in Chrome, and the other two by the contributor; the contributor saved every page by hand; parsed on the collector's machine",
         "collected_at": "2026-12-16T20:43:40-05:00"
       },
       "generation": null
@@ -124,7 +124,7 @@
       "generation": {
         "method": "deterministic generator replaying scripted renter histories through the App handlers",
         "tool": "apps/lintel/scripts/generate-dataset.cjs",
-        "tool_version": "0.6.0",
+        "tool_version": "0.7.0",
         "seed": null,
         "parameters": {
           "accounts": 12,
@@ -140,12 +140,12 @@
   ],
   "transformations": [
     "fixtures/minimal.json: none; the script output is the fixture.",
-    "Zillow pages: facts read into a local parsed file, then written to data/catalog.json. A listing page gives one listing per unit row; a results card gives one listing per bedroom count with its starting rent (rent_from is true). A value the page does not publish is null, never filled from another listing. Amenities are the page's own list matched to 40 fixed keys; a results card names at most one highlighted amenity, which is not a list, so amenities stay null there, and it shows no administration fee. Lintel's own values (posting date where none is shown, required documents, descriptions, the neighborhood of 44 listings) are named in evidence/data/labels.json. Lease terms beyond 12 options are thinned to 12 (both ends kept), because Lintel's schema lists at most 12.",
-    "Neighborhoods: each card's map position is placed in the city's public boundary file; cards without a position are matched by building name, street or ZIP code, and the 54 that cannot be placed are left out.",
+    "Zillow pages: facts read into a local parsed file, then written to data/catalog.json. A listing page gives one listing per unit row; a results card gives one listing per bedroom count with its starting rent (rent_from is true). A value the page does not publish is null, never filled from another listing. Amenities are the page's own list matched to 40 fixed keys; a results card names at most one highlighted amenity, which is not a list, so amenities stay null there, and it shows no administration fee. Lintel's own values (posting date where none is shown, required documents, descriptions, the neighborhood of 7 listings) are named in evidence/data/labels.json. Lease terms beyond 12 options are thinned to 12 (both ends kept), because Lintel's schema lists at most 12.",
+    "Neighborhoods: each card's map position is placed in the city's public boundary file; a listing page without one is matched by its results card, building name, street or ZIP code. 47 cards outside every boundary are left out, as are four without a published address, one with a rent quoted per bed and 40 posted after the seeds' clock.",
     "fixtures/evaluation/: generated from data/catalog.json by scripts/generate-dataset.cjs; validateSeed runs on every seed. Times are in each city's own time zone."
   ],
   "expected_counts": {
-    "records": 2713,
+    "records": 3085,
     "assets": 0
   },
   "quality_policy": {

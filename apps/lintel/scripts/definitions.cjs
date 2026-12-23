@@ -28,6 +28,7 @@ const requestId = str(100);
 // ---- vocabularies --------------------------------------------------------------------------
 const DOCUMENT_KINDS = ['photo_id', 'pay_stub', 'bank_statement', 'employment_letter', 'reference_letter', 'credit_report', 'pet_record'];
 const PETS = ['none', 'cats', 'cats_and_dogs'];
+const HOME_TYPES = ['apartment', 'house', 'townhouse'];
 const AMENITIES = [
   'air_conditioning', 'balcony_or_patio', 'barbecue', 'bicycle_storage', 'business_center', 'ceiling_fan', 'clubhouse', 'conference_room',
   'controlled_access', 'courtyard', 'disabled_access', 'dishwasher', 'doorman', 'elevator', 'fireplace', 'fitness_center', 'furnished',
@@ -54,6 +55,7 @@ const listedFields = {
   landlord_id: id,
   agent_id: nullable(id),
   building: nullable(str(120)),
+  home_type: nullable(oneOfValues(...HOME_TYPES)),
   address: str(200),
   neighborhood: str(80),
   latitude: nullable(num(-90, 90)),
@@ -79,7 +81,7 @@ const listedFields = {
   transit_score: nullable(int(0, 100)),
 };
 const OPTIONAL_LISTED = ['agent_id', 'building', 'latitude', 'longitude', 'phone', 'url', 'rent_from', 'bathrooms', 'sqft',
-  'description', 'walk_to_transit_minutes', 'walk_score', 'transit_score', 'admin_fee', 'amenities'];
+  'description', 'walk_to_transit_minutes', 'walk_score', 'transit_score', 'admin_fee', 'amenities', 'home_type'];
 const listing = obj({
   ...listedFields,
   status: oneOfValues('listed', 'withdrawn'),
@@ -220,6 +222,7 @@ const searchCriteria = {
   bedrooms: int(0, 10),
   min_bedrooms: int(0, 10),
   min_bathrooms: num(0, 20),
+  home_type: oneOfValues(...HOME_TYPES),
   pets: oneOfValues('cats', 'dogs'),
   move_in_by: date,
   lease_months: int(1, 36),

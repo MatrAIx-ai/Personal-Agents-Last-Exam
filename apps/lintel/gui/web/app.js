@@ -55,6 +55,9 @@ const amenity = key => BUILDING_AMENITIES[key] || UNIT_FEATURES[key] || label(ke
 const MISSING = 'Not published';
 const price = item => money(item.rent) + (item.rent_from ? '+' : '') + '/mo';
 const plural = (n, one) => n + ' ' + one + (n === 1 ? '' : 's');
+const HOME_TYPES = { house: 'Houses', apartment: 'Apartments/Condos', townhouse: 'Townhomes' };
+const HOME_TYPE = { house: 'House', apartment: 'Apartment', townhouse: 'Townhome' };
+const BUILDING_TYPE = { house: 'Houses', apartment: 'Apartment building', townhouse: 'Townhome community' };
 const home = item => [beds(item.bedrooms), item.bathrooms === null ? null : item.bathrooms + ' ba', item.sqft === null ? null : item.sqft.toLocaleString('en-US') + ' sqft'].filter(Boolean);
 const label = s => String(s || '').replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
 
@@ -182,7 +185,7 @@ const PALETTES = [['#c9b79c', '#8a6f4d'], ['#b8c4cf', '#56687a'], ['#d8c3b0', '#
 // added later by an event falls back to the same drawing in CSS.
 function picture(listing, view, big = false) {
   const id = listing.id;
-  if (!/^lst-\d{4}$/.test(id)) return facade(buildingKey(listing) + '-' + view, big);   // only the fixture's listings have picture files
+  if (!/^lst-\d{4}$/.test(id)) return (listing.home_type === 'house' || listing.home_type === 'townhouse' ? cottage : facade)(buildingKey(listing) + '-' + view, big, listing.home_type);   // only the fixture's listings have picture files
   const img = h('img', { class: 'photo' + (big ? ' big' : ''), src: '/img/' + id + '-' + view + '.png', alt: 'Illustration, not a photo of the building', loading: 'lazy' });
   img.addEventListener('error', () => img.replaceWith(facade(id + '-' + view, big)), { once: true });
   return img;
@@ -217,6 +220,22 @@ function facade(id, big = false) {
     svg('rect', { y: H * 0.86, width: W, height: H * 0.14, fill: '#9aa3a7' }));
   return pic;
 }
+// The same for a house, or a row of townhomes: pitched roofs, a door each and two rows of windows.
+function cottage(id, big, type) {
+  const n = hash(id), W = 400, H = 260, ground = H * 0.86, units = type === 'townhouse' ? 3 : 1, w = units > 1 ? 88 : 190 + (n >>> 7) % 50, left = (W - w * units) / 2 + (units > 1 ? 14 : 20);
+  const pic = svg('svg', { class: 'facade' + (big ? ' big' : ''), viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMid slice', role: 'img', 'aria-label': 'Illustration, not a photo of the home' },
+    svg('rect', { width: W, height: H, fill: ['#cfe3f6', '#f3dcc4', '#dbe7f0', '#e9e1f3'][(n >>> 5) % 4] }), svg('rect', { y: ground, width: W, height: H - ground, fill: '#9aa3a7' }));
+  for (let u = 0; u < units; u++) {
+    const [wall, trim] = PALETTES[(n + u) % PALETTES.length], x = left + u * w, top = units > 1 ? 88 : 104, door = units > 1 ? x + w - 34 : x + w / 2 - 14;
+    const pane = (px, py, pw, i) => svg('rect', { x: px, y: py, width: pw, height: 34, rx: 2, fill: hash(id + u + i) % 4 === 0 ? '#f3d58a' : '#5b6b7d', stroke: trim, 'stroke-width': 2 });
+    pic.append(svg('rect', { x, y: top, width: w, height: ground - top, fill: wall }), svg('path', { d: `M${x - (units > 1 ? 0 : 14)} ${top + 2}L${x + w / 2} ${top - (units > 1 ? 40 : 66)}L${x + w + (units > 1 ? 0 : 14)} ${top + 2}Z`, fill: trim }),
+      svg('rect', { x: door, y: ground - 50, width: 26, height: 50, fill: trim }), svg('circle', { cx: door + 21, cy: ground - 25, r: 1.8, fill: '#f3d58a' }));
+    if (units > 1) pic.append(pane(x + 12, top + 16, 26, 0), pane(x + 50, top + 16, 26, 1), pane(x + 12, ground - 50, 26, 2));
+    else pic.append(...[0, 1, 2].map(i => pane(x + 20 + i * (w - 76) / 2, top + 14, 36, i)), pane(x + 20, ground - 54, 40, 3), pane(x + w - 60, ground - 54, 40, 4));
+  }
+  pic.append(svg('ellipse', { cx: W * 0.1, cy: H * 0.71, rx: W * 0.055, ry: H * 0.17, fill: '#6f9a5b' }));
+  return pic;
+}
 // ---------------------------------------------------------------- search
 const NEIGHBORHOOD_SPOTS = [[24, 26], [62, 22], [26, 78], [70, 76], [46, 34], [86, 40]];
 let centreTable = null;
@@ -229,7 +248,7 @@ async function mapCentres(names) {
 function filtersFromQuery() {
   const q = new URLSearchParams(location.search), f = {};
   for (const key of ['max_rent', 'min_rent', 'min_bedrooms', 'min_bathrooms', 'bedrooms', 'lease_months']) if (q.get(key)) f[key] = Number(q.get(key));
-  for (const key of ['neighborhood', 'pets', 'move_in_by']) if (q.get(key)) f[key] = q.get(key);
+  for (const key of ['neighborhood', 'home_type', 'pets', 'move_in_by']) if (q.get(key)) f[key] = q.get(key);
   if (q.get('amenities')) f.amenities = q.get('amenities').split(',');
   return f;
 }
@@ -340,13 +359,14 @@ async function searchPage() {
     h('p', { class: 'panel-title' }, 'Bathrooms'), segments('Bathrooms', [['Any', undefined], ...[1, 1.5, 2, 3, 4].map(n => [n + '+', n])], f.min_bathrooms, v => { size.baths = v; seeSize.refresh(); }),
     h('p', { class: 'fine' }, 'Homes that do not publish their bathrooms are left out when you pick a number.')));
 
-  // Every home in the catalog is an apartment, so the other types are shown but cannot be picked.
-  const typeButton = (text, on, off) => h('button', { type: 'button', class: 'choice' + (on ? ' on' : ''), 'aria-pressed': String(on), disabled: off, onclick: e => {
-    e.currentTarget.parentNode.querySelectorAll('.choice').forEach(b => { const now = b === e.currentTarget; b.classList.toggle('on', now); b.setAttribute('aria-pressed', String(now)); });
-  } }, text);
-  const seeType = seeButton(() => f), propertyType = dropdown('Property type', false, panel(() => f, seeType, h('p', { class: 'panel-title' }, 'Home type'),
-    h('div', { class: 'choices two', role: 'group', 'aria-label': 'Home type' }, typeButton('Any', true), typeButton('Houses', false, true), typeButton('Apartments/Condos', false), typeButton('Townhomes', false, true)),
-    h('p', { class: 'fine' }, 'Every home listed here now is an apartment.')));
+  // Home type: any, or one of the types a listing publishes. A type no home here has cannot be picked.
+  let type = f.home_type;
+  const withType = () => ({ ...f, home_type: type }), seeType = seeButton(withType), has = v => everyHome.some(l => l.home_type === v);
+  const types = [[undefined, 'Any'], ...Object.entries(HOME_TYPES)].map(([v, text]) => h('button', { type: 'button', class: 'choice' + (type === v ? ' on' : ''), 'aria-pressed': String(type === v), disabled: v !== undefined && !has(v), onclick: e => {
+    type = v; types.forEach(b => { const on = b === e.currentTarget; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); seeType.refresh();
+  } }, text));
+  const propertyType = dropdown(HOME_TYPES[f.home_type] || 'Property type', Boolean(f.home_type), panel(withType, seeType, h('p', { class: 'panel-title' }, 'Home type'),
+    h('div', { class: 'choices two', role: 'group', 'aria-label': 'Home type' }, types)));
 
   // More filters: a dialog, as there are too many for a menu.
   const extra = f.pets || f.move_in_by || f.lease_months || f.amenities;
@@ -428,7 +448,7 @@ function card(b) {
       h('div', { class: 'price-row' }, h('span', { class: 'price' }, startingRent(b)), h('span', { class: 'price-note' }, item.rent_from || many ? 'Starting rent' : 'Before utilities')),
       link('/listing/' + item.id, { class: 'card-address' }, item.building ? [h('span', { class: 'card-building' }, item.building), ' | '] : null, many ? item.address.replace(/,? (?:Unit |Apt |#)[^,]+/, '') : item.address),
       h('div', { class: 'chips' }, many ? sizes.map(size => link('/listing/' + size.homes[0].id, { class: 'chip' }, h('b', {}, startingRent({ first: size.homes[0], homes: size.homes }, '')), ' ' + (size.n === 0 ? 'Studio' : size.n + 'bd')))
-        : [h('span', { class: 'chip' }, home(item).join(' · ')), item.lease_months ? h('span', { class: 'chip' }, leaseText(item.lease_months) + ' mo lease') : null]),
+        : [h('span', { class: 'chip' }, home(item).join(' · ')), item.home_type ? h('span', { class: 'chip' }, HOME_TYPE[item.home_type] + ' for rent') : null, item.lease_months ? h('span', { class: 'chip' }, leaseText(item.lease_months) + ' mo lease') : null]),
       h('p', { class: 'card-landlord' }, h('b', {}, hoodName(item.neighborhood)), ' • ', plural(tours, 'tour time') + ' open'),
       link('/listing/' + item.id + '#tour', { class: 'button primary wide' }, 'Request a tour')));
 }
@@ -545,7 +565,7 @@ async function listingPage(id) {
       h('p', { class: 'subhead' }, [listing.url ? h('a', { href: listing.url, target: '_blank', rel: 'noopener noreferrer' }, 'Original listing') : null, listing.phone ? h('a', { href: 'tel:' + listing.phone.replace(/[^0-9+]/g, '') }, listing.phone) : null, hoodName(listing.neighborhood),
         listing.landlord.name === listing.building ? null : 'Listed by ' + listing.landlord.name, listing.agent ? 'Agent ' + listing.agent.name : null].filter(Boolean).flatMap((x, i) => (i ? [' · ', x] : [x]))),
       h('div', { class: 'headline-price' }, h('span', { class: 'price' }, price(listing)), h('span', { class: 'muted' }, home(listing).join(' · ')))),
-    h('ul', { class: 'fact-tiles' }, [['building', homes.length > 1 ? 'Apartment building' : 'Apartment'], ['bed', sizes.length > 1 ? bedWord(sizes[0]).replace(/ beds?$/, '') + '–' + bedWord(sizes[sizes.length - 1]) : bedWord(sizes[0])], ['paw', petRule && PETS[petRule]],
+    h('ul', { class: 'fact-tiles' }, [['building', homes.length > 1 ? BUILDING_TYPE[listing.home_type] : HOME_TYPE[listing.home_type]], ['bed', sizes.length > 1 ? bedWord(sizes[0]).replace(/ beds?$/, '') + '–' + bedWord(sizes[sizes.length - 1]) : bedWord(sizes[0])], ['paw', petRule && PETS[petRule]],
       ['transit', listing.walk_to_transit_minutes === null ? listing.transit_score && 'Transit score ' + listing.transit_score : listing.walk_to_transit_minutes + ' min walk to transit'], ['calendar', listing.lease_months && leaseText(listing.lease_months) + ' month lease']].filter(([, text]) => text)
       .map(([icon, text]) => h('li', { class: 'fact-tile' }, h('span', { class: 'tile-icon ti-' + icon, 'aria-hidden': 'true' }), text))),
     h('section', { id: 'pricing', class: 'pricing-section block' }, h('h3', {}, 'Pricing & availability'), homes.length > 1 ? [unitTable(homes, listing), h('h4', { class: 'this-home' }, 'This home')] : null,
@@ -659,6 +679,7 @@ function describeCriteria(c) {
   if (c.bedrooms !== undefined) bits.push(beds(c.bedrooms));
   if (c.min_bathrooms) bits.push(c.min_bathrooms + '+ ba');
   if (c.min_rent || c.max_rent) bits.push((c.min_rent ? money(c.min_rent) : '$0') + '–' + (c.max_rent ? money(c.max_rent) : 'any'));
+  if (c.home_type) bits.push(HOME_TYPES[c.home_type]);
   if (c.pets) bits.push(PETS[c.pets]);
   if (c.lease_months) bits.push(c.lease_months + ' mo lease');
   if (c.move_in_by) bits.push('move in by ' + shortDay(c.move_in_by));

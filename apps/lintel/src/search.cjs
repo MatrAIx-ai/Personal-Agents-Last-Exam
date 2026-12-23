@@ -12,6 +12,7 @@ function matches(listing, c) {
   if (c.bedrooms !== undefined && listing.bedrooms !== c.bedrooms) return false;
   if (c.min_bedrooms !== undefined && listing.bedrooms < c.min_bedrooms) return false;
   if (c.min_bathrooms !== undefined && (listing.bathrooms === null || listing.bathrooms < c.min_bathrooms)) return false;
+  if (c.home_type !== undefined && listing.home_type !== c.home_type) return false;
   if (c.pets !== undefined && !PET_MATCH[c.pets].includes(listing.pets)) return false;
   if (c.move_in_by !== undefined && (listing.available_from === null || listing.available_from > c.move_in_by)) return false;
   if (c.lease_months !== undefined && !(listing.lease_months || []).includes(c.lease_months)) return false;

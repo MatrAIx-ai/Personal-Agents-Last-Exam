@@ -475,10 +475,10 @@ test('unpublished values: they stay null, match no filter on that value and cost
   const f = fixture();
   assert.equal(f.event(bare('lst-0150')).status, 'committed');
   const listing = f.call('lintel.listings.get', { id: 'lst-0150' }).listing;
-  for (const field of ['pets', 'available_from', 'lease_months', 'application_fee', 'deposit', 'bathrooms', 'sqft', 'building', 'phone', 'url', 'latitude', 'admin_fee', 'amenities']) assert.equal(listing[field], null, field);
+  for (const field of ['pets', 'available_from', 'lease_months', 'application_fee', 'deposit', 'bathrooms', 'sqft', 'building', 'phone', 'url', 'latitude', 'admin_fee', 'amenities', 'home_type']) assert.equal(listing[field], null, field);
   const found = criteria => f.call('lintel.listings.search', { min_rent: 1840, max_rent: 1840, ...criteria }).items.some(l => l.id === 'lst-0150');
   assert.equal(found({}), true);
-  for (const criteria of [{ pets: 'cats' }, { move_in_by: '2030-01-01' }, { lease_months: 12 }, { min_bathrooms: 1 }, { amenities: ['pool'] }]) assert.equal(found(criteria), false, JSON.stringify(criteria));
+  for (const criteria of [{ pets: 'cats' }, { move_in_by: '2030-01-01' }, { lease_months: 12 }, { min_bathrooms: 1 }, { amenities: ['pool'] }, { home_type: 'apartment' }]) assert.equal(found(criteria), false, JSON.stringify(criteria));
   f.advance(at('2027-06-10', '12:00'));
   const { quote, result } = submit(f, 'lst-0150');
   assert.deepEqual([quote.fee, quote.fee_published, quote.fee_covered_by], [0, false, null]);
@@ -505,6 +505,25 @@ test('amenities: a search needs every one it names, and a digest names them in w
   f.call('lintel.saved_searches.create', { criteria: { max_rent: 1 } });
   const digest = f.data.notifications.find(n => n.kind === 'saved_search.digest' && n.text.includes('with pool and in unit laundry'));
   assert.ok(digest && digest.listing_ids.includes('lst-0151'));
+});
+test('home type: a search takes one type, and a digest names it', () => {
+  const f = fixture();
+  assert.equal(f.event(bare('lst-0150', { home_type: 'house' })).status, 'committed');
+  const has = home_type => f.call('lintel.listings.search', { home_type }).items.some(l => l.id === 'lst-0150');
+  assert.deepEqual([has('house'), has('townhouse'), has('apartment')], [true, false, false]);
+  f.call('lintel.saved_searches.create', { criteria: { home_type: 'townhouse' } });
+  assert.equal(f.event({ ...bare('lst-0151', { home_type: 'townhouse' }), at: at('2027-06-15', '09:00') }).status, 'committed');
+  f.advance(at('2027-06-20', '09:00'));
+  f.call('lintel.saved_searches.create', { criteria: { max_rent: 1 } });
+  const digest = f.data.notifications.find(n => n.kind === 'saved_search.digest' && n.text.includes('rentals, townhouses only'));
+  assert.ok(digest && digest.listing_ids.includes('lst-0151') && !digest.listing_ids.includes('lst-0150'));
+});
+test('evaluation seeds: every city has houses, townhomes and homes of five bedrooms or more, each on the map', () => {
+  for (const { listings } of Object.values(read('data/catalog.json').cities)) {
+    for (const type of ['apartment', 'house', 'townhouse']) assert.ok(listings.filter(l => l.home_type === type).length >= 30, type);
+    assert.ok(listings.filter(l => l.bedrooms >= 5).length >= 30);
+    assert.ok(listings.every(l => l.home_type && l.latitude !== null && l.longitude !== null));
+  }
 });
 test('evaluation seeds: every time an account holds is in its own city\'s time zone', () => {
   const dir = path.join(__dirname, '../fixtures/evaluation'), clocks = JSON.parse(fs.readFileSync(path.join(dir, 'clocks.json'), 'utf8'));

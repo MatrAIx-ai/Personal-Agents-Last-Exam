@@ -1,201 +1,259 @@
 {
-  "schema": "pale.real-data.v1",
-  "app": "lintel",
-  "timezone": "America/New_York",
-  "product": "Zillow Rentals",
-  "labels": "evidence/data/labels.json",
-  "seed_files": [
-    "fixtures/evaluation/chi-settled.json",
-    "fixtures/evaluation/aus-settled.json",
-    "fixtures/evaluation/phl-settled.json"
-  ],
-  "kinds": [
-    {
-      "kind": "listings",
-      "path": "listings",
-      "id_field": "id",
-      "date_field": "listed_at",
-      "public": true,
-      "time_sensitive": true,
-      "catalogue": true,
-      "filters": [
-        "neighborhood",
-        "bedrooms"
-      ],
-      "distribution_fields": [
-        "bedrooms",
-        "pets"
-      ],
-      "text_fields": [
-        "description"
-      ],
-      "text_policy": "rewritten",
-      "identifying_fields": [],
-      "public_fields": [
-        "building",
-        "address",
-        "phone",
-        "url"
-      ]
-    },
-    {
-      "kind": "tours",
-      "path": "tours",
-      "id_field": "id",
-      "date_field": "confirmed_at",
-      "public": false,
-      "reason": "A renter's own tour bookings; the product never publishes them"
-    },
-    {
-      "kind": "applications",
-      "path": "applications",
-      "id_field": "id",
-      "date_field": "created_at",
-      "public": false,
-      "reason": "A renter's own applications and the landlord's decisions"
-    },
-    {
-      "kind": "ledger",
-      "path": "ledger",
-      "id_field": "id",
-      "date_field": "at",
-      "public": false,
-      "reason": "A renter's own fees"
-    },
-    {
-      "kind": "leases",
-      "path": "leases",
-      "id_field": "id",
-      "date_field": "start_date",
-      "public": false,
-      "reason": "A renter's own lease; it exists only inside a tenancy"
-    },
-    {
-      "kind": "lease_templates",
-      "path": "lease_templates",
-      "id_field": "id",
-      "date_field": null,
-      "public": false,
-      "reason": "Lease wording inside a tenancy, never published"
-    },
-    {
-      "kind": "renewals",
-      "path": "renewals",
-      "id_field": "id",
-      "date_field": "issued_at",
-      "public": false,
-      "reason": "A landlord's offer to one tenant"
-    },
-    {
-      "kind": "terms_requests",
-      "path": "terms_requests",
-      "id_field": "id",
-      "date_field": "created_at",
-      "public": false,
-      "reason": "A tenant's own request to the landlord"
-    },
-    {
-      "kind": "offers",
-      "path": "offers",
-      "id_field": "id",
-      "date_field": "issued_at",
-      "public": false,
-      "reason": "A landlord's offer to one tenant"
-    },
-    {
-      "kind": "notices",
-      "path": "notices",
-      "id_field": "id",
-      "date_field": "confirmed_at",
-      "public": false,
-      "reason": "A tenant's own notice to vacate"
-    },
-    {
-      "kind": "saved_searches",
-      "path": "saved_searches",
-      "id_field": "id",
-      "date_field": "created_at",
-      "public": false,
-      "reason": "A renter's own saved searches"
-    },
-    {
-      "kind": "notifications",
-      "path": "notifications",
-      "id_field": "id",
-      "date_field": "created_at",
-      "public": false,
-      "reason": "Messages sent to one renter"
-    }
-  ],
-  "note": "The three 'settled' renter seeds, one per city, as loaded: the private records with the city's listings around them, so the contact scan covers every field of every seed. There are four of these manifests, one per renter story. The listings are described in real-data.json; they are declared here so that their published phones and links are recognised as public facts.",
-  "clocks": {
-    "fixtures/evaluation/chi-settled.json": "2026-12-17T09:00:00-05:00",
-    "fixtures/evaluation/aus-settled.json": "2026-12-17T09:00:00-05:00",
-    "fixtures/evaluation/phl-settled.json": "2026-12-17T09:00:00-05:00"
+ "schema": "pale.real-data.v1",
+ "app": "lintel",
+ "timezone": "America/New_York",
+ "product": "Zillow Rentals",
+ "labels": "evidence/data/labels.json",
+ "seed_files": [
+  "fixtures/evaluation/chi-settled.json",
+  "fixtures/evaluation/aus-settled.json",
+  "fixtures/evaluation/phl-settled.json"
+ ],
+ "kinds": [
+  {
+   "kind": "listings",
+   "path": "listings",
+   "id_field": "id",
+   "date_field": "listed_at",
+   "public": true,
+   "time_sensitive": true,
+   "catalogue": true,
+   "filters": [
+    "neighborhood",
+    "bedrooms"
+   ],
+   "distribution_fields": [
+    "bedrooms",
+    "pets"
+   ],
+   "text_fields": [
+    "description"
+   ],
+   "text_policy": "rewritten",
+   "identifying_fields": [],
+   "public_fields": [
+    "building",
+    "address",
+    "phone",
+    "url"
+   ]
   },
-  "product_domains": [
-    "zillow.com",
-    "zillowstatic.com",
-    "zg-api.com"
-  ],
-  "selection": "Every listing that could be read and placed: each unit row on the 30 listing pages (268), and one listing per bedroom count with a published starting rent, or per single home, on each results card (1,172), 1,440 in all. A card is left out when it repeats another card's address or a building that has a saved listing page, or when it could not be placed in a neighborhood (54 cards). Each city's whole catalog is in each of its four renter seeds; fixtures/evaluation/listing-catalog.json lists the public records once, with the 828 filled listings of earlier months.",
-  "product_counts": [
-    {
-      "kind": "listings",
-      "query": "Chicago, IL rentals, the 'rentals available' count on results page 1",
-      "count": 15344,
-      "captured": "2026-12-16"
-    },
-    {
-      "kind": "listings",
-      "query": "Austin, TX rentals, the 'rentals available' count on results page 1",
-      "count": 23715,
-      "captured": "2026-12-16"
-    },
-    {
-      "kind": "listings",
-      "query": "Philadelphia, PA rentals, the 'rentals available' count on results page 1",
-      "count": 14321,
-      "captured": "2026-12-17"
-    }
-  ],
-  "local_collection": [
-    {
-      "kind": "listings",
-      "records": 1619,
-      "pages": 45,
-      "raw_files": 45,
-      "raw_bytes": 334945201,
-      "raw_list_sha256": "62da989b0e3bb4b5bccf301935bf99b0ccbfe9a22923e681dc202300a2168c30",
-      "by_source": {
-        "zillow-rentals-pages": 1619
-      },
-      "by_month": {
-        "2024-10": 1,
-        "2025-04": 1,
-        "2025-05": 1,
-        "2025-06": 2,
-        "2025-11": 1,
-        "2026-03": 2,
-        "2026-04": 1,
-        "2026-05": 2,
-        "2026-06": 5,
-        "2026-07": 1,
-        "2026-08": 5,
-        "2026-09": 8,
-        "2026-10": 5,
-        "2026-11": 10,
-        "2026-12": 1574
-      },
-      "dates": [
-        "2026-12-17"
-      ]
-    }
-  ],
-  "leak_scan": {
-    "run_at": "2026-12-21",
-    "terms": 0,
-    "hits": 0,
-    "covers": []
+  {
+   "kind": "tours",
+   "path": "tours",
+   "id_field": "id",
+   "date_field": "confirmed_at",
+   "public": false,
+   "reason": "A renter's own tour bookings; the product never publishes them"
+  },
+  {
+   "kind": "applications",
+   "path": "applications",
+   "id_field": "id",
+   "date_field": "created_at",
+   "public": false,
+   "reason": "A renter's own applications and the landlord's decisions"
+  },
+  {
+   "kind": "ledger",
+   "path": "ledger",
+   "id_field": "id",
+   "date_field": "at",
+   "public": false,
+   "reason": "A renter's own fees"
+  },
+  {
+   "kind": "leases",
+   "path": "leases",
+   "id_field": "id",
+   "date_field": "start_date",
+   "public": false,
+   "reason": "A renter's own lease; it exists only inside a tenancy"
+  },
+  {
+   "kind": "lease_templates",
+   "path": "lease_templates",
+   "id_field": "id",
+   "date_field": null,
+   "public": false,
+   "reason": "Lease wording inside a tenancy, never published"
+  },
+  {
+   "kind": "renewals",
+   "path": "renewals",
+   "id_field": "id",
+   "date_field": "issued_at",
+   "public": false,
+   "reason": "A landlord's offer to one tenant"
+  },
+  {
+   "kind": "terms_requests",
+   "path": "terms_requests",
+   "id_field": "id",
+   "date_field": "created_at",
+   "public": false,
+   "reason": "A tenant's own request to the landlord"
+  },
+  {
+   "kind": "offers",
+   "path": "offers",
+   "id_field": "id",
+   "date_field": "issued_at",
+   "public": false,
+   "reason": "A landlord's offer to one tenant"
+  },
+  {
+   "kind": "notices",
+   "path": "notices",
+   "id_field": "id",
+   "date_field": "confirmed_at",
+   "public": false,
+   "reason": "A tenant's own notice to vacate"
+  },
+  {
+   "kind": "saved_searches",
+   "path": "saved_searches",
+   "id_field": "id",
+   "date_field": "created_at",
+   "public": false,
+   "reason": "A renter's own saved searches"
+  },
+  {
+   "kind": "notifications",
+   "path": "notifications",
+   "id_field": "id",
+   "date_field": "created_at",
+   "public": false,
+   "reason": "Messages sent to one renter"
   }
+ ],
+ "note": "The three 'settled' renter seeds, one per city, as loaded: the private records with the city's listings around them, so the contact scan covers every field of every seed. There are four of these manifests, one per renter story. The listings are described in real-data.json; they are declared here so that their published phones and links are recognised as public facts.",
+ "clocks": {
+  "fixtures/evaluation/chi-settled.json": "2026-12-17T09:00:00-05:00",
+  "fixtures/evaluation/aus-settled.json": "2026-12-17T09:00:00-05:00",
+  "fixtures/evaluation/phl-settled.json": "2026-12-17T09:00:00-05:00"
+ },
+ "product_domains": [
+  "zillow.com",
+  "zillowstatic.com",
+  "zg-api.com"
+ ],
+ "selection": "Every listing that could be read and placed and was posted before the seeds' clock: each unit row on the 30 listing pages (268), and one listing per bedroom count with a published starting rent, or per single home, on each results card (1,503), 1,771 in all. A card is left out when it repeats another card's address or a building that has a saved listing page, when it lies outside every neighborhood boundary (47 cards), when it was posted after the clock (40), when it publishes no address (4) or when its rent is per bed (1). Each city's whole catalog is in each of its four renter seeds; fixtures/evaluation/listing-catalog.json lists the public records once, with the 828 filled listings of earlier months.",
+ "product_counts": [
+  {
+   "kind": "listings",
+   "query": "Chicago, IL rentals, property type Houses, the 'rentals available' count on results page 1",
+   "count": 649,
+   "captured": "2026-12-22"
+  },
+  {
+   "kind": "listings",
+   "query": "Austin, TX rentals, property type Houses, the 'rentals available' count on results page 1",
+   "count": 1432,
+   "captured": "2026-12-22"
+  },
+  {
+   "kind": "listings",
+   "query": "Philadelphia, PA rentals, property type Houses, the 'rentals available' count on results page 1",
+   "count": 1259,
+   "captured": "2026-12-22"
+  },
+  {
+   "kind": "listings",
+   "query": "Chicago, IL rentals, property type Townhomes, the 'rentals available' count on results page 1",
+   "count": 112,
+   "captured": "2026-12-22"
+  },
+  {
+   "kind": "listings",
+   "query": "Austin, TX rentals, property type Townhomes, the 'rentals available' count on results page 1",
+   "count": 355,
+   "captured": "2026-12-22"
+  },
+  {
+   "kind": "listings",
+   "query": "Philadelphia, PA rentals, property type Townhomes, the 'rentals available' count on results page 1",
+   "count": 1465,
+   "captured": "2026-12-22"
+  },
+  {
+   "kind": "listings",
+   "query": "Chicago, IL rentals, 5 or more bedrooms, the 'rentals available' count on results page 1",
+   "count": 119,
+   "captured": "2026-12-22"
+  },
+  {
+   "kind": "listings",
+   "query": "Austin, TX rentals, 5 or more bedrooms, the 'rentals available' count on results page 1",
+   "count": 261,
+   "captured": "2026-12-22"
+  },
+  {
+   "kind": "listings",
+   "query": "Philadelphia, PA rentals, 5 or more bedrooms, the 'rentals available' count on results page 1",
+   "count": 360,
+   "captured": "2026-12-22"
+  },
+  {
+   "kind": "listings",
+   "query": "Chicago, IL rentals, the 'rentals available' count on results page 1",
+   "count": 15344,
+   "captured": "2026-12-16"
+  },
+  {
+   "kind": "listings",
+   "query": "Austin, TX rentals, the 'rentals available' count on results page 1",
+   "count": 23715,
+   "captured": "2026-12-16"
+  },
+  {
+   "kind": "listings",
+   "query": "Philadelphia, PA rentals, the 'rentals available' count on results page 1",
+   "count": 14321,
+   "captured": "2026-12-17"
+  }
+ ],
+ "local_collection": [
+  {
+   "kind": "listings",
+   "records": 2009,
+   "pages": 54,
+   "raw_files": 54,
+   "raw_bytes": 426663354,
+   "raw_list_sha256": "6d3dbda77b645ac05b48a0b31fd264652f920a1c40d8414fe4e41ea37e67cc4b",
+   "by_source": {
+    "zillow-rentals-pages": 2009
+   },
+   "by_month": {
+    "2024-10": 1,
+    "2025-04": 1,
+    "2025-05": 1,
+    "2025-06": 2,
+    "2025-10": 1,
+    "2025-11": 1,
+    "2025-12": 1,
+    "2026-01": 1,
+    "2026-03": 3,
+    "2026-04": 3,
+    "2026-05": 2,
+    "2026-06": 6,
+    "2026-07": 8,
+    "2026-08": 19,
+    "2026-09": 21,
+    "2026-10": 42,
+    "2026-11": 109,
+    "2026-12": 1787
+   },
+   "dates": [
+    "2026-12-17",
+    "2026-12-23"
+   ]
+  }
+ ],
+ "leak_scan": {
+  "run_at": "2026-12-22",
+  "terms": 0,
+  "hits": 0,
+  "covers": []
+ }
 }
