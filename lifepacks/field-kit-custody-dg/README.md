@@ -45,7 +45,7 @@ node scripts/lifepack/to-harbor.cjs lifepacks/field-kit-custody-dg/tasks/verify-
   --out /tmp/builds-pr632/verify-rig-custody-for-montreal-travel.probe --probe --force
 node lifepacks/field-kit-custody-dg/authoring/check-builds.cjs /tmp/builds-pr632/verify-rig-custody-for-montreal-travel
 
-# 5. Replay all 31 scripted controls (30 variants + nop) and run 97 verifier unit tests
+# 5. Replay all 31 scripted controls (30 variants + nop) and run 103 verifier unit tests
 node scripts/lifepack/local-run.cjs /tmp/builds-pr632/verify-rig-custody-for-montreal-travel --check \
   | tee lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/local-verifier-report.txt
 node --test lifepacks/field-kit-custody-dg/authoring/verifier.test.cjs
@@ -53,7 +53,7 @@ node --test lifepacks/field-kit-custody-dg/authoring/verifier.test.cjs
 
 ## Harbor 0.27.0 validation evidence
 
-Complete frozen Harbor `0.27.0` evidence (`11` runs: `5` mechanical controls + `5` unhinted + `1` hinted, zero post-hoc regrading, deterministic rule-only verifier `tests/test_outcomes.cjs`) is archived under [`demo/verify-rig-custody-for-montreal-travel/evidence/harbor/`](demo/verify-rig-custody-for-montreal-travel/evidence/harbor/):
+Complete frozen Harbor `0.27.0` evidence (`11` runs: `5` mechanical controls + `5` unhinted + `1` hinted, original results preserved alongside a separate offline replay report, deterministic rule-only verifier `tests/test_outcomes.cjs`) is archived under [`demo/verify-rig-custody-for-montreal-travel/evidence/harbor/`](demo/verify-rig-custody-for-montreal-travel/evidence/harbor/):
 
 - **Evidence index:** [`demo/verify-rig-custody-for-montreal-travel/evidence/harbor/manifest.json`](demo/verify-rig-custody-for-montreal-travel/evidence/harbor/manifest.json)
 - **Failure analysis & pre-freeze disclosure:** [`demo/verify-rig-custody-for-montreal-travel/evidence/harbor/failure-analysis.md`](demo/verify-rig-custody-for-montreal-travel/evidence/harbor/failure-analysis.md)
