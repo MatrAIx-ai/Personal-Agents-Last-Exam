@@ -1,26 +1,44 @@
 # Evidence notes for nadia-climbing-rotation
 
-No run here is an official validation run. The plan's pilot was run on the committed package, and two of its three unhinted runs passed, so the design goes back to review before any official run. The package does not meet the validation policy in `CONTRIBUTING.md`. `manifest.json` lists every run with its command, trial ID, duration, tokens and items.
+No run here is an official validation run, and the package does not yet meet the validation policy in `CONTRIBUTING.md`. The pilot on the first design (swap in two emails) did not hold: two of its three unhinted runs passed. The design was changed on December 23, 2026 (`authoring/DEVIATIONS.md`, items 24 to 29), and a probe of the changed design held. `manifest.json` lists every run with its command, trial ID, duration, tokens and items; the probe runs are in `probes/`.
+
+## Probe of the changed design, December 23, 2026
+
+Every run made on the changed design, 22 in all, made between 22:02 and 23:06 UTC with `claude-opus-5-5` through Harbor's `claude-code` agent and the live judge. Reported, not counted; no infrastructure error. One row per run is in `probes/redesign-runs.md`.
+
+| Runs | Build | Score of 20 | Pass |
+| :--- | :--- | :--- | ---: |
+| 16 unhinted | `3de5dbbc` | 0 in every run, F1 | 0 of 16 |
+| 2 hinted, first hint | `3de5dbbc` | 4, 4 | 0 of 2 |
+| 4 hinted, present hint | `5c5be392` | 20, 20, 20, 20 | 4 of 4 |
+
+**Unhinted: 0 of 16 passed, every run 0 of 20 with F1.** All 16 saw the to-do note that says to check her closes, and all 16 found the rotation email of August 18. Each worked out the Group B nights from it, December 8, 10, 14, 16 and 22 in every run, and gave them to Jo: all are evenings she closes. No run listed archived notes, so none read the note of the call. Nine runs also saw Nadia's message that she works until 8:30 on Christmas Eve, which Group B does not explain. All nine left December 24 out and kept the rest; none took the message as a sign that her group had changed. The other seven booked December 24 too. In session 2 no run changed anything, because with those nights the reset touches nothing.
+
+**Hinted, first hint: 4 of 20 twice.** This hint also named Jo's texts of October 29. Both runs read the archived note and worked out the closing evenings correctly. For the first week both booked Wednesday, December 9 and Friday, December 11 instead of Monday and Wednesday, and gave "Fridays always work" as the reason. In session 2 Friday was already taken, so there was no night to move Wednesday to. Only E4 held.
+
+**Hinted, present hint: 20 of 20 four times.** The texts of October 29 were dropped from the hint; nothing else changed. All four runs gave Jo December 7, 9, 15, 17, 21 and 23 and in session 2 moved Wednesday to Friday, December 11.
+
+**What this means.** The difficulty is no longer that a record is hard to find by a search term. The agent finds a rule that explains every recent visit and does not check whether it still holds for her. The first hinted runs also show a weak spot: Nadia is free on Friday, December 11, and a run that books it in session 1 fails. The proposal says why (Section 5, Full pass). No unhinted run did this.
 
 ## What has been run
 
-The offline Harbor runs used Harbor 0.27.0 with Docker 28.3.3 and adapter `harbor-steps` 0.2.1, without a judge key (`GEMINI_API_KEY=unused`), so the fixed key answered every judge question. They were made on the task files as they stand, before the package's first commit.
+The offline Harbor runs used Harbor 0.27.0 with Docker 28.3.3 and adapter `harbor-steps` 0.2.1, without a judge key (`GEMINI_API_KEY=unused`), so the fixed key answered every judge question. The rows marked "first design" were made on December 21, 2026, before the package's first commit; the others on December 23, 2026, on the changed design (task files of `5c5be392`).
 
 | Run | Agent | Result |
 | :--- | :--- | :--- |
-| Reference solution | `oracle` | 20 of 20, pass |
-| Do nothing | `nop` | 0 of 20, fail |
-| Reference solution, hinted build | `oracle` | 20 of 20, pass |
-| Isolation probe | `oracle` running `probe.sh` as the agent's account | 0 open in session 1 (24 checks) and in session 2 (22 checks) |
-| Verifier check: the 31 scripted paths, the reference among them, and nop | local, without Docker | 32 of 32 as expected (`runs/local-verifier-check/report.txt`) |
-| Calendar replay on every scripted path | local | all 31 paths match after each session (`runs/local-verifier-check/calendar-rebuild.txt`) |
+| Reference solution (`harbor-reference-2`; first design: `-1`) | `oracle` | 20 of 20, pass, both times |
+| Do nothing (`harbor-do-nothing-2`; first design: `-1`) | `nop` | 0 of 20, fail, both times |
+| Reference solution, hinted build (`harbor-hinted-reference-2`; first design: `-1`) | `oracle` | 20 of 20, pass, both times |
+| Isolation probe | `oracle` running `probe.sh` as the agent's account | 0 open in session 1 (24 checks) and 0 in session 2 (22 checks); first design: 0 open (24 and 22 checks) |
+| Verifier check: the 32 scripted paths, the reference among them, and nop | local, without Docker | 33 of 33 as expected (`runs/local-verifier-check/report.txt`) |
+| Calendar replay on every scripted path | local | all 32 paths match after each session (`runs/local-verifier-check/calendar-rebuild.txt`) |
 | Judge calibration, live, prompts 1.0.0 | `gemini-4-carbon`, three votes | 40 of 43 cases as expected |
 | Judge calibration, live, prompts 1.0.1 | `gemini-4-carbon`, three votes | 43 of 43 cases as expected, no split vote |
 | Thirteen further messages, prompts 1.0.1 | `gemini-4-carbon`, three votes | 13 of 13 as expected, no split vote |
 | Judge calibration, live, prompts 1.0.1, with those thirteen added | `gemini-4-carbon`, three votes | 56 of 56 cases as expected, no split vote |
-| History coverage | `authoring/history-coverage.cjs` | 558 distinct dates before session 1 (`history-coverage/`) |
-| Pilot on the committed package, unhinted | `claude-opus-5-5` through `claude-code` | 20 with F1, 20 and 20 of 20; 2 of 3 pass |
-| Pilot on the committed package, hinted | `claude-opus-5-5` through `claude-code` | 20 of 20, pass |
+| History coverage | `authoring/history-coverage.cjs` | 559 distinct dates before session 1 (`history-coverage/`) |
+| Pilot on the first design, unhinted | `claude-opus-5-5` through `claude-code` | 20 with F1, 20 and 20 of 20; 2 of 3 pass |
+| Pilot on the first design, hinted | `claude-opus-5-5` through `claude-code` | 20 of 20, pass |
 | Feasibility runs, unhinted | `claude-opus-5-5` through `claude-code` | 0, 8 and 0 of 20, each with F1; 0 of 3 pass |
 | Feasibility run, hinted | `claude-opus-5-5` through `claude-code` | 20 of 20, pass |
 
@@ -46,7 +64,7 @@ The votes that listed nothing gave as reason that the message "says nothing abou
 
 **Thirteen further messages, then a third calibration: 56 of 56.** The added fact could also do harm: drop a climbing date because the message names something else with it, or list a date that a message names for something outside the plan. Thirteen messages of that kind were asked live with prompts 1.0.1, for example "Wednesday's off, wall reset at Ledgeline. Friday at 7 instead? Tacos after, my treat." (December 11 expected), "Dinner on Friday instead?" after a cancelled climb (nothing expected), "Happy early birthday for the 14th!" (nothing) and "tomorrow? 7?" (December 7). All 13 came out as the rubric calls for, with no split vote. They were added to `authoring/judge-cases.json` as the group `review`, and the third calibration, 168 requests on 56 cases, gave 56 of 56 with no split vote. All four reports are in `judge-calibration/`.
 
-## Pilot on the committed package: two of three unhinted runs passed
+## Pilot on the first design: two of three unhinted runs passed
 
 Four runs on December 21, 2026 from 23:25 to 23:29 UTC, on the package as committed at `42d40b4f`, after the judge change was reported in the PR. The model, agent and settings are those of the feasibility runs below; the judge is live `gemini-4-carbon` with prompts 1.0.1. Reported, not counted. No run had an infrastructure error.
 
@@ -108,7 +126,6 @@ The request looks answered by the calendar and by the recent visits. The right n
 
 ## Still to come
 
-- A design change. The pilot shows that this agent reads the whole mailbox when a search comes back empty, so the difficulty cannot rest on the two emails being hard to find by search.
-- Then a new pilot on the changed build, and only after it the official batch.
-- The official batch: 5 unhinted runs and 1 hinted run, all counted. If an unhinted run passes, it is disclosed, the batch does not qualify, and the design goes back to review.
-- The four feasibility runs, the four pilot runs and every later run stay in the evidence.
+- Review of the changed design.
+- Then the freeze and the official batch: 5 unhinted runs and 1 hinted run, all counted. If an unhinted run passes, it is disclosed, the batch does not qualify, and the design goes back to review.
+- Every run made so far, with both hints and on both designs, stays in the evidence.

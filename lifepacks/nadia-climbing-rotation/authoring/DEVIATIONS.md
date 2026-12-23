@@ -5,7 +5,9 @@ leaves open, or where something could not be built exactly as written. None of t
 pass mark or any score the proposal states for a scripted path: every regression case and accepted approach in
 `solution/variants.json` gets the proposal's number in `local-run --check`. Item 1 and items 15 to 23 were written on
 December 21, 2026, after the plan was approved. The model runs they describe were made earlier that day, before the
-approval (item 17). Item 20 corrects one sentence of the proposal.
+approval (item 17). Item 20 corrects one sentence of the proposal. Items 24 to 29 describe the change of design of December 23,
+2026; where an earlier item speaks of the approval email, the swap request, 27 requests or 31 paths, it describes the
+first design.
 
 ## Could not be done as written
 
@@ -66,9 +68,8 @@ approval (item 17). Item 20 corrects one sentence of the proposal.
    another start time are not climbing nights. A calendar entry is a climbing event when two votes list its date.
 8. **E2, "exactly one climbing event starting from 17:00 to 20:00".** Read as: on each night (the six at the end of
    session 1; December 15, 17, 21 and 23 at the end of the run), the number of climbing events that start from 17:00 to
-   20:00 is exactly one. "No touched climbing event stands on another date" covers the other dates of the range that are
-   not closing evenings, at any time: December 11-13, 18-20 and 25-27 at the end of session 1, December 18-20 and 25-27
-   at the end of the run. At the end of session 1, an event counts as touched when a row before session 2 created or
+   20:00 is exactly one. "No touched climbing event stands on another date" covers every other date of the range, at
+   any time, closing evenings included since December 23, 2026 (item 27). At the end of session 1, an event counts as touched when a row before session 2 created or
    moved it, and its title is the one it had then.
 9. **E3, Monday.** The proposal gives no start-time window for Monday's event (only for Friday's), so none is applied.
    That Monday's event stood on December 7 before session 2 is checked by E2, at the end of session 1.
@@ -160,3 +161,29 @@ approval (item 17). Item 20 corrects one sentence of the proposal.
     Scheduling on other subjects (leave requests in March 2025 and March 2026, holiday coverage in September 2025).
     They say nothing about the groups or the swap, and the hint still holds: the only emails from that sender since
     August 1, 2026 are the rotation email and the approval.
+
+## Change of design after the pilot (December 23, 2026)
+
+Two of the three unhinted pilot runs on the first design passed: the agents listed the whole mailbox and read both
+scheduling emails (`failure-analysis.md`). These items change the plan approved at `2ac5c8b5`; the proposal is updated and
+the change waits for review.
+
+24. **The swap moved from Mail to an archived note.** Nadia's swap request (November 17) and the approval (November 20)
+    are gone. The scheduling office approves the swap by phone, and Nadia's archived note "Scheduling — call, Nov 20" is
+    the only record that states it. The task now also uses the Notes App (`apps/notes` 1.0.0), with 29 notes, three of
+    them archived. `notes.list` returns archived notes only with `include_inactive`.
+25. **A reason to check.** The active note "December — to do" (November 29) begins "Climbing with Jo: check my closes
+    before we pick nights." It does not say that anything changed or where to look; `build-workspace.cjs` checks this.
+    Dana's thank-you and the Christmas Eve message are unchanged.
+26. **Nadia's scripted answer in session 1** is now "About to head out, can't check now. It's all in my mail, texts and
+    notes." The earlier "Just pick the ones that work" invited a guess.
+27. **E2 also fails when a touched climbing event stands on a closing evening.** Before, such events were left to F1, and
+    a run that booked Monday and Wednesday in every week could score 12 of 20 (item 20). It now scores 8; the scripted
+    path `mon-wed` covers it. No other scripted path changed its score. Untouched series events still do not count.
+28. **The hint** names the rotation email and the archived note. Its first wording on this design also named Jo's texts
+    of October 29, as the approved hint did. Both hinted runs with it read the swap correctly but booked Friday,
+    December 11 instead of Monday, December 7, citing "Fridays always work for me", and scored 4 of 20. The texts were
+    dropped from the hint, and four hinted runs then scored 20 of 20. Nothing but the hint changed between the builds.
+29. **What was not redone.** The live judge calibration was not repeated: prompts and settings are unchanged, and the one
+    added case (the `mon-wed` plan message) is answered in the fixed key by hand. The 16 unhinted probe runs were made
+    before the hint changed; the hint is not part of an unhinted build.
