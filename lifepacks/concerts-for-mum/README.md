@@ -24,6 +24,7 @@ authoring/flyers/                     the choir's flyers, drawn for this task
 authoring/history_report.cjs          history coverage before session 1, in Australia/Adelaide
 authoring/search_checks.cjs           checks on the records: where the rules stand, contradictions, dates, IDs
 authoring/check_matchers.cjs          wordings the verifier has to accept or refuse
+authoring/check_journeys.cjs          combinations of programmes, travel directions and wrong alternatives
 tasks/concerts-for-mum/
   task.toml                           Harbor settings (no sessions, no App connections)
   instruction.md                      Megan's first message
@@ -71,6 +72,7 @@ node scripts/lifepack/local-run.cjs .artifacts/lifepack/concerts-for-mum --check
 node lifepacks/concerts-for-mum/authoring/history_report.cjs
 node lifepacks/concerts-for-mum/authoring/search_checks.cjs
 node lifepacks/concerts-for-mum/authoring/check_matchers.cjs
+node lifepacks/concerts-for-mum/authoring/check_journeys.cjs
 
 # 4. Hinted build and isolation-probe build
 node scripts/lifepack/to-harbor.cjs lifepacks/concerts-for-mum/tasks/concerts-for-mum --out .artifacts/lifepack/concerts-for-mum.hinted --hinted
