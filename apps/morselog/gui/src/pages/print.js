@@ -1,6 +1,6 @@
 // Print Report (/trends/print?period=28&parts=overview,nutrients): a sheet with the parts chosen, and a button that prints only
 // the sheet (gui/styles/reports.css, @media print). One morselog.reports.summary read.
-import {h, icon} from '../dom.js';
+import {h, icon, stackable} from '../dom.js';
 import {NUTRIENT_GROUPS, mealName} from '../meta.js';
 import {num, grouped, dateDay, dateNoYear, unitText, foodName, isMass} from '../format.js';
 import {periodOf, address, readSummary, filterBar, errorCard, rangeText, figure, scoreRings, balanceList, plural} from './report-parts.js';
@@ -13,9 +13,9 @@ const DAILY = [['energy', 'Energy (kcal)'], ['protein', 'Protein (g)'], ['carbs'
 const STATUS = {open: 'Open', completed: 'Completed', reopened: 'Reopened'};
 
 const part = (id, title, ...body) => h('section', {class: 'sheet-part', dataset: {part: id}}, h('h2', {class: 'sheet-title'}, title), body);
-const dailyTable = s => h('div', {class: 'table-scroll'}, h('table', {class: 'data-table sheet-days'},
+const dailyTable = s => h('div', {class: 'table-scroll'}, stackable(h('table', {class: 'data-table sheet-days'},
   h('thead', {}, h('tr', {}, h('th', {}, 'Date'), h('th', {}, 'Day'), DAILY.map(([, name]) => h('th', {class: 'num'}, name)), h('th', {class: 'num'}, 'Exercise (kcal)'))),
-  h('tbody', {}, s.days.filter(d => d.entries || d.exercise_minutes).map(d => h('tr', {}, h('td', {}, dateDay(d.date)), h('td', {}, STATUS[d.status]), DAILY.map(([id]) => h('td', {class: 'num'}, figure(d.values[id]))), h('td', {class: 'num'}, d.exercise_minutes ? grouped(d.exercise_kcal) : '–'))))));
+  h('tbody', {}, s.days.filter(d => d.entries || d.exercise_minutes).map(d => h('tr', {}, h('td', {}, dateDay(d.date)), h('td', {}, STATUS[d.status]), DAILY.map(([id]) => h('td', {class: 'num'}, figure(d.values[id]))), h('td', {class: 'num'}, d.exercise_minutes ? grouped(d.exercise_kcal) : '–')))))));
 function foodList(s) {
   const days = s.days.filter(d => d.foods.length || d.note);
   if (!days.length) return h('p', {class: 'box-text'}, 'No food was logged in this period.');

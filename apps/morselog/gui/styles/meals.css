@@ -271,10 +271,27 @@ dialog.modal-import { width: min(980px, 94vw); }
   .suggestion { flex-wrap: wrap; gap: 10px; }
   .suggestion .food-icon-lg { width: 28px; height: 28px; }
   .suggestion > .btn { margin-left: 38px; }
+  .finder-table .ft-bar, .finder-table .ft-serving { display: none; }
+  .finder-table { table-layout: fixed; }
+  .finder-table .ft-amount { width: 84px; }
+  .finder-table th:nth-child(3) { width: 84px; }
+  .finder-table .ft-rank, .finder-table th:first-child { width: 32px; }
+  .finder-table .fl-act { width: 62px; }
+}
 
-  /* A row of an editable food list and of the repeating items reads as a small card. */
-  .food-list, .food-list tbody, .repeat-table, .repeat-table tbody { display: block; }
-  .food-list thead, .repeat-table thead, .food-list .fl-src { display: none; }
+/* An editable food list and the repeating items follow the room their card gives them, not the window: a little tighter
+   first, then each row as a small card. */
+.table-scroll:has(> .food-list) { container: foodlist / inline-size; }
+.table-scroll:has(> .repeat-table) { container: repeats / inline-size; }
+@container foodlist (max-width: 880px) {
+  .food-list .fl-src { display: none; }
+  .food-list .unit-select { width: 150px; }
+  .food-list .amount-input { width: 76px; }
+  .food-list th, .food-list td { padding-left: 6px; padding-right: 6px; }
+}
+@container foodlist (max-width: 740px) {
+  .food-list, .food-list tbody { display: block; }
+  .food-list thead, .food-list .fl-src { display: none; }
   .food-list tbody tr { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 4px 8px; padding: 10px 8px; border-bottom: 1px solid var(--line-2); }
   .food-list tbody td { padding: 0; border: 0; }
   .food-list .fl-name { grid-column: 1 / 3; min-width: 0; font-weight: 600; }
@@ -290,15 +307,13 @@ dialog.modal-import { width: min(980px, 94vw); }
   .food-list tfoot tr { display: flex; justify-content: space-between; gap: 10px; }
   .food-list tfoot td { padding: 0; }
   .food-list tfoot td:empty { display: none; }
+}
+@container repeats (max-width: 645px) {
+  .repeat-table, .repeat-table tbody { display: block; }
+  .repeat-table thead { display: none; }
   .repeat-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 12px 4px; border-bottom: 1px solid var(--line-2); }
   .repeat-table tbody td { padding: 0; border: 0; font-size: 13.5px; }
   .repeat-table .rt-food, .repeat-table .rt-amount, .repeat-table .fl-act { grid-column: 1 / -1; }
   .repeat-table .rt-food { font-weight: 600; font-size: 14.5px; }
   .repeat-table .fl-act { width: auto; padding-top: 6px; text-align: left; }
-  .finder-table .ft-bar, .finder-table .ft-serving { display: none; }
-  .finder-table { table-layout: fixed; }
-  .finder-table .ft-amount { width: 84px; }
-  .finder-table th:nth-child(3) { width: 84px; }
-  .finder-table .ft-rank, .finder-table th:first-child { width: 32px; }
-  .finder-table .fl-act { width: 62px; }
 }

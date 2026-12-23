@@ -179,8 +179,16 @@
 .sheet-note { margin: 6px 8px 0; font-size: 13px; font-style: italic; white-space: pre-wrap; }
 
 /* ---------- narrower windows ---------- */
-@media (max-width: 1500px) {
+@media (max-width: 1800px) {
   .report-tables { grid-template-columns: minmax(0, 1fr); }
+}
+/* On paper the tables keep their bars; in a narrow window they give way to the figures. */
+@media screen and (max-width: 1120px) {
+  .report-table .r-bar { display: none; }
+  .report-table th, .report-table td, .measure-table th, .measure-table td { padding-left: 6px; padding-right: 6px; }
+  .sheet { padding: 28px 20px; }
+  .sheet-days { font-size: 12.5px; }
+  .sheet-days th, .sheet-days td { padding: 5px 4px; }
 }
 @media (max-width: 1120px) {
   .report-pair { grid-template-columns: minmax(0, 1fr); gap: 0; }

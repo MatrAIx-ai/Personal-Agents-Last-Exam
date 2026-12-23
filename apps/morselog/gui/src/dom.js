@@ -48,3 +48,11 @@ export function clear(node, ...children) {
 export function link(href, attrs, ...children) {
   return h('a', {...attrs, href, 'data-link': ''}, ...children);
 }
+
+// A wide table that a phone shows as one block per row (`.stack-table` in style.css): each cell carries its column's name.
+export function stackable(table) {
+  const names = [...table.querySelectorAll('thead th')].map(th => th.textContent);
+  table.classList.add('stack-table');
+  for (const tr of table.querySelectorAll('tbody tr:not(.group-row)')) [...tr.children].forEach((td, i) => { if (i && !td.hasAttribute('colspan')) td.dataset.label = names[i]; });
+  return table;
+}

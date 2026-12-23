@@ -1369,9 +1369,9 @@ test('narrow windows: every page fits at 1920, 1600, 1280, 1000 and 390 px, name
   const p = await newPage('/diary/2026-11-16');
   // The diary pages, two details, and every address in the rail.
   const rails = await p.locator('.rail a[data-nav]').evaluateAll(all => all.map(a => a.getAttribute('href')));
-  const paths = ['/diary/2026-11-16', '/diary/' + TODAY, '/foods/custom/cf-0009', '/foods/recipes/rcp-0001', '/foods/recipes/new', ...rails.filter(x => x !== '/diary')];
+  const paths = ['/diary/2026-11-16', '/diary/' + TODAY, '/foods/custom/cf-0009', '/foods/recipes/rcp-0001', '/foods/recipes/new', '/more/sharing/preview/share-0003', '/more/sharing/preview/share-0003?tab=vitamins', '/trends/print?parts=overview,nutrients,measures,days,foods', ...rails.filter(x => x !== '/diary')];
   const seq = new Sequence('narrow-windows', 'The pages at 1280 and 390 px');
-  const pictured = ['/dashboard', '/diary/2026-11-16', '/foods/custom', '/foods/recipes', '/foods/recipes/rcp-0001', '/targets', '/trends/charts', '/more/fasting', '/more/sharing', '/plans'];
+  const pictured = ['/dashboard', '/diary/2026-11-16', '/foods/custom', '/foods/recipes', '/foods/recipes/rcp-0001', '/targets', '/trends/charts', '/more/fasting', '/more/sharing', '/more/sharing/preview/share-0003', '/plans'];
   for (const at of paths) {
     await visit(p, host.url, at);
     for (const width of [1920, 1600, 1280, 1000, 390]) {
@@ -1382,11 +1382,13 @@ test('narrow windows: every page fits at 1920, 1600, 1280, 1000 and 390 px, name
         const cut = [...document.querySelectorAll('.n-name, .na, .n-amount, .n-pct, .e-amount, .e-energy, .c-desc, .c-amount, .tool')].filter(e => shown(e) && e.scrollWidth > e.clientWidth + 1);
         const wraps = [...document.querySelectorAll('.n-amount, .n-pct')].filter(e => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size > 1; });
         return {page: document.documentElement.scrollWidth, window: innerWidth, cut: cut.map(e => e.className + ' ' + e.textContent), wraps: wraps.map(e => e.textContent),
-          names: [...document.querySelectorAll('.entry .e-name')].filter(e => box(e).width < 100).map(e => e.textContent)};
+          names: [...document.querySelectorAll('.entry .e-name')].filter(e => box(e).width < 100).map(e => e.textContent),
+          boxes: [...document.querySelectorAll('.table-scroll')].filter(e => shown(e) && e.scrollWidth > e.clientWidth + 1).map(e => e.closest('section')?.querySelector('h2')?.textContent || e.className)};
       });
       const where = at + ' at ' + width + ' px: ';
       assert.ok(m.page <= m.window, where + 'the page is ' + m.page + ' px wide');
       assert.deepEqual([m.cut, m.wraps, m.names], [[], [], []], where + 'nothing is cut off, wrapped or squeezed out');
+      assert.deepEqual(m.boxes, [], where + 'no table needs a sideways scroll inside its card');
       if (pictured.includes(at) && (width === 1280 || width === 390)) await seq.step(p, width + at.replace(/[^a-z0-9]+/gi, '-'), at + ' in a window ' + width + ' px wide');
     }
   }

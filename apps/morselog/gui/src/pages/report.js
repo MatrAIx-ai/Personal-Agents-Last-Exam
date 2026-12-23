@@ -1,6 +1,6 @@
 // Nutrition Report (/trends/report?period=28[&days=completed][&all=1]): averages against the targets in effect, days under and over,
 // target scores, balances, body measures and activity. ?export=<kind> opens the export dialog. One morselog.reports.summary read.
-import {h, icon, link} from '../dom.js';
+import {h, icon, link, stackable} from '../dom.js';
 import {bar} from '../charts.js';
 import {openExport, EXPORT_KINDS} from '../dialogs/export.js';
 import {NUTRIENTS, NUTRIENT_GROUPS} from '../meta.js';
@@ -46,9 +46,9 @@ export const unitOf = m => (m.unit.toLowerCase() === m.name.toLowerCase() ? null
 export function measureTable(s) {
   const list = s.measures.filter(m => m.readings);
   if (!list.length) return h('p', {class: 'box-text'}, 'No readings in this period.');
-  return h('div', {class: 'table-scroll'}, h('table', {class: 'data-table measure-table'}, h('thead', {}, h('tr', {}, ['Measure', 'Readings', 'Average', 'Lowest', 'Highest', 'Latest', 'Change'].map((t, i) => h('th', {class: i ? 'num' : ''}, t)))),
+  return h('div', {class: 'table-scroll'}, stackable(h('table', {class: 'data-table measure-table'}, h('thead', {}, h('tr', {}, ['Measure', 'Readings', 'Average', 'Lowest', 'Highest', 'Latest', 'Change'].map((t, i) => h('th', {class: i ? 'num' : ''}, t)))),
     h('tbody', {}, list.map(m => h('tr', {dataset: {measure: m.id}}, h('td', {}, m.name, unitOf(m)), h('td', {class: 'num'}, m.readings), h('td', {class: 'num'}, figure(m.average)), h('td', {class: 'num'}, figure(m.lowest)),
-      h('td', {class: 'num'}, figure(m.highest)), h('td', {class: 'num'}, figure(m.last.value) + ', ' + dateShort(m.last.date)), h('td', {class: 'num'}, m.change === null ? '—' : signed(Number(m.change.toPrecision(3)))))))));
+      h('td', {class: 'num'}, figure(m.highest)), h('td', {class: 'num'}, figure(m.last.value) + ', ' + dateShort(m.last.date)), h('td', {class: 'num'}, m.change === null ? '—' : signed(Number(m.change.toPrecision(3))))))))));
 }
 const section = (title, desc, ...body) => h('section', {class: 'card report-card'}, h('h2', {class: 'card-title card-title-lg'}, title), desc ? h('p', {class: 'card-desc'}, desc) : null, body);
 

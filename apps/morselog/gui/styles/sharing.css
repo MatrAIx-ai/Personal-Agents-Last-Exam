@@ -66,6 +66,7 @@ dialog.modal-share { width: min(720px, 94vw); }
 .preview-card .group-row th { padding: 7px 10px; }
 .preview-card .num { white-space: nowrap; }
 .preview-note { white-space: pre-wrap; }
+.phone-unit { display: none; }
 
 /* account, devices, referrals, plans */
 .account-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
@@ -143,7 +144,17 @@ dialog.modal-share { width: min(720px, 94vw); }
   .account-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .preview-days { flex-wrap: wrap; }
   .preview-days .spacer { display: none; }
-  .preview-foods { min-width: 520px; }
+  .preview-limits { table-layout: fixed; font-size: 13px; }
+  .preview-limits th, .preview-limits td { padding-left: 3px; padding-right: 3px; overflow-wrap: break-word; }
+  .preview-limits th { font-size: 10.5px; letter-spacing: 0; text-transform: none; }
+  .preview-limits th:first-child { width: 37%; }
+  .preview-limits .num { width: 15.5%; }
+  .preview-limits td.indent-1 { padding-left: 10px !important; }
+  .preview-limits td.indent-2 { padding-left: 18px !important; }
+  .preview-limits td.indent-3 { padding-left: 26px !important; }
+  .preview-limits th:last-child, .preview-limits td:last-child:not(:first-child) { display: none; }
+  .preview-limits .na { display: table; margin: 2px 0 0; }
+  .phone-unit { display: inline; }
   .plan-table th, .plan-table td { padding-left: 4px; padding-right: 4px; font-size: 13px; letter-spacing: 0; }
   .plan-table .plan-col { width: 48px; }
   .plan-table td:last-child, .plan-table th:last-child { width: 96px; }

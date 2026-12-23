@@ -1,6 +1,6 @@
 // Sharing (/more/sharing) and the preview of what one professional sees (/more/sharing/preview/<id>?date=…&tab=…).
 // Reads morselog.shares.list and proposals.list; the preview reads morselog.shares.preview alone and shows nothing else.
-import {h, icon, link} from '../dom.js';
+import {h, icon, link, stackable} from '../dom.js';
 import {read, writeForm} from '../bridge.js';
 import {errorText, MEALS, NUTRIENT_GROUPS, SET_BY, DAY_STATUS, GLUCOSE_CONTEXT} from '../meta.js';
 import {timeChart} from '../charts.js';
@@ -90,7 +90,10 @@ export async function sharingPage(ctx) {
 // ---- preview ----
 const context = c => (c ? ', ' + (GLUCOSE_CONTEXT.find(x => x[0] === c)?.[1] || c).toLowerCase() : '');
 const readingText = r => (r.kind === 'blood_pressure' ? r.values.systolic + '/' + r.values.diastolic + ' ' + r.unit + (r.values.pulse ? ', pulse ' + r.values.pulse : '') : num(Object.values(r.values)[0], 2) + ' ' + r.unit) + context(r.context);
-const table = (heads, rows, cls = '') => h('div', {class: 'table-scroll'}, h('table', {class: 'data-table ' + cls}, h('thead', {}, h('tr', {}, heads.map(([t, c]) => h('th', {class: c || ''}, t)))), h('tbody', {}, rows)));
+const table = (heads, rows, cls = '') => {
+  const t = h('table', {class: 'data-table ' + cls}, h('thead', {}, h('tr', {}, heads.map(([name, c]) => h('th', {class: c || ''}, name)))), h('tbody', {}, rows));
+  return h('div', {class: 'table-scroll'}, cls === 'preview-foods' ? stackable(t) : t);
+};
 const card = (id, title, ...body) => h('section', {class: 'card preview-card', id}, h('h2', {class: 'card-title'}, title), body);
 
 function mealTable(day) {
@@ -110,7 +113,7 @@ function nutrientCard(p, tab, onTab) {
     const l = limits && limits.get(n.id), value = totals ? totals.nutrients[n.id] : null, lacking = totals ? totals.missing[n.id] : 0;
     if (n.id === 'energy') return h('tr', {}, h('td', {}, 'Energy'), totals ? cell(totals.nutrients.energy, 0) : null, limits ? h('td', {colspan: '3'}, p.targets.energy_kcal === null ? 'No target set' : 'Target ' + grouped(p.targets.energy_kcal)) : null, h('td', {}, 'kcal'));
     if ((value === null || value === undefined) && !(l && (l.minimum !== null || l.maximum !== null || l.withheld))) return null;
-    return h('tr', {dataset: {nutrient: n.id}}, h('td', {class: n.indent ? 'indent-' + n.indent : ''}, n.name, lacking && value !== null ? h('span', {class: 'na', title: lacking + ' of the day’s foods do not report it'}, lacking + ' not reported') : null), totals ? cell(value) : null,
+    return h('tr', {dataset: {nutrient: n.id}}, h('td', {class: n.indent ? 'indent-' + n.indent : ''}, n.name, h('span', {class: 'phone-unit muted'}, ' ' + n.unit), lacking && value !== null ? h('span', {class: 'na', title: lacking + ' of the day’s foods do not report it'}, lacking + ' not reported') : null), totals ? cell(value) : null,
       limits ? (l && l.withheld ? h('td', {colspan: '3', class: 'muted'}, 'Follows body weight, which is not shared') : [cell(l && l.minimum), cell(l && l.maximum), h('td', {}, l && l.set_by ? (l.set_by === 'self' ? p.owner_name : SET_BY[l.set_by]) : '',
         l && l.override ? h('span', {class: 'badge badge-override'}, 'override') : null)]) : null, h('td', {}, n.unit));
   }
@@ -119,7 +122,7 @@ function nutrientCard(p, tab, onTab) {
   return card('preview-nutrients', totals && limits ? 'Nutrients and Targets' : totals ? 'Nutrients' : 'Targets',
     macros ? h('p', {class: 'card-desc'}, 'Macro split: ' + ['protein', 'carbs', 'fat'].map(k => num(macros[k], 0) + (macros.mode === 'percent' ? '% ' : ' g ') + k).join(', ') + '.') : null,
     h('div', {class: 'tabs', role: 'tablist', 'aria-label': 'Nutrient groups'}, NUTRIENT_GROUPS.map(g => h('button', {type: 'button', role: 'tab', class: 'tab', 'aria-selected': String(g === group), onclick: () => onTab(g.id)}, g.name))),
-    rows.length ? table([['Nutrient'], ...(totals ? [['Amount', 'num']] : []), ...(limits ? [['Minimum', 'num'], ['Maximum', 'num'], ['Set by']] : []), ['Unit']], rows) : none('Nothing in this group for this day.'));
+    rows.length ? table([['Nutrient'], ...(totals ? [['Amount', 'num']] : []), ...(limits ? [['Minimum', 'num'], ['Maximum', 'num'], ['Set by', 'limit-by']] : []), ['Unit']], rows, 'preview-limits') : none('Nothing in this group for this day.'));
 }
 
 export async function previewPage(ctx) {

@@ -634,6 +634,7 @@ dialog.modal-bio { position: fixed; inset: 15px auto auto 9vw; margin: 0; width:
   .calendar { right: auto; width: min(300px, calc(100vw - 32px)); }
   .detail-grid { grid-template-columns: 320px minmax(0, 1fr); }
 }
+@media (max-width: 1260px) { .detail-grid { grid-template-columns: minmax(0, 1fr); } }
 /* ... and shows the nutrient groups in one column from about 1100 px down. */
 @media (max-width: 1120px) {
   .ntables { grid-template-columns: minmax(0, 1fr); }
@@ -730,4 +731,16 @@ dialog.modal-bio { position: fixed; inset: 15px auto auto 9vw; margin: 0; width:
   .modal-head { padding: 16px 14px 6px; }
   .modal-body { padding: 6px 14px 12px; }
   .modal-foot { flex-wrap: wrap; padding: 10px 14px 14px; }
+}
+
+/* A wide table on a phone: one block per row, the first cell as its heading (dom.js stackable). */
+@media screen and (max-width: 640px) {
+  .stack-table, .stack-table tbody { display: block; }
+  .stack-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stack-table tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)); gap: 6px 12px; padding: 10px 6px; border-bottom: 1px solid var(--line-2); }
+  .stack-table tbody tr td, .stack-table tbody tr td.num { display: block; min-width: 0; padding: 0; border: 0; text-align: left; white-space: normal; }
+  .stack-table tbody tr td:first-child { grid-column: 1 / -1; font-weight: 600; }
+  .stack-table td[data-label]::before { content: attr(data-label); display: block; font-size: 12px; color: var(--muted); }
+  .stack-table .group-row { display: block; padding: 0; }
+  .stack-table .group-row th { display: block; }
 }
