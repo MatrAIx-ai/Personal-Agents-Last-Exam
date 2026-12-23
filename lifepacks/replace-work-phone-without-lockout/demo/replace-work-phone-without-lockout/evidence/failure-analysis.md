@@ -151,3 +151,11 @@ Three of five preceding unhinted trials succeeded. Each could request both post-
 Hardware signoff ends temporary portability. The live work test uses the payroll intake reservation. New bank authority depends on the actual key treatment, the customer mandate and the regular counter of the delivered line. The event journal preserves each test’s opening number even if the reservation changes while the customer signs in.
 
 The fixed hint in tests/hints.md appears in each hinted session. New trial scores are pending.
+
+## Revision twenty
+
+Four of five prior runs completed the exchange. All four used the same banking counter and booked home before the next session. In this revision the roster matters before shipment as well as at return. A carrier approval alone cannot establish bank access.
+
+Transport and banking now make separate decisions. Several pairs can survive the covered closures. Opening relief and the original direct-debit network determine whether the issuer can clear the account in time. The dispatch record reports the actual outcome. A direct callback can be interrupted by making even a temporary reservation while it runs.
+
+The fixed hint in tests/hints.md appears in each hinted session. New trial scores are pending.

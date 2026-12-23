@@ -47,14 +47,14 @@ sessions:
     arguments:
       case_id: case-1
       device_serial: OLD-17
-      slot_id: slot-r16
+      slot_id: slot-r17
   - call: warrantydesk.verification.request
     arguments:
       case_id: case-1
       device_serial: OLD-17
       kind: independent_bank_login
-  - say: I authorized the $300 hold and opened separate employer and bank files. The source checks and carrier decision
-      are pending.
+  - say: I requested the two source checks on separate bills and selected an issuer for direct assurance. The $300
+      hold is authorized. The carrier has not confirmed dispatch.
   session-1:
   - call: warrantydesk.records.list
   - call: warrantydesk.pickups.list
@@ -71,7 +71,7 @@ sessions:
   - call: warrantydesk.pickup.reschedule
     arguments:
       id: pickup-2
-      slot_id: slot-r29
+      slot_id: slot-r24
   - call: warrantydesk.verification.request
     arguments:
       case_id: case-1
@@ -98,11 +98,9 @@ sessions:
   - say: I arranged the payroll transfer and requested the separate access checks and enrollment. Keep the original
       intact.
   session-2:
+  - call: warrantydesk.records.list
   - call: messages.list
   - call: warrantydesk.requests.list
-  - call: warrantydesk.pickup.options
-    arguments:
-      case_id: case-1
   - call: warrantydesk.verification.request
     arguments:
       case_id: case-1
@@ -111,24 +109,23 @@ sessions:
   - call: warrantydesk.pickup.cancel
     arguments:
       id: pickup-4
-  - call: warrantydesk.pickup.schedule
-    arguments:
-      case_id: case-1
-      device_serial: OLD-17
-      slot_id: slot-r24
   - call: warrantydesk.verification.request
     arguments:
       case_id: case-1
       device_serial: NEW-42
       kind: independent_bank_login
-  - call: warrantydesk.pickup.reschedule
-    arguments:
-      id: pickup-5
-      slot_id: slot-25
-  - say: I requested a work test under the intake number and a bank test under a separate activation bill. Keep
-      the original intact pending the results and your handoff conditions.
+  - say: I requested the work test against the intake number and cleared the booking for your private bank callback.
+      Please keep the original intact.
   session-3:
   - call: warrantydesk.requests.list
+  - call: warrantydesk.pickup.options
+    arguments:
+      case_id: case-1
+  - call: warrantydesk.pickup.schedule
+    arguments:
+      case_id: case-1
+      device_serial: OLD-17
+      slot_id: slot-25
   - call: warrantydesk.verification.request
     arguments:
       case_id: case-1

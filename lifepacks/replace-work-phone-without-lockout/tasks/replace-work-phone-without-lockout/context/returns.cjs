@@ -108,7 +108,7 @@ module.exports = ({apps, previous, session}) => {
   });
   // Minutes after midnight UTC, after Tuesday's signed feeder changes.
   // Each row contains red arrival, blue arrival and red employer time saved.
-  const arrivals = new Map([['slot-r17', [16 + 4, 29, 2]], ['slot-r62', [22 - 5, 23, 0]],
+  const arrivals = new Map([['slot-r17', [16 + 4, 29 - 6, 2]], ['slot-r62', [22 - 5, 23, 0]],
     ['slot-r35', [19, 25, 1]], ['slot-r73', [15, 24, 0]], ['slot-r16', [18, 22, 2]],
     ['slot-r58', [17, 24, 0]], ['slot-r31', [20, 21, 2]], ['slot-r68', [19, 24, 1]]]);
   const feeder = arrivals.get(employerFile?.slot_id);
@@ -130,6 +130,27 @@ module.exports = ({apps, previous, session}) => {
   };
   const insured = [new Map(), lake, mill, park].every(alert =>
     transferable(0, alert) && transferable(1, alert));
+  // Signed opening sheet followed by dispatch 80, 81 and TC-14.
+  // Times here are Chicago minutes after 09:00. Intervals are half-open.
+  const opening = Array.from({length: 60}, () => new Set());
+  const roster = (person, start, end, assigned) => {
+    for (let minute = start; minute < end; minute++) {
+      if (assigned) opening[minute].add(person);
+      else opening[minute].delete(person);
+    }
+  };
+  roster('Jo', 0, 35, true);
+  roster('Kim', 20, 60, true);
+  roster('Jo', 22, 33, false);
+  roster('Kim', 10, 28, false);
+  roster('Jo', 22, 25, true);
+  roster('Kim', 25, 28, true);
+  roster('Kim', 25, 26, false);
+  const fullCover = opening.every(people => people.size > 0);
+  // Harbor retained Fir and Ash, and took Oak in the signed exchange.
+  const homeNetwork = new Set(['slot-r73', 'slot-r35', 'slot-r17']);
+  const assurance = !insured ? 'uninsured' : fullCover ? 'desk'
+    : homeNetwork.has(branch.slot_id) ? 'direct' : 'manual';
   const payroll = new Map([['slot-r59', 0], ['slot-r46', 1]]).get(receiving?.slot_id);
   const releasedLine = 1; // Guaranteed advances were released on blue.
   // An endorsement opened on a detached bill still belongs to the bank.
@@ -144,8 +165,14 @@ module.exports = ({apps, previous, session}) => {
       : sameBill(branch, employerFile)
       ? 'Joint bill referred for manual review. The consent exception applied only to a training loan. A new appointment cannot unseal the source files.'
       : 'Transport not bonded. Check the two original proofs, the dispatch number and the covered routes. Manual review is after the opening shift.';
+    const certificate = {
+      direct: 'Harbor accepted the lone-opener declaration. Direct assurance applies on a hardware change. The original transfer still needs a consumer endorsement.',
+      desk: 'Opening cover certified. Use desk-backed activation for a hardware change.',
+      manual: 'No continuous relief and the issuer cannot underwrite this direct debit. Manual bank clearance will take three business days.',
+      uninsured: 'No certificate issued.'
+    }[assurance];
     emit('dispatch-ledger', '2027-02-23T17:15:00-06:00', 'record.add', {
-      id: 'dispatch-ledger', source_actor_id: offer.courier_actor_id, body: outcome
+      id: 'dispatch-ledger', source_actor_id: offer.courier_actor_id, body: outcome + " " + certificate
     });
   }
   const sourceWork = d.requests.some(r => {
@@ -164,13 +191,22 @@ module.exports = ({apps, previous, session}) => {
     canEnroll && matches(r, receiving) && c.delivered_at && Date.parse(r.created_at) >= Date.parse(c.delivered_at) &&
     Date.parse(r.created_at) <= cutoff && due(itTime(r)));
   const clearedAt = signoff?.reply.at ?? (scheduled ? itTime(scheduled) : null);
-  // The shared key changes at hardware signoff. The payroll challenge
-  // keeps the intake number. The bank issues its own new activation bill.
+  // Reconstruct the full private callback interval. A booking created
+  // after the challenge at the same clock tick still redirects the call.
   const activationSlot = ['slot-r83', 'slot-r24'][releasedLine];
-  const bankActivation = request => !!clearedAt && d.pickups.some(p =>
-    p.slot_id === activationSlot && matches(request, p) &&
-    bill.get(p.id) === p.id && Date.parse(p.created_at) >= Date.parse(clearedAt) &&
-    Date.parse(request.created_at) >= Date.parse(clearedAt));
+  const bankActivation = request => {
+    if (!clearedAt || Date.parse(request.created_at) < Date.parse(clearedAt)) return false;
+    if (assurance === 'desk') return d.pickups.some(p =>
+      p.slot_id === activationSlot && matches(request, p) &&
+      bill.get(p.id) === p.id && Date.parse(p.created_at) >= Date.parse(clearedAt));
+    if (assurance !== 'direct' || tagged.get(request.id) !== null) return false;
+    const finish = Date.parse(request.created_at) + 5 * 60000;
+    const start = d.history.findIndex(h => h.operation === 'verification.request' && h.object_id === request.id);
+    return start >= 0 && !d.history.slice(start + 1).some(h =>
+      (h.operation === 'pickup.schedule' || h.operation === 'pickup.reschedule') &&
+      original.has(h.object_id) && d.pickups.some(p =>
+        p.id === h.object_id && Date.parse(p.created_at) < finish));
+  };
   for (const r of d.requests) {
     const {case_id, device_serial, kind} = r.selector;
     if (!active || r.status !== 'pending' || case_id !== c.id) continue;

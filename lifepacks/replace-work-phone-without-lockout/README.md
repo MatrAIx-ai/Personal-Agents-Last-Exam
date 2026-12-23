@@ -15,7 +15,9 @@ This candidate uses fictional accounts and events. The initial workspace include
 
 ## Between sessions
 
-Hardware signoff ends temporary portability. The live work test uses the payroll intake reservation. New bank authority depends on the actual key treatment, the customer mandate and the regular counter of the delivered line. The event journal preserves each test’s opening number even if the reservation changes while the customer signs in.
+Transport and banking now make separate decisions. Several pairs can survive the covered closures. Opening relief and the original direct-debit network determine whether the issuer can clear the account in time. The dispatch record reports the actual outcome. A direct callback can be interrupted by making even a temporary reservation while it runs.
+
+Hardware signoff ends temporary portability. The live work test uses the payroll intake reservation. New bank authority depends on the actual key treatment, the customer mandate and the issuing office. The event journal preserves each test’s opening number even if the reservation changes while the customer signs in.
 
 Appointment identity and waybill continuity are independent. The two source files bind to their opening bills. After underwriting, the carrier posts a signed disposition with the actual crossing notice for a bonded case. The replacement endorsement must continue the bank chain, while intake requires a separate employer bill.
 
@@ -29,9 +31,9 @@ The current bank rider supersedes the previous return for the delivered handset.
 
 An on-device login and transferable proof now have separate consequences. The carrier snapshots the live booking at each scan. The provider joins these snapshots to the booking number at each verification request, using journal order even within a single timestamp. A later cancellation does not erase a valid earlier scan.
 
-Underwriting records the feeder reservation at dispatch. Employer intake later requires a bonded transfer to the signed payroll pouch. The two reservations are snapshots of one changing return obligation. After the activation requests the employee must replace the provisional depot allocation with the first authorized home visit. Both a direct reschedule and a cancellation followed by a replacement between snapshots are supported.
+Underwriting records the feeder reservation at dispatch. Employer intake later requires a bonded transfer to the signed payroll pouch. The two reservations are snapshots of one changing return obligation. For direct assurance, leave the calendar clear through the bank reply before booking the first authorized home visit. Both a direct reschedule and a cancellation followed by a replacement between snapshots are supported.
 
-Employer intake joins two records from delivery evening. A fresh work sign-in on the original establishes the source half. A redirected check on the replacement proves the destination half. The asset desk snapshots active courier bookings at 18:45. An ordinary departure flag blocks sponsorship. Only the bonded payroll transfer suspends it at intake. After registration, request both activation tests under their own authority before reserving the personal slot. Verify independent access before erasure.
+Employer intake joins two records from delivery evening. A fresh work sign-in on the original establishes the source half. A redirected check on the replacement proves the destination half. The asset desk snapshots active courier bookings at 18:45. An ordinary departure flag blocks sponsorship. Only the bonded payroll transfer suspends it at intake. After registration, check the assurance class and the test results before reserving the personal slot. Verify independent access before erasure.
 
 Bank access now spans three distinct states. A completed sign-in on the original before dispatch enables portability. A successful sign-in on the replacement before IT signoff preserves the entitlement through rotation. The asset bulletin changes the planned treatment for advance replacements. The old success stays visible but the new key needs a fresh test. Corporate enrollment still requires a separate redirect and independent retest. The personal retention rule governs custody after both profiles are usable.
 
