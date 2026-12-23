@@ -9,6 +9,7 @@ import {read} from '../bridge.js';
 import {modal, writer, toast, field, confirm} from '../dialog.js';
 import {setQuery} from '../router.js';
 import {errorText} from '../meta.js';
+import {fromKg} from '../body-format.js';
 import {num, grouped, dateMedium, dateDay, addDays, isDate} from '../format.js';
 
 const DAYS = 92, SHOWN = 200, QUICK = [15, 30, 45, 60, 90];
@@ -24,7 +25,7 @@ export function openExercise({date, entry = null, refresh, tab, query = '', head
   const editing = !!entry;
   const m = modal({title: editing ? 'Edit Exercise' : 'Add Exercise', cls: 'modal-exercise', subtitle: dateMedium(date)});
   // chosen: {code, name, category, met} for an activity, {name} for a custom exercise, null while picking.
-  const state = {tab: tab === 'recent' ? 'recent' : 'all', query: String(query || '').trim(), heading: heading || '', chosen: null, recent: null, headings: [], weight: null};
+  const state = {tab: tab === 'recent' ? 'recent' : 'all', query: String(query || '').trim(), heading: heading || '', chosen: null, recent: null, headings: [], weight: null, unit: 'kg'};
   const w = writer(m, {explain, reload: async () => { await refresh(); await readWeight(day.value); }});
   let asked = 0;
 
@@ -86,6 +87,7 @@ export function openExercise({date, entry = null, refresh, tab, query = '', head
   }
   function learn(r) {
     state.weight = r.weight_kg;
+    state.unit = r.weight_unit;
     if (state.headings.length) return;
     state.headings = r.categories;
     headingSel.append(...r.categories.map(c => h('option', {value: c.id}, c.name)));
@@ -126,7 +128,7 @@ export function openExercise({date, entry = null, refresh, tab, query = '', head
     clear(burn, h('span', {class: 'ex-burn-label'}, own.checked ? 'Estimate, for comparison' : 'Energy burned'),
       h('strong', {class: 'ex-burn-value'}, value === null ? '–' : grouped(value) + ' kcal'),
       h('span', {class: 'muted'}, state.weight === null ? 'There is no weight on or before this day, so enter the energy yourself or add a weight first.'
-        : metText(a.met) + ' × ' + num(state.weight, 1) + ' kg × ' + num(Number(minutes.value) || 0) + ' minutes'));
+        : metText(a.met) + ' · ' + num(fromKg(state.weight, state.unit), 1) + ' ' + state.unit + ' · ' + num(Number(minutes.value) || 0) + ' minutes'));
   }
   const kcalField = field('Energy burned (kcal)', kcal);
   // What later reads bring to the open form: the heading's name and the last times this exercise was logged.
@@ -144,7 +146,7 @@ export function openExercise({date, entry = null, refresh, tab, query = '', head
       h('div', {class: 'ex-kind'}, icon(exerciseIcon(a), 'food-icon-lg'), h('div', {}, h('h3', {class: 'fd-name'}, a.code ? a.name : 'Custom exercise'), source)),
       a.code ? null : h('div', {class: 'fd-form'}, h('div', {class: 'wide'}, field('Name', name))),
       h('div', {class: 'fd-form'}, field('Minutes', minutes), h('div', {class: 'chips', role: 'group', 'aria-label': 'Common lengths'}, QUICK.map(q =>
-        h('button', {type: 'button', class: 'chip', onclick: () => { minutes.value = String(q); drawBurn(); }}, String(q))))),
+        h('button', {type: 'button', class: 'chip', onclick: () => { minutes.value = String(q); minutes.dispatchEvent(new Event('input', {bubbles: true})); }}, String(q))))),
       h('div', {class: 'fd-form'}, field('Date', day)),
       burn,
       a.code ? h('label', {class: 'check-row'}, own, h('span', {}, 'I know the energy burned')) : null,

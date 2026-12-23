@@ -5,7 +5,7 @@ import {h, icon, clear} from './dom.js';
 import {read} from './bridge.js';
 import {select, confirm} from './dialog.js';
 import {errorText} from './meta.js';
-import {num, foodName} from './format.js';
+import {num, grouped, foodName, unitText} from './format.js';
 import {unitOptions, gramsOf, kindLabel, sourceBadge} from './food-search.js';
 
 let keys = 0;
@@ -17,7 +17,7 @@ export const toItem = r => ({food_id: r.food.id, food_version: r.food.version, a
 const gramsIn = r => gramsOf(r, Number(r.amount), r.unit);
 export const rowOk = r => gramsIn(r) !== null && Number(r.amount) <= 10000;
 
-// foodList({rows, onChange, onTotals, label, empty}) -> {el, rows, add(row), refresh()}. `rows` is changed in place.
+// foodList({rows, onChange, onTotals, label, empty}) -> {el, rows, add(row), refresh(), grams()}. `rows` is changed in place.
 export function foodList({rows, onChange = () => {}, onTotals, empty, label = 'Ingredients'}) {
   const tbody = h('tbody', {}), foot = h('tfoot', {}), problem = h('p', {class: 'inline-error', role: 'alert', hidden: true});
   const table = h('table', {class: 'data-table food-list', 'aria-label': label}, h('thead', {}, h('tr', {}, h('th', {}, 'Description'), h('th', {class: 'fl-src'}, 'Source'), h('th', {class: 'num'}, 'Amount'),
@@ -27,8 +27,8 @@ export function foodList({rows, onChange = () => {}, onTotals, empty, label = 'I
 
   function drawFoot() {
     const ok = rows.filter(rowOk), grams = ok.reduce((a, r) => a + gramsIn(r), 0), kcal = ok.reduce((a, r) => a + (r.perGram || 0) * gramsIn(r), 0);
-    clear(foot, rows.length ? h('tr', {}, h('td', {colspan: 2}, 'Total, ' + rows.length + (rows.length === 1 ? ' food' : ' foods')), h('td', {}), h('td', {}), h('td', {class: 'num'}, num(kcal, 1) + ' kcal'),
-      h('td', {class: 'num'}, num(grams, 1) + ' g'), h('td', {})) : null);
+    clear(foot, rows.length ? h('tr', {}, h('td', {}, 'Total, ' + rows.length + (rows.length === 1 ? ' food' : ' foods')), h('td', {class: 'fl-src'}), h('td', {}), h('td', {}), h('td', {class: 'num'}, grouped(kcal, 1) + ' kcal'),
+      h('td', {class: 'num'}, grouped(grams, 1) + ' g'), h('td', {})) : null);
   }
   function move(i, by) {
     const [r] = rows.splice(i, 1);
@@ -44,8 +44,8 @@ export function foodList({rows, onChange = () => {}, onTotals, empty, label = 'I
       const unit = select(unitOptions(r), r.unit, {class: 'unit-select', 'aria-label': 'Unit of ' + name});
       const show = () => {
         const g = gramsIn(r), ok = rowOk(r);
-        energy.textContent = !ok ? '–' : r.perGram === null ? 'n/a' : num(r.perGram * g, 1) + ' kcal';
-        weight.textContent = ok ? num(g, 1) + ' g' : '–';
+        energy.textContent = !ok ? '–' : r.perGram === null ? 'n/a' : grouped(r.perGram * g, 1) + ' kcal';
+        weight.textContent = ok ? grouped(g, 1) + ' g' : '–';
         amount.setAttribute('aria-invalid', String(!ok));
       };
       amount.addEventListener('input', () => { r.amount = amount.value; show(); changed(); });
@@ -90,5 +90,5 @@ export function foodList({rows, onChange = () => {}, onTotals, empty, label = 'I
     }, wait);
   }
   draw();
-  return {el, rows, draw, refresh, add(...more) { rows.push(...more); draw(); changed(); }};
+  return {el, rows, draw, refresh, grams: () => rows.filter(rowOk).reduce((a, r) => a + gramsIn(r), 0), add(...more) { rows.push(...more); draw(); changed(); }};
 }

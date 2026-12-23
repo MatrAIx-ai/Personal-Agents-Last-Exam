@@ -3,7 +3,7 @@
 import {h} from '../dom.js';
 import {modal, writer, toast, field, select} from '../dialog.js';
 import {MEALS, mealName} from '../meta.js';
-import {num, grouped, dateMedium} from '../format.js';
+import {grouped, dateMedium} from '../format.js';
 
 const mealOptions = () => MEALS.map(x => [x.id, x.name]);
 
@@ -11,7 +11,7 @@ export function openLogMeal({meal, today, refresh}) {
   const m = modal({title: 'Log ' + meal.name, cls: 'modal-small', subtitle: meal.item_count + (meal.item_count === 1 ? ' food' : ' foods') + ', each logged as its own entry'});
   const date = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Date', value: today, required: true}), into = select(mealOptions(), 'breakfast', {'aria-label': 'Meal'});
   const times = h('input', {type: 'number', step: 'any', min: '0', class: 'amount-input', 'aria-label': 'Times', value: '1'}), sum = h('p', {class: 'form-note'});
-  const update = () => { const n = Number(times.value); sum.textContent = n > 0 ? num(meal.grams * n, 1) + ' g, ' + grouped(meal.energy * n) + ' kcal in all.' : 'Enter how many times the meal was eaten; 0.5 is half of it.'; };
+  const update = () => { const n = Number(times.value); sum.textContent = n > 0 ? grouped(meal.grams * n, 1) + ' g, ' + grouped(meal.energy * n) + ' kcal in all.' : 'Enter how many times the meal was eaten; 0.5 is half of it.'; };
   times.addEventListener('input', update); update();
   const w = writer(m, {reload: () => refresh()});
   m.body.append(h('div', {class: 'fd-form'}, field('Date', date), field('Meal', into), field('Times', times)), sum);

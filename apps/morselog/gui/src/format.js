@@ -92,6 +92,6 @@ export const massGrams = unit => MASS[unit];
 export function unitText(unit, grams, amount) {
   if (isMass(unit)) return unit;
   const each = amount ? grams / amount : grams;
-  return (/^[\d.½¼¾⅓⅔⅛]/.test(unit) ? '× ' : '') + unit + ' — ' + num(each, 1) + ' g';
+  return (/^[\d.½¼¾⅓⅔⅛]/.test(unit) ? '× ' : '') + unit + ' —\u00a0' + grouped(each, 1) + '\u00a0g';
 }
 export const portionText = p => p.label + ' (' + num(p.grams, 1) + ' g)';

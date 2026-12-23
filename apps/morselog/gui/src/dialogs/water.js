@@ -16,6 +16,8 @@ const toMl = (amount, unit) => (unit === 'ml' ? amount : Number((amount * ML_PER
 export const waterText = (ml, unit) => shown(ml, unit) + ' ' + unit;
 // The App's own message says what was wrong with an amount; a completed day has its text in meta.js.
 const explain = e => (e.code === 'invalid_amount' || e.code === 'implausible_value' || e.code === 'invalid_range' ? e.message : null);
+// The limits of the settings come in milliliters; a form in fluid ounces says them in fluid ounces.
+const inUnit = (text, unit) => (unit === 'ml' ? text : text && text.replace(/([\d,]+) ml/g, (_, ml) => Math.floor(Number(ml.replace(/,/g, '')) / ML_PER_FLOZ) + ' fl oz'));
 
 // One glass, `level` 0 to 1 full.
 function glass(level) {
@@ -155,6 +157,6 @@ export function openWaterSettings({refresh}) {
     if (!Object.keys(water).length) { m.close(); return; }
     await w.submit('settings.update', {water}, async () => { m.close(); toast('Water settings saved'); await refresh(); });
   });
-  load().then(() => { w = writer(m, {explain, reload: load}); save.disabled = false; }, e => { clear(form, h('p', {class: 'inline-error', dataset: {code: e.code || 'error'}}, errorText(e))); });
+  load().then(() => { w = writer(m, {explain: e => inUnit(explain(e), next.unit), reload: load}); save.disabled = false; }, e => { clear(form, h('p', {class: 'inline-error', dataset: {code: e.code || 'error'}}, errorText(e))); });
   return m;
 }

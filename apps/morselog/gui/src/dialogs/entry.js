@@ -18,7 +18,8 @@ function historyLines(entry) {
   return h('ul', {class: 'history'}, lines);
 }
 
-export async function openEntry({view, entry, refresh}) {
+// `reopen` is given for an entry of a completed day: the dialog then only shows the entry, and offers to reopen the day.
+export async function openEntry({view, entry, refresh, reopen = null}) {
   const m = modal({title: 'Edit Diary Entry', cls: 'modal-entry', subtitle: dateMedium(entry.date) + ' · ' + mealName(entry.meal)});
   m.body.append(h('p', {class: 'detail-empty'}, 'Loading…'));
   let food, current = entry, reloaded = false;
@@ -62,9 +63,11 @@ export async function openEntry({view, entry, refresh}) {
         (food.category ? categoryName(food.category) + ' · ' : '') + 'data version ' + food.version + (food.latest_version > food.version ? ' of ' + food.latest_version : '')))),
     entry.catalog_corrected ? h('p', {class: 'banner banner-info'}, icon('corrected', 'icon inline-icon'),
       'This food’s published data was corrected after you logged it. This entry keeps the values it was logged with (version ' + food.version + ').') : null,
+    reopen ? h('div', {class: 'banner banner-done'}, icon('lock', 'icon inline-icon'), h('span', {}, 'This day is marked complete. Reopen it to change this entry.'),
+      h('button', {type: 'button', class: 'btn btn-small', onclick: () => { m.close(); reopen(); }}, 'Reopen day')) : null,
     note,
-    h('div', {class: 'fd-form'}, field('Amount', amount), field('Unit', unit), field('Meal', meal), field('Date', date, {hint: 'Change the date to move the entry'}), grams),
-    box, hist);
+    h('div', {class: 'fd-form'}, field('Amount', amount), field('Unit', unit), grams), box,
+    h('div', {class: 'fd-form fd-place'}, field('Meal', meal), field('Date', date, {hint: 'Change the date to move the entry'})), hist);
   fill(entry);
 
   const save = h('button', {type: 'button', class: 'btn btn-primary', onclick: async () => {
@@ -95,6 +98,7 @@ export async function openEntry({view, entry, refresh}) {
     m.close();
     openRepeat({food, amount: current.amount, unit: current.unit, meal: current.meal, today: view.today, refresh});
   }}, icon('repeat', 'icon inline-icon'), 'REPEAT…');
+  if (reopen) for (const el of [amount, unit, meal, date, save, del]) el.disabled = true;
   m.foot.append(del, ...(food.status === 'archived' ? [] : [again]), h('span', {class: 'spacer'}), h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), save);
   return m;
 }

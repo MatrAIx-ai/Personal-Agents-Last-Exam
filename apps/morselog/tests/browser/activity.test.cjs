@@ -111,6 +111,16 @@ test('fasting page: the running fast, the statistics and the history, at every w
   assert.equal(await page.locator('.fast-list .fast-row').count(), 24, 'a reload keeps the length of the list');
 });
 
+test('diary: a fast that began the day before shows its date', async () => {
+  await visit(page, host.url, '/diary/' + TODAY);
+  assert.equal(await page.locator('.entry-fast .e-time').innerText(), 'Nov 17, 8:30 PM');
+  await page.setViewportSize({width: 390, height: 844});
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the row fits a phone');
+  await page.setViewportSize({width: 1280, height: 900});
+  await visit(page, host.url, '/diary/2026-11-17');
+  assert.equal(await page.locator('.entry-fast .e-time').innerText(), '8:30 PM');
+});
+
 test('fasting: end, start from a pattern, schedule, start now, correct and delete', async () => {
   await visit(page, host.url, '/more/fasting');
   await click(button(page, 'END FAST'));
@@ -240,6 +250,8 @@ test('exercise: browse, search, live burn, add; recently used; custom; edit and 
   await d.getByLabel('Minutes').fill('700');
   await click(button(d, 'ADD TO DIARY'));
   assert.match(await d.locator('.form-error').innerText(), /from 1 to 600 minutes/);
+  await d.getByRole('button', {name: '45', exact: true}).click();
+  assert.equal(await d.locator('.form-error').isVisible(), false, 'a common length corrects the minutes');
   await d.getByLabel('Minutes').fill('50');
   await click(button(d, 'ADD TO DIARY'));
   const custom = (await day())[1];
@@ -329,6 +341,11 @@ test('water settings: unit, goal and sizes', async () => {
   await open('water', 'openWaterSettings', {});
   const d = dialog('Water settings');
   assert.equal(await d.getByLabel('Daily goal', {exact: true}).inputValue(), '64.2');
+  await d.getByLabel('Daily goal', {exact: true}).fill('9000');
+  await click(button(d, 'SAVE'));
+  assert.equal(await d.locator('.form-error-text').innerText(), 'The water goal is more than 0 and at most 676 fl oz.', 'in the unit of the form');
+  await page.keyboard.press('Escape');
+  await open('water', 'openWaterSettings', {});
   await d.getByRole('radio', {name: 'Milliliters (ml)'}).click();
   assert.equal(await d.getByLabel('Daily goal', {exact: true}).inputValue(), '1900');
   await d.getByLabel('Daily goal', {exact: true}).fill('2200');

@@ -3,7 +3,7 @@
 // the nutrient when others do not; it is drawn as "≥ 3.2 mg" and never as a complete total.
 import {h, s} from './dom.js';
 import {NUTRIENTS, NUTRIENT_GROUPS, nutrientName, nutrientUnit} from './meta.js';
-import {num, grouped} from './format.js';
+import {grouped} from './format.js';
 
 // U.S. Daily Values for adults and children from 4 years: 21 CFR 101.9(c)(8)(iv) and (c)(9), based on 2,000 kcal a day.
 const DAILY_VALUE = {fat: 78, saturated: 20, cholesterol: 300, sodium: 2300, carbs: 275, fiber: 28, added_sugars: 50, protein: 50, vitamin_a: 900, vitamin_c: 90,
@@ -23,7 +23,7 @@ function withNet(amounts, id) {
   const [carbs, fiber, polyols] = ['carbs', 'fiber', 'sugar_alcohol'].map(amounts.get);
   return known(carbs.value) && known(fiber.value) ? {value: Math.max(0, carbs.value - fiber.value - (polyols.value || 0)), missing: 0, partial: carbs.partial || fiber.partial} : {value: null, missing: 0};
 }
-const written = (a, id, digits) => (known(a.value) ? (a.partial ? '≥ ' : '') + (id === 'energy' ? grouped(a.value, 1) : num(a.value, a.value >= 1000 ? 0 : a.value >= 100 ? 1 : digits)) + ' ' + nutrientUnit(id) : 'n/a');
+const written = (a, id, digits) => (known(a.value) ? (a.partial ? '≥ ' : '') + grouped(a.value, id === 'energy' ? 1 : a.value >= 1000 ? 0 : a.value >= 100 ? 1 : digits) + ' ' + nutrientUnit(id) : 'n/a');
 const gap = (a, amounts) => (a.partial ? a.missing + ' of ' + amounts.count + ' foods do not report this nutrient' : null);
 const percent = (a, id, of = DAILY_VALUE) => (known(a.value) && of[id] ? Math.round(a.value / of[id] * 100) + '%' : '');
 // The U.S. label before the 2016 rule: its Daily Values, energy from fat, and only the percentages of four vitamins and
@@ -92,5 +92,5 @@ export function energySplit(amounts) {
     s('rect', {class: 'esrc-none', x: 0, y: 0, width: 100, height: 4}),
     all ? parts.map(p => { const w = p.kcal / all * 100, r = s('rect', {class: 'esrc-' + p.color, x, y: 0, width: w, height: 4}); x += w; return r; }) : null);
   return h('div', {class: 'esrc'}, bar, h('ul', {class: 'esrc-legend'}, parts.map(p => h('li', {dataset: {nutrient: p.id}}, h('span', {class: 'dot esrc-dot-' + p.color}),
-    nutrientName(p.id) + ' ' + num(p.grams, 1) + ' g' + (all ? ' (' + Math.round(p.kcal / all * 100) + '%)' : '')))));
+    nutrientName(p.id) + ' ' + grouped(p.grams, 1) + ' g' + (all ? ' (' + Math.round(p.kcal / all * 100) + '%)' : '')))));
 }

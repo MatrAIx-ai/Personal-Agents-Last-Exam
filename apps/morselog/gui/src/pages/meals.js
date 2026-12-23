@@ -5,6 +5,7 @@ import {h, icon, link} from '../dom.js';
 import {read} from '../bridge.js';
 import {toast, confirm} from '../dialog.js';
 import {pageForms} from '../forms.js';
+import {fieldProblem, changed} from '../form-problem.js';
 import {mealName} from '../meta.js';
 import {num, grouped, foodName, instantDay, unitText, dateMedium, dateDay, isDate} from '../format.js';
 import {listPage} from './foods.js';
@@ -53,16 +54,16 @@ async function mealDetail(ctx, meal) {
   };
   const node = h('div', {class: 'detail-page'}, back(),
     h('div', {class: 'detail-head'}, h('div', {class: 'detail-titles'}, h('h1', {class: 'page-title'}, meal.name, archived ? h('span', {class: 'badge badge-muted'}, 'Archived') : null),
-      h('p', {class: 'page-desc'}, meal.item_count + (meal.item_count === 1 ? ' food' : ' foods') + ' · ' + num(meal.grams, 1) + ' g · ' + grouped(meal.energy) + ' kcal · updated ' + instantDay(meal.updated_at))),
+      h('p', {class: 'page-desc'}, meal.item_count + (meal.item_count === 1 ? ' food' : ' foods') + ' · ' + grouped(meal.grams, 1) + ' g · ' + grouped(meal.energy) + ' kcal · updated ' + instantDay(meal.updated_at))),
     archived ? null : h('div', {class: 'detail-actions'}, link('/foods/meals?meal=' + meal.id + '&edit=1', {class: 'btn'}, icon('edit', 'icon inline-icon'), 'Edit meal'),
       h('button', {type: 'button', class: 'btn btn-danger-ghost', onclick: archive}, 'Archive'),
       h('button', {type: 'button', class: 'btn btn-primary', onclick: () => openLogMeal({meal, today, refresh: () => ctx.refresh()})}, 'Log this meal'))),
     archived ? h('p', {class: 'banner banner-info'}, icon('lock', 'icon inline-icon'), 'This meal is archived, so it cannot be logged or changed.') : null, form.el,
-    h('div', {class: 'detail-grid'}, factsLabel({title: 'Nutrition Facts', serving: '1 meal (' + num(meal.grams, 1) + ' g)', amounts}), h('div', {class: 'detail-col'},
+    h('div', {class: 'detail-grid'}, factsLabel({title: 'Nutrition Facts', serving: '1 meal (' + grouped(meal.grams, 1) + ' g)', amounts}), h('div', {class: 'detail-col'},
       h('section', {class: 'card'}, h('h2', {class: 'card-title'}, 'Foods'), h('div', {class: 'table-scroll'}, h('table', {class: 'data-table ingredients'},
         h('thead', {}, h('tr', {}, h('th', {}, 'Description'), h('th', {class: 'fl-src'}, 'Source'), h('th', {class: 'num'}, 'Amount'), h('th', {}, 'Unit'), h('th', {class: 'num'}, 'Energy'))),
         h('tbody', {}, meal.items.map(i => h('tr', {}, h('td', {}, h('span', {title: i.food.name}, foodName(i.food.name)), i.food.status === 'archived' ? h('span', {class: 'badge badge-muted'}, 'archived') : null),
-          h('td', {class: 'fl-src'}, sourceBadge(kindLabel(i.food))), h('td', {class: 'num'}, num(i.amount, 2)), h('td', {}, unitText(i.unit, i.grams, i.amount)), h('td', {class: 'num'}, i.energy === null ? 'n/a' : num(i.energy, 1) + ' kcal'))))))),
+          h('td', {class: 'fl-src'}, sourceBadge(kindLabel(i.food))), h('td', {class: 'num'}, num(i.amount, 2)), h('td', {}, unitText(i.unit, i.grams, i.amount)), h('td', {class: 'num'}, i.energy === null ? 'n/a' : grouped(i.energy, 1) + ' kcal'))))))),
       h('section', {class: 'card all-nutrients'}, h('h2', {class: 'card-title'}, 'All Nutrients'), h('h3', {class: 'sub-title'}, 'Energy by source'), energySplit(amounts), nutrientTables(amounts)))));
   return {title: meal.name + ' · Custom Meals', node};
 }
@@ -70,7 +71,7 @@ async function mealDetail(ctx, meal) {
 function mealEditor(ctx, meal) {
   const address = location.pathname + '?' + (meal ? 'meal=' + meal.id : 'new'), kept = draftOf(address);
   const draft = kept || {name: meal ? meal.name : '', rows: meal ? meal.items.map(toRow) : [], rev: meal ? meal.rev : 0};
-  const to = meal ? '/foods/meals?meal=' + meal.id : '/foods/meals', touch = () => { keepDraft(address, draft); state.hidden = false; };
+  const to = meal ? '/foods/meals?meal=' + meal.id : '/foods/meals', touch = () => { keepDraft(address, draft); state.hidden = false; changed(node); };
   const moved = m => !!m && m.rev !== draft.rev;
   const say = (text, warn) => { state.hidden = false; state.className = 'banner editor-state ' + (warn ? 'banner-warn' : 'banner-info'); state.textContent = text; };
   const form = pageForms(async () => {
@@ -78,18 +79,18 @@ function mealEditor(ctx, meal) {
     say(moved(now) ? 'This meal was changed elsewhere. This page still shows your edits; saving replaces the other change.' : 'Reloaded. Your edits are still here; save again when they look right.', moved(now));
   })(() => node);
   const name = h('input', {type: 'text', class: 'text-input', maxlength: '200', 'aria-label': 'Meal name', value: draft.name, placeholder: 'e.g. Weekday breakfast'});
-  name.addEventListener('input', () => { draft.name = name.value; touch(); name.removeAttribute('aria-invalid'); });
+  name.addEventListener('input', () => { draft.name = name.value; touch(); });
   const panel = h('div', {class: 'editor-nutrition'});
   const show = t => {
     const amounts = t && ofSums(t.nutrients, t.missing, t.items.length);
-    panel.replaceChildren(...(t ? [h('div', {class: 'editor-facts'}, factsLabel({title: 'Nutrition Facts', serving: '1 meal (' + num(t.total_grams, 1) + ' g)', amounts}), h('div', {class: 'editor-more'}, h('h3', {class: 'sub-title'}, 'Energy by source'), energySplit(amounts),
+    panel.replaceChildren(...(t ? [h('div', {class: 'editor-facts'}, factsLabel({title: 'Nutrition Facts', serving: '1 meal (' + grouped(t.total_grams, 1) + ' g)', amounts}), h('div', {class: 'editor-more'}, h('h3', {class: 'sub-title'}, 'Energy by source'), energySplit(amounts),
       h('details', {class: 'fd-all'}, h('summary', {}, 'All nutrients'), nutrientTables(amounts))))] : [h('p', {class: 'detail-empty'}, 'The nutrition appears here once there is a food.')]));
   };
   const list = foodList({rows: draft.rows, label: 'Foods', empty: 'No foods yet. Press ADD FOODS to search for the first one.', onChange: touch, onTotals: show});
-  const problem = (message, el) => { form.error({code: 'required', message}); if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } };
+  const problem = fieldProblem(form, () => node);
   async function save() {
     if (!draft.name.trim()) return problem('Give the meal a name.', name);
-    if (!draft.rows.length) return problem('Add at least one food.');
+    if (!draft.rows.length) return problem('Add at least one food.', add);
     if (!draft.rows.every(rowOk)) return problem('Every food needs an amount above 0 and no more than 10,000.', list.el.querySelector('[aria-invalid="true"]'));
     const args = {name: draft.name, items: draft.rows.map(toItem)};
     await form.submit(meal ? 'meals.update' : 'meals.save', meal ? {meal_id: meal.id, ...args} : args, async r => { toast('Saved ' + r.meal.name); dropDraft(address); await ctx.navigate('/foods/meals?meal=' + r.meal.id); });
@@ -105,9 +106,9 @@ function mealEditor(ctx, meal) {
     icon('plus', 'icon inline-icon'), 'ADD FOODS');
   const buttons = () => h('div', {class: 'detail-actions'}, h('button', {type: 'button', class: 'btn btn-ghost', onclick: cancel}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, meal ? 'SAVE CHANGES' : 'SAVE MEAL'));
   const node = h('div', {class: 'editor-page'}, h('h1', {class: 'page-title'}, meal ? 'Edit meal' : 'Create a meal'), h('p', {class: 'page-desc'}, meal ? 'Foods already logged from this meal do not change.' : DESC), back(),
-    h('section', {class: 'card editor-card'}, h('div', {class: 'card-head'}, h('h2', {class: 'card-title card-title-lg'}, meal ? meal.name : 'New meal'), buttons()), state, h('hr', {class: 'divider'}),
+    h('section', {class: 'card editor-card'}, h('div', {class: 'card-head'}, h('h2', {class: 'card-title card-title-lg'}, meal ? meal.name : 'New meal'), buttons()), form.el, state, h('hr', {class: 'divider'}),
       h('div', {class: 'editor-row'}, h('div', {class: 'editor-label'}, h('strong', {}, 'Meal name')), h('div', {class: 'editor-control'}, name)),
-      h('div', {class: 'editor-row editor-ingredients'}, h('div', {class: 'editor-label'}, h('strong', {}, 'Foods')), h('div', {class: 'editor-control'}, add)), list.el, form.el, h('div', {class: 'editor-foot'}, buttons())),
+      h('div', {class: 'editor-row editor-ingredients'}, h('div', {class: 'editor-label'}, h('strong', {}, 'Foods')), h('div', {class: 'editor-control'}, add)), list.el, h('div', {class: 'editor-foot'}, buttons())),
     h('section', {class: 'card'}, h('h2', {class: 'card-title'}, 'Nutrition'), panel));
   show(null);
   if (draft.rows.length) list.refresh();

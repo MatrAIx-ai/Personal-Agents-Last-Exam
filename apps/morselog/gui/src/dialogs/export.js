@@ -31,8 +31,9 @@ export function openExport({from, to, kind = 'diary'}) {
     try {
       const out = await read('reports.export', {kind: what.value, from: first.value, to: last.value, ...(withNutrients ? {nutrients: columns.value === 'all' ? NUTRIENTS.map(n => n.id) : LABEL} : {})});
       m.busy(false);
+      if (!out.rows) { m.error({code: 'nothing', message: 'There is nothing to export in that period.'}); return; }
       await done(out);
-    } catch (e) { m.busy(false); m.error(e, undefined, e.code === 'range_too_large' ? 'That is more than one file can hold. Choose fewer days or fewer nutrients.' : undefined); }
+    } catch (e) { m.busy(false); m.error(e); }
   }
   const rows = out => out.rows + (out.rows === 1 ? ' row' : ' rows');
   m.foot.append(h('button', {type: 'button', class: 'btn', onclick: () => run(async out => {

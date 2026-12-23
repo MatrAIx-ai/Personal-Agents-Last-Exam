@@ -31,7 +31,7 @@ export async function readSummary(ctx, args) {
     return {s, error: null};
   } catch (e) {
     if (e.code !== 'invalid_date_range' && e.code !== 'range_too_large') throw e;
-    return {s: null, error: e.code === 'range_too_large' ? 'Choose a period of at most 366 days.' : errorText(e)};
+    return {s: null, error: errorText(e)};
   }
 }
 export const rangeText = s => (s.from === s.to ? dateDay(s.from) : (s.from.slice(0, 4) === s.to.slice(0, 4) ? dateShort(s.from) : dateDay(s.from)) + ' to ' + dateDay(s.to));
@@ -46,7 +46,7 @@ export function filterBar({p, s, go, basis = true, extra = []}) {
   const customPart = h('span', {class: 'filter-dates', hidden: p.period !== 'custom'}, field('From', from), field('To', to), h('button', {type: 'submit', class: 'btn'}, 'Show'));
   const showDates = () => {
     const wrong = !isDate(from.value) || !isDate(to.value) ? 'Choose a start and an end date.' : from.value > to.value ? 'The end date is before the start date.' :
-      (parseDate(to.value) - parseDate(from.value)) / 86400000 >= 366 ? 'Choose a period of at most 366 days.' : null;
+      (parseDate(to.value) - parseDate(from.value)) / 86400000 >= 366 ? 'Choose at most 366 days.' : null;
     problem.hidden = !wrong;
     problem.textContent = wrong || '';
     if (!wrong) go(withDays({from: from.value, to: to.value}));
@@ -68,6 +68,8 @@ export const waterText = (ml, unit) => (unit === 'ml' ? grouped(ml) + ' ml' : nu
 export const fluid = (ml, unit) => (unit === 'ml' ? ml : ml / FL_OZ);
 // Amounts in reports: whole numbers from 100 up, one decimal below, two below 1.
 export const figure = x => (x === null || x === undefined ? '—' : Number(x).toLocaleString('en-US', {maximumFractionDigits: Math.abs(x) >= 100 ? 0 : Math.abs(x) >= 1 ? 1 : 2}));
+// A value of a body measure: a weight keeps its decimal above 100 too, because in pounds that is where the change shows.
+export const reading = (x, unit) => (unit === 'kg' || unit === 'lb' ? grouped(x, 1) : figure(x));
 export const signed = (x, unit = '') => (x === null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + figure(Math.abs(x)) + (unit ? ' ' + unit : ''));
 
 // The target of a summarized nutrient, and how its average compares: the diary's rule (the minimum counts, or the maximum alone).

@@ -138,7 +138,7 @@ export function openShare({list, share = null, refresh}) {
 export function openEndShare({share, refresh}) {
   const invited = share.status === 'invited', who = share.person.name;
   const m = modal({title: invited ? 'Withdraw the Invitation?' : 'End This Share?', cls: 'modal-confirm'});
-  m.body.append(h('p', {class: 'confirm-text'}, invited ? who + ' will not be able to accept it any more.' : who + ' can no longer open anything you shared, from now on.'),
+  m.body.append(h('p', {class: 'confirm-text'}, invited ? who + ' will not be able to accept it any more.' : who + ' will lose access at once and will not be able to open anything you shared.'),
     h('p', {class: 'confirm-text'}, 'A Mail notice tells them. To share again later, send a new invitation.'));
   const w = writer(m, {explain: ownWords, reload: refresh});
   m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'),
@@ -167,6 +167,7 @@ export function openDecision({proposal: p, accept, refresh}) {
 
 // ---- a recipe as text ----
 export async function copyText(area) {
+  if (!area.value.trim()) { toast('There is nothing to copy'); area.focus(); return; }
   try { await navigator.clipboard.writeText(area.value); } catch { area.focus(); area.select(); document.execCommand('copy'); }
   toast('Copied');
 }

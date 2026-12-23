@@ -37,6 +37,9 @@ test('exercise: search by words, word endings and heading, with the weight in ef
   close(all.weight_kg, 150.2 * lb);
   assert.equal(search(f, {date: '2026-11-16'}).weight_kg, 68.4, 'the reading of 14 November is in effect on the 16th');
   assert.equal(search(f, {date: '2026-11-13'}).weight_kg, null, 'no reading yet');
+  assert.equal(all.weight_unit, 'kg');
+  f.call(T('profile.update'), {units: {mass: 'oz'}});
+  assert.equal(search(f).weight_unit, 'lb', 'the unit the person reads weights in');
   const yoga = search(f, {query: 'Yoga'}).activities;
   assert.match(yoga[0].name, /^Yoga/, 'names that start with the query come first');
   assert.ok(yoga.length > 3);

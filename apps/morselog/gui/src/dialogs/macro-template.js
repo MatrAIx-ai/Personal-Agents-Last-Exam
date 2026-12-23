@@ -3,7 +3,7 @@ import {h} from '../dom.js';
 import {modal, writer, toast, field, select} from '../dialog.js';
 import {num, grouped} from '../format.js';
 import {appWords} from '../forms.js';
-import {KCAL, MACROS} from '../body-format.js';
+import {KCAL, MACROS, keepSplit} from '../body-format.js';
 
 // done(template) runs after the save; `presets` are the common splits of macros.list.
 export function openMacroTemplate({template: t, presets, done}) {
@@ -22,9 +22,10 @@ export function openMacroTemplate({template: t, presets, done}) {
     presetField.hidden = mode.value !== 'percent';
     const v = values(), sum = MACROS.reduce((a, [id]) => a + v[id] * (mode.value === 'percent' ? 1 : KCAL[id]), 0), e = Number(kcal.value);
     total.textContent = mode.value === 'percent' ? 'The shares make ' + num(sum, 1) + '%' + (e > 0 ? ': ' + MACROS.map(([id, label]) => num(e * v[id] / 100 / KCAL[id], 0) + ' g ' + label.toLowerCase()).join(', ') : '')
-      : 'These grams hold ' + grouped(sum) + ' kcal' + (e > 0 && Math.abs(sum - e) > 50 ? ', while the energy above is ' + grouped(e) + ' kcal' : '');
+      : MACROS.every(([id]) => v[id] === null) ? 'Enter the grams of each macro for one day.' : 'These grams hold ' + grouped(sum) + ' kcal' + (e > 0 && Math.abs(sum - e) > 50 ? ', while the energy above is ' + grouped(e) + ' kcal' : '');
   }
   preset.addEventListener('change', () => { const p = presets.find(x => x.id === preset.value); if (p) for (const [id] of MACROS) inputs[id].value = String(p[id]); sync(); });
+  keepSplit(mode, inputs, () => Number(kcal.value) || 0);
   for (const x of [kcal, mode, ...Object.values(inputs)]) x.addEventListener('input', sync);
   m.body.append(field('Name', name, {cls: 'wide'}), h('div', {class: 'fd-form template-form'}, field('Energy (kcal)', kcal, {hint: 'Empty: as in your targets'}), field('Macros', mode), presetField), split, total,
     t ? h('p', {class: 'form-note'}, 'New numbers count from today. Days before today keep the old ones.') : null);

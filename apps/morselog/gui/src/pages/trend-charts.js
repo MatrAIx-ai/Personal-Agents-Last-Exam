@@ -6,7 +6,7 @@ import {timeChart} from '../charts.js';
 import {select, toast} from '../dialog.js';
 import {NUTRIENTS, NUTRIENT, NUTRIENT_GROUPS} from '../meta.js';
 import {grouped} from '../format.js';
-import {periodOf, address, readSummary, filterBar, errorCard, rangeText, limitLines, figure, plural, fluid, signed} from './report-parts.js';
+import {periodOf, address, readSummary, filterBar, errorCard, rangeText, limitLines, figure, reading, plural, fluid, signed} from './report-parts.js';
 
 const STANDARD = ['energy', 'm:weight', 'protein', 'fiber', 'sodium', 'm:blood_pressure', 'exercise', 'water-logged'];
 const ACTIVITY = [['exercise', 'Exercise energy', 'kcal'], ['exercise-minutes', 'Exercise time', 'min'], ['water-logged', 'Water logged', null]];
@@ -37,8 +37,8 @@ function definition(id, s) {
   if (!list.length) return null;
   // Blood pressure draws its two values, which share a unit; pulse has another and is left to its own measure.
   const shown = list.filter(m => m.unit === list[0].unit), main = shown[0];
-  return {title: measureKinds(s).find(k => k.id === id).name, detail: !main.readings ? 'No readings in this period; the latest is from before' : 'Average ' + shown.map(m => figure(m.average)).join('/') + ' ' + main.unit +
-    (shown.length === 1 && main.change !== null ? ' · ' + signed(Number(main.change.toPrecision(3)), main.unit) + ' over the period' : ' · ' + plural(main.readings, 'reading')),
+  return {title: measureKinds(s).find(k => k.id === id).name, detail: !main.readings ? 'No readings in this period; the latest is from before' : 'Average ' + shown.map(m => reading(m.average, m.unit)).join('/') + ' ' + main.unit +
+    (shown.length === 1 && main.change !== null ? ' · ' + signed(Number(main.change.toPrecision(3)), main.unit) + ' from first to last reading' : ' · ' + plural(main.readings, 'reading')),
   chart: {...range, kind: 'line', unit: main.unit, label: measureKinds(s).find(k => k.id === id).name + ' readings', empty: 'No readings in this period', series: shown.map((m, i) => ({name: m.name, color: i + 1, points: m.points}))}};
 }
 
@@ -54,7 +54,7 @@ export async function chartsPage(ctx) {
   const shown = chosen.map(id => ({id, d: definition(id, s)})).filter(x => x.d), ids = shown.map(x => x.id);
   const left = list => list.filter(([id]) => !ids.includes(id)).map(([id, name]) => h('option', {value: id}, name));
   const group = (label, options) => (options.length ? h('optgroup', {label}, options) : null);
-  const add = h('select', {class: 'chart-select', 'aria-label': 'Add a chart'}, h('option', {value: ''}, 'Choose what to chart…'),
+  const add = h('select', {class: 'chart-select', 'aria-label': 'Add a chart'}, h('option', {value: ''}, 'Choose one…'),
     group('Body measures', left(measureKinds(s).map(k => [k.id, k.name]))), group('Activity', left(ACTIVITY)),
     NUTRIENT_GROUPS.map(g => group(g.name, left(NUTRIENTS.filter(n => n.group === g.id).map(n => [n.id, n.name])))));
   add.addEventListener('change', () => {
@@ -65,12 +65,12 @@ export async function chartsPage(ctx) {
   });
   const cards = shown.map(({id, d}) => h('section', {class: 'card chart-card', dataset: {chart: id}},
     h('div', {class: 'chart-head'}, h('div', {}, h('h2', {class: 'card-title'}, d.title), h('p', {class: 'chart-detail'}, d.detail)),
-      h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Remove the ' + d.title + ' chart', title: 'Remove', onclick: () => open(p.params, ids.filter(x => x !== id).length ? ids.filter(x => x !== id) : ['none'])}, icon('close'))),
+      h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Remove the ' + d.title + ' chart', title: 'Remove', onclick: () => { toast('Removed ' + d.title); open(p.params, ids.filter(x => x !== id).length ? ids.filter(x => x !== id) : ['none']); }}, icon('close'))),
     timeChart(d.chart), d.warn ? h('p', {class: 'chart-note'}, d.warn) : null));
   const node = h('div', {class: 'charts-page'}, head,
     filterBar({p, s, go, extra: [h('label', {class: 'field'}, h('span', {class: 'field-label'}, 'Add a chart'), add),
       asked.length ? h('button', {type: 'button', class: 'link-btn filter-reset', onclick: () => open(p.params, STANDARD)}, 'STANDARD CHARTS') : null]}),
-    h('p', {class: 'report-range'}, rangeText(s) + ' · ' + plural(s.counts.logged, 'day') + ' with food'),
+    h('p', {class: 'report-range'}, rangeText(s) + ' · ' + (p.basis === 'completed' ? plural(s.counts.counted, 'completed day') + ' counted' : plural(s.counts.logged, 'day') + ' with food')),
     cards.length ? h('div', {class: 'chart-grid-2'}, cards) : h('section', {class: 'card report-empty'}, h('h2', {class: 'card-title'}, 'No charts here'), h('p', {class: 'card-desc'}, 'Add one above, or go back to the standard set.')),
     h('p', {class: 'footnote'}, 'For averages and targets of every nutrient, see the ', link(address('/trends/report', p.params), {}, 'Nutrition Report'), '.'));
   return {title: 'Charts', node};

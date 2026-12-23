@@ -46,11 +46,18 @@ export async function supportPage(ctx) {
     const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
     const match = ([, title, text]) => words.every(w => (title + ' ' + text.join(' ')).toLowerCase().includes(w));
     const groups = TOPICS.map(([name, topics]) => [name, topics.filter(match)]).filter(g => g[1].length), found = groups.reduce((n, g) => n + g[1].length, 0);
-    list.replaceChildren(...groups.map(([name, topics]) => h('section', {class: 'card help-group'}, h('h2', {class: 'card-title'}, name), topics.map(([id, title, text, to]) => {
+    // Two columns with a fixed content, so that opening a topic moves only what is below it.
+    const columns = [h('div', {class: 'help-column'}), h('div', {class: 'help-column'})], half = groups.reduce((n, g) => n + g[1].length + 1, 0) / 2;
+    let placed = 0;
+    for (const [name, topics] of groups) {
+      columns[placed && placed + (topics.length + 1) / 2 > half ? 1 : 0].append(h('section', {class: 'card help-group'}, h('h2', {class: 'card-title'}, name), topics.map(([id, title, text, to]) => {
       const d = h('details', {class: 'help-topic', id: 'help-' + id, open: id === openTopic || (words.length > 0 && found === 1)}, h('summary', {}, title), text.map(t => h('p', {}, t)), to ? link(to[1], {class: 'link-btn'}, to[0]) : null);
       d.addEventListener('toggle', () => { if (d.open) openTopic = id; else if (openTopic === id) openTopic = null; keep(); });
       return d;
-    }))));
+    })));
+      placed += topics.length + 1;
+    }
+    list.replaceChildren(...columns.filter(c => c.children.length));
     count.textContent = found ? (words.length ? found + (found === 1 ? ' topic matches.' : ' topics match.') : found + ' topics.') : 'Nothing matches. Try one plain word, such as “recipe” or “weight”.';
   }
   search.addEventListener('input', () => { openTopic = null; keep(); draw(); });

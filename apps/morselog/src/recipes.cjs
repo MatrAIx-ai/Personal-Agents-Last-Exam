@@ -6,7 +6,7 @@ const units = require('./units.cjs');
 const {fail, nextId, round, log} = require('./common.cjs');
 const {resolver, summary, servingView, latestOf, fold} = foods;
 
-const MAX_SERVINGS = 1000;
+const MIN_SERVINGS = 0.1, MAX_SERVINGS = 1000;      // a serving is at most ten times the whole recipe, or it is no serving
 
 // ---- items: a food with an amount (recipe ingredients, saved meals, foods.totals) ----
 // {food_id, food_version?, amount, unit} -> the stored {food: {id, version}, amount, unit}. An archived food is refused,
@@ -65,7 +65,7 @@ function checkName(state, name, exceptId) {
   }
 }
 function checkServings(n) {
-  if (!(n > 0) || n > MAX_SERVINGS) fail('invalid_amount', 'A recipe makes more than 0 and at most ' + MAX_SERVINGS + ' servings.');
+  if (!(n >= MIN_SERVINGS && n <= MAX_SERVINGS)) fail('invalid_amount', 'A recipe makes at least 0.1 and at most 1,000 servings.');
 }
 // Whether recipe `id` is reached from these stored items through the recipes they pin.
 function reaches(state, items, id, seen = new Set()) {

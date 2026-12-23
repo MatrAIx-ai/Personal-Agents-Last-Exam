@@ -20,7 +20,7 @@ const KINDS = [['diary', 'Foods, one row each'], ['nutrients', 'Nutrient totals,
 function exportForm(a) {
   const kind = select(KINDS, 'diary', {'aria-label': 'What to export'}), from = h('input', {type: 'date', value: addDays(a.today, -29), max: a.today}), to = h('input', {type: 'date', value: a.today, max: a.today});
   const problem = h('p', {class: 'inline-error', role: 'alert', hidden: true}), go = h('button', {type: 'submit', class: 'btn btn-primary'}, icon('download', 'icon inline-icon light-icon'), 'Download CSV');
-  return h('form', {class: 'export-form', onsubmit: async ev => {
+  return h('form', {class: 'export-form', oninput: () => { problem.hidden = true; }, onsubmit: async ev => {
     ev.preventDefault();
     problem.hidden = true;
     if (!isDate(from.value) || !isDate(to.value)) { problem.hidden = false; problem.textContent = 'Enter both dates.'; return; }

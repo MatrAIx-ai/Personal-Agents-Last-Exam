@@ -4,16 +4,17 @@ import {h, icon, link} from '../dom.js';
 import {read} from '../bridge.js';
 import {field, select} from '../dialog.js';
 import {num, grouped, dateDay, dateShort, addDays, isDate, parseDate} from '../format.js';
-import {address, PERIODS, rangeText, figure, signed, waterText, fluid, tile} from './report-parts.js';
+import {address, PERIODS, rangeText, figure, reading, waterText, fluid, tile} from './report-parts.js';
 
 const NUTRIENTS = ['energy', 'protein', 'carbs', 'fat', 'fiber', 'sugars', 'saturated', 'sodium', 'potassium', 'calcium', 'iron'];
 const LENGTHS = PERIODS.filter(([id]) => Number(id) <= 92).map(([id, name]) => [id, name.replace('Last ', '')]);
 
-// One row: a label and two values; the last column is the change from the first to the second when both are known.
-function row(label, unit, a, b, {digits = null, notes = [null, null], text = figure} = {}) {
-  const known = typeof a === 'number' && typeof b === 'number', change = known ? Number((b - a).toFixed(digits ?? (Math.abs(b) >= 100 ? 0 : 1))) : null;
+// One row: a label and two values; the last column is the change from the first to the second when both are known. It is the
+// difference of the two numbers as they are shown, so that it agrees with them.
+function row(label, unit, a, b, {notes = [null, null], text = figure} = {}) {
+  const shown = x => Number(text(x).replace(/,/g, '')), known = typeof a === 'number' && typeof b === 'number', change = known ? Number((shown(b) - shown(a)).toFixed(2)) : null;
   const value = (x, note) => h('td', {class: 'num'}, typeof x === 'number' ? text(x) : h('span', {class: 'muted'}, '—'), note ? h('span', {class: 'snap-note'}, note) : null);
-  return h('tr', {dataset: {row: label}}, h('th', {scope: 'row'}, label, unit && unit.toLowerCase() !== label.toLowerCase() ? h('span', {class: 'muted'}, ' ' + unit) : null), value(a, notes[0]), value(b, notes[1]), h('td', {class: 'num snap-change'}, change === null ? '' : change === 0 ? 'same' : signed(change)));
+  return h('tr', {dataset: {row: label}}, h('th', {scope: 'row'}, label, unit && unit.toLowerCase() !== label.toLowerCase() ? h('span', {class: 'muted'}, ' ' + unit) : null), value(a, notes[0]), value(b, notes[1]), h('td', {class: 'num snap-change'}, change === null ? '' : change === 0 ? 'same' : (change > 0 ? '+' : '−') + grouped(Math.abs(change), 2)));
 }
 function comparison(a, b, names) {
   const head = title => h('tr', {class: 'group-row'}, h('th', {colspan: 4, scope: 'colgroup'}, title));
@@ -26,7 +27,7 @@ function comparison(a, b, names) {
     const of = s => s.measures.find(x => x.id === m.id), pick = s => { const x = of(s); return x ? (x.readings ? x.average : x.latest.value) : null; };
     // A side with no reading of its own shows the latest one before it, and says from when.
     const note = s => { const x = of(s); return x && !x.readings ? 'from ' + dateShort(x.latest.date) + (x.latest.date.slice(0, 4) === s.to.slice(0, 4) ? '' : ', ' + x.latest.date.slice(0, 4)) : null; };
-    return row(m.name, m.unit, pick(a), pick(b), {digits: 1, notes: [note(a), note(b)]});
+    return row(m.name, m.unit, pick(a), pick(b), {notes: [note(a), note(b)], text: x => reading(x, m.unit)});
   };
   const nutrient = id => { const [x, y] = [a, b].map(s => s.nutrients.find(n => n.nutrient === id)); return row(x.name, x.unit, x.average, y.average); };
   const perDay = (s, value) => (s.counts.days > 1 ? value / s.counts.days * 7 : value), week = a.counts.days > 1 ? ' a week' : '';
@@ -34,9 +35,9 @@ function comparison(a, b, names) {
     h('thead', {}, h('tr', {}, h('td', {}), names.map(n => h('th', {class: 'num', scope: 'col'}, n)), h('th', {class: 'num', scope: 'col'}, 'Change'))),
     h('tbody', {}, head('Body measures'), measures.length ? measures.map(measure) : h('tr', {}, h('td', {colspan: 4, class: 'muted'}, 'No readings yet. Add a weight or another biometric in the diary.')),
       head(a.counts.days > 1 ? 'Intake, daily average' : 'Intake'), NUTRIENTS.map(nutrient),
-      head('Target scores'), a.analysis.scores.map((x, i) => row(x.name, '%', x.score, b.analysis.scores[i].score, {digits: 0})),
-      head('Activity'), row('Exercise' + week, 'kcal', perDay(a, a.exercise.kcal), perDay(b, b.exercise.kcal), {digits: 0, text: grouped}), row('Exercise time' + week, 'min', perDay(a, a.exercise.minutes), perDay(b, b.exercise.minutes), {digits: 0, text: grouped}),
-      row('Water logged', a.water.unit + ' a day', a.water.average_ml === null ? null : fluid(a.water.average_ml, a.water.unit), b.water.average_ml === null ? null : fluid(b.water.average_ml, b.water.unit), {digits: 0, text: grouped}))));
+      head('Target scores'), a.analysis.scores.map((x, i) => row(x.name, '%', x.score, b.analysis.scores[i].score)),
+      head('Activity'), row('Exercise' + week, 'kcal', perDay(a, a.exercise.kcal), perDay(b, b.exercise.kcal), {text: grouped}), row('Exercise time' + week, 'min', perDay(a, a.exercise.minutes), perDay(b, b.exercise.minutes), {text: grouped}),
+      row('Water logged', a.water.unit + ' a day', a.water.average_ml === null ? null : fluid(a.water.average_ml, a.water.unit), b.water.average_ml === null ? null : fluid(b.water.average_ml, b.water.unit), {text: grouped}))));
 }
 
 export async function snapshotsPage(ctx) {
@@ -61,7 +62,7 @@ export async function snapshotsPage(ctx) {
   const weight = s => { const m = s.measures.find(x => x.id === 'weight'); return m ? num(m.readings ? m.average : m.latest.value, 1) + ' ' + m.unit : '—'; };
   const energy = s => { const n = s.nutrients[0]; return n.average === null ? 'no food logged' : grouped(n.average) + ' kcal' + (mode === 'day' ? '' : ' a day'); };
   const card = (s, name, label) => h('section', {class: 'card snap-card'}, h('p', {class: 'mini-title'}, label), h('h2', {class: 'card-title'}, name), h('div', {class: 'snap-tiles'}, tile('Weight', weight(s)), tile('Energy', energy(s)),
-    tile('Water', s.water.average_ml === null ? 'none logged' : waterText(s.water.average_ml, s.water.unit)), tile('Exercise', s.exercise.entries ? grouped(s.exercise.minutes) + ' min' : 'none logged')), mode === 'day' ? link('/diary/' + s.to, {class: 'link-btn'}, 'OPEN THIS DAY') : link(address('/trends/report', {from: s.from, to: s.to}), {class: 'link-btn'}, 'FULL REPORT'));
+    tile('Water', s.water.average_ml === null ? 'none logged' : waterText(s.water.average_ml, s.water.unit) + (mode === 'day' ? '' : ' a day')), tile('Exercise', s.exercise.entries ? grouped(s.exercise.minutes) + ' min' + (mode === 'day' ? '' : ' in all') : 'none logged')), mode === 'day' ? link('/diary/' + s.to, {class: 'link-btn'}, 'OPEN THIS DAY') : link(address('/trends/report', {from: s.from, to: s.to}), {class: 'link-btn'}, 'FULL REPORT'));
   const node = h('div', {class: 'snapshots-page'},
     h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Snapshots'), h('p', {class: 'page-desc'}, 'Set two days or two periods side by side and see what changed.'))),
     h('form', {class: 'card filter-card', onsubmit: ev => { ev.preventDefault(); go(mode); }}, h('div', {class: 'segments', role: 'tablist', 'aria-label': 'What to compare'}, tab('day', 'Two days'), tab('period', 'Two periods')),

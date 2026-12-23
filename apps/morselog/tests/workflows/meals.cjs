@@ -82,6 +82,7 @@ test('meals: recipe fields are checked, and an archived recipe or food cannot be
   const f = fixture(), create = extra => f.call(T('recipes.create'), bowl(extra));
   refuses(f, () => create({servings: 0}), 'invalid_amount');
   refuses(f, () => create({servings: 1001}), 'invalid_amount');
+  refuses(f, () => create({servings: 0.003}), 'invalid_amount');      // one serving would weigh 333 times the recipe
   refuses(f, () => create({name: '   '}), 'invalid_arguments');
   refuses(f, () => create({serving_name: 'oz'}), 'invalid_arguments');
   refuses(f, () => create({ingredients: [g('fdc-0')]}), 'not_found');
@@ -105,6 +106,7 @@ test('meals: recipe fields are checked, and an archived recipe or food cannot be
   refuses(f, () => f.call(T('recipes.update'), {recipe_id: recipe.id, name: 'x'}), 'archived_food');
   refuses(f, () => f.call(T('entries.add'), {date: TODAY, meal: 'lunch', food_id: recipe.id, amount: 1, unit: 'serving'}), 'archived_food');
   assert.equal(create({ingredients: [g(BANANA)]}).recipe.id, 'rcp-0003');
+  assert.equal(create({name: 'Half a serving', servings: 0.5, ingredients: [g(BANANA)]}).recipe.serving.grams, 200, 'a fraction is fine');
 });
 
 test('meals: recipes.import reads a pasted recipe, converts amounts through the food’s own portions and says what it could not match', () => {
@@ -113,6 +115,7 @@ test('meals: recipes.import reads a pasted recipe, converts amounts through the 
     '½ tsp salt', '2 Tbsp. olive oil', '3 eggs', '1 cup homemade maple granola', 'salt to taste', '2 cups unobtainium shavings', 'Directions', '1. Brown the beef for 10 minutes.', '2 cups of patience'].join('\n');
   const out = f.call(T('recipes.import'), {text});
   assert.deepEqual([out.name, out.servings, out.items.length], ['Weeknight Chili', 6, 10], 'the directions are not ingredients');
+  assert.deepEqual(out.left_out, ['Brown the beef for 10 minutes.', '2 cups of patience']);
   const item = start => out.items.find(i => i.line.includes(start));
   const is = (start, re) => assert.match(item(start).food.name, re);
   is('ground beef', /beef.*ground/i); is('onion', /onion.*raw/i); is('black beans', /beans, black|black beans/i); is('chicken broth', /chicken broth.*low sodium/i);
@@ -136,6 +139,23 @@ test('meals: recipes.import reads a pasted recipe, converts amounts through the 
   assert.equal(f.call(T('recipes.create'), {name: out.name, servings: out.servings, ingredients}).recipe.ingredients.length, ingredients.length);
   refuses(f, () => f.call(T('recipes.import'), {text: 'Just a title'}), 'invalid_arguments');
   schemaRefuses(f, T('recipes.import'), {text: ''});
+});
+
+test('meals: import tells cooking steps from ingredients without a heading, and hands them back', () => {
+  const f = fixture(), read = lines => { const {items, left_out} = f.call(T('recipes.import'), {text: ['Bake sale brownies', ...lines].join('\n')}); return [items.map(i => i.line), left_out]; };
+  const foods = ['1 cup butter', 'brown sugar', 'Cooking spray', 'Toast, for serving', 'Roast beef', 'Peel of 1 orange', 'To serve: lime wedges', 'Freshly ground black pepper, to taste', '1 lemon', 'salt to taste'];
+  const steps = ['Simmer for 30 minutes until thick.', 'In a bowl, mix the butter and sugar.', 'Brown the butter in 2 batches', '10 minutes before serving, add the lemon.', 'Season to taste'];
+  assert.deepEqual(read([...foods, ...steps]), [foods, steps], 'a step is not an ingredient, and food words that are also verbs still are');
+  assert.deepEqual(read(['1. 2 cups rice', '2. Salt', '3. Boil the rice.']), [['2 cups rice', 'Salt'], ['Boil the rice.']], 'a numbered list may hold either');
+  assert.deepEqual(read(['2 cups rice', 'Rinse the rice.', 'For the frosting:', 'vanilla']), [['2 cups rice', 'vanilla'], ['Rinse the rice.']], 'a new part starts with ingredients again');
+  assert.deepEqual(read(['2 cups rice', 'Step 1: Boil the rice', '2 cups of patience']), [['2 cups rice'], ['Step 1: Boil the rice', '2 cups of patience']]);
+  assert.equal(f.call(T('recipes.import'), {text: '1 cup rice\nsalt to taste'}).name, null, 'a line after the first ingredient is not the name');
+  // A plain word means the usual kind, and a dish with a second food is not the plain food.
+  const plain = f.call(T('recipes.import'), {text: '1 cup flour\n2 cups rice\n4 slices bread\n1 cup greek yogurt'}).items.map(i => i.food.name);
+  assert.match(plain[0], /^(Wheat flour|Flour, wheat)/);
+  assert.match(plain[1], /^Rice, (?!.*with corn)/);
+  assert.match(plain[2], /^Bread, white/);
+  assert.match(plain[3], /^Yogurt, Greek, .*plain/);
 });
 
 test('meals: import reads the usual ways to write an amount', () => {

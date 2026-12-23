@@ -49,6 +49,18 @@ export function link(href, attrs, ...children) {
   return h('a', {...attrs, href, 'data-link': ''}, ...children);
 }
 
+// A date field that changes the page: go(value) runs once a day is picked. While a date is typed the browser reports every
+// key that makes a valid date, so a typed date waits for Enter or for leaving the field.
+export function onDay(input, go) {
+  let typing = false, last = input.value;
+  const take = () => { typing = false; if (input.value && input.value !== last) { last = input.value; go(input.value); } };
+  input.addEventListener('pointerdown', () => { typing = false; });
+  input.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); take(); } else if (ev.key !== 'Tab') typing = true; });
+  input.addEventListener('change', () => { if (!typing) take(); });
+  input.addEventListener('blur', take);
+  return input;
+}
+
 // A wide table that a phone shows as one block per row (`.stack-table` in style.css): each cell carries its column's name.
 export function stackable(table) {
   const names = [...table.querySelectorAll('thead th')].map(th => th.textContent);

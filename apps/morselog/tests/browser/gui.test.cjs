@@ -31,7 +31,7 @@ const diary = date => host.agent.call('morselog.diary.get', {date});
 // The meal header line the reference shows ("339 kcal • 10 g protein • 59 g carbs • 5 g fat"), worked out here from
 // the App's entry views: whole numbers, a macro left out when no entry of the meal reports it.
 function mealLine(entries) {
-  const parts = [Math.round(entries.reduce((a, e) => a + (e.energy || 0), 0)) + ' kcal'];
+  const parts = [Math.round(entries.reduce((a, e) => a + (e.energy || 0), 0)).toLocaleString('en-US') + ' kcal'];
   for (const k of ['protein', 'carbs', 'fat']) {
     const v = entries.map(e => e.macros ? e.macros[k] : null).filter(x => typeof x === 'number');
     if (v.length) parts.push(Math.round(v.reduce((a, x) => a + x, 0)) + ' g ' + k);
@@ -122,7 +122,7 @@ test('diary: today, day navigation, calendar, toolbar, energy card and the whole
     // A portion whose label starts with a number reads "2 × 0.5 cup, chopped", not "2 0.5 cup, chopped".
     if (/^[\d.]/.test(e.unit)) {
       numberLed.push(e.unit);
-      assert.ok((await row.locator('.e-unit').innerText()).startsWith('× ' + e.unit + ' — '), e.unit);
+      assert.ok((await row.locator('.e-unit').innerText()).startsWith('× ' + e.unit + ' —\u00a0'), e.unit);
     }
   }
   assert.ok(numberLed.length >= 1, 'the comparison day has a portion that starts with a number (' + numberLed.join(', ') + ')');
@@ -140,7 +140,7 @@ test('diary: today, day navigation, calendar, toolbar, energy card and the whole
   for (const meal of ['breakfast', 'lunch', 'dinner', 'snacks']) {
     const shown = await page.locator('.meal[data-meal="' + meal + '"] .meal-sum').innerText();
     assert.equal(shown, mealLine(day.meals[meal]), meal + ' header line');
-    assert.match(shown, /^\d+ kcal • \d+ g protein • \d+ g carbs • \d+ g fat$/, meal + ': every food of the day reports its macros');
+    assert.match(shown, /^[\d,]+ kcal • \d+ g protein • \d+ g carbs • \d+ g fat$/, meal + ': every food of the day reports its macros');
     lines[meal] = shown;
   }
   await seq.step(page, 'comparison-day', 'Choose Mon, Nov 16 in the calendar: 14 foods in four meals, each meal header with energy and macros', {since: m,
@@ -432,6 +432,10 @@ test('edit entry: amount, meal, move to another day, delete', async () => {
   m = mark(page);
   await act(page, row());
   d = dlg(page, 'Edit Diary Entry');
+  await page.setViewportSize({width: 390, height: 844});
+  const top = name => d.getByLabel(name, {exact: true}).evaluate(e => Math.round(e.getBoundingClientRect().top));
+  assert.equal(await top('Meal'), await top('Date'), 'on a phone Meal and Date stand on one line');
+  await page.setViewportSize(VIEWPORT);
   await d.getByLabel('Meal').selectOption('snacks');
   await act(page, btn(d, 'SAVE'));
   back = entriesOf(await diary(COMPARISON)).find(e => e.id === addedId);
@@ -505,6 +509,14 @@ test('copy a meal and a whole day', async () => {
   assert.equal(await d.locator('.form-error').getAttribute('data-code'), 'day_completed', 'Nov 17 is a completed day');
   await seq.step(page, 'copy-day-refused', 'Day menu, Copy this day to Nov 17: refused, Nov 17 is completed (day_completed)', {since: m});
   m = mark(page);
+  await d.getByLabel('Copy to date').fill(COMPARISON);
+  await act(page, btn(d, 'COPY'));
+  assert.equal(await d.locator('.form-error-text').innerText(), 'Choose another day to copy to.', 'a day is not copied onto itself');
+  await d.getByLabel('Copy to date').fill('');
+  await act(page, btn(d, 'COPY'));
+  assert.equal(await d.locator('.form-error-text').innerText(), 'Enter a date.');
+  assert.equal(writesSince(page, m).length, 0, 'nothing is sent');
+  m = mark(page);
   const mid = entriesOf(await diary(TODAY)).length;
   await d.getByLabel('Copy to date').fill(TODAY);
   await act(page, btn(d, 'COPY'));
@@ -541,6 +553,12 @@ test('day note: add, edit, delete; text is shown as text', async () => {
   back = await diary(TODAY);
   assert.equal(back.day.note, 'Lunch soup was salty; drink more water tomorrow.');
   await seq.step(page, 'note-edited', 'Day menu, Edit day note, SAVE NOTE', {since: m, readback: 'diary.get: note updated'});
+  // A long link has no space to break at: it wraps inside the card and never widens the page.
+  await act(page, page.getByRole('button', {name: 'Edit day note'}));
+  d = dlg(page, 'Edit Day Note');
+  await d.getByLabel('Note').fill('https://example.com/' + 'soup'.repeat(120));
+  await act(page, btn(d, 'SAVE NOTE'));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'the page keeps its width');
 
   m = mark(page);
   await act(page, page.getByRole('button', {name: 'Edit day note'}));
@@ -567,17 +585,27 @@ test('complete and reopen a day; a completed day refuses changes', async () => {
 
   m = mark(page);
   const count = entriesOf(back).length;
-  await act(page, btn(page, 'FOOD'));
-  const d = dlg(page, 'Add Food');
-  await d.getByLabel('Search foods').fill('banana');
-  await act(page, btn(d, 'SEARCH'));
-  await act(page, d.locator('tr.result').first());
-  await act(page, btn(d, 'ADD TO DIARY'));
-  assert.equal(await d.locator('.form-error').getAttribute('data-code'), 'day_completed');
-  assert.match(await d.locator('.form-error').innerText(), /marked complete/);
-  assert.equal(entriesOf(await diary(TODAY)).length, count, 'nothing was added');
-  await seq.step(page, 'refused', 'Try to add a banana: the App refuses with day_completed, shown in the dialog', {since: m, readback: 'diary.get: entry count unchanged (' + count + ')'});
-  await act(page, btn(d, 'CANCEL'));
+  // The page asks before a form opens, for each thing a completed day refuses. A reading and a fast it takes.
+  const ask = dlg(page, 'This day is complete');
+  for (const name of ['EXERCISE', 'NOTE', 'Add food to Lunch', 'FOOD']) {
+    await act(page, btn(page, name));
+    assert.ok(await ask.isVisible(), name + ' asks to reopen the day first');
+    assert.equal(await page.locator('dialog.modal[open]').count(), 1, name + ' opens nothing else');
+    if (name !== 'FOOD') await act(page, btn(ask, 'Cancel'));
+  }
+  await seq.step(page, 'asks-first', 'FOOD on the completed day: the page asks to reopen it before any form opens', {since: m, readback: 'diary.get: entry count unchanged (' + count + ')'});
+  await act(page, btn(ask, 'Cancel'));
+  assert.equal(await page.locator('dialog.modal[open]').count(), 0);
+  await act(page, btn(page, 'BIOMETRIC'));
+  assert.ok(await dlg(page, 'Add Biometric').isVisible(), 'a completed day still takes a reading');
+  await page.keyboard.press('Escape'); await idle(page);
+  // An entry can be looked at, not changed.
+  await act(page, page.locator('.entry[data-entry-id]').first());
+  const seen = dlg(page, 'Edit Diary Entry');
+  assert.deepEqual([await btn(seen, 'SAVE').isDisabled(), await btn(seen, 'Reopen day').isEnabled()], [true, true]);
+  await page.keyboard.press('Escape'); await idle(page);
+  assert.equal(writesSince(page, m).length, 0, 'nothing was sent');
+  assert.equal((await diary(TODAY)).day.status, 'completed');
 
   m = mark(page);
   await act(page, page.locator('.banner-done').getByRole('button', {name: 'Reopen day'}));
@@ -586,6 +614,15 @@ test('complete and reopen a day; a completed day refuses changes', async () => {
   assert.equal(back.day.status, 'reopened');
   assert.equal(await page.locator('.banner-done').count(), 0);
   await seq.step(page, 'reopened', 'Reopen day from the banner', {since: m, readback: 'diary.get 2026-11-18: status reopened'});
+  // Agreeing to reopen goes on to the form that was asked for.
+  await act(page, btn(page, 'Mark day complete'));
+  m = mark(page);
+  await act(page, btn(page, 'Add food to Lunch'));
+  await act(page, btn(ask, 'Reopen day'));
+  committed(page, m, 'days.reopen');
+  assert.equal(await dlg(page, 'Add Food').count(), 1, 'the Add Food dialog opens after the day is reopened');
+  assert.equal(new URL(page.url()).searchParams.get('meal'), 'lunch');
+  await page.keyboard.press('Escape'); await idle(page);
   seq.write();
 });
 
@@ -730,9 +767,20 @@ test('biometrics: the measure picker (search, tabs, choose, back), add three kin
   assert.deepEqual([refused.args.kind, refused.args.systolic, refused.args.diastolic, refused.result && refused.result.status],
     ['blood_pressure', 400, 84, 'implausible_value'], 'the form sent the reading, and the App refused it');
   assert.equal(await d.locator('.form-error').getAttribute('data-code'), 'implausible_value');
-  assert.equal(await d.locator('.form-error-text').innerText(), ERRORS.implausible_value);
+  assert.equal(await d.locator('.form-error-text').innerText(), 'This systolic reading is outside the plausible range (60 to 260 mmHg).');
   assert.deepEqual((await list()).readings.map(r => r.id + ' ' + r.rev), before, 'nothing stored');
   await seq.step(page, 'implausible', 'Open ?add=biometric&kind=blood_pressure directly (the form; a reload keeps it); systolic 400, diastolic 84: the App refuses with implausible_value', {since: m, readback: 'biometrics.list: unchanged, ' + before.length + ' readings that day'});
+  await d.getByLabel('Systolic').fill('124');
+  for (const [name, text] of [['Date', 'Enter a date.'], ['Time', 'Enter a time.']]) {
+    const box = d.getByLabel(name, {exact: true}), was = await box.inputValue();
+    m = mark(page);
+    await box.fill('');
+    await act(page, btn(d, 'ADD TO DIARY'));
+    assert.equal(await d.locator('.form-error-text').innerText(), text);
+    assert.equal(writesSince(page, m).length, 0);
+    await box.fill(was);
+    assert.equal(await d.locator('.form-error').isVisible(), false, 'the message goes away with the correction');
+  }
   await act(page, btn(d, 'CANCEL'));
 
   m = mark(page);
@@ -756,6 +804,115 @@ test('biometrics: the measure picker (search, tabs, choose, back), add three kin
   assert.equal(await page.locator('.entry-bio[data-reading-id="' + weightId + '"]').count(), 0);
   await seq.step(page, 'weight-deleted', 'DELETE and confirm', {since: m, readback: 'biometrics.list: ' + weightId + ' gone'});
   seq.write();
+});
+
+test('Display Settings reach the diary: first day of the week, units of readings, lab results and water', async () => {
+  const NAMES = ['week', 'mass', 'lab', 'water-unit'], call = (name, args = {}) => host.agent.call('morselog.' + name, args);
+  const set = async values => {
+    await visit(page, host.url, '/more/display');
+    const was = {};
+    for (const name of NAMES) {
+      was[name] = await page.locator('input[name="' + name + '"]:checked').getAttribute('value');
+      await page.locator('input[name="' + name + '"][value="' + values[name] + '"]').check();
+      await idle(page);
+    }
+    return was;
+  };
+  const week = async () => {
+    await act(page, page.locator('.date-btn'));
+    const r = await page.locator('.cal-grid').evaluate(g => {
+      const cells = [...g.children];
+      return [cells.slice(0, 7).map(x => x.textContent).join(''), cells.findIndex(x => x.getAttribute('aria-label') === 'Wed, Nov 18, 2026') % 7];
+    });
+    await page.keyboard.press('Escape');
+    return r;
+  };
+  const was = await set({week: 'mon', mass: 'oz', lab: 'mmol/L', 'water-unit': 'ml'});
+  assert.notDeepEqual(was, {week: 'mon', mass: 'oz', lab: 'mmol/L', 'water-unit': 'ml'});
+  try {
+    await visit(page, host.url, '/diary/' + TODAY);
+    assert.deepEqual(await week(), ['MTWTFSS', 2], 'the calendar starts on Monday, and Wednesday is its third column');
+    assert.match(await page.locator('.water-sum').innerText(), / ml$/);
+    // The picker: the latest reading of each measure, converted by the App.
+    const measures = (await call('measures.list', {date: TODAY})).measures.filter(x => x.latest);
+    assert.ok(measures.some(x => x.latest.unit === 'kg') && measures.some(x => x.latest.unit === 'mg/dL'), 'the account has readings stored in the other units');
+    await act(page, btn(page, 'BIOMETRIC'));
+    let d = dlg(page, 'Add Biometric');
+    for (const x of measures.filter(x => x.units.length > 1)) {
+      const text = await d.locator('.measure-row[data-kind="' + x.kind + '"] .measure-detail').innerText();
+      assert.ok(text.includes(x.preferred_unit + ' · '), x.name + ' in ' + x.preferred_unit + ': ' + text);
+    }
+    await act(page, d.locator('.measure-row[data-kind="weight"]'));
+    assert.equal(await d.getByLabel('Unit').inputValue(), 'lb', 'the form starts in the chosen unit');
+    for (const text of await d.locator('.recent-value').allInnerTexts()) assert.match(text, /^[\d.]+ lb$/);
+    // A reading entered in kg keeps its unit; it is only shown in lb.
+    await d.getByLabel('Unit').selectOption('kg');
+    await d.getByLabel('Weight', {exact: true}).fill('68');
+    let m = mark(page);
+    await act(page, btn(d, 'ADD TO DIARY'));
+    const {reading} = committed(page, m, 'biometrics.add').result, row = page.locator('.entry-bio[data-reading-id="' + reading.id + '"]');
+    assert.deepEqual([reading.unit, reading.values], ['kg', {weight: 68}]);
+    assert.match(await page.locator('.toast').innerText(), /Weight: 149\.9 lb$/);
+    assert.equal(await row.locator('.e-bio').innerText(), '149.9 lb');
+    await act(page, row);
+    d = dlg(page, 'Edit Biometric');
+    assert.deepEqual([await d.getByLabel('Weight', {exact: true}).inputValue(), await d.getByLabel('Unit').inputValue()], ['149.9', 'lb']);
+    await d.getByLabel('Time').fill('08:20');
+    m = mark(page);
+    await act(page, btn(d, 'SAVE'));
+    const saved = committed(page, m, 'biometrics.update');
+    assert.deepEqual([saved.args.unit, saved.args.weight, saved.result.reading.unit, saved.result.reading.values], [undefined, undefined, 'kg', {weight: 68}], 'a new time leaves the stored value alone');
+    await act(page, row);
+    d = dlg(page, 'Edit Biometric');
+    await act(page, d.getByRole('button', {name: 'DELETE'}));
+    assert.match(await dlg(page, 'Delete this reading?').innerText(), /149\.9 lb/);
+    await act(page, btn(dlg(page, 'Delete this reading?'), 'Delete'));
+    await visit(page, host.url, '/diary/' + TODAY + '?add=exercise&code=01014');
+    assert.match(await dlg(page, 'Add Exercise').locator('.ex-burn').innerText(), /7 MET · [\d.]+ lb · 30 minutes/);
+    await page.keyboard.press('Escape'); await idle(page);
+  } finally { await set(was); }
+  await visit(page, host.url, '/diary/' + TODAY);
+  assert.deepEqual(await week(), ['SMTWTFS', 3]);
+  assert.doesNotMatch(await page.locator('.meal[data-meal="biometrics"]').innerText(), / lb/);
+});
+
+test('an empty day: nothing to copy, no targets met, empty rings; a list of foods refuses an amount the App would refuse', async () => {
+  const empty = '2026-11-25';
+  assert.equal(entriesOf(await diary(empty)).length, 0);
+  await visit(page, host.url, '/diary/' + empty);
+  await act(page, page.getByRole('button', {name: 'Day actions'}));
+  const copy = page.getByRole('menuitem', {name: /^Copy this day to/});
+  assert.equal(await copy.isDisabled(), true);
+  assert.match(await copy.innerText(), /No food is logged on this day/, 'and it says why');
+  await act(page, page.locator('.diary-cols'));
+  assert.match(await page.locator('.score-row').innerText(), /^–\s+Targets met\s+No food is logged on this day/);
+  assert.equal(await page.locator('.energy-rings .ring').first().locator('.ring-arc').count(), 0, 'the Consumed ring is empty at 0 kcal');
+
+  // "Add Foods" for a saved meal or a recipe: more than 10,000 is refused at once, as 0 is, and nothing is added.
+  const added = await page.evaluate(async () => {
+    const {openPickFood} = await import('/src/dialogs/add-food.js');
+    window.picked = [];
+    openPickFood({title: 'Add Foods', button: 'ADD FOOD', many: true, onPick: x => window.picked.push(x.amount)});
+    return window.picked.length;
+  });
+  assert.equal(added, 0);
+  const d = dlg(page, 'Add Foods');
+  await d.getByLabel('Search foods').fill('banana');
+  await act(page, btn(d, 'SEARCH'));
+  await act(page, d.locator('tr.result').first());
+  for (const amount of ['0', '99999']) {
+    await d.locator('.amount-input').fill(amount);
+    await act(page, btn(d, 'ADD FOOD'));
+    assert.equal(await d.locator('.form-error-text').innerText(), ERRORS.invalid_amount, amount);
+  }
+  await act(page, d.getByRole('tab', {name: 'Custom'}));
+  assert.equal(await d.locator('.form-error').isVisible(), false, 'another tab leaves the message behind');
+  await act(page, d.getByRole('tab', {name: 'All', exact: true}));
+  await act(page, d.locator('tr.result').first());
+  await d.locator('.amount-input').fill('2');
+  await act(page, btn(d, 'ADD FOOD'));
+  assert.deepEqual(await page.evaluate(() => window.picked), [2]);
+  await page.keyboard.press('Escape'); await idle(page);
 });
 
 test('custom foods: list, sort, search, create, duplicate name, new version, archive, log', async () => {
@@ -1275,7 +1432,10 @@ test('error codes: each code’s message (replies injected by the test), the App
       assert.match(await d.locator('.conflict').innerText(), /Changed elsewhere/);
     } else {
       assert.equal(await d.locator('.form-error').getAttribute('data-code'), code);
-      assert.match(await d.locator('.form-error').innerText(), new RegExp(ERRORS[code].slice(0, 30).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+      // One sentence: the App's own where it names the case, the page's general text for the other codes.
+      const said = 'Injected ' + code + ' for the GUI test.', text = await d.locator('.form-error-text').innerText();
+      assert.equal(text, await page.evaluate(async e => (await import('/src/meta.js')).errorText(e), {code, message: said}));
+      assert.ok(text === said || text === ERRORS[code], code + ': ' + text);
     }
     shown.push(code);
     const note = code === 'no_conversion' ? ' The page itself cannot send no_conversion: its unit lists offer only the food’s own units. Row 1 has the ' +
@@ -1330,8 +1490,8 @@ test('error codes: each code’s message (replies injected by the test), the App
   assert.equal(await page.locator('.entry[data-entry-id]').count(), 14);
   seq.write('Codes shown: ' + shown.map(c => '`' + c + '`').join(', ') + ' (the App’s codes, from the GUI’s list in `gui/src/meta.js`). Rows 2-' + (shown.length + 1) +
     ' and ' + (shown.length + 4) + ' show replies injected by the test, not the App’s: they check only how the page displays each code. The App’s real ' +
-    'replies are in row 1 (no_conversion) and ' + (shown.length + 3) + ' (the retried write), and in the other sequences: day_completed (copy, ' +
-    'complete-reopen), duplicate_name (custom-food), implausible_value (biometrics), invalid_range and override_reason_required (targets), ' +
+    'replies are in row 1 (no_conversion) and ' + (shown.length + 3) + ' (the retried write), and in the other sequences: day_completed (copy), ' +
+    'duplicate_name (custom-food), implausible_value (biometrics), invalid_range and override_reason_required (targets), ' +
     'stale_version (stale-conflict).');
 });
 

@@ -39,16 +39,12 @@ export function modal({title, cls = '', subtitle}) {
     },
     clearError() { errorBox.hidden = true; errorBox.replaceChildren(); delete errorBox.dataset.code; },
     // Show an App error (its code stays in data-code) or a lost reply with a Retry that resends the same request.
-    // `headline` replaces the code's general text when the form knows the case better (a macro split off 100).
-    // The App's own message is shown below as the detail, except the raw schema text of invalid_arguments.
+    // `headline` replaces the text of meta.js errorText when the form knows the case better (a macro split off 100).
     error(e, retry, headline) {
       errorBox.hidden = false;
       errorBox.dataset.code = e.code || 'error';
       const lines = [icon('warning', 'icon inline-icon'), h('span', {class: 'form-error-text'},
         e instanceof TransportError ? 'The connection was interrupted, so this change may or may not have been saved. Retry sends the same request again; it is never applied twice.' : headline || errorText(e))];
-      if (!(e instanceof TransportError) && e.message && ERRORS[e.code] && e.message !== ERRORS[e.code] && e.message !== headline && !/inputSchema/.test(e.message)) {
-        lines.push(h('span', {class: 'form-error-detail'}, e.message));
-      }
       if (retry) lines.push(h('button', {type: 'button', class: 'btn btn-small', onclick: retry}, 'Retry'));
       errorBox.replaceChildren(...lines);
     },
@@ -67,6 +63,8 @@ export function modal({title, cls = '', subtitle}) {
       }
     }
   };
+  // Correcting a field answers the message about it (a lost reply keeps its Retry).
+  body.addEventListener('input', () => { if (!errorBox.hidden && errorBox.dataset.code !== 'transport') api.clearError(); });
   closeBtn.addEventListener('click', () => api.close());
   dlg.addEventListener('cancel', ev => { ev.preventDefault(); if (!dlg.hasAttribute('data-busy')) api.close(); });
   dlg.showModal();
@@ -80,6 +78,9 @@ export function writer(m, {reload, explain}) {
   const form = writeForm();
   async function submit(name, args, done) {
     m.clearError();
+    // An emptied date or time is named here; the App would only say that something is missing.
+    const gap = m.el && [...m.el.querySelectorAll('input[type="date"][required], input[type="time"][required], input[type="datetime-local"][required]')].find(x => !x.value && x.getClientRects().length);
+    if (gap) { m.error({code: 'required', message: gap.type === 'time' ? 'Enter a time.' : 'Enter a date.'}); gap.focus(); return null; }
     m.busy(true);
     let result;
     try {

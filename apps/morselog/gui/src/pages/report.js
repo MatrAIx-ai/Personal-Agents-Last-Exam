@@ -5,7 +5,7 @@ import {bar} from '../charts.js';
 import {openExport, EXPORT_KINDS} from '../dialogs/export.js';
 import {NUTRIENTS, NUTRIENT_GROUPS} from '../meta.js';
 import {grouped, dateShort, num} from '../format.js';
-import {periodOf, address, readSummary, filterBar, errorCard, emptyCard, rangeText, tile, plural, waterText, figure, signed, targetText, comparison, scoreRings, balanceList} from './report-parts.js';
+import {periodOf, address, readSummary, filterBar, errorCard, emptyCard, rangeText, tile, plural, waterText, figure, reading, signed, targetText, comparison, scoreRings, balanceList} from './report-parts.js';
 
 const MACROS = [['protein', 'Protein', 4, 'fill-blue'], ['carbs', 'Carbs', 4, 'fill-teal'], ['fat', 'Fat', 9, 'fill-pink'], ['alcohol', 'Alcohol', 7, 'fill-grey']];
 export const ALL = NUTRIENTS.map(n => n.id);
@@ -13,7 +13,7 @@ export const ALL = NUTRIENTS.map(n => n.id);
 export function overview(s) {
   const e = s.nutrients.find(n => n.nutrient === 'energy'), c = s.counts, x = s.exercise;
   return h('div', {class: 'tiles'},
-    tile('Days with food', c.logged + ' of ' + c.days, c.counted === c.logged ? 'All of them are counted' : plural(c.counted, 'completed day') + ' counted', 'logged'), tile('Days completed', grouped(c.completed), Math.round(c.completed / c.days * 100) + '% of the period', 'completed'),
+    tile('Days with food', c.logged + ' of ' + c.days, !c.logged ? 'No food logged' : c.counted === c.logged ? 'All of them are counted' : plural(c.counted, 'completed day') + ' counted', 'logged'), tile('Days completed', grouped(c.completed), Math.round(c.completed / c.days * 100) + '% of the period', 'completed'),
     tile('Average energy', e.average === null ? '—' : grouped(e.average) + ' kcal', e.minimum === null ? 'No target' : 'Target ' + grouped(e.minimum) + ' kcal', 'energy'),
     tile('Exercise', x.entries ? grouped(x.kcal) + ' kcal' : 'None', x.entries ? plural(x.entries, 'session') + ', ' + grouped(x.minutes) + ' min' : 'No sessions logged', 'exercise'),
     tile('Water logged', s.water.days ? waterText(s.water.average_ml, s.water.unit) : 'None', s.water.days ? 'A day, on ' + plural(s.water.days, 'day') : 'No glasses logged', 'water'));
@@ -47,8 +47,8 @@ export function measureTable(s) {
   const list = s.measures.filter(m => m.readings);
   if (!list.length) return h('p', {class: 'box-text'}, 'No readings in this period.');
   return h('div', {class: 'table-scroll'}, stackable(h('table', {class: 'data-table measure-table'}, h('thead', {}, h('tr', {}, ['Measure', 'Readings', 'Average', 'Lowest', 'Highest', 'Latest', 'Change'].map((t, i) => h('th', {class: i ? 'num' : ''}, t)))),
-    h('tbody', {}, list.map(m => h('tr', {dataset: {measure: m.id}}, h('td', {}, m.name, unitOf(m)), h('td', {class: 'num'}, m.readings), h('td', {class: 'num'}, figure(m.average)), h('td', {class: 'num'}, figure(m.lowest)),
-      h('td', {class: 'num'}, figure(m.highest)), h('td', {class: 'num'}, figure(m.last.value) + ', ' + dateShort(m.last.date)), h('td', {class: 'num'}, m.change === null ? '—' : signed(Number(m.change.toPrecision(3))))))))));
+    h('tbody', {}, list.map(m => h('tr', {dataset: {measure: m.id}}, h('td', {}, m.name, unitOf(m)), h('td', {class: 'num'}, m.readings), h('td', {class: 'num'}, reading(m.average, m.unit)), h('td', {class: 'num'}, reading(m.lowest, m.unit)),
+      h('td', {class: 'num'}, reading(m.highest, m.unit)), h('td', {class: 'num'}, reading(m.last.value, m.unit) + ', ' + dateShort(m.last.date)), h('td', {class: 'num'}, m.change === null ? '—' : signed(Number(m.change.toPrecision(3))))))))));
 }
 const section = (title, desc, ...body) => h('section', {class: 'card report-card'}, h('h2', {class: 'card-title card-title-lg'}, title), desc ? h('p', {class: 'card-desc'}, desc) : null, body);
 

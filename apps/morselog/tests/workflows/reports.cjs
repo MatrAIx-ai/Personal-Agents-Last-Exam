@@ -221,6 +221,10 @@ test('reports.export: refusals', () => {
   refuses(f, run({kind: 'exercise', nutrients: ['energy']}), 'invalid_arguments');
   refuses(f, run({kind: 'diary', from: '2025-11-18', nutrients: catalog().registry.map(n => n.id)}), 'range_too_large');
   schemaRefuses(f, T('reports.export'), {kind: 'notes', from: TODAY, to: TODAY});
+  // The advice fits the reason: fewer days when the days are the limit, fewer nutrients only where there are nutrient columns.
+  for (const kind of ['diary', 'nutrients', 'biometrics', 'exercise']) assert.throws(run({kind, from: '2025-01-01'}), {message: 'Choose at most 366 days.'});
+  assert.throws(run({kind: 'diary', from: '2025-11-18', nutrients: catalog().registry.map(n => n.id)}), {message: /1\.5 MB\. Choose fewer days or fewer nutrients\.$/});
+  assert.equal(run({kind: 'diary', from: '2023-01-01', to: '2023-01-18'})().rows, 0, 'a period without records has no rows');
 });
 
 // The limits of the timing tests are several times what a workstation needs (0.3 s here), so a busy or slow host passes and a

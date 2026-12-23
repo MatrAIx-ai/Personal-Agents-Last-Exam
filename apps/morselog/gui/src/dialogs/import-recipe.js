@@ -86,7 +86,8 @@ export function openImport({navigate}) {
       }});
     }
     clear(m.body, h('div', {class: 'import-head'}, h('strong', {}, found.name || 'No name found'), h('span', {class: 'muted'}, found.servings ? num(found.servings, 2) + (found.servings === 1 ? ' serving' : ' servings') : 'No number of servings found; you can enter it next.')),
-      count, h('ol', {class: 'import-lines'}, lines.map(item)));
+      count, h('ol', {class: 'import-lines'}, lines.map(item)),
+      found.left_out.length ? h('details', {class: 'import-left'}, h('summary', {}, found.left_out.length + (found.left_out.length === 1 ? ' line' : ' lines') + ' left out as cooking steps or notes'), h('ul', {}, found.left_out.map(l => h('li', {}, l)))) : null);
     m.foot.replaceChildren(h('button', {type: 'button', class: 'btn btn-ghost', onclick: askText}, 'BACK'), h('span', {class: 'spacer'}), h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), use);
     sync();
   }

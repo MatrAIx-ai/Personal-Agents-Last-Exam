@@ -4,15 +4,15 @@
 import {h, icon} from '../dom.js';
 import {modal, writer, toast, field, select} from '../dialog.js';
 import {nutrientName, SET_BY} from '../meta.js';
-import {num, dateMedium} from '../format.js';
+import {num, grouped, dateMedium} from '../format.js';
 import {overrideBox} from '../forms.js';
-import {planText} from '../body-format.js';
+import {planText, keepSplit} from '../body-format.js';
 
 const text = v => v === null || v === undefined ? '' : String(v);
 function sideText(row, side) {
   const v = row[side], by = row[side + '_set_by'];
   if (v === null) return 'not set';
-  return num(v, 1) + ' ' + row.unit + ' (' + (SET_BY[by] || by).toLowerCase() + ')';
+  return grouped(v, 1) + ' ' + row.unit + ' (' + (SET_BY[by] || by).toLowerCase() + ')';
 }
 
 export function openNutrientTarget({row, date, refresh}) {
@@ -20,7 +20,7 @@ export function openNutrientTarget({row, date, refresh}) {
     subtitle: 'In effect on ' + dateMedium(date) + ': minimum ' + sideText(row, 'minimum') + ', maximum ' + sideText(row, 'maximum')});
   const min = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Minimum', value: text(row.minimum)});
   const max = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Maximum', value: text(row.maximum)});
-  const from = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Effective from', value: date});
+  const from = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Effective from', value: date, required: true});
   const reason = h('input', {type: 'text', class: 'text-input', maxlength: '500', 'aria-label': 'Reason', placeholder: 'Optional, for example “Dietitian visit”'});
   const over = overrideBox();
   const professional = row.minimum_set_by === 'professional' || row.maximum_set_by === 'professional';
@@ -31,8 +31,8 @@ export function openNutrientTarget({row, date, refresh}) {
     h('div', {class: 'fd-form'}, field('Minimum (' + row.unit + ')', min, {hint: 'Empty: no minimum'}), field('Maximum (' + row.unit + ')', max, {hint: 'Empty: no maximum'}),
       field('Effective from', from)),
     field('Reason', reason, {cls: 'wide'}), over.el,
-    h('p', {class: 'form-note'}, 'Defaults for your profile: minimum ' + (row.default_minimum === null ? 'none' : num(row.default_minimum, 1) + ' ' + row.unit) +
-      ', maximum ' + (row.default_maximum === null ? 'none' : num(row.default_maximum, 1) + ' ' + row.unit) + '. Earlier days keep the targets that were in effect then.'),
+    h('p', {class: 'form-note'}, 'Defaults for your profile: minimum ' + (row.default_minimum === null ? 'none' : grouped(row.default_minimum, 1) + ' ' + row.unit) +
+      ', maximum ' + (row.default_maximum === null ? 'none' : grouped(row.default_maximum, 1) + ' ' + row.unit) + '. Earlier days keep the targets that were in effect then.'),
     row.default_minimum === null && row.default_maximum === null ? null : h('button', {type: 'button', class: 'link-btn', onclick: () => { min.value = text(row.default_minimum); max.value = text(row.default_maximum); }}, 'FILL IN THE DEFAULTS'));
   async function save() {
     const change = {};
@@ -57,7 +57,7 @@ export function openNutrientTarget({row, date, refresh}) {
 export function openEnergyTarget({t, date, refresh}) {
   const mac = t.macros || {mode: 'percent', protein: '', carbs: '', fat: ''};
   const m = modal({title: 'Edit Energy and Macro Targets', cls: 'modal-target',
-    subtitle: 'In effect on ' + dateMedium(date) + (t.energy.kcal ? ': ' + num(t.energy.kcal, 0) + ' kcal' : '')});
+    subtitle: 'In effect on ' + dateMedium(date) + (t.energy.kcal ? ': ' + grouped(t.energy.kcal) + ' kcal' : '')});
   const kcal = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Energy target in kcal', value: text(t.energy.kcal)});
   const mode = select([['percent', 'Ratios (% of energy)'], ['grams', 'Fixed targets (grams)']], mac.mode, {'aria-label': 'Macro mode'});
   const p = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Protein', value: text(mac.protein)});
@@ -68,10 +68,11 @@ export function openEnergyTarget({t, date, refresh}) {
   const sync = () => {
     unit.textContent = mode.value === 'percent' ? 'Percent of energy; the three must add up to 100.' : 'Grams per day.';
     const sum = [p, c, f].reduce((a, x) => a + (Number(x.value) || 0), 0);
-    total.textContent = mode.value === 'percent' ? 'The shares add up to ' + num(sum, 1) + '%' : 'Energy from these grams: ' + num(Number(p.value || 0) * 4 + Number(c.value || 0) * 4 + Number(f.value || 0) * 9, 0) + ' kcal';
+    total.textContent = mode.value === 'percent' ? 'The shares add up to ' + num(sum, 1) + '%' : 'Energy from these grams: ' + grouped(Number(p.value || 0) * 4 + Number(c.value || 0) * 4 + Number(f.value || 0) * 9) + ' kcal';
   };
+  keepSplit(mode, {protein: p, carbs: c, fat: f}, () => Number(kcal.value) || 0);
   for (const el of [mode, p, c, f]) el.addEventListener('input', sync);
-  const from = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Effective from', value: date});
+  const from = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Effective from', value: date, required: true});
   const reason = h('input', {type: 'text', class: 'text-input', maxlength: '500', 'aria-label': 'Reason', placeholder: 'Optional'});
   // A percent split that does not add up to 100 is the App's invalid_range; the headline names that case.
   const splitOff = a => a.macros && a.macros.mode === 'percent' && Math.abs(a.macros.protein + a.macros.carbs + a.macros.fat - 100) > 0.5;

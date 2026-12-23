@@ -7,6 +7,14 @@ const {fail, nextId, idNumber, checkRange, localDate, log} = require('./common.c
 const KG_PER_LB = 0.45359237;
 const ALL_FIELDS = ['weight', 'systolic', 'diastolic', 'pulse', 'glucose', 'value'];
 
+// How a message names a measure ("blood pressure", "VO2 max"; the person's own measures as they wrote them) and a range.
+const plainName = m => (m.custom ? m.name : m.name.split(' ').map(w => (/^[A-Z][a-z]+$/.test(w) ? w.toLowerCase() : w)).join(' '));
+const aReading = m => (/^[aeiou]/i.test(m.name) ? 'An ' : 'A ') + plainName(m) + ' reading';
+function rangeText({min, max, unit}) {
+  const n = x => x.toLocaleString('en-US', {maximumFractionDigits: 2}), u = /^\//.test(unit) ? '' : unit === '%' ? '%' : ' ' + unit;
+  return (min === null ? 'at most ' + n(max) : max === null ? 'at least ' + n(min) : n(min) + ' to ' + n(max)) + u;
+}
+
 // Checks the values of a reading. Throws implausible_value for any out-of-bounds value. Without `state` a reading of a
 // custom measure is not judged here (src/body.cjs checks those when a seed is validated).
 function checkReading(kind, unit, values, context, state) {
@@ -14,17 +22,19 @@ function checkReading(kind, unit, values, context, state) {
   const m = measures.find(state, kind);
   if (!m.units.some(u => u.unit === unit)) fail('invalid_arguments', 'This unit does not fit the measure; it uses ' + m.units.map(u => u.unit).join(' or ') + '.');
   for (const field of ALL_FIELDS) {
-    if (values[field] !== undefined && !m.fields.includes(field)) fail('invalid_arguments', 'A ' + kind + ' reading has no ' + field + ' value.');
+    if (values[field] !== undefined && !m.fields.includes(field)) fail('invalid_arguments', aReading(m) + ' has no ' + field + ' value.');
   }
-  for (const field of m.required) if (values[field] === undefined) fail('invalid_arguments', 'A ' + kind + ' reading needs ' + field + '.');
-  if (kind === 'glucose' && !context) fail('invalid_arguments', 'A glucose reading needs a context.');
-  if (kind !== 'glucose' && context) fail('invalid_arguments', 'Only glucose readings have a context.');
+  for (const field of m.required) if (values[field] === undefined) fail('invalid_arguments', aReading(m) + (m.required.length > 1 ? ' needs both numbers.' : ' needs a value.'));
+  if (kind === 'glucose' && !context) fail('invalid_arguments', 'A blood glucose reading needs a context: fasting, before a meal or after a meal.');
+  if (kind !== 'glucose' && context) fail('invalid_arguments', 'Only blood glucose readings have a context.');
   for (const field of m.fields) {
     if (values[field] === undefined) continue;
-    const {min, max} = measures.bounds(m, field, unit);
-    if ((min !== null && values[field] < min) || (max !== null && values[field] > max)) fail('implausible_value', 'The ' + field + ' value is outside the plausible range.');
+    const range = {unit, ...measures.bounds(m, field, unit)}, {min, max} = range;
+    if ((min !== null && values[field] < min) || (max !== null && values[field] > max)) {
+      fail('implausible_value', 'This ' + (m.fields.length > 1 ? field : plainName(m)) + ' reading is outside the plausible range (' + rangeText(range) + ').');
+    }
   }
-  if (kind === 'blood_pressure' && !(values.systolic > values.diastolic)) fail('implausible_value', 'Systolic must be higher than diastolic.');
+  if (kind === 'blood_pressure' && !(values.systolic > values.diastolic)) fail('implausible_value', 'The systolic number must be higher than the diastolic one.');
 }
 const pickValues = source => Object.fromEntries(ALL_FIELDS.filter(f => source[f] !== undefined).map(f => [f, source[f]]));
 
@@ -94,7 +104,7 @@ function update(ctx, state, args) {
   if (!changed.length) fail('invalid_arguments', 'Give at least one field to change.');
   const main = measures.find(state, b.kind).required[0];
   if (args.unit !== undefined && args.unit !== b.unit && args[main] === undefined && b.kind !== 'blood_pressure') {
-    fail('invalid_arguments', 'A new unit needs the ' + main + ' value in that unit.');
+    fail('invalid_arguments', 'A new unit needs the value in that unit too.');
   }
   const values = {...b.values, ...pickValues(args)}, unit = args.unit ?? b.unit, context = args.context ?? b.context;
   checkReading(b.kind, unit, values, context, state);

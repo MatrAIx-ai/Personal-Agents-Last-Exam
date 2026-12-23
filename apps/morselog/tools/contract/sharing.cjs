@@ -53,7 +53,7 @@ module.exports = ({P, area, views, tool, event}) => {
     'Read the Mail messages this account has written for the host to publish through Messaging, oldest first, or one of them by `notice_id`. Each is a CloudEvents message for Mail (urn:pale:email-message:2). There is one per invitation, scope change, end of access (to the professional) and proposal received (to the account owner). Morselog does not send them and does not know whether they were delivered.',
     {notice_id: id}, {messages: arr(obj({notice_id: id, kind: notice.properties.kind, message: {type: 'object', description: 'The wire message, unchanged, for router.publish.'}}), 2000)}, []);
   tool('account.get', true,
-    'Read the account itself: name, time zone, units, how many records of each kind it holds, the first and last diary dates, the devices that have sent readings, and the App version. Not nutrition data: see diary.get and reports for that.',
+    'Read the account itself: name, time zone, units, how many records of each kind it holds (archived foods, recipes and meals are left out), the first and last diary dates, the devices that have sent readings, and the App version. Not nutrition data: see diary.get and reports for that.',
     {}, {today: date, account_id: id, display_name: str(1, 200), timezone: str(1, 64),
       units: obj({mass: oneOfValues('g', 'oz'), glucose: oneOfValues('mg/dL', 'mmol/L'), water: oneOfValues('fl oz', 'ml')}),
       app_version: str(1, 20), first_date: nullable(date), last_date: nullable(date),

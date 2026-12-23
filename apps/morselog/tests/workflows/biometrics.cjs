@@ -92,6 +92,20 @@ test('biometrics: readings need fields and units that fit their kind', () => {
   add(f, {kind: 'blood_pressure', unit: 'mmHg', systolic: 120, diastolic: 80});   // pulse is optional
 });
 
+test('biometrics: a refusal names the measure and its usual range in plain words', () => {
+  const f = fixture(), own = f.call(T('measures.create'), {name: 'Grip Strength', unit: 'kg', category: 'body', minimum: 5}).measure.kind;
+  for (const [args, text] of [
+    [{kind: 'blood_pressure', unit: 'mmHg', systolic: 120}, 'A blood pressure reading needs both numbers.'],
+    [{kind: 'oxygen_saturation', unit: '%'}, 'An oxygen saturation reading needs a value.'],
+    [{kind: 'weight', unit: 'lb', weight: 900}, 'This weight reading is outside the plausible range (44 to 772 lb).'],
+    [{kind: 'blood_pressure', unit: 'mmHg', systolic: 120, diastolic: 80, pulse: 500}, 'This pulse reading is outside the plausible range (25 to 250 bpm).'],
+    [{kind: 'vo2_max', unit: 'mL/kg/min', value: 1}, 'This VO2 max reading is outside the plausible range (5 to 100 mL/kg/min).'],
+    [{kind: 'mood', unit: '/10', value: 11}, 'This mood reading is outside the plausible range (1 to 10).'],
+    [{kind: 'steps', unit: 'steps', value: 200000}, 'This steps reading is outside the plausible range (0 to 150,000 steps).'],
+    [{kind: own, unit: 'kg', value: 1}, 'This Grip Strength reading is outside the plausible range (at least 5 kg).']
+  ]) assert.throws(() => add(f, args), e => { assert.equal(e.message, text); return true; });
+});
+
 test('biometrics: update bumps rev and re-checks the reading; delete removes it', () => {
   const f = fixture();
   const up = f.call(T('biometrics.update'), {reading_id: 'bio-000001', weight: 68.1}).reading;

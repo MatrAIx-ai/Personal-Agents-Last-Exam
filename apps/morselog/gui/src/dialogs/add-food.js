@@ -11,6 +11,7 @@ import {foodSearch, starButton, sourceLabel, unitOptions, gramsOf, toQuery, TABS
 import {nutrientTables, ofFood} from '../nutrition.js';
 export {unitOptions, gramsOf, sourceLabel};
 
+const MOST = 10000;      // the largest amount of a food the App takes, in any unit (src/units.cjs)
 const PREVIEW = ['energy', 'protein', 'carbs', 'fat', 'fiber', 'sodium'];
 // The nutrients of `grams` of a food version (per-100 g values from morselog.foods.get), for the live preview only.
 export function preview(food, grams, ids = PREVIEW) {
@@ -18,7 +19,7 @@ export function preview(food, grams, ids = PREVIEW) {
     const n = NUTRIENT.get(id), per100 = food.nutrients[id];
     const value = grams === null ? null : per100 === undefined ? undefined : per100 * grams / 100;
     return h('div', {class: 'preview-item preview-' + id}, h('span', {class: 'preview-label'}, n.name),
-      h('strong', {class: 'preview-value'}, value === undefined ? 'n/a' : value === null ? '–' : num(value, id === 'energy' ? 0 : 1) + ' ' + n.unit));
+      h('strong', {class: 'preview-value'}, value === undefined ? 'n/a' : value === null ? '–' : (id === 'energy' ? grouped(value) : num(value, 1)) + ' ' + n.unit));
   }));
 }
 export function aboutFood(food) {
@@ -70,7 +71,8 @@ function chooser(m, {state, tabs, remember, hint, chosen, chosenMeal}) {
   }
   const choose = item => load(foodName(item.name || 'the food'), async () => (await read('foods.get', {food_id: item.id, ...(item.version ? {version: item.version} : {})})).food,
     food => { chosen(food, item, detail); detail.scrollIntoView({block: 'nearest'}); });
-  const search = foodSearch({tabs, state, remember, onPick: choose,
+  // A new search or another tab leaves the last message behind.
+  const search = foodSearch({tabs, state, remember: () => { m.clearError(); if (remember) remember(); }, onPick: choose,
     onMeal: x => load(x.name, async () => (await read('meals.get', {meal_id: x.id})).meal, meal => { chosenMeal(meal, detail); detail.scrollIntoView({block: 'nearest'}); })});
   m.body.append(search.el, detail);
   return {search, choose, detail};
@@ -147,7 +149,8 @@ export function openPickFood({title, button, many = false, exclude, onPick, star
       clear(detail, form.node);
       m.action(() => {
         if (!form.ok(m)) return;
-        if (form.grams() === null) { m.error({code: 'invalid_amount', message: ERRORS.invalid_amount}); form.amount.focus(); return; }
+        // The App refuses such an amount when the recipe or meal is saved; say it here, next to the amount.
+        if (form.grams() === null || Number(form.amount.value) > MOST) { m.error({code: 'invalid_amount', message: ERRORS.invalid_amount}); form.amount.focus(); return; }
         onPick({food: x, item, amount: Number(form.amount.value), unit: form.unit.value, grams: form.grams()});
         if (!many) { m.close(); return; }
         m.clearError();

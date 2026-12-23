@@ -16,16 +16,21 @@ function notices(root) {
     el.className = 'page-notices ' + (kind === 'conflict' ? 'conflict' : 'form-error');
     el.dataset.code = code;
     el.hidden = false;
+    if (heard !== root()) { heard = root(); heard.addEventListener('input', corrected); }
     el.replaceChildren(icon('warning', 'icon inline-icon'), h('div', {class: 'form-error-text'}, text), ...(action ? [action] : []));
+    // The button that was pressed may be far from here: bring the message to the person.
+    const at = el.getBoundingClientRect();
+    if (at.top < 64 || at.bottom > innerHeight) el.scrollIntoView({block: 'center'});
   };
   const clear = () => { el.hidden = true; delete el.dataset.code; el.replaceChildren(); };
+  // Correcting a field answers the message about it (a conflict and a lost reply keep their buttons).
+  const corrected = () => { if (!el.hidden && el.classList.contains('form-error') && el.dataset.code !== 'transport') clear(); };
+  let heard = null;
   return {
     el, clearError: clear, clearConflict: clear,
     error(e, retry, headline) {
-      const lost = e instanceof TransportError, detail = !lost && ERRORS[e.code] && e.message && e.message !== headline && !/inputSchema/.test(e.message) ? e.message : '';
-      show('error', e.code || 'error', [lost ? 'The connection was interrupted, so this change may or may not have been saved. Retry sends the same request again; it is never applied twice.'
-        : headline || errorText(e), detail && detail !== ERRORS[e.code] ? h('span', {class: 'form-error-detail'}, detail) : null].filter(Boolean).flatMap(x => [x, ' ']),
-      retry ? h('button', {type: 'button', class: 'btn btn-small', onclick: retry}, 'Retry') : null);
+      show('error', e.code || 'error', e instanceof TransportError ? 'The connection was interrupted, so this change may or may not have been saved. Retry sends the same request again; it is never applied twice.'
+        : headline || errorText(e), retry ? h('button', {type: 'button', class: 'btn btn-small', onclick: retry}, 'Retry') : null);
     },
     conflict(onReload) {
       show('conflict', 'stale_version', h('span', {}, h('strong', {}, 'Changed elsewhere. '), ERRORS.stale_version + ' Nothing was saved.'),

@@ -21,12 +21,15 @@ const ICONS = {weight: 'weight', body_fat: 'composition', lean_mass: 'compositio
 const BY_CATEGORY = {body: 'tape', cardio: 'heart', labs: 'lab', mental: 'mood'};
 
 // ---- how a reading (morselog reading view) is written, here and on the diary ----
-const amount = (value, unit) => grouped(value, unit === 'kg' || unit === 'lb' ? 1 : 2) + (/^[%/]/.test(unit) ? '' : ' ') + unit;
+// Always in the units chosen in Display Settings: the App adds the converted values as `preferred`; the stored reading keeps
+// the unit it was entered in. A converted length or temperature has one decimal, like a weight.
+const digits = (b, unit) => (/^(kg|lb)$/.test(unit) || (unit !== b.unit && /^(cm|in|°C|°F)$/.test(unit)) ? 1 : 2);
+const amount = (value, unit, b) => grouped(value, digits(b, unit)) + (/^[%/]/.test(unit) ? '' : ' ') + unit;
 export function readingText(b) {
-  const v = b.values;
+  const {unit, values: v} = b.preferred;
   if (b.kind === 'blood_pressure') return v.systolic + '/' + v.diastolic + ' mmHg' + (v.pulse ? ' · pulse ' + v.pulse + ' bpm' : '');
   const context = GLUCOSE_CONTEXT.find(([id]) => id === b.context);
-  return amount(v.weight ?? v.glucose ?? v.value, b.unit) + (context ? ' · ' + context[1].toLowerCase() : '');
+  return amount(v.weight ?? v.glucose ?? v.value, unit, b) + (context ? ' · ' + context[1].toLowerCase() : '');
 }
 export const readingName = b => b.name;
 export const readingIcon = b => 'bio-' + (/^cm-/.test(b.kind) ? 'custom' : ICONS[b.kind] || BY_CATEGORY[b.category]);
@@ -107,8 +110,8 @@ export function openBiometric({date, reading, refresh, kind, tab, query = '', sy
   // ---- step 2: the form ----
   const inputs = {};
   const at = editing ? localParts(reading.taken_at) : {date, time: '08:00'};
-  const dateIn = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Date', value: at.date});
-  const timeIn = h('input', {type: 'time', class: 'time-input', 'aria-label': 'Time', value: at.time});
+  const dateIn = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Date', value: at.date, required: true});
+  const timeIn = h('input', {type: 'time', class: 'time-input', 'aria-label': 'Time', value: at.time, required: true});
   const unitSel = h('select', {'aria-label': 'Unit', class: 'unit-select'});
   const ctxSel = select(GLUCOSE_CONTEXT, editing && reading.context ? reading.context : 'fasting', {'aria-label': 'Context'});
   const form = h('div', {class: 'bio-form'});
@@ -117,15 +120,19 @@ export function openBiometric({date, reading, refresh, kind, tab, query = '', sy
   const formStep = h('div', {class: 'bio-step'}, editing ? null : back(() => toPicker()), form,
     editing ? h('p', {class: 'form-note'}, reading.source === 'device' ? 'Imported from ' + (reading.device_label || 'a device') + '.' : 'Entered by hand.') : recent);
 
+  // What the form of a saved reading starts from: its values in the chosen unit, exact when it was entered in that unit.
+  const start = editing ? {unit: reading.preferred.unit, values: reading.preferred.unit === reading.unit ? reading.values
+    : Object.fromEntries(Object.entries(reading.preferred.values).map(([f, x]) => [f, Number(x.toFixed(digits(reading, reading.preferred.unit)))]))} : null;
+
   function drawForm() {
     const x = find(state.kind);
     clear(unitSel, x.units.map(u => h('option', {value: u.unit}, u.unit)));
-    unitSel.value = editing ? reading.unit : x.preferred_unit;
+    unitSel.value = editing ? start.unit : x.preferred_unit;
     for (const f of Object.keys(inputs)) delete inputs[f];
     const hints = [], fields = x.values.map(f => {
       const label = LABEL[f] || x.name, hint = h('span', {class: 'field-hint'});
       hints.push(() => { hint.textContent = rangeText(x, f, unitSel.value); });
-      inputs[f] = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': label, value: editing && reading.values[f] !== undefined ? String(reading.values[f]) : ''});
+      inputs[f] = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': label, value: editing && start.values[f] !== undefined ? String(start.values[f]) : ''});
       return h('label', {class: 'field'}, h('span', {class: 'field-label'}, label + (f === 'pulse' ? ' (optional)' : '')), inputs[f], hint);
     });
     unitSel.onchange = () => hints.forEach(f => f());
@@ -207,7 +214,8 @@ export function openBiometric({date, reading, refresh, kind, tab, query = '', sy
 
   async function save() {
     const v = Object.fromEntries(Object.entries(inputs).filter(([, el]) => el.value !== '').map(([f, el]) => [f, Number(el.value)]));
-    const taken = localInstant(dateIn.value, timeIn.value || '00:00'), first = Object.keys(inputs)[0];
+    // Without a date or a time there is no moment to send; writer.submit then says which one to enter.
+    const taken = dateIn.value && timeIn.value ? localInstant(dateIn.value, timeIn.value) : null, first = Object.keys(inputs)[0];
     if (v[first] === undefined) { m.error({code: 'required', message: 'Enter a value first. Nothing was sent.'}); inputs[first].focus(); return null; }
     if (!editing) {
       const args = {kind: state.kind, taken_at: taken, unit: unitSel.value, ...v};
@@ -218,8 +226,11 @@ export function openBiometric({date, reading, refresh, kind, tab, query = '', sy
     }
     const args = {reading_id: reading.id};
     if (at.date !== dateIn.value || at.time !== timeIn.value) args.taken_at = taken;
-    if (unitSel.value !== reading.unit) args.unit = unitSel.value;
-    for (const [f, x] of Object.entries(v)) if (x !== reading.values[f] || args.unit) args[f] = x;
+    // Seen in another unit than it was entered in, a reading is still unchanged until a value or the unit is.
+    if (unitSel.value !== start.unit || Object.entries(v).some(([f, x]) => x !== start.values[f])) {
+      if (unitSel.value !== reading.unit) args.unit = unitSel.value;
+      for (const [f, x] of Object.entries(v)) if (x !== reading.values[f] || args.unit) args[f] = x;
+    }
     if (state.kind === 'glucose' && ctxSel.value !== reading.context) args.context = ctxSel.value;
     if (Object.keys(args).length === 1) { m.error({code: 'no_change', message: 'Nothing changed, so there is nothing to save.'}); return null; }
     return w.submit('biometrics.update', args, async r => {

@@ -211,6 +211,21 @@ test('foods: custom-food names are unique among active foods (case-insensitive);
   assert.equal(f.call(T('foods.create_custom'), bar({name: 'Cafeteria lentil soup'})).food.id, 'cf-0003');
 });
 
+test('foods: a custom food that holds more than it weighs is implausible; label rounding, the seed and the fixture pass', () => {
+  const f = fixture(), values = (fat, carbs, protein, more = {}) => ({energy: 99, fat, carbs, protein, ...more}), create = (grams, nutrients) => f.call(T('foods.create_custom'), bar({serving: {label: 'bar', grams}, nutrients}));
+  refuses(f, () => create(40, values(99, 99, 99)), 'implausible_value');
+  assert.throws(() => create(40, values(99, 99, 99)), /Fat, carbs and protein add up to 297 g, more than the 40 g a serving weighs/);
+  refuses(f, () => create(100, values(10, 10, 5, {water: 90})), 'implausible_value');
+  refuses(f, () => f.call(T('foods.update_custom'), {food_id: GRANOLA, nutrients: values(30, 30, 30)}), 'implausible_value');
+  refuses(f, () => f.call(T('foods.update_custom'), {food_id: GRANOLA, serving: {label: 'spoon', grams: 5}, nutrients: values(3, 3, 3)}), 'implausible_value');
+  assert.equal(create(5, values(0, 5, 0.5)).food.serving.grams, 5, 'a candy of 5 g with rounded values');
+  for (const seed of [require('../../seeds/default.json'), require('../../fixtures/minimal.json')]) {
+    const lists = []; (function walk(x) { if (x && typeof x === 'object') { if (Array.isArray(x.custom_foods)) lists.push(x.custom_foods); else Object.values(x).forEach(walk); } })(seed);
+    assert.ok(lists.length);
+    for (const v of lists.flat().flatMap(c => c.versions)) assert.ok(['fat', 'carbs', 'protein', 'alcohol', 'water'].reduce((a, id) => a + (v.nutrients[id] || 0), 0) <= 105, v.name);
+  }
+});
+
 test('foods: editing a custom food appends an immutable version; archived foods stay readable but cannot be logged', () => {
   const f = fixture();
   f.advance('2026-11-18T10:00:00-08:00');

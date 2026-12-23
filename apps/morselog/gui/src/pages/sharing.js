@@ -1,15 +1,17 @@
 // Sharing (/more/sharing) and the preview of what one professional sees (/more/sharing/preview/<id>?date=…&tab=…).
 // Reads morselog.shares.list and proposals.list; the preview reads morselog.shares.preview alone and shows nothing else.
-import {h, icon, link, stackable} from '../dom.js';
+import {h, icon, link, onDay, stackable} from '../dom.js';
 import {read, writeForm} from '../bridge.js';
 import {errorText, MEALS, NUTRIENT_GROUPS, SET_BY, DAY_STATUS, GLUCOSE_CONTEXT} from '../meta.js';
 import {timeChart} from '../charts.js';
 import {toast} from '../dialog.js';
-import {addDays, dateDay, dateMedium, dateNoYear, foodName, grouped, instant, instantDay, isDate, num, unitText} from '../format.js';
+import {addDays, dateDay, dateMedium, dateNoYear, foodName, grouped, instant, instantDay, isDate, isMass, num} from '../format.js';
 import {SCOPES, STATUS, accessText, avatar, daysText, isOpen, limitText, openDecision, openEndShare, openRecipeText, openShare, roleName, scopeLabels} from '../dialogs/share.js';
 
 const button = (label, onclick, cls = 'btn btn-small', more = {}) => h('button', {type: 'button', class: cls, onclick, ...more}, label);
-const statusBadge = share => h('span', {class: 'badge ' + STATUS[share.status][1]}, STATUS[share.status][0]);
+// An invitation taken back before it was answered never gave access, so it is not called an ended share.
+const withdrawn = share => share.status === 'revoked' && share.responded_at === null;
+const statusBadge = share => h('span', {class: 'badge ' + STATUS[share.status][1]}, withdrawn(share) ? 'Withdrawn' : STATUS[share.status][0]);
 const chips = labels => h('ul', {class: 'share-chips'}, labels.map(l => h('li', {}, l)));
 const sectionCard = (id, title, about, action, ...body) => h('section', {class: 'card share-card', id}, h('div', {class: 'card-head'}, h('h2', {class: 'card-title card-title-lg'}, title), action),
   h('p', {class: 'card-desc'}, about), body);
@@ -18,7 +20,7 @@ const none = text => h('p', {class: 'share-none'}, text);
 function shareRow(share, list, refresh) {
   const kinds = list.biometric_kinds, open = isOpen(share);
   const when = share.status === 'invited' ? 'Invited ' + instantDay(share.invited_at) + ', no answer yet' : share.status === 'active' ? 'Accepted ' + instantDay(share.responded_at)
-    : share.status === 'declined' ? 'Declined ' + instantDay(share.responded_at) : share.status === 'revoked' ? 'Ended ' + instantDay(share.revoked_at) : null;
+    : share.status === 'declined' ? 'Declined ' + instantDay(share.responded_at) : withdrawn(share) ? 'Invited ' + instantDay(share.invited_at) + ', withdrawn ' + instantDay(share.revoked_at) + ' before an answer' : share.status === 'revoked' ? 'Ended ' + instantDay(share.revoked_at) : null;
   const history = h('details', {class: 'share-history'}, h('summary', {}, 'History and Mail notices (' + share.notices.length + ')'),
     h('div', {class: 'share-history-cols'},
       h('div', {}, h('h4', {class: 'mini-title'}, 'What was shared'), h('ol', {class: 'share-versions'}, share.versions.slice().reverse().map(v => h('li', {},
@@ -88,6 +90,8 @@ export async function sharingPage(ctx) {
 }
 
 // ---- preview ----
+// What was eaten, in one cell: the amount as logged and what it weighs.
+const eaten = f => num(f.amount, 2) + ' ' + f.unit + (isMass(f.unit) ? '' : ' (' + num(f.grams, 1) + ' g)');
 const context = c => (c ? ', ' + (GLUCOSE_CONTEXT.find(x => x[0] === c)?.[1] || c).toLowerCase() : '');
 const readingText = r => (r.kind === 'blood_pressure' ? r.values.systolic + '/' + r.values.diastolic + ' ' + r.unit + (r.values.pulse ? ', pulse ' + r.values.pulse : '') : num(Object.values(r.values)[0], 2) + ' ' + r.unit) + context(r.context);
 const table = (heads, rows, cls = '') => {
@@ -100,7 +104,7 @@ function mealTable(day) {
   const g = x => (x === null ? '–' : num(x, 1) + ' g');
   const rows = MEALS.flatMap(meal => {
     const foods = day.meals[meal.id];
-    return foods.length ? [h('tr', {class: 'group-row'}, h('th', {colspan: '6'}, meal.name)), ...foods.map(f => h('tr', {}, h('td', {}, foodName(f.name)), h('td', {}, num(f.amount, 2) + ' ' + unitText(f.unit, f.grams, f.amount)),
+    return foods.length ? [h('tr', {class: 'group-row'}, h('th', {colspan: '6'}, meal.name)), ...foods.map(f => h('tr', {}, h('td', {}, foodName(f.name)), h('td', {}, eaten(f)),
       h('td', {class: 'num'}, f.energy === null ? '–' : grouped(f.energy) + ' kcal'), h('td', {class: 'num'}, g(f.protein)), h('td', {class: 'num'}, g(f.carbs)), h('td', {class: 'num'}, g(f.fat))))] : [];
   });
   return rows.length ? table([['Food'], ['Amount'], ['Energy', 'num'], ['Protein', 'num'], ['Carbs', 'num'], ['Fat', 'num']], rows, 'preview-foods') : none('No food was logged on this day.');
@@ -111,7 +115,7 @@ function nutrientCard(p, tab, onTab) {
   const cell = (x, digits = 1) => h('td', {class: 'num'}, x === null || x === undefined ? '–' : grouped(x, digits));
   function row(n) {
     const l = limits && limits.get(n.id), value = totals ? totals.nutrients[n.id] : null, lacking = totals ? totals.missing[n.id] : 0;
-    if (n.id === 'energy') return h('tr', {}, h('td', {}, 'Energy'), totals ? cell(totals.nutrients.energy, 0) : null, limits ? h('td', {colspan: '3'}, p.targets.energy_kcal === null ? 'No target set' : 'Target ' + grouped(p.targets.energy_kcal)) : null, h('td', {}, 'kcal'));
+    if (n.id === 'energy') return h('tr', {}, h('td', {}, 'Energy'), totals ? cell(totals.nutrients.energy, 0) : null, limits ? (p.targets.energy_kcal === null ? h('td', {colspan: '3', class: 'muted'}, 'No target set') : h('td', {colspan: '2', class: 'num'}, 'Target ' + grouped(p.targets.energy_kcal))) : null, limits && p.targets.energy_kcal !== null ? h('td', {}) : null, h('td', {}, 'kcal'));
     if ((value === null || value === undefined) && !(l && (l.minimum !== null || l.maximum !== null || l.withheld))) return null;
     return h('tr', {dataset: {nutrient: n.id}}, h('td', {class: n.indent ? 'indent-' + n.indent : ''}, n.name, h('span', {class: 'phone-unit muted'}, ' ' + n.unit), lacking && value !== null ? h('span', {class: 'na', title: lacking + ' of the day’s foods do not report it'}, lacking + ' not reported') : null), totals ? cell(value) : null,
       limits ? (l && l.withheld ? h('td', {colspan: '3', class: 'muted'}, 'Follows body weight, which is not shared') : [cell(l && l.minimum), cell(l && l.maximum), h('td', {}, l && l.set_by ? (l.set_by === 'self' ? p.owner_name : SET_BY[l.set_by]) : '',
@@ -127,17 +131,17 @@ function nutrientCard(p, tab, onTab) {
 
 export async function previewPage(ctx) {
   const asked = ctx.query.get('date'), id = ctx.params.id;
-  let p;
+  let p, refused = false;
   try { p = await read('shares.preview', {grant_id: id, ...(isDate(asked) ? {date: asked} : {})}); }
   catch (e) {
-    if (e.code === 'invalid_date_range') { ctx.replace('/more/sharing/preview/' + id); p = await read('shares.preview', {grant_id: id}); }
+    if (e.code === 'invalid_date_range') { refused = true; p = await read('shares.preview', {grant_id: id}); }
     else if (e.code === 'not_found') return {title: 'Share not found', node: h('div', {class: 'page-plain'}, h('h1', {class: 'page-title'}, 'Share not found'),
       h('p', {class: 'page-desc'}, 'There is no share at this address.'), link('/more/sharing', {class: 'btn btn-primary'}, 'Back to Sharing'))};
     else throw e;
   }
   const {share} = p, who = share.person.name, has = s => share.scopes.includes(s), path = '/more/sharing/preview/' + share.id;
   const tab = NUTRIENT_GROUPS.some(g => g.id === ctx.query.get('tab')) ? ctx.query.get('tab') : 'general';
-  const at = (date, t = tab) => path + '?' + new URLSearchParams({...(date ? {date} : {}), ...(t !== 'general' ? {tab: t} : {})});
+  const at = (date, t = tab) => { const q = String(new URLSearchParams({...(date ? {date} : {}), ...(t !== 'general' ? {tab: t} : {})})); return path + (q ? '?' + q : ''); };
   const state = {now: who + ' can open this page of your diary now.', once_accepted: who + ' has not accepted yet. This is what they would see.',
     none: 'This share is ' + STATUS[share.status][0].toLowerCase() + ', so ' + who + ' sees nothing.'}[p.access];
   const hidden = SCOPES.filter(([s]) => !has(s)).map(x => x[1].toLowerCase()), weightHidden = has('biometrics') && share.biometric_kinds !== null && !share.biometric_kinds.includes('weight');
@@ -147,10 +151,13 @@ export async function previewPage(ctx) {
       p.access === 'none' ? 'Invite them again to share with them.' : 'Left out: ' + [...hidden, ...(weightHidden ? ['measurements you did not pick'] : []), 'your reasons, profile and goals'].join('; ') + '.'))];
   if (!p.visible) return {title: 'What ' + who + ' sees', node: h('div', {class: 'preview-page'}, head, p.access === 'none' ? null : none('The first shared day, ' + dateDay(share.from) + ', has not come yet.'))};
 
-  const jump = h('input', {type: 'date', 'aria-label': 'Go to a day', value: p.date, min: p.visible.from, max: p.visible.to, onchange: () => { if (isDate(jump.value)) ctx.navigate(at(jump.value)); }});
+  const inside = d => d >= p.visible.from && d <= p.visible.to, limits = dateDay(p.visible.from) + (p.visible.from === p.visible.to ? '' : ' to ' + dateDay(p.visible.to));
+  const outside = h('p', {class: 'inline-error preview-outside', role: 'alert', hidden: true}), say = d => { outside.textContent = who + ' cannot see ' + dateDay(d) + '. The days in this share so far: ' + limits + '.'; outside.hidden = false; };
+  const jump = onDay(h('input', {type: 'date', 'aria-label': 'Go to a day', value: p.date, min: p.visible.from, max: p.visible.to}), d => { if (inside(d)) ctx.navigate(at(d)); else say(d); });
+  if (refused) { ctx.replace(at(null)); say(asked); }
   const step = (n, label, name) => {
-    const d = addDays(p.date, n), ok = d >= p.visible.from && d <= p.visible.to;
-    return ok ? link(at(d), {class: 'icon-btn', 'aria-label': label}, icon(name)) : h('span', {class: 'icon-btn preview-edge', 'aria-hidden': 'true'});
+    const d = addDays(p.date, n);
+    return inside(d) ? link(at(d), {class: 'icon-btn', 'aria-label': label}, icon(name)) : h('span', {class: 'icon-btn preview-edge', 'aria-hidden': 'true'});
   };
   const cards = [];
   if (p.day) cards.push(card('preview-diary', 'Food Diary', h('p', {class: 'card-desc'}, grouped(p.day.totals.nutrients.energy ?? 0) + ' kcal from ' + p.day.totals.entries + (p.day.totals.entries === 1 ? ' food' : ' foods') + '. Day ' + DAY_STATUS[p.day.status].toLowerCase() + '.'), mealTable(p.day)));
@@ -166,7 +173,7 @@ export async function previewPage(ctx) {
   if (p.notes) cards.push(card('preview-notes', 'Day Notes, ' + span, p.notes.length ? h('ul', {class: 'share-versions'}, p.notes.slice().reverse().map(n => h('li', {}, h('strong', {}, dateMedium(n.date)), h('span', {class: 'preview-note'}, n.text)))) : none('No notes in these days.')));
   const node = h('div', {class: 'preview-page'}, head,
     h('div', {class: 'preview-days card'}, step(-1, 'Previous day', 'chevron-left'), h('strong', {}, dateMedium(p.date)), step(1, 'Next day', 'chevron-right'), h('span', {class: 'spacer'}),
-      h('label', {class: 'preview-jump'}, h('span', {class: 'muted'}, 'Go to'), jump)),
+      h('label', {class: 'preview-jump'}, h('span', {class: 'muted'}, 'Go to'), jump), outside),
     cards);
   return {title: 'What ' + who + ' sees', node};
 }

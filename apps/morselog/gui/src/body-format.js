@@ -18,6 +18,26 @@ export const carbsName = settings => (settings.carbs === 'net' ? 'Net Carbs' : '
 export const macroLabel = (id, settings) => (id === 'carbs' ? carbsName(settings) : MACROS.find(m => m[0] === id)[1]);
 export const macrosText = m => (m.mode === 'percent' ? m.protein + '% protein, ' + m.carbs + '% carbs, ' + m.fat + '% fat'
   : grouped(m.protein) + ' g protein, ' + grouped(m.carbs) + ' g carbs, ' + grouped(m.fat) + ' g fat');
+// Keeps the meaning of a macro split when its measure changes in a form: shares of the energy become the grams they stand for,
+// and grams their shares. `mode` is the select ('percent', 'grams'; anything else leaves the numbers alone), energy() the
+// energy target in kcal, or 0 when it is not known. Going back without a change gives the first numbers again.
+export function keepSplit(mode, inputs, energy) {
+  const ids = MACROS.map(([id]) => id), read = () => ids.map(id => inputs[id].value), write = list => ids.forEach((id, i) => { inputs[id].value = list[i]; });
+  const text = x => String(Number(x.toFixed(1)));
+  let from = mode.value, before = null;
+  mode.addEventListener('input', () => {
+    const to = mode.value, kcal = energy(), now = read(), full = now.every(v => v !== ''), sum = kinds => ids.reduce((a, id, i) => a + Number(now[i]) * (kinds ? KCAL[id] : 1), 0);
+    if (to === from || !['percent', 'grams'].includes(to)) return;
+    let next;
+    if (before && before.mode === to && before.kcal === kcal && before.shown.join() === now.join()) next = before.given;
+    else if (from === 'percent') next = full && Math.abs(sum() - 100) > 0.5 ? now : now.map((v, i) => (v === '' || !kcal ? '' : text(kcal * v / 100 / KCAL[ids[i]])));   // three numbers that are no split were meant as grams
+    else if (from === 'grams') { const all = kcal || (full ? sum(true) : 0); next = now.map((v, i) => (v === '' || !all ? '' : text(v * KCAL[ids[i]] / all * 100))); }
+    else next = now;
+    before = {mode: from, kcal, given: now, shown: next};
+    from = to;
+    write(next);
+  });
+}
 export const signed = kcal => (kcal > 0 ? '+' : kcal < 0 ? '−' : '') + grouped(Math.abs(kcal)) + ' kcal';
 
 // [setting, name, what it means, share of the BMR]; the shares are the App's (src/profile.cjs BASELINE).

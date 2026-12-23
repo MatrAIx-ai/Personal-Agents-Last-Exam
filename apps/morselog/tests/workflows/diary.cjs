@@ -151,6 +151,10 @@ test('diary: copy a meal or a whole day to another date with new ids and the sam
   close(f.call(T('diary.get'), {date: '2026-11-19'}).totals.nutrients.energy, source.totals.nutrients.energy, 1e-5);
   refuses(f, () => f.call(T('entries.copy'), {from_date: '2026-11-01', to_date: '2026-11-18'}), 'not_found');
   refuses(f, () => f.call(T('entries.copy'), {from_date: DAY, to_date: '2026-11-18', to_meal: 'lunch'}), 'invalid_arguments');
+  // Onto itself it would only double: refused for a day and for a meal, but a meal may go to another meal of its day.
+  for (const args of [{}, {meal: 'lunch'}, {meal: 'lunch', to_meal: 'lunch'}]) refuses(f, () => f.call(T('entries.copy'), {from_date: DAY, to_date: DAY, ...args}), 'invalid_arguments');
+  assert.throws(() => f.call(T('entries.copy'), {from_date: DAY, to_date: DAY}), /Choose another day to copy to\./);
+  assert.equal(f.call(T('entries.copy'), {from_date: DAY, meal: 'lunch', to_date: DAY, to_meal: 'snacks'}).entries.length, source.meals.lunch.length);
   f.call(T('foods.archive_custom'), {food_id: 'cf-0002'});
   refuses(f, () => f.call(T('entries.copy'), {from_date: DAY, meal: 'lunch', to_date: '2026-11-20'}), 'archived_food');
 });

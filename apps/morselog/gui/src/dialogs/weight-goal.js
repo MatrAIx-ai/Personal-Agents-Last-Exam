@@ -21,7 +21,7 @@ export function openWeightGoal({o, date, refresh}) {
   const start = p.weight.kg, shown = kg => num(fromKg(kg, unit), 1);
   const goal = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Goal weight in ' + unit, value: shown(g ? g.goal_kg : start), oninput: sync});
   const rate = h('input', {type: 'number', step: 'any', min: '0', class: 'num-input', 'aria-label': 'Weekly rate in ' + unit, list: 'goal-rates', value: g && g.kg_per_week ? num(fromKg(g.kg_per_week, unit), 2) : RATES[unit][1], oninput: sync});
-  const from = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Effective from', value: date});
+  const from = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Effective from', value: date, required: true});
   const rateField = field('Weekly rate (' + unit + ')', rate), preview = h('div', {class: 'goal-preview', 'aria-live': 'polite'}), over = overrideBox();
   const change = () => (goal.value === '' ? null : shown(start) === num(Number(goal.value), 1) ? 0 : Math.sign(toKg(Number(goal.value), unit) - start));
 

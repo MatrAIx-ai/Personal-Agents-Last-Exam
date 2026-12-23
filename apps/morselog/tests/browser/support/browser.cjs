@@ -87,7 +87,7 @@ async function idle(page, quiet = 350) {
     if (Date.now() - t0 > 60000) throw new Error('GUI did not settle (in flight: ' + s.inflight + (s.errors.length ? '; last error: ' + s.errors.at(-1) : '') + ')');
     const ready = await page.evaluate(() => document.body.dataset.ready === 'true' &&
       document.getElementById('page') && document.getElementById('page').getAttribute('aria-busy') === 'false' &&
-      !document.querySelector('dialog[aria-busy="true"]')).catch(() => false);
+      !document.querySelector('dialog[aria-busy="true"], dialog[data-busy], [data-busy-lock]')).catch(() => false);   // the last two: a form is sending
     if (ready && s.inflight === 0 && Date.now() - s.last >= quiet) {
       for (const x of await strayText(page)) if (!s.strays.includes(x)) s.strays.push(x);
       return;

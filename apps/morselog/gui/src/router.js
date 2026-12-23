@@ -21,7 +21,7 @@ const ROUTES = [
   {re: /^\/$/, page: diaryPage, nav: 'diary', params: () => ({}), account: true},
   {re: /^\/diary$/, page: diaryPage, nav: 'diary', params: () => ({}), account: true},
   {re: /^\/diary\/(\d{4}-\d{2}-\d{2})$/, page: diaryPage, nav: 'diary', params: m => ({date: m[1]}), check: p => isDate(p.date), account: true},
-  {re: /^\/foods$/, redirect: '/foods/custom'},
+  {re: /^\/foods$/, redirect: '/foods/custom'}, {re: /^\/more$/, redirect: '/more/account'}, {re: /^\/about$/, redirect: '/about/morselog'},
   {re: /^\/targets$/, page: targetsPage, nav: 'targets', params: () => ({}), account: true}
 ];
 
@@ -41,9 +41,24 @@ function failed(e, retry) {
     h('button', {type: 'button', class: 'btn btn-primary', onclick: retry}, 'Try again'));
 }
 
+// A choice made on a page (a period, a tab, a filter) changes its address but not the place the person is looking at.
+const placeOf = url => url.pathname + ['meal', 'new', 'edit'].map(k => url.searchParams.get(k) || '').join('|');
 export function navigate(href, {replace = false} = {}) {
+  const same = placeOf(new URL(href, location.href)) === placeOf(new URL(location.href));
+  if (!replace) keepPlace();
   history[replace ? 'replaceState' : 'pushState'](null, '', href);
-  return render();
+  return render({keepScroll: same});
+}
+// Where the person was on this page, kept with its history entry: Back, Forward and a reload return there.
+const placeKept = () => { const y = history.state && history.state.y; return Number.isFinite(y) ? y : 0; };
+const keepPlace = () => { if (shell.page.getAttribute('aria-busy') !== 'true') history.replaceState({...history.state, y: Math.round(scrollY)}, ''); };
+// A button or field that drew the page again keeps the focus, so the keyboard goes on from there.
+const nameOf = el => el.id || el.getAttribute('aria-label') || el.textContent.trim();
+function focused(page) {
+  const el = document.activeElement;
+  if (!el || !page.contains(el) || !el.matches('a, button, select, input')) return null;
+  const alike = root => [...root.querySelectorAll(el.tagName)].filter(x => nameOf(x) === nameOf(el)), index = alike(page).indexOf(el);
+  return () => { const found = alike(page); (found[index] || found[0])?.focus({preventScroll: true}); };
 }
 // Change the query of the current entry without a new history entry or a reload (dialog state).
 export function setQuery(params) {
@@ -53,7 +68,7 @@ export function setQuery(params) {
   history.replaceState(history.state, '', url.pathname + url.search);
 }
 
-export async function render({keepScroll = false} = {}) {
+export async function render({keepScroll = false, top = 0} = {}) {
   const my = ++seq;
   const url = new URL(location.href);
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
@@ -63,7 +78,6 @@ export async function render({keepScroll = false} = {}) {
   const page = shell.page;
   page.setAttribute('aria-busy', 'true');
   document.body.dataset.ready = 'false';
-  const y = scrollY;
   const ctx = {
     params, query: url.searchParams,
     navigate: href => navigate(href),
@@ -86,7 +100,7 @@ export async function render({keepScroll = false} = {}) {
   } catch (e) {
     if (my !== seq) return null;
     setActive(route ? route.nav : null, '');
-    page.replaceChildren(failed(e, () => render({keepScroll})));
+    page.replaceChildren(failed(e, () => render({keepScroll, top})));
     document.title = 'Page could not be loaded · Morselog';
     page.setAttribute('aria-busy', 'false');
     document.body.dataset.ready = 'true';
@@ -94,9 +108,11 @@ export async function render({keepScroll = false} = {}) {
   }
   if (my !== seq) return null;      // a newer navigation replaced this one
   setActive(result.nav === undefined ? route.nav : result.nav);
+  const y = keepScroll ? scrollY : top, refocus = keepScroll ? focused(page) : null;
   page.replaceChildren(result.node);
   document.title = result.title + ' · Morselog';
-  window.scrollTo(0, keepScroll ? y : 0);
+  window.scrollTo(0, y);
+  if (refocus) refocus();
   page.setAttribute('aria-busy', 'false');
   document.body.dataset.ready = 'true';
   if (result.after) result.after();
@@ -117,14 +133,22 @@ function onClick(ev) {
 export async function start() {
   await connect();
   shell = buildShell();
+  history.scrollRestoration = 'manual';
   document.addEventListener('click', onClick);
+  let settled;
   window.addEventListener('popstate', () => {
+    clearTimeout(settled);
+    // A dialog that closes clears its choices from the address, but this address is already the other page's.
+    const here = location.href;
     for (const d of document.querySelectorAll('dialog.modal')) d.dispatchEvent(new Event('cancel'));
-    render();
+    history.replaceState(history.state, '', here);
+    render({top: placeKept()});
   });
+  addEventListener('scroll', () => { clearTimeout(settled); settled = setTimeout(keepPlace, 150); }, {passive: true});
+  addEventListener('pagehide', keepPlace);
   // Coming back to the tab re-reads the App, so changes made elsewhere (MCP, another tab) appear.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && !document.querySelector('dialog[open]')) render({keepScroll: true});
   });
-  await render();
+  await render({top: placeKept()});
 }

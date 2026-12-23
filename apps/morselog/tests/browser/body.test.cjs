@@ -98,13 +98,22 @@ test('macros: ratios from a common split, a sum off 100, fixed grams and the ket
   await act(btn(box, 'SAVE RATIOS'));
   assert.equal(await code(box), 'no_change');
 
+  await box.getByLabel('Protein, percent of energy').fill('70');
+  await act(btn(box, 'SAVE RATIOS'));
+  assert.equal(await code(box), 'invalid_range');
   await act(box.getByRole('tab', {name: 'Fixed Targets'}));
+  assert.equal(await box.locator('.page-notices:visible').count(), 0, 'the message about the ratios stays with them');
   assert.equal(new URL(page.url()).searchParams.get('macro'), 'grams');
   for (const [label, grams] of [['Protein', '120'], ['Carbs', '190'], ['Fat', '65']]) await box.getByLabel(label + ', grams').fill(grams);
   w = await committed('targets.set', () => btn(box, 'SAVE FIXED TARGETS').click());
   assert.deepEqual((await call('targets.get')).macros.grams, {protein: 120, carbs: 190, fat: 65});
 
   await act(box.getByRole('tab', {name: 'Keto Split'}));
+  const early = mark(page);
+  await box.getByLabel('Net Carbs limit in grams').fill('600');
+  await act(btn(box, 'USE THIS SPLIT'));
+  assert.match(await box.locator('.macro-panel .page-notices').innerText(), /Nothing is left for fat: 600 g of carbs/);
+  assert.equal(writesSince(page, early).length, 0);
   await box.getByLabel('Net Carbs limit in grams').fill('30');
   w = await committed('targets.set', () => btn(box, 'USE THIS SPLIT').click());
   const {kcal} = (await call('targets.get')).energy, m = w.args.macros;
@@ -121,6 +130,27 @@ test('macros: ratios from a common split, a sum off 100, fixed grams and the ket
   await committed('settings.update', () => box.getByRole('switch', {name: 'Exercise raises the target'}).click());
   const {settings} = await call('settings.get');
   assert.deepEqual([settings.carbs, settings.energy.add_exercise], ['total', true]);
+  // The page names both numbers: the target, and what the day aims for with its exercise, as the diary has it.
+  const day = (await call('diary.get')).energy;
+  assert.ok(day.exercise > 0);
+  assert.match(await box.locator('.energy-box').innerText(), new RegExp(kcal.toLocaleString('en-US') + ' kcal before exercise[\\s\\S]*With the exercise logged today: ' + Math.round(day.target).toLocaleString('en-US') + ' kcal'));
+
+  // Another mode in the dialog keeps the split: shares become their grams, and come back as they were.
+  await call('targets.set', {effective_from: TODAY, energy: {kcal: 2000}, macros: {mode: 'percent', protein: 25, carbs: 45, fat: 30}, request_id: 'body-mode-1', expected_version: (await call('targets.get')).version});
+  await go('/targets');
+  await act(btn(box, 'CHANGE ENERGY TARGET'));
+  const d = dlg('Edit Energy and Macro Targets'), numbers = async () => { const out = []; for (const x of ['Protein', 'Carbs', 'Fat']) out.push(await d.getByLabel(x, {exact: true}).inputValue()); return out; };
+  await d.getByLabel('Macro mode').selectOption('grams');
+  assert.deepEqual(await numbers(), ['125', '225', '66.7']);
+  await d.getByLabel('Macro mode').selectOption('percent');
+  assert.deepEqual(await numbers(), ['25', '45', '30']);
+  await d.getByLabel('Effective from').fill('');
+  await act(btn(d, 'SAVE TARGETS'));
+  assert.equal(await code(d), 'no_change');
+  await d.getByLabel('Macro mode').selectOption('grams');
+  await act(btn(d, 'SAVE TARGETS'));
+  assert.match(await d.locator('.form-error').innerText(), /Enter a date/);
+  await act(btn(d, 'CANCEL'));
 });
 
 test('weight goal: too fast a rate is refused, a goal sets the energy target, and it can be ended', async () => {
@@ -179,6 +209,12 @@ test('energy used: baseline activity, a BMR of one’s own and digestion change 
 });
 
 test('nutrient targets: the Visible switch saves, a professional limit needs a reason, defaults can be put back', async () => {
+  await page.setViewportSize({width: 390, height: 844});
+  for (const tab of ['general', 'vitamins', 'minerals', 'carbohydrates', 'lipids', 'protein']) {
+    await go('/targets?tab=' + tab);
+    assert.ok(await page.locator('.nutrient-targets-card .table-scroll').evaluate(x => x.scrollWidth <= x.clientWidth), tab + ' fits a phone with its switches');
+  }
+  await page.setViewportSize({width: 1600, height: 1000});
   await go('/targets?tab=minerals');
   const box = card('nutrient-targets'), row = id => box.locator('tr[data-nutrient="' + id + '"]');
   const w = await committed('settings.update', () => row('iodine').getByRole('switch').click());
@@ -210,6 +246,13 @@ test('profile: the form saves what changed, checks it, and the page follows', as
   assert.equal(await code(box), 'no_change');
   await box.getByLabel('Height in centimeters').fill('168');
   assert.equal(await box.getByLabel('Height, inches').inputValue(), '6', 'feet and inches follow the centimeters');
+  await box.getByLabel('Height in centimeters').fill('20');
+  assert.equal(await box.getByLabel('Height, feet').inputValue(), '5', 'they stay while the centimeters are no height');
+  await act(btn(box, 'SAVE PROFILE'));
+  assert.match(await box.locator('.page-notices').innerText(), /height from 50 to 272 cm/);
+  assert.equal(await box.getByLabel('Height in centimeters').getAttribute('aria-invalid'), 'true');
+  await box.getByLabel('Height in centimeters').fill('168');
+  assert.equal(await box.locator('.page-notices:visible, [aria-invalid="true"]').count(), 0);
   await box.getByLabel('lb, in, °F').check();
   let w = await committed('profile.update', () => btn(box, 'SAVE PROFILE').click());
   assert.deepEqual([w.args.height_cm, w.args.units, w.args.sex], [168, {mass: 'oz', glucose: 'mg/dL'}, undefined]);
@@ -257,6 +300,13 @@ test('macro schedule: create, schedule, change one day, edit and archive a templ
   await btn(d, 'SAVE TEMPLATE').click();
   assert.equal(await code(d), 'required');
   await d.getByLabel('Template name').fill('Long Run Day');
+  for (const [label, v] of [['Protein', '40'], ['Carbs', '40'], ['Fat', '70']]) await d.getByLabel(label, {exact: true}).fill(v);
+  await act(btn(d, 'SAVE TEMPLATE'));
+  assert.equal(await code(d), 'invalid_range');
+  await d.getByLabel('Macros').selectOption('grams');
+  assert.equal(await d.locator('.form-error:visible').count(), 0, 'grams need not make 100%');
+  assert.equal(await d.getByLabel('Fat', {exact: true}).inputValue(), '70');
+  await d.getByLabel('Macros').selectOption('percent');
   await d.getByLabel('Energy in kcal').fill('2400');
   await d.getByLabel('Start from a common split').selectOption('endurance');
   assert.match(await d.locator('.total-note').innerText(), /100%: 90 g protein, 360 g carbs, 67 g fat/);
@@ -272,8 +322,8 @@ test('macro schedule: create, schedule, change one day, edit and archive a templ
   await committed('macros.set_day', () => btn(d, 'SAVE').click());
   assert.match(await day('2026-11-21').innerText(), /chosen for this day/);
   await act(btn(page, 'Archive Long Run Day'));
-  await act(btn(dlg('Archive “Long Run Day”?'), 'Archive'));
-  assert.equal(await code(card('templates')), 'invalid_state', 'it is still in use');
+  assert.equal(await page.locator('dialog.modal[open]').count(), 0, 'no question about something that cannot be done');
+  assert.match(await card('templates').locator('.page-notices').innerText(), /“Long Run Day” is in use on Sunday in the schedule from Nov 20, 2026 and on Nov 21, 2026\./);
   await act(btn(page, 'Edit Long Run Day'));
   await dlg('Edit Template').getByLabel('Energy in kcal').fill('2500');
   await committed('macros.save_template', () => btn(dlg('Edit Template'), 'SAVE TEMPLATE').click());

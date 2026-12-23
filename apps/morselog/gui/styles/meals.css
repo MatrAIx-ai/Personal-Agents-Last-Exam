@@ -8,6 +8,7 @@
 .filter-row .f-category { max-width: 210px; }
 .filter-row .f-nutrient { max-width: 190px; }
 .filter-more { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.filter-row .filter-note { flex-basis: 100%; margin: 0; }
 .r-name { display: flex; align-items: center; min-width: 0; padding: 4px 0; line-height: 1.3; }
 .r-name .food-icon { margin-right: 10px; }
 .r-star { width: 15px; height: 15px; margin-left: 8px; flex: none; }
@@ -120,8 +121,9 @@ input[type="search"].text-input { min-height: 36px; padding: 6px 9px; border: 1p
 .food-list .amount-input { width: 88px; text-align: right; }
 .food-list .unit-select { width: 210px; min-width: 0; }
 .food-list tfoot td { font-weight: 700; border-bottom: 0; }
-.food-list input[aria-invalid="true"], .editor-row [aria-invalid="true"] { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+.food-list input[aria-invalid="true"], .filter-row [aria-invalid="true"], .editor-row [aria-invalid="true"] { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
 .fl-name { min-width: 200px; overflow-wrap: anywhere; }
+.field-problem { margin: 4px 0 0; font-weight: 600; }
 .fl-newer { margin-left: 8px; font-size: 12.5px; letter-spacing: 0; }
 .food-list .num { white-space: nowrap; }
 .data-table .fl-act { width: 1%; white-space: nowrap; text-align: right; }
@@ -147,6 +149,10 @@ dialog.modal-import { width: min(980px, 94vw); }
 .import-food .btn { grid-column: 1 / -1; justify-self: start; }
 .import-sum { font-size: 13px; text-align: right; color: var(--ink-2); }
 .import-line .form-note { grid-column: 1 / -1; margin: 0; }
+.import-left { margin-top: 12px; font-size: 13.5px; color: var(--ink-2); }
+.import-left summary { cursor: pointer; font-weight: 600; }
+.import-left ul { margin: 6px 0 0; padding-left: 20px; }
+.import-left li { padding: 2px 0; overflow-wrap: anywhere; }
 
 /* ---------- repeating items ---------- */
 .repeat-page > .card { margin-top: 20px; }
@@ -283,7 +289,7 @@ dialog.modal-import { width: min(980px, 94vw); }
    first, then each row as a small card. */
 .table-scroll:has(> .food-list) { container: foodlist / inline-size; }
 .table-scroll:has(> .repeat-table) { container: repeats / inline-size; }
-@container foodlist (max-width: 880px) {
+@container foodlist (max-width: 872px) {
   .food-list .fl-src { display: none; }
   .food-list .unit-select { width: 150px; }
   .food-list .amount-input { width: 76px; }

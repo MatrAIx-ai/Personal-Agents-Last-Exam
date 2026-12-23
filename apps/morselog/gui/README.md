@@ -61,7 +61,7 @@ A live device connection, a payment, a referral reward and progress photos canno
 
 **Width.** Above 1420 px the diary has its right column; below, those cards sit above the diary. Below 1120 px the
 nutrient tables are one column. Below 900 px the rail is a menu behind the button in the top strip, and below 640 px rows
-take two lines. No page scrolls sideways from 1920 down to 390 px; a wide table scrolls inside its card.
+take two lines. A long food name wraps at every width. No page scrolls sideways from 1920 down to 390 px; a wide table scrolls inside its card.
 
 The top strip shows the page, today and the account's name. The name and the time zone come from the App
 (`account` in `morselog.diary.get`, `profile` in `morselog.targets.overview`); every time is shown in that zone, never
@@ -93,7 +93,7 @@ false children, so an optional part that is left out never shows as the text "nu
 ## Files
 
 - `index.html`, `app.js`: the document and the controller entry.
-- `src/router.js`: path routes; reload, back/forward and direct visits rebuild the same page from the URL.
+- `src/router.js`: path routes; reload, back/forward and direct visits rebuild the same page from the URL, and Back, Forward and a reload return to the same place on it.
 - `src/bridge.js`: `/session` and `/api/call`, the call queue and versioned write forms.
 - `src/shell.js`, `src/pages/*.js`, `src/dialogs/*.js`, `src/dialog.js`: the navigation rail, the pages and the dialogs.
   `src/areas/*.js` lists each area's routes, and `styles/*.css` holds its styles beside the shared `style.css`.

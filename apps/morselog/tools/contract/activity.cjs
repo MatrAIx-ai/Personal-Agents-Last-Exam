@@ -19,9 +19,10 @@ module.exports = ({P, tool}) => {
 
   // ---- exercise ----
   tool('exercise.search', true,
-    'Find activities of the 2024 Adult Compendium of Physical Activities (1,111 activities with a five-digit code and a MET value). `query` matches the description, the heading and the code: every word must appear, regardless of case and word ending ("bike", "swimming laps"). `category` limits the search to one of the 22 headings; both may be left out to list everything. The best matches come first. Also returns the headings with their number of activities, and `weight_kg`, the body weight in effect on `date` (default: today; null when there is no reading): an activity burns met x weight_kg x hours, in kcal.',
+    'Find activities of the 2024 Adult Compendium of Physical Activities (1,111 activities with a five-digit code and a MET value). `query` matches the description, the heading and the code: every word must appear, regardless of case and word ending ("bike", "swimming laps"). `category` limits the search to one of the 22 headings; both may be left out to list everything. The best matches come first. Also returns the headings with their number of activities, and `weight_kg`, the body weight in effect on `date` (default: today; null when there is no reading): an activity burns met x weight_kg x hours, in kcal. `weight_unit` is the unit the person reads weights in.',
     {query: str(0, 200), category, date, limit: {type: 'integer', minimum: 1, maximum: 200}},
-    {activities: arr(activity, 200), total: int(0), categories: arr(obj({id: category, name: str(1, 60), activities: int(1)}), 22), date, weight_kg: nullable(num)}, []);
+    {activities: arr(activity, 200), total: int(0), categories: arr(obj({id: category, name: str(1, 60), activities: int(1)}), 22), date, weight_kg: nullable(num),
+      weight_unit: oneOfValues('kg', 'lb')}, []);
   tool('exercise.list', true,
     'List the exercise logged from `from` to `to` (inclusive, at most 92 days), oldest first, with minutes, MET value and the energy burned in kcal. `total_kcal` sums the entries whose burn is known. entered_kcal tells a burn the person entered from one computed as MET x body weight in effect that day (kg) x hours.',
     {from: date, to: date}, {from: date, to: date, exercise: arr(exerciseView, 5000), total_kcal: num}, ['from', 'to']);

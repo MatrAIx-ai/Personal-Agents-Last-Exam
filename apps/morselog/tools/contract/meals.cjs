@@ -24,7 +24,7 @@ module.exports = ({P, area, views, tool}) => {
   // ---- recipes ----
   const recipeInput = {name: str(1, 200), servings: num, serving_name: str(1, 60), sizes: arr(portion, 10), note: str(0, 2000), ingredients: itemsInput};
   tool('recipes.create', false,
-    'Create a recipe from ingredients and the number of servings it makes (more than 0, at most 1,000; it may be a fraction). ' + ITEMS + ' An ingredient may be another recipe. serving_name names one serving ("bowl"; default "serving"); sizes adds other ways to measure it, each with its weight in grams ({label: "cup", grams: 240}). Names of active recipes are unique regardless of case. The recipe can then be logged like any food, by the serving or by weight.',
+    'Create a recipe from ingredients and the number of servings it makes (0.1 to 1,000; it may be a fraction). ' + ITEMS + ' An ingredient may be another recipe. serving_name names one serving ("bowl"; default "serving"); sizes adds other ways to measure it, each with its weight in grams ({label: "cup", grams: 240}). Names of active recipes are unique regardless of case. The recipe can then be logged like any food, by the serving or by weight.',
     recipeInput, {recipe: recipeView}, ['name', 'servings', 'ingredients']);
   tool('recipes.update', false,
     'Create the next version of an active recipe. Give what changes; `ingredients` replaces the whole list, in the order given. Diary entries keep the version they were logged with. A recipe that would contain itself, directly or through another recipe, is refused (recipe_cycle).',
@@ -34,10 +34,10 @@ module.exports = ({P, area, views, tool}) => {
     {recipe_id: id}, {recipe: recipeView}, ['recipe_id']);
   const matched = {amount: nullable(num), unit: nullable(unit), grams: nullable(num), energy: nullable(num), energy_per_100g: nullable(num), portions: arr(portion, 110)};
   tool('recipes.import', true,
-    'Read a recipe from pasted text and match its ingredient lines to foods. Nothing is saved: check the result, then pass the items to recipes.create. The text may hold a title, a line such as "Serves 4", ingredient lines ("1 1/2 cups cooked brown rice", "2 (15 oz) cans black beans, drained") and instructions, which are ignored. Each ingredient line comes back with the best matching food, the amount in a unit of that food, the portions it can be measured in, and up to 5 alternatives. amount and unit are null when the line gives no quantity that this food can convert; food is null when nothing matches. `unmatched` lists the lines that still need a food or an amount, with the reason.',
+    'Read a recipe from pasted text and match its ingredient lines to foods. Nothing is saved: check the result, then pass the items to recipes.create. The text may hold a title, a line such as "Serves 4", ingredient lines ("1 1/2 cups cooked brown rice", "2 (15 oz) cans black beans, drained") and instructions, which are not matched but returned in `left_out` (the first 100 lines). Each ingredient line comes back with the best matching food, the amount in a unit of that food, the portions it can be measured in, and up to 5 alternatives. amount and unit are null when the line gives no quantity that this food can convert; food is null when nothing matches. `unmatched` lists the lines that still need a food or an amount, with the reason.',
     {text: str(1, 20000)}, {name: nullable(str(1, 200)), servings: nullable(num),
       items: arr(obj({line: str(1, 500), food: nullable(foodSummary), ...matched, note: nullable(str(1, 300)), alternatives: arr(obj({food: foodSummary, ...matched}), 5)}), 100),
-      unmatched: arr(obj({line: str(1, 500), reason: str(1, 300)}), 100)}, ['text']);
+      unmatched: arr(obj({line: str(1, 500), reason: str(1, 300)}), 100), left_out: arr(str(1, 500), 100)}, ['text']);
 
   // ---- saved meals ----
   const mealRow = obj({id, name: str(1, 200), status, item_count: int(1), grams: num, energy: nullable(num), macros, created_at: instant, updated_at: instant, rev: int(1)});

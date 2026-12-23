@@ -270,7 +270,10 @@ textarea { width: 100%; resize: vertical; line-height: 1.45; }
   background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
 }
 .menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 16px; border: 0; background: none; text-align: left; cursor: pointer; }
-.menu button:hover { background: var(--accent-soft); }
+.menu button:hover:not(:disabled) { background: var(--accent-soft); }
+.menu button:disabled { color: var(--muted); cursor: not-allowed; }
+.menu button:disabled img { opacity: .5; }
+.menu-why { display: block; font-size: 12.5px; }
 .menu img { width: 18px; height: 18px; }
 
 .diary-cols, .entry {
@@ -293,14 +296,16 @@ textarea { width: 100%; resize: vertical; line-height: 1.45; }
 .entry { min-height: 34px; padding: 5px 12px; border-top: 1px solid var(--line-2); font-size: 14px; cursor: pointer; }
 .entry:nth-child(even) { background: var(--zebra); }
 .entry:hover, .entry:focus-visible { background: var(--accent-soft); outline: none; }
-.e-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.e-name { overflow-wrap: anywhere; }      /* a long name takes a second line; it is never cut */
 .e-amount, .e-energy { text-align: right; font-variant-numeric: tabular-nums; }
-.e-unit { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+.e-unit { overflow-wrap: anywhere; color: var(--ink-2); }
 .e-kcal { color: var(--muted); }
 .entry-bio { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 84px; }
 .e-time { text-align: right; color: var(--muted); }
 .entry-note { display: block; padding: 8px 12px 8px 46px; }
-.note-text { white-space: pre-wrap; color: var(--ink-2); }
+.note-text { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink-2); }
+.entry-fast { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) minmax(84px, auto); }
+.entry-fast .e-time { white-space: nowrap; }
 .entry-empty { padding: 7px 12px 7px 46px; font-size: 13.5px; font-style: italic; color: var(--muted); border-top: 1px solid var(--line-2); }
 
 .energy-card { display: grid; grid-template-columns: 1fr 1fr; padding: 20px 24px; }
@@ -487,8 +492,9 @@ dialog.modal[data-busy] { cursor: progress; }
   display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 0 26px 12px; padding: 10px 14px;
   border: 1px solid #f3c4bd; border-radius: 6px; background: #fdecea; color: #8e2a1e; font-size: 14px;
 }
-.form-error-text { flex: 1; }
-.form-error-detail { flex-basis: 100%; font-size: 12.5px; color: #a1463a; }
+.form-error-text { flex: 1; overflow-wrap: anywhere; }
+/* A unit keeps its case in a heading in capitals: µg is not MG. */
+.unit { text-transform: none; }
 .conflict {
   display: flex; align-items: center; gap: 10px; margin: 0 26px 12px; padding: 10px 14px;
   border: 1px solid #f1d9a8; border-radius: 6px; background: #fff6e6; font-size: 14px;
@@ -501,7 +507,7 @@ dialog.modal-target { width: min(640px, 92vw); }
 .confirm-text { margin: 4px 0 8px; color: var(--ink-2); }
 
 /* add food: wide, to the left, nearly full height */
-dialog.modal-food { position: fixed; inset: 15px auto auto 4vw; margin: 0; width: min(1130px, 92vw); height: calc(100vh - 32px); max-height: none; }
+dialog.modal-food { position: fixed; inset: 15px 0 auto; margin: 0 auto; width: min(1130px, 92vw); height: calc(100vh - 32px); max-height: none; }
 .search-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
 .search-box { flex: 1; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border: 1px solid #b9c3be; border-radius: 4px; }
 .search-input { flex: 1; min-height: 38px; border: 0; outline: none; background: none; font-size: 15.5px; }
@@ -549,11 +555,13 @@ dialog.modal-food { position: fixed; inset: 15px auto auto 4vw; margin: 0; width
 .history { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--ink-2); }
 .history li { padding: 2px 0; }
 .note-input { min-height: 120px; }
+/* The hint under the date must not lift its field above the meal's. */
+.fd-place { align-items: flex-start; margin: 14px 0 0; }
 .modal-entry .preview { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 
 /* biometric. Step 1, the picker: a full-width search box, the tabs with the custom action on the right, and the
    measures in a bordered panel. Step 2, the form on the left and the measure's recent readings on the right. */
-dialog.modal-bio { position: fixed; inset: 15px auto auto 9vw; margin: 0; width: min(935px, 90vw); height: calc(100vh - 32px); max-height: none; }
+dialog.modal-bio { position: fixed; inset: 15px 0 auto; margin: 0 auto; width: min(935px, 90vw); height: calc(100vh - 32px); max-height: none; }
 .bio-search { flex: none; margin: 6px 0 18px; }
 .bio-tabrow { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); margin: 0 0 12px; }
 .bio-tabrow .tabs { flex-wrap: nowrap; margin: 0; border-bottom: 0; }
@@ -585,6 +593,7 @@ dialog.modal-bio { position: fixed; inset: 15px auto auto 9vw; margin: 0; width:
 .recent-list li:last-child { border-bottom: 0; }
 .recent-when { font-size: 12px; color: var(--muted); }
 .recent-value { font-weight: 600; }
+.recent-list .badge { align-self: flex-start; max-width: 100%; margin: 3px 0 0; white-space: normal; overflow-wrap: anywhere; }
 
 /* custom food and targets */
 .nutrient-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 14px; margin-bottom: 12px; }
@@ -680,13 +689,16 @@ dialog.modal-bio { position: fixed; inset: 15px auto auto 9vw; margin: 0; width:
   /* A food row reads name over "amount unit", with the energy on the right; the name wraps instead of being cut. */
   .entry { grid-template-columns: 22px auto minmax(0, 1fr) auto auto; column-gap: 8px; row-gap: 1px; padding: 8px 10px; }
   .entry > .food-icon { grid-row: 1 / span 2; }
-  .entry .e-name { grid-column: 2 / 4; white-space: normal; overflow-wrap: anywhere; }
+  .entry .e-name { grid-column: 2 / 4; }
   .entry .e-amount { grid-column: 2; grid-row: 2; font-size: 13px; color: var(--ink-2); }
-  .entry .e-unit { grid-column: 3; grid-row: 2; font-size: 13px; white-space: normal; }
+  .entry .e-unit { grid-column: 3; grid-row: 2; font-size: 13px; }
   .entry .e-energy { grid-column: 4; grid-row: 1; }
   .entry .e-kcal { grid-column: 5; grid-row: 1; }
   .entry-bio .e-bio { grid-column: 2 / 4; grid-row: 2; font-size: 13px; }
   .entry-bio .e-time { grid-column: 4 / 6; grid-row: 1; }
+  .entry-fast { grid-template-columns: 22px auto minmax(0, 1fr) auto auto; }
+  .entry-fast .e-name { grid-column: 2 / 6; }
+  .entry-fast .e-time { grid-row: 2; font-size: 13px; }
   .entry-note { display: block; padding: 8px 10px; }
   .entry-empty { padding-left: 10px; }
 

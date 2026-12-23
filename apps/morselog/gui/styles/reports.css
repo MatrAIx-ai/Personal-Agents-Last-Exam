@@ -69,10 +69,13 @@
 /* ---------- dashboard ---------- */
 .quick-card { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 28px; margin-bottom: 20px; padding: 12px 24px; }
 .quick-card .card-title { margin: 0; }
+.quick-card .tool[aria-busy="true"] { opacity: .42; cursor: progress; }
+.quick-problem { flex: 0 0 100%; margin: 0; }
 .quick-tools { display: flex; flex: 1; flex-wrap: wrap; justify-content: space-around; gap: 4px 10px; }
-/* Cards fill the columns from the top; each keeps its own height. */
-.dash-grid { columns: 3 360px; column-gap: 20px; }
-.dash-card { display: inline-block; width: 100%; margin: 0 0 20px; padding: 0; vertical-align: top; break-inside: avoid; }
+/* One to three columns; pages/dashboard.js says which card stands in which. Each card keeps its own height. */
+.dash-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+.dash-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.dash-card { margin: 0; padding: 0; }
 .dash-card > summary { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; list-style: none; cursor: pointer; border-radius: var(--radius); }
 .dash-card > summary::-webkit-details-marker { display: none; }
 .dash-card > summary .card-title { margin: 0; }
@@ -182,6 +185,15 @@
 @media (max-width: 1800px) {
   .report-tables { grid-template-columns: minmax(0, 1fr); }
 }
+/* One below the other, the group tables share their columns. */
+@media screen and (min-width: 1121px) and (max-width: 1800px) {
+  .report-page .report-table { table-layout: fixed; }
+  .report-page .report-table th:nth-child(2) { width: 110px; }
+  .report-page .report-table th.r-target { width: 150px; }
+  .report-page .report-table th.r-bar { width: 14%; }
+  .report-page .report-table th:nth-child(5) { width: 62px; }
+  .report-page .report-table th:nth-child(n + 6) { width: 104px; }
+}
 /* On paper the tables keep their bars; in a narrow window they give way to the figures. */
 @media screen and (max-width: 1120px) {
   .report-table .r-bar { display: none; }
@@ -204,7 +216,6 @@
   .dash-card { padding: 0; }
   .dash-card > summary { padding: 14px; }
   .dash-body { padding: 0 14px 16px; }
-  .dash-grid { columns: 1; }
   .today-row { gap: 14px; }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .tile { padding: 11px 12px; }

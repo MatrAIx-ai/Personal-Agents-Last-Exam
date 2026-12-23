@@ -12,6 +12,7 @@ import {openDayTarget, templateText} from '../dialogs/day-target.js';
 const SOURCE = {day: 'chosen for this day', schedule: 'weekly schedule'};
 const HELD = {energy: 'the energy target', macros: 'the macros', protein: 'protein', carbs: 'carbs', fat: 'fat'};
 
+const andList = list => (list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1] : list[0]);
 // The energy shares of a macro split, as one bar of three parts.
 function splitBar(m) {
   const kcal = MACROS.map(([id]) => (m.mode === 'percent' ? m[id] : m[id] * KCAL[id])), all = kcal.reduce((a, x) => a + x, 0) || 1;
@@ -25,7 +26,15 @@ export async function macrosPage(ctx) {
 
   // ---- templates ----
   const templates = h('section', {class: 'card templates-card'}), tf = form(() => templates);
+  // Where a template decides today or a later day; the App archives it only when nothing does.
+  const usesOf = t => {
+    const days = s => WEEKDAYS.filter(([d]) => s.days[d] === t.id).map(([, name]) => name), now = o.schedule ? days(o.schedule) : [];
+    return [now.length ? 'on ' + andList(now) + ' in the weekly schedule' : null, ...later.filter(s => days(s).length).map(s => 'on ' + andList(days(s)) + ' in the schedule from ' + dateDay(s.effective_from)),
+      ...o.day_targets.filter(d => d.template_id === t.id).map(d => 'on ' + dateDay(d.date))].filter(Boolean);
+  };
   const archive = async t => {
+    const uses = usesOf(t);
+    if (uses.length) return tf.error({code: 'invalid_state', message: '“' + t.name + '” is in use ' + andList(uses.length > 5 ? [...uses.slice(0, 4), (uses.length - 4) + ' more'] : uses) + '. Choose other targets there first, then archive it.'});
     if (!await confirm({title: 'Archive “' + t.name + '”?', text: 'Days that used it keep their targets, and you can no longer choose it.', yes: 'Archive'})) return;
     await tf.submit('macros.archive_template', {template_id: t.id}, async () => { toast('Template archived'); await refresh(); });
   };

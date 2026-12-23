@@ -7033,7 +7033,7 @@
   },
   {
     "name": "morselog.entries.copy",
-    "description": "Copy the live entries of a whole day, or of one meal (to `to_meal`, default the same meal), to another date. Copies keep the food versions of the originals.",
+    "description": "Copy the live entries of a whole day, or of one meal (to `to_meal`, default the same meal), to another date. The same date is allowed only for a meal copied to another meal. Copies keep the food versions of the originals.",
     "read_only": false,
     "scope": "morselog.entries.copy",
     "resource_target": "current account",
@@ -7773,7 +7773,7 @@
   },
   {
     "name": "morselog.foods.create_custom",
-    "description": "Create a custom food from a serving and its nutrients per serving (energy, protein, fat and carbs required). Active custom-food names are unique regardless of case.",
+    "description": "Create a custom food from a serving and its nutrients per serving (energy, protein, fat and carbs required). Active custom-food names are unique regardless of case. Fat, carbs, protein, alcohol and water that together weigh clearly more than the serving are refused (implausible_value).",
     "read_only": false,
     "scope": "morselog.foods.create_custom",
     "resource_target": "current account",
@@ -11538,7 +11538,7 @@
   },
   {
     "name": "morselog.exercise.search",
-    "description": "Find activities of the 2024 Adult Compendium of Physical Activities (1,111 activities with a five-digit code and a MET value). `query` matches the description, the heading and the code: every word must appear, regardless of case and word ending (\"bike\", \"swimming laps\"). `category` limits the search to one of the 22 headings; both may be left out to list everything. The best matches come first. Also returns the headings with their number of activities, and `weight_kg`, the body weight in effect on `date` (default: today; null when there is no reading): an activity burns met x weight_kg x hours, in kcal.",
+    "description": "Find activities of the 2024 Adult Compendium of Physical Activities (1,111 activities with a five-digit code and a MET value). `query` matches the description, the heading and the code: every word must appear, regardless of case and word ending (\"bike\", \"swimming laps\"). `category` limits the search to one of the 22 headings; both may be left out to list everything. The best matches come first. Also returns the headings with their number of activities, and `weight_kg`, the body weight in effect on `date` (default: today; null when there is no reading): an activity burns met x weight_kg x hours, in kcal. `weight_unit` is the unit the person reads weights in.",
     "read_only": true,
     "scope": "morselog.exercise.search",
     "resource_target": "current account",
@@ -11738,6 +11738,12 @@
               "type": "null"
             }
           ]
+        },
+        "weight_unit": {
+          "enum": [
+            "kg",
+            "lb"
+          ]
         }
       },
       "required": [
@@ -11748,7 +11754,8 @@
         "total",
         "categories",
         "date",
-        "weight_kg"
+        "weight_kg",
+        "weight_unit"
       ],
       "additionalProperties": false
     }
@@ -21759,7 +21766,7 @@
   },
   {
     "name": "morselog.recipes.create",
-    "description": "Create a recipe from ingredients and the number of servings it makes (more than 0, at most 1,000; it may be a fraction). Each item is a food_id (fdc-*, cf-* or rcp-*), an amount and a unit: g, kg, oz, lb or a portion label of that food. food_version pins a version (default: the latest). An ingredient may be another recipe. serving_name names one serving (\"bowl\"; default \"serving\"); sizes adds other ways to measure it, each with its weight in grams ({label: \"cup\", grams: 240}). Names of active recipes are unique regardless of case. The recipe can then be logged like any food, by the serving or by weight.",
+    "description": "Create a recipe from ingredients and the number of servings it makes (0.1 to 1,000; it may be a fraction). Each item is a food_id (fdc-*, cf-* or rcp-*), an amount and a unit: g, kg, oz, lb or a portion label of that food. food_version pins a version (default: the latest). An ingredient may be another recipe. serving_name names one serving (\"bowl\"; default \"serving\"); sizes adds other ways to measure it, each with its weight in grams ({label: \"cup\", grams: 240}). Names of active recipes are unique regardless of case. The recipe can then be logged like any food, by the serving or by weight.",
     "read_only": false,
     "scope": "morselog.recipes.create",
     "resource_target": "current account",
@@ -23055,7 +23062,7 @@
   },
   {
     "name": "morselog.recipes.import",
-    "description": "Read a recipe from pasted text and match its ingredient lines to foods. Nothing is saved: check the result, then pass the items to recipes.create. The text may hold a title, a line such as \"Serves 4\", ingredient lines (\"1 1/2 cups cooked brown rice\", \"2 (15 oz) cans black beans, drained\") and instructions, which are ignored. Each ingredient line comes back with the best matching food, the amount in a unit of that food, the portions it can be measured in, and up to 5 alternatives. amount and unit are null when the line gives no quantity that this food can convert; food is null when nothing matches. `unmatched` lists the lines that still need a food or an amount, with the reason.",
+    "description": "Read a recipe from pasted text and match its ingredient lines to foods. Nothing is saved: check the result, then pass the items to recipes.create. The text may hold a title, a line such as \"Serves 4\", ingredient lines (\"1 1/2 cups cooked brown rice\", \"2 (15 oz) cans black beans, drained\") and instructions, which are not matched but returned in `left_out` (the first 100 lines). Each ingredient line comes back with the best matching food, the amount in a unit of that food, the portions it can be measured in, and up to 5 alternatives. amount and unit are null when the line gives no quantity that this food can convert; food is null when nothing matches. `unmatched` lists the lines that still need a food or an amount, with the reason.",
     "read_only": true,
     "scope": "morselog.recipes.import",
     "resource_target": "current account",
@@ -23472,6 +23479,15 @@
             "additionalProperties": false
           },
           "maxItems": 100
+        },
+        "left_out": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "maxItems": 100
         }
       },
       "required": [
@@ -23481,7 +23497,8 @@
         "name",
         "servings",
         "items",
-        "unmatched"
+        "unmatched",
+        "left_out"
       ],
       "additionalProperties": false
     }
@@ -32969,7 +32986,7 @@
   },
   {
     "name": "morselog.account.get",
-    "description": "Read the account itself: name, time zone, units, how many records of each kind it holds, the first and last diary dates, the devices that have sent readings, and the App version. Not nutrition data: see diary.get and reports for that.",
+    "description": "Read the account itself: name, time zone, units, how many records of each kind it holds (archived foods, recipes and meals are left out), the first and last diary dates, the devices that have sent readings, and the App version. Not nutrition data: see diary.get and reports for that.",
     "read_only": true,
     "scope": "morselog.account.get",
     "resource_target": "current account",

@@ -181,6 +181,10 @@ function remove(ctx, state, args) {
 function copyEntries(ctx, state, args) {
   requireDate(args.from_date, 'source date'); requireDate(args.to_date, 'target date');
   if (args.to_meal !== undefined && args.meal === undefined) fail('invalid_arguments', 'to_meal needs a source meal.');
+  // A day copied onto itself would only double it; a meal can still be copied to another meal of its day.
+  if (args.to_date === args.from_date && (args.meal === undefined || (args.to_meal ?? args.meal) === args.meal)) {
+    fail('invalid_arguments', args.meal === undefined ? 'Choose another day to copy to.' : 'Choose another day or another meal to copy to.');
+  }
   assertWritable(state, args.to_date);
   const source = state.entries.filter(e => e.date === args.from_date && isLive(e) && (args.meal === undefined || e.meal === args.meal))
     .sort(byLogTime);

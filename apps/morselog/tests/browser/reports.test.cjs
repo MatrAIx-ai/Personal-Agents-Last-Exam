@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const {startMorselog} = require('./support/host.cjs');
 const {launch, openPage, idle, visit, mark, callsSince, writesSince} = require('./support/browser.cjs');
 
-const TODAY = '2026-11-18', WIDTHS = [1920, 1280, 390];
+const TODAY = '2026-11-18', WIDTHS = [1920, 1280, 1000, 390];
 const PAGES = ['/dashboard', '/trends/charts', '/trends/report', '/trends/print?period=14&parts=overview,nutrients,scores,measures,days,foods', '/trends/snapshots', '/trends/snapshots?mode=day'];
 let host, browser, context, page;
 
@@ -120,6 +120,78 @@ test('dashboard: figures from the App, chart choices in the address, quick add',
   }
 });
 
+test('dashboard: cards keep their column, folded cards stay folded, and the full report covers the same days', async () => {
+  await visit(page, host.url, '/dashboard');
+  const card = id => page.locator('[data-card="' + id + '"]'), left = () => page.locator('.dash-card').evaluateAll(list => list.map(x => [x.dataset.card, Math.round(x.getBoundingClientRect().left)]));
+  const closed = () => page.locator('.dash-card').evaluateAll(list => list.filter(x => !x.open).map(x => x.dataset.card).sort()), before = await left();
+  assert.equal(new Set(before.map(x => x[1])).size, 2, 'two columns at 1280 px');
+  for (const id of ['streak', 'today']) await card(id).locator('> summary').click();
+  await card('energy').getByText('Show as table').click();
+  await card('energy').locator('.chart-table tbody tr').first().waitFor();
+  assert.deepEqual(await left(), before, 'no card moves to the other column');
+  await page.waitForFunction(() => /folded=/.test(location.search));
+  await page.reload(); await idle(page);
+  assert.deepEqual(await closed(), ['streak', 'today'], 'folded after a reload');
+  // A dialog that uses the address gives it back, and saving something leaves the cards as they were.
+  await act(page.locator('[data-add="exercise"]'));
+  await page.keyboard.press('Escape'); await idle(page);
+  assert.match(pathOf(), /^\/dashboard\?folded=/);
+  await act(page.locator('[data-add="note"]'));
+  await page.locator('.note-input').fill('Written from the dashboard');
+  await act(page.getByRole('button', {name: 'SAVE NOTE'}));
+  assert.deepEqual(await closed(), ['streak', 'today'], 'folded after a save');
+  for (const id of ['streak', 'today']) await card(id).locator('> summary').click();
+  await page.waitForFunction(() => location.search === '');
+  // The week card and the report behind its button say the same.
+  const {week} = await ask('dashboard.get'), n = week.short[0];
+  await act(card('week').getByText('FULL REPORT'));
+  assert.equal(pathOf(), '/trends/report?from=' + week.from + '&to=' + week.to);
+  assert.equal((await page.locator('[data-nutrient="' + n.nutrient + '"] td').allInnerTexts())[4], Math.round(n.percent) + '%');
+});
+
+test('dashboard: a slow note opens once and says at once that it is coming', async () => {
+  await visit(page, host.url, '/dashboard');
+  const note = page.locator('[data-add="note"]');
+  let go;
+  const held = new Promise(resolve => { go = resolve; });
+  await page.route('**/api/call', async r => { if (/diary\.get/.test(r.request().postData() || '')) await held; await r.continue(); });
+  await note.click();
+  assert.equal(await note.getAttribute('aria-busy'), 'true');
+  await note.click(); await note.click();
+  go();
+  await page.locator('dialog.modal[open]').first().waitFor(); await idle(page);
+  await page.unroute('**/api/call');
+  assert.deepEqual([await page.locator('dialog.modal[open]').count(), await note.getAttribute('aria-busy')], [1, null]);
+  await page.keyboard.press('Escape');
+});
+
+test('dashboard: on a completed day FOOD, EXERCISE and NOTE ask to reopen it first', async () => {
+  const status = async () => (await ask('diary.get', {date: TODAY})).day.status, ready = dlg('This day is complete'), open = page.locator('dialog.modal[open]');
+  await visit(page, host.url, '/diary/' + TODAY);
+  await act(button(page, 'Mark day complete'));
+  assert.equal(await status(), 'completed');
+  await visit(page, host.url, '/dashboard');
+  const m = mark(page);
+  for (const id of ['food', 'exercise', 'note']) {
+    await act(page.locator('[data-add="' + id + '"]'));
+    assert.deepEqual([await ready.count(), await open.count()], [1, 1], id + ' asks first');
+    await act(button(ready, 'Cancel'));
+    assert.equal(await open.count(), 0, id + ' opens nothing after Cancel');
+  }
+  for (const id of ['biometric', 'fast']) {
+    await act(page.locator('[data-add="' + id + '"]'));
+    assert.deepEqual([await ready.count(), await open.count()], [0, 1], id + ' opens: a completed day takes it');
+    await page.keyboard.press('Escape'); await idle(page);
+  }
+  assert.equal(writesSince(page, m).length, 0, 'nothing was sent');
+  await act(page.locator('[data-add="exercise"]'));
+  await act(button(ready, 'Reopen day'));
+  assert.deepEqual(writesSince(page, m).map(c => [c.name, c.result.status]), [['morselog.days.reopen', 'committed']]);
+  assert.equal(await status(), 'reopened');
+  assert.deepEqual([await dlg('Add Exercise').count(), await open.count()], [1, 1], 'the form asked for opens');
+  await page.keyboard.press('Escape'); await idle(page);
+});
+
 test('dashboard: a weight added there shows at once', async () => {
   await visit(page, host.url, '/dashboard');
   const m = mark(page), before = (await ask('dashboard.get')).totals.readings;
@@ -160,6 +232,35 @@ test('charts: add, remove, period, link and reload', async () => {
   assert.match(await page.locator('.report-empty').innerText(), /No charts here/);
 });
 
+test('charts: units keep their case, months are evenly spaced, and a removed chart leaves the page where it was', async () => {
+  // innerText is what the eye sees: a heading in capitals would turn µg into MG.
+  for (const path of PAGES) {
+    await visit(page, host.url, path);
+    const capitals = await page.evaluate(() => { const out = [], walk = document.createTreeWalker(document.querySelector('#page'), NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) if (/[µμ]|\((g|mg|kcal|kg|lb|ml|fl oz)\)/.test(n.nodeValue) && getComputedStyle(n.parentElement).textTransform === 'uppercase') out.push(n.nodeValue);
+      return out; });
+    assert.deepEqual(capitals, [], path + ' shows no unit in capitals');
+  }
+  await visit(page, host.url, '/trends/charts?period=366&days=completed&charts=vitamin_d,m:weight,energy,fiber');
+  const s = await ask('reports.summary', {last_days: 366, days: 'completed', nutrients: ['energy']});
+  assert.match(await page.locator('.report-range').innerText(), new RegExp(s.counts.counted + ' completed days counted$'));
+  await page.locator('[data-chart="vitamin_d"]').getByText('Show as table').click();
+  await page.locator('[data-chart="vitamin_d"] tbody tr').first().waitFor();
+  assert.deepEqual((await page.locator('[data-chart="vitamin_d"] thead th').allInnerTexts()).slice(1), ['VITAMIN D (µg)', 'MINIMUM (µg)', 'MAXIMUM (µg)']);
+  for (const id of ['energy', 'm:weight']) {
+    const months = (await page.locator('[data-chart="' + id + '"] .chart-axis').allTextContents()).filter(t => /^[A-Z][a-z]{2} \d{4}$/.test(t)).map(t => { const d = new Date(t + ' 1 UTC'); return d.getUTCFullYear() * 12 + d.getUTCMonth(); });
+    assert.ok(months.length >= 3 && new Set(months.slice(1).map((m, i) => months[i] - m)).size === 1, 'the same number of months between two labels');
+  }
+  await visit(page, host.url, '/trends/charts');
+  const x = button(page, 'Remove the Fiber chart');
+  await x.scrollIntoViewIfNeeded();
+  const y = await page.evaluate(() => scrollY);
+  assert.ok(y > 200);
+  await act(x);
+  assert.equal(await page.evaluate(() => scrollY), y);
+  assert.equal(await page.locator('.toast').innerText(), 'Removed Fiber');
+});
+
 test('nutrition report: averages, custom dates, completed days, all nutrients, empty and wrong periods', async () => {
   await visit(page, host.url, '/trends/report');
   const s = await ask('reports.summary', {last_days: 28, nutrients: ['sodium', 'energy']}), row = id => page.locator('[data-nutrient="' + id + '"] td').allInnerTexts();
@@ -169,7 +270,10 @@ test('nutrition report: averages, custom dates, completed days, all nutrients, e
   assert.equal(await page.locator('.group-scores .ring').count(), 7);
   assert.equal(await page.locator('[data-balance]').count(), 5);
   assert.equal(await page.locator('[data-nutrient="ash"]').count(), 0);
+  await page.getByLabel('Show all 94 nutrients').scrollIntoViewIfNeeded();
+  const place = await page.evaluate(() => scrollY);
   await page.getByLabel('Show all 94 nutrients').check(); await idle(page);
+  assert.ok(place > 100 && await page.evaluate(() => scrollY) === place, 'the page stays where it was');
   assert.equal(await page.locator('.report-table [data-nutrient]').count(), 94);
   let m = mark(page);
   await page.getByLabel('Days counted').selectOption('completed'); await idle(page);
@@ -197,7 +301,7 @@ test('nutrition report: averages, custom dates, completed days, all nutrients, e
   assert.match(await page.locator('.report-problem').innerText(), /at most 366 days/);
 });
 
-test('export: the file holds the App’s CSV, and a period too large is explained', async () => {
+test('export: the file holds the App’s CSV; a period too large or without rows is explained', async () => {
   await visit(page, host.url, '/trends/report?period=7&export=nutrients');
   const d = dlg('Export Your Records');
   assert.equal(await d.getByLabel('What to export').inputValue(), 'nutrients', 'the address opens the dialog on a kind');
@@ -212,8 +316,19 @@ test('export: the file holds the App’s CSV, and a period too large is explaine
   const again = dlg('Export Your Records');
   await again.getByLabel('From').fill('2024-01-01');
   await act(button(again, 'DOWNLOAD'));
-  assert.match(await again.locator('.form-error').innerText(), /more than one file can hold/);
+  assert.equal(await again.locator('.form-error').innerText(), 'Choose at most 366 days.');
   assert.equal(await again.locator('.form-error').getAttribute('data-code'), 'range_too_large');
+  // Nothing to export: no file, and the dialog stays.
+  let files = 0;
+  const count = () => { files++; };
+  page.on('download', count);
+  await again.getByLabel('To', {exact: true}).fill('2024-01-31');
+  for (const name of ['DOWNLOAD', 'COPY']) {
+    await act(button(again, name));
+    assert.equal(await again.locator('.form-error').innerText(), 'There is nothing to export in that period.');
+  }
+  page.off('download', count);
+  assert.equal(files, 0);
   await page.keyboard.press('Escape');
 });
 
@@ -239,11 +354,41 @@ test('print report: parts, the print button and the sheet on paper', async () =>
   assert.match(await page.locator('[data-part="foods"]').innerText(), /at most 31 days/);
 });
 
+test('the units of Display Settings hold on every reports page', async () => {
+  const choose = async (...labels) => { await visit(page, host.url, '/more/display'); for (const label of labels) { await page.getByLabel(label, {exact: true}).check(); await idle(page); } };
+  await choose('lb, in, °F', 'mmol/L', 'ml');
+  try {
+    const s = await ask('reports.summary', {last_days: 28}), of = id => s.measures.find(m => m.id === id), text = async sel => (await page.locator(sel).first().innerText()).replace(/\s+/g, ' ');
+    assert.deepEqual([of('weight').unit, of('waist').unit, of('glucose').unit, s.water.unit], ['lb', 'in', 'mmol/L', 'ml']);
+    await visit(page, host.url, '/dashboard');
+    assert.match(await text('[data-card="goal"]'), /Latest weight [\d.]+ lb/);
+    await visit(page, host.url, '/trends/charts?charts=m:weight,m:glucose,water-logged');
+    assert.match(await text('[data-chart="m:weight"] .chart-detail'), new RegExp('^Average ' + wide(of('weight').average, 1).replace('.', '\\.') + ' lb'), 'a weight above 100 keeps its decimal');
+    assert.match(await text('[data-chart="m:glucose"] .chart-detail'), / mmol\/L/);
+    assert.match(await text('[data-chart="water-logged"] .chart-detail'), / ml on /);
+    for (const path of ['/trends/report', '/trends/print?parts=overview,measures']) {
+      await visit(page, host.url, path);
+      assert.match(await text('[data-measure="weight"]'), new RegExp('^Weight lb ' + of('weight').readings + ' ' + wide(of('weight').average, 1).replace('.', '\\.') + ' '));
+      assert.match(await text('[data-measure="waist"]'), /^Waist in /);
+      assert.match(await text('[data-tile="water"]'), / ml /);
+    }
+    await visit(page, host.url, '/trends/snapshots');
+    assert.match(await text('.snap-pair'), /Weight [\d.]+ lb .* ml a day/);
+    assert.match(await text('[data-row="Weight"]'), new RegExp('^Weight lb [\\d.]+ ' + wide(of('weight').average, 1).replace('.', '\\.') + ' '));
+  } finally { await choose('kg, cm, °C', 'mg/dL', 'fl oz'); }
+});
+
 test('snapshots: periods and days side by side, and why there are no photos', async () => {
   await visit(page, host.url, '/trends/snapshots?mode=period&length=28&a=2026-03-31&b=' + TODAY);
   const [a, b] = [await ask('reports.summary', {last_days: 28, to: '2026-03-31', nutrients: ['sodium']}), await ask('reports.summary', {last_days: 28, nutrients: ['sodium']})];
-  const cells = label => page.locator('[data-row="' + label + '"] td').allInnerTexts(), change = Math.round(b.nutrients[0].average - a.nutrients[0].average);
+  const cells = label => page.locator('[data-row="' + label + '"] td').allInnerTexts(), change = Math.round(b.nutrients[0].average) - Math.round(a.nutrients[0].average);
   assert.deepEqual(await cells('Sodium'), [wide(a.nutrients[0].average), wide(b.nutrients[0].average), (change < 0 ? '−' : '+') + wide(Math.abs(change))]);
+  // Every change is the difference of the two numbers beside it.
+  const number = t => Number(t.split('\n')[0].replace(/,/g, '').replace('−', '-')), rows = await page.locator('.snap-table tbody tr[data-row]').evaluateAll(list => list.map(tr => [...tr.querySelectorAll('td')].map(td => td.firstChild ? td.firstChild.textContent : '')));
+  let compared = 0;
+  for (const [x, y, z] of rows) if (z) { compared++; assert.equal(z === 'same' ? 0 : number(z), Number((number(y) - number(x)).toFixed(2)), [x, y, z].join(' ')); }
+  assert.ok(compared > 20);
+  assert.match(await page.locator('.snap-pair').innerText(), /fl oz a day[\s\S]*min in all/);
   await act(page.getByRole('tab', {name: 'Two days'}));
   assert.match(pathOf(), /mode=day&a=2026-03-31&b=2026-11-18/);
   await page.getByLabel('First day').fill('2026-06-10');

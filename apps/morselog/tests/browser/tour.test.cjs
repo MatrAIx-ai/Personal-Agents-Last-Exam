@@ -83,9 +83,11 @@ test('tour: exercise from the diary toolbar, its energy in the day, edit and del
   d = dlg('Edit Exercise');
   await d.getByLabel('I know the energy burned').check();
   await d.getByLabel('Energy burned, kcal').fill('280');
+  await d.getByLabel('Minutes').fill('42.5');
   await act(btn(d, 'SAVE'));
+  assert.match(await row.innerText(), /42\.5\s+minutes/, 'the row shows the minutes as they were entered');
   assert.equal(committed(m, 'exercise.update').exercise.kcal, 280);
-  await s.step(page, 'edited', 'Open the row, enter 280 kcal of one’s own, SAVE', {since: m, readback: 'exercise.list: 280 kcal, entered by the person'});
+  await s.step(page, 'edited', 'Open the row, enter 42.5 minutes and 280 kcal of one’s own, SAVE', {since: m, readback: 'exercise.list: 280 kcal, entered by the person'});
   m = mark(page);
   await act(row);
   await act(btn(dlg('Edit Exercise'), 'DELETE'));

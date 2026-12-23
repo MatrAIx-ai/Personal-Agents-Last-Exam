@@ -4,6 +4,7 @@ import {SET_BY} from '../meta.js';
 import {num, grouped, dateMedium, dateDay, isDate} from '../format.js';
 import {field, select, toast} from '../dialog.js';
 import {setRow, linkButton, toggle, choice, overrideBox} from '../forms.js';
+import {fieldProblem, changed} from '../form-problem.js';
 import {KCAL, MACROS, macroLabel, carbsName, baselineName, signed, massText, planText} from '../body-format.js';
 import {openEnergyTarget} from '../dialogs/target.js';
 import {openBaseline} from '../dialogs/energy-use.js';
@@ -21,9 +22,11 @@ function energySource({targets: t, goals}) {
   if (e.set_by === 'default') return 'Default for ' + groupText(t.defaults_source.group) + ', from the Dietary Guidelines';
   return e.set_by ? 'Set by ' + SET_BY[e.set_by].toLowerCase() : 'Nothing sets it yet';
 }
+// With “Exercise raises the target”, a day with logged exercise aims for more: the kcal it adds, or 0.
+const raisedBy = o => (o.settings.energy.add_exercise && o.targets.energy.kcal ? o.expenditure.exercise || 0 : 0);
 // How the target compares with the energy the person uses.
 function breakdown(o) {
-  const {targets: t, expenditure: x, goals, settings} = o, kcal = t.energy.kcal, line = (label, value, cls) => h('div', {class: 'sum-line ' + (cls || '')}, h('dt', {}, label), h('dd', {}, value));
+  const {targets: t, expenditure: x, goals} = o, kcal = t.energy.kcal, more = raisedBy(o), line = (label, value, cls) => h('div', {class: 'sum-line ' + (cls || '')}, h('dt', {}, label), h('dd', {}, value));
   if (x.bmr === null) return h('p', {class: 'box-text'}, 'Log a weight, and Morselog can compare this target with the energy you use in a day.');
   const kept = goals.maintenance_kcal, g = goals.goal;
   // The goal's own words while its energy still fits; after a change of weight or activity, the day it was worked out.
@@ -31,8 +34,8 @@ function breakdown(o) {
   const gap = !byGoal ? 'Difference in your target' : fits ? 'Weight goal, ' + g.direction + ' ' + massText(g.kg_per_week, o.profile.units, 2) + ' a week' : 'Weight goal, worked out on ' + dateDay(g.effective_from);
   return h('dl', {class: 'sum'}, line('Basal metabolic rate', grouped(x.bmr) + ' kcal'), line('Baseline activity, ' + baselineName(x.baseline_level).toLowerCase(), signed(x.baseline)),
     line('Keeps your weight', grouped(kept) + ' kcal', 'sum-total'), kcal === null ? null : line(gap, signed(Math.round(kcal - kept))),
-    settings.energy.add_exercise ? line('Exercise logged that day', signed(x.exercise)) : null,
-    line('Energy target', kcal === null ? 'Not set' : grouped(kcal + (settings.energy.add_exercise ? x.exercise : 0)) + ' kcal', 'sum-total'));
+    line(more ? 'Energy target before exercise' : 'Energy target', kcal === null ? 'Not set' : grouped(kcal) + ' kcal', 'sum-total'),
+    more ? [line('Exercise logged that day', signed(more)), line('Energy target with that exercise', grouped(kcal + more) + ' kcal', 'sum-total')] : null);
 }
 
 const HELD = {energy: 'energy target', macros: 'macro targets', protein: 'protein limit', carbs: 'carbs limit', fat: 'fat limit'};
@@ -47,21 +50,22 @@ function macroBox({o, date, form, refresh, query, setQuery}) {
   let mode = MODES.some(x => x[0] === query.macro) ? query.macro : m ? m.mode : 'percent';
   const body = h('div', {class: 'macro-panel', role: 'tabpanel'});
   const segments = h('div', {class: 'segments', role: 'tablist', 'aria-label': 'Ways to set macros'}, MODES.map(([id, label]) =>
-    h('button', {type: 'button', role: 'tab', class: 'seg', dataset: {mode: id}, onclick: () => { mode = id; setQuery({macro: id}); draw(); }}, label)));
+    h('button', {type: 'button', role: 'tab', class: 'seg', dataset: {mode: id}, onclick: () => { mode = id; setQuery({macro: id}); draw(); changed(root); }}, label)));
   const root = box(segments, body), f = form(() => root, {explain: (e, name, a) => {
     const x = a.macros, sum = x && x.mode === 'percent' ? x.protein + x.carbs + x.fat : 100;
     return e.code === 'invalid_range' && Math.abs(sum - 100) > 0.5 ? 'The shares add up to ' + num(sum, 1) + '%. Change them so that together they make 100%.' : null;
-  }}), over = overrideBox();
+  }}), over = overrideBox(), problem = fieldProblem(f, () => root);
 
   // Sends {mode, protein, carbs, fat}; the target applies from the date the page shows.
   async function save(values) {
-    if (Object.values(values).some(v => v === null || Number.isNaN(v))) return f.error({code: 'required', message: 'Enter a number for each of the three macros. Nothing was sent.'});
+    const empty = MACROS.find(([id]) => values[id] === null);
+    if (empty) return problem('Enter a number for each of the three macros. Nothing was sent.', body.querySelector('[data-macro="' + empty[0] + '"] input'));
     if (m && !fromPlan && m.mode === values.mode && MACROS.every(([id]) => m[id] === values[id])) return f.error({code: 'no_change', message: 'Nothing changed, so there is nothing to save.'});
     await f.submit('targets.set', {effective_from: date, macros: values, ...over.args()}, async () => { toast('Macro targets saved from ' + dateMedium(date)); await refresh('save-macros'); });
     over.ask(f.code());
   }
   const saveRow = (label, values) => h('div', {class: 'box-actions'}, h('span', {class: 'muted'}, 'Applies from ' + dateMedium(date)),
-    h('button', {type: 'button', class: 'btn btn-primary', dataset: {focus: 'save-macros'}, onclick: () => save(values())}, label));
+    h('button', {type: 'button', class: 'btn btn-primary', dataset: {focus: 'save-macros'}, onclick: () => { const v = values(); if (v) save(v); }}, label));
   const row = (id, dot, cells) => h('div', {class: 'macro-row', dataset: {macro: id}}, h('span', {class: 'dot ' + dot}), h('strong', {}, macroLabel(id, settings)), cells);
   const total = (label, note) => { const value = h('span', {}); return {value, el: h('div', {class: 'macro-total'}, h('strong', {}, label, note ? h('span', {class: 'macro-note'}, note) : null), value)}; };
 
@@ -105,23 +109,25 @@ function macroBox({o, date, form, refresh, query, setQuery}) {
     const carbs = h('input', {type: 'number', step: 'any', min: '0', class: 'num-input', 'aria-label': carbsName(settings) + ' limit in grams', value: '25', oninput: sync});
     const level = select([['1.2', '1.2 g, light activity'], ['1.6', '1.6 g, regular exercise'], ['2', '2.0 g, strength training']], '1.6', {'aria-label': 'Protein for each kilogram of lean mass', onchange: sync});
     const out = Object.fromEntries(MACROS.map(([id]) => [id, {g: h('strong', {class: 'macro-k'}), share: h('span', {class: 'macro-share-text'})}]));
-    let result = null;
+    let result = null, wrong = null;
     const why = h('p', {class: 'form-note'});
     function sync() {
       const c = Number(carbs.value), protein = Math.round(lean * Number(level.value)), fat = Math.floor((kcal - 4 * (c + protein)) / 9);
-      result = carbs.value !== '' && c >= 0 && fat > 0 ? {mode: 'grams', protein, carbs: c, fat} : null;
+      wrong = carbs.value === '' ? 'Enter a carbs limit in grams.' : c < 0 ? 'The carbs limit cannot be below 0 g.'
+        : fat > 0 ? null : 'Nothing is left for fat: ' + grouped(c, 1) + ' g of carbs and ' + protein + ' g of protein already give ' + grouped(4 * (c + protein)) + ' kcal, and the target is ' + grouped(kcal) + ' kcal. Lower the carbs or raise the energy target.';
+      result = wrong ? null : {mode: 'grams', protein, carbs: c, fat};
       for (const [id] of MACROS) {
         out[id].g.textContent = result ? grouped(result[id], 1) + ' g' : '–';
         out[id].share.textContent = result ? num(result[id] * KCAL[id] / kcal * 100, 0) + '% of energy' : '';
       }
       why.textContent = result ? 'Protein: ' + massText(lean, p.units) + ' of lean mass (body fat ' + num(p.body_fat.pct, 1) + '%, ' + {entered: 'entered', reading: 'latest reading', estimated: 'estimated'}[p.body_fat.source] +
-        ') × ' + level.value + ' g per kg. Fat fills the rest of ' + grouped(kcal) + ' kcal.' : 'With these numbers nothing is left for fat. Lower the carbs or raise the energy target.';
+        ') × ' + level.value + ' g per kg. Fat fills the rest of ' + grouped(kcal) + ' kcal.' : wrong;
     }
     sync();
     return [h('p', {class: 'box-text'}, 'A ketogenic diet keeps carbs very low, usually 20 to 50 g a day, so that the body burns mostly fat. If you take medicine for diabetes or blood pressure, talk to your doctor before you start.'),
       h('div', {class: 'fd-form'}, field(carbsName(settings) + ' limit (g a day)', carbs), field('Protein per kg of lean mass', level)),
       h('div', {class: 'box-inner macro-box'}, MACROS.map(([id, , dot]) => row(id, dot, [out[id].share, out[id].g]))), why, over.el, f.el,
-      saveRow('USE THIS SPLIT', () => result || {protein: null})];
+      saveRow('USE THIS SPLIT', () => { if (!result) { why.textContent = ''; problem(wrong, carbs, 'invalid_range'); } return result; })];
   }
 
   function draw() {
@@ -138,7 +144,7 @@ function macroBox({o, date, form, refresh, query, setQuery}) {
 }
 
 export function energyCard(page) {
-  const {o, date, form, refresh} = page, {targets: t, settings} = o, kcal = t.energy.kcal, edit = () => openEnergyTarget({t, date, refresh});
+  const {o, date, form, refresh} = page, {targets: t, settings} = o, kcal = t.energy.kcal, raised = raisedBy(o), edit = () => openEnergyTarget({t, date, refresh});
   const more = h('div', {class: 'breakdown', id: 'breakdown', hidden: true}, breakdown(o));
   const show = h('button', {type: 'button', class: 'link-btn', 'aria-expanded': 'false', 'aria-controls': 'breakdown', onclick: () => {
     more.hidden = !more.hidden;
@@ -160,8 +166,8 @@ export function energyCard(page) {
       h('p', {class: 'card-desc'}, 'How much to eat in a day, and how the three macros share it.')),
     h('button', {type: 'button', class: 'btn', onclick: edit}, icon('edit', 'icon inline-icon'), 'Edit')),
     h('h3', {class: 'sub-title'}, 'Energy Target'),
-    box(h('div', {class: 'box-inner energy-box'}, h('strong', {}, 'Energy Target'), h('span', {class: 'energy-value'}, kcal ? grouped(kcal) + ' kcal' : 'Not set'),
-      h('span', {class: 'muted'}, energySource(o))), more, t.held.includes('energy') ? heldNote({held: ['energy']}) : null,
+    box(h('div', {class: 'box-inner energy-box'}, h('strong', {}, 'Energy Target'), h('span', {class: 'energy-value'}, kcal ? grouped(kcal) + ' kcal' + (raised ? ' before exercise' : '') : 'Not set'),
+      h('span', {class: 'muted'}, energySource(o)), raised ? h('span', {class: 'energy-raised'}, 'With the exercise logged ' + (isDate(page.query.date) ? 'that day' : 'today') + ': ', h('strong', {}, grouped(kcal + raised) + ' kcal')) : null), more, t.held.includes('energy') ? heldNote({held: ['energy']}) : null,
     h('div', {class: 'box-links'}, show, linkButton('CHANGE ENERGY TARGET', edit))),
     h('h3', {class: 'sub-title'}, 'Macro Targets'), macroBox(page), advanced);
 }

@@ -62,6 +62,12 @@ test.after(async () => {
   if (host) await host.close();
 });
 
+// What the page says is wrong: the message, whether it is in the window, and the field it marks.
+const said = async (scope = page) => ({text: await scope.locator('.page-notices:visible, .form-error:visible').allInnerTexts(), beside: await scope.locator('.inline-error:visible, .field-error:visible').allInnerTexts(),
+  marked: await scope.locator('[aria-invalid="true"]:visible').evaluateAll(xs => xs.map(x => x.getAttribute('aria-label') || x.textContent.trim())),
+  seen: await page.evaluate(() => [...document.querySelectorAll('.page-notices, .form-error, .inline-error, .field-error')].some(x => { const r = x.getBoundingClientRect(); return r.height && r.top >= 0 && r.bottom <= innerHeight; }))});
+const nothing = {text: [], beside: [], marked: [], seen: false};
+
 // ---- recipes ----
 test('recipes: the list shows names without a repeated picture; create one with live nutrition, order and servings', async () => {
   await go('/foods/recipes');
@@ -125,6 +131,52 @@ test('recipes: the list shows names without a repeated picture; create one with 
   assert.match(await page.locator('.detail-page').innerText(), /Stir twice\./);
 });
 
+test('recipes: a mistake is named where it can be seen, its field is marked, and correcting it takes the message away', async () => {
+  for (const viewport of [{width: 1280, height: 900}, {width: 390, height: 844}]) {
+    await page.setViewportSize(viewport);
+    try {
+      // The lower SAVE CHANGES is far below the message at the top.
+      await go('/foods/recipes/rcp-0001/edit');
+      await page.getByRole('switch', {name: 'More serving sizes'}).check();
+      await act(btn(page, 'SAVE CHANGES').last());
+      let now = await said();
+      assert.deepEqual([now.marked, now.seen, now.beside.length], [['Name of serving size 1'], true, 1]);
+      await act(btn(page, 'Remove serving size 1'));
+      assert.deepEqual(await said(), nothing, 'removing the empty size answers it');
+      await act(btn(page, 'CANCEL').first());
+      await act(btn(dlg('Discard your changes?'), 'Discard'));
+
+      await go('/foods/recipes/new');
+      await page.getByLabel('Recipe name').fill('Test heavy serving');
+      await act(btn(page, 'SAVE RECIPE').last());
+      assert.deepEqual((await said()).marked, ['ADD INGREDIENTS']);
+      await act(btn(page, 'ADD INGREDIENTS'));
+      await pick(dlg('Add Ingredients'), 'black beans canned', {amount: 1430, unit: 'g', button: 'ADD INGREDIENT'});
+      await act(btn(dlg('Add Ingredients'), 'DONE'));
+      assert.deepEqual(await said(), nothing, 'an added ingredient answers it');
+      assert.match(await page.locator('.food-list tfoot').innerText(), /1,430 g/, 'weights have a thousands separator');
+      const m = mark(page);
+      await page.getByLabel('Servings in the recipe').fill('0');
+      await act(btn(page, 'SAVE RECIPE').last());
+      now = await said();
+      assert.deepEqual([now.marked, now.seen], [['Servings in the recipe'], true]);
+      assert.match(now.text[0], /number of servings/);
+      await page.getByLabel('By weight').check();
+      assert.deepEqual(await said(), nothing, 'the other way to say it answers it');
+      await page.getByLabel('Weight of one serving in grams').fill('99999');
+      await act(btn(page, 'SAVE RECIPE').last());
+      now = await said();
+      assert.deepEqual([now.marked, now.seen], [['Weight of one serving in grams'], true]);
+      assert.match(now.text[0], /cannot weigh more than the whole recipe, which is 1,430 g/);
+      assert.equal(writesSince(page, m).length, 0, 'nothing was sent');
+      await page.getByLabel('Weight of one serving in grams').fill('1430');
+      assert.match(await page.locator('.editor-page').innerText(), /The recipe makes 1 × 1,430 g/);
+      await act(btn(page, 'CANCEL').first());
+      await act(btn(dlg('Discard your changes?'), 'Discard'));
+    } finally { await page.setViewportSize({width: 1920, height: 1000}); }
+  }
+});
+
 test('recipes: editing saves a new version, survives a change made elsewhere, and keeps unsaved work', async () => {
   const id = (await agent('recipes.list')).recipes.find(x => x.name === 'Minestrone').id, before = (await agent('recipes.get', {recipe_id: id})).recipe;
   await go('/foods/recipes/' + id);
@@ -169,12 +221,13 @@ test('recipes: import reads pasted text, asks for what it could not match, and f
   const d = dlg('Import a recipe');
   await act(btn(d, 'FIND THE FOODS'));
   assert.match(await d.locator('.form-error').innerText(), /Paste a recipe first/);
-  await d.getByLabel('Recipe text').fill('Test chili\nServes 5\n\n1 lb ground beef\n1 large onion, diced\n2 (15 oz) cans black beans\n1 cup unobtainium\n\nDirections\nBrown the beef.');
+  await d.getByLabel('Recipe text').fill('Test chili\nServes 5\n\n1 lb ground beef\n1 large onion, diced\n2 (15 oz) cans black beans\n1 cup unobtainium\n\nBrown the beef.\nSimmer for 30 minutes until thick.');
   let m = mark(page);
   await act(btn(d, 'FIND THE FOODS'));
   assert.equal(callsSince(page, m).filter(c => c.name === T('recipes.import')).length, 1);
   assert.equal(writesSince(page, m).length, 0, 'importing saves nothing');
   assert.equal(await d.locator('.import-line').count(), 4);
+  assert.match(await d.locator('.import-left summary').innerText(), /^2 lines left out as cooking steps/);
   assert.equal(await d.locator('.import-line.is-open').count(), 1);
   assert.equal(await btn(d, 'USE THIS RECIPE').isDisabled(), true, 'a line without a food blocks it');
   await act(d.locator('.import-line.is-open').getByRole('button', {name: 'Find the food'}));
@@ -218,6 +271,11 @@ test('meals: create one, save one from the diary, edit, log and archive', async 
   await pick(d, 'almonds', {amount: 20, unit: 'g', button: 'ADD FOOD'});
   await pick(d, 'banana raw', {amount: 1, button: 'ADD FOOD'});
   await act(btn(d, 'DONE'));
+  await page.getByLabel('Meal name').fill('');
+  await act(btn(page, 'SAVE MEAL').first());
+  assert.deepEqual((await said()).marked, ['Meal name']);
+  await page.getByLabel('Meal name').fill('Test snack plate');
+  assert.deepEqual(await said(), nothing);
   let m = mark(page);
   await act(btn(page, 'SAVE MEAL').first());
   const id = committed(m, 'meals.save').result.meal.id;
@@ -225,6 +283,11 @@ test('meals: create one, save one from the diary, edit, log and archive', async 
   // Log half of it to a day.
   await act(btn(page, 'Log this meal'));
   let box = dlg('Log Test snack plate');
+  for (const times of ['0', '99999']) {
+    await box.getByLabel('Times').fill(times);
+    await act(btn(box, 'ADD TO DIARY'));
+    assert.deepEqual((await said(box)).text, ['Enter how many times to log it: more than 0 and at most 100.']);
+  }
   await box.getByLabel('Meal', {exact: true}).selectOption('snacks');
   await box.getByLabel('Times').fill('0.5');
   m = mark(page);
@@ -300,6 +363,29 @@ test('repeating items: add one, log what is due, change it and stop it', async (
   await act(btn(page, 'Show stopped items'));
   assert.match(await line.innerText(), /stopped/);
   assert.equal(query().get('stopped'), '1');
+});
+
+// ---- custom foods ----
+test('custom foods: a value that cannot be is named and marked, and a food cannot hold more than it weighs', async () => {
+  await go('/foods/custom');
+  await act(btn(page, 'CREATE FOOD'));
+  const d = dlg('Create Custom Food'), type = (label, v) => d.getByLabel(label, {exact: true}).fill(v), m = mark(page);
+  for (const [label, v] of [['Name', 'Test bar'], ['Serving label', 'bar'], ['Serving weight in grams', '40'], ['Energy per serving', '99'], ['Fat per serving', '99'], ['Carbs per serving', '99'], ['Protein per serving', '-9']]) await type(label, v);
+  await act(btn(d, 'CREATE FOOD'));
+  let now = await said(d);
+  assert.deepEqual([now.marked, now.beside], [['Protein per serving'], ['Cannot be below 0']]);
+  assert.match(now.text[0], /Protein per serving cannot be below 0/);
+  await type('Protein per serving', '99');
+  assert.deepEqual((await said(d)).marked, []);
+  await type('Serving weight in grams', '0');
+  await act(btn(d, 'CREATE FOOD'));
+  assert.deepEqual((await said(d)).marked, ['Serving weight in grams']);
+  assert.equal(writesSince(page, m).length, 0);
+  await type('Serving weight in grams', '40');
+  await act(btn(d, 'CREATE FOOD'));
+  assert.equal(await d.locator('.form-error').getAttribute('data-code'), 'implausible_value');
+  assert.match((await said(d)).text[0], /add up to 297 g, more than the 40 g a serving weighs/);
+  await act(btn(d, 'CANCEL'));
 });
 
 // ---- Add Food ----
@@ -419,6 +505,14 @@ test('search foods: results, full details for any amount, and a direct link to a
   const search = page.locator('.food-search');
   await search.getByLabel('Search foods').fill('almonds');
   await act(btn(search, 'SEARCH'));
+  // A nutrient filter without an amount: said beside the filter, over the results that are there.
+  const count = await search.locator('.results-status').innerText();
+  await search.getByLabel('Filter nutrient').selectOption('protein');
+  await act(btn(search, 'Apply'));
+  const gap = await said(search);
+  assert.deepEqual([gap.marked, gap.beside, gap.seen, await search.locator('.results-status').innerText()], [['Filter amount'], ['Enter an amount for the nutrient filter, or clear it.'], true, count]);
+  await act(btn(search, 'Clear'));
+  assert.deepEqual(await said(search), nothing);
   await act(search.locator('tr.result').first());
   const id = query().get('food'), {food} = await agent('foods.get', {food_id: id}), detail = page.locator('.fs-detail');
   await detail.locator('.amount-input').fill('50');

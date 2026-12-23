@@ -78,7 +78,7 @@ export async function recipesPage(ctx) {
   const {q, sort, items, total} = await listRead(ctx, 'recipes');
   const rows = items.map(x => link('/foods/recipes/' + x.id, {class: 'list-row', role: 'listitem', dataset: {recipeId: x.id}},
     h('span', {class: 'row-main'}, h('span', {class: 'row-name'}, x.name),
-      h('span', {class: 'row-sub'}, '1 ' + x.serving.label + ' (' + num(x.serving.grams, 1) + ' g) · ' + grouped(x.energy_per_serving) + ' kcal' +
+      h('span', {class: 'row-sub'}, '1 ' + x.serving.label + ' (' + grouped(x.serving.grams, 1) + ' g) · ' + grouped(x.energy_per_serving) + ' kcal' +
         (x.updated_at ? ' · updated ' + instantDay(x.updated_at) : '')))));
   const node = listPage({ctx, q, sort, rows, title: 'Custom Recipes', desc: 'Dishes you make often, saved with their ingredients so one entry logs the lot.',
     actions: [link('/foods/recipes/new', {class: 'btn btn-text'}, 'CREATE RECIPE'), h('button', {type: 'button', class: 'btn btn-text', onclick: () => openImport({navigate: ctx.navigate})}, 'IMPORT RECIPE')],
@@ -158,7 +158,7 @@ export async function recipePage(ctx) {
     h('div', {class: 'detail-head'},
       h('div', {class: 'detail-titles'}, h('h1', {class: 'page-title'}, recipe.name, archived ? h('span', {class: 'badge badge-muted'}, 'Archived') : null),
         h('p', {class: 'page-desc'}, recipe.ingredients.length + (recipe.ingredients.length === 1 ? ' ingredient' : ' ingredients') + ' · makes ' + num(recipe.servings, 2) + (recipe.servings === 1 ? ' serving' : ' servings') +
-          ' of ' + num(recipe.serving.grams, 1) + ' g' + recipe.sizes.map(x => ' · ' + x.label + ' ' + num(x.grams, 1) + ' g').join('') + ' · version ' + recipe.version + ', ' + instant(recipe.created_at))),
+          ' of ' + grouped(recipe.serving.grams, 1) + ' g' + recipe.sizes.map(x => ' · ' + x.label + ' ' + grouped(x.grams, 1) + ' g').join('') + ' · version ' + recipe.version + ', ' + instant(recipe.created_at))),
       archived ? null : starButton({id: recipe.id, name: recipe.name, favorite: starred, write: args => form.submit('favorites.set', args, async () => {})}),
       archived ? null : h('div', {class: 'detail-actions'},
         link('/foods/recipes/' + recipe.id + '/edit', {class: 'btn'}, icon('edit', 'icon inline-icon'), 'Edit recipe'),
@@ -168,7 +168,7 @@ export async function recipePage(ctx) {
     newer && !archived ? h('p', {class: 'banner banner-info'}, icon('info', 'icon inline-icon'), h('span', {}, newer === 1 ? 'One ingredient has a newer version. ' : newer + ' ingredients have newer versions. ', 'This recipe keeps the versions it was saved with until you edit it.')) : null,
     form.el,
     h('div', {class: 'detail-grid'},
-      factsLabel({title: 'Nutrition Facts', serving: '1 ' + recipe.serving.label + ' (' + num(recipe.serving.grams, 1) + ' g)', amounts}),
+      factsLabel({title: 'Nutrition Facts', serving: '1 ' + recipe.serving.label + ' (' + grouped(recipe.serving.grams, 1) + ' g)', amounts}),
       h('div', {class: 'detail-col'},
         h('section', {class: 'card'}, h('h2', {class: 'card-title'}, 'Ingredients'),
           h('div', {class: 'table-scroll'}, h('table', {class: 'data-table ingredients'},
@@ -177,9 +177,9 @@ export async function recipePage(ctx) {
               h('td', {}, i.food.kind === 'catalog' ? h('span', {title: i.food.name}, foodName(i.food.name)) : link((i.food.kind === 'recipe' ? '/foods/recipes/' : '/foods/custom/') + i.food.id, {}, i.food.name)),
               h('td', {class: 'fl-src'}, sourceBadge(kindLabel(i.food))),
               h('td', {class: 'num'}, num(i.amount, 2)), h('td', {}, unitText(i.unit, i.grams, i.amount)),
-              h('td', {class: 'num'}, i.energy === null ? 'n/a' : num(i.energy, 1) + ' kcal'), h('td', {class: 'num'}, num(i.grams, 1) + ' g')))),
-            h('tfoot', {}, h('tr', {}, h('td', {}, 'Whole recipe'), h('td', {class: 'fl-src'}), h('td', {}), h('td', {}), h('td', {class: 'num'}, recipe.reported.energy === null ? 'n/a' : num(recipe.reported.energy * recipe.servings, 1) + ' kcal'),
-              h('td', {class: 'num'}, num(recipe.total_grams, 1) + ' g')))))),
+              h('td', {class: 'num'}, i.energy === null ? 'n/a' : grouped(i.energy, 1) + ' kcal'), h('td', {class: 'num'}, grouped(i.grams, 1) + ' g')))),
+            h('tfoot', {}, h('tr', {}, h('td', {}, 'Whole recipe'), h('td', {class: 'fl-src'}), h('td', {}), h('td', {}), h('td', {class: 'num'}, recipe.reported.energy === null ? 'n/a' : grouped(recipe.reported.energy * recipe.servings, 1) + ' kcal'),
+              h('td', {class: 'num'}, grouped(recipe.total_grams, 1) + ' g')))))),
         recipe.note ? h('section', {class: 'card'}, h('h2', {class: 'card-title'}, 'Notes'), h('p', {class: 'note-text'}, recipe.note)) : null,
         nutrientsCard(amounts, null, 'In one serving.'),
         versionsCard(recipe.versions, recipe.version))));

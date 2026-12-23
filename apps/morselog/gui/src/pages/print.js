@@ -9,19 +9,19 @@ import {ALL, overview, energySplit, nutrientTable, measureTable} from './report.
 const FOOD_DAYS = 31;
 const PARTS = [['overview', 'Overview'], ['nutrients', 'Nutrient averages'], ['scores', 'Scores and balances'], ['measures', 'Body measures'], ['days', 'Daily totals'], ['foods', 'Foods and notes']];
 const STANDARD = ['overview', 'nutrients', 'measures', 'days'];
-const DAILY = [['energy', 'Energy (kcal)'], ['protein', 'Protein (g)'], ['carbs', 'Carbs (g)'], ['fat', 'Fat (g)'], ['fiber', 'Fiber (g)'], ['sodium', 'Sodium (mg)']];
+const DAILY = [['energy', 'Energy', 'kcal'], ['protein', 'Protein', 'g'], ['carbs', 'Carbs', 'g'], ['fat', 'Fat', 'g'], ['fiber', 'Fiber', 'g'], ['sodium', 'Sodium', 'mg']], withUnit = (name, unit) => h('th', {class: 'num'}, name, h('span', {class: 'unit'}, ' (' + unit + ')'));
 const STATUS = {open: 'Open', completed: 'Completed', reopened: 'Reopened'};
 
 const part = (id, title, ...body) => h('section', {class: 'sheet-part', dataset: {part: id}}, h('h2', {class: 'sheet-title'}, title), body);
 const dailyTable = s => h('div', {class: 'table-scroll'}, stackable(h('table', {class: 'data-table sheet-days'},
-  h('thead', {}, h('tr', {}, h('th', {}, 'Date'), h('th', {}, 'Day'), DAILY.map(([, name]) => h('th', {class: 'num'}, name)), h('th', {class: 'num'}, 'Exercise (kcal)'))),
+  h('thead', {}, h('tr', {}, h('th', {}, 'Date'), h('th', {}, 'Status'), DAILY.map(([, name, unit]) => withUnit(name, unit)), withUnit('Exercise', 'kcal'))),
   h('tbody', {}, s.days.filter(d => d.entries || d.exercise_minutes).map(d => h('tr', {}, h('td', {}, dateDay(d.date)), h('td', {}, STATUS[d.status]), DAILY.map(([id]) => h('td', {class: 'num'}, figure(d.values[id]))), h('td', {class: 'num'}, d.exercise_minutes ? grouped(d.exercise_kcal) : '–')))))));
 function foodList(s) {
   const days = s.days.filter(d => d.foods.length || d.note);
   if (!days.length) return h('p', {class: 'box-text'}, 'No food was logged in this period.');
   return days.map(d => h('div', {class: 'sheet-day'}, h('h3', {class: 'sheet-day-title'}, dateNoYear(d.date), h('span', {class: 'muted'}, ' ' + grouped(d.values.energy ?? 0) + ' kcal')),
     h('ul', {class: 'sheet-foods'}, d.foods.map((f, i) => h('li', {}, h('span', {class: 'sheet-meal'}, i && d.foods[i - 1].meal === f.meal ? '' : mealName(f.meal)), h('span', {class: 'sheet-food'}, foodName(f.name)),
-      h('span', {class: 'sheet-amount muted'}, num(f.amount, 2) + ' ' + (isMass(f.unit) ? f.unit : unitText(f.unit, 0).replace(/ — 0 g$/, ''))), h('span', {class: 'num'}, f.kcal === null ? 'n/a' : grouped(f.kcal))))),
+      h('span', {class: 'sheet-amount muted'}, num(f.amount, 2) + ' ' + (isMass(f.unit) ? f.unit : unitText(f.unit, 0).replace(/ —\s0\sg$/, ''))), h('span', {class: 'num'}, f.kcal === null ? 'n/a' : grouped(f.kcal))))),
     d.note ? h('p', {class: 'sheet-note'}, 'Note: ' + d.note) : null));
 }
 

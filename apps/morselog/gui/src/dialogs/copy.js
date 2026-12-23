@@ -18,6 +18,9 @@ export function openCopy({view, meal, refresh}) {
     h('button', {type: 'button', class: 'btn btn-primary', onclick: () => {
       const args = {from_date: date, to_date: to.value};
       if (meal) { args.meal = meal; args.to_meal = toMeal.value; }
+      if (to.value === date && (!meal || toMeal.value === meal)) {
+        m.error({code: 'same_day', message: meal ? 'Choose another day or another meal to copy to.' : 'Choose another day to copy to.'}); to.focus(); return null;
+      }
       return w.submit('entries.copy', args, async r => {
         m.close();
         toast('Copied ' + r.entries.length + (r.entries.length === 1 ? ' food' : ' foods') + ' to ' + dateMedium(args.to_date) + (meal ? ', ' + mealName(args.to_meal) : ''));

@@ -90,12 +90,16 @@ export function foodSearch({tabs = TABS, state, remember = () => {}, onPick, onM
   const fUnit = h('span', {class: 'f-unit'});
   const fPer = select([['serving', 'per serving'], ['100g', 'per 100 g']], f ? f.per : 'serving', {'aria-label': 'Filter basis', class: 'f-per'});
   const more = h('span', {class: 'filter-more'}, fOp, fVal, fUnit, fPer);
-  const syncFilter = () => { more.hidden = !fNut.value; fUnit.textContent = fNut.value ? NUTRIENT.get(fNut.value).unit : ''; };
+  // A filter without its amount: said here, by the filter; the results stay as they are.
+  const fNote = h('p', {class: 'inline-error filter-note', role: 'alert', hidden: true}, 'Enter an amount for the nutrient filter, or clear it.');
+  const lacks = yes => { fNote.hidden = !yes; if (yes) fVal.setAttribute('aria-invalid', 'true'); else fVal.removeAttribute('aria-invalid'); };
+  fVal.addEventListener('input', () => lacks(false));
+  const syncFilter = () => { lacks(false); more.hidden = !fNut.value; fUnit.textContent = fNut.value ? NUTRIENT.get(fNut.value).unit : ''; };
   fNut.addEventListener('change', () => { syncFilter(); if (fNut.value) fVal.focus(); });
   cat.addEventListener('change', () => fresh());
   const filters = h('div', {class: 'filter-row'}, cat, h('span', {class: 'filter-label'}, 'Nutrient filter'), fNut, more,
     h('button', {type: 'button', class: 'btn btn-small', onclick: () => fresh()}, 'Apply'),
-    h('button', {type: 'button', class: 'link-btn', onclick: () => { fNut.value = ''; fVal.value = ''; cat.value = ''; syncFilter(); fresh(); }}, 'Clear'));
+    h('button', {type: 'button', class: 'link-btn', onclick: () => { fNut.value = ''; fVal.value = ''; cat.value = ''; syncFilter(); fresh(); }}, 'Clear'), fNote);
   syncFilter();
 
   const tbody = h('tbody', {}), status = h('p', {class: 'results-status', role: 'status'}, start);
@@ -123,8 +127,10 @@ export function foodSearch({tabs = TABS, state, remember = () => {}, onPick, onM
     state.category = cat.value;
     state.filter = fNut.value ? {nutrient: fNut.value, op: fOp.value, value: fVal.value, per: fPer.value} : null;
     remember();
+    const gap = state.scope !== 'meals' && !!fNut.value && fVal.value === '';
+    lacks(gap);
+    if (gap) { fVal.focus(); return; }
     delete status.dataset.code;
-    if (state.scope !== 'meals' && fNut.value && fVal.value === '') { status.textContent = 'Enter an amount for the nutrient filter, or clear it.'; status.dataset.code = 'filter'; fVal.focus(); return; }
     const limit = state.more ? MOST : FIRST, my = ++seq, host = el.closest('dialog') || el;
     status.textContent = 'Searching…'; moreBtn.hidden = true;
     host.setAttribute('aria-busy', 'true');

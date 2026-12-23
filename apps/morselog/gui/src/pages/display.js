@@ -27,7 +27,7 @@ export async function displayPage(ctx) {
     const unit = (id, title, text, options, value, argsOf) => setRow(id, title, text, choice({name: id, label: title, options, value, save: v => f.submit('profile.update', {units: argsOf(v)}, () => toast(title + ' saved'))}));
     return [unit('mass', 'Weight and Length', 'Body weight, body measures and temperature.', [['g', 'kg, cm, °C'], ['oz', 'lb, in, °F']], o.profile.units.mass, v => ({mass: v})),
       unit('lab', 'Lab Results', 'Blood sugar, cholesterol and other blood values.', [['mg/dL', 'mg/dL'], ['mmol/L', 'mmol/L']], o.profile.units.glucose, v => ({glucose: v})),
-      pick(f, 'water-unit', 'Water', 'The water card of the diary.', [['fl oz', 'fl oz'], ['ml', 'ml']], s.water.unit, v => ({water: {unit: v}})),
+      pick(f, 'water-unit', 'Water', 'The water card, charts and reports.', [['fl oz', 'fl oz'], ['ml', 'ml']], s.water.unit, v => ({water: {unit: v}})),
       pick(f, 'carbs-shown', 'Carbs', 'Net carbs are total carbs without fiber and sugar alcohol. The macro target is compared with your choice.', [['net', 'Net carbs'], ['total', 'Total carbs']], s.carbs, v => ({carbs: v}))];
   });
 

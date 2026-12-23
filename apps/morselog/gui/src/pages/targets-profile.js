@@ -3,6 +3,7 @@ import {h, icon, clear} from '../dom.js';
 import {num, dateMedium, monthYear} from '../format.js';
 import {select, toast, field} from '../dialog.js';
 import {setRow, linkButton, choice} from '../forms.js';
+import {fieldProblem, changed} from '../form-problem.js';
 import {massText, feetInches, fromFeet} from '../body-format.js';
 import {openBiometric} from '../dialogs/biometric.js';
 import {openBodyFat} from '../dialogs/energy-use.js';
@@ -10,6 +11,7 @@ import {openBodyFat} from '../dialogs/energy-use.js';
 const MONTHS = Array.from({length: 12}, (_, i) => [String(i + 1).padStart(2, '0'), monthYear('2024-' + String(i + 1).padStart(2, '0') + '-01').split(' ')[0]]);
 const ACTIVITY = [['sedentary', 'Sedentary'], ['moderately_active', 'Moderately active'], ['active', 'Active']];
 const ACTIVITY_NOTE = 'Used for the default energy target of the Dietary Guidelines. Moderately active is like walking 1.5 to 3 miles a day at 3 to 4 miles an hour; active is more than 3 miles.';
+const HEIGHT = [50, 272];      // cm, the App's range (tools/contract/body.cjs)
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const zones = current => [...new Set([current, ...Intl.supportedValuesOf('timeZone')])].sort().map(z => [z, z.replace(/_/g, ' ')]);
 
@@ -20,17 +22,18 @@ function periods(list) {
     const kind = select([['pregnancy', 'Pregnant'], ['lactation', 'Breastfeeding']], s.kind, {'aria-label': 'Kind of period'});
     const from = h('input', {type: 'date', 'aria-label': 'First day', value: s.from}), to = h('input', {type: 'date', 'aria-label': 'Last day, empty while it lasts', value: s.to || ''});
     const row = h('div', {class: 'period-row'}, field('Period', kind), field('First day', from), field('Last day', to, {hint: 'Empty while it lasts'}),
-      h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Remove this period', onclick: () => row.remove()}, icon('trash')));
+      h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Remove this period', onclick: () => { row.remove(); changed(rows.closest('.card')); }}, icon('trash')));
+    row.from = from;
     row.read = () => ({kind: kind.value, from: from.value, to: to.value || null});
     rows.append(row);
     return from;
   };
   list.forEach(s => add(s));
-  return {el: h('div', {class: 'periods'}, rows, h('button', {type: 'button', class: 'link-btn', onclick: () => add().focus()}, icon('plus', 'icon inline-icon'), 'ADD A PERIOD')), read: () => [...rows.children].map(r => r.read())};
+  return {el: h('div', {class: 'periods'}, rows, h('button', {type: 'button', class: 'link-btn', onclick: () => add().focus()}, icon('plus', 'icon inline-icon'), 'ADD A PERIOD')), read: () => [...rows.children].map(r => r.read()), undated: () => [...rows.children].map(r => r.from).find(x => !x.value)};
 }
 
 export function profileCard({o, date, form, refresh}) {
-  const p = o.profile, card = h('section', {class: 'profile-card card targets-card'}), f = form(() => card);
+  const p = o.profile, card = h('section', {class: 'profile-card card targets-card'}), f = form(() => card), problem = fieldProblem(f, () => card);
   const name = h('input', {type: 'text', class: 'text-input', maxlength: '200', 'aria-label': 'Name', value: p.display_name});
   const [y, m, d] = p.birth_date.split('-');
   const year = h('input', {type: 'number', class: 'num-input', min: '1900', max: '2100', 'aria-label': 'Birth year', value: y}), month = select(MONTHS, m, {'aria-label': 'Birth month'});
@@ -39,7 +42,9 @@ export function profileCard({o, date, form, refresh}) {
   const feet = select(range(1, 8), String(ft), {'aria-label': 'Height, feet'}), inches = select(range(0, 11), String(inch), {'aria-label': 'Height, inches'});
   const cm = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Height in centimeters', value: num(p.height_cm, 1)});
   for (const x of [feet, inches]) x.addEventListener('change', () => { cm.value = num(fromFeet(Number(feet.value), Number(inches.value)), 1); });
-  cm.addEventListener('input', () => { const [a, b] = feetInches(Number(cm.value) || 0); feet.value = String(a); inches.value = String(b); });
+  const tall = () => Number(cm.value) >= HEIGHT[0] && Number(cm.value) <= HEIGHT[1];
+  // Feet and inches follow once the centimeters are a height; "1" and "16" on the way to 168 are not.
+  cm.addEventListener('input', () => { if (!tall()) return; const [a, b] = feetInches(Number(cm.value)); feet.value = String(a); inches.value = String(b); });
   const activity = select(ACTIVITY, p.activity_level, {'aria-label': 'Activity level'}), zone = select(zones(p.timezone), p.timezone, {'aria-label': 'Time zone'});
   const mass = choice({name: 'units-mass', label: 'Weight and length', value: p.units.mass, options: [['g', 'kg, cm, °C'], ['oz', 'lb, in, °F']]});
   const lab = choice({name: 'units-lab', label: 'Blood sugar and other lab results', value: p.units.glucose, options: [['mg/dL', 'mg/dL'], ['mmol/L', 'mmol/L']]});
@@ -53,8 +58,10 @@ export function profileCard({o, date, form, refresh}) {
     ev.preventDefault();
     const birth = String(year.value).padStart(4, '0') + '-' + month.value + '-' + day.value, height = cm.value === String(num(p.height_cm, 1)) ? p.height_cm : Number(cm.value);
     const list = sexes.value() === 'female' ? stages.read() : [];
-    if (!name.value.trim() || cm.value === '' || year.value === '') return f.error({code: 'required', message: 'Fill in the name, the birth year and the height. Nothing was sent.'});
-    if (list.some(s => !s.from)) return f.error({code: 'required', message: 'Each pregnancy or breastfeeding period needs its first day. Nothing was sent.'});
+    if (!name.value.trim()) return problem('Enter your name. Nothing was sent.', name);
+    if (!/^(19|20)\d\d$/.test(year.value)) return problem('Enter your birth year with four digits. Nothing was sent.', year);
+    if (list.some(s => !s.from)) return problem('Each pregnancy or breastfeeding period needs its first day. Nothing was sent.', stages.undated());
+    if (!tall()) return problem('Enter a height from ' + HEIGHT.join(' to ') + ' cm (1 ft 8 in to 8 ft 11 in). Nothing was sent.', cm);
     const all = {display_name: name.value.trim(), sex: sexes.value(), birth_date: birth, height_cm: height, activity_level: activity.value, life_stages: list, timezone: zone.value, units: {mass: mass.value(), glucose: lab.value()}};
     const args = Object.fromEntries(Object.entries(all).filter(([k, v]) => !same(v, p[k])));
     if (!Object.keys(args).length) return f.error({code: 'no_change', message: 'Nothing changed, so there is nothing to save.'});

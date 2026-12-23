@@ -171,4 +171,14 @@ export const ERRORS = {
   access_denied: 'The session has ended. Open the access link printed by the Host again.',
   internal_error: 'Morselog could not complete this request.'
 };
-export const errorText = e => ERRORS[e.code] || e.message || 'Something went wrong.';
+// For these codes the App's own message names the case ("A fast cannot end later than the current time."), so it is shown
+// instead of the general text. The others say everything in ERRORS. A form never shows both: they would say it twice.
+const SPEAKS = new Set(['implausible_value', 'invalid_range', 'invalid_date_range', 'invalid_state', 'invalid_arguments', 'range_too_large', 'not_found', 'invalid_amount']);
+const PLAIN = [[/^times must/, 'Enter how many times to log it: more than 0 and at most 100.'], [/^The amount must be/, ERRORS.invalid_amount],
+  [/^There are no entries to copy/, 'There is nothing to copy on that day.'], [/^Nothing is logged in this diary meal/, 'Nothing is logged in that meal on that day.'],
+  [/^A serving must weigh/, 'A serving must weigh more than 0 g and at most 10,000 g.'], [/^A serving size must weigh/, 'A serving size must weigh more than 0 g and at most 10,000 g.']];
+export function errorText(e) {
+  const said = SPEAKS.has(e.code) && e.message && !/inputSchema|has this ID|has no such version|has this code/.test(e.message) ? e.message : null;
+  if (said) return (PLAIN.find(([re]) => re.test(said)) || [null, said])[1];
+  return ERRORS[e.code] || e.message || 'Something went wrong.';
+}

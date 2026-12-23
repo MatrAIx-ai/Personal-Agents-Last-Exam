@@ -269,13 +269,13 @@ tool('entries.update', false, 'Change the amount, unit, meal or date of a live e
 tool('entries.delete', false, 'Delete an entry. It keeps its history with state `deleted` and no longer counts in totals.',
   {entry_id: id}, {entry: entryView}, ['entry_id']);
 tool('entries.copy', false,
-  'Copy the live entries of a whole day, or of one meal (to `to_meal`, default the same meal), to another date. Copies keep the food versions of the originals.',
+  'Copy the live entries of a whole day, or of one meal (to `to_meal`, default the same meal), to another date. The same date is allowed only for a meal copied to another meal. Copies keep the food versions of the originals.',
   {from_date: date, meal, to_date: date, to_meal: meal}, {entries: arr(entryView, 2000)}, ['from_date', 'to_date']);
 tool('days.set_note', false, 'Set the note of a day (an empty string clears it).', {date, note: str(0, 2000)}, {day: dayView}, ['date', 'note']);
 tool('days.complete', false, 'Mark a day complete. A completed day refuses entry and note writes until it is reopened.', {date}, {day: dayView}, ['date']);
 tool('days.reopen', false, 'Reopen a completed day.', {date}, {day: dayView}, ['date']);
 tool('foods.create_custom', false,
-  'Create a custom food from a serving and its nutrients per serving (energy, protein, fat and carbs required). Active custom-food names are unique regardless of case.',
+  'Create a custom food from a serving and its nutrients per serving (energy, protein, fat and carbs required). Active custom-food names are unique regardless of case. Fat, carbs, protein, alcohol and water that together weigh clearly more than the serving are refused (implausible_value).',
   {name: str(1, 200), category, serving: obj({label: unit, grams: nonneg}), nutrients: map(NUTRIENTS, nonneg, REQUIRED_NUTRIENTS)},
   {food: foodView}, ['name', 'category', 'serving', 'nutrients']);
 tool('foods.update_custom', false,

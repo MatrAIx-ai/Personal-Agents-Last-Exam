@@ -121,6 +121,13 @@ test('sharing: invite with chosen measurements, then change and end the share', 
   await visit(page, host.url, '/more/sharing/preview/' + id);
   assert.match(await page.locator('.preview-page').innerText(), /This share is ended, so Alex Rivera sees nothing/);
   assert.equal(await page.locator('.preview-card').count(), 0);
+  // Taken back before an answer: the share never gave access.
+  const second = (await elsewhere('shares.invite', {person_id: ALEX, role: 'coach', scopes: ['exercise'], from: '2026-11-01', expires_on: '2026-12-31'})).share.id;
+  await visit(page, host.url, '/more/sharing');
+  await act(page, page.locator('[data-share="' + second + '"]').getByRole('button', {name: 'Withdraw'}));
+  await act(page, btn(d, 'WITHDRAW'));
+  await page.locator('.share-past > summary').click();
+  assert.match(await page.locator('[data-share="' + second + '"]').innerText(), /Withdrawn[\s\S]*before an answer/);
 });
 
 test('sharing: a share changed elsewhere shows a conflict, and saving after a reload keeps both the version and the choices', async () => {
@@ -163,7 +170,20 @@ test('preview: the page shows what the App lets the professional read, day by da
   assert.equal(await page.getByRole('link', {name: 'Next day'}).count(), 0, 'no day after today');
   await visit(page, host.url, '/more/sharing/preview/' + SHARE + '?date=2026-09-30');
   assert.ok(!page.url().includes('date='), 'a day outside the share opens the latest one');
-  assert.match(await page.locator('.preview-days').innerText(), /Wed, Nov 18, 2026/);
+  assert.match(await page.locator('.preview-days').innerText(), /Wed, Nov 18, 2026[\s\S]*Ana Rivera cannot see Sep 30, 2026/);
+  // The date field: a picked day opens at once, a typed one when it is finished, and a day outside the share is refused.
+  const jump = page.getByLabel('Go to a day'), address = page.url();
+  await jump.fill('2026-12-24');
+  assert.match(await page.locator('.preview-outside').innerText(), /cannot see Dec 24, 2026/);
+  assert.equal(page.url(), address);
+  await jump.focus();
+  await page.keyboard.type('1110');                 // the share lies in one year, so the field fixes the year
+  await page.waitForTimeout(150);
+  assert.equal(page.url(), address, 'typing does not open every valid date on the way');
+  await page.keyboard.press('Enter');
+  await idle(page);
+  assert.match(page.url(), /date=2026-11-10/);
+  assert.match(await page.locator('.preview-days').innerText(), /Tue, Nov 10, 2026/);
   await visit(page, host.url, '/more/sharing/preview/share-9999');
   assert.equal(await page.getByRole('heading', {level: 1}).innerText(), 'Share not found');
 });
@@ -237,6 +257,9 @@ test('referrals and support: copy a message; search help, open a topic and keep 
   await page.getByLabel('Message to a friend').fill('Try this diary.');
   await btn(page, 'Copy message').click();
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'Try this diary.');
+  await page.getByLabel('Message to a friend').fill('');
+  await btn(page, 'Copy message').click();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), 'Try this diary.', 'an empty message is not copied');
   await btn(page, 'Start over').click();
   assert.match(await page.getByLabel('Message to a friend').inputValue(), /^I keep my food diary/);
 
@@ -254,6 +277,52 @@ test('referrals and support: copy a message; search help, open a topic and keep 
   assert.equal(await page.locator('.help-topic').count(), all);
   await visit(page, host.url, '/support?topic=preview');
   assert.ok(await page.locator('#help-preview').evaluate(d => d.open));
+  // Opening a topic moves only what is below it.
+  await visit(page, host.url, '/support');
+  const topic = page.locator('#help-hide-weight'), top = () => topic.evaluate(d => Math.round(d.getBoundingClientRect().top + scrollY)), before = await top();
+  await topic.locator('summary').click();
+  assert.equal(await top(), before);
+});
+
+test('navigation: Back and a reload return to the same place on the page, and a tab keeps it', async () => {
+  const y = () => page.evaluate(() => Math.round(scrollY)), settle = () => page.waitForTimeout(250);
+  await visit(page, host.url, '/more/sharing');
+  await page.evaluate(() => scrollTo(0, 420));
+  await settle();
+  await page.locator('a[href="/more/devices"]').first().evaluate(a => a.click());
+  await idle(page);
+  assert.equal(await y(), 0, 'a new page opens at its top');
+  await page.goBack();
+  await idle(page);
+  assert.equal(await y(), 420);
+  await page.reload();
+  await idle(page);
+  assert.equal(await y(), 420);
+  await visit(page, host.url, '/more/sharing/preview/' + SHARE);
+  const tab = page.getByRole('tab', {name: 'Vitamins'});
+  await tab.evaluate(t => t.scrollIntoView({block: 'center'}));
+  await settle();
+  const at = await y();
+  await act(page, tab);
+  assert.ok(at > 0 && Math.abs(await y() - at) < 3, 'the tab stays in view');
+  assert.ok(await page.getByRole('tab', {name: 'Vitamins'}).evaluate(t => t === document.activeElement), 'and keeps the focus');
+  // Back closes an open dialog and leaves the address of the page before alone.
+  await visit(page, host.url, '/support?q=weight');
+  await page.locator('a[href="/more/devices"]').first().evaluate(a => a.click());
+  await idle(page);
+  await act(page, page.getByRole('link', {name: 'Enter a reading from a bathroom scale'}));
+  assert.match(await dialog(page).innerText(), /Add Biometric/);
+  await page.goBack();
+  await idle(page);
+  assert.match(page.url(), /\/more\/devices$/);
+  assert.equal(await dialog(page).count(), 0);
+  await page.goBack();
+  await idle(page);
+  assert.match(page.url(), /\/support\?q=weight$/);
+  for (const [from, to] of [['/more', '/more/account'], ['/about', '/about/morselog']]) {
+    await visit(page, host.url, from);
+    assert.equal(new URL(page.url()).pathname, to);
+  }
 });
 
 test('sharing links: every link on these pages opens a page', async () => {

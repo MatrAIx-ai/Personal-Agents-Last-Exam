@@ -354,6 +354,7 @@ test('account: the account reports its units, record counts, devices and version
     {...d.profile.units, water: d.settings.water.unit}]);
   assert.deepEqual([a.first_date, a.last_date, a.counts.diary_entries, a.counts.biometric_readings, a.counts.exercise_entries, a.counts.shares],
     [logged[0], logged[logged.length - 1], live.length, d.biometrics.length, 2, 1]);
+  for (const [count, list] of [['custom_foods', d.custom_foods], ['recipes', d.recipes], ['saved_meals', d.saved_meals]]) assert.equal(a.counts[count], list.filter(x => x.status === 'active').length, count + ' without the archived ones');
   const sent = d.biometrics.filter(b => b.source === 'device');
   assert.equal(a.devices.reduce((n, x) => n + x.readings, 0), sent.length);
   assert.ok(a.devices.every(x => x.kinds.every(k => /^[A-Z]/.test(k))), 'kinds by name');

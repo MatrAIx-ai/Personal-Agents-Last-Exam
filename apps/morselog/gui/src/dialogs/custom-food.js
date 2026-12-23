@@ -35,43 +35,47 @@ export function openCustomFood({food, refresh, navigate}) {
       h('div', {class: 'nutrient-grid'}, others.map(box))),
     h('p', {class: 'form-note'}, '* Required, with the name and the serving. Any other value left empty means “not reported” and never counts as zero.'));
 
-  // Required fields left empty are marked where they are ("Required" under the field, aria-invalid) and nothing is
-  // sent; typing in a marked field clears its mark. The App checks the same rule.
-  const requiredInputs = [name, label, grams, ...REQUIRED_NUTRIENTS.map(id => inputs[id])];
-  function mark(el, missing) {
+  // A field that cannot be sent is marked where it is (what is wrong under it, aria-invalid) and nothing is sent;
+  // correcting it clears its mark. The App checks the same rules.
+  const requiredInputs = [name, label, grams, ...REQUIRED_NUTRIENTS.map(id => inputs[id])], fields = [...new Set([...requiredInputs, ...Object.values(inputs)])];
+  function flaw(el) {
+    if (el.validity.badInput) return 'Enter a number';
+    if (el.value.trim() === '') return requiredInputs.includes(el) ? 'Required' : null;
+    if (el === grams) return Number(el.value) > 0 && Number(el.value) <= 10000 ? null : 'More than 0 g and at most 10,000 g';
+    return el.type === 'number' && Number(el.value) < 0 ? 'Cannot be below 0' : null;
+  }
+  function mark(el, wrong) {
     const box = el.closest('.field');
     let note = box.querySelector('.field-error');
-    if (missing && !note) {
-      note = h('span', {class: 'field-error', id: 'cf-missing-' + requiredInputs.indexOf(el)}, 'Required');
-      box.append(note);
-    }
-    box.classList.toggle('is-missing', missing);
-    if (missing) { el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', note.id); }
+    if (wrong && !note) box.append(note = h('span', {class: 'field-error', id: 'cf-missing-' + fields.indexOf(el)}));
+    box.classList.toggle('is-missing', !!wrong);
+    if (wrong) { note.textContent = wrong; el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', note.id); }
     else { el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); }
-    if (note) note.hidden = !missing;
+    if (note) note.hidden = !wrong;
   }
-  for (const el of requiredInputs) el.addEventListener('input', () => { if (el.value.trim() !== '') mark(el, false); });
-  function missingFields() {
-    const empty = requiredInputs.filter(el => el.value.trim() === '');
-    for (const el of requiredInputs) mark(el, empty.includes(el));
-    return empty;
-  }
+  for (const el of fields) el.addEventListener('input', () => { if (el.hasAttribute('aria-invalid')) mark(el, flaw(el)); });
+  const wrongFields = () => fields.filter(el => { const wrong = flaw(el); mark(el, wrong); return wrong; });
 
   function nutrients() {
     const out = {};
     for (const [id, el] of Object.entries(inputs)) if (el.value !== '') out[id] = Number(el.value);
     return out;
   }
+  // The App weighs the values against the serving: go to the serving weight, the values stand below it.
+  const send = async (tool, args, done) => { if (!await w.submit(tool, args, done) && m.el.querySelector('.form-error')?.dataset.code === 'implausible_value') grams.focus(); };
   async function save() {
-    const empty = missingFields();
-    if (empty.length) {
-      m.error({code: 'required', message: 'Fill in the ' + (empty.length === 1 ? 'field' : empty.length + ' fields') + ' marked “Required”. Nothing was sent.'});
-      empty[0].focus();
+    const wrong = wrongFields(), n = wrong.length, only = n === 1 ? wrong[0].getAttribute('aria-label') : '';
+    if (n) {
+      const empty = wrong.every(el => flaw(el) === 'Required');
+      m.error({code: empty ? 'required' : 'invalid_amount', message: (empty ? 'Fill in the ' + (n === 1 ? 'field' : n + ' fields') + ' marked “Required”.'
+        : n > 1 ? 'Correct the ' + n + ' fields marked in red.' : flaw(wrong[0]) === 'Cannot be below 0' ? only + ' cannot be below 0.' : 'Correct “' + only + '”: ' + flaw(wrong[0]).toLowerCase() + '.') + ' Nothing was sent.'});
+      wrong[0].closest('details')?.setAttribute('open', '');
+      wrong[0].focus();
       return;
     }
     const serving = {label: label.value.trim(), grams: grams.value === '' ? null : Number(grams.value)};
     if (!editing) {
-      return w.submit('foods.create_custom', {name: name.value, category: category.value, serving, nutrients: nutrients()}, async r => {
+      return send('foods.create_custom', {name: name.value, category: category.value, serving, nutrients: nutrients()}, async r => {
         m.close(); toast('Created ' + r.food.name); navigate('/foods/custom/' + r.food.id);
       });
     }
@@ -81,7 +85,7 @@ export function openCustomFood({food, refresh, navigate}) {
     if (label.value !== initial.label || grams.value !== initial.grams) args.serving = serving;
     if (Object.entries(inputs).some(([id, el]) => el.value !== start[id])) args.nutrients = nutrients();
     if (Object.keys(args).length === 1) { m.error({code: 'no_change', message: 'Nothing changed, so there is nothing to save.'}); return; }
-    return w.submit('foods.update_custom', args, async r => {
+    return send('foods.update_custom', args, async r => {
       m.close(); toast('Saved ' + r.food.name + ' as version ' + r.food.version); await refresh();
     });
   }

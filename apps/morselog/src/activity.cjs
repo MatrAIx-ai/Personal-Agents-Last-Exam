@@ -5,6 +5,7 @@
 const met = require('../data/met.json');
 const fasting = require('../data/fasting.json');
 const {weightLookup} = require('./biometrics.cjs');
+const measures = require('./measures.cjs');
 const {fail, nextId, isDate, requireDate, checkRange, localDate, today, round, log} = require('./common.cjs');
 
 const MINUTES = {min: 1, max: 600};
@@ -59,7 +60,8 @@ function search(ctx, state, args) {
     words.every(w => forms(w).some(f => x.all.includes(f))));
   if (words.length) found.sort((x, y) => rank(x) - rank(y));   // the list is in code order, which the sort keeps within a rank
   return {activities: found.slice(0, limit).map(({a}) => ({code: a.code, name: a.name, category: a.category, met: a.met})), total: found.length,
-    categories: met.categories.map(c => ({id: c.id, name: c.name, activities: c.activities})), date, weight_kg: round(weightLookup(state)(date))};
+    categories: met.categories.map(c => ({id: c.id, name: c.name, activities: c.activities})), date, weight_kg: round(weightLookup(state)(date)),
+    weight_unit: measures.preferredUnit(state, measures.find(state, 'weight'))};
 }
 
 // ---- exercise: tools ----

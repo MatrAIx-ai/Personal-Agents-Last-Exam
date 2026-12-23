@@ -75,7 +75,8 @@ export function lineChart(points, {width = 520, height = 220, unit = '', label =
 const DAY = 86400000;
 const dayOf = date => Date.parse(date + 'T00:00:00Z') / DAY;
 const dateText = (day, options = {month: 'short', day: 'numeric'}) => new Intl.DateTimeFormat('en-US', {timeZone: 'UTC', ...options}).format(new Date(day * DAY));
-const amount = v => (v === null || v === undefined ? '—' : Number(v).toLocaleString('en-US', {maximumFractionDigits: Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 1 ? 1 : 2}));
+// Whole numbers from 100 up; a weight keeps one decimal there, because in pounds that is where the change shows.
+const amountIn = unit => v => (v === null || v === undefined ? '—' : Number(v).toLocaleString('en-US', {maximumFractionDigits: Math.abs(v) >= 100 && unit !== 'lb' && unit !== 'kg' ? 0 : Math.abs(v) >= 1 ? 1 : 2}));
 
 const spread = values => Math.max(1, Math.max(...values) - Math.min(...values));
 
@@ -85,6 +86,13 @@ function ticksFor(lo, hi, count = 4) {
   const step = [1, 2, 2.5, 5, 10].map(m => m * power).find(m => m >= raw * 0.999);
   const out = [];
   for (let v = Math.floor(lo / step + 1e-9) * step; ; v += step) { out.push(Number(v.toPrecision(10))); if (v >= hi - step * 1e-6) break; }
+  return out;
+}
+// The first day of every month within first..last.
+function monthStarts(first, last) {
+  const out = [], d = new Date(first * DAY);
+  if (d.getUTCDate() > 1) d.setUTCMonth(d.getUTCMonth() + 1, 1);
+  for (; d <= last * DAY; d.setUTCMonth(d.getUTCMonth() + 1)) out.push(d / DAY);
   return out;
 }
 // Days in groups of `size` from `first`: [{day, last, value: mean of the days that have one}].
@@ -99,8 +107,9 @@ export function timeChart({kind = 'columns', series, limits = [], from, to, unit
   const first = dayOf(from), last = dayOf(to), days = last - first + 1, columns = kind === 'columns';
   const tip = h('div', {class: 'chart-tip', hidden: true});
   const plot = h('div', {class: 'chart-plot'});
+  plot.style.minHeight = height + 'px';      // the page has its full height before the chart is drawn, so it keeps its place
   const has = series.some(x => x.points.some(p => p.value !== null));
-  const unitText = unit ? ' ' + unit : '';
+  const unitText = unit ? ' ' + unit : '', amount = amountIn(unit);
   let groups = [], X, W = 0, at = -1, svg, hover, grouping;
 
   function show(i) {
@@ -144,11 +153,18 @@ export function timeChart({kind = 'columns', series, limits = [], from, to, unit
       svg.append(s('line', {class: v === 0 && columns ? 'chart-base' : 'chart-grid', x1: pad.l, x2: W - pad.r, y1: Y(v), y2: Y(v)}),
         s('text', {class: 'chart-axis', x: pad.l - 7, y: Y(v) + 4, 'text-anchor': 'end'}, Number(v).toLocaleString('en-US', {maximumFractionDigits: 3})));
     }
-    // Dates count back from the last column or day, as many as fit.
-    const slots = Math.ceil(days / grouping), long = days > 330, every = Math.max(1, Math.ceil(slots / Math.max(1, Math.floor(inner / (long ? 66 : 58)))));
-    for (let i = slots - 1; i >= 0; i -= every) {
-      const day = first + i * grouping;
-      svg.append(s('text', {class: 'chart-axis', x: Math.max(22, Math.min(W - (long ? 28 : 20), X(day))), y: height - 7, 'text-anchor': 'middle'}, dateText(day, long ? {month: 'short', year: 'numeric'} : undefined)));
+    // Dates count back from the last column or day, as many as fit. About a year or more shows the months instead, evenly
+    // spaced, each at its first day.
+    if (days > 330) {
+      const months = monthStarts(first, last), step = [1, 2, 3, 4, 6].find(n => months.length / n * 72 <= inner) || 12 * Math.ceil(months.length / 12 * 72 / inner);
+      const at = day => (columns ? pad.l + (day - first) / grouping * band : X(day));
+      for (let i = months.length - 1; i >= 0; i -= step) svg.append(s('text', {class: 'chart-axis', x: Math.min(W - 28, at(months[i])), y: height - 7, 'text-anchor': 'middle'}, dateText(months[i], {month: 'short', year: 'numeric'})));
+    } else {
+      const slots = Math.ceil(days / grouping), every = Math.max(1, Math.ceil(slots / Math.max(1, Math.floor(inner / 58))));
+      for (let i = slots - 1; i >= 0; i -= every) {
+        const day = first + i * grouping;
+        svg.append(s('text', {class: 'chart-axis', x: Math.max(22, Math.min(W - 20, X(day))), y: height - 7, 'text-anchor': 'middle'}, dateText(day)));
+      }
     }
     if (!has) svg.append(s('text', {class: 'chart-empty', x: pad.l + inner / 2, y: pad.t + high / 2, 'text-anchor': 'middle'}, empty));
     if (columns) {
@@ -224,7 +240,7 @@ export function timeChart({kind = 'columns', series, limits = [], from, to, unit
     const cols = [...series, ...limits], maps = cols.map(c => new Map(c.points.map(p => [p.date, p.value])));
     const dates = [...new Set(series.flatMap(x => x.points.filter(p => p.value !== null).map(p => p.date)))].sort().reverse();
     table.append(h('div', {class: 'table-scroll chart-table-box', tabindex: 0, role: 'region', 'aria-label': label + ', as a table'}, h('table', {class: 'data-table'},
-      h('thead', {}, h('tr', {}, h('th', {}, 'Date'), cols.map(c => h('th', {class: 'num'}, c.name + (unit ? ' (' + unit + ')' : ''))))),
+      h('thead', {}, h('tr', {}, h('th', {}, 'Date'), cols.map(c => h('th', {class: 'num'}, c.name, unit ? h('span', {class: 'unit'}, ' (' + unit + ')') : null)))),
       h('tbody', {}, dates.map(d => h('tr', {}, h('td', {}, dateText(dayOf(d), {month: 'short', day: 'numeric', year: 'numeric'})), maps.map(m => h('td', {class: 'num'}, amount(m.get(d))))))))));
   });
   new ResizeObserver(([entry]) => { const w = Math.round(entry.contentRect.width); if (w && w !== W) draw(w); }).observe(plot);

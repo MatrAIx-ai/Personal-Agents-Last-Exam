@@ -120,8 +120,8 @@ function scoresGet(ctx, state, args) {
 // ---- a range of days ----
 function checkReportRange(from, to, most = MAX_DAYS) {
   requireDate(from, 'start date'); requireDate(to, 'end date');
-  if (from > to) fail('invalid_date_range', 'The range ends before it starts.');
-  if (daysBetween(from, to) + 1 > most) fail('range_too_large', 'This report covers at most ' + most + ' days.');
+  if (from > to) fail('invalid_date_range', 'The end date is before the start date.');
+  if (daysBetween(from, to) + 1 > most) fail('range_too_large', 'Choose at most ' + most + ' days' + (most === MAX_FOOD_DAYS ? ' to list their foods.' : '.'));
 }
 const datesIn = (from, to) => Array.from({length: daysBetween(from, to) + 1}, (_, i) => addDays(from, i));
 // date -> its live entries in the order they were logged.
@@ -410,7 +410,7 @@ function exportCsv(ctx, state, args) {
   if (args.nutrients && kind !== 'diary' && kind !== 'nutrients') fail('invalid_arguments', 'Only the diary and nutrients exports have nutrient columns.');
   const ids = args.nutrients ? [...new Set(args.nutrients)] : kind === 'diary' ? LABEL : nutrients.registry().map(n => n.id);
   const [columns, rows] = EXPORTS[kind](ctx, state, {from, to}, ids), text = csv([columns, ...rows]);
-  if (Buffer.byteLength(text) > MAX_CSV) fail('range_too_large', 'This export is larger than 1.5 MB. Choose fewer days or fewer nutrients.');
+  if (Buffer.byteLength(text) > MAX_CSV) fail('range_too_large', 'This export is larger than 1.5 MB. Choose fewer days' + (kind === 'diary' || kind === 'nutrients' ? ' or fewer nutrients.' : '.'));
   return {kind, from, to, filename: 'morselog-' + kind + '-' + from + (from === to ? '' : '-to-' + to) + '.csv', mime_type: 'text/csv', columns, rows: rows.length, text};
 }
 

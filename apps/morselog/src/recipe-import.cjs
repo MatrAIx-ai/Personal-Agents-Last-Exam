@@ -47,13 +47,27 @@ const ALIAS = {scallion: 'onion spring', 'green onion': 'onion spring', cilantro
   cinnamon: 'spice cinnamon', bay: 'spice bay leaf', oregano: 'spice oregano', paprika: 'spice paprika', turmeric: 'spice turmeric', 'chili powder': 'spice chili powder',
   walnut: 'nut walnut', almond: 'nut almond', pecan: 'nut pecan', cashew: 'nut cashew', 'ground beef': 'beef ground', courgette: 'squash zucchini', zucchini: 'squash zucchini', aubergine: 'eggplant',
   'rolled oat': 'oat', 'white sugar': 'sugar granulated'};
+// A line that says only this means the usual kind: "1 cup flour" is wheat flour, not carob flour.
+const USUAL = {flour: 'white wheat all purpose flour', bread: 'white bread', oat: 'old fashioned rolled oat', noodle: 'egg noodle', lentil: 'raw lentil',
+  'greek yogurt': 'plain low fat milk greek yogurt', 'plain greek yogurt': 'plain low fat milk greek yogurt'};
 
 // ---- the text ----
 const TITLE = /^(?:recipe|title|name)\s*:\s*/i;
 const SERVES = new RegExp('(?:^|\\b)(?:serves?|servings?|yields?|makes?|portions?)\\b\\s*:?\\s*(?:about\\s+)?(' + NUM + ')|^(' + NUM + ')\\s+(?:servings?|portions?)\\b', 'i');
 const INGREDIENTS = /^(?:ingredients?|you(?:'|’)?ll need|what you need)\b[^,]*:?$/i;
 const STEPS = /^(?:instructions?|directions?|method|steps?|preparation|how to make it|notes?|nutrition)\b\s*:?/i;
-const SKIP = /^(?:prep|cook|total|active|rest|cooling|baking)(?:ing)?\s+time\b|^https?:\/\//i;
+const SKIP = /^(?:prep(?:aration)?|cook|total|active|rest|cooling|baking)(?:ing)?\s+time\b|^https?:\/\//i;
+
+// A cooking step among the ingredients, without a heading that says so: a line that starts with no amount and tells what to
+// do. Verbs that are also foods or their description ("brown sugar", "toast") count only before an object ("Brown the beef").
+const DO = new RegExp('^(?:add|adjust|allow|arrange|bake|beat|blend|boil|bring|brush|chill|chop|coat|combine|continue|cook|cover|crack|discard|dissolve|divide|drain|drizzle|enjoy|' +
+  'fill|flip|fold|fry|garnish with|heat|knead|ladle|let|lower|make|marinate|mash|melt|microwave|place|poach|pour|pre-?heat|prepare|pulse|put|reduce|refrigerate|reheat|remove|' +
+  'repeat|reserve|return|rinse|saut[eé]|scrape|sear|season with|serve|set|shape|shred|sift|simmer|soak|spoon|sprinkle|start|steam|stir|store|strain|taste|thaw|toss|transfer|turn|wait|whisk|wipe)\\s', 'i');
+const DO_IT = new RegExp('^(?:broil|brown|butter|caramelize|cool|crumble|cut|dice|flour|freeze|garnish|grate|grease|grill|juice|layer|line|mince|mix|peel|press|process|puree|roast|roll|rub|season|shake|slice|' +
+  'spray|spread|toast|top|trim|warm|wash|whip)\\s+(?:the|an?|it|them|both|all|each|until|with|together|into|over|everything)\\b', 'i');
+const TELLS = /^(?:step\s*\d|(?:in|into|to|on|over|using|with)\s+(?:an?|the|another|each)\s|to\s+(?:assemble|make|prepare)\b|(?:when|once|while|after|before|if|as|then|next|meanwhile|finally|gently|carefully|slowly|immediately)\b,?\s)/i;
+const LASTS = /^\d[\d\s./–-]*(?:to\s+\d+\s*)?(?:minutes?|mins?|hours?|hrs?|seconds?|degrees?)\b/i;
+const isStep = (line, quantity) => LASTS.test(line) || (quantity === null && (DO.test(line) || DO_IT.test(line) || TELLS.test(line) || (/[.!]$/.test(line) && line.split(' ').length >= 8)));
 
 function clean(line) {
   return line.replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, c => ' ' + FRACTIONS[c]).replace(/⁄/g, '/').replace(/^\s*(?:[-*•‣▢☐□·–—]+|\d+[.)]\s(?=\s*\S))\s*/, '').replace(/\s+/g, ' ').trim();
@@ -105,14 +119,17 @@ const words = s => foods.wordsOf(catalog.searchText(s)).map(singular);
 function foodWords(text, strict = false) {
   let s = ' ' + words(text).join(' ') + ' ';
   for (const [from, to] of Object.entries(ALIAS)) if (from.includes(' ') ? s.includes(' ' + from + ' ') : s.endsWith(' ' + from + ' ')) s = s.replace(' ' + from + ' ', ' ' + to + ' ');
+  if (Object.hasOwn(USUAL, s.trim())) s = USUAL[s.trim()];
   const all = s.trim().split(' ').filter(w => w && !/^\d/.test(w)), kept = all.filter(w => !PREP.has(w));
   return kept.length || strict ? kept : all;
 }
 let names = null;       // the words of every generic food's name, and of its first segment
 function nameWords() {
   const ix = catalog.index();
-  return names ||= ix.list.flatMap((f, i) => (ix.group[i] === 'common' ? [{id: f.id, list: words(f.name), first: words(f.name.split(',')[0]), category: f.category}] : []));
+  return names ||= ix.list.flatMap((f, i) => (ix.group[i] === 'common' ? [{id: f.id, list: words(f.name), first: words(f.name.split(',')[0]), category: f.category, mixed: MIXED.test(f.name)}] : []));
 }
+// "Rice, white, with corn": a second food, unlike "with skin" or "with added vitamin D".
+const MIXED = /\bwith (?!added|salt|skin|bone|peel|liquid|juice|water|out\b|vitamin|calcium|low|non|\d)/i;
 const RAW = new Set(['vegetables', 'fruits', 'beef', 'pork', 'poultry', 'fish-seafood', 'lamb-veal-game', 'dairy-eggs']);
 const ASKED_FORMS = ['canned', 'cooked', 'frozen', 'dried', 'dry', 'boiled', 'roasted'];
 // How well a food's name fits the words of a line. It must hold the head word (the last one). A word the name lacks costs;
@@ -127,6 +144,7 @@ function score(name, wanted, asked, head) {
     else if (asked.has(w)) s += 6;
     else s -= OTHER.has(w) ? 40 : PREPARED.has(w) ? 14 : name.first.includes(w) ? 10 : 1.5;
   }
+  if (name.mixed && !asked.has('with')) s -= 14;
   if (name.first.every(w => wanted.includes(w))) s += 14;
   else if (!name.first.some(w => wanted.includes(w))) s -= 20;
   if (name.first.includes(head)) s += 8;
@@ -181,15 +199,16 @@ function match(r, state, p) {
 }
 
 function importText(ctx, state, args) {
-  const r = resolver(state), out = {name: null, servings: null, items: [], unmatched: []};
-  let part = 'head';
+  const r = resolver(state), out = {name: null, servings: null, items: [], unmatched: [], left_out: []};
+  let part = 'head', cooking = false;
+  const leave = line => { if (out.left_out.length < 100) out.left_out.push(line.slice(0, 500)); };
   const lines = args.text.split(/\r?\n/).map(l => l.trim()).filter(Boolean), listed = lines.some(l => INGREDIENTS.test(clean(l)));
   for (const raw of lines) {
     const line = clean(raw);
     if (!line || SKIP.test(line)) continue;
-    if (INGREDIENTS.test(line)) { part = 'ingredients'; continue; }
-    if (STEPS.test(line)) { part = 'steps'; continue; }
-    if (part === 'steps') continue;
+    if (INGREDIENTS.test(line)) { part = 'ingredients'; cooking = false; continue; }
+    if (STEPS.test(line)) { part = 'steps'; if (/\w/.test(line.replace(STEPS, ''))) leave(line); continue; }      // "Step 1: Boil the rice."
+    if (part === 'steps') { leave(line); continue; }
     const serves = SERVES.exec(line);
     if (serves && out.servings === null) {
       out.servings = round(toNumber(serves[1] || serves[2]));
@@ -198,9 +217,11 @@ function importText(ctx, state, args) {
       continue;
     }
     const p = parseLine(raw);
-    if (part === 'head' && out.name === null && (p.quantity === null || TITLE.test(line))) { out.name = line.replace(TITLE, '').slice(0, 200) || null; continue; }
+    if (part === 'head' && out.name === null && !out.items.length && (p.quantity === null || TITLE.test(line))) { out.name = line.replace(TITLE, '').slice(0, 200) || null; continue; }
     if (part === 'head' && listed && p.quantity === null) continue;         // an introduction before the ingredient list
-    if (/:$/.test(line) && p.quantity === null) continue;                    // "For the sauce:"
+    if (/:$/.test(line) && p.quantity === null) { cooking = false; continue; }                    // "For the sauce:"
+    // Once the steps have begun, a line without an amount belongs to them ("Season to taste").
+    if (isStep(line, p.quantity) || (cooking && p.quantity === null)) { cooking = out.items.length > 0; leave(line); continue; }
     if (out.items.length >= 100) fail('invalid_arguments', 'A recipe holds at most 100 ingredients.');
     const found = match(r, state, p), top = found[0], shown = line.slice(0, 500);
     const matched = x => ({food: summary(x.food), amount: x.amount ? x.amount.amount : null, unit: x.amount ? x.amount.unit : null, grams: x.amount ? x.amount.grams : null,

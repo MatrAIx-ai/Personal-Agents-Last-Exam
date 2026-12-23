@@ -286,6 +286,14 @@ function checkServing(serving) {
   if (!(serving.grams > 0) || serving.grams > units.MAX_AMOUNT) fail('invalid_amount', 'A serving must weigh more than 0 g and at most 10000 g.');
   if (units.isMassUnit(serving.label) || !serving.label.trim()) fail('invalid_arguments', 'The serving label cannot be blank or a mass unit.');
 }
+// What a serving holds cannot weigh more than the serving itself. A label rounds each value, so 5% and 1 g more are allowed.
+const WEIGHED = ['fat', 'carbs', 'protein', 'alcohol', 'water'];
+function checkWeights(values, grams) {
+  const given = WEIGHED.filter(id => values[id] > 0), sum = given.reduce((a, id) => a + values[id], 0), write = x => Number(x.toFixed(1)).toLocaleString('en-US');
+  if (!(sum > grams * 1.05 + 1)) return;
+  const names = given.map((id, i) => (i ? id : id[0].toUpperCase() + id.slice(1))), last = names.pop();
+  fail('implausible_value', (names.length ? names.join(', ') + ' and ' + last + ' add up to ' : last + ' is ') + write(sum) + ' g, more than the ' + write(grams) + ' g a serving weighs. Check these values and the serving weight.');
+}
 // Per-serving input -> per-100 g storage.
 function per100(values, grams) {
   const out = {};
@@ -295,7 +303,7 @@ function per100(values, grams) {
 
 function createCustom(ctx, state, args) {
   const name = args.name.trim();
-  checkName(state, name); checkCategory(args.category); checkServing(args.serving);
+  checkName(state, name); checkCategory(args.category); checkServing(args.serving); checkWeights(args.nutrients, args.serving.grams);
   const serving = {label: args.serving.label, grams: args.serving.grams};
   const record = {id: nextId(state, 'custom_food'), status: 'active', versions: [{version: 1, name, category: args.category,
     nutrients: per100(args.nutrients, serving.grams), portions: [serving], serving, created_at: ctx.virtual_now}]};
@@ -319,6 +327,7 @@ function updateCustom(ctx, state, args) {
     // The new serving replaces the old serving portion; other portions stay.
     portions = [...prev.portions.filter(p => p.label !== prev.serving.label && p.label !== serving.label), serving];
   }
+  if (args.nutrients) checkWeights(args.nutrients, serving.grams);
   const values = args.nutrients ? per100(args.nutrients, serving.grams) : prev.nutrients;
   record.versions.push({version: prev.version + 1, name, category: args.category || prev.category, nutrients: values,
     portions, serving, created_at: ctx.virtual_now});
