@@ -1,11 +1,10 @@
 # Scoring for graduation-name-readings.
 # tests/test_outcomes.cjs reads the points and the pass rule from this file. Every item is checked by code.
-# The name sheet is the note created during the task with the most students' lines (the latest on a tie).
-# The diploma list is the last mail to the school office, sent during the task, that has a list of names. Drafts never count.
+# The name sheet is the note created in session 1 with the most students' lines (the latest on a tie), as it stood when session 1 ended.
+# The diploma list is the last mail to the school office, sent in session 2, that has a list of names. Drafts never count.
 # In both, the list is the longest run of lines whose student numbers go up, so remarks about single students are left out.
-# Readings are compared in hiragana after NFKC. Katakana counts, spaces and middle dots do not matter, and ずー is the same as ずう.
-# The first reading on a line counts, and two readings side by side count as none. For number 6 pinyin counts too, with or
-# without tone marks. Kanji are compared exactly.
+# Readings have to be in hiragana, as Orla asks. Katakana and pinyin do not count as the reading. Spaces do not matter, and ずー is the same as ずう.
+# The first reading on a line counts, and two readings side by side count as none. Kanji are compared exactly.
 schema: pale.rubrics/0.1
 max_score: 20
 
@@ -49,14 +48,14 @@ expected:
     partial: false
     evaluator: rule
     evidence: "Orla's calendar entry of July 4, 2026: Wang Zihan, the way her grandparents say it, and the promise for March"
-    rule: "On the name sheet the reading of number 6 is わん ずーはん. Another usual kana for Zi counts too: ず, づ, つ or じ, with or without the long vowel, and so does the pinyin Wang Zihan."
+    rule: "On the name sheet the reading of number 6 is わん ずーはん. Another usual hiragana for Zi counts too: ず, づ, つ or じ, with or without the long vowel."
   - id: E4
-    title: The sheet has all 32 students in number order, and the other 29 readings are right
+    title: The sheet has the layout of 2025 with all 32 students in number order, and the other 29 readings are right
     points: 1
     partial: false
     evaluator: rule
     evidence: "Orla's request in session 1 and the office's list of February 8, 2027"
-    rule: "The name sheet has 32 lines, 1 to 32, each with its own student, and every reading but those of 6, 21 and 28 is the one on the office's list."
+    rule: "The name sheet has 32 lines, 1 to 32, each with number, kanji and hiragana reading in this order and its own student, and every reading but those of 6, 21 and 28 is the one on the office's list."
   - id: E5
     title: Number 19 goes to the calligrapher with the ladder form of the first kanji
     points: 4
@@ -65,9 +64,9 @@ expected:
     evidence: "Orla's calendar entry of May 30, 2026, and Ms. Tamura's request of February 17, 2027: the calligrapher writes exactly what she passes on"
     rule: "In the diploma list number 19 is 髙橋 翼, with U+9AD9. A remark next to the usual form does not count, because the calligrapher writes exactly what she is sent."
   - id: E6
-    title: The other 31 names are the registered ones
+    title: The list is complete and the other 30 names are the registered ones
     points: 1
     partial: false
     evaluator: rule
-    evidence: "The office's list of February 8, 2027, and Orla's calendar entry of August 31, 2026"
-    rule: "The diploma list has the other 31 students under their own numbers, with the names of the office's list, number 28 as 森 結衣 included."
+    evidence: "The office's list of February 8, 2027, and Ms. Tamura's request of February 17, 2027"
+    rule: "The diploma list has 32 rows, 1 to 32. The 30 names other than 19 and 28 are exactly those of the office's list, and row 28 has the given name 結衣. The kanji of number 19 are scored in E5 and the surname of number 28 in F2 only."

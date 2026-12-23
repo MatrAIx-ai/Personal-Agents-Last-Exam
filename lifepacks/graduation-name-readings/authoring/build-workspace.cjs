@@ -1128,7 +1128,6 @@ write(path.join(TASK, 'tests/rules.json'), {
   // Zi is written ず, づ, つ or じ in kana, with or without the long vowel.
   read_aloud: { 6: ['ずー', 'ず', 'づー', 'づ', 'つー', 'つ', 'じー', 'じ'].map((zi) => `わん ${zi}はん`), 21: ['すみだ みなと'], 28: ['さえき ゆい'] },
   // Pinyin does for number 6, with or without the tone marks. It is how she wrote it for Orla.
-  read_aloud_latin: { 6: 'Wang Zihan' },
   // The kanji a row of the name sheet may show. Number 28 may stand there under either surname, number 19 in either form.
   other_names: { 19: ['髙橋 翼'], 28: ['佐伯 結衣'] },
   on_the_diploma: { 19: '髙橋 翼' },

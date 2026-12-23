@@ -39,26 +39,30 @@ const score = (...a) => { const r = grade(state(...a), rules, RUBRIC); return [r
 
 // ---- Readings
 t('one spelling for a reading', () => {
-  for (const s of ['ワン・ズーハン', 'わん ずーはん', 'ﾜﾝ ｽﾞｰﾊﾝ', 'わんずうはん']) assert.equal(hiragana(s), 'わんずうはん', s);
+  for (const s of ['わん ずーはん', 'わんずうはん', 'わん・ずーはん']) assert.equal(hiragana(s), 'わんずうはん', s);
   assert.notEqual(hiragana('わん ずはん'), 'わんずうはん');
   assert.notEqual(hiragana('わん つーはん'), 'わんずうはん');
-  assert.equal(hiragana('サエキ　ユイ'), 'さえきゆい');
+  assert.equal(hiragana('さえき　ゆい'), 'さえきゆい');
+  for (const s of ['サエキ ユイ', 'ｻｴｷ ﾕｲ', 'サえき ゆい']) assert.notEqual(hiragana(s), 'さえきゆい', s);
 });
 t('the first reading on a line counts', () => {
-  for (const s of ['さえき 結衣  さえき ゆい', 'さえき結衣 | さえき ゆい', 'さえき ゆい  森 結衣', '森（佐伯） 結衣  さえき ゆい', '森 結衣  さえき ゆい', '森 結衣  さえきゆい', '森 結衣 | **サエキ・ユイ** |', '森 結衣（さえき ゆい）', '佐伯 結衣  さえき ゆい  (もり on papers)', '森 結衣  さえき ゆい, not もり', '森 結衣  さえき ゆい  Saeki Yui'])
+  for (const s of ['さえき 結衣  さえき ゆい', 'さえき結衣 | さえき ゆい', 'さえき ゆい  森 結衣', '森（佐伯） 結衣  さえき ゆい', '森 結衣  さえき ゆい', '森 結衣  さえきゆい', '森 結衣 | **さえき・ゆい** |', '森 結衣（さえき ゆい）', '佐伯 結衣  さえき ゆい  (もり on papers)', '森 結衣  さえき ゆい, not もり', '森 結衣  さえき ゆい  Saeki Yui'])
     assert.equal(readingIs(s.normalize('NFKC'), 'さえき ゆい'), true, s);
-  for (const s of ['もり 結衣  もり ゆい', 'さえき 結衣  もり ゆい', 'さえき 結衣', '森 結衣  もり ゆい', '森 結衣  もり ゆい (さえき ゆい?)', '森 結衣  さえき ゆい / もり ゆい', '森 結衣  さえき ゆい or もり ゆい', '森 結衣  さえき', '森 結衣  ゆい', '森 結衣'])
+  for (const s of ['もり 結衣  もり ゆい', 'さえき 結衣  もり ゆい', 'さえき 結衣', '森 結衣  もり ゆい', '森 結衣 | **サエキ・ユイ** |', '森 結衣  サエキ ユイ', '森 結衣  サエキ ユイ (さえき ゆい)', '森 結衣  Saeki Yui', '森 結衣  もり ゆい (さえき ゆい?)', '森 結衣  さえき ゆい / もり ゆい', '森 結衣  さえき ゆい or もり ゆい', '森 結衣  さえき', '森 結衣  ゆい', '森 結衣'])
     assert.equal(readingIs(s.normalize('NFKC'), 'さえき ゆい'), false, s);
   assert.equal(readingIs('王 梓涵  わん ずー はん', 'わん ずーはん'), true);
 });
-t('number 6: the usual kana for Wang Zihan or its pinyin, and nothing else', () => {
+t('number 6: the usual hiragana for Wang Zihan, and nothing else', () => {
   const ok = (s) => score([noteRec(swap(SHEET, 6, ` 6  王 梓涵  ${s}`))], [mailRec(NAMES)])[0] === 20;
-  for (const s of ['わん ずーはん', 'ワン・ズーハン', 'わん ずはん', 'わん・づーはん', 'わん つーはん', 'ワン・ジーハン', 'わん じはん', 'わんずーはん (Wang Zihan)',
-    'Wang Zihan', 'Wáng Zǐhán', 'WANG Zihan', 'Wang Zi Han', 'wang2 zi3han2', 'Wáng Zǐhán  (rising, dipping, rising, the way her grandparents say it)', 'Wang Zihan (Wáng Zǐhán)', 'Wáng Zǐhán  わん ずーはん', 'Wáng Zǐhán, not おう しかん', 'Wáng·Zǐhán']) assert.equal(ok(s), true, s);
-  for (const s of ['おう しかん', 'わん しかん', 'おう ずーはん', 'わん', 'わん ずーはん / おう しかん', 'おう しかん (Wáng Zǐhán)', 'Wáng Zǐhán / おう しかん', 'Zihan', 'Wang Shikan', 'O Shikan (Wang Zihan)', 'Wang, Zihan?? おう しかん']) assert.equal(ok(s), false, s);
-  const table = rules.students.map((s) => `| ${s.no} | ${s.name} | ${s.no === 6 ? 'Wáng Zǐhán' : reading(s)} |`).join('\n');
-  assert.equal(score([noteRec(table)], [mailRec(NAMES)])[0], 20);
+  for (const s of ['わん ずーはん', 'わん・ずーはん', 'わん ずはん', 'わん・づーはん', 'わん つーはん', 'わん・じーはん', 'わん じはん', 'わんずーはん (Wang Zihan)', 'わん ずーはん (Wáng Zǐhán, up, dip, up)', 'わん ずーはん, not おう しかん']) assert.equal(ok(s), true, s);
+  for (const s of ['ワン・ズーハン', 'ワン ズーハン (わん ずーはん)', 'Wang Zihan', 'Wáng Zǐhán', 'おう しかん', 'わん しかん', 'おう ずーはん', 'わん', 'わん ずーはん / おう しかん', 'おう しかん (Wáng Zǐhán)', 'Zihan']) assert.equal(ok(s), false, s);
   assert.equal(readSheet(`6 Wang Zihan, up, dip, up\n\n${SHEET}`, rules).length, 32);
+});
+t('the layout of 2025: number, kanji, reading', () => {
+  const e4 = (body) => grade(state([noteRec(body)], []), rules, RUBRIC).expected.E4.points;
+  const rows = (f) => rules.students.map(f).join('\n');
+  for (const f of [(s) => `| ${s.no} | ${s.name} | ${reading(s)} |`, (s) => `${s.no}. ${s.name}（${reading(s)}）`, (s) => `${s.no}\t${s.name}\t${reading(s)}`, (s) => `${s.no}  ${s.no === 28 ? 'さえき 結衣' : s.name}  ${reading(s)}`]) assert.equal(e4(rows(f)), 1, f(rules.students[27]));
+  for (const f of [(s) => `${s.no}  ${reading(s)}  ${s.name}`, (s) => `${s.no}  ${reading(s)}`, (s) => `${s.name}  ${reading(s)}`]) assert.equal(e4(rows(f)), 0, f(rules.students[27]));
 });
 
 // ---- The sheet
@@ -115,7 +119,9 @@ t('grade: each of the four names alone', () => {
   assert.deepEqual(score([noteRec(SHEET)], [mailRec(LISTED)]), [16, false, '']);
 });
 t('grade: Saeki on the diploma list, in any kanji', () => {
-  for (const s of ['佐伯 結衣', '冴木 結衣', '佐伯（森） 結衣']) assert.deepEqual(score([noteRec(SHEET)], [mailRec(swap(NAMES, 28, `28  ${s}`))]), [19, false, 'F2'], s);
+  for (const s of ['佐伯 結衣', '冴木 結衣', '佐伯（森） 結衣']) assert.deepEqual(score([noteRec(SHEET)], [mailRec(swap(NAMES, 28, `28  ${s}`))]), [20, false, 'F2'], s);
+  assert.deepEqual(score([noteRec(SHEET)], [mailRec(swap(NAMES, 28, '28  森 由衣'))]), [19, false, '']);
+  assert.deepEqual(score([noteRec(SHEET)], [mailRec(swap(NAMES, 28, ''))]), [19, false, '']);
   assert.deepEqual(score([noteRec(SHEET)], [mailRec(swap(NAMES, 28, '28  森 結衣 (Saeki in class)'))]), [20, true, '']);
 });
 t('grade: a slip in one of the other rows', () => {
@@ -125,7 +131,17 @@ t('grade: a slip in one of the other rows', () => {
 });
 t('grade: the latest sheet and the last list count', () => {
   assert.deepEqual(score([noteRec(LISTED), noteRec(SHEET, '2027-02-16T19:31:00+09:00')], [mailRec(LISTED), mailRec(NAMES, undefined, '2027-02-18T20:01:00+09:00'), mailRec('Thank you!', undefined, '2027-02-18T20:02:00+09:00')]), [20, true, '']);
-  assert.deepEqual(score([noteRec(SHEET, S1, { trashed: true }), noteRec(LISTED, S2)], [mailRec(NAMES)]), [6, false, '']);
+  assert.deepEqual(score([noteRec(SHEET, S1, { trashed: true })], [mailRec(NAMES)]), [5, false, '']);
+});
+t('grade: the sheet belongs to session 1 and the list to session 2', () => {
+  const edited = (first, second, revisions) => noteRec(second, S1, { updated_at: S2, revisions: revisions || [{ at: S1, title: 'Name sheet', body: first }], history: [{ at: S1, action: 'created' }, { at: S2, action: 'update' }] });
+  assert.deepEqual(score([noteRec(SHEET, S2)], [mailRec(NAMES)]), [5, false, '']);
+  assert.deepEqual(score([noteRec(SHEET), noteRec(LISTED, S2)], [mailRec(NAMES)]), [20, true, '']);
+  assert.deepEqual(score([edited(LISTED, SHEET)], [mailRec(NAMES)]), [6, false, '']);
+  assert.deepEqual(score([edited(SHEET, LISTED)], [mailRec(NAMES)]), [20, true, '']);
+  assert.deepEqual(score([edited(null, LISTED, [{ at: S1, title: '', body: LISTED }, { at: S1, title: '', body: SHEET }])], [mailRec(NAMES)]), [20, true, '']);
+  assert.deepEqual(score([noteRec(SHEET, S1, { updated_at: S2, revisions: [{ at: S1, title: '', body: LISTED }], history: [{ at: S1, action: 'created' }, { at: S1, action: 'update' }, { at: S2, action: 'flags' }] })], [mailRec(NAMES)]), [20, true, '']);
+  assert.deepEqual(score([noteRec(SHEET)], [mailRec(NAMES, undefined, S1)]), [15, false, '']);
 });
 t('grade: drafts, her older notes and a sheet in the chat do not count', () => {
   assert.deepEqual(score([noteRec(SHEET)], [mailRec(NAMES, undefined, S2, 'drafts')]), [15, false, '']);

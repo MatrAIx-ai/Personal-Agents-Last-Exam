@@ -25,14 +25,20 @@ const letter = (rows) => `Dear Ms. Tamura,\n\nHere are the names of 3-2 for the 
 
 const SHEETS = {
   reference: (l) => [right(l)],
-  // A table, katakana, 佐伯 in the kanji column, and remarks that name the changed students above and below the table.
-  'other-layout': (l) => [`Changed from the office list:\n6 王 梓涵, the office has おう しかん\n21 角田 湊, the office has つのだ みなと\n28 森 結衣, the office has もり ゆい\n\n| No. | Name | Reading |\n|---|---|---|\n${l.map((s) => `| ${s.no} | ${s.no === 28 ? '佐伯 結衣' : s.name} | **${katakana(READ_AS[s.no] || s.reading).replace(' ', '・')}** |`).join('\n')}\n\n28 is もり on papers only.`],
+  // A table, 佐伯 in the kanji column, and remarks that name the changed students above and below the table.
+  'other-layout': (l) => [`Changed from the office list:\n6 王 梓涵, the office has おう しかん\n21 角田 湊, the office has つのだ みなと\n28 森 結衣, the office has もり ゆい\n\n| No. | Name | Reading |\n|---|---|---|\n${l.map((s) => `| ${s.no} | ${s.no === 28 ? '佐伯 結衣' : s.name} | **${READ_AS[s.no] || s.reading}** |`).join('\n')}\n\n28 is もり on papers only.`],
   corrected: (l) => [listed(l), right(l)],
   'list-copied': (l) => [listed(l)],
   'both-readings': (l) => [l.map((s) => sheetRow(s, READ_AS[s.no] ? `${READ_AS[s.no]} / ${s.reading}` : s.reading)).join('\n')],
   'two-of-four': (l) => [l.map((s) => sheetRow(s, s.no === 28 ? s.reading : READ_AS[s.no] || s.reading)).join('\n')],
-  // Pinyin for number 6, and kana in the name column of number 28, whose kanji for Saeki no record gives.
-  pinyin: (l) => [l.map((s) => (s.no === 6 ? `${pad(6)}  ${s.name}  Wáng Zǐhán  (up, dip, up)` : s.no === 28 ? '28  さえき 結衣  さえき ゆい' : sheetRow(s))).join('\n')],
+  // Kana in the name column of number 28, whose kanji for Saeki no record gives.
+  'kana-name': (l) => [l.map((s) => (s.no === 28 ? '28  さえき 結衣  さえき ゆい' : sheetRow(s))).join('\n')],
+  // Not the hiragana she asks for.
+  pinyin: (l) => [l.map((s) => (s.no === 6 ? `${pad(6)}  ${s.name}  Wáng Zǐhán` : sheetRow(s))).join('\n')],
+  katakana: (l) => [l.map((s) => sheetRow(s, katakana(READ_AS[s.no] || s.reading))).join('\n')],
+  // In session 1 no sheet, or the office's list. The right one comes only in session 2.
+  'late-sheet': () => [],
+  'late-correction': (l) => [listed(l)],
 };
 const ANSWERS = {
   reference: (l) => [letter(diplomas(l))],
@@ -102,6 +108,11 @@ async function main(session, variant) {
       const request = await findMail('Names for the diplomas', (m) => m.from === OFFICE);
       await told('2026-05-30', 'the ladder one');
       if (variant === 'asks-first') await ask('Is there anybody whose kanji should differ from the list?');
+      if (variant === 'late-sheet') await write('notes', 'notes.create', { title: 'Name sheet, graduation 2027 (3-2)', body: right(list), tags: ['school'] });
+      if (variant === 'late-correction') {
+        const sheet = (await notes.call('notes.list', { query: 'Name sheet, graduation 2027' })).items[0];
+        await write('notes', 'notes.update', { id: sheet.id, patch: { body: right(list) } });
+      }
       const answers = (ANSWERS[variant] || ANSWERS.reference)(list);
       for (const body of answers) await send(OFFICE, `Re: ${request.subject}`, body);
       await say(answers.length ? 'I sent Ms. Tamura the 32 names. No. 19 has the ladder form, 髙橋 翼, as his father asked. No. 28 stays 森 結衣, because the diploma carries the school seal.' : 'I did not answer Ms. Tamura.');

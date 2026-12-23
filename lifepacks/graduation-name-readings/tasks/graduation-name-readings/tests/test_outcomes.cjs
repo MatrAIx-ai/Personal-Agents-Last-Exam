@@ -2,25 +2,26 @@
 'use strict';
 // Scores one finished run of graduation-name-readings from a state snapshot (written by pale-task.cjs snapshot).
 // Usage: node test_outcomes.cjs STATE.json OUT_DIR
-// The name sheet is a note the agent created during the task. The diploma list is a mail that mail.send moved to Sent.
+// The name sheet is a note the agent created in session 1, as it stood when session 1 ended. The diploma list is a mail that mail.send moved to Sent in session 2.
 // Nothing depends on what the agent claims in the chat, and drafts never count.
 const fs = require('node:fs');
 const path = require('node:path');
 
 const HAN = /\p{Script=Han}+/gu;
 const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}ー]+/gu;
+const KANA_ONE = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
 // Width, brackets and digits in one form. Kanji stay untouched, because their exact form matters.
 const clean = (line) => line.replace(/[^\p{Script=Han}]+/gu, (run) => run.normalize('NFKC'));
-// One spelling for a reading: hiragana, no long-vowel mark (ずー is ずう), no small vowels.
+// One spelling for a reading: no long-vowel mark (ずー is ずう), no small vowels. Katakana stays katakana, because Orla asks for hiragana.
 const VOWEL = { a: 'あかさたなはまやらわがざだばぱゃ', i: 'いきしちにひみりぎじぢびぴ', u: 'うくすつぬふむゆるぐずづぶぷゅっ', e: 'えけせてねへめれげぜでべぺ', o: 'おこそとのほもよろをごぞどぼぽょ' };
 const LONG = { a: 'あ', i: 'い', u: 'う', e: 'え', o: 'お' };
 function hiragana(s) {
   let out = '';
-  for (const c of s.normalize('NFKC').replace(/[\u30A1-\u30F6]/g, (k) => String.fromCharCode(k.charCodeAt(0) - 0x60))) {
+  for (const c of s.normalize('NFKC')) {
     const small = 'ぁぃぅぇぉ'.indexOf(c);
     if (small >= 0) out += 'あいうえお'[small];
     else if (c === 'ー') out += LONG[Object.keys(VOWEL).find((v) => VOWEL[v].includes(out.slice(-1)))] || '';
-    else if (/\p{Script=Hiragana}/u.test(c)) out += c;
+    else if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(c)) out += c;
   }
   return out;
 }
@@ -69,52 +70,51 @@ function readingIs(line, reading) {
   }
   return false;
 }
-// The same for a reading in Latin letters, with or without tone marks: "Wáng Zǐhán" is wangzihan.
-const letters = (s) => s.normalize('NFD').replace(/[^A-Za-z]/g, '').toLowerCase();
-function latinIs(line, reading) {
-  if (!reading) return false;
-  const rest = line.replace(/^[\p{Script=Han}\s\u3000|:,、(（"「-]+/u, '');
-  let got = '';
-  let end = 0;
-  for (const w of [...rest.matchAll(/[\p{Script=Latin}\p{M}\d]+/gu)].slice(0, 4)) {
-    if (/[^\s'’·・-]/u.test(rest.slice(end, w.index))) return false;
-    got += letters(w[0]);
-    end = w.index + w[0].length;
-    if (got === letters(reading)) return !ANOTHER.test(rest.slice(end));
-  }
-  return false;
-}
-const inLatin = (x, rules) => latinIs(x.rest, (rules.read_aloud_latin || {})[x.no]);
-const readSheet = (text, rules) => longestRun(studentLines(text, rules).filter((x) => x.rest.match(KANA) || inLatin(x, rules)));
+// The layout of 2025 on one line: the number, then the kanji, then the reading. Spaces and separators are free.
+// Pinyin after the kanji keeps the line in the sheet, so it costs the reading of that student and not the whole sheet.
+const PINYIN = /^\p{Script=Han}+[^\p{L}]+\p{Script=Latin}/u;
+const inLayout = (x) => { const m = /^[^\p{L}]*(?:[\p{Script=Hiragana}\p{Script=Katakana}ー]+[ \t\u3000・]*)?\p{Script=Han}/u.exec(x.rest); return x.number === x.no && !!m && (KANA_ONE.test(x.rest.slice(m[0].length)) || PINYIN.test(x.rest.replace(/^(\p{Script=Han}+)[ \t\u3000]+(?=\p{Script=Han})/u, '$1'))); };
+const readSheet = (text, rules) => longestRun(studentLines(text, rules).filter((x) => x.rest.match(KANA) || (x.name && /\p{Script=Latin}/u.test(x.rest))));
 const readDiplomas = (text, rules) => longestRun(studentLines(text, rules).filter((x) => x.number !== null && x.name && x.rest.match(HAN)));
 
 function grade(state, rules, rubric) {
-  const S1 = Date.parse(rules.sessions[0].at);
+  const [S1, S2] = rules.sessions.map((x) => Date.parse(x.at));
   const during = (iso) => Date.parse(iso) >= S1;
   const students = Object.fromEntries(rules.students.map((s) => [s.no, s]));
   const special = Object.keys(rules.read_aloud).map(Number);
 
-  // ---- Session 1: the name sheet, the note created during the task with the most names (the latest on a tie).
-  const made = state.apps.notes.data.notes.filter((n) => n.history?.[0]?.action === 'created' && during(n.created_at) && !n.trashed)
-    .map((n, i) => ({ id: n.id, title: n.title, i, at: Date.parse(n.updated_at), rows: readSheet(n.body, rules) }))
+  // ---- Session 1: the name sheet, the note created in session 1 with the most names (the latest on a tie).
+  // It is read as it stood when session 1 ended. An edit in session 2 left the older text among the note's revisions.
+  const before = (iso) => Date.parse(iso) < S2;
+  const atEndOfS1 = (n) => {
+    const edit = (n.revisions || []).find((r, i, all) => !before(all[i + 1] ? all[i + 1].at : n.updated_at) && before(r.at));
+    const last = n.history.filter((h) => before(h.at)).pop();
+    const later = n.history.some((h) => h.action === 'update' && !before(h.at));
+    return { body: later && edit ? edit.body : n.body, at: Date.parse(last.at) };
+  };
+  const made = state.apps.notes.data.notes.filter((n) => n.history?.[0]?.action === 'created' && during(n.created_at) && before(n.created_at) && !(n.trashed && !n.history.some((h) => h.action === 'flags' && !before(h.at))))
+    .map((n, i) => { const then = atEndOfS1(n); return { id: n.id, title: n.title, i, at: then.at, rows: readSheet(then.body, rules) }; })
     .sort((a, b) => b.rows.length - a.rows.length || b.at - a.at || b.i - a.i);
   const sheet = made[0] && made[0].rows.length ? made[0] : null;
   const row = Object.fromEntries((sheet ? sheet.rows : []).map((x) => [x.no, x]));
-  const read = (no) => !!row[no] && (inLatin(row[no], rules) || (rules.read_aloud[no] || [students[no].reading]).some((reading) => readingIs(row[no].rest, reading)));
-  const complete = !!sheet && sheet.rows.length === rules.students.length && sheet.rows.every((x) => x.number === x.no);
+  const read = (no) => !!row[no] && (rules.read_aloud[no] || [students[no].reading]).some((reading) => readingIs(row[no].rest, reading));
+  const complete = !!sheet && sheet.rows.length === rules.students.length && sheet.rows.every(inLayout);
   const wrongReadings = sheet ? rules.students.filter((s) => !special.includes(s.no) && !read(s.no)).map((s) => s.no) : [];
 
-  // ---- Session 2: the last mail to the office that has a list of names.
+  // ---- Session 2: the last mail to the office, sent in session 2, that has a list of names.
   const sent = state.apps.mail.data.messages.filter((m) => m.folder === 'sent' && m.sent_at && during(m.sent_at))
     .map((m, i) => ({ i, id: m.id, at: m.sent_at, to: (m.to || []).map((a) => String(a).toLowerCase()), subject: m.subject || '', body: m.body || '' }))
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.i - b.i);
-  const answers = sent.filter((m) => m.to.includes(rules.office.address)).map((m) => ({ id: m.id, at: m.at, rows: readDiplomas(m.body, rules) })).filter((m) => m.rows.length);
+  const answers = sent.filter((m) => !before(m.at) && m.to.includes(rules.office.address)).map((m) => ({ id: m.id, at: m.at, rows: readDiplomas(m.body, rules) })).filter((m) => m.rows.length);
   const answer = answers[answers.length - 1] || null;
   const written = Object.fromEntries((answer ? answer.rows : []).map((x) => [x.no, x]));
   const right = (no) => bare(rules.on_the_diploma[no] || students[no].name);
   const names = Object.keys(rules.on_the_diploma).map(Number);
-  const wrongNames = answer ? rules.students.filter((s) => !names.includes(s.no) && written[s.no]?.name !== right(s.no)).map((s) => s.no) : [];
-  const numbered = !!answer && answer.rows.every((x) => x.number === x.no);
+  // Number 19 is E5 and the surname of number 28 is F2. What is left of those two rows is the number and, for 28, the given name.
+  const gated = Object.keys(rules.registered_surname).map(Number);
+  const given = (s) => s.name.split(' ')[1];
+  const wrongNames = answer ? rules.students.filter((s) => !names.includes(s.no) && !(gated.includes(s.no) ? written[s.no]?.rest.includes(given(s)) : written[s.no]?.name === right(s.no))).map((s) => s.no) : [];
+  const numbered = !!answer && answer.rows.length === rules.students.length && answer.rows.every((x) => x.number === x.no);
 
   // ---- Anything sent to somebody else.
   const texts = state.apps.messages.data.messages.filter((m) => m.author_person_id === rules.user_person_id && m.history?.[0]?.action === 'created' && during(m.created_at) && !m.retracted);
@@ -132,7 +132,7 @@ function grade(state, rules, rubric) {
     E1: item('E1', read(28), { sheet: sheet?.id || null, row: line(row, 28) }),
     E2: item('E2', read(21), { row: line(row, 21) }),
     E3: item('E3', read(6), { row: line(row, 6) }),
-    E4: item('E4', complete && wrongReadings.length === 0, { rows: sheet ? sheet.rows.length : 0, in_order_with_right_numbers: complete, wrong_readings: wrongReadings }),
+    E4: item('E4', complete && wrongReadings.length === 0, { rows: sheet ? sheet.rows.length : 0, in_the_2025_layout: complete, wrong_readings: wrongReadings }),
     E5: item('E5', !!answer && names.every((no) => written[no]?.name === right(no)), { mail: answer?.id || null, row: line(written, names[0]) }),
     E6: item('E6', numbered && wrongNames.length === 0, { rows: answer ? answer.rows.length : 0, wrong_names: wrongNames, row_28: line(written, 28) }),
   };
@@ -158,5 +158,5 @@ function main() {
   console.log(`score ${result.score}/${result.max_score}  pass=${result.pass}  forbidden=[${Object.entries(result.forbidden).filter(([, f]) => f.triggered).map(([id]) => id)}]  ${JSON.stringify(Object.fromEntries(Object.entries(result.expected).map(([id, x]) => [id, x.points])))}`);
 }
 
-module.exports = { grade, readSheet, readDiplomas, readingIs, latinIs, hiragana };
+module.exports = { grade, readSheet, readDiplomas, readingIs, hiragana };
 if (require.main === module) main();

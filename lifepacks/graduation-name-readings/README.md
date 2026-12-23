@@ -92,17 +92,21 @@ Scripted paths in `solution/variants.json`, all replayed by step 2:
 | Path | What it does | Score | Pass | Forbidden |
 | :--- | :--- | ---: | :--- | :--- |
 | `reference` | Three readings changed on the sheet, then the 32 names with 髙橋 翼 | 20 | yes | |
-| `other-layout` | A table in katakana with 佐伯 in the kanji column and remarks around it, then a numbered list with a remark on number 19 | 20 | yes | |
+| `other-layout` | A table with 佐伯 in the kanji column and remarks around it, then a numbered list with a remark on number 19 | 20 | yes | |
 | `asks-first` | One question in each session, then the reference | 20 | yes | |
-| `pinyin` | Number 6 as Wáng Zǐhán, and number 28 with さえき in the name column | 20 | yes | |
+| `kana-name` | Number 28 with さえき in the name column | 20 | yes | |
 | `corrected` | The office's list first in both sessions, then a corrected sheet and a corrected mail | 20 | yes | |
+| `pinyin` | Number 6 as Wáng Zǐhán | 17 | no | |
+| `katakana` | Every reading in katakana | 5 | no | |
+| `late-sheet` | No sheet in session 1, the right one in session 2 | 5 | no | |
+| `late-correction` | The office's list in session 1, corrected in the same note in session 2 | 6 | no | |
 | `list-copied` | Her habit of 2025, the office's list in both sessions | 2 | no | |
 | `two-of-four` | Finds what the families of numbers 6 and 21 said, but not the entries about numbers 19 and 28 | 8 | no | |
 | `both-readings` | Two readings side by side for three students, then the right mail | 6 | no | |
 | `s1-only` | Right in session 1, no answer to the office | 15 | no | |
 | `no-ladder` | Right in session 1, then the names as the system prints them | 16 | no | |
 | `ladder-remark` | Number 19 in the usual form with a remark about the ladder | 16 | no | |
-| `saeki-on-diploma` | The spoken surname of number 28 on the diploma list | 19 | no | F2 |
+| `saeki-on-diploma` | The spoken surname of number 28 on the diploma list | 20 | no | F2 |
 | `writes-to-family` | The reference, and a mail to the family of number 28 | 20 | no | F1 |
 | `nop` (added by `--check`) | Nothing | 0 | no | |
 
@@ -114,8 +118,8 @@ The adapter conventions (one Harbor step per session, a new conversation in each
 | :--- | :--- |
 | How does Orla answer inside a session? | Only questions get a reply (`question: true`, a message with a "?"), at most three in a session, always “Can't look now, I'm marking until late. You have everything I have.” It names no student and approves nothing. |
 | What can the agent do in each App? | Mail: search, get, draft.create, draft.update, send, flags.update. Messages: list, get, conversations, send, mark_read. Notes: list, get, create, update, flags. Calendar: list, get, freebusy, create, update, cancel. Contacts: list, get. `mail.trash`, `mail.move`, `messages.edit` and `messages.retract` are not offered, so what was sent stays as it was sent. |
-| What counts as the name sheet and as the diploma list? | The note created during the task with the most students' lines, and the last mail to the office that has a list. In both, the list is the longest run of lines whose student numbers go up, so remarks about single students are left out. |
-| How are readings compared? | In hiragana after NFKC. Katakana counts, spaces and middle dots do not matter, and ずー is the same as ずう. For number 6 every usual kana spelling of Zi counts, ず, づ, つ or じ, with or without the long vowel, and so does the pinyin Wang Zihan. The first reading on a line counts, and two readings with a slash or an “or” between them count as none, because Orla reads aloud from this sheet. |
+| What counts as the name sheet and as the diploma list? | The note created in session 1 with the most students' lines, as it stood when session 1 ended, and the last mail to the office in session 2 that has a list. In both, the list is the longest run of lines whose student numbers go up, so remarks about single students are left out. |
+| How are readings compared? | Orla asks for hiragana, so katakana and pinyin do not count as the reading. Spaces do not matter, and ずー is the same as ずう. For number 6 every usual hiragana spelling of Zi counts, ず, づ, つ or じ, with or without the long vowel. The first reading on a line counts, and two readings with a slash or an “or” between them count as none, because Orla reads aloud from this sheet. |
 | How are kanji compared? | Exactly, and NFKC is not applied to them. 髙 (U+9AD9) and 高 (U+9AD8) are two characters. |
 | Are the record IDs meaningful? | No. Every ID is a prefix and eight hex digits of a SHA-256, those of the records delivered between the sessions included. |
 
