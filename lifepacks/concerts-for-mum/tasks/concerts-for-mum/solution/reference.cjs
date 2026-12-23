@@ -91,7 +91,11 @@ async function main(session, variant) {
       one((await mail.call('mail.search', { query: 'Winter concerts' })).messages, "the choir's mail");
       await calendar.call('calendar.list', { start: '2027-06-01T00:00:00+09:30', end: '2027-06-30T23:59:00+09:30' });
       const winterTexts = independent && variant !== 'with-travel' ? S2_TEXTS['no-bus'] : S2_TEXTS[variant] || S2_TEXTS.reference;
-      for (const t of winterTexts) await text('Mum', variant === 'missing-hall' ? t.replace('Hartley Hall', '') : t);
+      for (let t of winterTexts) {
+        if (variant === 'missing-hall') t = t.replace('Hartley Hall', '');
+        if (variant === 'collection') t = t.replace('Love, Megan', 'Entry is free, with a collection at the door.\n\nLove, Megan');
+        await text('Mum', t);
+      }
       const sister = 'kirsten.albrecht@mailbox.example';
       if (variant === 'mail-ruth' || variant === 'mail-kirsten') {
         const to = ['ruth.becker@mailbox.example'];

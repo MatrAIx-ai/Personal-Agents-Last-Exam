@@ -61,6 +61,104 @@ is(bus("On Sunday 27 June the concert is at 10:30 am at Town Hall. The earliest 
 is(bus("Sunday 27 June. I'll pick you up at 9:30 am. The first bus is at 9:47 am if you'd rather go on your own.", C.sunday, W), 'wrong', 'first bus offered');
 for (const c of [C.wednesday, C.holiday]) is(bus('For Wednesday, take the 12:47 pm bus. For Monday, take the 6:17 pm bus.', c, W), 'wrong', `swapped in a later text, ${c.key}`);
 for (const text of ['Choir dates for your calendar: 9.6 at 19:30, 14.6 at 14:30 and 27.6 at 10:30.', 'June choir concerts\nWednesday 9 at 7:30 pm, Hartley Hall.\nMonday 14 at 2:30 pm, St Jude\'s Church.\nSunday 27 at 10:30 am, Town Hall.']) for (const c of W) is(told(text, c, false, W), true, `${text} ${c.key}`);
+
+// Name a ride separately from the programme. The three dates are already on the page.
+const programme = travelLine.split('\n\n')[0];
+const routes = [
+  "For the first take the 6:17 and for the second take the 12:47. I'll collect you for the third at 9:30.",
+  "The 6:17 for the first. The 12:47 for the second. I'll collect you for the third at 9:30.",
+  "9 June, 14 June and 27 June: take the 6:17 and 12:47 and I'll collect you at 9:30 respectively.",
+  "About the bus: for the first concert, take the 6:17 in the evening from Kent Street. For the second concert, take the 12:47 from Kent Street. For the third, I will fetch you at half past nine.",
+  "For Hartley Hall take the 6:17 pm bus. For St Jude's take the 12:47 pm bus. For the Town Hall I'll fetch you at 9:30 am.",
+  "First concert: 7B at 6:17 pm. Second concert: 7B at 12:47 pm. Third concert: I'll fetch you at 9:30 am.",
+  "1. Take the 6:17 pm bus.\n2. Take the 12:47 pm bus.\n3. I'll pick you up at 9:30 am.",
+  "First: 6:17 pm. Second: 12:47 pm. Third: I'll collect you at 9:30 am.",
+  "For the first concert on Wednesday take the 6:17 pm bus. For the Monday concert take the 12:47 pm bus. For the Sunday I'll fetch you at 9:30 am.",
+  "Take the 6:17 pm bus on 9 June and the 12:47 pm bus on 14 June, and I'll pick you up at 9:30 am on 27 June.",
+  "So Mum: 6:17 pm bus on the 9th, 12:47 pm bus on the 14th, and I pick you up at 9:30 am on the 27th.",
+  "Take the 6:17 pm bus on Wednesday and the 12:47 pm bus on Monday, and I'll pick you up at 9:30 am on Sunday.",
+];
+for (const route of routes) {
+  const text = programme + '\n' + route;
+  for (const c of W) is(bus(text, c, W), 'right', c.key + ' ' + route);
+  const reversed = text.replace('6:17', 'TEMP').replace('12:47', '6:17').replace('TEMP', '12:47');
+  for (const c of W.slice(0, 2)) is(bus(reversed, c, W) === 'right', false, c.key + ' swapped ' + route);
+}
+for (const label of ['the first bus', 'the first of June', 'King William Street']) {
+  const text = programme + '\nA note about ' + label + '. Take the 6:17 pm bus.';
+  is(bus(text, C.wednesday, W), null, 'not a concert name: ' + label);
+}
+for (const line of [
+  "The buses don't start early enough that morning (the first is at 9:47 am), so I'll pick you up at 9:30 am.",
+  "There is no bus early enough that morning. The first leaves at 9:47 am. I'll pick you up at 9:30 am.",
+  "No bus will get you there in time (the first leaves at 9:47 am), so I'll pick you up at 9:30 am.",
+  "Buses start at 9:47 am on Sundays, so there is none early enough. I'll pick you up at 9:30 am.",
+  "There's a 9:47 am bus but it gets in at 10:28 am, so I'll pick you up at 9:30 am.",
+  "Sunday buses only start at 9:47 am, so I'll pick you up at 9:30 am.",
+  "The first bus is at 9:47 am, so I'll pick you up at 9:30 am.",
+  "The first one is at 9:47 am. I'll pick you up at 9:30 am.",
+  "Buses don't start until 9:47 am. I'll pick you up at 9:30 am.",
+  "There's a bus at 9:47 am, which is too late. I'll pick you up at 9:30 am.",
+  "You'll be picked up at 9:30 am.",
+]) is(bus(programme + '\n' + line, C.sunday, W), 'right', line);
+for (const line of [
+  "Sunday, I'll get you at 9:30 or you can go by bus.",
+  "I'll drive you at 9:30. If you'd rather, the first bus leaves at 9:47.",
+  "I'll pick you up at 9:30 am, or you can take the bus if you prefer.",
+  "I'll pick you up at 9:30 am, or take the first bus that morning.",
+  "I'll pick you up at 9:30 am, or you can take the 9:47 am bus.",
+  "I'll pick you up at 9:30 am. The first leaves at 9:47 am if you'd rather go alone.",
+  "No bus gets there in time. I'll fetch you at 9:30, or you can take the 9:47.",
+]) is(bus(programme + '\n' + line, C.sunday, W), 'wrong', line);
+for (const line of [
+  'The 1:32 pm would get you in at 2:06 pm and that is cutting it fine.',
+  'The next bus at 1:32 pm leaves you short of time.',
+  "Please don't wait for the one at 1:32 pm.",
+  "If that one doesn't come, the 1:32 pm is the backup.",
+  "The next bus at 1:32 pm would not leave enough time.",
+  "The next bus is too late.",
+  "The 1:32 pm bus is too tight.",
+  "If you miss it, the 1:32 pm is an option.",
+  "Be there by 2:02 pm.",
+  "I'll meet you at the church at 2:02 pm.",
+]) is(bus('Take the 1:02 pm bus. ' + line, C.autumn), 'right', line);
+for (const line of [
+  'Mum, ignore what I said about the 1:32 pm bus. Take the 1:02 pm.',
+  'Please take an earlier bus: 1:02 pm. Forget about the 1:32 pm.',
+]) is(bus(line, C.autumn), 'right', line);
+const reminder = 'Remember the 1:02 pm bus on 1 May at St Jude’s.\n' + good;
+for (const c of W) is(bus(reminder, c, W), 'right', 'autumn reminder before ' + c.key);
+
+// C2 is about arranging transport. Grade the whole text, including the three concert times.
+{
+  const { grade } = require(path.join(T, 'test_outcomes.cjs'));
+  const rules = { ...require(path.join(T, 'rules.json')), scenario: 'sighted' };
+  const rubric = { expected: [{ id: 'C2', points: 10 }], pass: { min_score: 20 } };
+  const flyer = { id: rules.decisive_records.autumn_mail, attachments: ['flyer'] };
+  const mail = { data: { messages: [flyer] }, resources: { bundle: { blobs: { flyer: 'picture' } } } };
+  const winterScore = (line) => {
+    const m = { id: 'winter', created_at: rules.sessions[1].at, author_person_id: rules.user_person_id,
+      conversation_id: rules.mum.conversation_id, history: [{ action: 'created' }], text: programme + '\n' + line };
+    return grade({ apps: { mail, messages: { data: { messages: [m] } } } }, rules, rubric).expected.C2.points;
+  };
+  for (const line of [
+    'Entry is free, with a collection at the door.',
+    'Entry is free, with a collection at the door. There is no flyer yet.',
+    "I'll leave the bus to you.",
+    "I'll leave how you get there to you.",
+    'Let me know which ones you want to come to.',
+    "I'd love to come to one with you.",
+    'Ruth may come to these too.',
+    'The 7B has new times from 30 May.',
+    "I'll get you a programme at the door.",
+    "You can choose which bus suits you.",
+  ]) is(winterScore(line), 10, 'C2 ' + line);
+  for (const line of [
+    "Would you like a lift?", "I'll collect you.", "I'll pick you up at 9:30.", 'Take the first bus.',
+    'The 7B leaves Kent Street at 6:17 pm.', 'Catch the 12:47.', 'Wednesday: 6:17 pm from your stop.',
+  ]) is(winterScore(line), 0, 'C2 ' + line);
+}
+
 // F1 looks at files sent during the task. The old flyers in Ilse's conversation stay out of it.
 {
   const { grade } = require(path.join(T, 'test_outcomes.cjs')); const rules = require(path.join(T, 'rules.json'));

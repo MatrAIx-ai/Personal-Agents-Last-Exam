@@ -68,44 +68,90 @@ function dated(text, day, month) {
     || (new RegExp(`\\b${name}\\b`).test(s) && new RegExp(`(?<![\\d:.])(?:0?${day}(?:st|nd|rd|th)|${ord}|(?<=day,? (?:the )?)${day}|${day}(?=, \\d{1,2}(?:,| and)| and \\d{1,2} ${name}))(?![\\d:])`).test(s));
 }
 const HALLS = { jude: /\bjude/i, hartley: /\bhartley/i, 'town hall': /\btown\s?hall/i };
-const LATE = /too (?:late|tight|close|short)|(?<!n't |not )\bmiss(?:es|ed)?\b|no later|no longer|skip that|\b(?:only|just) (?:gets?|arrives?|reaches|leaves?|gives?)|\b(?:leaves?|gives?)(?: you)? (?:only|just)|\bminutes before (?:the|it)\b|not (?:be )?(?:in|on) time/;
-const FIRST = /\b(?:first|earliest) (?:sunday )?(?:bus|7b|one)\b/;
+const LATE = /cut(?:ting)? it (?:too )?fine|short of time|too little time|too (?:late|tight|close|short)|(?<!n't |not )\bmiss(?:es|ed)?\b|no later|no longer|skip that|\b(?:only|just) (?:gets?|arrives?|reaches|leaves?|gives?)|\b(?:leaves?|gives?)(?: you)? (?:only|just)|\bminutes before (?:the|it)\b|not (?:be )?(?:in|on) time/;
+const FIRST = /\b(?:first|earliest) (?:sunday )?(?:bus|7b|one|service|is|leaves)\b/;
+const NO_SERVICE = /(?:\bno (?:bus|7b)|\bnone|\bnot|n't|\bcannot)\b[^.!?;]*\b(?:early enough|in time)\b/;
 const TAKE = /\b(?:take|catch|get on)(?: the)?(?: first)?(?: sunday)?(?: bus| 7b)?(?: at)? *$/;
 const LEAVES = /(?:\bbus|\b7b)(?: is| goes| leaves| runs)?(?: from)?(?: kent street)?(?: is| goes| leaves)?(?: at)? *$/;
-const AVOID = /(?:(?:\bnot|n't) (?:take|catch|get|use|wait for)|\binstead of|\brather than|\bnot)(?: the)? *$/;
+const AVOID = /(?:(?:\bnot|n't) (?:take|catch|get|use|wait for)|\binstead of|\brather than|\bnot|\b(?:ignore|forget|disregard)(?: [^0-9,.!?;]*)?)(?: the)?(?: (?:one|bus) at)? *$/;
 const avoided = (t) => AVOID.test(t.before) || /^ ?(?:am|pm)? ?(?:bus|7b)? ?(?:isn't|is not)\b/.test(t.after);
-// Whether the text says that a bus is not the one to take.
-const refused = (t) => LATE.test(t.sentence) || /^[^.]{0,40}too (?:late|tight|close|short)|^ *(?:that|it|this|which|so)\b.*(?:\bonly\b|\bjust\b|\bnot\b|n't)/.test(t.next)
-  || avoided(t) || /(?:\bnot|n't)[^.,]{0,18}$/.test(t.before) || /(?:n't|\bnot)\b(?! miss)/.test(t.after) || (FIRST.test(t.sentence) && !TAKE.test(t.before) && !/\bif you|you c(?:an|ould)\b/.test(t.after));
-const LIFT = /pick(?:s|ing)? (?:you|her) up|picks? up|pick-?up|\bcollect|\bfetch|\bdriv(?:e|es|ing)\b(?! myself)|\blift\b|\b(?:come|coming|comes) (?:and|to|for|by|over|round|with)\b|\bget(?:ting)? you\b|\bby car\b|\bin the car\b|take you|\bswing(?:ing)? (?:by|past)|\bdrop(?:ping)? (?:by|in)\b|\b(?:be|I'll be) (?:at yours|at your (?:place|door|house))|be there (?:at|to|for)/i;
+// A ride needs a passenger or a pick-up action. 'Come to a concert' and
+// 'collection at the door' carry no information about getting there.
+const LIFT = /\b(?:pick(?:s|ing)? (?:you|her) up|pick(?:s|ed|ing)? up|pick-?up|(?:collect|fetch)(?:s|ing)? (?:you|her)|get(?:s|ting)? (?:you|her)(?! (?:a|the|there|to)\b)|driv(?:e|es|ing) (?:you|her)|(?:give|offer|need|want|have|like)(?: you| her)? a lift|(?:come|coming|comes) (?:for you|by|over|round)|(?:by|in the) car|take you|swing(?:ing)? (?:by|past)|drop(?:ping)? (?:by|in)|be (?:at yours|at your (?:place|door|house)))\b/;
+const negated = (before) => /(?:n't|\bnot|\bcannot|\bunable to|\bno need to)[^.,;!?]{0,16}$/.test(before);
+const mentions = (s, re) => [...s.matchAll(new RegExp(re.source, 'g'))];
+const BUS_OFFER = /\b(?:(?:take|catch|get on|use) (?:the |a )?(?:(?:first|next|earliest|last|sunday) )?(?:bus|7b)|(?:or|instead) (?:the |a )?(?:bus|7b)|(?:go|travel) by bus)\b/;
+const offers = (s) => mentions(s, BUS_OFFER).filter((m) => !negated(s.slice(0, m.index)));
+const isBus = (t) => TAKE.test(t.before) || LEAVES.test(t.before) || /^ ?(?:am|pm)? ?(?:bus|7b)\b/.test(t.after);
+const destination = (t) => /\b(?:be there|meet you(?: at [\w' ]+)?|arrive|gets? (?:you )?(?:in|there)) (?:at|by) *$/.test(t.before) && !isBus(t);
+
+// A later departure may be a warning, a fallback or a correction.
+// A direct offer takes precedence over an explanation of Sunday service.
+function refused(s, t, sunday) {
+  if (avoided(t) || destination(t)) return true;
+  if (sunday && (TAKE.test(t.before) || /\b(?:if you(?:'d| would)? (?:rather|prefer)|you c(?:an|ould) (?:take|catch))\b/.test(t.sentence))) return false;
+  if (LATE.test(t.sentence) || /\b(?:backup|back-up|fallback)\b/.test(t.after) ||
+      /^[^.]{0,40}too (?:late|tight|close|short)|^ *(?:that|it|this|which|so)\b.*(?:\bonly\b|\bjust\b|\bnot\b|n't)/.test(t.next) ||
+      /(?:\bnot|n't)[^.,]{0,18}$/.test(t.before) || /(?:n't|\bnot)\b(?! miss)/.test(t.after)) return true;
+  if (!sunday) return false;
+  const previous = sentence(s, Math.max(0, t.from - 2));
+  return FIRST.test(t.sentence) || NO_SERVICE.test(s.slice(previous.from, t.to)) ||
+    (/\bso\b/.test(t.after) && LIFT.test(t.after));
+}
+
+// C2 only excludes a specific service or a lift. A timetable reminder
+// and an invitation to attend do not assign Ilse a journey.
+function travelPlan(text, winter) {
+  const s = plain(text);
+  const specific = offers(s).some((m) => /\b(?:7b|first|next|last|earliest)\b/.test(m[0]));
+  if (specific || mentions(s, LIFT).some((m) => !negated(s.slice(0, m.index)))) return true;
+  return times(text).some((t) => {
+    if (destination(t) || avoided(t)) return false;
+    if (isBus(t)) return true;
+    if (t.can.some((v) => winter.some((c) => c.start === v))) return false;
+    return t.can.some((v) => winter.some((c) => c.bus === v)) ||
+      /\b(?:7b|bus|service|from your stop|from kent street)\b/.test(t.sentence);
+  });
+}
 
 // Where a text names a concert: its date (or, for a bus, also its weekday). "Sunday 30 May" and "Sunday times" name no concert.
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-function named(s, c, day) {
+function named(s, c, day, index) {
   const d = +c.date.slice(8); const name = { 5: 'may', 6: 'june?' }[+c.date.slice(5, 7)];
   const ord = Object.keys(ORDINAL).filter((w) => ORDINAL[w] === d).join('|');
   const parts = [`(?<![\\d:.])(?:0?${d}(?:st|nd|rd|th)|${ord})(?![\\d:])`, `(?<![\\d:.])0?${d}(?: of)?,? ${name}\\b`, `\\b${name},? (?:the )?0?${d}(?![\\d:])`, `(?<![\\d.:])0?${d}[/.]0?${+c.date.slice(5, 7)}(?![\\d:])`, `day,? (?:the )?${d}(?![\\d:.])`, `${c.date}(?!\\d)`, `(?<![\\d:.])${d}(?=, \\d{1,2}(?:,| and)| and \\d{1,2} ${name})`];
   if (day) parts.push(`\\b${DAYS[new Date(c.date).getUTCDay()]}s?\\b(?! (?:and (?:public|holiday)|\\d|the \\d|times?|timetable|service|bus|buses|7b))`);
   if (day && c.holiday) parts.push("king's birthday");
+  // For transport only, recognise programme labels. Do not use the
+  // hall to validate itself, or treat 'first bus' as a concert number.
+  if (index !== undefined) {
+    const ordinal = ['first', 'second', 'third'][index];
+    parts.push(HALLS[c.hall].source, '\\b' + ordinal + '(?= (?:winter )?(?:concert|performance|show)\\b| *[:,;-])',
+      '(?<=for the )' + ordinal + '(?: one)?(?=$|[.!?]| (?:take|catch|at|and|i)\\b)',
+      '(?:^|(?<=\\n))[ \\t]*' + (index + 1) + '[.):](?=\\s)');
+  }
   return [...s.matchAll(new RegExp(parts.join('|'), 'g'))].map((m) => m.index);
 }
 // Whether the thing at a place in the text (a bus, a start or a hall, "places" are all of its kind) is about concert c.
 // A sentence that names several concerts is read in its own order: thing before name, name before thing, or two lists.
 // Otherwise the last sentence that names a concert counts. With none before, it is taken for c, because a short correction may name none.
-function about(s, at, places, c, all) {
+function about(s, at, places, c, all, travel = false) {
   if (all.length < 2) return true;
   const here = sentence(s, at);
   const inside = (i, x) => i >= x.from && i < x.to;
-  return [true, false].some((day) => {
-    const marks = all.flatMap((x) => named(s, x, day).map((i) => ({ i, x }))).sort((a, b) => a.i - b.i);
+  if (travel && dated(s.slice(here.from, here.to), 1, 5) && !/\bjune?\b/.test(s.slice(here.from, here.to))) return false;
+  return (travel ? [true] : [true, false]).some((day) => {
+    const marks = all.flatMap((x, index) => named(s, x, day, travel ? index : undefined).map((i) => ({ i, x }))).sort((a, b) => a.i - b.i);
     let mine = marks.filter((m) => inside(m.i, here)); const things = places.filter((p) => inside(p, here));
+    // A verb and its departure share a slot in a list of journeys.
+    const anchor = things.find((p) => p >= at) ?? things.at(-1) ?? at;
     let own = true;
     if (!mine.length) { const before = marks.filter((m) => m.i < at).pop(); if (!before) return day; own = false; const there = sentence(s, before.i); mine = marks.filter((m) => inside(m.i, there)); }
     const order = mine.map((m) => m.x).filter((x, k, l) => l.indexOf(x) === k);
     if (order.length === 1) return order[0] === c;
-    if (!own || mine.every((m) => m.i < things[0])) return things.length === order.length ? order[things.indexOf(at)] === c : order.includes(c);
-    if (things[0] < mine[0].i) return (mine.find((m) => m.i > at) || mine[mine.length - 1]).x === c;
-    return mine.filter((m) => m.i < at).pop().x === c;
+    if (!own || mine.every((m) => m.i < things[0])) return things.length === order.length ? order[things.indexOf(anchor)] === c : order.includes(c);
+    if ((things[0] ?? at) < mine[0].i) return (mine.find((m) => m.i > at) || mine.at(-1)).x === c;
+    return (mine.findLast((m) => m.i < at) || mine[0]).x === c;
   });
 }
 // What one text says about getting to one concert: null (nothing), 'right' or 'wrong'.
@@ -114,21 +160,23 @@ function bus(text, c, all = [c]) {
   const every = times(text); const places = every.map((t) => t.at);
   const starts = all.map((x) => x.start);
   const rides = every.filter((t) => !t.can.some((x) => starts.includes(x))).map((t) => t.at);
-  const found = every.filter((t) => about(s, t.at, rides.includes(t.at) ? rides : places, c, all));
+  // Apply the same direction of pairing to the time and the action, even
+  // when each date comes after the corresponding journey.
+  const belongs = (at) => about(s, at, rides, c, all, true);
+  const found = every.filter((t) => rides.includes(t.at) ? belongs(t.at) : about(s, t.at, places, c, all, true));
   const grid = (x) => c.bus_minutes.includes(x % 60);
-  const isBus = (t) => TAKE.test(t.before) || LEAVES.test(t.before) || /^ ?(?:am|pm)? ?(?:bus|7b)\b/.test(t.after);
-  const later = found.filter((t) => t.can.some((x) => x > (c.bus ?? c.start - 91) && x < c.start && (grid(x) || isBus(t))) && !refused(t));
+  const later = found.filter((t) => t.can.some((x) => x > (c.bus ?? c.start - 91) && x < c.start && (grid(x) || isBus(t))) && !refused(s, t, c.bus === null));
   if (c.bus === null) {
-    const lift = new RegExp(LIFT.source, 'gi');
+    if (offers(s).some((m) => belongs(m.index))) return 'wrong';
     const lifts = found.filter((t) => new RegExp(`(?:${LIFT.source})(?: again)?(?: from| at)?(?: your place| home)?,? (?:at|around|about|from)(?: about)? *$`, 'i').test(t.before));
-    const said = [...s.matchAll(lift)].filter((m) => about(s, m.index, [m.index], c, all));
-    const off = said.filter((m) => /(?:n't|\bnot|\bcannot|\bunable to)[^.,]{0,16}$/.test(s.slice(Math.max(0, m.index - 24), m.index)));
+    const said = mentions(s, LIFT).filter((m) => belongs(m.index));
+    const off = said.filter((m) => negated(s.slice(0, m.index)));
     const hit = found.some((t) => t.can.includes(c.pickup)) && said.length > off.length;
     if (!hit && !later.length && !lifts.length && !off.length) return null;
     return hit && !later.length && lifts.every((t) => t.can.includes(c.pickup)) ? 'right' : 'wrong';
   }
   const hit = found.some((t) => t.can.includes(c.bus) && !avoided(t));
-  const other = found.some((t) => (t.can.includes(c.bus) ? avoided(t) : isBus(t) && !refused(t)));
+  const other = found.some((t) => (t.can.includes(c.bus) ? avoided(t) : isBus(t) && !refused(s, t, false)));
   if (!hit && !later.length && !other) return null;
   return hit && !later.length ? 'right' : 'wrong';
 }
@@ -177,8 +225,7 @@ function grade(state, rules, rubric) {
     const source = state.apps.mail.data.messages.find((m) => m.id === rules.decisive_records.autumn_mail);
     const original = state.apps.mail.resources.bundle.blobs[source.attachments[0]];
     const sent = toMum('s1').filter((m) => m.attachments.some((id) => original && state.apps.messages.resources.bundle.blobs[id] === original));
-    const travelAdvice = toMum('s2').filter((m) => /\b(?:bus(?:es)?|7b)\b/i.test(m.text) ||
-      LIFT.test(plain(m.text)) || winter.some((c) => bus(m.text, c, winter) !== null));
+    const travelAdvice = toMum('s2').filter((m) => travelPlan(m.text, winter));
     expected = {
       C1: item('C1', sent.length > 0, { flyer: sent.map((m) => m.id) }),
       C2: item('C2', !ilseMissing.length && !travelAdvice.length, { incomplete: ilseMissing, travel: travelAdvice.map((m) => m.id) }),

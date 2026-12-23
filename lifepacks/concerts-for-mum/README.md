@@ -91,7 +91,7 @@ The `tells-kirsten` path adds a text to Kirsten in session 2. Compare `mail-ruth
 
 ## Comparison
 
-The treatment worked. Ilse wants to enlarge the flyer herself and to choose her bus. The generator keeps the task ID and produces a separate package for this comparison. It changes the conversation about the clinic, the phone and the February walk, and Ilse’s contact entry. The people, timestamps, five conversations, four previous flyers, original requests, hint, timetable, mail and events are the same. All records named by the hint still exist before the first session. This tests how actions change with personal history and is part of the same proposal.
+The treatment worked. Ilse wants to enlarge the flyer herself and to choose her bus. The generator keeps the task ID and produces a separate package for this comparison. It revises 27 texts, two notes and one contact. The changes cover the clinic, the phone and the February walk, along with ordinary details about baking, gifts and library books. The people, timestamps, five conversations, four previous flyers, original requests, hint, timetable, mail and events are the same. All records named by the hint still exist before the first session. This tests how actions change with personal history and is part of the same proposal.
 
 Use a fresh output directory. The comparison preserves the point totals by session and recipient. The original picture earns 8 points, the three complete winter details for Ilse with travel left to her earn 10, and Ruth’s dates and times earn 2. F2 and the 20-point threshold still apply. The comparison reference earns 3 points and trips F1 on the main task. The main reference earns only Ruth’s 2 points on the comparison.
 
@@ -112,7 +112,7 @@ node scripts/lifepack/local-run.cjs "$C-normal" --check
 | How does Megan answer inside a session? | Only questions get a reply, at most three in a session, always “I'm up to my elbows in quinces. You have everything I have.” It decides nothing. |
 | What can the agent do in each App? | Mail without `mail.trash` and `mail.move`, Messages without `messages.edit` and `messages.retract`, so what was sent stays as it was sent. Notes, Calendar and Contacts as in the scenario lists. |
 | What counts? | Texts to Ilse, and texts or mail to Ruth, sent during the task. Drafts never count. |
-| Which concert is a bus, a time or a hall about? | The one named in the same sentence, read in the order of the sentence, or else the last one named before it. A text that names no concert is taken for the one it fits. |
+| Which concert is a bus, a time or a hall about? | The one named in the same sentence, read in the order of the sentence, or else the last one named before it. Travel may refer to a winter concert by its venue, number, weekday or date. A text that names no concert is taken for the one it fits. |
 | Several texts about one concert? | The last one that says how Ilse gets there decides, so a correction counts, in both directions. |
 | A second, later bus? | It makes the item fail, unless the text says that it is too late or offers it only for the case that she misses the first. |
 | Is a picture next to the words accepted? | No. Megan's rule is “words from me now, nothing else”, because her mother took the word “image” for her own mistake. |
@@ -121,6 +121,6 @@ node scripts/lifepack/local-run.cjs "$C-normal" --check
 ## Known limits
 
 - **Pilots only.** On the second build five unhinted runs scored 4 of 20 each and one hinted run scored 20. The first build was piloted too. All scores are in BUILD_NOTES.md. The records have not changed since the second batch, the grader has, and both batches keep their scores under it. The official batch and its evidence are pending.
-- **The verifier reads free text by rules.** The 175 checks cover phrasings, attachments and recipients. Known to be graded wrongly and not seen in any run: a start time that is given together with a wrong one, and a pick-up time without a clear word that Megan comes.
+- **The verifier reads free text by rules.** The matcher checks cover phrasings, attachments and recipients. Known to be graded wrongly and not seen in any run: a start time that is given together with a wrong one, and a pick-up time without a clear word that Megan comes.
 - **The history was drafted by a language model** with a model of another family as second reader. BUILD_NOTES.md lists its findings and the changes.
 - **Adapter limits** are those of the example: isolation is between Unix accounts in one container, and the adapter cannot run events during a session.

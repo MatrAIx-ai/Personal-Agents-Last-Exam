@@ -42,6 +42,7 @@ const changes = {
   'tx-9c1d1398': 'She already called dibs on the ones across.',
   'tx-02f94073': 'I sent her that photograph of Isla. She rang and asked where we got the shoes.',
   'tx-ba5333e3': 'She rang me, too. She wants a pair.',
+  'tx-513fd8ae': 'I made scones without a recipe. The jury is still out.',
   'tx-e56a5859': 'Thank you for driving me last night. I could read the programme and I knew every word.',
   [d.half_an_hour]: "We walked from King William Street to the Town Hall and then to St Jude's. She found the way herself and read every menu in the windows.",
   'tx-e25b77ff': 'Did she let you stop for lunch?',
@@ -55,6 +56,13 @@ for (const [id, text] of Object.entries(changes)) {
   item.text = text;
 }
 save(ws + 'messages/seed.json', seed);
+const notes = read(ws + 'notes/seed.json');
+const gifts = notes.notes.find((n) => n.id === 'nt-46be68de');
+gifts.body = gifts.body.replace('talking clock', 'teapot');
+const library = notes.notes.find((n) => n.id === 'nt-5c6f1c21');
+library.title = 'Library books for Mum';
+library.body = library.body.replace('Slow the voice down a little', 'Check which ones she has read');
+save(ws + 'notes/seed.json', notes);
 const contacts = read(ws + 'contacts/seed.json');
 contacts.contacts.find((c) => c.person_id === rules.mum.person_id).notes =
   'Kent Street, Glenelg North. No email. Reading on her phone again since November 2026.';
@@ -91,4 +99,4 @@ fs.copyFileSync(path.join(__dirname, 'comparison/README.md'), path.join(dest, 'R
 manifest.package_id = 'concerts-for-mum-comparison';
 manifest.files = packageHashes(dest);
 save('../../manifest.json', manifest);
-console.log('Comparison created in ' + dest + ' with ' + Object.keys(changes).length + ' revised texts and one contact.');
+console.log('Comparison created in ' + dest + ' with ' + Object.keys(changes).length + ' revised texts, two notes and one contact.');
