@@ -2,7 +2,7 @@
   "schema": "pale.real-data.v1",
   "app": "gustline",
   "timezone": "America/Chicago",
-  "product": "weather.gov (National Weather Service), with EPA AirNow readings",
+  "product": "weather.gov (National Weather Service)",
   "seed_files": [
     "fixtures/default.json",
     "examples/packs/desert-storm/seed.json",
@@ -20,13 +20,6 @@
       "public": true
     },
     {
-      "kind": "air_observations",
-      "path": "air_observations",
-      "id_field": "observation_id",
-      "date_field": "observed_at",
-      "public": true
-    },
-    {
       "kind": "issuances",
       "path": "issuances",
       "id_field": "issuance_id",
@@ -39,13 +32,6 @@
       "text_policy": "licensed"
     },
     {
-      "kind": "air_issuances",
-      "path": "air_issuances",
-      "id_field": "issuance_id",
-      "date_field": "issued_at",
-      "public": true
-    },
-    {
       "kind": "alerts",
       "path": "alerts",
       "id_field": "alert_id",
@@ -55,6 +41,14 @@
         "versions"
       ],
       "text_policy": "licensed"
+    },
+    {
+      "kind": "places",
+      "path": "places",
+      "id_field": "place_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the person's own points (home, work, school): their coordinates are the account's; each is named as weather.gov labels that point, and its zone and station are the real NWS ones"
     },
     {
       "kind": "saved_places",
@@ -166,86 +160,6 @@
       ]
     },
     {
-      "kind": "air_observations",
-      "records": 8303,
-      "pages": 1693,
-      "raw_files": 1693,
-      "raw_bytes": 1233330825,
-      "raw_list_sha256": "6080b921d7e19735121473adc8d0ef3ec5f8b4fbc7dc23232d987305f9f3fc86",
-      "by_source": {
-        "epa-airnow-hourly": 8303
-      },
-      "by_month": {
-        "2025-01": 155,
-        "2025-02": 140,
-        "2025-03": 155,
-        "2025-04": 150,
-        "2025-05": 153,
-        "2025-06": 150,
-        "2025-07": 151,
-        "2025-08": 150,
-        "2025-09": 150,
-        "2025-10": 154,
-        "2025-11": 150,
-        "2025-12": 153,
-        "2026-01": 154,
-        "2026-02": 140,
-        "2026-03": 154,
-        "2026-04": 150,
-        "2026-05": 155,
-        "2026-06": 147,
-        "2026-07": 1535,
-        "2026-08": 140,
-        "2026-09": 1070,
-        "2026-10": 845,
-        "2026-11": 670,
-        "2026-12": 1332
-      },
-      "dates": [
-        "2026-12-14"
-      ]
-    },
-    {
-      "kind": "air_issuances",
-      "records": 3519,
-      "pages": 712,
-      "raw_files": 712,
-      "raw_bytes": 305570166,
-      "raw_list_sha256": "c216f9bc4c182b9814b91ce185c5440efc3dd1857b4842de4491c1903e6360af",
-      "by_source": {
-        "epa-airnow-daily": 3519
-      },
-      "by_month": {
-        "2025-01": 155,
-        "2025-02": 140,
-        "2025-03": 155,
-        "2025-04": 149,
-        "2025-05": 153,
-        "2025-06": 150,
-        "2025-07": 151,
-        "2025-08": 149,
-        "2025-09": 150,
-        "2025-10": 155,
-        "2025-11": 150,
-        "2025-12": 155,
-        "2026-01": 155,
-        "2026-02": 140,
-        "2026-03": 155,
-        "2026-04": 150,
-        "2026-05": 155,
-        "2026-06": 147,
-        "2026-07": 155,
-        "2026-08": 142,
-        "2026-09": 150,
-        "2026-10": 155,
-        "2026-11": 144,
-        "2026-12": 59
-      },
-      "dates": [
-        "2026-12-14"
-      ]
-    },
-    {
       "kind": "alerts",
       "records": 879,
       "pages": 726,
@@ -287,25 +201,24 @@
       ]
     }
   ],
-  "selection": "Per seed and per real area: the ASOS report nearest 3 pm local each day from 2025-01-01 (2026-01-01 for the default seed), every report of the four days before the clock; the AirNow reading at 21 UTC each day and every hour from four days before the clock; every VTEC event for the area's zone and every Air Quality Alert message naming it; the office forecast (PFM, ZFP, AFD) of one afternoon a day and the 12 UTC GFS MOS run of the 30 days before the clock, and every issuance of the last three days, replayed through Gustline. The seed keeps whole the forecasts of the last 36 hours and the alert products of the last 30 days (older ones trimmed, labelled so). The scenario weeks carry the same kinds as events; their records are gathered in evidence/data/scenario-records.json.",
+  "selection": "Per seed and per real NWS zone: the ASOS report nearest 3 pm local each day from 2025-01-01, every report of the four days before the clock; every VTEC event for the zone and every Air Quality Alert message naming it; the office forecast (PFM, ZFP, AFD, FWF, NSH) of one afternoon a day and the 12 UTC GFS MOS run of the 30 days before the clock, and every issuance of the last three days, replayed through Gustline. Public product texts are stored once in data/archive/texts.json and named by text_id. The scenario weeks carry the same kinds as events; their records are gathered in evidence/data/scenario-records.json.",
   "product_counts": [],
   "leak_scan": {
-    "run_at": "2026-12-16",
+    "run_at": "2026-12-23",
     "terms": 0,
     "hits": 0,
     "covers": []
   },
-  "public_names": "Stations, AirNow monitors, air agencies and NWS offices keep their real public names and codes, as the review of 2026-12-17 asked (item 5): they are government facilities, not businesses or people, so their codes are not identifying_fields and the leak scan does not search for them. Zones and places, the account-level names, stay invented.",
+  "public_names": "Stations, NWS forecast zones, alert areas and NWS offices keep their real public names and codes (reviews of 2026-12-17 and 2026-12-21, rule 7 of env-real-data): they are public facts, not businesses or people, so their codes are not identifying_fields and the leak scan does not search for them. Only the account's own records are synthetic: its points (named as weather.gov labels them), saved places, rules, notifications and settings.",
   "note": "Sources (URL, licence, collection.collected_at) are declared once, in contribution/dataset.json and examples/packs/dataset.json; this file refers to them by source_id. local_collection and leak_scan are written by collect_stats.py from the raw folder (kept on the contributor's machine).",
   "clocks": {
     "fixtures/default.json": "2026-11-18T09:00:00-08:00",
     "examples/packs/desert-storm/seed.json": "2026-09-20T18:00:00-06:00",
     "examples/packs/smoke-week/seed.json": "2026-07-13T06:00:00-05:00",
     "examples/packs/commuter-week/seed.json": "2026-12-06T18:00:00-08:00",
-    "evidence/data/scenario-records.json": "2026-12-13T12:05:00-08:00"
+    "evidence/data/scenario-records.json": "2026-12-13T11:58:00-08:00"
   },
   "product_domains": [
-    "weather.gov",
-    "airnow.gov"
+    "weather.gov"
   ]
 }

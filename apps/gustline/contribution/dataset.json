@@ -1,20 +1,25 @@
 {
   "schema_version": "pale.dataset.v1",
   "dataset_id": "gustline-default",
-  "version": "2.0.0",
-  "description": "Gustline's default seed (fixtures/default.json), loaded by app:verify and the shared Web Host at the registry's initial time 2026-11-18 09:00 PST: Ana Reyes's account with places in four real areas (Davis and Sacramento CA, Holloman NM, Chicago IL) and their real observations, air readings, office and model forecasts, discussions and alerts since 2026-01-01. fixtures/minimal.json is a small synthetic fixture kept for the tests only. The evaluation packs are declared in examples/packs/dataset.json.",
+  "version": "3.0.0",
+  "description": "Gustline's default seed (fixtures/default.json), loaded by app:verify and the shared Web Host at the registry's initial time 2026-11-18 09:00 PST: Ana Reyes's account with places in four real areas (Davis and Sacramento CA, Holloman NM, Chicago IL) and their real observations, office and model forecasts with their text products, and alerts since 2025-01-01. Gustline mirrors one product, weather.gov (revised scope, review of 2026-12-21): the AirNow readings and air-quality tools were removed; the public NWS texts the seed names are in data/archive. fixtures/minimal.json is a small synthetic fixture kept for the tests only. The evaluation packs are declared in examples/packs/dataset.json.",
   "record_source_ids": [
     "nws-asos",
     "nws-station-names",
+    "nws-zones",
+    "nws-point-labels",
     "nws-pfm",
     "nws-zfp",
     "nws-afd",
+    "nws-fwf",
+    "nws-nsh",
     "nws-mos-gfs",
     "nws-vtec",
     "nws-aqa",
-    "epa-airnow-sites",
-    "epa-airnow-hourly",
-    "epa-airnow-daily",
+    "nws-hazards-national",
+    "nws-glossary",
+    "nws-nwr",
+    "usgs-topo-tiles",
     "gustline-account-default"
   ],
   "sources": [
@@ -27,20 +32,46 @@
       "usage": "permitted",
       "collection": {
         "method": "IEM asos.py download (all fields, every report) and the raw METAR of each report, one file per station, 2025-01-01 to 2026-12-14",
-        "collected_at": "2026-12-16T20:00:00Z"
+        "collected_at": "2026-12-23T20:00:00Z"
       },
       "generation": null
     },
     {
       "source_id": "nws-station-names",
       "kind": "collected",
-      "description": "NWS observation station names (api.weather.gov/stations/<id>), used as the stations' names.",
+      "description": "NWS observation station names and codes (api.weather.gov/stations/<id>), as weather.gov names the stations (\"University Airport (KEDU)\").",
       "uri": "https://api.weather.gov/stations",
       "license": "Public domain (U.S. Government work)",
       "usage": "permitted",
       "collection": {
-        "method": "api.weather.gov station metadata, one request per station, 2026-12-16",
-        "collected_at": "2026-12-16T20:00:00Z"
+        "method": "api.weather.gov station metadata, one request per station, 2026-12-23",
+        "collected_at": "2026-12-23T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nws-zones",
+      "kind": "collected",
+      "description": "NWS public forecast zones: their UGC codes and published names (the zone lists of the VTEC events; api.weather.gov/zones/forecast), and the zone, county and state outlines the maps draw (weather.gov/gis, valid 16 April 2026, simplified).",
+      "uri": "https://www.weather.gov/gis/PublicZones",
+      "license": "Public domain (U.S. Government work)",
+      "usage": "permitted",
+      "collection": {
+        "method": "z_16ap26, c_16ap26 and s_16ap26 shapefiles; api.weather.gov zone metadata, 2026-12-23",
+        "collected_at": "2026-12-23T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nws-point-labels",
+      "kind": "collected",
+      "description": "weather.gov's own label and elevation for each place's point (\"Davis CA\", \"7 Miles SW Holloman AFB NM\"), and the station its current conditions use (forecast.weather.gov/MapClick.php).",
+      "uri": "https://forecast.weather.gov/MapClick.php",
+      "license": "Public domain (U.S. Government work)",
+      "usage": "permitted",
+      "collection": {
+        "method": "one MapClick request per point, 2026-12-23",
+        "collected_at": "2026-12-23T20:00:00Z"
       },
       "generation": null
     },
@@ -53,7 +84,7 @@
       "usage": "permitted",
       "collection": {
         "method": "IEM AFOS retrieve.py, products PFM<office>, 2025-01-01 to 2026-12-16",
-        "collected_at": "2026-12-16T20:00:00Z"
+        "collected_at": "2026-12-23T20:00:00Z"
       },
       "generation": null
     },
@@ -66,7 +97,7 @@
       "usage": "permitted",
       "collection": {
         "method": "IEM AFOS retrieve.py, products ZFP<office>, 2025-01-01 to 2026-12-16",
-        "collected_at": "2026-12-16T20:00:00Z"
+        "collected_at": "2026-12-23T20:00:00Z"
       },
       "generation": null
     },
@@ -79,7 +110,33 @@
       "usage": "permitted",
       "collection": {
         "method": "IEM AFOS retrieve.py, products AFD<office>, 2025-01-01 to 2026-12-14",
-        "collected_at": "2026-12-16T20:00:00Z"
+        "collected_at": "2026-12-23T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nws-fwf",
+      "kind": "collected",
+      "description": "NWS Fire Weather Planning Forecasts of the same offices, as issued (the product's header and discussion, and the zone's segment where the office's fire-weather zones include it).",
+      "uri": "https://mesonet.agron.iastate.edu/wx/afos/",
+      "license": "Public domain (U.S. Government work)",
+      "usage": "permitted",
+      "collection": {
+        "method": "IEM AFOS retrieve.py, products FWF<office>, 2025-01-01 to 2026-12-23",
+        "collected_at": "2026-12-23T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "nws-nsh",
+      "kind": "collected",
+      "description": "NWS Nearshore Marine Forecasts for Lake Michigan issued by NWS Chicago and Milwaukee, whole and as issued.",
+      "uri": "https://mesonet.agron.iastate.edu/wx/afos/",
+      "license": "Public domain (U.S. Government work)",
+      "usage": "permitted",
+      "collection": {
+        "method": "IEM AFOS retrieve.py, products NSHLOT and NSHMKX, 2025-01-01 to 2026-12-23",
+        "collected_at": "2026-12-23T20:00:00Z"
       },
       "generation": null
     },
@@ -92,106 +149,109 @@
       "usage": "permitted",
       "collection": {
         "method": "IEM mos.py download per station, model GFS, 2025-01-01 to 2026-12-14",
-        "collected_at": "2026-12-16T20:00:00Z"
+        "collected_at": "2026-12-23T20:00:00Z"
       },
       "generation": null
     },
     {
       "source_id": "nws-vtec",
       "kind": "collected",
-      "description": "NWS watches, warnings and advisories for each zone: every product of each VTEC event (issue, continuation, extension, expiry, cancellation), its headline, description and precautionary text as issued, and its issuing office.",
+      "description": "NWS watches, warnings and advisories for each zone: every product of each VTEC event (issue, continuation, extension, expiry, cancellation), printed for the zone as weather.gov prints it (the product header, the zone segment with its UGC and VTEC lines, area names and cities, the body, $$ and the forecaster).",
       "uri": "https://mesonet.agron.iastate.edu/vtec/",
       "license": "Public domain (U.S. Government work)",
       "usage": "permitted",
       "collection": {
         "method": "IEM vtec_events_byugc.py per zone, then vtec_event.py per event, 2025-01-01 to 2026-12-14",
-        "collected_at": "2026-12-16T20:00:00Z"
+        "collected_at": "2026-12-23T20:00:00Z"
       },
       "generation": null
     },
     {
       "source_id": "nws-aqa",
       "kind": "collected",
-      "description": "Air Quality Alert messages issued by the state air agencies and relayed by NWS Chicago and Milwaukee, as issued.",
+      "description": "Air Quality Alert messages relayed by NWS Chicago and Milwaukee, as issued.",
       "uri": "https://mesonet.agron.iastate.edu/wx/afos/",
       "license": "Public domain (U.S. Government work)",
       "usage": "permitted",
       "collection": {
         "method": "IEM AFOS retrieve.py, products AQALOT and AQAMKX, 2025-01-01 to 2026-12-14",
-        "collected_at": "2026-12-16T20:00:00Z"
+        "collected_at": "2026-12-23T20:00:00Z"
       },
       "generation": null
     },
     {
-      "source_id": "epa-airnow-sites",
+      "source_id": "nws-hazards-national",
       "kind": "collected",
-      "description": "EPA AirNow monitoring site list: the monitors' names and their reporting agencies.",
-      "uri": "https://files.airnowtech.org/airnow/",
+      "description": "The watches, warnings and advisories in effect across the lower 48 states at the seeds' instants (the home page's hazards map), and the map's colours and names (weather.gov/help-map).",
+      "uri": "https://mesonet.agron.iastate.edu/api/1/vtec/county_zone.geojson",
       "license": "Public domain (U.S. Government work)",
       "usage": "permitted",
       "collection": {
-        "method": "monitoring_site_locations.dat from the AirNow file archive, 2026-12-14",
-        "collected_at": "2026-12-16T20:00:00Z"
+        "method": "IEM county_zone.geojson at five instants; weather.gov/help-map, 2026-12-23",
+        "collected_at": "2026-12-23T20:00:00Z"
       },
       "generation": null
     },
     {
-      "source_id": "epa-airnow-hourly",
+      "source_id": "nws-glossary",
       "kind": "collected",
-      "description": "EPA AirNow hourly monitor readings (PM2.5, PM10, ozone) for the monitor behind each air area: 21 UTC each day, and every hour from four days before each clock.",
-      "uri": "https://files.airnowtech.org/airnow/",
+      "description": "The NWS glossary, terms and definitions as published.",
+      "uri": "https://forecast.weather.gov/glossary.php",
       "license": "Public domain (U.S. Government work)",
       "usage": "permitted",
       "collection": {
-        "method": "HourlyData_YYYYMMDDHH.dat files from the AirNow file archive",
-        "collected_at": "2026-12-16T20:00:00Z"
+        "method": "every letter page, 2026-12-23",
+        "collected_at": "2026-12-23T20:00:00Z"
       },
       "generation": null
     },
     {
-      "source_id": "epa-airnow-daily",
+      "source_id": "nws-nwr",
       "kind": "collected",
-      "description": "EPA AirNow daily monitor summaries (24-hour PM2.5, 8-hour ozone): the basis of the filled-in air-quality forecasts.",
-      "uri": "https://files.airnowtech.org/airnow/",
+      "description": "NOAA Weather Radio transmitters of CA, NM, TX, IL, IN and WI as published (site, call sign, frequency, office, power, status, counties).",
+      "uri": "https://www.weather.gov/nwr/station_listing",
       "license": "Public domain (U.S. Government work)",
       "usage": "permitted",
       "collection": {
-        "method": "daily_data.dat files from the AirNow file archive, 2025-01-01 to 2026-12-13",
-        "collected_at": "2026-12-16T20:00:00Z"
+        "method": "the station listing's data file ccl-data.js, 2026-12-23",
+        "collected_at": "2026-12-23T20:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "usgs-topo-tiles",
+      "kind": "collected",
+      "description": "USGS The National Map topographic base-map tiles around the places (the point forecast's locator map).",
+      "uri": "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer",
+      "license": "Public domain (U.S. Government work)",
+      "usage": "permitted",
+      "collection": {
+        "method": "zooms 7 to 11, 2026-12-23",
+        "collected_at": "2026-12-23T20:00:00Z"
       },
       "generation": null
     },
     {
       "source_id": "gustline-account-default",
       "kind": "synthetic",
-      "description": "Ana Reyes's own account on the morning of 18 November 2026, as a Pacific storm brings heavy rain and a Wind Advisory to the Sacramento Valley (the App's default seed): the person, their saved places and labels, alert rules, settings and notifications are invented, and so are the zone and place names. The stations, monitors and air agencies are the real ones behind each zone, and every observation, air reading, forecast and alert in the seed is a real record (the collected sources).",
+      "description": "Ana Reyes's own account on the morning of 18 November 2026, as a Pacific storm brings heavy rain and a Wind Advisory to the Sacramento Valley (the App's default seed): the person, the points of their places, their saved places and labels, alert rules, settings and notifications are invented. Zones, stations and forecast offices are the real NWS ones with their published names, each place is named as weather.gov labels its point, and every observation, forecast and alert in the seed is a real record (the collected sources).",
       "uri": null,
       "license": "MIT",
       "usage": "permitted",
       "collection": null,
       "generation": {
-        "method": "saved places, rules and settings written by hand; past notifications made by replaying the real records through the App's own event handlers; air-quality forecasts filled in from the next days' real readings",
+        "method": "saved places, rules and settings written by hand; past notifications made by replaying the real records through the App's own event handlers",
         "tool": "apps/gustline/scripts/real-packs.cjs",
-        "tool_version": "3.0.0",
+        "tool_version": "4.0.0",
         "seed": 20271104,
         "parameters": {
           "partition": "fixtures/default.json",
           "account_id": "gustline-ana",
-          "expected_records": 278,
+          "expected_records": 551,
           "virtual_now": "2026-11-18T09:00:00-08:00",
-          "history_from": "2026-01-01"
+          "history_from": "2025-01-01"
         }
       }
-    },
-    {
-      "source_id": "epa-aqi-tad-2024",
-      "kind": "reused",
-      "description": "AQI breakpoint tables (PM2.5 2024 revision, PM10, 8-hour O3) used by src/aqi.cjs; a U.S. federal government work in the public domain.",
-      "uri": "https://www.airnow.gov/publications/air-quality-index/technical-assistance-document-for-reporting-the-daily-aqi/",
-      "license": "Public domain (U.S. federal government work)",
-      "usage": "permitted",
-      "collection": null,
-      "generation": null
     },
     {
       "source_id": "noaa-solar-calculator",
@@ -207,16 +267,15 @@
   "transformations": [
     "All times are RFC 3339 with the place's UTC offset; values are converted to metric units (°C, km/h, km, mm, hPa; the altimeter setting stays in inHg) and rounded to 0.1.",
     "Observations: the report nearest 3 pm local each day of the history, and every report from four days before the clock to the end of the scenario week, with only the values the station reported (no gust when none was reported; sky and present weather as their METAR codes). Humidity and feels-like are not stored: Gustline computes them on read with the NWS formulas, as weather.gov does.",
-    "Regional Weather Office forecasts: the office's PFM values as printed at their 3- or 6-hourly times (cloud categories at the middle of their NWS range; each PoP 12hr on the columns of its 12 hours), its daily Max and Min, the ZFP period words for each day and night, and the ZFP segment and the AFD of the same cycle as text products with their own issue times. Each reaches Gustline when its last part was issued.",
+    "Regional Weather Office forecasts: the office's PFM values as printed at their 3- or 6-hourly times (cloud categories at the middle of their NWS range; each PoP 12hr on the columns of its 12 hours), its daily Max and Min, the ZFP period words for each day and night, and the ZFP segment, the AFD, the FWF and (Chicago, Milwaukee) the NSH of the same cycle as text products with their own issue times. Each reaches Gustline when its last part was issued.",
     "Gustline model forecasts: GFS MOS 3-hourly values as printed (cloud and visibility categories at the middle of their range); the daily high, low and chance of precipitation from those values, for dates the run covers all day; no words.",
-    "Alerts: one alert per VTEC event and a version per product (NEW is the alert; CAN and UPG cancel it; every other product, continuations included, updates it), with the headline, description, precautionary text and issuing office as issued. A product that ends the event before it began runs from its own issue time. Urgency and certainty are not in the text products and follow the VTEC significance. Air Quality Alert messages on consecutive days form one alert with updates.",
-    "Seeds keep whole the forecasts of the last 36 hours and the alert products of the last 30 days. An older forecast a past notice was made from keeps the values of its first 36 hours and its daily highs and lows, without words or text products; an older alert product keeps its headline and times (trimmed records, labelled mixed in evidence/data/labels.json).",
-    "Air-quality forecasts have no public archive: each is filled in from the real 24-hour PM2.5 and 8-hour ozone of the next two days, and its basis field says so.",
-    "History IDs start with h- (alerts al-h-); the scenario week keeps plain IDs. Station, monitor, air agency and forecast office names are the sources' own; zone and place names are invented, and places' coordinates are rounded to 0.01°.",
-    "Agreed data scope (Gustline review of 2026-12-17): station observations, air readings, and alerts with their versions are real; forecasts and their discussions are real office and model products, labelled mixed where categories are set at the middle of their range; air-quality forecasts are filled from real readings; places, saved places, rules, notifications and settings are the account's own (synthetic)."
+    "Alerts: one alert per VTEC event and a version per product (NEW is the alert; CAN and UPG cancel it; every other product, continuations included, updates it), with its text as issued for the zone, the published names of the zones it covers, the headline, description, precautionary text and issuing office. A product that ends the event before it began runs from its own issue time. Urgency and certainty are not in the text products and follow the VTEC significance. Air Quality Alert messages on consecutive days form one alert with updates.",
+    "Public product texts (alert products, discussions, zone, fire-weather and marine forecasts) are stored once in the package's read-only archive data/archive/texts.json; seed records name them by text_id and every read returns the text as issued. Seeds keep whole the forecasts of the last 36 hours; an older forecast a past notice was made from keeps the values of its first 36 hours, its daily highs and lows and its text products.",
+    "History IDs start with h- (alerts al-h-); the scenario week keeps plain IDs. Station, zone and forecast office names are the NWS's own; each place is the account's own point, named as weather.gov labels it, with coordinates rounded to 0.001°.",
+    "Revised scope (Gustline review of 2026-12-21): Gustline mirrors one product, weather.gov. EPA AirNow readings and the filled air-quality forecasts were removed with the air-quality tools; NWS Air Quality Alerts stay. Station observations and alerts with their versions are real; forecasts and their text products are real office and model products, labelled mixed where categories are set at the middle of their range; places' coordinates, saved places, rules, notifications and settings are the account's own (synthetic)."
   ],
   "expected_counts": {
-    "records": 278,
+    "records": 551,
     "assets": 0
   },
   "quality_policy": {

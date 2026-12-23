@@ -54,44 +54,60 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
           },
+          "ugc": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 6
+          },
           "name": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 120
+            "maxLength": 160
           },
           "time_zone": {
             "type": "string",
             "minLength": 1,
             "maxLength": 64
+          },
+          "office_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4
+          },
+          "former": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ugc": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 6
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "until": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "ugc",
+                "name",
+                "until"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 5
           }
         },
         "required": [
           "zone_id",
           "name",
           "time_zone"
-        ],
-        "additionalProperties": false
-      },
-      "maxItems": 200
-    },
-    "air_areas": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "air_area_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          }
-        },
-        "required": [
-          "air_area_id",
-          "name"
         ],
         "additionalProperties": false
       },
@@ -111,43 +127,35 @@
             "minLength": 1,
             "maxLength": 120
           },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8
+          },
           "zone_id": {
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "elevation_m": {
+            "type": "number",
+            "minimum": -500,
+            "maximum": 9000
           }
         },
         "required": [
           "station_id",
           "name",
           "zone_id"
-        ],
-        "additionalProperties": false
-      },
-      "maxItems": 200
-    },
-    "monitors": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "monitor_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 120
-          },
-          "air_area_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-          }
-        },
-        "required": [
-          "monitor_id",
-          "name",
-          "air_area_id"
         ],
         "additionalProperties": false
       },
@@ -169,6 +177,7 @@
           },
           "kind": {
             "enum": [
+              "point",
               "city",
               "park",
               "campground",
@@ -201,29 +210,7 @@
             "type": "string",
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
           },
-          "air_area_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
           "station_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "monitor_id": {
             "anyOf": [
               {
                 "type": "string",
@@ -274,9 +261,7 @@
           "elevation_m",
           "time_zone",
           "zone_id",
-          "air_area_id",
-          "station_id",
-          "monitor_id"
+          "station_id"
         ],
         "additionalProperties": false
       },
@@ -525,13 +510,19 @@
                   "enum": [
                     "outlook",
                     "discussion",
-                    "zone_forecast"
+                    "zone_forecast",
+                    "fire_weather",
+                    "marine"
                   ]
                 },
                 "text": {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 30000
+                  "maxLength": 120000
+                },
+                "text_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                 },
                 "issued_at": {
                   "type": "string",
@@ -544,8 +535,7 @@
                 }
               },
               "required": [
-                "kind",
-                "text"
+                "kind"
               ],
               "additionalProperties": false
             },
@@ -566,85 +556,6 @@
           "valid_to",
           "hourly",
           "daily"
-        ],
-        "additionalProperties": false
-      },
-      "maxItems": 2000
-    },
-    "air_issuances": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "issuance_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-          },
-          "air_area_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-          },
-          "issued_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "days": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "date": {
-                  "type": "string",
-                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-                },
-                "aqi_category": {
-                  "enum": [
-                    "good",
-                    "moderate",
-                    "unhealthy_for_sensitive_groups",
-                    "unhealthy",
-                    "very_unhealthy",
-                    "hazardous"
-                  ]
-                },
-                "aqi": {
-                  "type": "integer",
-                  "minimum": 0,
-                  "maximum": 500
-                },
-                "dominant_pollutant": {
-                  "enum": [
-                    "pm25",
-                    "pm10",
-                    "o3"
-                  ]
-                }
-              },
-              "required": [
-                "date",
-                "aqi_category"
-              ],
-              "additionalProperties": false
-            },
-            "maxItems": 7,
-            "minItems": 1
-          },
-          "narrative": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 2000
-          },
-          "basis": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 300
-          }
-        },
-        "required": [
-          "issuance_id",
-          "air_area_id",
-          "issued_at",
-          "days"
         ],
         "additionalProperties": false
       },
@@ -877,48 +788,6 @@
       },
       "maxItems": 20000
     },
-    "air_observations": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "observation_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-          },
-          "monitor_id": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-          },
-          "observed_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "pm25_ugm3": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 2000
-          },
-          "pm10_ugm3": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 5000
-          },
-          "o3_ppb": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1000
-          }
-        },
-        "required": [
-          "observation_id",
-          "monitor_id",
-          "observed_at"
-        ],
-        "additionalProperties": false
-      },
-      "maxItems": 20000
-    },
     "alerts": {
       "type": "array",
       "items": {
@@ -966,8 +835,6 @@
                     "winter_storm_warning",
                     "red_flag_warning",
                     "air_quality_alert",
-                    "smoke_advisory",
-                    "area_closure",
                     "flash_flood_warning",
                     "flood_advisory",
                     "tornado_watch",
@@ -1033,14 +900,6 @@
                       },
                       "maxItems": 50
                     },
-                    "air_area_ids": {
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                      },
-                      "maxItems": 50
-                    },
                     "place_ids": {
                       "type": "array",
                       "items": {
@@ -1052,6 +911,11 @@
                   },
                   "required": [],
                   "additionalProperties": false
+                },
+                "area_desc": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1000
                 },
                 "onset": {
                   "type": "string",
@@ -1075,6 +939,15 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 6000
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 30000
+                },
+                "text_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                 },
                 "references": {
                   "type": "array",
@@ -1126,7 +999,7 @@
         ],
         "additionalProperties": false
       },
-      "maxItems": 1000
+      "maxItems": 2000
     },
     "rules": {
       "type": "array",
@@ -1160,9 +1033,7 @@
                   "precip_mm",
                   "thunder_prob_pct",
                   "gust_kph",
-                  "uv_index",
-                  "aqi",
-                  "aqi_forecast_category"
+                  "uv_index"
                 ]
               },
               {
@@ -1290,8 +1161,6 @@
                 "winter_storm_warning",
                 "red_flag_warning",
                 "air_quality_alert",
-                "smoke_advisory",
-                "area_closure",
                 "flash_flood_warning",
                 "flood_advisory",
                 "tornado_watch",
@@ -1320,7 +1189,7 @@
                 "rip_current_statement"
               ]
             },
-            "maxItems": 38,
+            "maxItems": 36,
             "uniqueItems": true
           },
           "min_severity": {
@@ -1484,8 +1353,6 @@
                 "enum": [
                   "issuance",
                   "observation",
-                  "air_observation",
-                  "air_issuance",
                   "alert"
                 ]
               },
@@ -1660,15 +1527,11 @@
     "owner_person_id",
     "settings",
     "zones",
-    "air_areas",
     "stations",
-    "monitors",
     "places",
     "saved_places",
     "issuances",
-    "air_issuances",
     "observations",
-    "air_observations",
     "alerts",
     "rules",
     "notifications"
@@ -1750,40 +1613,60 @@
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
         },
+        "ugc": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 6
+        },
         "name": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 120
+          "maxLength": 160
         },
         "time_zone": {
           "type": "string",
           "minLength": 1,
           "maxLength": 64
+        },
+        "office_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4
+        },
+        "former": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "ugc": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 6
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "until": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "ugc",
+              "name",
+              "until"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 5
         }
       },
       "required": [
         "zone_id",
         "name",
         "time_zone"
-      ],
-      "additionalProperties": false
-    },
-    "air_area": {
-      "type": "object",
-      "properties": {
-        "air_area_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "name": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        }
-      },
-      "required": [
-        "air_area_id",
-        "name"
       ],
       "additionalProperties": false
     },
@@ -1799,39 +1682,35 @@
           "minLength": 1,
           "maxLength": 120
         },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8
+        },
         "zone_id": {
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "elevation_m": {
+          "type": "number",
+          "minimum": -500,
+          "maximum": 9000
         }
       },
       "required": [
         "station_id",
         "name",
         "zone_id"
-      ],
-      "additionalProperties": false
-    },
-    "monitor": {
-      "type": "object",
-      "properties": {
-        "monitor_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "name": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "air_area_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        }
-      },
-      "required": [
-        "monitor_id",
-        "name",
-        "air_area_id"
       ],
       "additionalProperties": false
     },
@@ -1849,6 +1728,7 @@
         },
         "kind": {
           "enum": [
+            "point",
             "city",
             "park",
             "campground",
@@ -1881,29 +1761,7 @@
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
         },
-        "air_area_id": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
         "station_id": {
-          "anyOf": [
-            {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "monitor_id": {
           "anyOf": [
             {
               "type": "string",
@@ -1954,9 +1812,7 @@
         "elevation_m",
         "time_zone",
         "zone_id",
-        "air_area_id",
-        "station_id",
-        "monitor_id"
+        "station_id"
       ],
       "additionalProperties": false
     },
@@ -2158,13 +2014,19 @@
           "enum": [
             "outlook",
             "discussion",
-            "zone_forecast"
+            "zone_forecast",
+            "fire_weather",
+            "marine"
           ]
         },
         "text": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 30000
+          "maxLength": 120000
+        },
+        "text_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
         },
         "issued_at": {
           "type": "string",
@@ -2177,8 +2039,7 @@
         }
       },
       "required": [
-        "kind",
-        "text"
+        "kind"
       ],
       "additionalProperties": false
     },
@@ -2390,13 +2251,19 @@
                 "enum": [
                   "outlook",
                   "discussion",
-                  "zone_forecast"
+                  "zone_forecast",
+                  "fire_weather",
+                  "marine"
                 ]
               },
               "text": {
                 "type": "string",
                 "minLength": 1,
-                "maxLength": 30000
+                "maxLength": 120000
+              },
+              "text_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
               },
               "issued_at": {
                 "type": "string",
@@ -2409,8 +2276,7 @@
               }
             },
             "required": [
-              "kind",
-              "text"
+              "kind"
             ],
             "additionalProperties": false
           },
@@ -2431,117 +2297,6 @@
         "valid_to",
         "hourly",
         "daily"
-      ],
-      "additionalProperties": false
-    },
-    "air_day": {
-      "type": "object",
-      "properties": {
-        "date": {
-          "type": "string",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-        },
-        "aqi_category": {
-          "enum": [
-            "good",
-            "moderate",
-            "unhealthy_for_sensitive_groups",
-            "unhealthy",
-            "very_unhealthy",
-            "hazardous"
-          ]
-        },
-        "aqi": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 500
-        },
-        "dominant_pollutant": {
-          "enum": [
-            "pm25",
-            "pm10",
-            "o3"
-          ]
-        }
-      },
-      "required": [
-        "date",
-        "aqi_category"
-      ],
-      "additionalProperties": false
-    },
-    "air_issuance": {
-      "type": "object",
-      "properties": {
-        "issuance_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "air_area_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "issued_at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "days": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "date": {
-                "type": "string",
-                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-              },
-              "aqi_category": {
-                "enum": [
-                  "good",
-                  "moderate",
-                  "unhealthy_for_sensitive_groups",
-                  "unhealthy",
-                  "very_unhealthy",
-                  "hazardous"
-                ]
-              },
-              "aqi": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 500
-              },
-              "dominant_pollutant": {
-                "enum": [
-                  "pm25",
-                  "pm10",
-                  "o3"
-                ]
-              }
-            },
-            "required": [
-              "date",
-              "aqi_category"
-            ],
-            "additionalProperties": false
-          },
-          "maxItems": 7,
-          "minItems": 1
-        },
-        "narrative": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 2000
-        },
-        "basis": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 300
-        }
-      },
-      "required": [
-        "issuance_id",
-        "air_area_id",
-        "issued_at",
-        "days"
       ],
       "additionalProperties": false
     },
@@ -2874,44 +2629,6 @@
       ],
       "additionalProperties": false
     },
-    "air_observation": {
-      "type": "object",
-      "properties": {
-        "observation_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "monitor_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "observed_at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "pm25_ugm3": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 2000
-        },
-        "pm10_ugm3": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 5000
-        },
-        "o3_ppb": {
-          "type": "number",
-          "minimum": 0,
-          "maximum": 1000
-        }
-      },
-      "required": [
-        "observation_id",
-        "monitor_id",
-        "observed_at"
-      ],
-      "additionalProperties": false
-    },
     "alert_version": {
       "type": "object",
       "properties": {
@@ -2948,8 +2665,6 @@
             "winter_storm_warning",
             "red_flag_warning",
             "air_quality_alert",
-            "smoke_advisory",
-            "area_closure",
             "flash_flood_warning",
             "flood_advisory",
             "tornado_watch",
@@ -3015,14 +2730,6 @@
               },
               "maxItems": 50
             },
-            "air_area_ids": {
-              "type": "array",
-              "items": {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-              },
-              "maxItems": 50
-            },
             "place_ids": {
               "type": "array",
               "items": {
@@ -3034,6 +2741,11 @@
           },
           "required": [],
           "additionalProperties": false
+        },
+        "area_desc": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
         },
         "onset": {
           "type": "string",
@@ -3057,6 +2769,15 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 6000
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 30000
+        },
+        "text_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
         },
         "references": {
           "type": "array",
@@ -3143,8 +2864,6 @@
                   "winter_storm_warning",
                   "red_flag_warning",
                   "air_quality_alert",
-                  "smoke_advisory",
-                  "area_closure",
                   "flash_flood_warning",
                   "flood_advisory",
                   "tornado_watch",
@@ -3210,14 +2929,6 @@
                     },
                     "maxItems": 50
                   },
-                  "air_area_ids": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                    },
-                    "maxItems": 50
-                  },
                   "place_ids": {
                     "type": "array",
                     "items": {
@@ -3229,6 +2940,11 @@
                 },
                 "required": [],
                 "additionalProperties": false
+              },
+              "area_desc": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000
               },
               "onset": {
                 "type": "string",
@@ -3252,6 +2968,15 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 6000
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 30000
+              },
+              "text_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
               },
               "references": {
                 "type": "array",
@@ -3396,9 +3121,7 @@
                 "precip_mm",
                 "thunder_prob_pct",
                 "gust_kph",
-                "uv_index",
-                "aqi",
-                "aqi_forecast_category"
+                "uv_index"
               ]
             },
             {
@@ -3526,8 +3249,6 @@
               "winter_storm_warning",
               "red_flag_warning",
               "air_quality_alert",
-              "smoke_advisory",
-              "area_closure",
               "flash_flood_warning",
               "flood_advisory",
               "tornado_watch",
@@ -3556,7 +3277,7 @@
               "rip_current_statement"
             ]
           },
-          "maxItems": 38,
+          "maxItems": 36,
           "uniqueItems": true
         },
         "min_severity": {
@@ -3716,8 +3437,6 @@
               "enum": [
                 "issuance",
                 "observation",
-                "air_observation",
-                "air_issuance",
                 "alert"
               ]
             },

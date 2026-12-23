@@ -176,58 +176,6 @@
           "format": "date-time"
         },
         "operation": {
-          "const": "air.observation_recorded"
-        },
-        "payload": {
-          "$ref": "seed.schema.json#/$defs/air_observation"
-        }
-      },
-      "required": [
-        "event_id",
-        "at",
-        "operation",
-        "payload"
-      ],
-      "additionalProperties": false
-    },
-    {
-      "type": "object",
-      "properties": {
-        "event_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "operation": {
-          "const": "air.forecast_issued"
-        },
-        "payload": {
-          "$ref": "seed.schema.json#/$defs/air_issuance"
-        }
-      },
-      "required": [
-        "event_id",
-        "at",
-        "operation",
-        "payload"
-      ],
-      "additionalProperties": false
-    },
-    {
-      "type": "object",
-      "properties": {
-        "event_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "operation": {
           "const": "alert.published"
         },
         "payload": {
@@ -270,8 +218,6 @@
                 "winter_storm_warning",
                 "red_flag_warning",
                 "air_quality_alert",
-                "smoke_advisory",
-                "area_closure",
                 "flash_flood_warning",
                 "flood_advisory",
                 "tornado_watch",
@@ -337,14 +283,6 @@
                   },
                   "maxItems": 50
                 },
-                "air_area_ids": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                  },
-                  "maxItems": 50
-                },
                 "place_ids": {
                   "type": "array",
                   "items": {
@@ -356,6 +294,11 @@
               },
               "required": [],
               "additionalProperties": false
+            },
+            "area_desc": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
             },
             "onset": {
               "type": "string",
@@ -379,6 +322,15 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 6000
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 30000
+            },
+            "text_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
             },
             "references": {
               "type": "array",

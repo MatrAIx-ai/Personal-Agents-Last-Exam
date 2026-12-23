@@ -1,19 +1,31 @@
 'use strict';
 // The delivered seeds, built from real source data (data/real/<seed>.json, written by scripts/real-extract.cjs from
-// NWS, IEM and EPA AirNow archives). Each seed is one person's account:
-//   - its places, saved places, rules and settings are the person's own (invented, private); so are zone and place names;
-//   - stations, monitors and air agencies are the real ones behind each zone, with their real names;
-//   - every observation, air reading, forecast, discussion and alert is a real record, as its source gave it, from
-//     2025-01-01 to the seed's clock (the seed) and through its scenario week (the events);
+// NWS and IEM archives). Each seed is one person's account:
+//   - its places' coordinates, saved places, rules and settings are the person's own (private, synthetic); each place is
+//     named as weather.gov labels that point ("Davis CA", "7 Miles SW Holloman AFB NM");
+//   - zones, stations and forecast offices are the real ones, with their published names and codes;
+//   - every observation, forecast, discussion and alert is a real record, as its source gave it, from 2025-01-01 to the
+//     seed's clock (the seed) and through its scenario week (the events);
+//   - the public product texts (alert products, discussions, zone forecasts) go to the shared read-only archive
+//     (data/archive/texts.json) and the seed names them by text_id;
 //   - past notifications come from replaying that history through Gustline's own event handlers.
 // History record IDs start with h- (alerts al-h-); scenario-week records keep plain IDs.
 const fs = require('node:fs'), path = require('node:path');
 const plugin = require('../plugin.cjs');
 const {render} = require('../src/time.cjs');
-const aqi = require('../src/aqi.cjs');
+const crypto = require('node:crypto');
 const H = 3600e3, DAY = 24 * H;
 
-const extractOf = name => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'real', name + '.json'), 'utf8'));
+// An extract with its shared texts put back (scripts/real-extract.cjs stores each distinct product text once).
+function extractOf(name) {
+  const data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'real', name + '.json'), 'utf8')), texts = data.texts || {};
+  const back = x => { if (x && x.text_ref) { x.text = texts[x.text_ref]; delete x.text_ref; } };
+  for (const area of Object.values(data.areas)) {
+    for (const f of area.forecasts) for (const pr of f.products || []) back(pr);
+    for (const a of area.alerts) for (const v of a.versions) back(v);
+  }
+  return data;
+}
 const stamp = iso => iso.slice(0, 16).replace(/[-T:]/g, '');
 
 // ---- Records from an extract ----
@@ -26,10 +38,6 @@ const words = (o, keys) => Object.fromEntries(keys.filter(k => typeof o[k] === '
 function observations(area, station) {
   return area.observations.map(o => ({record: {observation_id: `ob-${station.slice(3)}-${stamp(o.observed_at)}`, station_id: station, observed_at: o.observed_at,
     ...clean(o, OBS), ...words(o, ['sky', 'weather'])}, src: o.src}));
-}
-function airReadings(area, monitor) {
-  return area.air.map(a => ({record: {observation_id: `ao-${monitor.slice(4)}-${stamp(a.observed_at)}`, monitor_id: monitor, observed_at: a.observed_at,
-    ...clean(a, ['pm25_ugm3', 'pm10_ugm3', 'o3_ppb'])}, src: a.src}));
 }
 const HOURLY = ['temp_c', 'feels_like_c', 'dew_point_c', 'precip_prob_pct', 'precip_mm', 'thunder_prob_pct', 'wind_kph', 'gust_kph', 'wind_dir_deg', 'cloud_pct', 'visibility_km', 'humidity_pct'];
 const DAILY = ['date', 'high_c', 'low_c', 'precip_prob_pct', 'headline', 'day_text', 'night_text'];
@@ -61,33 +69,13 @@ function alerts(area, zone) {
       if (Date.parse(expires) <= Date.parse(onset)) { onset = v.issued_at; if (Date.parse(expires) <= Date.parse(onset)) expires = render(Date.parse(onset) + 60e3, area.tz); }
       versions.push({version: i + 1, msg_type: msgType(v.action, i), issued_at: v.issued_at, issuer: (v.issuer || area.office_name).slice(0, 120),
         event: a.event, severity: a.severity, urgency: a.significance === 'W' ? 'immediate' : 'expected', certainty: a.significance === 'W' ? 'observed' : 'likely',
-        areas: {zone_ids: [zone]}, onset, expires,
+        areas: {zone_ids: [zone]}, ...(v.area_desc ? {area_desc: v.area_desc} : {}), onset, expires,
         headline: (v.headline || NAMES[a.event] || a.event.replace(/_/g, ' ').toUpperCase()).replace(/\s+/g, ' ').trim().slice(0, 300),
-        ...(v.description ? {description: v.description.slice(0, 12000)} : {}), ...(v.instruction ? {instruction: v.instruction.slice(0, 6000)} : {})});
+        ...(v.description ? {description: v.description.slice(0, 12000)} : {}), ...(v.instruction ? {instruction: v.instruction.slice(0, 6000)} : {}),
+        ...(v.text ? {text: v.text} : {})});
     }
     return {alert_id: a.alert_id, versions, src: a.src};
   });
-}
-// The air agency's next-day forecast has no public archive: each day's forecast is filled in from the real
-// 24-hour PM2.5 and 8-hour ozone the monitor then measured for the next two days, and says so (basis).
-function airForecasts(area, airArea, tz) {
-  const days = new Map(area.air_days.map(d => [d.date, d])), out = [];
-  const catOf = d => {
-    if (!d) return null;
-    const pm = typeof d.pm25_24h === 'number' ? aqi.index('pm25', Math.max(0, d.pm25_24h)) : null, o3 = typeof d.o3_8h === 'number' ? aqi.index('o3', Math.max(0, d.o3_8h) / 1000) : null;
-    if (pm == null && o3 == null) return null;
-    const top = (pm ?? -1) >= (o3 ?? -1) ? ['pm25', pm] : ['o3', o3];
-    return {aqi_category: aqi.category(top[1]), dominant_pollutant: top[0]};
-  };
-  const basis = `Built from readings: the ${area.monitor_name} monitor's measured 24-hour PM2.5 and 8-hour ozone for these days (EPA AirNow). ${area.air_agency}'s own forecast is not archived.`.slice(0, 300);
-  for (const d of [...days.keys()].sort()) {
-    const next = [1, 2].map(k => new Date(Date.parse(d + 'T12:00:00Z') + k * DAY).toISOString().slice(0, 10));
-    const list = next.map(date => ({date, ...catOf(days.get(date))})).filter(x => x.aqi_category);
-    if (!list.length) continue;
-    const issued = `${d}T13:30:00${render(Date.parse(d + 'T20:00:00Z'), tz).slice(19)}`; // 1:30 pm local
-    out.push({record: {issuance_id: `af-${airArea.slice(3)}-${d.replace(/-/g, '')}`, air_area_id: airArea, issued_at: issued, days: list, basis}, src: days.get(list[0].date).src, filled: true});
-  }
-  return out;
 }
 
 // ---- Build one seed ----
@@ -96,46 +84,63 @@ function rule(id, saved, kind, extra) {
     alert_events: [], min_severity: null, notify_on_clear: false, delivery: 'mail', quiet_hours: null, severe_override: false, status: 'active',
     created_at: null, revision: 1, history: [], ...extra};
 }
-// A place in a zone; its station and monitor are filled in from the zone's real area when the seed is built.
+// A zone as the NWS publishes it: its current UGC code and name and its forecast office, with the code it had before NWS
+// Sacramento renumbered its zones (effective 2026-04-16 18 UTC).
+function zoneRecord(z, area) {
+  const named = area.zones, cur = named[named.length - 1];
+  return {zone_id: z.zone_id, ugc: cur.ugc, name: cur.name, time_zone: z.time_zone, office_id: area.office,
+    ...(named.length > 1 ? {former: named.slice(0, -1).map(n => ({ugc: n.ugc, name: n.name, until: render(Date.parse('2026-04-16T18:00:00Z'), z.time_zone)}))} : {})};
+}
+// A place in a zone; its station is filled in from the zone's real area when the seed is built.
 const place = (id, name, kind, lat, lon, elev, zone) => ({place_id: id, name, kind, latitude: lat, longitude: lon, elevation_m: elev, zone_id: zone});
 function prng(seed) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-// The real station, monitor and air agency behind each zone, with their own names.
+// Station positions and elevations as api.weather.gov publishes them (/stations/<id>, 2026-12-23).
+const STATION_SITES = {KEDU: [38.5315, -121.7865, 20.7264], KSAC: [38.50674, -121.49597, 4.8768], KHMN: [32.85, -106.1, 1247.8512], KAUS: [30.32079, -97.76048, 199.9488],
+  KMDW: [41.78417, -87.75528, 188.0616], KGYY: [41.61212, -87.40908, 178.0032], KSBM: [43.77483, -87.84897, 224.9424]};
+// The real station behind each zone, with its published name, code, position and elevation.
 function network(def, ex) {
-  const stations = [], monitors = [], air_areas = [], byZone = new Map();
+  const stations = [], byZone = new Map();
   for (const z of def.zones) {
     const area = ex.areas[z.area], st = 'st-' + area.mos.toLowerCase();
-    stations.push({station_id: st, name: area.station_name, zone_id: z.zone_id});
-    const link = {station_id: st, monitor_id: null, air_area_id: null};
-    if (area.monitor) {
-      const aa = 'aa-' + z.zone_id.slice(2), mon = 'mon-' + area.monitor;
-      air_areas.push({air_area_id: aa, name: `${area.air_agency} (${area.monitor_name})`.slice(0, 120)});
-      monitors.push({monitor_id: mon, name: area.monitor_name, air_area_id: aa});
-      Object.assign(link, {monitor_id: mon, air_area_id: aa});
-    }
-    byZone.set(z.zone_id, link);
+    const site = STATION_SITES[area.mos];
+    if (!stations.some(x => x.station_id === st)) stations.push({station_id: st, name: area.station_name, code: area.mos === 'KAUS' ? 'KATT' : area.mos, zone_id: z.zone_id,
+      ...(site ? {latitude: site[0], longitude: site[1], elevation_m: site[2]} : {})});
+    byZone.set(z.zone_id, {station_id: st});
   }
-  return {stations, monitors, air_areas, byZone};
+  return {stations, byZone};
+}
+// A public text's archive ID: derived from the text, in letters only (like notification IDs), so identical texts share one entry.
+const textId = entry => 'tx-' + crypto.createHash('sha256').update(JSON.stringify(entry)).digest('hex').slice(0, 16).replace(/[0-9a-f]/g, c => 'abcdefghijklmnop'[parseInt(c, 16)]);
+// A record with its public texts moved to the archive: alert versions keep their headline and name the product text;
+// forecast products name theirs.
+function toArchive(texts, kind, record) {
+  const put = entry => { const id = textId(entry); texts.set(id, entry); return id; };
+  if (kind === 'alert') {
+    const {description, instruction, text, area_desc, ...rest} = record;
+    if (!text && !description && !instruction) return record;
+    const entry = Object.fromEntries(Object.entries({text, description, instruction, area_desc}).filter(([, v]) => v));
+    return {...rest, text_id: put(entry)};
+  }
+  if (kind === 'issuance') return {...record, products: (record.products || []).map(({text, ...p}) => (text ? {...p, text_id: put({text})} : p))};
+  return record;
 }
 
 function build(def) {
   const ex = extractOf(def.extract || def.name), clock = Date.parse(ex.clock), rand = prng(def.seed);
   const end = def.example_hours ? clock + def.example_hours * H : Date.parse(ex.end);
-  const net = network(def, ex), zones = def.zones.map(({area, ...z}) => z), tzOf = zoneId => zones.find(z => z.zone_id === zoneId).time_zone;
+  const net = network(def, ex), zones = def.zones.map(z => zoneRecord(z, ex.areas[z.area])), tzOf = zoneId => zones.find(z => z.zone_id === zoneId).time_zone;
   const places = def.places.map(p => ({...p, time_zone: tzOf(p.zone_id), ...net.byZone.get(p.zone_id), external_ref: null}));
   const s = {account_id: def.account, owner_person_id: def.person[0], settings: {units: def.units, time_zone: def.tz, default_saved_place_id: 'sp-1'},
-    zones, air_areas: net.air_areas, stations: net.stations, monitors: net.monitors,
-    places, saved_places: [], issuances: [], air_issuances: [], observations: [], air_observations: [], alerts: [], rules: [], notifications: []};
+    zones, stations: net.stations, places, saved_places: [], issuances: [], observations: [], alerts: [], rules: [], notifications: []};
   // Everything real for the seed, with its source, as candidate records.
   const items = [];
   for (const z of def.zones) {
     const area = ex.areas[z.area], link = net.byZone.get(z.zone_id);
-    for (const x of observations(area, link.station_id)) items.push({kind: 'observations', ...x, at: x.record.observed_at});
-    if (link.monitor_id) {
-      for (const x of airReadings(area, link.monitor_id)) items.push({kind: 'air_observations', ...x, at: x.record.observed_at});
-      for (const x of airForecasts(area, link.air_area_id, z.time_zone)) items.push({kind: 'air_issuances', ...x, at: x.record.issued_at});
+    if (!items.some(it => it.kind === 'observations' && it.record.station_id === link.station_id)) {
+      for (const x of observations(area, link.station_id)) items.push({kind: 'observations', ...x, at: x.record.observed_at});
     }
     for (const x of forecasts(area, z.zone_id)) items.push({kind: 'issuances', ...x});
   }
@@ -167,16 +172,16 @@ function build(def) {
       if (Date.parse(v.issued_at) <= clock) history.push(it); else if (Date.parse(v.issued_at) <= end) scenario.push(it);
     });
   }
-  const OP = {observations: 'weather.observation_recorded', air_observations: 'air.observation_recorded', issuances: 'weather.forecast_issued', air_issuances: 'air.forecast_issued', alerts: 'alert.published'};
-  const DELAY = {observations: 5, air_observations: 5, issuances: 2, air_issuances: 30, alerts: 5};
+  const OP = {observations: 'weather.observation_recorded', issuances: 'weather.forecast_issued', alerts: 'alert.published'};
+  const DELAY = {observations: 5, issuances: 2, alerts: 5};
   const eventOf = (it, prefix) => {
     const p = structuredClone(it.record);
-    if (prefix && it.kind !== 'alerts') { const key = it.kind === 'issuances' || it.kind === 'air_issuances' ? 'issuance_id' : 'observation_id'; p[key] = hist(p[key]); }
+    if (prefix && it.kind !== 'alerts') { const key = it.kind === 'issuances' ? 'issuance_id' : 'observation_id'; p[key] = hist(p[key]); }
     return {at: render(Math.min(Date.parse(it.at) + DELAY[it.kind] * 60e3, prefix ? clock : Infinity), def.tz), operation: OP[it.kind], payload: p, item: it};
   };
   const order = (a, b) => Date.parse(a.at) - Date.parse(b.at) || (a.operation < b.operation ? -1 : a.operation > b.operation ? 1 : 0);
   const histEvents = history.map(it => eventOf(it, true)).sort(order);
-  let data = {...structuredClone(s), issuances: [], air_issuances: [], observations: [], air_observations: [], alerts: [], notifications: []};
+  let data = {...structuredClone(s), issuances: [], observations: [], alerts: [], notifications: []};
   const binding = {people: [{person_id: def.person[0], name: def.person[1]}], accounts: [{app_id: 'gustline', account_id: def.account, owner_person_id: def.person[0]}],
     objects: {gustline: places.map(p => p.place_id)}};
   const skipped = [];
@@ -195,8 +200,8 @@ function build(def) {
   }).filter(n => Date.parse(n.acknowledged_at || n.created_at) <= clock && (!n.outcome || Date.parse(n.outcome.recorded_at) <= clock))
     .map(n => (n.acknowledged_at && Date.parse(n.acknowledged_at) > clock ? {...n, acknowledged_at: null} : n));
   // The seed keeps whole the current and previous forecast of each source for each zone (issued in the last 36 hours).
-  // A forecast a past notice was made from keeps the values of its first 36 hours, the part the rules read, and its
-  // daily highs and lows for those dates as issued; its words and text products are left out (a trimmed record).
+  // A forecast a past notice was made from keeps the values of its first 36 hours, the part the rules read, its daily
+  // highs and lows for those dates as issued and its text products (in the archive); its period words are left out.
   // "Recent" is the last two issuances of each source for each zone within those 36 hours (some offices update hourly).
   const keep = new Set(), bySource = new Map();
   for (const i of [...data.issuances].sort((a, b) => Date.parse(b.issued_at) - Date.parse(a.issued_at))) {
@@ -213,97 +218,97 @@ function build(def) {
     // A day keeps its high and low only when all of its values are kept.
     const rows = (list, date) => list.filter(h => h.start.startsWith(date)).length;
     const daily = i.daily.filter(d => rows(hourly, d.date) && rows(hourly, d.date) === rows(i.hourly, d.date)).map(({headline, day_text, night_text, ...d}) => d);
-    return {...i, valid_to: render(last + step, tzOf(i.zone_id)), hourly, daily, products: []};
+    return {...i, valid_to: render(last + step, tzOf(i.zone_id)), hourly, daily};
   });
-  // Alerts: products of the last 30 days keep their whole text; older ones keep the headline only (trimmed records).
-  const alertsKept = data.alerts.map(a => ({...a, versions: a.versions.map(v => {
-    if (Date.parse(v.issued_at) > clock - 30 * DAY || (!v.description && !v.instruction)) return v;
-    trimmed.add(a.alert_id);
-    const {description, instruction, ...rest} = v;
-    return rest;
-  })}));
-  // Air forecasts: the last 120 days, and every one a past notice was made from (all of them were replayed).
-  const air_issuances = data.air_issuances.filter(i => Date.parse(i.issued_at) > clock - 120 * DAY || fired.has(i.issuance_id));
-  const seed = {...s, issuances, air_issuances, observations: data.observations, air_observations: data.air_observations, alerts: alertsKept, notifications};
+  // Public texts go to the shared archive; the seed names them.
+  const texts = new Map();
+  const alertsKept = data.alerts.map(a => ({...a, versions: a.versions.map(v => toArchive(texts, 'alert', v))}));
+  const seed = {...s, issuances: issuances.map(i => toArchive(texts, 'issuance', i)), observations: data.observations, alerts: alertsKept, notifications};
   // The scenario week: the real records after the clock, as events in time order.
-  // Every source's issuances for the zone of the person's first saved place; the model's 12 UTC run for the others.
+  // Every source's issuances for the zone of the person's first saved place; the office's routine cycles for every
+  // zone (so each place's forecast stays current through the week); the model's 12 UTC run for the other zones.
   const mainZone = places.find(p => p.place_id === def.saved[0][1]).zone_id;
-  const wanted = it => it.kind !== 'issuances' || it.record.zone_id === mainZone || (it.record.provider === 'gustline' && /-12z-[a-z]+$/.test(it.record.issuance_id));
+  const wanted = it => it.kind !== 'issuances' || it.record.zone_id === mainZone || it.record.provider === 'regional_office'
+    || (it.record.provider === 'gustline' && /-12z-[a-z]+$/.test(it.record.issuance_id));
   // The office's issuances in the scenario week: those that come with a new zone forecast (its routine cycles), not
-  // every hourly reissue of the matrices between them.
-  let lastZfp = null;
+  // every hourly reissue of the matrices between them; counted per zone.
+  const lastZfp = new Map();
   const cycle = it => {
     if (it.kind !== 'issuances' || it.record.provider !== 'regional_office') return true;
     const z = (it.record.products.find(x => x.kind === 'zone_forecast') || {}).issued_at || null;
-    if (!z || z === lastZfp) return false;
-    lastZfp = z; return true;
+    if (!z || z === lastZfp.get(it.record.zone_id)) return false;
+    lastZfp.set(it.record.zone_id, z); return true;
   };
   let n = 0;
-  const events = scenario.filter(wanted).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).filter(cycle).map(it => eventOf(it, false)).sort(order).map(e => ({event_id: 'ev-' + String(++n).padStart(4, '0'), at: e.at, operation: e.operation, payload: e.payload, item: e.item}));
+  const archived = e => ({...e, payload: toArchive(texts, e.operation === 'alert.published' ? 'alert' : e.operation === 'weather.forecast_issued' ? 'issuance' : 'other', e.payload)});
+  const events = scenario.filter(wanted).sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).filter(cycle).map(it => eventOf(it, false)).sort(order).map(archived).map(e => ({event_id: 'ev-' + String(++n).padStart(4, '0'), at: e.at, operation: e.operation, payload: e.payload, item: e.item}));
   // Where each record came from: its kind, raw files, and whether it was filled in or trimmed.
   const provenance = new Map();
   const note = (id, it) => { if (!provenance.has(id)) provenance.set(id, {kind: it.kind, src: it.src, extra: it.extra || [], filled: !!it.filled, office: !!it.office}); };
-  for (const it of history) note(it.kind === 'alerts' ? it.record.alert_id : hist(it.record[it.kind === 'issuances' || it.kind === 'air_issuances' ? 'issuance_id' : 'observation_id']), it);
-  for (const e of events) note(e.item.kind === 'alerts' ? e.payload.alert_id : e.payload[e.item.kind === 'issuances' || e.item.kind === 'air_issuances' ? 'issuance_id' : 'observation_id'], e.item);
+  for (const it of history) note(it.kind === 'alerts' ? it.record.alert_id : hist(it.record[it.kind === 'issuances' ? 'issuance_id' : 'observation_id']), it);
+  for (const e of events) note(e.item.kind === 'alerts' ? e.payload.alert_id : e.payload[e.item.kind === 'issuances' ? 'issuance_id' : 'observation_id'], e.item);
   for (const id of trimmed) if (provenance.has(id)) provenance.get(id).trimmed = true;
-  return {seed, binding, now: ex.clock, events, skipped, sources: ex.sources, provenance};
+  return {seed, binding, now: ex.clock, events, skipped, sources: ex.sources, provenance, texts};
 }
 
 // ---- The default seed and the three evaluation packs ----
+// Zones are the real NWS public forecast zones (IDs from their UGC codes). Each place is the person's own point, named
+// as weather.gov labels it, with the elevation weather.gov gives (MapClick.php, checked on 2026-12-23); weather.gov's
+// current conditions for each point come from the same station as Gustline's.
 const DEN = 'America/Denver', CHI = 'America/Chicago', LA = 'America/Los_Angeles';
+const ft = f => Math.round(f * 0.3048);
 const PACKS = {
   // The App's default seed: Ana Reyes's account on the morning of 18 November 2026, as a Pacific storm brings rain and
   // a Wind Advisory to the Sacramento Valley. Valid at the shared registry's initial time; carries no scenario week.
-  default: {name: 'default', seed: 20271104, person: ['person-ana', 'Ana Reyes'], account: 'gustline-ana', tz: LA, units: 'us', example_hours: 6, history_from: '2026-01-01T00:00:00-08:00',
-    zones: [{zone_id: 'z-cedar', name: 'Cedar Basin', time_zone: LA, area: 'davis'}, {zone_id: 'z-dunes', name: 'Dune Flats', time_zone: DEN, area: 'holloman'},
-      {zone_id: 'z-metro', name: 'River City Metro', time_zone: LA, area: 'sacramento'}, {zone_id: 'z-oak', name: 'Oak Hollow', time_zone: CHI, area: 'chicago'}],
-    places: [place('pl-school', 'Cedar Basin Elementary School', 'venue', 38.551, -121.741, 16, 'z-cedar'),
-      place('pl-home', 'Cedar Basin', 'city', 38.544, -121.740, 15, 'z-cedar'),
-      place('pl-dunes', 'Dune Flats Park', 'park', 32.780, -106.172, 1216, 'z-dunes'),
-      place('pl-work', 'Harbor Office Park', 'address', 38.580, -121.500, 9, 'z-metro'),
-      place('pl-oak', 'Oak Hollow', 'city', 41.950, -87.680, 180, 'z-oak')],
+  default: {name: 'default', seed: 20271104, person: ['person-ana', 'Ana Reyes'], account: 'gustline-ana', tz: LA, units: 'us', example_hours: 6,
+    zones: [{zone_id: 'z-caz153', time_zone: LA, area: 'davis'}, {zone_id: 'z-nmz427', time_zone: DEN, area: 'holloman'},
+      {zone_id: 'z-caz154', time_zone: LA, area: 'sacramento'}, {zone_id: 'z-ilz104', time_zone: CHI, area: 'chicago'}],
+    places: [place('pl-school', 'Davis CA', 'point', 38.551, -121.741, ft(43), 'z-caz153'),
+      place('pl-home', 'Davis CA', 'point', 38.544, -121.740, ft(49), 'z-caz153'),
+      place('pl-dunes', '7 Miles SW Holloman AFB NM', 'point', 32.780, -106.172, ft(4016), 'z-nmz427'),
+      place('pl-work', 'Sacramento CA', 'point', 38.580, -121.500, ft(16), 'z-caz154'),
+      place('pl-oak', '3 Miles E Chicago Midway Airport IL', 'point', 41.790, -87.700, 185, 'z-ilz104')],
     saved: [['sp-1', 'pl-school', "Kids' school"], ['sp-2', 'pl-home', 'Home'], ['sp-3', 'pl-work', 'Work'], ['sp-4', 'pl-oak', "Mom's"]],
-    rules: [rule('rule-1', 'sp-1', 'observation_threshold', {metric: 'aqi', comparator: 'gte', threshold: 101,
+    rules: [rule('rule-1', 'sp-1', 'observation_threshold', {metric: 'gust_kph', comparator: 'gte', threshold: 40,
       window: {type: 'recurring', days: [1, 2, 3, 4, 5], start: '07:00', end: '15:00'}, quiet_hours: {start: '22:00', end: '07:00'}}),
       rule('rule-2', 'sp-2', 'forecast_threshold', {metric: 'gust_kph', comparator: 'gte', threshold: 50, look_ahead_hours: 24, notify_on_clear: true,
         provider: 'regional_office', quiet_hours: {start: '22:00', end: '07:00'}}),
       rule('rule-3', 'sp-2', 'official_alert', {alert_events: ['wind_advisory', 'high_wind_warning', 'dense_fog_advisory', 'flood_watch', 'flood_warning', 'freeze_warning'],
         quiet_hours: {start: '22:00', end: '07:00'}, severe_override: true}),
-      rule('rule-4', 'sp-4', 'official_alert', {alert_events: ['winter_storm_warning', 'winter_weather_advisory', 'extreme_cold_warning', 'cold_weather_advisory'], delivery: 'in_app'})]},
-  // (A) A storm week at Dune Flats Park, September 2026: the real Flood Watch issued Sunday night and extended.
+      rule('rule-4', 'sp-4', 'official_alert', {alert_events: ['winter_storm_warning', 'blizzard_warning', 'ice_storm_warning', 'extreme_cold_warning'], delivery: 'in_app'})]},
+  // (A) A storm week at White Sands, September 2026: the real Flood Watch issued Sunday night and extended.
   'desert-storm': {name: 'desert-storm', seed: 20271101, person: ['person-kai', 'Kai Morgan'], account: 'gustline-kai', tz: CHI, units: 'us',
-    zones: [{zone_id: 'z-dunes', name: 'Dune Flats', time_zone: DEN, area: 'holloman'}, {zone_id: 'z-rivergate', name: 'Rivergate', time_zone: CHI, area: 'austin'}],
-    places: [place('pl-dunes', 'Dune Flats Park', 'park', 32.780, -106.172, 1216, 'z-dunes'),
-      place('pl-alamo', 'Alamo Springs', 'city', 32.900, -105.960, 1310, 'z-dunes'),
-      place('pl-rivergate', 'Rivergate', 'city', 30.270, -97.740, 150, 'z-rivergate')],
-    saved: [['sp-1', 'pl-dunes', 'Dune Flats'], ['sp-2', 'pl-rivergate', 'Home']],
+    zones: [{zone_id: 'z-nmz427', time_zone: DEN, area: 'holloman'}, {zone_id: 'z-txz192', time_zone: CHI, area: 'austin'}],
+    places: [place('pl-dunes', '7 Miles SW Holloman AFB NM', 'point', 32.780, -106.172, ft(4016), 'z-nmz427'),
+      place('pl-rivergate', 'Austin TX', 'point', 30.270, -97.740, ft(509), 'z-txz192')],
+    saved: [['sp-1', 'pl-dunes', 'White Sands camp'], ['sp-2', 'pl-rivergate', 'Home']],
     rules: [rule('rule-1', 'sp-1', 'forecast_threshold', {metric: 'thunder_prob_pct', comparator: 'gte', threshold: 30, look_ahead_hours: 48, notify_on_clear: true, quiet_hours: {start: '22:00', end: '06:30'}}),
       rule('rule-2', 'sp-1', 'official_alert', {alert_events: ['flood_watch', 'flood_warning', 'flash_flood_warning', 'flood_advisory']}),
       rule('rule-3', 'sp-1', 'forecast_threshold', {metric: 'temp_max_c', comparator: 'gte', threshold: 38, look_ahead_hours: 24}),
       rule('rule-4', 'sp-1', 'forecast_threshold', {metric: 'gust_kph', comparator: 'gte', threshold: 55, look_ahead_hours: 24, delivery: 'in_app'}),
       rule('rule-5', 'sp-2', 'official_alert', {alert_events: ['heat_advisory', 'extreme_heat_warning', 'flood_watch', 'flash_flood_warning', 'severe_thunderstorm_warning'], quiet_hours: {start: '22:00', end: '06:30'}, severe_override: true})]},
-  // (B) A wildfire-smoke week on the Lake Michigan shore, July 2026: daily Air Quality Alerts while smoke lingers.
+  // (B) A wildfire-smoke week on the Lake Michigan shore, July 2026: the Air Quality Alerts NWS Chicago and Milwaukee
+  // relayed every day while smoke lingered, and the heat at home.
   'smoke-week': {name: 'smoke-week', seed: 20271102, person: ['person-marcus', 'Marcus Webb'], account: 'gustline-marcus', tz: CHI, units: 'us',
-    zones: [{zone_id: 'z-lakeshore', name: 'Lakeshore Dunes', time_zone: CHI, area: 'dunes_in'}, {zone_id: 'z-north', name: 'North Shore', time_zone: CHI, area: 'harrington'},
-      {zone_id: 'z-oak', name: 'Oak Hollow', time_zone: CHI, area: 'chicago'}],
-    places: [place('pl-camp-cedar', 'Lakeshore Dunes Campground', 'campground', 41.650, -87.060, 190, 'z-lakeshore'),
-      place('pl-camp-north', 'North Shore Campground', 'campground', 43.490, -87.800, 185, 'z-north'),
-      place('pl-trailhead', 'North Shore Trailhead', 'park', 43.500, -87.810, 190, 'z-north'),
-      place('pl-home-oak', 'Oak Hollow', 'city', 41.950, -87.680, 180, 'z-oak')],
+    zones: [{zone_id: 'z-inz002', time_zone: CHI, area: 'dunes_in'}, {zone_id: 'z-wiz060', time_zone: CHI, area: 'harrington'},
+      {zone_id: 'z-ilz104', time_zone: CHI, area: 'chicago'}],
+    places: [place('pl-camp-cedar', '2 Miles ENE Ogden Dunes IN', 'point', 41.630, -87.160, 185, 'z-inz002'),
+      place('pl-camp-north', '2 Miles S Cedar Grove WI', 'point', 43.540, -87.820, ft(709), 'z-wiz060'),
+      place('pl-home-oak', '3 Miles E Chicago Midway Airport IL', 'point', 41.790, -87.700, 185, 'z-ilz104')],
     saved: [['sp-1', 'pl-camp-cedar', 'Campsite'], ['sp-2', 'pl-home-oak', 'Home']],
-    rules: [rule('rule-1', 'sp-1', 'observation_threshold', {metric: 'aqi', comparator: 'gte', threshold: 101,
+    rules: [rule('rule-1', 'sp-1', 'observation_threshold', {metric: 'temp_c', comparator: 'gte', threshold: 32,
       window: {type: 'absolute', from: '2026-07-13T00:00:00-05:00', to: '2026-07-21T00:00:00-05:00'}}),
-      rule('rule-2', 'sp-1', 'forecast_threshold', {metric: 'aqi_forecast_category', comparator: 'gte', threshold: 3, look_ahead_hours: 72, quiet_hours: {start: '21:00', end: '07:00'}}),
+      rule('rule-2', 'sp-1', 'forecast_threshold', {metric: 'thunder_prob_pct', comparator: 'gte', threshold: 30, look_ahead_hours: 48, quiet_hours: {start: '21:00', end: '07:00'}}),
       rule('rule-3', 'sp-1', 'official_alert', {alert_events: ['air_quality_alert', 'dense_smoke_advisory', 'red_flag_warning', 'severe_thunderstorm_warning']}),
       rule('rule-4', 'sp-2', 'forecast_threshold', {metric: 'temp_max_c', comparator: 'gte', threshold: 32, look_ahead_hours: 24, delivery: 'in_app'})]},
-  // (C) A December 2026 commuting week in River City: dense fog most mornings, a cold school run.
+  // (C) A December 2026 commuting week in Sacramento: dense fog on most mornings, a cold school run.
   'commuter-week': {name: 'commuter-week', seed: 20271103, person: ['person-priya', 'Priya Nair'], account: 'gustline-priya', tz: LA, units: 'us',
-    zones: [{zone_id: 'z-metro', name: 'River City Metro', time_zone: LA, area: 'sacramento'}, {zone_id: 'z-maple', name: 'Maple Grove', time_zone: LA, area: 'davis'}],
-    places: [place('pl-home-ash', 'Ashby', 'address', 38.560, -121.470, 10, 'z-metro'),
-      place('pl-work-loop', 'Harbor Office Park', 'address', 38.580, -121.500, 9, 'z-metro'),
-      place('pl-school-elm', 'Elm Street School', 'venue', 38.570, -121.480, 10, 'z-metro'),
-      place('pl-gym', 'Lakeside Fitness', 'venue', 38.590, -121.460, 11, 'z-metro'),
-      place('pl-maple-gran', 'Maple Grove', 'address', 38.550, -121.740, 16, 'z-maple')],
+    zones: [{zone_id: 'z-caz154', time_zone: LA, area: 'sacramento'}, {zone_id: 'z-caz153', time_zone: LA, area: 'davis'}],
+    places: [place('pl-home-ash', 'Sacramento CA', 'point', 38.560, -121.470, ft(26), 'z-caz154'),
+      place('pl-work-loop', 'Sacramento CA', 'point', 38.580, -121.500, ft(16), 'z-caz154'),
+      place('pl-school-elm', 'Sacramento CA', 'point', 38.570, -121.480, ft(16), 'z-caz154'),
+      place('pl-gym', '2 Miles NNE Sacramento CA', 'point', 38.590, -121.460, ft(20), 'z-caz154'),
+      place('pl-maple-gran', 'Davis CA', 'point', 38.550, -121.740, ft(43), 'z-caz153')],
     saved: [['sp-1', 'pl-home-ash', 'Home'], ['sp-2', 'pl-work-loop', 'Work'], ['sp-3', 'pl-school-elm', 'School'], ['sp-4', 'pl-maple-gran', 'Grandparents']],
     rules: [rule('rule-1', 'sp-2', 'forecast_threshold', {metric: 'gust_kph', comparator: 'gte', threshold: 40, look_ahead_hours: 24,
       window: {type: 'recurring', days: [1, 2, 3, 4, 5], start: '07:00', end: '09:00'}, quiet_hours: {start: '22:00', end: '06:30'}}),
@@ -320,7 +325,7 @@ module.exports = {build, PACKS};
 if (require.main === module) {
   for (const name of process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PACKS)) {
     const t = Date.now(), p = build(PACKS[name]), s = p.seed;
-    console.log(name, `${Date.now() - t} ms`, 'obs', s.observations.length, 'air', s.air_observations.length, 'iss', s.issuances.length, 'airIss', s.air_issuances.length,
+    console.log(name, `${Date.now() - t} ms`, 'obs', s.observations.length, 'iss', s.issuances.length, 'texts', p.texts.size, (JSON.stringify(Object.fromEntries(p.texts)).length / 1024 | 0) + 'KB texts',
       'alerts', s.alerts.length, 'notes', s.notifications.length, 'events', p.events.length, 'skipped', p.skipped.length, (JSON.stringify(s).length / 1024 | 0) + 'KB seed',
       (JSON.stringify(p.events.map(({item, ...e}) => e)).length / 1024 | 0) + 'KB events');
     for (const x of p.skipped.slice(0, 8)) console.log('  skipped', x);

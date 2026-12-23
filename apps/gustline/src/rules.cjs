@@ -4,18 +4,24 @@
 const {log, notificationId, effectiveStatus} = require('./common.cjs');
 const {parts, instantOf, render, windowDate, quietRelease, ms, addDays} = require('./time.cjs');
 const {METRICS, SEVERITIES, PROVIDERS} = require('./catalog.cjs');
-const aqi = require('./aqi.cjs');
+const archive = require('./archive.cjs');
 const {affects} = require('./reads.cjs');
 const {withDerived} = require('./derive.cjs');
 
 // Notice text is written for the person, in the account's units: names instead of keys, times as the pages show them.
 const LABELS = {temp_max_c: 'High temperature', temp_min_c: 'Low temperature', temp_c: 'Temperature', feels_like_c: 'Feels-like temperature',
   precip_prob_pct: 'Chance of precipitation', precip_mm: 'Precipitation', thunder_prob_pct: 'Chance of thunder', gust_kph: 'Wind gust',
-  uv_index: 'UV index', aqi: 'AQI', aqi_forecast_category: 'AQI forecast category'};
-const CATEGORY_TEXT = {good: 'Good', moderate: 'Moderate', unhealthy_for_sensitive_groups: 'Unhealthy for Sensitive Groups',
-  unhealthy: 'Unhealthy', very_unhealthy: 'Very Unhealthy', hazardous: 'Hazardous'};
-const POLLUTANT_TEXT = {pm25: 'PM2.5', pm10: 'PM10', o3: 'ozone'};
+  uv_index: 'UV index'};
 const cap = s => s[0].toUpperCase() + s.slice(1);
+// A notice carries the opening of the product's precautionary text (whole sentences, up to 280 characters); the alert
+// itself keeps the whole product.
+function firstSentences(text) {
+  // Links in the product's text stay in the product; the notice leaves them out.
+  const flat = text.replace(/(?:https?:\/\/|www\.)\S+/gi, '').replace(/\s+/g, ' ').replace(/\s+([.,;:])/g, '$1').trim();
+  if (flat.length <= 280) return flat;
+  const cut = flat.slice(0, 280), end = cut.lastIndexOf('. ');
+  return end > 40 ? cut.slice(0, end + 1) : cut.replace(/\s+\S*$/, '') + '…';
+}
 // A rule's value in the account's units, with its unit: "77 °F", "31 mph", "0.25 in", "40%".
 function amount(metric, value, units) {
   const us = units === 'us';
@@ -37,9 +43,7 @@ const dayText = date => new Intl.DateTimeFormat('en-US', {timeZone: 'UTC', weekd
 const clockText = hm => { const [H, M] = hm.split(':').map(Number); return `${(H + 11) % 12 + 1}:${String(M).padStart(2, '0')} ${H < 12 ? 'am' : 'pm'}`; };
 const lower = label => (/^[A-Z]{2,}\b/.test(label) ? label : label[0].toLowerCase() + label.slice(1));
 const compare = (rule, value) => typeof value === 'number' && (rule.comparator === 'gte' ? value >= rule.threshold : value <= rule.threshold);
-const thresholdText = (rule, units) => rule.metric === 'aqi_forecast_category'
-  ? `${CATEGORY_TEXT[aqi.CATEGORIES[rule.threshold - 1]]} or ${rule.comparator === 'gte' ? 'worse' : 'better'}`
-  : `${lower(LABELS[rule.metric])} ${amount(rule.metric, rule.threshold, units)} or ${rule.comparator === 'gte' ? 'higher' : 'lower'}`;
+const thresholdText = (rule, units) => `${lower(LABELS[rule.metric])} ${amount(rule.metric, rule.threshold, units)} or ${rule.comparator === 'gte' ? 'higher' : 'lower'}`;
 function windowText(rule, zone) {
   const w = rule.window;
   if (!w) return '';
@@ -118,7 +122,7 @@ function settle(ctx, data, rule, place, met, evaluated, source, describe) {
 function forecastRules(ctx, data, issuance) {
   const at = ms(ctx.virtual_now);
   for (const rule of active(data, 'forecast_threshold')) {
-    if (rule.metric === 'aqi_forecast_category' || rule.provider !== issuance.provider) continue;
+    if (rule.provider !== issuance.provider) continue;
     const ref = placeFor(data, rule);
     if (!ref || ref.place.zone_id !== issuance.zone_id) continue;
     const end = at + rule.look_ahead_hours * 3600e3, field = METRICS[rule.metric].field, met = new Map(), evaluated = new Set();
@@ -148,58 +152,21 @@ function forecastRules(ctx, data, issuance) {
   }
 }
 
-function airForecastRules(ctx, data, issuance) {
-  const at = ms(ctx.virtual_now);
-  for (const rule of active(data, 'forecast_threshold')) {
-    if (rule.metric !== 'aqi_forecast_category') continue;
-    const ref = placeFor(data, rule);
-    if (!ref || ref.place.air_area_id !== issuance.air_area_id) continue;
-    const zone = ref.place.time_zone, end = at + rule.look_ahead_hours * 3600e3, met = new Map(), evaluated = new Set();
-    for (const day of issuance.days) {
-      const dayStart = instantOf(day.date, '00:00', zone), dayEnd = instantOf(addDays(day.date, 1), '00:00', zone);
-      if (dayEnd <= at || dayStart >= end) continue;
-      // The day's occurrence: its window instance on that date (or the date itself without a window).
-      const probe = rule.window && rule.window.type === 'recurring' ? instantOf(day.date, rule.window.start, zone)
-        : rule.window && rule.window.type === 'absolute' ? Math.max(dayStart, ms(rule.window.from)) : dayStart;
-      const occ = probe < dayEnd ? occurrence(rule, zone, probe) : null;
-      if (!occ) continue;
-      if (compare(rule, aqi.categoryRank(day.aqi_category)) && !met.has(occ) && (rule.window || met.size === 0)) met.set(occ, {occ, day});
-      evaluated.add(occ);
-    }
-    settle(ctx, data, rule, ref.place, met, evaluated, {kind: 'air_issuance', id: issuance.issuance_id, version: null}, (d, isMet) => isMet ? {
-      title: `Air quality forecast ${CATEGORY_TEXT[d.day.aqi_category]} at ${ref.saved.label} on ${dayText(d.day.date)}`,
-      body: `The air-quality forecast issued ${human(ms(issuance.issued_at), zone)} expects ${CATEGORY_TEXT[d.day.aqi_category]} air at ${ref.saved.label} (${ref.place.name}) on ${dayText(d.day.date)}${d.day.dominant_pollutant ? ', mainly from ' + POLLUTANT_TEXT[d.day.dominant_pollutant] : ''}. Your rule: ${thresholdText(rule)} within ${rule.look_ahead_hours} hours${windowText(rule, zone)}.`
-    } : {
-      title: `Air quality forecast no longer reaches your limit at ${ref.saved.label}`,
-      body: `The air-quality forecast issued ${human(ms(issuance.issued_at), zone)} no longer meets your rule (${thresholdText(rule)}) for ${ref.saved.label}.`
-    });
-  }
-}
-
-function observationRules(ctx, data, kind, record) {
+function observationRules(ctx, data, record) {
   for (const rule of active(data, 'observation_threshold')) {
     const ref = placeFor(data, rule);
     if (!ref) continue;
     const zone = ref.place.time_zone, t = ms(record.observed_at);
-    let value, extra = '';
-    if (rule.metric === 'aqi') {
-      if (kind !== 'air' || ref.place.monitor_id !== record.monitor_id) continue;
-      const computed = aqi.compute(data.air_observations.filter(o => o.monitor_id === record.monitor_id), t);
-      if (!computed || computed.observation_id !== record.observation_id) continue;
-      value = computed.aqi;
-      extra = computed.category ? `${CATEGORY_TEXT[computed.category]}, mainly ${POLLUTANT_TEXT[computed.dominant_pollutant]}; ` : '';
-    } else {
-      if (kind !== 'weather' || ref.place.station_id !== record.station_id) continue;
-      value = withDerived(record)[METRICS[rule.metric].field];
-    }
+    if (ref.place.station_id !== record.station_id) continue;
+    const value = withDerived(record)[METRICS[rule.metric].field];
     const occ = occurrence(rule, zone, t);
     if (!occ || typeof value !== 'number') continue;
     const met = compare(rule, value) ? new Map([[occ, {value}]]) : new Map();
-    const label = rule.metric === 'aqi' ? 'Air quality' : LABELS[rule.metric], units = data.settings.units;
+    const label = LABELS[rule.metric], units = data.settings.units;
     settle(ctx, data, rule, ref.place, met, new Set([occ]),
-      {kind: kind === 'air' ? 'air_observation' : 'observation', id: record.observation_id, version: null}, (d, isMet) => isMet ? {
-        title: rule.metric === 'aqi' ? `AQI ${d.value} at ${ref.saved.label}` : `${label} ${amount(rule.metric, d.value, units)} at ${ref.saved.label}`,
-        body: `${label} at ${ref.saved.label} reached ${rule.metric === 'aqi' ? 'AQI ' + d.value + ' (' + extra + 'from the hourly concentration, not NowCast)' : amount(rule.metric, d.value, units)} at ${human(t, zone)}. Your rule: ${thresholdText(rule, units)}${windowText(rule, zone)}.`
+      {kind: 'observation', id: record.observation_id, version: null}, (d, isMet) => isMet ? {
+        title: `${label} ${amount(rule.metric, d.value, units)} at ${ref.saved.label}`,
+        body: `${label} at ${ref.saved.label} reached ${amount(rule.metric, d.value, units)} at ${human(t, zone)}. Your rule: ${thresholdText(rule, units)}${windowText(rule, zone)}.`
       } : {
         title: `${label} back within your limit at ${ref.saved.label}`,
         body: `${label} at ${ref.saved.label} no longer meets your rule (${thresholdText(rule, units)}) as of ${human(t, zone)}.`
@@ -208,7 +175,7 @@ function observationRules(ctx, data, kind, record) {
 }
 
 function alertRules(ctx, data, alert) {
-  const version = alert.versions[alert.versions.length - 1];
+  const version = archive.resolve(alert.versions[alert.versions.length - 1]);
   for (const rule of active(data, 'official_alert')) {
     // A newer version replaces a held notification for an earlier version, even if it no longer matches.
     withdrawHeld(data, n => n.rule_id === rule.rule_id && n.source.kind === 'alert' && n.source.id === alert.alert_id, ctx.virtual_now);
@@ -222,11 +189,11 @@ function alertRules(ctx, data, alert) {
       source: {kind: 'alert', id: alert.alert_id, version: version.version},
       severe: ['severe', 'extreme'].includes(version.severity),
       title: (version.msg_type === 'cancel' ? 'Cancelled: ' : version.msg_type === 'update' ? 'Updated: ' : '') + version.headline,
-      body: `${version.issuer}: ${version.headline}. In effect ${human(ms(version.onset), zone)} to ${human(ms(version.expires), zone)} for ${ref.saved.label} (${ref.place.name}). Severity: ${cap(version.severity)}.${version.instruction ? ' ' + version.instruction : ''}${version.event === 'area_closure' ? ' This notice is informational.' : ''}`});
+      body: `${version.issuer}: ${version.headline}. In effect ${human(ms(version.onset), zone)} to ${human(ms(version.expires), zone)} for ${ref.saved.label} (${ref.place.name}). Severity: ${cap(version.severity)}.${version.instruction ? ' ' + firstSentences(version.instruction) : ''}`});
   }
 }
 
 const active = (data, kind) => data.rules.filter(r => r.status === 'active' && r.kind === kind)
   .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || (a.rule_id < b.rule_id ? -1 : 1));
 
-module.exports = {forecastRules, airForecastRules, observationRules, alertRules, occurrence, human};
+module.exports = {forecastRules, observationRules, alertRules, occurrence, human};

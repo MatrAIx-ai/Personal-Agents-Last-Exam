@@ -24,8 +24,6 @@
   "event_types": [
     "weather.forecast_issued",
     "weather.observation_recorded",
-    "air.observation_recorded",
-    "air.forecast_issued",
     "alert.published",
     "notification.delivery_recorded"
   ],
@@ -38,8 +36,8 @@
     "real_delivery": false
   },
   "limitations": [
-    "No live feeds: the seeds hold archived real NWS, IEM and EPA AirNow records up to their clocks (capabilities.modes is Core's only value, \"synthetic\": the App runs offline on virtual time).",
-    "PM2.5 and PM10 AQI use hourly concentrations, not EPA NowCast; O3 uses the 8-hour rolling mean.",
+    "No live feeds: the seeds hold archived real NWS and IEM records up to their clocks, and the package ships the public NWS product texts and reference tables they name (data/archive); capabilities.modes is Core's only value, \"synthetic\": the App runs offline on virtual time.",
+    "One reference product, weather.gov. No radar or satellite loops, no river hydrographs (water.noaa.gov is a separate NWS product), no NDFD fire-weather grids; the hazards map shows the national hazards from archived snapshots at the seeds' instants plus the account's own alerts.",
     "No global scheduler: time moves through events and Infra's env.advance_time, which runs no App code.",
     "The outbound Mail adapter is invoked explicitly by the example and tests; automatic invocation belongs to the planned runner.",
     "Web pages are served by the shared loopback Web Host; no production remote deployment."

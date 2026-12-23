@@ -41,26 +41,41 @@ const METRICS = {
   precip_mm: {kinds: ['forecast_threshold', 'observation_threshold'], field: 'precip_mm', min: 0, max: 500},
   thunder_prob_pct: {kinds: ['forecast_threshold'], field: 'thunder_prob_pct', min: 0, max: 100},
   gust_kph: {kinds: ['forecast_threshold', 'observation_threshold'], field: 'gust_kph', min: 0, max: 400},
-  uv_index: {kinds: ['forecast_threshold'], field: 'uv_index', min: 0, max: 20},
-  aqi: {kinds: ['observation_threshold'], field: 'aqi', min: 0, max: 500},
-  aqi_forecast_category: {kinds: ['forecast_threshold'], field: 'aqi_category', min: 1, max: 6}
+  uv_index: {kinds: ['forecast_threshold'], field: 'uv_index', min: 0, max: 20}
 };
 
-// The NWS watches, warnings and advisories Gustline carries (named as the NWS names them), the air agencies'
-// alerts, and park closures. The delivered data uses the events of the real records for its areas.
+// The NWS watches, warnings and advisories Gustline carries, named as the NWS names them (Air Quality Alerts are the
+// NWS relays of the air agencies' alerts). The delivered data uses the events of the real records for its areas.
 const ALERT_EVENTS = ['flood_watch', 'flood_warning', 'severe_thunderstorm_watch', 'severe_thunderstorm_warning',
   'heat_advisory', 'excessive_heat_warning', 'wind_advisory', 'winter_storm_warning', 'red_flag_warning',
-  'air_quality_alert', 'smoke_advisory', 'area_closure',
+  'air_quality_alert',
   'flash_flood_warning', 'flood_advisory', 'tornado_watch', 'tornado_warning', 'extreme_heat_warning', 'extreme_heat_watch',
   'high_wind_warning', 'high_wind_watch', 'lake_wind_advisory', 'blowing_dust_advisory', 'dust_storm_warning',
   'winter_storm_watch', 'winter_weather_advisory', 'blizzard_warning', 'ice_storm_warning', 'cold_weather_advisory',
   'extreme_cold_warning', 'extreme_cold_watch', 'freeze_warning', 'freeze_watch', 'frost_advisory', 'fire_weather_watch',
   'dense_fog_advisory', 'dense_smoke_advisory', 'beach_hazards_statement', 'rip_current_statement'];
-// area_closure is informational: it never changes bookings in another App.
-const INFORMATIONAL_EVENTS = ['area_closure'];
 const SEVERITIES = ['minor', 'moderate', 'severe', 'extreme'];
 
-const LIMITS = {saved_places: 20, rules: 25, hourly_hours: 72, daily_days: 7, stale_air_hours: 3, look_ahead_max: 72};
+// The NWS forecast offices whose products the delivered data carries, as weather.gov names them on its pages
+// ("Your local forecast office is Sacramento, CA") and in its page footer (the office's postal address and telephone). Checked against weather.gov's forecast pages on 2026-12-23.
+const OFFICES = {
+  STO: {name: 'Sacramento, CA', full_name: 'National Weather Service Sacramento CA', address: ['3310 El Camino Ave ste 228', 'Sacramento, CA 95821'], phone: '(916) 979-3051'},
+  EPZ: {name: 'El Paso, TX', full_name: 'National Weather Service El Paso Tx/Santa Teresa NM', address: ['7955 Airport Rd', 'Santa Teresa, NM 88008'], phone: '(575) 589-4088'},
+  EWX: {name: 'Austin/San Antonio, TX', full_name: 'National Weather Service Austin/San Antonio TX', address: ['2090 Airport Road', 'New Braunfels, TX 78130'], phone: '(830) 629-0130'},
+  LOT: {name: 'Chicago, IL', full_name: 'National Weather Service Chicago IL', address: ['250 George J Michas Dr.', 'Romeoville, IL 60446'], phone: '815-834-1435'},
+  MKX: {name: 'Milwaukee, WI', footer_name: 'Milwaukee/Sullivan, WI', full_name: 'National Weather Service Milwaukee/Sullivan WI', address: ['N3533 Hardscrabble Road', 'Dousman, WI 53118'], phone: '262-965-2074'}
+};
+
+// The VTEC phenomenon and significance of each event (the hazards map colours them by code).
+const VTEC = {flood_watch: 'FA.A', flood_warning: 'FA.W', flash_flood_warning: 'FF.W', flood_advisory: 'FA.Y', severe_thunderstorm_watch: 'SV.A',
+  severe_thunderstorm_warning: 'SV.W', tornado_watch: 'TO.A', tornado_warning: 'TO.W', heat_advisory: 'HT.Y', excessive_heat_warning: 'EH.W',
+  extreme_heat_warning: 'XH.W', extreme_heat_watch: 'XH.A', wind_advisory: 'WI.Y', high_wind_warning: 'HW.W', high_wind_watch: 'HW.A',
+  lake_wind_advisory: 'LW.Y', blowing_dust_advisory: 'DU.Y', dust_storm_warning: 'DS.W', winter_storm_warning: 'WS.W', winter_storm_watch: 'WS.A',
+  winter_weather_advisory: 'WW.Y', blizzard_warning: 'BZ.W', ice_storm_warning: 'IS.W', cold_weather_advisory: 'CW.Y', extreme_cold_warning: 'EC.W',
+  extreme_cold_watch: 'EC.A', freeze_warning: 'FZ.W', freeze_watch: 'FZ.A', frost_advisory: 'FR.Y', red_flag_warning: 'FW.W', fire_weather_watch: 'FW.A',
+  dense_fog_advisory: 'FG.Y', dense_smoke_advisory: 'SM.Y', beach_hazards_statement: 'BH.S', rip_current_statement: 'RP.S', air_quality_alert: 'AQ.Y'};
+
+const LIMITS = {saved_places: 20, rules: 25, hourly_hours: 72, daily_days: 7, look_ahead_max: 72};
 
 module.exports = {CATALOG_VERSION, PROVIDERS, DEFAULT_PROVIDER, FIELDS, DAILY_FIELDS, METRICS, ALERT_EVENTS,
-  INFORMATIONAL_EVENTS, SEVERITIES, LIMITS};
+  SEVERITIES, LIMITS, OFFICES, VTEC};

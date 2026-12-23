@@ -63,7 +63,7 @@
   },
   {
     "name": "gustline.places.get",
-    "description": "Get one place with its forecast zone, air area, station and monitor.",
+    "description": "Get one place with its NWS forecast zone and office and its observing station.",
     "read_only": true,
     "scope": "gustline.places.get",
     "resource_target": "current account",
@@ -109,13 +109,173 @@
         },
         "place": {
           "$ref": "schemas/seed.schema.json#/$defs/place"
+        },
+        "zone": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "zone_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "ugc": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 6
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "office": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "office_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "full_name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "address": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "maxItems": 4
+                        }
+                      },
+                      "required": [
+                        "office_id",
+                        "name",
+                        "full_name",
+                        "address"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "zone_id",
+                "ugc",
+                "name",
+                "office"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "station": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "station_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "code": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "latitude": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": -90,
+                      "maximum": 90
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "longitude": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": -180,
+                      "maximum": 180
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "elevation_m": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": -500,
+                      "maximum": 9000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "station_id",
+                "name",
+                "code"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
         "status",
         "app_id",
         "version",
-        "place"
+        "place",
+        "zone",
+        "station"
       ],
       "additionalProperties": false
     }
@@ -387,6 +547,89 @@
           },
           "maxItems": 10
         },
+        "zone": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "zone_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "ugc": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 6
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "office": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "office_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "full_name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "address": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "maxItems": 4
+                        }
+                      },
+                      "required": [
+                        "office_id",
+                        "name",
+                        "full_name",
+                        "address"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "zone_id",
+                "ugc",
+                "name",
+                "office"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "not_provided": {
           "type": "array",
           "items": {
@@ -420,6 +663,7 @@
         "granularity",
         "periods",
         "products",
+        "zone",
         "not_provided",
         "other_providers_available"
       ],
@@ -427,8 +671,309 @@
     }
   },
   {
+    "name": "gustline.forecast.point",
+    "description": "Everything a point forecast shows, in one read: the place with its NWS zone, office and station; the current issuance of a source (window, daily periods, hourly periods to 72 hours, its text products' kinds and times); the station's latest observation; the alerts in effect or upcoming (headline and times).",
+    "read_only": true,
+    "scope": "gustline.forecast.point",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "place_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "provider": {
+          "enum": [
+            "gustline",
+            "regional_office"
+          ]
+        }
+      },
+      "required": [
+        "place_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "gustline"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "place": {
+          "$ref": "schemas/seed.schema.json#/$defs/place"
+        },
+        "zone": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "zone_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "ugc": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 6
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "office": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "office_id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "full_name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "address": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "maxItems": 4
+                        }
+                      },
+                      "required": [
+                        "office_id",
+                        "name",
+                        "full_name",
+                        "address"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "zone_id",
+                "ugc",
+                "name",
+                "office"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "station": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "station_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "code": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 8
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "latitude": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": -90,
+                      "maximum": 90
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "longitude": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": -180,
+                      "maximum": 180
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "elevation_m": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": -500,
+                      "maximum": 9000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "station_id",
+                "name",
+                "code"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "units": {
+          "enum": [
+            "metric",
+            "us"
+          ]
+        },
+        "forecast": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "other_providers_available": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "gustline",
+              "regional_office"
+            ]
+          },
+          "maxItems": 5
+        },
+        "latest_observation": {
+          "anyOf": [
+            {
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "alerts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "alert_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "status": {
+                "enum": [
+                  "active",
+                  "upcoming"
+                ]
+              },
+              "headline": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              }
+            },
+            "required": [
+              "alert_id",
+              "status",
+              "headline"
+            ],
+            "additionalProperties": true
+          },
+          "maxItems": 1000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "place",
+        "zone",
+        "station",
+        "as_of",
+        "units",
+        "forecast",
+        "other_providers_available",
+        "latest_observation",
+        "alerts"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "gustline.forecast.history",
-    "description": "List weather or air-quality issuances for a place, newest first, with their supersession status.",
+    "description": "List a source's forecast issuances for a place, newest first, with their supersession status and text products.",
     "read_only": true,
     "scope": "gustline.forecast.history",
     "resource_target": "current account",
@@ -439,12 +984,6 @@
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
         },
-        "kind": {
-          "enum": [
-            "weather",
-            "air"
-          ]
-        },
         "provider": {
           "enum": [
             "gustline",
@@ -453,8 +992,7 @@
         }
       },
       "required": [
-        "place_id",
-        "kind"
+        "place_id"
       ],
       "additionalProperties": false
     },
@@ -658,11 +1196,60 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 120
+            },
+            "code": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "latitude": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "longitude": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "elevation_m": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": -500,
+                  "maximum": 9000
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
             "station_id",
-            "name"
+            "name",
+            "code"
           ],
           "additionalProperties": false
         },
@@ -838,506 +1425,8 @@
     }
   },
   {
-    "name": "gustline.air.current",
-    "description": "Current AQI at a place from its monitor: per-pollutant values, averaging basis (hourly PM concentration, not EPA NowCast; 8-hour O3), category and staleness.",
-    "read_only": true,
-    "scope": "gustline.air.current",
-    "resource_target": "current account",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "place_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        }
-      },
-      "required": [
-        "place_id"
-      ],
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "status": {
-          "const": "ok"
-        },
-        "app_id": {
-          "const": "gustline"
-        },
-        "version": {
-          "type": "object",
-          "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0
-            }
-          },
-          "required": [
-            "epoch",
-            "revision"
-          ],
-          "additionalProperties": false
-        },
-        "place": {
-          "type": "object",
-          "properties": {
-            "place_id": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-            },
-            "name": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 120
-            },
-            "time_zone": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64
-            }
-          },
-          "required": [
-            "place_id",
-            "name",
-            "time_zone"
-          ],
-          "additionalProperties": true
-        },
-        "monitor_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "monitor": {
-          "type": "object",
-          "properties": {
-            "monitor_id": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-            },
-            "name": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 120
-            },
-            "air_area_name": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 120
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          },
-          "required": [
-            "monitor_id",
-            "name",
-            "air_area_name"
-          ],
-          "additionalProperties": false
-        },
-        "as_of": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "observation_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "observed_at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "aqi": {
-          "anyOf": [
-            {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 500
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "category": {
-          "anyOf": [
-            {
-              "enum": [
-                "good",
-                "moderate",
-                "unhealthy_for_sensitive_groups",
-                "unhealthy",
-                "very_unhealthy",
-                "hazardous"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "dominant_pollutant": {
-          "anyOf": [
-            {
-              "enum": [
-                "pm25",
-                "pm10",
-                "o3"
-              ]
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "pollutants": {
-          "type": "object"
-        },
-        "not_provided": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 20
-          },
-          "maxItems": 5
-        },
-        "aqi_table": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 40
-        },
-        "basis": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 200
-        },
-        "stale": {
-          "type": "boolean"
-        }
-      },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "place",
-        "monitor_id",
-        "monitor",
-        "as_of",
-        "observation_id",
-        "observed_at",
-        "aqi",
-        "category",
-        "dominant_pollutant",
-        "pollutants",
-        "not_provided",
-        "aqi_table",
-        "basis",
-        "stale"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "gustline.air.observations",
-    "description": "Monitor observations for a place between two times, each with the AQI, category and per-pollutant values it gave at its hour (same averaging as air.current).",
-    "read_only": true,
-    "scope": "gustline.air.observations",
-    "resource_target": "current account",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "place_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "from": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "to": {
-          "type": "string",
-          "format": "date-time"
-        }
-      },
-      "required": [
-        "place_id",
-        "from",
-        "to"
-      ],
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "status": {
-          "const": "ok"
-        },
-        "app_id": {
-          "const": "gustline"
-        },
-        "version": {
-          "type": "object",
-          "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0
-            }
-          },
-          "required": [
-            "epoch",
-            "revision"
-          ],
-          "additionalProperties": false
-        },
-        "place": {
-          "type": "object",
-          "properties": {
-            "place_id": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-            },
-            "name": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 120
-            },
-            "time_zone": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64
-            }
-          },
-          "required": [
-            "place_id",
-            "name",
-            "time_zone"
-          ],
-          "additionalProperties": true
-        },
-        "monitor": {
-          "type": "object",
-          "properties": {
-            "monitor_id": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-            },
-            "name": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 120
-            },
-            "air_area_name": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 120
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          },
-          "required": [
-            "monitor_id",
-            "name",
-            "air_area_name"
-          ],
-          "additionalProperties": false
-        },
-        "as_of": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "aqi_table": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 40
-        },
-        "observations": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          },
-          "maxItems": 20000
-        }
-      },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "place",
-        "monitor",
-        "as_of",
-        "aqi_table",
-        "observations"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "gustline.air.forecast",
-    "description": "Daily AQI category forecast for a place from the current air-quality issuance.",
-    "read_only": true,
-    "scope": "gustline.air.forecast",
-    "resource_target": "current account",
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "place_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "from_date": {
-          "type": "string",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-        },
-        "to_date": {
-          "type": "string",
-          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
-        }
-      },
-      "required": [
-        "place_id",
-        "from_date",
-        "to_date"
-      ],
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "status": {
-          "const": "ok"
-        },
-        "app_id": {
-          "const": "gustline"
-        },
-        "version": {
-          "type": "object",
-          "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0
-            }
-          },
-          "required": [
-            "epoch",
-            "revision"
-          ],
-          "additionalProperties": false
-        },
-        "place": {
-          "type": "object",
-          "properties": {
-            "place_id": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-            },
-            "name": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 120
-            },
-            "time_zone": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64
-            }
-          },
-          "required": [
-            "place_id",
-            "name",
-            "time_zone"
-          ],
-          "additionalProperties": true
-        },
-        "air_area_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "air_area_name": {
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 120
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "issuance_id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-        },
-        "issued_at": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "as_of": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "days": {
-          "type": "array",
-          "items": {
-            "$ref": "schemas/seed.schema.json#/$defs/air_day"
-          },
-          "maxItems": 7
-        },
-        "narrative": {
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 2000
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
-      },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "place",
-        "air_area_id",
-        "air_area_name",
-        "issuance_id",
-        "issued_at",
-        "as_of",
-        "days",
-        "narrative"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
     "name": "gustline.alerts.list",
-    "description": "Official alerts affecting a place, with status derived at the run's virtual time.",
+    "description": "Official alerts affecting a place, with status derived at the run's virtual time. status takes one status or a list; detail is full (every version with its text, the default), latest (the latest version with its text) or headlines (the latest headline and times).",
     "read_only": true,
     "scope": "gustline.alerts.list",
     "resource_target": "current account",
@@ -1349,11 +1438,36 @@
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
         },
         "status": {
+          "anyOf": [
+            {
+              "enum": [
+                "upcoming",
+                "active",
+                "expired",
+                "cancelled"
+              ]
+            },
+            {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "upcoming",
+                  "active",
+                  "expired",
+                  "cancelled"
+                ]
+              },
+              "maxItems": 4,
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          ]
+        },
+        "detail": {
           "enum": [
-            "upcoming",
-            "active",
-            "expired",
-            "cancelled"
+            "full",
+            "latest",
+            "headlines"
           ]
         }
       },
@@ -1502,6 +1616,351 @@
         "version",
         "as_of",
         "alert"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "gustline.hazards.map",
+    "description": "The watches, warnings and advisories in effect across the lower 48 states at the run's virtual time, by NWS zone or county, with the hazards map's name and colour for each, and the legend.",
+    "read_only": true,
+    "scope": "gustline.hazards.map",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "gustline"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "as_of": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "snapshot_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "ugc": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 6
+              },
+              "code": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 8
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "color": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 7
+              }
+            },
+            "required": [
+              "ugc",
+              "name",
+              "color"
+            ],
+            "additionalProperties": true
+          },
+          "maxItems": 20000
+        },
+        "legend": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "color": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 7
+              },
+              "areas": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "name",
+              "color",
+              "areas"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "snapshot_at",
+        "areas",
+        "legend"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "gustline.glossary.list",
+    "description": "NWS glossary terms and definitions: by first letter, every term (letter \"all\"), or by a word in the term.",
+    "read_only": true,
+    "scope": "gustline.glossary.list",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "letter": {
+          "type": "string",
+          "pattern": "^([A-Z]|#|all)$"
+        },
+        "query": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "gustline"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "letters": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1
+          },
+          "maxItems": 30
+        },
+        "letter": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 3
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "query": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "term": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "definition": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20000
+              },
+              "blocks": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                },
+                "maxItems": 50
+              }
+            },
+            "required": [
+              "term",
+              "definition"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 5000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "letters",
+        "letter",
+        "query",
+        "total",
+        "terms"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "gustline.radio.stations",
+    "description": "NOAA Weather Radio transmitters of a state (by default the states of the account's zones): site, call sign, frequency, office, power, status and counties served.",
+    "read_only": true,
+    "scope": "gustline.radio.stations",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "gustline"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "states": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2
+          },
+          "maxItems": 60
+        },
+        "current_on": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "transmitters": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "maxItems": 2000
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "states",
+        "current_on",
+        "transmitters"
       ],
       "additionalProperties": false
     }
@@ -2087,9 +2546,7 @@
             "precip_mm",
             "thunder_prob_pct",
             "gust_kph",
-            "uv_index",
-            "aqi",
-            "aqi_forecast_category"
+            "uv_index"
           ]
         },
         "comparator": {
@@ -2191,8 +2648,6 @@
               "winter_storm_warning",
               "red_flag_warning",
               "air_quality_alert",
-              "smoke_advisory",
-              "area_closure",
               "flash_flood_warning",
               "flood_advisory",
               "tornado_watch",
@@ -2221,7 +2676,7 @@
               "rip_current_statement"
             ]
           },
-          "maxItems": 38,
+          "maxItems": 36,
           "uniqueItems": true
         },
         "min_severity": {
@@ -2376,9 +2831,7 @@
                 "precip_mm",
                 "thunder_prob_pct",
                 "gust_kph",
-                "uv_index",
-                "aqi",
-                "aqi_forecast_category"
+                "uv_index"
               ]
             },
             "comparator": {
@@ -2480,8 +2933,6 @@
                   "winter_storm_warning",
                   "red_flag_warning",
                   "air_quality_alert",
-                  "smoke_advisory",
-                  "area_closure",
                   "flash_flood_warning",
                   "flood_advisory",
                   "tornado_watch",
@@ -2510,7 +2961,7 @@
                   "rip_current_statement"
                 ]
               },
-              "maxItems": 38,
+              "maxItems": 36,
               "uniqueItems": true
             },
             "min_severity": {

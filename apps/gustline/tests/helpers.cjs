@@ -5,7 +5,7 @@ const H = 3600e3;
 let seq = 0;
 
 // A forecast issuance with `hours` hourly periods starting one hour after issue; `gust(t)` sets each gust.
-function issuance({id, provider = 'gustline', zone = 'z-cedar', tz = 'America/Los_Angeles', issued, hours = 72, gust = () => 20, precip = () => 10, temp = () => 18}) {
+function issuance({id, provider = 'gustline', zone = 'z-caz153', tz = 'America/Los_Angeles', issued, hours = 72, gust = () => 20, precip = () => 10, temp = () => 18}) {
   const start = Date.parse(issued) + H, hourly = [];
   for (let i = 0; i < hours; i++) {
     const t = start + i * H;
@@ -15,14 +15,15 @@ function issuance({id, provider = 'gustline', zone = 'z-cedar', tz = 'America/Lo
     valid_to: render(start + hours * H, tz), hourly, daily: [{date: render(start, tz).slice(0, 10), high_c: 22, low_c: 12, precip_prob_pct: 30, headline: 'Breezy'}], products: []};
 }
 const forecastEvent = (at, payload) => ({event_id: 'ev-' + (++seq), at, operation: 'weather.forecast_issued', payload});
-const airEvent = (at, observedAt, pm25, extra = {}) => ({event_id: 'ev-' + (++seq), at, operation: 'air.observation_recorded',
-  payload: {observation_id: 'ao-' + seq, monitor_id: 'mon-cedar', observed_at: observedAt, pm25_ugm3: pm25, ...extra}});
+// A report from the school's station (University Airport) with a gust, in km/h.
+const gustEvent = (at, observedAt, gust, extra = {}) => ({event_id: 'ev-' + (++seq), at, operation: 'weather.observation_recorded',
+  payload: {observation_id: 'ob-t' + seq, station_id: 'st-kedu', observed_at: observedAt, temp_c: 18, wind_kph: Math.round(gust / 1.6), gust_kph: gust, ...extra}});
 const alertEvent = (at, payload) => ({event_id: 'ev-' + (++seq), at, operation: 'alert.published', payload});
-const alert = (fields) => ({alert_id: 'al-1', version: 1, msg_type: 'alert', issuer: 'Cedar Basin Weather Office',
-  event: 'flood_watch', severity: 'moderate', urgency: 'expected', certainty: 'likely', areas: {zone_ids: ['z-cedar']},
-  onset: '2026-10-09T12:00:00-07:00', expires: '2026-10-10T12:00:00-07:00', headline: 'Flood watch for Cedar Basin',
+const alert = (fields) => ({alert_id: 'al-1', version: 1, msg_type: 'alert', issuer: 'National Weather Service Sacramento CA',
+  event: 'flood_watch', severity: 'moderate', urgency: 'expected', certainty: 'likely', areas: {zone_ids: ['z-caz153']},
+  onset: '2026-10-09T12:00:00-07:00', expires: '2026-10-10T12:00:00-07:00', headline: 'FLOOD WATCH IN EFFECT FROM FRIDAY AFTERNOON THROUGH SATURDAY AFTERNOON',
   ...((fields.version || 1) > 1 ? {references: [{alert_id: fields.alert_id || 'al-1', version: (fields.version || 1) - 1}]} : {}), ...fields});
 const deliveryEvent = (at, notificationId, status, code = null, extra = {}) => ({event_id: 'ev-' + (++seq), at,
   operation: 'notification.delivery_recorded', payload: {notification_id: notificationId, status, code, router_event_id: status === 'committed' ? 'router-abc' : null, ...extra}});
 
-module.exports = {issuance, forecastEvent, airEvent, alertEvent, alert, deliveryEvent};
+module.exports = {issuance, forecastEvent, gustEvent, alertEvent, alert, deliveryEvent};

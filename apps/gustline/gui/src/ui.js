@@ -79,17 +79,6 @@ export function unitsOf(units) {
     high: us ? 'high_f' : 'high_c', low: us ? 'low_f' : 'low_c', T: us ? '°F' : '°C', other: us ? '°C' : '°F', W: us ? 'mph' : 'km/h', V: us ? 'mi' : 'km', P: us ? 'in' : 'mm'};
 }
 export const round = v => (typeof v === 'number' ? Math.round(v) : null);
-// Rule measures are stored in metric units (the App's catalog); the pages show and take them in the account's units.
-const RULE_UNITS = {temp: ['°C', '°F', v => v * 9 / 5 + 32, v => (v - 32) * 5 / 9], gust: ['km/h', 'mph', v => v / 1.609344, v => v * 1.609344],
-  precip: ['mm', 'in', v => v / 25.4, v => v * 25.4]};
-const ruleUnit = metric => (/^(temp|feels_like)/.test(metric) ? RULE_UNITS.temp : metric === 'gust_kph' ? RULE_UNITS.gust : metric === 'precip_mm' ? RULE_UNITS.precip : null);
-export function ruleMeasure(metric, units) {
-  const r = ruleUnit(metric), us = units === 'us';
-  if (!r) return {unit: /_pct$/.test(metric) ? '%' : '', show: v => v, take: v => v};
-  const digits = r === RULE_UNITS.precip ? (us ? 100 : 10) : us ? 1 : 10;
-  return {unit: us ? r[1] : r[0], show: v => (typeof v === 'number' ? Math.round((us ? r[2](v) : v) * digits) / digits : v),
-    take: v => (us ? Math.round(r[3](v) * 100) / 100 : v)};
-}
 export const otherTemp = (v, us) => (typeof v !== 'number' ? null : us ? Math.round((v - 32) * 5 / 9) : Math.round(v * 9 / 5 + 32));
 // Coordinates are always shown to two decimals.
 export const latLon = p => `${p.latitude.toFixed(2)}°N ${Math.abs(p.longitude).toFixed(2)}°W`;
@@ -99,18 +88,9 @@ export const compass = deg => (typeof deg === 'number' ? DIRS[Math.round(((deg %
 export const show = (v, suffix = '') => (v === null || v === undefined ? '—' : `${v}${suffix}`);
 
 // ---- Names for API keys ----
-export const PROVIDERS = {gustline: 'Gustline model', regional_office: 'Regional Weather Office'};
+export const PROVIDERS = {regional_office: 'NWS forecast office', gustline: 'Gustline model'};
 export const providerName = p => PROVIDERS[p] || titleCase(p);
 export const eventName = e => titleCase(e);
-export const POLLUTANTS = {pm25: 'PM2.5', pm10: 'PM10', o3: 'Ozone'};
-export const AQI = {
-  good: ['Good', '#00e400', '#000'], moderate: ['Moderate', '#ffff00', '#000'],
-  unhealthy_for_sensitive_groups: ['Unhealthy for Sensitive Groups', '#ff7e00', '#000'], unhealthy: ['Unhealthy', '#ff0000', '#fff'],
-  very_unhealthy: ['Very Unhealthy', '#8f3f97', '#fff'], hazardous: ['Hazardous', '#7e0023', '#fff']
-};
-export const AQI_ORDER = Object.keys(AQI);
-export const aqiName = c => (AQI[c] ? AQI[c][0] : '—');
-export const aqiSwatch = (c, text = aqiName(c)) => h('span', {class: 'aqi-swatch aqi-' + (c || 'none')}, text);
 // Severity colours for alerts (used in the hazards map legend and the alert list).
 export const EVENT_COLORS = {flood_watch: '#2e8b57', flood_warning: '#00ff00', severe_thunderstorm_watch: '#db7093', severe_thunderstorm_warning: '#ffa500',
   heat_advisory: '#ff7f50', excessive_heat_warning: '#c71585', wind_advisory: '#d2b48c', winter_storm_warning: '#ff69b4', red_flag_warning: '#ff1493',
@@ -153,6 +133,7 @@ export function canvas(cls, label, draw, attrs = {}) {
     const g = c.getContext('2d'); g.scale(k, k); g.clearRect(0, 0, w, hh); draw(g, w, hh);
   };
   new ResizeObserver(paint).observe(c);
+  c.repaint = paint; // for drawings whose data (map outlines, tiles) arrive after the page is shown
   return c;
 }
 
@@ -228,6 +209,33 @@ export function convertRecord(rec, from, to) {
   }
   return out;
 }
-export const pageUnits = ctx => { const q = ctx.query.get('unit'); return q === 'si' ? 'metric' : q === 'us' ? 'us' : ctx.shell.settings.units; };
-// A wind speed in the account's unit (mph or km/h) as mph, knots or km/h.
-export const windIn = (v, us, unit) => { if (typeof v !== 'number') return null; const mph = us ? v : v / 1.609344; return unit === 'kt' ? mph / 1.150779 : unit === 'kmh' ? mph * 1.609344 : mph; };
+// The page's unit system: ?unit=si / ?unit=us, else the account's (as a read reports it in `units`).
+export const pageUnits = (ctx, account) => { const q = ctx.query.get('unit'); return q === 'si' ? 'metric' : q === 'us' ? 'us' : account || 'us'; };
+// A wind speed in the account's unit (mph or km/h) as mph, knots, km/h or m/s.
+export const windIn = (v, us, unit) => { if (typeof v !== 'number') return null; const mph = us ? v : v / 1.609344; return unit === 'kt' ? mph / 1.150779 : unit === 'kmh' ? mph * 1.609344 : unit === 'ms' ? mph * 0.44704 : mph; };
+// "302 PM PDT Fri Oct 9 2026", the time line of a weather.gov text product.
+export function productTime(iso, tz) {
+  const w = wall(iso);
+  return `${(w.H + 11) % 12 + 1}${String(w.M).padStart(2, '0')} ${w.H < 12 ? 'AM' : 'PM'} ${zoneAbbr(iso, tz)} ${w.weekday.slice(0, 3)} ${MONTHS[w.mo - 1]} ${w.d} ${w.y}`;
+}
+// "18 Nov 08:53 AM PST", the "Last update" of current conditions on a point forecast.
+export function obStamp(iso, tz) {
+  const w = wall(iso);
+  return `${w.d} ${MONTHS[w.mo - 1]} ${String((w.H + 11) % 12 + 1).padStart(2, '0')}:${String(w.M).padStart(2, '0')} ${w.H < 12 ? 'AM' : 'PM'} ${zoneAbbr(iso, tz)}`;
+}
+// "9am PST Nov 18, 2026", the "Forecast Valid" times of a point forecast.
+export const validStamp = (iso, tz) => { const w = wall(iso); return `${clock(w).replace(' ', '')} ${zoneAbbr(iso, tz)} ${MONTHS[w.mo - 1]} ${w.d}, ${w.y}`; };
+// "National Weather Service Sacramento CA" → "NWS Sacramento, CA", as product pages say who issued them.
+export const issuedBy = issuer => String(issuer || '').replace(/^National Weather Service\s+/, 'NWS ').replace(/ ([A-Z]{2})$/, ', $1');
+// A wind as weather.gov writes it in current conditions and observation tables: "SW 12 G 24", "Calm".
+export function windWords(dirDeg, speed, gust) {
+  if (typeof speed !== 'number') return '';
+  const s = Math.round(speed), g = typeof gust === 'number' && Math.round(gust) > s ? Math.round(gust) : null;
+  if (s === 0 && !g) return 'Calm';
+  return `${compass(dirDeg) || 'Vrbl'} ${s}${g ? ' G ' + g : ''}`;
+}
+// A file the page generates (the XML of the shown forecast hours), offered as a download link.
+export function downloadLink(text, filename, type, attrs, ...children) {
+  const url = URL.createObjectURL(new Blob([text], {type}));
+  return h('a', {href: url, download: filename, ...attrs}, ...children);
+}

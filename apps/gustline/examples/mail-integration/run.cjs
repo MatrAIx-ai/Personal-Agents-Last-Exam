@@ -77,7 +77,7 @@ async function main() {
   const w = await world(true);
   try {
     const before = (await w.inbox()).length;
-    await w.apply(require('../../tests/minimal-scenario.json'));                         // AQI 132 at Kids' school, Fri 10:05
+    await w.apply(require('../../tests/minimal-scenario.json'));                         // gust 30 mph at Kids' school, Fri 10:05
     const first = await publisher.deliver({infra: w.gustline, router: w.router});
     assert.equal(first.length, 1);
     assert.equal(first[0].receipt.status, 'committed', JSON.stringify(first[0].receipt));
@@ -86,7 +86,7 @@ async function main() {
     assert.equal(n.outcome.router_event_id, first[0].receipt.event_id);
     const got = await w.mail.call('mail.get', {id: first[0].receipt.event_id});
     assert.equal(got.status, 'ok');
-    assert.equal(got.message.subject, "AQI 132 at Kids' school");
+    assert.equal(got.message.subject, "Wind gust 30 mph at Kids' school");
     assert.equal((await w.inbox()).length, before + 1);
     report.case1_delivered = {notification_id: n.notification_id, mail_message_id: got.message.id, subject: got.message.subject};
     // Case 2: republishing the same notification is a duplicate; Mail is unchanged.

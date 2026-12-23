@@ -2,11 +2,11 @@
 // Account history from 2025-01-01 up to the start of a fixture or pack.
 //
 // Weather follows a simple seasonal climate for each place (monthly afternoon highs, wet days, diurnal
-// range, a lapse rate for elevation), so January in Lakeport is cold and July in Dune Flats is hot. What is
+// range, a lapse rate for elevation), so January in Chicago is cold and July in the Tularosa Basin is hot. What is
 // kept, and readable through the App's own tools:
 //   - one afternoon observation per day for every saved place's station (`gustline.observations.get`);
 //   - past official alerts, about a quarter of them extended or cancelled later (`gustline.alerts.list` / `get`);
-//   - the forecast issuances, air forecasts and observations that past rules fired on
+//   - the forecast issuances and observations that past rules fired on
 //     (`gustline.forecast.history`, `gustline.observations.get`);
 //   - the notifications those produced, made by replaying the events through Gustline's own handlers in
 //     time order, so each has exactly the trigger key, text and status rules the App itself produces.
@@ -15,7 +15,6 @@
 const plugin = require('../plugin.cjs');
 const {render, instantOf, addDays, parts} = require('../src/time.cjs');
 const {METRICS} = require('../src/catalog.cjs');
-const {CATEGORIES} = require('../src/aqi.cjs');
 const {enrich} = require('./discussion.cjs');
 
 const H = 3600e3, DAY = 24 * H;
@@ -57,8 +56,7 @@ const ALERT_TEXT = {
   wind_advisory: ['Wind Advisory', 'minor', 'Secure outdoor objects; driving high-profile vehicles will be difficult.', [8, 16]],
   winter_storm_warning: ['Winter Storm Warning', 'severe', 'Travel could be very difficult; keep an emergency kit in your car.', [18, 36]],
   red_flag_warning: ['Red Flag Warning', 'moderate', 'Avoid outdoor burning and anything that can throw a spark.', [10, 14]],
-  air_quality_alert: ['Air Quality Alert', 'moderate', 'Sensitive groups should limit time outdoors.', [24, 48]],
-  smoke_advisory: ['Smoke Advisory', 'moderate', 'People with asthma or heart disease should limit time outdoors.', [24, 72]]
+  air_quality_alert: ['Air Quality Alert', 'moderate', 'Sensitive groups should limit time outdoors.', [24, 48]]
 };
 // "1:30 PM Thursday", the way alert headlines state times.
 const clock = (instant, tz) => new Date(instant).toLocaleString('en-US', {timeZone: tz, hour: 'numeric', minute: '2-digit', weekday: 'long'})
@@ -110,11 +108,9 @@ function trigger(rand, rule, place, date, natural) {
   if (rule.metric === 'thunder_prob_pct' && c.highs[m - 1] < 20) return null;
   if (rule.metric === 'precip_prob_pct' && c.wet[m - 1] < 3) return null;
   if (rule.metric === 'precip_mm' && rule.comparator === 'gte' && natural === 0) return null;
-  const whole = ['precip_prob_pct', 'thunder_prob_pct', 'aqi'].includes(rule.metric);
+  const whole = ['precip_prob_pct', 'thunder_prob_pct'].includes(rule.metric);
   return Math.min(metric.max, Math.max(metric.min, whole ? Math.round(value) : round(value)));
 }
-// PM2.5 (µg/m³) whose hourly AQI is at least `aqi`; smoke months reach higher.
-const pmFor = (rand, aqi, smoky) => round(Math.max(35.5, (aqi - 101) / 49 * 20 + 35.5) + rand() * (smoky ? 60 : 14));
 
 // Events for one rule in one month, or [] when that month has none.
 function ruleEvents(rand, data, rule, month, n = 0) {
@@ -127,15 +123,6 @@ function ruleEvents(rand, data, rule, month, n = 0) {
   const hour = w ? +w.start.slice(0, 2) + Math.floor(rand() * Math.max(1, +w.end.slice(0, 2) - +w.start.slice(0, 2))) : 9 + Math.floor(rand() * 10);
   const target = instantOf(day, String(hour).padStart(2, '0') + ':00', tz), issued = target - (12 + Math.floor(rand() * 9)) * H;
   const id = `h-${rule.rule_id}-${month.ym}` + (n ? '-' + 'abc'[n] : '');
-  if (rule.kind === 'forecast_threshold' && rule.metric === 'aqi_forecast_category') {
-    // Smoke in fire season; otherwise only winter inversions with wood smoke, at the threshold itself.
-    const inversion = [11, 12, 1].includes(month.m) && rand() < 0.35;
-    if (!place.air_area_id || (!smoky && !inversion)) return [];
-    const cat = Math.min(5, rule.threshold + (smoky && rand() < 0.25 ? 1 : 0));
-    return [{at: render(issued + 2 * 60e3, tz), operation: 'air.forecast_issued', payload: {issuance_id: id, air_area_id: place.air_area_id,
-      issued_at: render(issued, tz), days: [{date: day, aqi_category: CATEGORIES[cat], dominant_pollutant: 'pm25'}, {date: addDays(day, 1), aqi_category: CATEGORIES[Math.max(1, cat - 1)], dominant_pollutant: 'pm25'}],
-      narrative: smoky ? 'Wildfire smoke is expected to reach the area.' : 'A strong inversion will trap wood smoke near the ground overnight.'}}];
-  }
   const wet = isWet(rand, place, day);
   if (rule.kind === 'forecast_threshold') {
     const field = METRICS[rule.metric].field, hourly = [];
@@ -150,11 +137,6 @@ function ruleEvents(rand, data, rule, month, n = 0) {
     if (field === 'temp_c') at.feels_like_c = value;
     return [{at: render(issued + 2 * 60e3, tz), operation: 'weather.forecast_issued', payload: {issuance_id: id, provider: rule.provider,
       zone_id: place.zone_id, issued_at: render(issued, tz), valid_from: render(from, tz), valid_to: render(from + 8 * H, tz), hourly, daily: [], products: []}}];
-  }
-  if (rule.metric === 'aqi') {
-    if (!place.monitor_id || (!smoky && rand() < 0.75)) return [];
-    return [{at: render(target + 5 * 60e3, tz), operation: 'air.observation_recorded',
-      payload: {observation_id: id, monitor_id: place.monitor_id, observed_at: render(target, tz), pm25_ugm3: pmFor(rand, rule.threshold, smoky), o3_ppb: round(20 + rand() * 30)}}];
   }
   if (!place.station_id) return [];
   const weather = hourWeather(rand, place, day, hour, wet), field = METRICS[rule.metric].field, value = trigger(rand, rule, place, day, weather[field]);
@@ -218,34 +200,6 @@ function dailyObservations(rand, data, until) {
   return out;
 }
 
-// One early-afternoon reading per day for each saved place's air monitor: PM2.5 and PM10 from the season
-// (winter inversions with wood smoke, multi-day wildfire-smoke episodes in the climate's smoke months, dust
-// in the desert) and ozone higher in summer. One reading a day gives a PM AQI; ozone's 8-hour mean needs eight
-// hourly readings, so history rows carry the ozone concentration without an ozone AQI.
-function dailyAirObservations(rand, data, until) {
-  const out = [], monitors = new Map();
-  for (const s of data.saved_places) {
-    const p = data.places.find(x => x.place_id === s.place_id);
-    if (p.monitor_id && !monitors.has(p.monitor_id)) monitors.set(p.monitor_id, p);
-  }
-  for (const [monitor, place] of monitors) {
-    const c = climateOf(place), desert = c === CLIMATES.high_desert;
-    let episode = 0; // days of smoke left in the current episode
-    for (let d = '2025-01-01'; d < until.slice(0, 10); d = addDays(d, 1)) {
-      const m = +d.slice(5, 7), wet = isWet(rand, place, d), winter = [11, 12, 1, 2].includes(m);
-      if (!episode && c.smoke.includes(m) && rand() < 0.07) episode = 2 + Math.floor(rand() * 5);
-      const smoke = episode ? 25 + rand() * 70 : 0;
-      if (episode) episode--;
-      const pm25 = round(Math.max(1.5, (winter ? 9 : 5.5) + (rand() - 0.4) * (winter ? 10 : 5) + smoke - (wet ? 3 : 0)));
-      const pm10 = Math.round(pm25 * (1.6 + rand() * 0.6) + (desert && !wet ? 10 + rand() * 30 : 4 + rand() * 8));
-      const o3 = round(Math.max(8, c.highs[m - 1] * 1.3 + 8 + (rand() - 0.5) * 14 - (wet ? 10 : 0)));
-      out.push({observation_id: `h-ao-${monitor.replace(/^mon-/, '')}-${d}`, monitor_id: monitor, observed_at: render(instantOf(d, '14:00', place.time_zone), place.time_zone),
-        pm25_ugm3: pm25, pm10_ugm3: pm10, o3_ppb: o3});
-    }
-  }
-  return out;
-}
-
 // Returns the seed with history merged in. `until` is the first date of the fixture's own activity;
 // nothing in history is dated on or after it.
 function backfill(seed, binding, rand, until) {
@@ -257,8 +211,7 @@ function backfill(seed, binding, rand, until) {
     const at = render(Date.parse(created(i, tz)) + (5 + i) * 60e3, tz);
     return {...r, created_at: at, history: r.history.map((h, k) => (k === 0 ? {...h, at} : h))};
   });
-  let data = {...structuredClone(seed), saved_places: saved, rules: structuredClone(rules), issuances: [], air_issuances: [], observations: [],
-    air_observations: [], alerts: [], notifications: []};
+  let data = {...structuredClone(seed), saved_places: saved, rules: structuredClone(rules), issuances: [], observations: [], alerts: [], notifications: []};
   const events = [];
   for (const month of months(until)) {
     for (const zone of data.zones) events.push(...alertEvents(rand, data, zone, month));
@@ -285,13 +238,8 @@ function backfill(seed, binding, rand, until) {
   });
   const observations = [...dailyObservations(rand, data, render(cutoff, 'UTC')), ...data.observations]
     .sort((a, b) => Date.parse(a.observed_at) - Date.parse(b.observed_at));
-  // Readings on a day the replayed rule history already has one are left to that one.
-  const ruleDays = new Set(data.air_observations.map(o => o.monitor_id + o.observed_at.slice(0, 10)));
-  const air = [...dailyAirObservations(rand, data, render(cutoff, 'UTC')).filter(o => !ruleDays.has(o.monitor_id + o.observed_at.slice(0, 10))), ...data.air_observations]
-    .sort((a, b) => Date.parse(a.observed_at) - Date.parse(b.observed_at));
   const issuances = [...data.issuances, ...seed.issuances].map(i => enrich(structuredClone(i), seed.zones));
-  return {...seed, saved_places: saved, rules, issuances, air_issuances: [...data.air_issuances, ...seed.air_issuances],
-    observations: [...observations, ...seed.observations], air_observations: [...air, ...seed.air_observations],
+  return {...seed, saved_places: saved, rules, issuances, observations: [...observations, ...seed.observations],
     alerts: [...data.alerts, ...seed.alerts], notifications: [...notifications, ...seed.notifications]};
 }
 

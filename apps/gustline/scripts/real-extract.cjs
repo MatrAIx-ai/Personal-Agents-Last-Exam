@@ -16,8 +16,7 @@
 //   mos/<KSTN>-GFS-*.csv               NWS GFS MOS guidance: the "Gustline model", 3-hourly values as printed
 //   vtec/events/*.json, aqa/AQA*.txt   NWS watches, warnings and advisories (every product of each event) and Air
 //                                      Quality Alert messages, their text as issued
-//   airnow-hourly/, airnow-daily/      EPA AirNow monitor readings
-// Station, monitor, agency and office names are the sources' own. Place and zone names stay Gustline's (invented).
+// Station, office and zone names are the sources' own (NWS zone names as published).
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const {pfmIssues, zfpIssues} = require('./real-office.cjs');
 const RAW = process.env.GUSTLINE_RAW || path.join(process.env.HOME || '', 'PALE-raw/gustline');
@@ -27,19 +26,19 @@ const COLLECTED = '2026-12-14';
 // One real area per Gustline zone. `ugc` lists the NWS zone codes (NWS Sacramento renumbered its zones on 2026-04-16).
 const AREAS = {
   davis: {tz: 'America/Los_Angeles', asos: 'EDU', station_name: 'University Airport', mos: 'KEDU', office: 'STO', office_name: 'National Weather Service Sacramento CA',
-    pfm: 'Sacramento Intl-Sacramento CA', ugc: ['CAZ017', 'CAZ153'], aqa: null, monitor: '061130004', monitor_name: 'Davis - UCD Campus', air_agency: 'California Air Resources Board'},
+    pfm: 'Sacramento Intl-Sacramento CA', ugc: ['CAZ017', 'CAZ153'], aqa: null},
   sacramento: {tz: 'America/Los_Angeles', asos: 'SAC', station_name: 'Sacramento Executive Airport', mos: 'KSAC', office: 'STO', office_name: 'National Weather Service Sacramento CA',
-    pfm: 'Sacramento Exec-Sacramento CA', ugc: ['CAZ017', 'CAZ154'], aqa: null, monitor: '060670010', monitor_name: 'Downtown Sacramento - T Street', air_agency: 'California Air Resources Board'},
+    pfm: 'Sacramento Exec-Sacramento CA', ugc: ['CAZ017', 'CAZ154'], aqa: null},
   holloman: {tz: 'America/Denver', asos: 'HMN', station_name: 'Holloman Air Force Base', mos: 'KHMN', office: 'EPZ', office_name: 'National Weather Service El Paso Tx/Santa Teresa NM',
-    pfm: 'White Sands Headquarters-Dona Ana NM', ugc: ['NMZ427'], aqa: null, monitor: null},
-  austin: {tz: 'America/Chicago', asos: 'ATT', station_name: 'Austin Camp Mabry', mos: 'KAUS', office: 'EWX', office_name: 'National Weather Service Austin/San Antonio TX',
-    pfm: 'Austin Camp Mabry-Travis TX', ugc: ['TXZ192'], aqa: null, monitor: null},
+    pfm: 'White Sands Headquarters-Dona Ana NM', ugc: ['NMZ427'], aqa: null},
+  austin: {tz: 'America/Chicago', asos: 'ATT', station_name: 'Austin City Austin Camp Mabry', mos: 'KAUS', office: 'EWX', office_name: 'National Weather Service Austin/San Antonio TX',
+    pfm: 'Austin Camp Mabry-Travis TX', ugc: ['TXZ192'], aqa: null},
   dunes_in: {tz: 'America/Chicago', asos: 'GYY', station_name: 'Gary Regional Airport', mos: 'KGYY', office: 'LOT', office_name: 'National Weather Service Chicago IL',
-    pfm: 'Valparaiso-Porter IN', ugc: ['INZ002'], aqa: 'AQALOT', monitor: '181270024', monitor_name: 'Ogden Dunes', air_agency: 'Indiana Dept. of Environmental Management'},
+    pfm: 'Valparaiso-Porter IN', ugc: ['INZ002'], aqa: 'AQALOT'},
   harrington: {tz: 'America/Chicago', asos: 'SBM', station_name: 'Sheboygan County Memorial Airport', mos: 'KSBM', office: 'MKX', office_name: 'National Weather Service Milwaukee/Sullivan WI',
-    pfm: 'Sheboygan-Sheboygan WI', ugc: ['WIZ060'], aqa: 'AQAMKX', monitor: '550890009', monitor_name: 'Harrington Beach', air_agency: 'Wisconsin Dept. of Natural Resources'},
-  chicago: {tz: 'America/Chicago', asos: 'MDW', station_name: 'Chicago Midway Airport', mos: 'KMDW', office: 'LOT', office_name: 'National Weather Service Chicago IL',
-    pfm: 'Chicago Midway Airport-Cook IL', ugc: ['ILZ104'], aqa: 'AQALOT', monitor: '170310076', monitor_name: 'CHI_COM', air_agency: 'Illinois EPA'}
+    pfm: 'Sheboygan-Sheboygan WI', ugc: ['WIZ060'], aqa: 'AQAMKX'},
+  chicago: {tz: 'America/Chicago', asos: 'MDW', station_name: 'Chicago, Chicago Midway Airport', mos: 'KMDW', office: 'LOT', office_name: 'National Weather Service Chicago IL',
+    pfm: 'Chicago Midway Airport-Cook IL', ugc: ['ILZ104'], aqa: 'AQALOT'}
 };
 // The delivered seeds: their areas, clock and (for the packs) the end of the scenario week. History runs from 2025-01-01.
 // `default` is the App's default seed, valid at the shared registry's initial time; it carries no scenario week.
@@ -69,9 +68,7 @@ function render(ms, tz) {
 const localDate = (ms, tz) => render(ms, tz).slice(0, 10), localHour = (ms, tz) => +render(ms, tz).slice(11, 13);
 const files = (dir, prefix) => (fs.existsSync(path.join(RAW, dir)) ? fs.readdirSync(path.join(RAW, dir)).filter(f => f.startsWith(prefix)).sort().map(f => path.join(RAW, dir, f)) : []);
 const rel = abs => path.relative(RAW, abs);
-// Official texts keep their words; links, phone numbers and sentences pointing to the product sites are removed.
-const scrub = s => (s || '').replace(/(?:https?:\/\/|www\.)\S+/gi, '').replace(/[^.\n]*\b(?:weather|airnow)\s*\.\s*gov\b[^.\n]*\.?/gi, '')
-  .replace(/(?<!\d)(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)/g, '').replace(/\b[\w.-]+\.(?:gov|com|org|net)\/\S*/gi, '');
+// Official texts are kept as issued.
 
 // ---- ASOS reports, with the METAR remarks ----
 // METAR remark groups: 1snTTT / 2snTTT the 6-hour maximum / minimum (tenths °C), 6RRRR the 3- or 6-hour precipitation
@@ -109,33 +106,6 @@ function asos(area) {
       precip_mm: p01 === 'T' ? 0 : num(p01) == null ? null : r1(num(p01) * 25.4), altimeter_inhg: num(c[col('alti')]), sea_level_hpa: num(c[col('mslp')]),
       sky: sky || null, weather: (c[col('wxcodes')] || '').trim() || null, ...remarks(metars.get(valid), at), src: metars.has(valid) ? {file: `${file}+${metarFile}`} : src};
     out.push(o);
-  }
-  return out;
-}
-
-// ---- AirNow ----
-function airHourly(monitor, hours) {
-  const out = [];
-  for (const ms of hours) {
-    const d = new Date(ms), stamp = d.toISOString().slice(0, 13).replace(/[-T]/g, '');
-    const file = `airnow-hourly/HourlyData_${stamp}.dat`;
-    if (!fs.existsSync(path.join(RAW, file))) continue;
-    const rows = fs.readFileSync(path.join(RAW, file), 'latin1').split('\n').filter(l => l.includes('|' + monitor + '|')).map(l => l.split('|'));
-    const val = p => { const r = rows.find(x => x[5] === p); return r ? num(r[7]) : null; };
-    const pm25 = val('PM2.5'), pm10 = val('PM10'), o3 = val('OZONE');
-    if (pm25 == null && o3 == null && pm10 == null) continue;
-    out.push({at: ms, pm25_ugm3: pm25 == null ? null : Math.max(0, pm25), pm10_ugm3: pm10 == null ? null : Math.max(0, pm10), o3_ppb: o3 == null ? null : Math.max(0, o3), src: source(file)});
-  }
-  return out;
-}
-function airDaily(monitor) {
-  const dir = path.join(RAW, 'airnow-daily'), out = new Map();
-  for (const f of fs.readdirSync(dir).sort()) {
-    const m = /daily_data_(\d{4})(\d{2})(\d{2})\.dat/.exec(f);
-    if (!m) continue;
-    const date = `${m[1]}-${m[2]}-${m[3]}`, rows = fs.readFileSync(path.join(dir, f), 'latin1').split('\n').filter(l => l.includes('|' + monitor + '|')).map(l => l.split('|'));
-    const val = p => { const r = rows.find(x => x[3] === p); return r ? num(r[5]) : null; };
-    out.set(date, {date, pm25_24h: val('PM2.5-24hr'), o3_8h: val('OZONE-8HR'), src: source('airnow-daily/' + f)});
   }
   return out;
 }
@@ -182,6 +152,9 @@ const WEEKDAYS = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDA
 // Which local date and part of day a ZFP period name means, relative to the product's issue date; null when it spans several.
 function periodDate(name, issued, tz) {
   const today = localDate(issued, tz), next = d => new Date(Date.parse(d + 'T12:00:00Z') + DAY).toISOString().slice(0, 10);
+  // "MONDAY AND MONDAY NIGHT": one period of words for the day and the night that follows it.
+  const both = /^([A-Z]+) AND \1 NIGHT$/.exec(name);
+  if (both) { const one = periodDate(both[1], issued, tz); return one ? {...one, both: true} : null; }
   if (/ AND | THROUGH /.test(name)) return null;
   if (/^(TODAY|THIS MORNING|THIS AFTERNOON|REST OF TODAY)$/.test(name)) return {date: today, night: false};
   // After midnight the office says REST OF TONIGHT, OVERNIGHT or LATE TONIGHT for the night already under way; TONIGHT is
@@ -198,24 +171,41 @@ function discussions(office) {
   const out = [];
   for (const f of files('afd', `AFD${office}-`)) {
     for (const raw of fs.readFileSync(f, 'latin1').split('\x01')) {
-      const text = raw.replace(/\r/g, '').replace(/^\s*\d{3}\s*\n/, '').trim();
+      const whole = raw.replace(/\r/g, '').replace(/\x03/g, '').replace(/[ \t]+\n/g, '\n').trim();
+      const text = whole.replace(/^\d{3}\s*\n/, '');
       const issued = require('./real-office.cjs').issuedOf('\n' + text);
       if (!issued || !/Area Forecast Discussion/.test(text)) continue;
-      const body = scrub(text.split(/\n\$\$/)[0]).replace(/[ \t]+\n/g, '\n').trim() + '\n\n$$';
-      out.push({issued, text: body.slice(0, 29000), src: rel(f)});
+      // The whole product as issued, from its sequence number and WMO heading to the forecasters' names.
+      out.push({issued, text: whole.slice(0, 120000), src: rel(f)});
     }
+  }
+  return out.sort((a, b) => a.issued - b.issued);
+}
+// The office's other text products, whole and as issued: the Fire Weather Planning Forecast and the Nearshore Marine Forecast.
+function officeTexts(dir, pil, match, ugcs) {
+  const out = [];
+  for (const f of files(dir, pil + '-')) for (const raw of fs.readFileSync(f, 'latin1').split('\x01')) {
+    const whole = raw.replace(/\r/g, '').replace(/\x03/g, '').replace(/[ \t]+\n/g, '\n').trim();
+    const text = whole.replace(/^\d{3}\s*\n/, '');
+    if (!match.test(text)) continue;
+    const issued = require('./real-office.cjs').issuedOf('\n' + text);
+    if (!issued) continue;
+    // The whole product as issued (every zone), as weather.gov's product page prints it.
+    out.push({issued, text: whole.slice(0, 120000), src: rel(f)});
   }
   return out.sort((a, b) => a.issued - b.issued);
 }
 function officeIssuances(area, ugcList) {
   if (!area.pfm) return [];
   const pfms = pfmIssues(files('pfm', `PFM${area.office}-`), area.pfm), zfps = zfpIssues(files('zfp', `ZFP${area.office}-`), area.ugc, ugcList), afds = discussions(area.office);
+  const fwfs = officeTexts('fwf', 'FWF' + area.office, /Fire Weather Planning Forecast/i, area.ugc);
+  const marine = ['LOT', 'MKX'].includes(area.office) ? officeTexts('marine', 'NSH' + area.office, /Nearshore Marine Forecast|Nearshore Forecast/i, null) : [];
   const out = [];
   for (const p of pfms) {
     const near = (list, before, after) => list.filter(x => x.issued >= p.issued - before && x.issued <= p.issued + after).pop() || null;
     // The discussion is the office's latest before this forecast reached readers: issued in the 24 hours before it, or
     // up to 3 hours after it in the same cycle (offices write the discussion twice a day, the matrices more often).
-    const zfp = near(zfps, 2 * H, 90 * 60e3), afd = near(afds, 24 * H, 3 * H);
+    const zfp = near(zfps, 2 * H, 90 * 60e3), afd = near(afds, 24 * H, 3 * H), fwf = near(fwfs, 24 * H, 3 * H), nsh = near(marine, 12 * H, H);
     // PoP 12hr stands at the end of its 12-hour period: each column of that period carries it.
     const rows = p.rows.filter(r => r.temp_f != null);
     const popAt = r => { const end = p.rows.find(x => x.at >= r.at && x.at < r.at + 12 * H && x.pop12 != null); return end ? end.pop12 : null; };
@@ -235,7 +225,8 @@ function officeIssuances(area, ugcList) {
       const pd = periodDate(per.name, zfp.issued, area.tz);
       if (!pd) continue;
       const d = day(pd.date);
-      d[pd.night ? 'night_text' : 'day_text'] = per.text.slice(0, 2000);
+      if (pd.both) { d.day_text = per.text.slice(0, 2000); d.night_text = per.text.slice(0, 2000); }
+      else d[pd.night ? 'night_text' : 'day_text'] = per.text.slice(0, 2000);
       if (!pd.night || !d.headline) d.headline = per.text.split(/\.\s/)[0].replace(/\.$/, '').slice(0, 200);
     }
     for (const r of hourly) { const d = days.get(r.start.slice(0, 10)); if (d && r.precip_prob_pct != null) d.precip_prob_pct = Math.max(d.precip_prob_pct ?? 0, r.precip_prob_pct); }
@@ -243,7 +234,9 @@ function officeIssuances(area, ugcList) {
     const daily = [...days.values()].filter(d => d.date >= firstDate).sort((a, b) => (a.date < b.date ? -1 : 1)).slice(0, 7);
     const products = [];
     if (afd) products.push({kind: 'discussion', title: 'Area Forecast Discussion', issued_at: render(afd.issued, area.tz), text: afd.text});
-    if (zfp) products.push({kind: 'zone_forecast', title: 'Zone Forecast Product', issued_at: render(zfp.issued, area.tz), text: scrub(zfp.text).slice(0, 29000)});
+    if (zfp) products.push({kind: 'zone_forecast', title: 'Zone Forecast Product', issued_at: render(zfp.issued, area.tz), text: zfp.text.slice(0, 29000)});
+    if (fwf) products.push({kind: 'fire_weather', title: 'Fire Weather Planning Forecast', issued_at: render(fwf.issued, area.tz), text: fwf.text});
+    if (nsh) products.push({kind: 'marine', title: 'Nearshore Marine Forecast', issued_at: render(nsh.issued, area.tz), text: nsh.text});
     const last = p.rows[p.rows.length - 1];
     out.push({issuance_id: `pfm-${new Date(p.issued).toISOString().slice(0, 16).replace(/[-T:]/g, '')}`, provider: 'regional_office', issuer: area.office_name,
       issued_at: render(p.issued, area.tz), publish_at: Math.max(p.issued, zfp ? zfp.issued : 0, afd ? afd.issued : 0), valid_from: hourly[0].start,
@@ -280,13 +273,44 @@ function ugcList(header) {
 }
 // A product segment's parts as issued: the headline (between "..." marks), the body after it and the precautionary actions.
 function parts(segment) {
-  const seg = scrub(segment).replace(/[ \t]+\n/g, '\n');
+  const seg = segment.replace(/[ \t]+\n/g, '\n');
   const h = /\n\.\.\.([^\n]+(?:\n(?!\n)[^\n]+)*?)\.\.\.\s*\n/.exec(seg);
   const headline = h ? h[1].replace(/\s*\n\s*/g, ' ').trim() : null;
   const after = h ? seg.slice(h.index + h[0].length) : seg;
   const actions = /\nPRECAUTIONARY\/PREPAREDNESS ACTIONS\.\.\.\s*\n([\s\S]*?)(?:\n&&|$)/.exec('\n' + after);
   const description = (actions ? after.slice(0, ('\n' + after).indexOf('\nPRECAUTIONARY/PREPAREDNESS ACTIONS...')) : after.split(/\n&&/)[0]).trim();
   return {headline, description: description.slice(0, 11000) || null, instruction: actions ? actions[1].trim().slice(0, 5900) || null : null};
+}
+// The product as weather.gov's watches and warnings page prints it for one zone: the product's header (the lines after
+// its WMO and AWIPS lines, up to the first zone segment), the zone's segment as issued, "$$" and the forecaster's name.
+const UGC_LINE = /\n((?:[A-Z]{2}[ZC]\d{3}[->\d\sA-Z]*?)-\d{6}-)\n/;
+function productFor(text, seg) {
+  let body = text.replace(/^\s*\d{3}\s*\n/, '');
+  body = body.replace(/^[A-Z]{4}\d\d K[A-Z]{3} \d{6}[^\n]*\n/, '').replace(/^[A-Z0-9]{4,6}[ \t]*\n/, '').replace(/^\s*\n/, '');
+  const first = UGC_LINE.exec('\n' + body), header = first ? body.slice(0, first.index).trim() : '';
+  const h = UGC_LINE.exec(seg), segment = (h ? seg.slice(h.index + 1) : seg).replace(/[ \t]+\n/g, '\n').trim();
+  const tail = text.slice(text.lastIndexOf('$$') + 2).trim(), initials = tail && tail.length <= 60 && !UGC_LINE.test('\n' + tail + '\n') ? tail : '';
+  return [header, segment, '$$', initials].filter(Boolean).join('\n\n');
+}
+// NWS zone names as published (the zone list of every collected VTEC event).
+let zoneNameMap = null;
+function nameMap() {
+  if (!zoneNameMap) {
+    zoneNameMap = new Map();
+    const dir = path.join(RAW, 'vtec', 'events');
+    for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.json')).sort()) {
+      try { for (const u of JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).ugcs || []) if (u.name) zoneNameMap.set(u.ugc, u.name); } catch {}
+    }
+  }
+  return zoneNameMap;
+}
+const zoneNames = area => area.ugc.map(u => ({ugc: u, name: nameMap().get(u) || null}));
+// The areas a segment covers, as published: the NWS names of the zones its UGC line lists ("Carquinez Strait and Delta; ...").
+function areaDesc(seg, names = new Map()) {
+  const h = UGC_LINE.exec(seg);
+  if (!h) return null;
+  const list = [...ugcList(h[1])].map(u => names.get(u) || nameMap().get(u)).filter(Boolean);
+  return list.length ? list.join('; ').slice(0, 1000) : null;
 }
 const officeLine = text => (/\n((?:Relayed by )?National Weather Service [^\n]+)\n/.exec(text) || [])[1] || null;
 function issuedFrom(text, seg) {
@@ -306,7 +330,7 @@ function vtecAlerts(area) {
     try { ev = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch { continue; }
     const key = `${ev.phenomena}.${ev.significance}`;
     if (!ev.event_exists || !EVENTS[key]) continue;
-    const src = source('vtec/events/' + f), products = [ev.report, ...(ev.svs || [])].filter(p => p && typeof p.text === 'string').map(p => p.text.replace(/\r/g, ''));
+    const evNames = new Map((ev.ugcs || []).map(u => [u.ugc, u.name])), src = source('vtec/events/' + f), products = [ev.report, ...(ev.svs || [])].filter(p => p && typeof p.text === 'string').map(p => p.text.replace(/\r/g, ''));
     const versions = [];
     for (const text of products) {
       for (const seg of text.split(/\n\$\$/)) {
@@ -315,7 +339,8 @@ function vtecAlerts(area) {
         const vt = new RegExp(`/O\\.([A-Z]{3})\\.K${ev.wfo}\\.${ev.phenomena}\\.${ev.significance}\\.${String(ev.etn).padStart(4, '0')}\\.(\\d{6}T\\d{4}Z)-(\\d{6}T\\d{4}Z)/`).exec(seg);
         const issued = issuedFrom(text, seg);
         if (!vt || !issued) continue;
-        versions.push({action: vt[1], issued, begin: vtecTime(vt[2]), end: vtecTime(vt[3]), issuer: officeLine(text) || area.office_name, ...parts(seg)});
+        versions.push({action: vt[1], issued, begin: vtecTime(vt[2]), end: vtecTime(vt[3]), issuer: officeLine(text) || area.office_name, ...parts(seg),
+          area_desc: areaDesc(seg, evNames), text: productFor(text, seg).slice(0, 30000)});
       }
     }
     versions.sort((a, b) => a.issued - b.issued);
@@ -343,13 +368,14 @@ function aqaAlerts(area) {
       const until = /UNTIL (MIDNIGHT|NOON|\d{1,2}(?::\d\d)? ?[AP]M) ([A-Z]{3})(?: (TONIGHT|TOMORROW|[A-Z]+DAY))?/i.exec(headline);
       const localMid = Date.parse(render(issued, area.tz).slice(0, 10) + 'T00:00:00' + render(issued, area.tz).slice(19)) + DAY;
       const expires = until && /TOMORROW|[A-Z]+DAY/i.test(until[3] || '') && !/TONIGHT/i.test(until[3] || '') ? localMid + DAY : localMid;
-      msgs.push({issued, expires, headline, description: p.description, instruction: p.instruction, issuer: officeLine(text) || area.office_name, src});
+      msgs.push({issued, expires, headline, description: p.description, instruction: p.instruction, issuer: officeLine(text) || area.office_name, src,
+        area_desc: areaDesc(seg), text: productFor(text, seg).slice(0, 30000)});
     }
   }
   msgs.sort((a, b) => a.issued - b.issued);
   const out = [];
   for (const m of msgs) {
-    const cur = out[out.length - 1], last = cur && cur.versions[cur.versions.length - 1], v = {issued: m.issued, end: m.expires, headline: m.headline, description: m.description, instruction: m.instruction, issuer: m.issuer};
+    const cur = out[out.length - 1], last = cur && cur.versions[cur.versions.length - 1], v = {issued: m.issued, end: m.expires, headline: m.headline, description: m.description, instruction: m.instruction, issuer: m.issuer, area_desc: m.area_desc, text: m.text};
     if (cur && m.issued - last.end <= 12 * H) cur.versions.push({action: 'EXT', begin: cur.versions[0].begin, ...v});
     else out.push({alert_id: `aq-${area.aqa.slice(3).toLowerCase()}-${new Date(m.issued).toISOString().slice(0, 10).replace(/-/g, '')}`, event: 'air_quality_alert', severity: 'moderate', significance: 'Y',
       versions: [{action: 'NEW', begin: m.issued, ...v}], src: m.src});
@@ -373,14 +399,6 @@ function extract(name, pack) {
     }
     const obs = [...daily.values(), ...all.filter(o => o.at > clock - 4 * DAY && o.at <= end)].sort((a, b) => a.at - b.at)
       .map(({score, ...o}) => ({...o, observed_at: render(o.at, area.tz)}));
-    let air = [], airDays = [];
-    if (area.monitor) {
-      const hours = [];
-      for (let t = Date.parse('2025-01-01T21:00:00Z'); t <= clock - 4 * DAY; t += DAY) hours.push(t);
-      for (let t = Math.ceil((clock - 4 * DAY) / H) * H; t <= end; t += H) hours.push(t);
-      air = airHourly(area.monitor, hours).map(a => ({...a, observed_at: render(a.at, area.tz)}));
-      airDays = [...airDaily(area.monitor).values()].filter(d => Date.parse(d.date + 'T12:00:00Z') <= end + DAY);
-    }
     // Forecasts: every run or issuance from three days before the clock to the end; one a day (the afternoon one)
     // in the 30 days before that, which past rules read.
     const inWindow = (t, perDay) => (t >= clock - 3 * DAY && t <= end) || (t >= clock - 33 * DAY && t < clock - 3 * DAY && perDay);
@@ -389,12 +407,12 @@ function extract(name, pack) {
     // One office issuance per afternoon in the past window: the first of the day's afternoon issuances.
     // Some offices reissue the point matrices every hour between forecast cycles: an issuance is kept only when it comes
     // with a new zone forecast or discussion (a new cycle or a forecaster's update).
-    const cycles = new Set(), officeCycles = office.filter(i => { const k = i.products.map(p => p.kind + p.issued_at).join('|'); if (cycles.has(k)) return false; cycles.add(k); return true; });
+    const cycles = new Set(), officeCycles = office.filter(i => { const k = i.products.filter(p => ['discussion', 'zone_forecast'].includes(p.kind)).map(p => p.kind + p.issued_at).join('|'); if (cycles.has(k)) return false; cycles.add(k); return true; });
     const seenDay = new Set(), officeKept = officeCycles.filter(i => { if (i.publish_at >= clock - 3 * DAY) return true; const d = localDate(i.publish_at, area.tz); if (seenDay.has(d)) return false; seenDay.add(d); return true; });
     const alerts = [...vtecAlerts(area), ...aqaAlerts(area)].filter(a => a.versions[0].issued <= end).map(a => ({...a,
       versions: a.versions.filter(v => v.issued <= end).map(v => ({...v, issued_at: render(v.issued, area.tz), onset: render(v.begin ?? v.issued, area.tz), expires: render(v.end ?? v.issued + 6 * H, area.tz)}))}));
-    out.areas[key] = {...area, lat: all.lat, lon: all.lon, observations: obs, air, air_days: airDays, forecasts: [...model, ...officeKept].map(f => ({...f, publish_at: render(f.publish_at, area.tz)})), alerts};
-    console.log(`${name}/${key}: ${obs.length} observations, ${air.length} air readings, ${model.length} model runs, ${officeKept.length} office issuances (${officeKept.filter(f => f.products.some(p => p.kind === 'discussion')).length} with a discussion), ${alerts.length} alerts`);
+    out.areas[key] = {...area, lat: all.lat, lon: all.lon, observations: obs, zones: zoneNames(area), forecasts: [...model, ...officeKept].map(f => ({...f, publish_at: render(f.publish_at, area.tz)})), alerts};
+    console.log(`${name}/${key}: ${obs.length} observations, ${model.length} model runs, ${officeKept.length} office issuances (${officeKept.filter(f => f.products.some(p => p.kind === 'discussion')).length} with a discussion), ${alerts.length} alerts`);
   }
   return out;
 }
@@ -402,7 +420,7 @@ function extract(name, pack) {
 // Every record collected, one JSON line each, for the env-real-data collection statistics (collect_stats.py).
 function writeParsed() {
   const out = fs.openSync(path.join(RAW, 'parsed.jsonl'), 'w'), line = x => fs.writeSync(out, JSON.stringify({collected_at: COLLECTED, ...x}) + '\n');
-  const stations = new Set(Object.values(AREAS).map(a => a.asos)), monitors = new Set(Object.values(AREAS).map(a => a.monitor).filter(Boolean));
+  const stations = new Set(Object.values(AREAS).map(a => a.asos));
   for (const st of stations) {
     const page = `asos2/${st}.csv`;
     for (const l of fs.readFileSync(path.join(RAW, page), 'utf8').trim().split('\n').slice(1)) line({kind: 'observations', source_id: 'nws-asos', page, date: l.split(',')[1].replace(' ', 'T') + ':00Z', fields: {station: 'K' + st}});
@@ -411,14 +429,6 @@ function writeParsed() {
     for (const r of new Set(fs.readFileSync(f, 'utf8').trim().split('\n').slice(1).map(l => l.split(',')[0]).filter(Boolean))) line({kind: 'issuances', source_id: 'nws-mos-gfs', page: rel(f), date: r.replace(' ', 'T') + 'Z', fields: {station: a}});
   }
   for (const a of Object.values(AREAS).filter(x => x.pfm)) for (const p of pfmIssues(files('pfm', `PFM${a.office}-`), a.pfm)) line({kind: 'issuances', source_id: 'nws-pfm', page: rel(p.file), date: new Date(p.issued).toISOString(), fields: {station: a.mos}});
-  for (const f of fs.readdirSync(path.join(RAW, 'airnow-hourly')).sort()) {
-    const page = 'airnow-hourly/' + f, rows = fs.readFileSync(path.join(RAW, page), 'latin1').split('\n'), m = /(\d{4})(\d{2})(\d{2})(\d{2})/.exec(f);
-    for (const mon of monitors) if (rows.some(r => r.includes('|' + mon + '|'))) line({kind: 'air_observations', source_id: 'epa-airnow-hourly', page, date: `${m[1]}-${m[2]}-${m[3]}T${m[4]}:00:00Z`, fields: {aqsid: mon}});
-  }
-  for (const f of fs.readdirSync(path.join(RAW, 'airnow-daily')).sort()) {
-    const page = 'airnow-daily/' + f, text = fs.readFileSync(path.join(RAW, page), 'latin1'), m = /(\d{4})(\d{2})(\d{2})/.exec(f);
-    for (const mon of monitors) if (text.includes('|' + mon + '|')) line({kind: 'air_issuances', source_id: 'epa-airnow-daily', page, date: `${m[1]}-${m[2]}-${m[3]}`, fields: {aqsid: mon}});
-  }
   for (const f of fs.readdirSync(path.join(RAW, 'vtec', 'events')).filter(f => f.endsWith('.json')).sort()) {
     let ev;
     try { ev = JSON.parse(fs.readFileSync(path.join(RAW, 'vtec', 'events', f), 'utf8')); } catch { continue; }
@@ -430,13 +440,34 @@ function writeParsed() {
   fs.closeSync(out);
 }
 
+// Each distinct product text once per file: forecasts' products and alert versions name it by text_ref (the same
+// office product comes with many issuances). scripts/real-packs.cjs puts the texts back when it reads the file.
+function shareTexts(data) {
+  const texts = new Map(), ref = t => { const id = crypto.createHash('sha256').update(t).digest('hex').slice(0, 20); texts.set(id, t); return id; };
+  for (const area of Object.values(data.areas)) {
+    for (const f of area.forecasts) for (const pr of f.products || []) if (typeof pr.text === 'string') { pr.text_ref = ref(pr.text); delete pr.text; }
+    for (const a of area.alerts) for (const v of a.versions) if (typeof v.text === 'string') { v.text_ref = ref(v.text); delete v.text; }
+  }
+  data.texts = Object.fromEntries([...texts].sort(([a], [b]) => (a < b ? -1 : 1)));
+  return data;
+}
+if (require.main === module && process.argv[2] === '--share-texts') {
+  for (const f of fs.readdirSync(OUT).filter(f => f.endsWith('.json'))) {
+    const data = JSON.parse(fs.readFileSync(path.join(OUT, f), 'utf8'));
+    if (data.texts) continue;
+    const {sources, ...rest} = data, out = {...shareTexts(rest), sources};
+    fs.writeFileSync(path.join(OUT, f), JSON.stringify(out) + '\n');
+    console.log(f, (fs.statSync(path.join(OUT, f)).size / 1048576).toFixed(1) + ' MB');
+  }
+  process.exit(0);
+}
 if (require.main === module && process.argv[2] === '--parsed') { writeParsed(); process.exit(0); }
 if (require.main === module) {
   fs.mkdirSync(OUT, {recursive: true});
   const only = process.argv[2];
   for (const [name, pack] of Object.entries(PACKS)) {
     if (only && only !== name) continue;
-    const data = extract(name, pack);
+    const data = shareTexts(extract(name, pack));
     data.sources = Object.fromEntries([...hashes].sort());
     const json = JSON.stringify(data, (k, v) => (['at', 'issued', 'begin', 'end', 'run_at'].includes(k) && typeof v === 'number' ? undefined
       : k === 'src' && v && typeof v === 'object' ? v.file : v));

@@ -9,24 +9,23 @@
 const fs = require('node:fs'), path = require('node:path');
 const realPacks = require('./real-packs.cjs');
 const root = path.resolve(__dirname, '..'), dir = path.join(root, 'evidence', 'data');
-const COLLECTED = '2026-12-16';
+const COLLECTED = '2026-12-23';
 const PACKS = ['default', 'desert-storm', 'smoke-week', 'commuter-week'];
 const seedFile = name => (name === 'default' ? 'fixtures/default.json' : `examples/packs/${name}/seed.json`);
 // The scenario weeks' records (event payloads), gathered per kind so they are labelled and checked like seed records.
 const SCENARIO = 'evidence/data/scenario-records.json';
 const SEEDS = [...PACKS.map(seedFile), SCENARIO];
 
-const sourceOf = file => (/^(asos2?|metar)\//.test(file) ? 'nws-asos' : file.startsWith('airnow-hourly/') ? 'epa-airnow-hourly' : file.startsWith('airnow-daily/') ? 'epa-airnow-daily'
+const sourceOf = file => (/^(asos2?|metar)\//.test(file) ? 'nws-asos' : file.startsWith('fwf/') ? 'nws-fwf' : file.startsWith('marine/') ? 'nws-nsh'
   : file.startsWith('mos/') ? 'nws-mos-gfs' : file.startsWith('pfm/') ? 'nws-pfm' : file.startsWith('zfp/') ? 'nws-zfp' : file.startsWith('vtec/') ? 'nws-vtec' : file.startsWith('aqa/') ? 'nws-aqa'
   : file.startsWith('afd/') ? 'nws-afd' : null);
-const PRIVATE = {saved_places: 'the person\'s own saved places and labels; the product never publishes them',
+const PRIVATE = {places: 'the person\'s own points (home, work, school): their coordinates are the account\'s; each is named as weather.gov labels that point, and its zone and station are the real NWS ones', saved_places: 'the person\'s own saved places and labels; the product never publishes them',
   rules: 'the person\'s own alert rules', notifications: 'notices Gustline made for this account by replaying the real records through its own handlers'};
 const MIXED = {
-  office: [['hourly.cloud_pct', 'hourly.precip_prob_pct'], 'The office\'s own forecast as issued: PFM values at their printed times, its Max/Min, the ZFP words, the ZFP and AFD texts. Two values are set from categories: cloud cover at the middle of the printed category\'s NWS range, and each PoP 12hr on the columns of its 12 hours.'],
+  office: [['hourly.cloud_pct', 'hourly.precip_prob_pct'], 'The office\'s own forecast as issued: PFM values at their printed times, its Max/Min, the ZFP words, the ZFP, AFD, FWF and NSH texts (in data/archive/texts.json). Two values are set from categories: cloud cover at the middle of the printed category\'s NWS range, and each PoP 12hr on the columns of its 12 hours.'],
   model: [['hourly.cloud_pct', 'hourly.visibility_km', 'daily'], 'GFS MOS values as printed at their 3-hourly times; cloud and visibility categories are set at the middle of their range, and the daily high, low and chance of precipitation are taken from those 3-hourly values.'],
-  alerts: [['urgency', 'certainty', 'areas'], 'Every product of the event with its headline, description, precautionary text, issuing office and times as issued. Urgency and certainty are not in the text products and follow the VTEC significance; the areas name the invented zone that stands for the real one.']};
-const TRIMMED = {issuances: ' Trimmed in the seed: an older forecast keeps its first 36 hours of values and its daily highs and lows, without words or text products.',
-  alerts: ' Trimmed in the seed: products older than 30 days keep their headline and times, without the description and precautionary text.'};
+  alerts: [['urgency', 'certainty'], 'Every product of the event, its text as issued for the zone (in data/archive/texts.json), the published names of the zones it covers, its headline, issuing office and times. Urgency and certainty are not in the text products and follow the VTEC significance.']};
+const TRIMMED = {issuances: ' Trimmed in the seed: an older forecast keeps its first 36 hours of values, its daily highs and lows and its text products, without the period words.'};
 const mainFile = src => String(src).split('+')[0];
 
 function labelsFor(built) {
@@ -34,17 +33,15 @@ function labelsFor(built) {
   for (const [name, p] of built) {
     const sha = p.sources;
     const put = (id, label) => { labels[id] = label; };
-    for (const pl of p.seed.places) put(pl.place_id, {label: 'synthetic', reason: 'The person\'s own places: zone and place names are invented (approved scope). Each place is linked to the real station and monitor of its area, with their real names.'});
     for (const [kind, reason] of Object.entries(PRIVATE)) {
-      for (const r of p.seed[kind]) put(kind === 'saved_places' ? r.saved_place_id : kind === 'rules' ? r.rule_id : r.notification_id, {label: 'synthetic', reason});
+      for (const r of p.seed[kind]) put(kind === 'places' ? r.place_id : kind === 'saved_places' ? r.saved_place_id : kind === 'rules' ? r.rule_id : r.notification_id, {label: 'synthetic', reason});
     }
     for (const [id, pv] of p.provenance) {
       const file = mainFile(pv.src), source_id = sourceOf(file), base = {source_id, collected_at: COLLECTED, page_sha256: sha[file]};
       const also = [...String(pv.src).split('+').slice(1), ...(pv.extra || [])].filter(f => sha[f]).map(f => `${f} (${sourceOf(f)}, sha256 ${sha[f]})`);
       const more = also.length ? ` Also from ${also.join('; ')}.` : '';
-      if (pv.kind === 'air_issuances') put(id, {label: 'filled', based_on: `${source_id} ${file}: the real 24-hour PM2.5 and 8-hour ozone of the forecast days (no archive of the agency forecasts); the record's basis field says so`});
-      else if (pv.kind === 'issuances') { const m = MIXED[pv.office ? 'office' : 'model']; put(id, {label: 'mixed', ...base, fields: m[0], reason: m[1] + (pv.trimmed ? TRIMMED.issuances : '') + more}); }
-      else if (pv.kind === 'alerts') put(id, {label: 'mixed', ...base, fields: pv.trimmed ? [...MIXED.alerts[0], 'versions.description', 'versions.instruction'] : MIXED.alerts[0], reason: MIXED.alerts[1] + (pv.trimmed ? TRIMMED.alerts : '')});
+      if (pv.kind === 'issuances') { const m = MIXED[pv.office ? 'office' : 'model']; put(id, {label: 'mixed', ...base, fields: m[0], reason: m[1] + (pv.trimmed ? TRIMMED.issuances : '') + more}); }
+      else if (pv.kind === 'alerts') put(id, {label: 'mixed', ...base, fields: MIXED.alerts[0], reason: MIXED.alerts[1]});
       else put(id, {label: 'real', ...base, ...(more ? {note: more.trim()} : {})});
     }
   }
@@ -52,38 +49,37 @@ function labelsFor(built) {
 }
 // The scenario weeks' records, as events carry them: observations, readings and forecasts as records, alert versions per alert.
 function scenarioRecords(built) {
-  const out = {observations: [], air_observations: [], issuances: [], air_issuances: [], alerts: []}, alerts = new Map();
-  const KIND = {'weather.observation_recorded': 'observations', 'air.observation_recorded': 'air_observations', 'weather.forecast_issued': 'issuances', 'air.forecast_issued': 'air_issuances'};
+  const out = {observations: [], issuances: [], alerts: []}, alerts = new Map();
+  const KIND = {'weather.observation_recorded': 'observations', 'weather.forecast_issued': 'issuances'};
   for (const [, p] of built) for (const e of p.events) {
     if (e.operation === 'alert.published') { const {alert_id, ...v} = e.payload; if (!alerts.has(alert_id)) alerts.set(alert_id, {alert_id, versions: []}); alerts.get(alert_id).versions.push(v); }
     else if (KIND[e.operation]) out[KIND[e.operation]].push(e.payload);
   }
   out.alerts = [...alerts.values()];
   // Events carry no account records: the scenario weeks' saved places, rules and notifications live in the seeds.
-  return {...out, saved_places: [], rules: [], notifications: []};
+  return {...out, places: [], saved_places: [], rules: [], notifications: []};
 }
 
 function manifest(built, previous) {
   const kinds = [
     {kind: 'observations', path: 'observations', id_field: 'observation_id', date_field: 'observed_at', public: true},
-    {kind: 'air_observations', path: 'air_observations', id_field: 'observation_id', date_field: 'observed_at', public: true},
     {kind: 'issuances', path: 'issuances', id_field: 'issuance_id', date_field: 'issued_at', public: true, text_fields: ['products', 'daily'], text_policy: 'licensed'},
-    {kind: 'air_issuances', path: 'air_issuances', id_field: 'issuance_id', date_field: 'issued_at', public: true},
     {kind: 'alerts', path: 'alerts', id_field: 'alert_id', date_field: null, public: true, text_fields: ['versions'], text_policy: 'licensed'},
+    {kind: 'places', path: 'places', id_field: 'place_id', date_field: null, public: false, reason: PRIVATE.places},
     {kind: 'saved_places', path: 'saved_places', id_field: 'saved_place_id', date_field: 'created_at', public: false, reason: PRIVATE.saved_places},
     {kind: 'rules', path: 'rules', id_field: 'rule_id', date_field: 'created_at', public: false, reason: PRIVATE.rules},
     {kind: 'notifications', path: 'notifications', id_field: 'notification_id', date_field: 'created_at', public: false, reason: PRIVATE.notifications}];
-  return {schema: 'pale.real-data.v1', app: 'gustline', timezone: 'America/Chicago', product: 'weather.gov (National Weather Service), with EPA AirNow readings',
+  return {schema: 'pale.real-data.v1', app: 'gustline', timezone: 'America/Chicago', product: 'weather.gov (National Weather Service)',
     seed_files: SEEDS, labels: 'evidence/data/labels.json', kinds,
     ...(previous.local_collection ? {local_collection: previous.local_collection} : {}),
     ...(previous.local_distributions ? {local_distributions: previous.local_distributions} : {}),
-    selection: 'Per seed and per real area: the ASOS report nearest 3 pm local each day from 2025-01-01 (2026-01-01 for the default seed), every report of the four days before the clock; the AirNow reading at 21 UTC each day and every hour from four days before the clock; every VTEC event for the area\'s zone and every Air Quality Alert message naming it; the office forecast (PFM, ZFP, AFD) of one afternoon a day and the 12 UTC GFS MOS run of the 30 days before the clock, and every issuance of the last three days, replayed through Gustline. The seed keeps whole the forecasts of the last 36 hours and the alert products of the last 30 days (older ones trimmed, labelled so). The scenario weeks carry the same kinds as events; their records are gathered in evidence/data/scenario-records.json.',
+    selection: 'Per seed and per real NWS zone: the ASOS report nearest 3 pm local each day from 2025-01-01, every report of the four days before the clock; every VTEC event for the zone and every Air Quality Alert message naming it; the office forecast (PFM, ZFP, AFD, FWF, NSH) of one afternoon a day and the 12 UTC GFS MOS run of the 30 days before the clock, and every issuance of the last three days, replayed through Gustline. Public product texts are stored once in data/archive/texts.json and named by text_id. The scenario weeks carry the same kinds as events; their records are gathered in evidence/data/scenario-records.json.',
     product_counts: [],
     ...(previous.leak_scan ? {leak_scan: previous.leak_scan} : {}),
-    public_names: 'Stations, AirNow monitors, air agencies and NWS offices keep their real public names and codes, as the review of 2026-12-17 asked (item 5): they are government facilities, not businesses or people, so their codes are not identifying_fields and the leak scan does not search for them. Zones and places, the account-level names, stay invented.',
+    public_names: 'Stations, NWS forecast zones, alert areas and NWS offices keep their real public names and codes (reviews of 2026-12-17 and 2026-12-21, rule 7 of env-real-data): they are public facts, not businesses or people, so their codes are not identifying_fields and the leak scan does not search for them. Only the account\'s own records are synthetic: its points (named as weather.gov labels them), saved places, rules, notifications and settings.',
     note: 'Sources (URL, licence, collection.collected_at) are declared once, in contribution/dataset.json and examples/packs/dataset.json; this file refers to them by source_id. local_collection and leak_scan are written by collect_stats.py from the raw folder (kept on the contributor\'s machine).',
     clocks: {...Object.fromEntries(built.map(([name, p]) => [seedFile(name), p.now])), [SCENARIO]: built.map(([, p]) => p.events.at(-1)?.at).filter(Boolean).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1)},
-    product_domains: ['weather.gov', 'airnow.gov']};
+    product_domains: ['weather.gov']};
 }
 
 function recordKinds(built, labels, scenario) {
@@ -96,11 +92,9 @@ function recordKinds(built, labels, scenario) {
   };
   const rows = [
     ['observations', 'yes', 'no', 'nws-asos (IEM ASOS archive and the raw METAR); station names nws-station-names', 'observations', 'observation_id', ''],
-    ['air_observations', 'yes', 'no', 'epa-airnow-hourly; monitor names epa-airnow-sites', 'air_observations', 'observation_id', ''],
-    ['issuances (forecasts)', 'yes', 'no', 'Regional Weather Office: nws-pfm, nws-zfp, nws-afd; Gustline model: nws-mos-gfs', 'issuances', 'issuance_id', 'mixed: categories set at the middle of their range'],
-    ['air_issuances (air forecasts)', 'yes', 'no', 'filled from epa-airnow-daily', 'air_issuances', 'issuance_id', 'filled: no archive of the agencies\' forecasts'],
-    ['alerts', 'yes', 'no', 'nws-vtec, nws-aqa', 'alerts', 'alert_id', 'mixed: urgency and certainty follow the VTEC significance; areas name the invented zone'],
-    ['places', 'yes', 'no', '', 'places', 'place_id', 'invented names (approved scope)'],
+    ['issuances (forecasts)', 'yes', 'no', 'Regional Weather Office: nws-pfm, nws-zfp, nws-afd, nws-fwf, nws-nsh; Gustline model: nws-mos-gfs', 'issuances', 'issuance_id', 'mixed: categories set at the middle of their range'],
+    ['alerts', 'yes', 'no', 'nws-vtec, nws-aqa', 'alerts', 'alert_id', 'mixed: urgency and certainty follow the VTEC significance'],
+    ['places', 'no', 'no', 'names: nws-point-labels', 'places', 'place_id', 'the account\'s own points, named as weather.gov labels them'],
     ['saved_places', 'no', 'no', '', 'saved_places', 'saved_place_id', 'the account\'s own records'],
     ['rules', 'no', 'no', '', 'rules', 'rule_id', 'the account\'s own records'],
     ['notifications', 'no', 'no', '', 'notifications', 'notification_id', 'made by replaying the real records']];
@@ -110,16 +104,15 @@ function recordKinds(built, labels, scenario) {
     '| Record kind | Public? | Time-sensitive? | Source IDs | Records | Real / mixed / filled / synthetic | Reason if not real |', '| --- | --- | --- | --- | ---: | --- | --- |',
     ...rows.map(([name, pub, ts, src, p, idf, why]) => `| ${name} | ${pub} | ${ts} | ${src} | ${count(p)} | ${tally(p, idf)} | ${why} |`), '',
     'Local collection per record kind (records by source and month, raw files, bytes, the SHA-256 of the sorted file list) is in `real-data.json`, written by `collect_stats.py`.', '',
-    'The real area behind each invented zone (station, office and monitor names are the sources\' own):', '',
-    '| Seed | Zone | ASOS station | Forecast office (PFM point) | Alert zone | AirNow monitor (agency) |', '| --- | --- | --- | --- | --- | --- |'];
+    'Each seed\'s NWS zones, with their stations and offices (names as published):', '',
+    '| Seed | Zone | ASOS station | Forecast office (PFM point) | Alert zones (UGC) |', '| --- | --- | --- | --- | --- |'];
   const {AREAS} = require('./real-extract.cjs');
-  for (const name of PACKS) for (const z of realPacks.PACKS[name].zones) {
-    const a = AREAS[z.area];
-    L.push(`| ${name} | ${z.name} | ${a.mos} ${a.station_name} | ${a.office_name}${a.pfm ? ` (${a.pfm})` : ' (no PFM point: model only)'} | ${[].concat(a.ugc).join(', ')}${a.aqa ? ' + ' + a.aqa : ''} | ${a.monitor ? `${a.monitor} ${a.monitor_name} (${a.air_agency})` : '-'} |`);
+  for (const [name, p] of built) for (const z of p.seed.zones) {
+    const a = AREAS[realPacks.PACKS[name].zones.find(x => x.zone_id === z.zone_id).area];
+    L.push(`| ${name} | ${z.name} (${z.ugc})${z.former ? ` (until 2026-04-16: ${z.former.map(f => `${f.name}, ${f.ugc}`).join('; ')})` : ''} | ${a.mos} ${a.station_name} | ${a.office_name}${a.pfm ? ` (${a.pfm})` : ''} | ${[].concat(a.ugc).join(', ')}${a.aqa ? ' + ' + a.aqa : ''} |`);
   }
   L.push('', 'The default seed is Ana Reyes\'s account at the shared initial time 2026-11-18 09:00 PST (heavy rain and a Wind Advisory in the Sacramento Valley). Pack weeks are real weeks: desert-storm 2026-09-20 to 09-25 (the EPZ Flood Watch issued on 20 September and extended), smoke-week 2026-07-13 to 07-20 (wildfire smoke on the Lake Michigan shore, daily Air Quality Alerts), commuter-week 2026-12-06 to 12-13 (dense fog most mornings).', '',
-    'Places are not in `real-data.json`: their names are invented by the approved scope, so they have no collected source to check; each is linked to the real station and monitor of its area.', '',
-    'Advisory notes: air forecasts are filled (the agencies publish no forecast archive), so air_issuances stay below 80% real or mixed in December 2026, the month of collection; places are invented by the approved scope. The full-window coverage and loading evidence is in `evidence/coverage.md`.', '');
+    'Places are the account\'s own points (private): each is named as weather.gov labels it (MapClick.php, 2026-12-23), and weather.gov\'s current conditions for each point come from the same station as Gustline\'s. The full-window coverage and loading evidence is in `evidence/coverage.md`.', '');
   return L.join('\n');
 }
 
@@ -143,9 +136,6 @@ async function examples(ids) {
       excerpt = [lines[0], ...lines.filter(l => l.includes(',' + t + ','))].join('\n');
       const metar = String(pv.src).split('+')[1];
       if (metar) excerpt += '\n\n' + metar + ':\n' + fs.readFileSync(path.join(RAW, metar), 'latin1').split('\n').filter(l => l.includes(',' + t + ',')).join('\n');
-    } else if (kind === 'air_observations') {
-      const aqsid = record.monitor_id.replace(/^mon-/, '');
-      excerpt = raw.split('\n').filter(l => l.includes('|' + aqsid + '|')).join('\n');
     } else if (kind === 'issuances' && /-pfm-/.test(id)) {
       // The office's PFM product of that issue time, cut to the point's matrix.
       const {issuedOf} = require('./real-office.cjs'), {AREAS} = require('./real-extract.cjs');

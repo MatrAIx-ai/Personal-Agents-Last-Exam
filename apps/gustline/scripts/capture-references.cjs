@@ -17,8 +17,8 @@ const {chromium} = require(require.resolve('playwright', {paths: [root]}));
 const out = path.resolve(process.argv[2] || path.join(pkg, 'evidence/reference'));
 const UA = 'PALE-evidence-capture/1.0 (https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam)';
 
-// Sacramento, California: the real area behind the commuter-week pack's River City Metro (the captured account's
-// home); KSAC, Sacramento Executive Airport, is its station and NWS Sacramento (STO) its office.
+// Sacramento, California: the commuter-week pack's home point ("Sacramento CA", NWS zone Sacramento Metro and Western
+// El Dorado and Amador Counties); KSAC, Sacramento Executive Airport, is its station and NWS Sacramento (STO) its office.
 const POINT = 'lat=38.5600&lon=-121.4700';
 const DESKTOP = {width: 1280, height: 900}, PHONE = {width: 390, height: 844};
 
@@ -75,6 +75,19 @@ async function main() {
     await shot(page, file, {workflow: 'W2 forecast, observations and issuances', step: step++, shows});
   }
 
+  // The weather.gov reference pages Gustline also mirrors (review of 2026-12-21, item 2).
+  step = 1;
+  for (const [file, url, shows] of [
+    ['r-w5-1-glossary.jpg', 'https://forecast.weather.gov/glossary.php?letter=f', 'NWS Glossary: the letter index, the search box and the terms with their definitions (letter F).'],
+    ['r-w5-2-fire-weather.jpg', 'https://forecast.weather.gov/product.php?site=STO&issuedby=STO&product=FWF', 'Fire Weather Planning Forecast from NWS Sacramento: the product page with its versions and the text.'],
+    ['r-w5-3-marine-nearshore.jpg', 'https://forecast.weather.gov/product.php?site=LOT&issuedby=LOT&product=NSH', 'Nearshore Marine Forecast for Lake Michigan from NWS Chicago.'],
+    ['r-w5-4-noaa-weather-radio.jpg', 'https://www.weather.gov/nwr/station_listing', 'NOAA Weather Radio station listing: the state menu and the transmitters (site, call sign, frequency, office, power, status).'],
+    ['r-w5-5-office-page.jpg', 'https://www.weather.gov/sto/', 'The NWS Sacramento office page: its banner, menus, the office\'s hazards and products.'],
+    ['r-w5-6-hazards-text-office.jpg', 'https://forecast.weather.gov/wwamap/wwatxtget.php?cwa=STO&wwa=all', 'Watches, warnings and advisories in text for the NWS Sacramento area: each product under its heading, printed as issued.']]) {
+    const page = await open(DESKTOP, url);
+    await shot(page, file, {workflow: 'W5 weather.gov reference pages', step: step++, shows});
+  }
+
   // W4 Official alerts: a point forecast inside a hazard in effect now, and that hazard's text.
   let lat, lon, what;
   if (process.env.HAZARD_POINT) {
@@ -107,7 +120,7 @@ async function main() {
   const version = browser.version();
   await browser.close();
   fs.writeFileSync(path.join(out, 'references.json'), JSON.stringify({product: 'weather.gov (U.S. National Weather Service public website)', captured_with: 'Playwright Chromium ' + version,
-    note: 'Every reference is a weather.gov page, captured full page. Live data: a rerun shows different weather. Air quality, sun times, alert rules, notifications and settings have no weather.gov page; see evidence/README.md.',
+    note: 'Every reference is a weather.gov page, captured full page. Live data: a rerun shows different weather. Alert rules, notifications and settings are Agent tools with no page (revised scope); see evidence/README.md.',
     mhtml_kept_at: 'Outside the repository, on the contributor\'s machine (REFERENCE_MHTML_DIR); each item gives its file name and SHA-256. The layout run measured these files.',
     items}, null, 2) + '\n');
 }

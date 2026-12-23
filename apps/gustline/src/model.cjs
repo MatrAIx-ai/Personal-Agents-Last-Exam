@@ -3,6 +3,7 @@ const {fail, references: ownerReferences} = require('./domain-utils.cjs');
 const {validZone} = require('./time.cjs');
 const {METRICS} = require('./catalog.cjs');
 const {notificationId} = require('./common.cjs');
+const archive = require('./archive.cjs');
 
 const unique = (list, key, what) => {
   const seen = new Set();
@@ -36,16 +37,13 @@ function validateSeed(ctx, data) {
   ownerReferences(ctx, data);
   const now = ctx.virtual_now;
   if (!validZone(data.settings.time_zone)) fail('invalid_seed', 'Unknown account time zone.');
-  const zones = unique(data.zones, 'zone_id', 'zone'), areas = unique(data.air_areas, 'air_area_id', 'air area');
-  const stations = unique(data.stations, 'station_id', 'station'), monitors = unique(data.monitors, 'monitor_id', 'monitor');
+  const zones = unique(data.zones, 'zone_id', 'zone'), stations = unique(data.stations, 'station_id', 'station');
   const places = unique(data.places, 'place_id', 'place');
   for (const z of data.zones) if (!validZone(z.time_zone)) fail('invalid_seed', 'Unknown zone time zone.');
   for (const s of data.stations) if (!zones.has(s.zone_id)) fail('invalid_seed', 'Station refers to an unknown zone.');
-  for (const m of data.monitors) if (!areas.has(m.air_area_id)) fail('invalid_seed', 'Monitor refers to an unknown air area.');
   for (const p of data.places) {
-    if (!validZone(p.time_zone) || !zones.has(p.zone_id) || (p.air_area_id && !areas.has(p.air_area_id)) ||
-        (p.station_id && !stations.has(p.station_id)) || (p.monitor_id && !monitors.has(p.monitor_id))) {
-      fail('invalid_seed', 'Place ' + p.place_id + ' refers to an unknown zone, area, station, monitor or time zone.');
+    if (!validZone(p.time_zone) || !zones.has(p.zone_id) || (p.station_id && !stations.has(p.station_id))) {
+      fail('invalid_seed', 'Place ' + p.place_id + ' refers to an unknown zone, station or time zone.');
     }
     if (p.external_ref) {
       const r = p.external_ref;
@@ -67,21 +65,12 @@ function validateSeed(ctx, data) {
     if (!zones.has(i.zone_id)) fail('invalid_seed', 'Issuance refers to an unknown zone.');
     if (Date.parse(i.valid_from) >= Date.parse(i.valid_to)) fail('invalid_seed', 'Issuance validity window is empty.');
     notAfter(i.issued_at, now, 'Issuance ' + i.issuance_id);
-  }
-  unique(data.air_issuances, 'issuance_id', 'air issuance');
-  for (const i of data.air_issuances) {
-    if (!areas.has(i.air_area_id)) fail('invalid_seed', 'Air issuance refers to an unknown area.');
-    notAfter(i.issued_at, now, 'Air issuance ' + i.issuance_id);
+    for (const p of i.products || []) if (p.text_id && !archive.has(p.text_id)) fail('invalid_seed', 'Forecast product text ' + p.text_id + ' is not in the archive.');
   }
   unique(data.observations, 'observation_id', 'observation');
   for (const o of data.observations) {
     if (!stations.has(o.station_id)) fail('invalid_seed', 'Observation refers to an unknown station.');
     notAfter(o.observed_at, now, 'Observation ' + o.observation_id);
-  }
-  unique(data.air_observations, 'observation_id', 'air observation');
-  for (const o of data.air_observations) {
-    if (!monitors.has(o.monitor_id)) fail('invalid_seed', 'Air observation refers to an unknown monitor.');
-    notAfter(o.observed_at, now, 'Air observation ' + o.observation_id);
   }
   unique(data.alerts, 'alert_id', 'alert');
   for (const a of data.alerts) {
@@ -90,6 +79,7 @@ function validateSeed(ctx, data) {
       if ((i === 0) !== (v.msg_type === 'alert')) fail('invalid_seed', 'Only the first version of an alert is msg_type alert.');
       if (i > 0 && a.versions[i - 1].msg_type === 'cancel') fail('invalid_seed', 'A cancelled alert cannot be updated.');
       notAfter(v.issued_at, now, 'Alert version');
+      if (v.text_id && !archive.has(v.text_id)) fail('invalid_seed', 'Alert product text ' + v.text_id + ' is not in the archive.');
     });
   }
   unique(data.rules, 'rule_id', 'rule');

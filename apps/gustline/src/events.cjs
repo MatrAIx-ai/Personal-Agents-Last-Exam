@@ -3,7 +3,7 @@
 // Core exposes the event's `at` as ctx.virtual_now while this runs, and rejects backwards time.
 const {fail, copy, log, effectiveStatus} = require('./common.cjs');
 const {ms} = require('./time.cjs');
-const {currentIssuance, currentAirIssuance} = require('./reads.cjs');
+const {currentIssuance} = require('./reads.cjs');
 const rules = require('./rules.cjs');
 
 // Everything a station report can carry: numbers, and its sky and present-weather codes (text).
@@ -49,28 +49,7 @@ function observationRecorded(ctx, data, p) {
     record = {observation_id: p.observation_id, station_id: p.station_id, observed_at: p.observed_at, ...values, corrected: false, revisions: []};
     data.observations.push(record);
   }
-  rules.observationRules(ctx, data, 'weather', record);
-  return data;
-}
-
-function airObservationRecorded(ctx, data, p) {
-  notLater(p.observed_at, ctx.virtual_now, 'observed_at');
-  exists(data.monitors, 'monitor_id', p.monitor_id, 'monitor');
-  if (data.air_observations.some(o => o.observation_id === p.observation_id)) fail('invalid_event', 'Observation ID already exists.');
-  if (data.air_observations.some(o => o.monitor_id === p.monitor_id && ms(o.observed_at) === ms(p.observed_at))) fail('invalid_event', 'An observation for this hour exists.');
-  data.air_observations.push(copy(p));
-  rules.observationRules(ctx, data, 'air', p);
-  return data;
-}
-
-function airForecastIssued(ctx, data, p) {
-  notLater(p.issued_at, ctx.virtual_now, 'issued_at');
-  exists(data.air_areas, 'air_area_id', p.air_area_id, 'air area');
-  if (data.air_issuances.some(i => i.issuance_id === p.issuance_id)) fail('invalid_event', 'Issuance ID already exists.');
-  const current = currentAirIssuance(data, p.air_area_id, ctx.virtual_now);
-  if (current && ms(p.issued_at) <= ms(current.issued_at)) fail('stale_issuance', 'An air-quality issuance at least as new is already current.');
-  data.air_issuances.push(copy(p));
-  rules.airForecastRules(ctx, data, p);
+  rules.observationRules(ctx, data, record);
   return data;
 }
 
@@ -115,8 +94,6 @@ function deliveryRecorded(ctx, data, p) {
 const HANDLERS = {
   'weather.forecast_issued': forecastIssued,
   'weather.observation_recorded': observationRecorded,
-  'air.observation_recorded': airObservationRecorded,
-  'air.forecast_issued': airForecastIssued,
   'alert.published': alertPublished,
   'notification.delivery_recorded': deliveryRecorded
 };
