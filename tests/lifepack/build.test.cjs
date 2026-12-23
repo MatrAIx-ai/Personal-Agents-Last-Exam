@@ -8,7 +8,7 @@ const { spawnSync } = require('node:child_process');
 const { SOURCE_ROOTS, sourceHash, packageHashes, verifyDependencies } = require('../../scripts/lifepack/integrity.cjs');
 
 const repo = path.resolve(__dirname, '../..');
-const packageDir = path.join(repo, 'lifepacks/offer-start-date');
+const packageDir = path.join(repo, 'examples/lifepacks/offer-start-date');
 const builder = path.join(repo, 'scripts/lifepack/to-harbor.cjs');
 const read = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const write = (p, value) => fs.writeFileSync(p, JSON.stringify(value, null, 2) + '\n');
