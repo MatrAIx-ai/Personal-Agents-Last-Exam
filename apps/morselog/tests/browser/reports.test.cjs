@@ -96,6 +96,7 @@ test('dashboard: figures from the App, chart choices in the address, quick add',
   assert.equal(await tip.isVisible(), true, 'the pointer shows a day too');
   await page.mouse.move(5, 5);
   await card('energy').getByText('Show as table').click();
+  await card('energy').locator('.chart-table tbody tr').first().waitFor();   // the rows are written when it opens
   assert.equal(await card('energy').locator('.chart-table tbody tr').count(), 7);
   // Choices redraw without another read and survive a reload.
   let m = mark(page);
