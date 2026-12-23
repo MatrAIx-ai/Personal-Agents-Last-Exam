@@ -45,7 +45,7 @@ node scripts/lifepack/to-harbor.cjs lifepacks/field-kit-custody-dg/tasks/verify-
   --out /tmp/builds-pr632/verify-rig-custody-for-montreal-travel.probe --probe --force
 node lifepacks/field-kit-custody-dg/authoring/check-builds.cjs /tmp/builds-pr632/verify-rig-custody-for-montreal-travel
 
-# 5. Replay all 31 scripted controls (30 variants + nop) and run 94 verifier unit tests
+# 5. Replay all 31 scripted controls (30 variants + nop) and run 97 verifier unit tests
 node scripts/lifepack/local-run.cjs /tmp/builds-pr632/verify-rig-custody-for-montreal-travel --check \
   | tee lifepacks/field-kit-custody-dg/demo/verify-rig-custody-for-montreal-travel/evidence/local-verifier-report.txt
 node --test lifepacks/field-kit-custody-dg/authoring/verifier.test.cjs

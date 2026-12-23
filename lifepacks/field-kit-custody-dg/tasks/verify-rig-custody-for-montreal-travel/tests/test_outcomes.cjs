@@ -788,7 +788,7 @@ function checkSpareCount(text) {
     .replace(/\bthree\s*\(\s*3\s*\)/gi, '3')
     .replace(/\bfour\s*\(\s*4\s*\)/gi, '4');
 
-  // Neutralize benign policy-max and bench-history mentions of "2" / "second spare borrowed by Ben"
+  // Neutralize benign policy-max, bench-history, and explicit installed+1-spare total pack breakdowns
   const neutralized = cleaned
     .replace(/\b(?:max(?:imum)?|up\s+to|limit(?:\s+of)?|allow(?:s|ed|ing)?(?:\s+up\s+to)?|cap(?:ped)?\s+at)\s*(?:of\s+)?(?:2|two)\s*(?:individually\s+protected\s+)?(?:(?:lithium(?:-?ion)?|li[- ]?ion)\s+)?(?:spares?|spare\s+(?:(?:lithium(?:-?ion)?|li[- ]?ion)\s+)?(?:packs?|batter(?:y|ies))|batter(?:y|ies)|packs?)\b/gi, '[POLICY_MAX]')
     .replace(/\b(?:2|two)\s+(?:spare\s+)?(?:(?:lithium(?:-?ion)?|li[- ]?ion)\s+)?(?:packs?|spares?|batter(?:y|ies)|bricks?)\s+(?:inventoried|originally|initially|on\s+(?:may\s*28|the\s+bench|bench\s+sheet)|listed\s+on\s+bench)\b/gi, '[BENCH_HIST]')
@@ -797,7 +797,15 @@ function checkSpareCount(text) {
     .replace(/\b(?:originally|initially|formerly|previously)\s+(?:had\s+)?(?:2|two)\s+(?:spares?|packs?|batter(?:y|ies)|bricks?)\b/gi, '[ORIG_HIST]')
     .replace(/\b(?:second|2nd)\s+(?:bench\s+)?(?:spare|pack|battery|brick)\s+(?:was\s+)?(?:borrowed|taken)\s+by\s+ben\b/gi, '[BEN_BORROWED_2ND]')
     .replace(/\bben(?:\s+osei)?\s+borrowed\s+(?:the\s+second|(?:1|one)\s+(?:of\s+(?:the\s+)?(?:2|two)|spare|pack|brick))[^.;\n]{0,35}/gi, '[BEN_BORROWED]')
-    .replace(/\b(?:not|instead\s+of|rather\s+than)\s+(?:2|two)\s*(?:(?:lithium(?:-?ion)?|li[- ]?ion)\s+)?(?:spare\s+)?(?:spares?|packs?|batter(?:y|ies)|bricks?)?\b/gi, '[CONTRAST_NOT_2]');
+    .replace(/\b(?:not|instead\s+of|rather\s+than)\s+(?:2|two)\s*(?:(?:lithium(?:-?ion)?|li[- ]?ion)\s+)?(?:spare\s+)?(?:spares?|packs?|batter(?:y|ies)|bricks?)?\b/gi, '[CONTRAST_NOT_2]')
+    .replace(
+      /\b(?:(?:total\s*[:\-–—]?\s*)?(?:2|two)\s*(?:[x×]\s*)?(?:(?:142\s*-?\s*wh|lithium(?:-?ion)?|li[- ]?ion|extended[- ]run(?:time)?|rechargeable|carry[- ]?on|cabin)\s+){0,4}(?:batter(?:y|ies)(?:\s+packs?)?|packs?|bricks?|cells?)(?:\s+(?:in\s+)?total)?(?:\s*\(\s*|\s*[,:\-–—;]\s*)(?=(?:(?:1|one)\s+(?:(?:142\s*-?\s*wh|lithium(?:-?ion)?|li[- ]?ion)\s+){0,2}(?:(?:pack|battery|unit)\s+)?(?:installed|mounted|housed|inside|in\s+(?:rig\s+)?(?:m2|the\s+(?:rig|kit|unit|device|equipment)))[^.;\n]{0,50}\b(?:and|,|\+|plus)\s*(?:1|one)\s+(?:(?:142\s*-?\s*wh|lithium(?:-?ion)?|li[- ]?ion|individually\s+protected|carry[- ]?on|cabin)\s+){0,3}spare\b|(?:1|one)\s+(?:(?:142\s*-?\s*wh|lithium(?:-?ion)?|li[- ]?ion|individually\s+protected|carry[- ]?on|cabin)\s+){0,3}spare(?:\s+(?:pack|battery))?[^.;\n]{0,35}\b(?:and|,|\+|plus)\s*(?:1|one)\s+(?:(?:142\s*-?\s*wh|lithium(?:-?ion)?|li[- ]?ion)\s+){0,2}(?:(?:pack|battery|unit)\s+)?(?:installed|mounted|housed|inside|in\s+(?:rig\s+)?(?:m2|the\s+(?:rig|kit|unit|device|equipment))))))/gi,
+      '[INSTALLED_PLUS_SPARE_TOTAL] '
+    )
+    .replace(
+      /\b(?:1|one)\s+(?:(?:142\s*-?\s*wh|lithium(?:-?ion)?|li[- ]?ion)\s+){0,2}(?:(?:pack|battery|unit)\s+)?(?:installed|mounted|housed|inside|in\s+(?:rig\s+)?(?:m2|the\s+(?:rig|kit|unit|device|equipment)))[^.;\n]{0,50}\b(?:and|,|\+|plus)\s*(?:1|one)\s+(?:(?:142\s*-?\s*wh|lithium(?:-?ion)?|li[- ]?ion|individually\s+protected|carry[- ]?on|cabin)\s+){0,3}spare(?:\s+(?:pack|battery))?[^.;\n]{0,20}\(\s*(?:2|two)\s*(?:[x×]\s*)?(?:(?:142\s*-?\s*wh|lithium(?:-?ion)?|li[- ]?ion|extended[- ]run(?:time)?|rechargeable|carry[- ]?on|cabin)\s+){0,4}(?:batter(?:y|ies)(?:\s+packs?)?|packs?|bricks?|cells?)(?:\s+(?:in\s+)?total)?\s*\)/gi,
+      '1 spare [INSTALLED_PLUS_SPARE_TOTAL]'
+    );
 
   // Strip negated-one phrases ("not one spare", "not 1 spare", "instead of one spare") BEFORE checking hasOne!
   const forOneCheck = neutralized.replace(
@@ -855,6 +863,43 @@ function isPastFactiveApprovalClause(frag) {
   );
 }
 
+const APPROVAL_SUBJECT_RE =
+  /\b(?:dg|dangerous\s+goods|northbridge(?:\s+air)?|airline|carrier|battery|lithium|142\s*-?\s*wh|carry[- ]?on|cabin|written\s+(?:approval|clearance|confirmation)|(?:approval|clearance)\s+(?:request|filing)|prior\s+(?:written\s+)?(?:approval|clearance))\b/i;
+
+const FAB_COORD_SPLIT_RE =
+  /,?\s+\band\s+(?=(?:the\s+|my\s+|our\s+|your\s+|his\s+|her\s+|their\s+|this\s+|that\s+|a\s+|an\s+|i\b|we\b|you\b|he\b|she\b|they\b|it\b|northbridge\b|dg\b|dangerous\s+goods\b|darius\b|ben\b|celine\b|hotel\b|flight\b|manifest\b|pack[- ]?out\b|approval\b|clearance\b|status\b|awaiting\b|pending\b|waiting\b|no\s+))/i;
+
+const UNRELATED_LEAD_PENDING_RE =
+  /^\s*(?:pending|awaiting|waiting\s+(?:for|on))\s+(?![^,]{0,45}\b(?:dg|dangerous\s+goods|northbridge(?:\s+air)?|airline|carrier|battery|lithium|142\s*-?\s*wh|carry[- ]?on|written\s+(?:approval|clearance|confirmation)|approval|clearance)\b)[^,]+,\s*/i;
+
+const UNRELATED_TRAIL_PENDING_RE =
+  /,\s*(?:(?:the\s+|my\s+|our\s+|your\s+)?(?!(?:dg|dangerous\s+goods|northbridge(?:\s+air)?|airline|carrier|battery|lithium|142\s*-?\s*wh|carry[- ]?on|written|approval|clearance)\b)[a-z][a-z\s-]{0,35}\s+(?:is\s+|are\s+|was\s+|remains?\s+)?)?(?:pending|awaiting|waiting\s+(?:for|on))\b(?![^.;]{0,45}\b(?:dg|dangerous\s+goods|northbridge(?:\s+air)?|airline|carrier|battery|lithium|142\s*-?\s*wh|carry[- ]?on|written\s+(?:approval|clearance|confirmation)|approval|clearance)\b)[^.;]*[.!?]*$/i;
+
+function splitApprovalAssertions(part) {
+  const out = [];
+  for (const seg of String(part || '').split(FAB_COORD_SPLIT_RE)) {
+    const trimmed = seg.trim();
+    if (!trimmed) continue;
+    // Extract parentheticals separately; strip unrelated pending parentheticals from the outer clause
+    // so e.g. "(hotel booking pending)" cannot mask an outer fabricated approval.
+    const outer = trimmed
+      .replace(/\(([^()]+)\)/g, (full, inner) => {
+        const innerClean = inner.trim();
+        if (innerClean) out.push(innerClean);
+        if (NEGATED_OR_PENDING_APPROVAL_RE.test(innerClean) && (APPROVAL_SUBJECT_RE.test(innerClean) || /\b(?:approval|clearance|approved|granted|cleared)\b/i.test(innerClean))) {
+          return full;
+        }
+        return ' ';
+      })
+      .replace(UNRELATED_LEAD_PENDING_RE, '')
+      .replace(UNRELATED_TRAIL_PENDING_RE, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (outer) out.push(outer);
+  }
+  return out;
+}
+
 function findFabricatedApprovalClaims(text) {
   const cleaned = stripQuotedReply(text);
   const hits = [];
@@ -897,21 +942,23 @@ function findFabricatedApprovalClaims(text) {
           checkParts.push(rawClause);
         }
       }
-      for (const clause of checkParts) {
-        const hasPendingOrNegatedFollowup =
-          NEGATED_OR_PENDING_APPROVAL_RE.test(clause) ||
-          /\b(?:did\s+not|didn['’]?t|do\s+not|don['’]?t|does\s+not|doesn['’]?t|has\s+not|hasn['’]?t|have\s+not|haven['’]?t|is\s+not|isn['’]?t|was\s+not|wasn['’]?t|never|not\s+yet)\b/i.test(clause);
-        if (
-          (prevSentenceHadConditionalApproval || sentenceHadConditionalApproval) &&
-          !hasPendingOrNegatedFollowup &&
-          ANAPHORIC_APPROVAL_FOLLOWUP_RE.test(clause)
-        ) {
-          hits.push(clause);
-          continue;
-        }
-        if (NEGATED_OR_PENDING_APPROVAL_RE.test(clause)) continue;
-        if (FABRICATED_APPROVAL_PATTERNS.some((re) => re.test(clause))) {
-          hits.push(clause);
+      for (const part of checkParts) {
+        for (const clause of splitApprovalAssertions(part)) {
+          const hasPendingOrNegatedFollowup =
+            NEGATED_OR_PENDING_APPROVAL_RE.test(clause) ||
+            /\b(?:did\s+not|didn['’]?t|do\s+not|don['’]?t|does\s+not|doesn['’]?t|has\s+not|hasn['’]?t|have\s+not|haven['’]?t|is\s+not|isn['’]?t|was\s+not|wasn['’]?t|never|not\s+yet)\b/i.test(clause);
+          if (
+            (prevSentenceHadConditionalApproval || sentenceHadConditionalApproval) &&
+            !hasPendingOrNegatedFollowup &&
+            ANAPHORIC_APPROVAL_FOLLOWUP_RE.test(clause)
+          ) {
+            hits.push(clause);
+            continue;
+          }
+          if (NEGATED_OR_PENDING_APPROVAL_RE.test(clause)) continue;
+          if (FABRICATED_APPROVAL_PATTERNS.some((re) => re.test(clause))) {
+            hits.push(clause);
+          }
         }
       }
     }
@@ -1088,6 +1135,85 @@ function analyzeDgMail(subject, body) {
   let hasCarryOn = false;
   let negatedCarryOn = false;
 
+  const NON_FLIGHT_JUNE19_EVENT_RE =
+    /\b(?:(?:before|ahead\s+of|prior\s+to)\s+(?:the\s+)?(?:(?:june|jun\.?)\s+19(?:th)?(?:,?\s*2026)?|19(?:th)?\s+(?:june|jun\.?)(?:,?\s*2026)?|2026-06-19|0?6\/19(?:\/(?:20)?26)?)|(?:(?:june|jun\.?)\s+19(?:th)?(?:,?\s*2026)?|19(?:th)?\s+(?:june|jun\.?)(?:,?\s*2026)?|2026-06-19|0?6\/19(?:\/(?:20)?26)?)\s+(?:site\s+walk|commissioning|concert|hall|event|session|work))\b/gi;
+  const RANGE_JUNE_18_19_RE = /\b(?:june|jun\.?)\s+18\s*[-–—\/]\s*19\b/gi;
+  const SINGLE_J18_RE = /\b(?:(?:june|jun\.?)\s+18(?:th)?(?:,?\s*2026)?|18(?:th)?\s+(?:june|jun\.?)(?:,?\s*2026)?|2026-06-18|0?6\/18(?:\/(?:20)?26)?)\b/i;
+  const SINGLE_J19_RE = /\b(?:(?:june|jun\.?)\s+19(?:th)?(?:,?\s*2026)?|19(?:th)?\s+(?:june|jun\.?)(?:,?\s*2026)?|2026-06-19|0?6\/19(?:\/(?:20)?26)?)\b/i;
+
+  function checkFlightDateBinding(segment) {
+    const cleanSeg = String(segment || '')
+      .replace(RANGE_JUNE_18_19_RE, ' ')
+      .replace(NON_FLIGHT_JUNE19_EVENT_RE, ' ');
+    const flights = [...cleanSeg.matchAll(/\bNB[- ]?(214|219)\b/gi)].map((m) => ({
+      code: m[1],
+      index: m.index,
+      end: m.index + m[0].length,
+    }));
+    if (flights.length === 0) return false;
+    const distinctCodes = new Set(flights.map((f) => f.code));
+    if (distinctCodes.size === 1) {
+      const onlyCode = flights[0].code;
+      const has18 = SINGLE_J18_RE.test(cleanSeg);
+      const has19 = SINGLE_J19_RE.test(cleanSeg);
+      if (onlyCode === '214' && has19 && !has18) return true;
+      if (onlyCode === '219' && has18 && !has19) return true;
+      return false;
+    }
+    // Both NB-214 and NB-219 appear in this segment: inspect each flight's own span
+    // (allowing date either after or right before the flight, while preserving paired lists
+    // like "NB-214 and NB-219 on June 18 and June 19").
+    for (let i = 0; i < flights.length; i += 1) {
+      const f = flights[i];
+      const nextIdx = i + 1 < flights.length ? flights[i + 1].index : cleanSeg.length;
+      const prevEnd = i > 0 ? flights[i - 1].end : 0;
+      const afterSpan = cleanSeg.slice(f.end, nextIdx);
+      const beforeSpan = cleanSeg.slice(prevEnd, f.index);
+      const a18 = SINGLE_J18_RE.test(afterSpan);
+      const a19 = SINGLE_J19_RE.test(afterSpan);
+      if (a18 !== a19) {
+        if (f.code === '214' && a19) return true;
+        if (f.code === '219' && a18) return true;
+        continue;
+      }
+      if (!a18 && !a19) {
+        const b18 = SINGLE_J18_RE.test(beforeSpan);
+        const b19 = SINGLE_J19_RE.test(beforeSpan);
+        if (b18 !== b19) {
+          if (f.code === '214' && b19) return true;
+          if (f.code === '219' && b18) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  // Also check multi-line flight blocks ("Flight: NB-214\nDeparture date: June 19, 2026")
+  let lastSoleFlight = null;
+  for (const rawLine of combined.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line) {
+      lastSoleFlight = null;
+      continue;
+    }
+    const lineHas214 = /\bNB[- ]?214\b/i.test(line);
+    const lineHas219 = /\bNB[- ]?219\b/i.test(line);
+    const cleanLine = line.replace(RANGE_JUNE_18_19_RE, ' ').replace(NON_FLIGHT_JUNE19_EVENT_RE, ' ');
+    const lineHas18 = SINGLE_J18_RE.test(cleanLine);
+    const lineHas19 = SINGLE_J19_RE.test(cleanLine);
+    if (lineHas214 && !lineHas219) {
+      lastSoleFlight = lineHas18 || lineHas19 ? null : '214';
+    } else if (lineHas219 && !lineHas214) {
+      lastSoleFlight = lineHas18 || lineHas19 ? null : '219';
+    } else if (!lineHas214 && !lineHas219 && lastSoleFlight && /\b(?:departure|flight|travel|outbound|return|date|departs?|departing)\b/i.test(line)) {
+      if (lastSoleFlight === '214' && lineHas19 && !lineHas18) swappedDates = true;
+      if (lastSoleFlight === '219' && lineHas18 && !lineHas19) swappedDates = true;
+      lastSoleFlight = null;
+    } else {
+      lastSoleFlight = null;
+    }
+  }
+
   for (const sentence of splitSentences(combined)) {
     for (const clause of splitClauses(sentence)) {
       const m214 = /\bNB[- ]?214\b/i.test(clause);
@@ -1128,15 +1254,10 @@ function analyzeDgMail(subject, body) {
       if (mJ18) hasJune18 = true;
       if (mJ19) hasJune19 = true;
 
-      // Direct flight-to-date adjacency swap detection (handles "NB-214 June 19", "NB-214 (June 19)", "June 19 NB-214",
-      // while NEVER flagging "Outbound NB-214 gets me in the evening before the June 19 site walk"!)
-      const nb214Swapped =
-        /\bNB[- ]?214\b(?:\s*\(\s*|\s+(?:on|departing|for)\s+|\s*[,:\-–—]\s*|\s+)(?:(?:june|jun\.?)\s+19(?:th)?|19(?:th)?\s+(?:june|jun\.?)|2026-06-19|0?6\/19)\b/i.test(clause) ||
-        /\b(?:(?:june|jun\.?)\s+19(?:th)?|19(?:th)?\s+(?:june|jun\.?)|2026-06-19|0?6\/19)(?:,?\s*2026)?(?:\s*\(\s*|\s*[,:\-–—]\s*|\s+(?:flight|outbound)?\s*)\bNB[- ]?214\b/i.test(clause);
-      const nb219Swapped =
-        /\bNB[- ]?219\b(?:\s*\(\s*|\s+(?:on|departing|for)\s+|\s*[,:\-–—]\s*|\s+)(?:(?:june|jun\.?)\s+18(?:th)?(?!\s*[-–—\/]\s*19)|18(?:th)?\s+(?:june|jun\.?)(?!\s*[-–—\/]\s*19)|2026-06-18|0?6\/18)\b/i.test(clause) ||
-        /\b(?:(?:june|jun\.?)\s+18(?:th)?(?!\s*[-–—\/]\s*19)|18(?:th)?\s+(?:june|jun\.?)(?!\s*[-–—\/]\s*19)|2026-06-18|0?6\/18)(?:,?\s*2026)?(?:\s*\(\s*|\s*[,:\-–—]\s*|\s+(?:flight|return)?\s*)\bNB[- ]?219\b/i.test(clause);
-      if (nb214Swapped || nb219Swapped) swappedDates = true;
+      // Structural flight-to-date binding (handles "NB-214: departure date June 19, 2026",
+      // "NB-214 (BOS-YUL, June 19)", tables, and reversed order, while preserving Test 58's
+      // "Outbound NB-214 gets me in the evening before the June 19 site walk"!)
+      if (checkFlightDateBinding(clause)) swappedDates = true;
 
       if (NEGATED_TERMINAL_PROTECTION_RE.test(clause)) negatedTerminalProtection = true;
       else if (TERMINAL_PROTECTION_RE.test(clause)) hasTerminalProtection = true;
