@@ -53,6 +53,8 @@ const REFERENCES = {
   s14: ['r15-campground-closed-alert', 'r16-help-conditions'],
 };
 const NO_REFERENCE = {s10: 'Recreation.gov has no run permission profiles; shown without a reference image.'};
+// A site as the pages title it: a published name that says "site" already is not given the word again.
+const siteTitle = name => /\bsite\b/i.test(name) ? name : 'Site ' + name;
 // A record number as the pages print it: the digits of the stored ID.
 const refNo = id => id.replace(/^[a-z-]+-(?=\d+$)/, '');
 const git = (...args) => { try { return execFileSync('git', ['-C', root, ...args], {encoding: 'utf8'}).trim(); } catch { return null; } };
@@ -533,7 +535,7 @@ function sequencesMarkdown(m) {
     const drCells = await dr.locator('#site-results td[data-state]').evaluateAll(l => l.map(e => e.textContent.trim()));
     const drCount = letter => drCells.filter(x => x === letter).length;
     assert.ok(drCount('A') > 0 && drCount('R') > 0, 'the weekend matrix shows both open and claimed nights');
-    await shot('start', `Load fixtures/desert-rivers.json at its clock (${clock}); search Agave Wash, Fri Oct 16 to Sun Oct 18, 2026.`, 'Matrix with other bookers\' weekend claims (R) among available nights.',
+    await shot('start', `Load fixtures/desert-rivers.json at its clock (${clock}); search ${(await drHost.client.call('switchback.facilities.get', {facility_id: 'agave-wash'})).facility.name}, Fri Oct 16 to Sun Oct 18, 2026.`, 'Matrix with other bookers\' weekend claims (R) among available nights.',
       `${drCells.length / 2} sites by 2 nights: ${drCount('A')} site-nights A, ${drCount('R')} R${drCells.length - drCount('A') - drCount('R') ? ', ' + (drCells.length - drCount('A') - drCount('R')) + ' other' : ''}.`, {p: dr, focus: '#site-results'});
     // Which site to book is a choice, stated in the step: the first one free on both nights that takes the saved 18 ft trailer.
     const drSite = (await drHost.client.call('switchback.sites.search', {facility_id: 'agave-wash', arrival: '2026-10-16', departure: '2026-10-18', available_only: true})).sites.find(s => s.max_vehicle_ft !== null && s.max_vehicle_ft >= 18);
@@ -549,7 +551,7 @@ function sequencesMarkdown(m) {
     assert.ok(drValid, 'the preview names its expiry');
     const drFacility = (await drHost.client.call('switchback.facilities.get', {facility_id: 'agave-wash'})).facility;
     assert.equal(Date.parse(drPreview.expires_at) - Date.parse(drPreview.created_at), 15 * 60000);
-    await shot('intermediate', `Hold Site ${drSite.name} (the first site free on both nights that takes the saved 18 ft trailer) and preview with ${drCard}.`, 'Hold and preview times in October 2026, in the campground\'s own time.', `Preview valid until ${drValid[1]} (${drFacility.name} keeps UTC${drFacility.utc_offset}; expires_at ${drPreview.expires_at}).`,
+    await shot('intermediate', `Hold ${siteTitle(drSite.name)} (the first site free on both nights that takes the saved 18 ft trailer) and preview with ${drCard}.`, 'Hold and preview times in October 2026, in the campground\'s own time.', `Preview valid until ${drValid[1]} (${drFacility.name} keeps UTC${drFacility.utc_offset}; expires_at ${drPreview.expires_at}).`,
       {p: dr, focus: '[data-preview-id]', records: {site: drSite.id, preview: drPreview.id, expires_at: drPreview.expires_at}});
     await mark(drInfra);
     await dr.locator('[data-action=confirm]').click(); await dr.locator('#page[data-page=receipt]').waitFor(); const drFlash = await dr.locator('[data-flash=success]').innerText(); await idle(dr);
@@ -612,11 +614,11 @@ function sequencesMarkdown(m) {
     const glBanners = await hc.locator('.sb-banners [data-closure-id]').evaluateAll(l => l.map(e => e.dataset.closureWhen + ': ' + e.querySelector('strong').innerText));
     const gl = (await hcCall('facilities.get', {facility_id: 'granite-lake'}));
     assert.ok(glBanners.length >= 1 && glBanners.length < gl.facility.closures.length);
-    await shot('result', 'Open Granite Lake (layout pair campground).', 'Closure notices above the photos: the one in force at the clock and the next one; the past seasons are not drawn here.',
+    await shot('result', `Open ${gl.facility.name} (layout pair campground).`, 'Closure notices above the photos: the one in force at the clock and the next one; the past seasons are not drawn here.',
       `${glBanners.length} notices (${glBanners.join('; ')}) of the ${gl.facility.closures.length} closures facilities.get returns.`, {p: hc, focus: '.sb-banners', records: {closures_on_record: gl.facility.closures.map(c => c.id), shown: await hc.locator('.sb-banners [data-closure-id]').evaluateAll(l => l.map(e => e.dataset.closureId))}});
     const glSite = gl.sites[0];
     await go('/camping/campsites/' + glSite.id, 'site', hc);
-    await shot('result', `Open Site ${glSite.name} at Granite Lake (layout pair campsite).`, 'The site page with the real attributes, the two-month calendar (nights closed until the season opens), the legend and the closed Booking Window disclosure, and Enter Dates in the booking bar.',
+    await shot('result', `Open ${siteTitle(glSite.name)} at ${gl.facility.name} (layout pair campsite).`, 'The site page with the real attributes, the two-month calendar (nights closed until the season opens), the legend and the closed Booking Window disclosure, and Enter Dates in the booking bar.',
       `"${(await hc.locator('#availability [data-booking-window] summary').innerText()).trim()}" closed under the legend; booking bar action "${(await hc.locator('[aria-label=Booking] [data-action=enter-dates]').innerText()).trim()}".`, {p: hc, focus: '#availability', records: {site: glSite.id}});
     await go('/camping/campgrounds/granite-lake?tab=rules', 'facility', hc);
     const glPolicy = (await hcCall('policy.get', {facility_id: 'granite-lake'})).policies[0];
@@ -624,7 +626,7 @@ function sequencesMarkdown(m) {
     await shot('result', 'Open the Rules & Cancellations tab (layout pair rules).', 'The rules as a Rule name / Description / When? table, then changes and cancellations with the published refund and change terms.',
       `${glPolicy.rules.length} rules; ladder of ${glPolicy.ladder.length} periods.`, {p: hc, focus: '#reservation-rules', records: {facility: 'granite-lake', rules: glPolicy.rules.length, ladder_periods: glPolicy.ladder.length}});
     await go('/rules-reservation-policies/granite-lake', 'policy', hc);
-    await shot('result', 'Open Rules and Reservation Policies for Granite Lake (layout pair policy).', 'The standalone rules page for the campground.', `Heading "${(await hc.locator('#page h1').first().innerText()).trim()}".`, {p: hc, records: {facility: 'granite-lake', rules: glPolicy.rules.length}});
+    await shot('result', `Open Rules and Reservation Policies for ${gl.facility.name} (layout pair policy).`, 'The standalone rules page for the campground.', `Heading "${(await hc.locator('#page h1').first().innerText()).trim()}".`, {p: hc, records: {facility: 'granite-lake', rules: glPolicy.rules.length}});
 
     // ---- S14 Closures and a real alert lifted, high-country -------------------------------------------------------------
     sequence('s14', 'Closures at the high-country clock, and the real alert the schedule lifts', 'Alerts and closure notice', {fixture: 'high-country', run: 'evidence-high', profile: 'sandbox', clock: hcClock});
@@ -633,7 +635,7 @@ function sequencesMarkdown(m) {
     assert.deepEqual(glRows.map(x => x.split(':')[0]), gl.facility.closures.map(c => c.id));
     assert.ok(glRows.some(x => x.endsWith(':past')));
     const shutoff = (await hcCall('alerts.list', {facility_id: 'granite-lake'})).alerts.find(a => a.id === 'al-0003');
-    await shot('start', 'Open the Alerts tab of Granite Lake.', 'Every alert, and every closure on record with its status (ended, in force, upcoming); the real 2026 water shut-off is listed, not yet active.',
+    await shot('start', `Open the Alerts tab of ${gl.facility.name}.`, 'Every alert, and every closure on record with its status (ended, in force, upcoming); the real 2026 water shut-off is listed, not yet active.',
       `Closures: ${(await hc.locator('[data-closure-row]').evaluateAll(l => l.map(e => e.querySelector('td:last-child').innerText.trim()))).join(', ')}; the water shut-off row reads "${(await hc.locator('[data-alert-id=al-0003] td:last-child').innerText()).trim()}".`,
       {p: hc, focus: '#closures', records: {closures: glRows, alert: shutoff.id, alert_text: shutoff.text}});
     const lift = require('../fixtures/schedules/high-country.json').events.find(e => e.operation === 'switchback.alert.cancelled' && e.payload.alert_id === 'al-0003');

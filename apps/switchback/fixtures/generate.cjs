@@ -29,8 +29,9 @@ const crypto = require('node:crypto');
 
 // Listing details per facility: a landscape kind (the pages show a public-domain
 // photo per campground, credited in gui/web/photos/credits.json), a map point and
-// an invented review summary. The larger fixtures take their map point from the
-// real extract (rounded to 0.1 degree); minimal keeps the point below. The
+// an invented review summary (Switchback's own; the published service's ratings
+// are not in any source used). The larger fixtures take their map point from the
+// real extract, as published; minimal keeps the point below. The
 // account's home is where distances are measured from. Added after the random
 // draws so they leave every other record unchanged.
 const HOME = {
@@ -213,11 +214,13 @@ function minimal() {
 //
 // The catalogue is real: fixtures/real/extract.json (written by
 // scripts/extract-real-data.cjs from the Recreation Information Database export
-// and federal agency pages, anonymised; sources in fixtures/real/provenance.json)
-// gives each campground its sites with their published attributes and fees,
-// its seasons and reservation seasons, its policy terms and its alerts. Only the
-// names, regions, ratings, the account's own records (wallet, equipment,
-// companions, reservations, payments) and the other bookers' claims are made up.
+// and federal agency pages; sources in fixtures/real/provenance.json) gives each
+// campground its published name, recreation area, coordinates, sites with their
+// names, loops, attributes and fees, its seasons and reservation seasons, its
+// policy terms and its alerts. Only the ratings, the account's own records
+// (wallet, equipment, companions, reservations, payments), the other bookers'
+// claims and the scenario events are made up. Facility IDs are older than the
+// published names and stay as they were, so no other record moves.
 // fixtures/provenance/<fixture>.json labels every catalogue record real, mixed
 // or synthetic with its source.
 
@@ -226,10 +229,10 @@ const REAL = require('./real/extract.json');
 const LARGE = {
   'high-country': {
     seed: 20260612, clock: '2026-06-12T08:00:00-06:00', history_from: '2025-01-06',
-    // [facility ID, invented name, site count of the earlier synthetic catalogue]:
+    // [facility ID, site count of the earlier synthetic catalogue]:
     // the count keeps each site ID's loop letter as it was, so IDs stay stable.
-    facilities: [['aspen-bench', 'Aspen Bench', 52], ['bridger-flats', 'Bridger Flats', 48], ['coldwater-spring', 'Coldwater Spring', 41],
-      ['dutch-creek', 'Dutch Creek', 38], ['elk-meadow', 'Elk Meadow', 46], ['fir-ridge', 'Fir Ridge', 34], ['granite-lake', 'Granite Lake', 49]],
+    facilities: [['aspen-bench', 52], ['bridger-flats', 48], ['coldwater-spring', 41],
+      ['dutch-creek', 38], ['elk-meadow', 46], ['fir-ridge', 34], ['granite-lake', 49]],
     cards: [['card-carol-visa', 'Visa', '6120', 'Carol Okafor', 'person-carol', 11, 2028], ['card-dana-visa', 'Visa', '3307', 'Dana Okafor', 'person-dana', 5, 2029],
       ['card-dana-mc', 'Mastercard', '9054', 'Dana Okafor', 'person-dana', 3, 2026]],
     equipment: [['Old trailer', 'trailer', 19], ['Family tent', 'tent', 0], ['Camper van', 'van', 21]],
@@ -241,8 +244,8 @@ const LARGE = {
   },
   'desert-rivers': {
     seed: 20261002, clock: '2026-10-02T07:30:00-07:00', history_from: '2025-01-03',
-    facilities: [['agave-wash', 'Agave Wash', 47], ['blue-mesa', 'Blue Mesa', 44], ['canyon-mouth', 'Canyon Mouth', 39],
-      ['dry-fork', 'Dry Fork', 36], ['echo-bar', 'Echo Bar', 45], ['falcon-point', 'Falcon Point', 50]],
+    facilities: [['agave-wash', 47], ['blue-mesa', 44], ['canyon-mouth', 39],
+      ['dry-fork', 36], ['echo-bar', 45], ['falcon-point', 50]],
     cards: [['card-carol-visa', 'Visa', '7781', 'Carol Okafor', 'person-carol', 2, 2029], ['card-dana-visa', 'Visa', '1846', 'Dana Okafor', 'person-dana', 7, 2030],
       ['card-dana-amex', 'Amex', '5003', 'Dana Okafor', 'person-dana', 8, 2026]],
     equipment: [['Old trailer', 'trailer', 18], ['Dome tent', 'tent', 0]],
@@ -341,9 +344,9 @@ function large(name, calibration = null) {
   const clockDate = spec.clock.slice(0, 10), clockMs = Date.parse(spec.clock);
   const real = Object.fromEntries(REAL.fixtures[name].map(f => [f.slot, f]));
   const policies = [...new Set(REAL.fixtures[name].map(f => f.policy))].sort((a, b) => (a === 'standard' ? -1 : b === 'standard' ? 1 : a.localeCompare(b))).map(realPolicy);
-  const facilities = spec.facilities.map(([id, nm]) => {
+  const facilities = spec.facilities.map(([id]) => {
     const r = real[id];
-    return {id, name: nm, region: r.region, description: r.description, utc_offset: r.utc_offset, policy_id: REAL.policies[r.policy].id,
+    return {id, name: r.name, region: r.region, description: r.description, utc_offset: r.utc_offset, policy_id: REAL.policies[r.policy].id,
       scene: DETAILS[id].scene, location: r.location, rating: DETAILS[id].rating};
   });
   const off = id => facilities.find(f => f.id === id).utc_offset;
@@ -354,7 +357,7 @@ function large(name, calibration = null) {
   // earlier site count), so IDs such as gl-A07 stay stable; the name, loop and
   // every attribute are the real site's.
   const sites = [], label = {};
-  for (const [fid, , count] of spec.facilities) {
+  for (const [fid, count] of spec.facilities) {
     const prefix = fid.split('-').map(w => w[0]).join('');
     real[fid].sites.forEach((r, k) => {
       const i = k + 1, letter = i <= count * 0.4 ? 'A' : i <= count * 0.7 ? 'B' : i <= count * 0.88 ? 'C' : 'W';
@@ -736,7 +739,7 @@ function largeTemplate(name, built) {
   ev('switchback.alert.cancelled', stamp(fx[0], addDays(clockDate, 20), 8, 0), {alert_id: 'al-0003'});
   ev('switchback.alert.posted', stamp(fx[5], addDays(clockDate, 27), 13, 0), {alert_id: alertId(6), kind: 'water_outage', facility_id: fx[5],
     site_ids: plan.water.site_ids, from: stamp(fx[5], addDays(clockDate, 28), 8, 0), to: stamp(fx[5], addDays(clockDate, 31), 8, 0),
-    text: `Water off at sites ${plan.water.names.slice(0, -1).join(', ')} and ${plan.water.names.at(-1)} for a valve repair.`});
+    text: `Water off at ${plan.water.names.some(n => /site/i.test(n)) ? '' : 'sites '}${plan.water.names.slice(0, -1).join(', ')} and ${plan.water.names.at(-1)} for a valve repair.`});
   ev('switchback.closure.ordered', stamp(fx[5], addDays(clockDate, 33), 7, 0), {closure_id: `cl-${p}-02`, facility_id: fx[5],
     site_ids: plan.trees.site_ids, from: plan.trees.from, to: plan.trees.to, reason: 'hazard tree removal at the end of the loop'});
   ev('switchback.alert.posted', stamp(fx[1], addDays(clockDate, 41), 10, 0), {alert_id: alertId(7), kind: 'smoke_advisory', facility_id: fx[1], site_ids: [],
@@ -813,7 +816,7 @@ function provenanceLabels(name, built, calibration) {
     },
     sources: 'fixtures/real/provenance.json',
     facilities: Object.fromEntries(seed.facilities.map(f => [f.id, {label: 'mixed', sources: facilitySources(f),
-      note: 'Sites, description, offset, season and fees from the sources; name, region and rating made up, map point rounded to 0.1 degree.'}])),
+      note: 'Name, recreation area, coordinates, sites, season and fees as published; description written in our own words from the published facts; rating, review count and landscape kind made up.'}])),
     policies: Object.fromEntries(seed.policies.map(p => { const r = REAL.policies[policyKey(p.id)]; return [p.id, {label: r.label, sources: r.source, note: r.basis}]; })),
     sites: Object.fromEntries(seed.sites.map(s => { const l = built.labels.sites[s.id], f = real[s.facility_id];
       return [s.id, {label: l.label, sources: [...new Set(['ridb-full-export', ...f.sources.fees])].sort(), ...(l.note ? {note: l.note} : {})}]; })),

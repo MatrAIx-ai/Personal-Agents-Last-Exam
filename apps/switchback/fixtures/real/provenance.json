@@ -1,12 +1,109 @@
 {
   "schema": "switchback.real-data-provenance.v1",
-  "note": "Sources of the real-derived records in fixtures/real/extract.json. Raw files stay outside the repository; their SHA-256 values are listed so a copy can be checked. selection.json (local) maps each sampled campground to its invented record; it is kept out of the repository with the raw files so the extract carries no link to a real listing. Pages are listed by site, snapshot time, fetch time and SHA-256 only, for the same reason; their full addresses are in the local manifest.",
-  "selection_sha256": "35a0d0e54a2f9095340eeb92a576a5a7169d14ba961b1bd8860f074fd07b576f",
+  "note": "Sources of the real-derived records in fixtures/real/extract.json. Raw files stay outside the repository; their SHA-256 values are listed so a copy can be checked. campgrounds maps each record ID to the published campground whose facts it carries. selection.json (local, with the raw files) holds the hand-transcribed facts.",
+  "selection_sha256": "90a53289d21596b957351bfb3a585e6c1f3f0b625f9dd32f1a249045004b29c6",
   "user_agent": "PALE-dataset-collector/1.0 (research use)",
   "robots": [
     "recreation.gov: robots.txt disallows /api, /api/*, /account/*, /cart* and sets Crawl-delay 10. One campground page was fetched (an empty script shell with no data) and the data-terms page; nothing disallowed was requested.",
     "ridb.recreation.gov: robots.txt disallows /api and /api/*; the bulk export under /downloads/ was used. No API key was requested."
   ],
+  "campgrounds": {
+    "high-country": [
+      {
+        "id": "aspen-bench",
+        "name": "BUFFALO (IDAHO)",
+        "recreation_area": "Caribou-Targhee National Forest",
+        "ridb_facility_id": "232219",
+        "listing": "https://www.recreation.gov/camping/campgrounds/232219"
+      },
+      {
+        "id": "bridger-flats",
+        "name": "WOODBINE CAMPGROUND",
+        "recreation_area": "Custer Gallatin National Forest",
+        "ridb_facility_id": "233238",
+        "listing": "https://www.recreation.gov/camping/campgrounds/233238"
+      },
+      {
+        "id": "coldwater-spring",
+        "name": "BASIN MONTANA CAMPGROUND",
+        "recreation_area": "Custer Gallatin National Forest",
+        "ridb_facility_id": "232770",
+        "listing": "https://www.recreation.gov/camping/campgrounds/232770"
+      },
+      {
+        "id": "dutch-creek",
+        "name": "Tower Fall Campground",
+        "recreation_area": "Yellowstone National Park",
+        "ridb_facility_id": "259308",
+        "listing": "https://www.recreation.gov/camping/campgrounds/259308"
+      },
+      {
+        "id": "elk-meadow",
+        "name": "Mammoth Campground (Yellowstone)",
+        "recreation_area": "Yellowstone National Park",
+        "ridb_facility_id": "247571",
+        "listing": "https://www.recreation.gov/camping/campgrounds/247571"
+      },
+      {
+        "id": "fir-ridge",
+        "name": "CASCADE",
+        "recreation_area": "Custer Gallatin National Forest",
+        "ridb_facility_id": "233771",
+        "listing": "https://www.recreation.gov/camping/campgrounds/233771"
+      },
+      {
+        "id": "granite-lake",
+        "name": "Lewis Lake Campground",
+        "recreation_area": "Yellowstone National Park",
+        "ridb_facility_id": "259309",
+        "listing": "https://www.recreation.gov/camping/campgrounds/259309"
+      }
+    ],
+    "desert-rivers": [
+      {
+        "id": "agave-wash",
+        "name": "Cochiti Campground",
+        "recreation_area": "Cochiti Lake",
+        "ridb_facility_id": "233461",
+        "listing": "https://www.recreation.gov/camping/campgrounds/233461"
+      },
+      {
+        "id": "blue-mesa",
+        "name": "TETILLA PEAK",
+        "recreation_area": "Cochiti Lake",
+        "ridb_facility_id": "233649",
+        "listing": "https://www.recreation.gov/camping/campgrounds/233649"
+      },
+      {
+        "id": "canyon-mouth",
+        "name": "Burnt Corral Campground",
+        "recreation_area": "Tonto National Forest",
+        "ridb_facility_id": "249254",
+        "listing": "https://www.recreation.gov/camping/campgrounds/249254"
+      },
+      {
+        "id": "dry-fork",
+        "name": "Windy Hill Campground",
+        "recreation_area": "Tonto National Forest",
+        "ridb_facility_id": "249308",
+        "listing": "https://www.recreation.gov/camping/campgrounds/249308"
+      },
+      {
+        "id": "echo-bar",
+        "name": "Cholla Campground",
+        "recreation_area": "Tonto National Forest",
+        "ridb_facility_id": "249312",
+        "listing": "https://www.recreation.gov/camping/campgrounds/249312"
+      },
+      {
+        "id": "falcon-point",
+        "name": "Callville Bay Campground",
+        "recreation_area": "Lake Mead National Recreation Area",
+        "ridb_facility_id": "10068459",
+        "listing": "https://www.recreation.gov/camping/campgrounds/10068459"
+      }
+    ]
+  },
   "sources": [
     {
       "source_id": "ridb-full-export",
@@ -27,164 +124,164 @@
       "description": "USDA Forest Service campground and alert pages (live and Wayback Machine snapshots): seasons, fees, stay limits, reservation seasons, fire restrictions and area closures.",
       "uri": "https://www.fs.usda.gov/",
       "license": "Work of the US federal government, not subject to copyright in the United States (17 U.S.C. 105); page copies retrieved from the Internet Archive Wayback Machine where marked.",
-      "method": "Plain HTTPS GET with the user agent \"PALE-dataset-collector/1.0 (research use)\", a few seconds between requests; Wayback snapshots fetched raw (id_). Read by hand; facts transcribed with place names rewritten.",
+      "method": "Plain HTTPS GET with the user agent \"PALE-dataset-collector/1.0 (research use)\", a few seconds between requests; Wayback snapshots fetched raw (id_). Read by hand; facts transcribed, prose rewritten in our own words.",
       "pages": [
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://web.archive.org/web/20250621055249id_/https://www.fs.usda.gov/r01/custergallatin/recreation/basin-campground",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20250621055249",
           "collected_at": "2026-12-08T17:16:26Z",
           "sha256": "95d7b4cc3e1c2f16b674643eba01cc03d916a0fbbd6e98a5af2814787b59c733"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://www.fs.usda.gov/r01/custergallatin/recreation/basin-campground",
           "via": "live page",
           "wayback_snapshot": null,
           "collected_at": "2026-12-08T17:07:03Z",
           "sha256": "23aa531fe2ca9012366639739b3f4ce527abf52d4d4d40b73dd4b0a7c4e33d2c"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://web.archive.org/web/20250714230231id_/https://www.fs.usda.gov/r01/custergallatin/recreation/cascade-campground",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20250714230231",
           "collected_at": "2026-12-08T17:16:36Z",
           "sha256": "02209256ff4a0c00c059956c0374344012f88db79858d9bccb8ee26765c8dc3d"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://www.fs.usda.gov/r01/custergallatin/recreation/cascade-campground",
           "via": "live page",
           "wayback_snapshot": null,
           "collected_at": "2026-12-08T17:07:11Z",
           "sha256": "f6aa3947ff49c8ed4b2af320f96c7752838a2d0aa967998b190fd86781210e62"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://web.archive.org/web/20251203231305id_/https://www.fs.usda.gov/r01/custergallatin/recreation/woodbine-campground",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20251203231305",
           "collected_at": "2026-12-08T17:16:47Z",
           "sha256": "775f8a22bc041c2aeacdc689891d80e7fbfa0c7d17dd752019a95b8c6ff6e797"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://www.fs.usda.gov/r01/custergallatin/recreation/woodbine-campground",
           "via": "live page",
           "wayback_snapshot": null,
           "collected_at": "2026-12-08T17:07:18Z",
           "sha256": "e267d342024a5c91113ad081bdd80c33d9cc6ed69993a84fdd43d9ac2eb9080c"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://web.archive.org/web/20250912191954id_/https://www.fs.usda.gov/r04/caribou-targhee/recreation/buffalo-campground",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20250912191954",
           "collected_at": "2026-12-08T17:16:58Z",
           "sha256": "f3bdd944604b29f90fdc689e78d8044627a02682ccc18154bab6e9504a359b65"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://www.fs.usda.gov/r04/caribou-targhee/recreation/buffalo-campground",
           "via": "live page",
           "wayback_snapshot": null,
           "collected_at": "2026-12-08T17:14:42Z",
           "sha256": "f1881253d457f315e6c07c8359c87c1fc858559b7f7ce62707cfcc969014101b"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://web.archive.org/web/20250603153859id_/https://www.fs.usda.gov/r03/tonto/alerts",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20250603153859",
           "collected_at": "2026-12-08T17:19:46Z",
           "sha256": "2fbe926156bd527d01cc7a9a2a0ebadb42be918ce70853a360fa0eaf8e8c8091"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://web.archive.org/web/20251110204234id_/https://www.fs.usda.gov/r03/tonto/alerts",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20251110204234",
           "collected_at": "2026-12-08T17:20:20Z",
           "sha256": "c91db135d5ffae3184dd3381a9713dd6137dd82e85851ec757cc188eb29d2b35"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://web.archive.org/web/20260408011212id_/https://www.fs.usda.gov/r03/tonto/alerts",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20260408011212",
           "collected_at": "2026-12-08T17:20:31Z",
           "sha256": "5056c0a62eabe8abf9307e8e2576f1055279b6a91d863807b8214af5bb2da9e5"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://web.archive.org/web/20260717234831id_/https://www.fs.usda.gov/r03/tonto/alerts",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20260717234831",
           "collected_at": "2026-12-08T17:20:43Z",
           "sha256": "1550dfe6027d211d898d9821a4b638e1ce0040905b10f88fdb50d39683cff003"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://web.archive.org/web/20260722162413id_/https://www.fs.usda.gov/r03/tonto/alerts",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20260722162413",
           "collected_at": "2026-12-08T17:36:18Z",
           "sha256": "89648269bc2f83adb75da3754b1c19c7fbed44eb2f9452ca9267893c86e2a073"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://web.archive.org/web/20261001001012id_/https://www.fs.usda.gov/r03/tonto/alerts",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20261001001012",
           "collected_at": "2026-12-08T17:20:54Z",
           "sha256": "d3f3c9ea62926442daac3335b41a12790d52f263f384a10c4ff06e02bf9729e0"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://web.archive.org/web/20250204135011id_/https://www.fs.usda.gov/recarea/tonto/recarea/?recid=35791",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20250204135011",
           "collected_at": "2026-12-08T17:18:01Z",
           "sha256": "2290346c8ef76571b8926e11171a51a64365d861197405eb44ed36c04bc02ca2"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://web.archive.org/web/20251225051348id_/https://www.fs.usda.gov/r03/tonto/recreation/burnt-corral-campground-and-day-use-area",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20251225051348",
           "collected_at": "2026-12-08T17:17:43Z",
           "sha256": "2a7e4da36692c87cba058c225f7e1bd63d375f4ccea26607625eb8212b810013"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://www.fs.usda.gov/r03/tonto/recreation/burnt-corral-campground-and-day-use-area",
           "via": "live page",
           "wayback_snapshot": null,
           "collected_at": "2026-12-08T17:04:53Z",
           "sha256": "bb36b5685ed209ec85cd68e98370fa78948e238be689181db8ddbe2ab4bea4c2"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://web.archive.org/web/20250204135158id_/https://www.fs.usda.gov/recarea/tonto/recarea/?recid=35727",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20250204135158",
           "collected_at": "2026-12-08T17:17:26Z",
           "sha256": "6bdf371d940c50c6e50e115a34ca33b8de5bb9be41885ecfba8cb1de6d40fbb9"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://web.archive.org/web/20251007234408id_/https://www.fs.usda.gov/r03/tonto/recreation/cholla-campground",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20251007234408",
           "collected_at": "2026-12-08T17:17:10Z",
           "sha256": "be79a1fd21fd7619d6e8e990398cd955077d2d7f5a149b05e40fd95402a975ed"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://www.fs.usda.gov/r03/tonto/recreation/cholla-campground",
           "via": "live page",
           "wayback_snapshot": null,
           "collected_at": "2026-12-08T17:03:00Z",
           "sha256": "13bbca6d53c2580f5063ca6a7f86e50c1783d7c855870a6bf6b5e6247d3ca345"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://web.archive.org/web/20250204135056id_/https://www.fs.usda.gov/recarea/tonto/recarea/?recid=35739",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20250204135056",
           "collected_at": "2026-12-08T17:18:28Z",
           "sha256": "5c8508104ad737d34cc3325172b6dd512287dd353c6e25b6d2d1c0068cbdcf7c"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://web.archive.org/web/20250722185836id_/https://www.fs.usda.gov/r03/tonto/recreation/windy-hill-campground",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20250722185836",
           "collected_at": "2026-12-08T17:18:17Z",
           "sha256": "6a4ed89f23b53b7b2d9410beafa642e0c1da414785a2d47b53a06987c93d7d6e"
         },
         {
-          "site": "https://www.fs.usda.gov/",
+          "uri": "https://www.fs.usda.gov/r03/tonto/recreation/windy-hill-campground",
           "via": "live page",
           "wayback_snapshot": null,
           "collected_at": "2026-12-08T17:02:53Z",
@@ -198,45 +295,45 @@
       "description": "National Park Service campground, fee and conditions pages (live and Wayback Machine snapshots): season dates for 2025, 2026 and 2027 openings, nightly fees, reservation windows and water shut-off dates.",
       "uri": "https://www.nps.gov/",
       "license": "Work of the US federal government, not subject to copyright in the United States (17 U.S.C. 105); page copies retrieved from the Internet Archive Wayback Machine where marked.",
-      "method": "Plain HTTPS GET with the user agent \"PALE-dataset-collector/1.0 (research use)\", a few seconds between requests; Wayback snapshots fetched raw (id_). Read by hand; facts transcribed with place names rewritten.",
+      "method": "Plain HTTPS GET with the user agent \"PALE-dataset-collector/1.0 (research use)\", a few seconds between requests; Wayback snapshots fetched raw (id_). Read by hand; facts transcribed, prose rewritten in our own words.",
       "pages": [
         {
-          "site": "https://www.nps.gov/",
+          "uri": "https://www.nps.gov/lake/planyourvisit/fees.htm",
           "via": "live page",
           "wayback_snapshot": null,
           "collected_at": "2026-12-08T17:25:55Z",
           "sha256": "1dbee8cb46d88f1974157d8e150ca47e5ea7864d0891d3703ba53dec31a89124"
         },
         {
-          "site": "https://www.nps.gov/",
+          "uri": "https://web.archive.org/web/20250201100159id_/https://www.nps.gov/lake/planyourvisit/lake-mead-campgrounds.htm",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20250201100159",
           "collected_at": "2026-12-08T17:26:37Z",
           "sha256": "1aa27374bc069b6c3c2f2ce202a3a9c9cc87286a2823139edf2a8bab6afa8321"
         },
         {
-          "site": "https://www.nps.gov/",
+          "uri": "https://web.archive.org/web/20260114162400id_/https://www.nps.gov/lake/planyourvisit/lake-mead-campgrounds.htm",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20260114162400",
           "collected_at": "2026-12-08T17:26:54Z",
           "sha256": "23185e36d60572eccf6266089f47b6178f3aab2aa2abe5e92bdee7b604700e87"
         },
         {
-          "site": "https://www.nps.gov/",
+          "uri": "https://web.archive.org/web/20250103052736id_/https://www.nps.gov/yell/planyourvisit/campgrounds.htm",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20250103052736",
           "collected_at": "2026-12-08T17:08:48Z",
           "sha256": "e70e51c1d51740cec51bab8a281f28577b7691f667b70bf2d411a2c47c5172b4"
         },
         {
-          "site": "https://www.nps.gov/",
+          "uri": "https://web.archive.org/web/20260114042527id_/https://www.nps.gov/yell/planyourvisit/campgrounds.htm",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20260114042527",
           "collected_at": "2026-12-08T17:08:59Z",
           "sha256": "7f58f1c3a54f36b813587c2f6f039166ac3f7ecf0721af0494112b6cca6f71d9"
         },
         {
-          "site": "https://www.nps.gov/",
+          "uri": "https://www.nps.gov/yell/planyourvisit/campgrounds.htm",
           "via": "live page",
           "wayback_snapshot": null,
           "collected_at": "2026-12-08T17:00:43Z",
@@ -250,31 +347,31 @@
       "description": "US Army Corps of Engineers district recreation page (Wayback Machine snapshots; the live page refused the request): fees, hookups, season opening and closing, loop winter closures, fire restrictions and a water outage.",
       "uri": "https://www.spa.usace.army.mil/",
       "license": "Work of the US federal government, not subject to copyright in the United States (17 U.S.C. 105); page copies retrieved from the Internet Archive Wayback Machine where marked.",
-      "method": "Plain HTTPS GET with the user agent \"PALE-dataset-collector/1.0 (research use)\", a few seconds between requests; Wayback snapshots fetched raw (id_). Read by hand; facts transcribed with place names rewritten.",
+      "method": "Plain HTTPS GET with the user agent \"PALE-dataset-collector/1.0 (research use)\", a few seconds between requests; Wayback snapshots fetched raw (id_). Read by hand; facts transcribed, prose rewritten in our own words.",
       "pages": [
         {
-          "site": "https://www.spa.usace.army.mil/",
+          "uri": "https://web.archive.org/web/20250612201341id_/https://www.spa.usace.army.mil/Missions/Civil-Works/Recreation/Cochiti-Lake/Cochiti-Recreation/",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20250612201341",
           "collected_at": "2026-12-08T17:12:21Z",
           "sha256": "ab80c3524b311df511471bd32684c7b9d83dc8daa6a36d7df91e53cd2aeee8a9"
         },
         {
-          "site": "https://www.spa.usace.army.mil/",
+          "uri": "https://web.archive.org/web/20250202130655id_/https://www.spa.usace.army.mil/Missions/Civil-Works/Recreation/Cochiti-Lake/Cochiti-Recreation/",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20250202130655",
           "collected_at": "2026-12-08T17:09:45Z",
           "sha256": "b97e135150051023c451a9605757af34ad7463a25d0fff788a9f2257c4126f42"
         },
         {
-          "site": "https://www.spa.usace.army.mil/",
+          "uri": "https://web.archive.org/web/20260312132509id_/https://www.spa.usace.army.mil/Missions/Civil-Works/Recreation/Cochiti-Lake/Cochiti-Recreation/",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20260312132509",
           "collected_at": "2026-12-08T17:36:00Z",
           "sha256": "60819653545e5862b0a33485c84152b1325fbda6e4b9a7a533a3b26b3025c9ed"
         },
         {
-          "site": "https://www.spa.usace.army.mil/",
+          "uri": "https://web.archive.org/web/20260720065108id_/https://www.spa.usace.army.mil/Missions/Civil-Works/Recreation/Cochiti-Lake/Cochiti-Recreation/",
           "via": "Wayback Machine snapshot",
           "wayback_snapshot": "20260720065108",
           "collected_at": "2026-12-08T17:12:10Z",
@@ -288,10 +385,10 @@
       "description": "Recreation.gov \"Use and Share Our Data\" page: terms for reuse of the RIDB data.",
       "uri": "https://www.recreation.gov/",
       "license": "Work of the US federal government, not subject to copyright in the United States (17 U.S.C. 105).",
-      "method": "Plain HTTPS GET with the user agent \"PALE-dataset-collector/1.0 (research use)\", a few seconds between requests; Wayback snapshots fetched raw (id_). Read by hand; facts transcribed with place names rewritten.",
+      "method": "Plain HTTPS GET with the user agent \"PALE-dataset-collector/1.0 (research use)\", a few seconds between requests; Wayback snapshots fetched raw (id_). Read by hand; facts transcribed, prose rewritten in our own words.",
       "pages": [
         {
-          "site": "https://www.recreation.gov/",
+          "uri": "https://www.recreation.gov/use-our-data",
           "via": "live page",
           "wayback_snapshot": null,
           "collected_at": "2026-12-08T17:29:28Z",
@@ -302,7 +399,7 @@
   ],
   "fetched_not_used": [
     {
-      "site": "https://www.fs.usda.gov/",
+      "uri": "https://www.fs.usda.gov/r03/tonto/recreation/tortilla-campground",
       "via": "live page",
       "wayback_snapshot": null,
       "collected_at": "2026-12-08T17:02:18Z",
@@ -310,7 +407,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.fs.usda.gov/",
+      "uri": "https://www.fs.usda.gov/r03/tonto/recreation/schoolhouse-campground",
       "via": "live page",
       "wayback_snapshot": null,
       "collected_at": "2026-12-08T17:02:45Z",
@@ -318,7 +415,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.nps.gov/",
+      "uri": "https://www.nps.gov/lake/planyourvisit/campgrounds.htm",
       "via": "live page",
       "wayback_snapshot": null,
       "collected_at": "2026-12-08T17:05:00Z",
@@ -326,7 +423,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.spa.usace.army.mil/",
+      "uri": "https://www.spa.usace.army.mil/Missions/Civil-Works/Recreation/Cochiti-Lake/",
       "via": "live page",
       "wayback_snapshot": null,
       "collected_at": "2026-12-08T17:05:07Z",
@@ -334,7 +431,7 @@
       "reason": "request refused"
     },
     {
-      "site": "https://www.nps.gov/",
+      "uri": "https://www.nps.gov/grte/planyourvisit/camping.htm",
       "via": "live page",
       "wayback_snapshot": null,
       "collected_at": "2026-12-08T17:06:56Z",
@@ -342,7 +439,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.fs.usda.gov/",
+      "uri": "https://www.fs.usda.gov/r02/shoshone/recreation/wapiti-campground",
       "via": "live page",
       "wayback_snapshot": null,
       "collected_at": "2026-12-08T17:07:25Z",
@@ -350,7 +447,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.nps.gov/",
+      "uri": "https://www.nps.gov/grte/planyourvisit/signalmountaincg.htm",
       "via": "live page",
       "wayback_snapshot": null,
       "collected_at": "2026-12-08T17:07:50Z",
@@ -358,7 +455,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.nps.gov/",
+      "uri": "https://www.nps.gov/grte/planyourvisit/lizardcreekcg.htm",
       "via": "live page",
       "wayback_snapshot": null,
       "collected_at": "2026-12-08T17:07:56Z",
@@ -366,7 +463,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.nps.gov/",
+      "uri": "https://www.nps.gov/yell/planyourvisit/lewislakecg.htm",
       "via": "live page",
       "wayback_snapshot": null,
       "collected_at": "2026-12-08T17:08:03Z",
@@ -374,7 +471,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.nps.gov/",
+      "uri": "https://www.nps.gov/yell/planyourvisit/indiancreekcg.htm",
       "via": "live page",
       "wayback_snapshot": null,
       "collected_at": "2026-12-08T17:08:10Z",
@@ -382,7 +479,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.nps.gov/",
+      "uri": "https://www.nps.gov/grte/planyourvisit/hours.htm",
       "via": "live page",
       "wayback_snapshot": null,
       "collected_at": "2026-12-08T17:08:24Z",
@@ -390,7 +487,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.spa.usace.army.mil/",
+      "uri": "https://web.archive.org/web/20250202130618id_/https://www.spa.usace.army.mil/Missions/Civil-Works/Recreation/Abiquiu-Lake/Abiquiu-Recreation/",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20250202130618",
       "collected_at": "2026-12-08T17:10:58Z",
@@ -398,7 +495,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.nps.gov/",
+      "uri": "https://www.nps.gov/grte/planyourvisit/fees.htm",
       "via": "live page",
       "wayback_snapshot": null,
       "collected_at": "2026-12-08T17:12:04Z",
@@ -406,7 +503,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.nps.gov/",
+      "uri": "https://web.archive.org/web/20250603051130id_/https://www.nps.gov/grte/planyourvisit/hours.htm",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20250603051130",
       "collected_at": "2026-12-08T17:12:41Z",
@@ -414,7 +511,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.nps.gov/",
+      "uri": "https://web.archive.org/web/20240224003200id_/https://www.nps.gov/grte/planyourvisit/signalmountaincg.htm",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20240224003200",
       "collected_at": "2026-12-08T17:14:14Z",
@@ -422,7 +519,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.nps.gov/",
+      "uri": "https://web.archive.org/web/20240111035600id_/https://www.nps.gov/grte/planyourvisit/camping.htm",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20240111035600",
       "collected_at": "2026-12-08T17:14:25Z",
@@ -430,7 +527,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.fs.usda.gov/",
+      "uri": "https://web.archive.org/web/20250708083745id_/https://www.fs.usda.gov/r03/tonto/alerts",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20250708083745",
       "collected_at": "2026-12-08T17:19:56Z",
@@ -438,7 +535,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.fs.usda.gov/",
+      "uri": "https://web.archive.org/web/20250811094143id_/https://www.fs.usda.gov/r03/tonto/alerts",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20250811094143",
       "collected_at": "2026-12-08T17:20:07Z",
@@ -446,7 +543,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.fs.usda.gov/",
+      "uri": "https://web.archive.org/web/20250203120459id_/https://www.fs.usda.gov/alerts/tonto/alerts-notices",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20250203120459",
       "collected_at": "2026-12-08T17:21:05Z",
@@ -454,7 +551,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.fs.usda.gov/",
+      "uri": "https://web.archive.org/web/20250718150054id_/https://www.fs.usda.gov/r01/custergallatin/alerts",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20250718150054",
       "collected_at": "2026-12-08T17:21:16Z",
@@ -462,7 +559,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.fs.usda.gov/",
+      "uri": "https://web.archive.org/web/20250807041917id_/https://www.fs.usda.gov/r01/custergallatin/alerts",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20250807041917",
       "collected_at": "2026-12-08T17:21:27Z",
@@ -470,7 +567,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.fs.usda.gov/",
+      "uri": "https://web.archive.org/web/20260617114918id_/https://www.fs.usda.gov/r01/custergallatin/alerts",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20260617114918",
       "collected_at": "2026-12-08T17:21:37Z",
@@ -478,7 +575,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.fs.usda.gov/",
+      "uri": "https://web.archive.org/web/20250610151536id_/https://www.fs.usda.gov/r04/caribou-targhee/alerts",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20250610151536",
       "collected_at": "2026-12-08T17:21:48Z",
@@ -486,7 +583,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.fs.usda.gov/",
+      "uri": "https://web.archive.org/web/20261012125644id_/https://www.fs.usda.gov/r04/caribou-targhee/alerts",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20261012125644",
       "collected_at": "2026-12-08T17:21:58Z",
@@ -494,7 +591,7 @@
       "reason": "request refused"
     },
     {
-      "site": "https://www.nps.gov/",
+      "uri": "https://web.archive.org/web/20250607190541id_/https://www.nps.gov/yell/planyourvisit/conditions.htm",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20250607190541",
       "collected_at": "2026-12-08T17:22:21Z",
@@ -502,7 +599,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.nps.gov/",
+      "uri": "https://web.archive.org/web/20250804173057id_/https://www.nps.gov/yell/planyourvisit/conditions.htm",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20250804173057",
       "collected_at": "2026-12-08T17:22:32Z",
@@ -510,7 +607,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.nps.gov/",
+      "uri": "https://web.archive.org/web/20260603055436id_/https://www.nps.gov/yell/planyourvisit/conditions.htm",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20260603055436",
       "collected_at": "2026-12-08T17:22:42Z",
@@ -518,7 +615,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.nps.gov/",
+      "uri": "https://web.archive.org/web/20260801223700id_/https://www.nps.gov/yell/planyourvisit/conditions.htm",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20260801223700",
       "collected_at": "2026-12-08T17:22:52Z",
@@ -526,7 +623,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.nps.gov/",
+      "uri": "https://web.archive.org/web/20250128123247id_/https://www.nps.gov/lake/planyourvisit/fees.htm",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20250128123247",
       "collected_at": "2026-12-08T17:26:07Z",
@@ -534,7 +631,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.nps.gov/",
+      "uri": "https://www.nps.gov/lake/planyourvisit/lake-mead-campgrounds.htm",
       "via": "live page",
       "wayback_snapshot": null,
       "collected_at": "2026-12-08T17:26:22Z",
@@ -542,7 +639,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.fs.usda.gov/",
+      "uri": "https://web.archive.org/web/20260808172336id_/https://www.fs.usda.gov/r03/tonto/alerts",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20260808172336",
       "collected_at": "2026-12-08T17:35:50Z",
@@ -550,7 +647,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.fs.usda.gov/",
+      "uri": "https://web.archive.org/web/20260803114539id_/https://www.fs.usda.gov/r03/tonto/alerts",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20260803114539",
       "collected_at": "2026-12-08T17:36:29Z",
@@ -558,7 +655,7 @@
       "reason": "read but not used: closed, not reservable, no fee source, or superseded by another snapshot"
     },
     {
-      "site": "https://www.spa.usace.army.mil/",
+      "uri": "https://web.archive.org/web/20260209144029id_/https://www.spa.usace.army.mil/Missions/Civil-Works/Recreation/Cochiti-Lake/Cochiti-Recreation/",
       "via": "Wayback Machine snapshot",
       "wayback_snapshot": "20260209144029",
       "collected_at": "2026-12-08T17:36:40Z",
@@ -583,6 +680,11 @@
     "regions": {
       "high-country": {
         "recreation_areas": 3,
+        "names": [
+          "Caribou-Targhee National Forest",
+          "Custer Gallatin National Forest",
+          "Yellowstone National Park"
+        ],
         "by_agency": {
           "FS": 2,
           "NPS": 1
@@ -601,6 +703,11 @@
       },
       "desert-rivers": {
         "recreation_areas": 3,
+        "names": [
+          "Cochiti Lake",
+          "Lake Mead National Recreation Area",
+          "Tonto National Forest"
+        ],
         "by_agency": {
           "FS": 1,
           "NPS": 1,

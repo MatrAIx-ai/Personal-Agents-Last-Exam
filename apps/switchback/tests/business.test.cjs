@@ -192,6 +192,26 @@ test('listing details: picture scene, rating and distance from the account home 
   }
 });
 
+test('published names: the larger fixtures show each campground, loop and site as published, and say "site" once', () => {
+  const extract = require('../fixtures/real/extract.json'), provenance = require('../fixtures/real/provenance.json');
+  for (const name of ['high-country', 'desert-rivers']) {
+    const seed = require(`../fixtures/${name}.json`), listed = new Map(provenance.campgrounds[name].map(c => [c.id, c]));
+    assert.equal(listed.size, seed.facilities.length);
+    for (const real of extract.fixtures[name]) {
+      const f = seed.facilities.find(x => x.id === real.slot), c = listed.get(real.slot);
+      assert.deepEqual([f.name, f.region, f.location], [real.name, real.region, real.location]);
+      assert.deepEqual([c.name, c.recreation_area, c.listing], [real.name, real.region, 'https://www.recreation.gov/camping/campgrounds/' + real.ridb_facility_id]);
+      assert.deepEqual(seed.sites.filter(s => s.facility_id === f.id).map(s => [s.name, s.loop]), real.sites.map(s => [s.name, s.loop]));
+    }
+    // Every alert in a seed comes from a source page: none is invented for a real campground.
+    const labels = require(`../fixtures/provenance/${name}.json`).alerts;
+    assert.ok(seed.alerts.every(a => labels[a.id].label !== 'synthetic' && labels[a.id].sources.length));
+  }
+  assert.equal(require('../fixtures/high-country.json').facilities.find(f => f.id === 'granite-lake').name, 'Lewis Lake Campground');
+  const {atSite} = require('../src/notices.cjs');
+  assert.deepEqual(['Lewis Lake site #2', 'Site 1', 'B14', '053'].map(name => atSite({name})), ['Lewis Lake site #2', 'Site 1', 'site B14', 'site 053']);
+});
+
 test('seasons: the real seasons and reservation seasons close nights, and no booking or claim sits on a closed night', () => {
   const site = (seed, id) => seed.sites.find(s => s.id === id);
   const closedOn = (seed, s, d) => seed.closures.some(c => c.facility_id === s.facility_id && (!c.site_ids.length || c.site_ids.includes(s.id)) && c.from <= d && d < c.to);

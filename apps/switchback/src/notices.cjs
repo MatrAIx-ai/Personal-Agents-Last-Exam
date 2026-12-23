@@ -44,6 +44,11 @@ function siteName(site) {
   return site ? `${site.name}, loop ${site.loop}` : 'your site';
 }
 
+// A site inside a sentence. Some published names already say "site" ("Lewis Lake site #2"); the word is not said twice.
+function atSite(site) {
+  return /\bsite\b/i.test(site.name) ? site.name : `site ${site.name}`;
+}
+
 function notify(ctx, data, {kind, title, fields, object_type, object_id}) {
   const id = nextId(data.notices, 'sb-notice');
   const message = {
@@ -70,4 +75,4 @@ function notify(ctx, data, {kind, title, fields, object_type, object_id}) {
   return id;
 }
 
-module.exports = {notify, money, iso, ref, day, stay, when, siteName};
+module.exports = {notify, money, iso, ref, day, stay, when, siteName, atSite};

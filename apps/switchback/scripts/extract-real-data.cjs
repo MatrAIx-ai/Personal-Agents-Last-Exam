@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Builds the anonymised real-data extract that fixtures/generate.cjs turns into
+// Builds the real-data extract that fixtures/generate.cjs turns into
 // the high-country and desert-rivers catalogues (facilities, sites, fees,
 // seasons, policies, alerts), and the provenance file that lists every source.
 //
@@ -11,15 +11,15 @@
 // (docs/gui-standard.md): the RIDB full export (ridb/*.csv, ridb/sha256.txt,
 // ridb/headers.txt, ridb/download-finished.txt), the agency pages fetched for
 // seasons, fees, rules and alerts (agency/*.html with agency/manifest.tsv), and
-// selection.json, which maps each sampled campground to the invented record
-// that carries its data and holds the facts transcribed by hand from the
-// agency pages, with place names already rewritten. Default <dir>:
-// ~/dev/PersonalAgentEval/gui-raw/switchback/data-r7.
+// selection.json, which maps each sampled campground to the record ID that
+// carries its data and holds the facts transcribed by hand from the agency
+// pages. Default <dir>: ~/dev/PersonalAgentEval/gui-raw/switchback/data-r7.
 //
-// Anonymisation: the extract keeps no real name, ID, link, loop name, person or
-// business. Facility names are the invented ones; loops become letters; site
-// labels keep only the site number; map points are rounded to 0.1 degree.
-// Attributes, fees, dates, seasons and rule terms are kept as published.
+// Public facts are kept exactly as published (docs/submission-evidence.md,
+// "Public facts and private fields"): campground, recreation area, loop and site
+// names, coordinates, listing links, attributes, fees, dates, seasons and rule
+// terms. Descriptions and alert text are written in our own words. No person is
+// named. Only the record IDs are the App's own; they are older than the names.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -67,10 +67,11 @@ function readCsv(file, keep) {
 const intOrNull = v => { const m = /\d+/.exec(String(v || '')); return m ? Number(m[0]) : null; };
 const maxAmps = v => { const all = String(v || '').match(/\d+/g); return all ? Math.max(...all.map(Number)) : null; };
 // A site's own code is the last token of its name ("site #12" -> 12, "B02" -> 2,
-// "31A" -> 31 with suffix A); letter prefixes repeat the real loop name and are dropped.
+// "31A" -> 31 with suffix A); used to sort sites, never to rename them.
 const code = name => { const m = /(\d+)([A-Za-z]*)\s*$/.exec(name.trim()); if (!m) throw Error('No site number in ' + name); return {num: Number(m[1]), suffix: m[2].toUpperCase()}; };
 const number = name => code(name).num;
-const pad = (n, w) => String(n).padStart(w, '0');
+// The public page of a campground on the reservation service.
+const LISTING = 'https://www.recreation.gov/camping/campgrounds/';
 
 // Facts that no sampled source publishes but the approved proposal's filter
 // checks need: an explicit "pets not allowed", and unknown accessibility and
@@ -110,6 +111,7 @@ function extract() {
   const facilities = Object.fromEntries(readCsv(path.join(D, 'Facilities_API_v1.csv'), r => wanted.has(r.FacilityID)).map(r => [r.FacilityID, r]));
   const campsites = readCsv(path.join(D, 'Campsites_API_v1.csv'), r => wanted.has(r.FacilityID) && r.TypeOfUse === 'Overnight');
   const siteIds = new Set(campsites.map(s => s.CampsiteID));
+  const recAreas = Object.fromEntries(readCsv(path.join(D, 'RecAreas_API_v1.csv'), () => true).map(r => [r.RecAreaID, r.RecAreaName.trim()]));
   const attrs = {};
   for (const a of readCsv(path.join(D, 'CampsiteAttributes_API_v1.csv'), r => siteIds.has(r.EntityID))) (attrs[a.EntityID] ||= {})[a.AttributeName] = a.AttributeValue.trim();
 
@@ -119,22 +121,22 @@ function extract() {
     for (const sel of list) {
       const f = facilities[sel.ridb];
       if (!f) throw Error(`RIDB facility missing for ${sel.slot}`);
-      const loopOf = s => sel.loops['*'] || sel.loops[s.Loop.trim()];
+      // The sort key of a published loop: it keeps every site at its place, so site IDs stay stable.
+      const keyOf = loop => sel.loops['*'] || sel.loops[loop];
       const rows = campsites.filter(s => s.FacilityID === sel.ridb && s.CampsiteType !== 'MANAGEMENT' && !/host|scan and pay/i.test(s.CampsiteName))
         .map(s => ({s, a: attrs[s.CampsiteID] || {}}))
         .filter(({s, a}) => { const ppl = intOrNull(a['Max Num of People']); return ppl !== null && ppl <= 50 && (sel.include !== 'odd' || number(s.CampsiteName) % 2 === 1); });
-      const multiLoop = new Set(rows.map(({s}) => loopOf(s))).size > 1;
       const sites = rows.map(({s, a}) => {
-        const loop = loopOf(s);
-        if (!loop) throw Error(`${sel.slot}: unmapped loop ${s.Loop}`);
-        const {num, suffix} = code(s.CampsiteName), ppl = intOrNull(a['Max Num of People']);
+        const loop = s.Loop.trim();
+        if (!keyOf(loop)) throw Error(`${sel.slot}: unmapped loop ${s.Loop}`);
+        const ppl = intOrNull(a['Max Num of People']);
         const access = (a['Site Access'] || '') + ' ' + s.CampsiteType;
         const hike = /hike|walk/i.test(access), drive = /drive/i.test(a['Site Access'] || '');
         const len = a['Max Vehicle Length'];
         const pets = a['Pets Allowed'];
         const fee = sel.fees.find(x => (!x.type || x.type === s.CampsiteType) && (!x.min_people || ppl >= x.min_people));
         return {
-          name: (multiLoop ? loop : '') + pad(num, 2) + suffix,
+          name: s.CampsiteName.trim(),
           loop,
           electric_amps: maxAmps(a['Electricity Hookup']),
           max_vehicle_ft: /^\d+$/.test(len || '') ? Number(len) : null,
@@ -145,13 +147,17 @@ function extract() {
           nightly_cents: fee.cents,
           label: 'real',
         };
-      }).sort((x, y) => x.loop.localeCompare(y.loop) || number(x.name) - number(y.name) || x.name.localeCompare(y.name));
+      }).sort((x, y) => keyOf(x.loop).localeCompare(keyOf(y.loop)) || number(x.name) - number(y.name) || code(x.name).suffix.localeCompare(code(y.name).suffix));
       const names = new Set();
-      for (const s of sites) { if (names.has(s.name)) throw Error(`${sel.slot}: duplicate site label ${s.name}`); names.add(s.name); }
-      fxOut.push({slot: sel.slot, region: sel.region, utc_offset: sel.utc_offset, policy: sel.policy,
-        location: {lat: Math.round(Number(f.FacilityLatitude) * 10) / 10, lon: Math.round(Number(f.FacilityLongitude) * 10) / 10},
+      for (const s of sites) { const key = s.loop + ' | ' + s.name; if (names.has(key)) throw Error(`${sel.slot}: duplicate site ${key}`); names.add(key); }
+      const area = recAreas[f.ParentRecAreaID];
+      if (!area) throw Error(`${sel.slot}: no recreation area`);
+      // A closure of some loops is stored by sort key; it is written with the published loop names.
+      const closures = sel.closures.map(c => c.loops ? {...c, loops: Object.keys(sel.loops).filter(l => c.loops.includes(sel.loops[l]))} : c);
+      fxOut.push({slot: sel.slot, name: f.FacilityName.trim(), region: area, ridb_facility_id: sel.ridb, listing: LISTING + sel.ridb, utc_offset: sel.utc_offset, policy: sel.policy,
+        location: {lat: Number(f.FacilityLatitude), lon: Number(f.FacilityLongitude)},
         description: sel.description, sources: {facility: ['ridb-full-export'], fees: sourceIds(sel.fee_source, manifest), season: sourceIds(sel.season_source, manifest)},
-        closures: sel.closures, sites});
+        closures, sites});
     }
     // Labelled overrides.
     const o = OVERRIDES[fixture];
@@ -183,7 +189,7 @@ const GROUPS = [
 ];
 const PUBLIC_DOMAIN = 'Work of the US federal government, not subject to copyright in the United States (17 U.S.C. 105); page copies retrieved from the Internet Archive Wayback Machine where marked.';
 
-function provenance(selection) {
+function provenance(selection, e) {
   const latest = readManifest();
   const usedNames = new Set();
   const add = v => String(v || '').split(',').map(x => x.trim()).filter(x => x.endsWith('.html')).forEach(x => usedNames.add(x));
@@ -191,12 +197,10 @@ function provenance(selection) {
   for (const list of Object.values(selection.alerts)) for (const a of list) add(a.source);
   add('recgov-use-our-data.html');
   for (const name of usedNames) if (!latest[name] || latest[name].status !== 200) throw Error(`Source page missing or not fetched: ${name}`);
-  // A page is listed by its site, the Wayback snapshot time if any, when it was
-  // fetched and its SHA-256, not by its address: the addresses name the real
-  // campgrounds, and the reviewer asked for no links to the real listings. The
-  // addresses stay in the local manifest beside the raw files.
+  // A page is listed by its address, the Wayback snapshot time if any, when it was
+  // fetched and its SHA-256.
   const siteOf = uri => new URL(uri.replace(/^https:\/\/web\.archive\.org\/web\/\d+id_\//, '')).origin + '/';
-  const listed = m => ({site: siteOf(m.uri), via: /web\.archive\.org/.test(m.uri) ? 'Wayback Machine snapshot' : 'live page',
+  const listed = m => ({uri: m.uri, via: /web\.archive\.org/.test(m.uri) ? 'Wayback Machine snapshot' : 'live page',
     wayback_snapshot: /web\.archive\.org\/web\/(\d{14})/.exec(m.uri)?.[1] || null, collected_at: m.collected_at});
   const pages = name => ({...listed(latest[name]), sha256: latest[name].sha256});
   const ridbHash = fs.readFileSync(path.join(RAW, 'ridb/sha256.txt'), 'utf8').split(/\s+/)[0];
@@ -215,20 +219,21 @@ function provenance(selection) {
     const list = [...usedNames].filter(n => g.host.test(latest[n].uri.replace(/^https:\/\/web\.archive\.org\/web\/\d+id_\//, ''))).sort();
     sources.push({source_id: g.source_id, kind: 'collected', description: g.description, uri: siteOf(latest[list[0]].uri),
       license: g.source_id === 'recgov-terms' ? PUBLIC_DOMAIN.split(';')[0] + '.' : PUBLIC_DOMAIN,
-      method: 'Plain HTTPS GET with the user agent "PALE-dataset-collector/1.0 (research use)", a few seconds between requests; Wayback snapshots fetched raw (id_). Read by hand; facts transcribed with place names rewritten.',
+      method: 'Plain HTTPS GET with the user agent "PALE-dataset-collector/1.0 (research use)", a few seconds between requests; Wayback snapshots fetched raw (id_). Read by hand; facts transcribed, prose rewritten in our own words.',
       pages: list.map(pages)});
   }
   const notUsed = Object.values(latest).filter(m => !usedNames.has(m.file)).map(m => ({...listed(m), status: m.status,
     reason: m.status !== 200 ? 'request refused' : 'read but not used: closed, not reservable, no fee source, or superseded by another snapshot'}));
   return {
     schema: 'switchback.real-data-provenance.v1',
-    note: 'Sources of the real-derived records in fixtures/real/extract.json. Raw files stay outside the repository; their SHA-256 values are listed so a copy can be checked. selection.json (local) maps each sampled campground to its invented record; it is kept out of the repository with the raw files so the extract carries no link to a real listing. Pages are listed by site, snapshot time, fetch time and SHA-256 only, for the same reason; their full addresses are in the local manifest.',
+    note: 'Sources of the real-derived records in fixtures/real/extract.json. Raw files stay outside the repository; their SHA-256 values are listed so a copy can be checked. campgrounds maps each record ID to the published campground whose facts it carries. selection.json (local, with the raw files) holds the hand-transcribed facts.',
     selection_sha256: sha256(fs.readFileSync(path.join(RAW, 'selection.json'))),
     user_agent: 'PALE-dataset-collector/1.0 (research use)',
     robots: [
       'recreation.gov: robots.txt disallows /api, /api/*, /account/*, /cart* and sets Crawl-delay 10. One campground page was fetched (an empty script shell with no data) and the data-terms page; nothing disallowed was requested.',
       'ridb.recreation.gov: robots.txt disallows /api and /api/*; the bulk export under /downloads/ was used. No API key was requested.',
     ],
+    campgrounds: Object.fromEntries(Object.entries(e.fixtures).map(([k, list]) => [k, list.map(f => ({id: f.slot, name: f.name, recreation_area: f.region, ridb_facility_id: f.ridb_facility_id, listing: f.listing}))])),
     sources, fetched_not_used: notUsed,
     collection: collection(selection),
   };
@@ -236,8 +241,7 @@ function provenance(selection) {
 
 // ---- Collection summary -------------------------------------------------------------
 // How much was collected, counted from the raw files themselves: the whole RIDB
-// export, the recreation areas the sampled campgrounds belong to (by agency, not
-// by name, so the summary names no real listing), and the agency pages fetched,
+// export, the recreation areas the sampled campgrounds belong to, and the agency pages fetched,
 // live and from the Wayback Machine, with their snapshot range.
 function collection(selection) {
   const D = path.join(RAW, 'ridb');
@@ -250,7 +254,8 @@ function collection(selection) {
   count('Campsites_API_v1.csv', r => { siteTotal++; sites[r.FacilityID] = (sites[r.FacilityID] || 0) + 1; if (r.TypeOfUse === 'Overnight') { overnightTotal++; overnight[r.FacilityID] = (overnight[r.FacilityID] || 0) + 1; } });
   const orgs = {}, recs = {};
   count('Organizations_API_v1.csv', r => { orgs[r.OrgID] = r.OrgAbbrevName; });
-  count('RecAreas_API_v1.csv', r => { recs[r.RecAreaID] = orgs[r.ParentOrgID] || null; });
+  const areaNames = {};
+  count('RecAreas_API_v1.csv', r => { recs[r.RecAreaID] = orgs[r.ParentOrgID] || null; areaNames[r.RecAreaID] = r.RecAreaName.trim(); });
   const tally = ids => ({
     campgrounds: ids.length,
     reservable: ids.filter(id => camp[id].reservable).length,
@@ -265,7 +270,7 @@ function collection(selection) {
     const areas = [...new Set(list.map(f => camp[f.ridb].rec))];
     const agencies = {};
     for (const a of areas) agencies[recs[a]] = (agencies[recs[a]] || 0) + 1;
-    regions[fixture] = {recreation_areas: areas.length, by_agency: Object.fromEntries(Object.entries(agencies).sort()), ...tally(all.filter(id => areas.includes(camp[id].rec))),
+    regions[fixture] = {recreation_areas: areas.length, names: areas.map(a => areaNames[a]).sort(), by_agency: Object.fromEntries(Object.entries(agencies).sort()), ...tally(all.filter(id => areas.includes(camp[id].rec))),
       sampled: {campgrounds: list.length, reservable: list.filter(f => camp[f.ridb].reservable).length, with_overnight_sites: list.filter(f => overnight[f.ridb]).length}};
   }
   const headers = fs.readFileSync(path.join(RAW, 'ridb/headers.txt'), 'utf8');
@@ -293,7 +298,7 @@ function collection(selection) {
 function files() {
   const {extract: e, selection} = extract();
   const json = v => JSON.stringify(v, null, 2) + '\n';
-  return {'extract.json': json({schema: 'switchback.real-extract.v1', generated_by: 'scripts/extract-real-data.cjs', ...e}), 'provenance.json': json(provenance(selection))};
+  return {'extract.json': json({schema: 'switchback.real-extract.v1', generated_by: 'scripts/extract-real-data.cjs', ...e}), 'provenance.json': json(provenance(selection, e))};
 }
 
 if (require.main === module) {

@@ -582,13 +582,13 @@ async function smallText(page) {
     dr.on('pageerror', e => errors.push('pageerror: ' + e.message));
     await dr.goto(desertHost.accessUrl); await dr.locator('#page[data-page=home]').waitFor(); await dr.locator('#app[aria-busy=false]').waitFor();
     await visit(dr, '/search'); await dr.locator('#page[data-page=search]').waitFor(); await dr.locator('#app[aria-busy=false]').waitFor();
-    const all = (await desertHost.client.call('switchback.facilities.search', {})).facilities.map(x => x.id);
+    const all = (await desertHost.client.call('switchback.facilities.search', {})).facilities.sort((a, b) => a.name.localeCompare(b.name, 'en')).map(x => x.id);
     const rowIds = () => dr.locator('[data-campgrounds] [data-facility-id]').evaluateAll(l => l.map(e => e.dataset.facilityId));
     const first = await rowIds(), firstCount = await dr.locator('[data-facility-count]').innerText();
     const previousOff = await dr.locator('[data-action=page-previous]').isDisabled();
     await dr.locator('[data-action=page-next]').click(); await dr.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false');
     const second = await rowIds(), secondCount = await dr.locator('[data-facility-count]').innerText();
-    record('With more campgrounds than a page holds the list pages: the count names the real total and the pages together hold every campground once',
+    record('With more campgrounds than a page holds the list pages: the count names the real total and the pages together hold every campground once, in name order',
       all.length > 5 && firstCount === `1 - 5 results of ${all.length}` && secondCount === `6 - ${all.length} results of ${all.length}` && previousOff && await dr.locator('[data-action=page-next]').isDisabled() &&
       JSON.stringify([...first, ...second]) === JSON.stringify(all) && new URL(dr.url()).searchParams.get('page') === '2');
     await dr.screenshot({path: path.join(out, '12-search-paged.png'), fullPage: true}); shots.push('12-search-paged.png');
