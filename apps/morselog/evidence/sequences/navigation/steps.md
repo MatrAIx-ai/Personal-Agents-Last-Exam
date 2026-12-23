@@ -10,7 +10,7 @@ returned afterwards.
 |---|---|---|---|---|---|---|
 | 1 | [01-direct-dialog.png](01-direct-dialog.png) | Direct visit /diary/2026-11-16?add=food&q=apple | `—` |  |  |  |
 | 2 | [02-reloaded-dialog.png](02-reloaded-dialog.png) | Reload: the same dialog and results | `—` |  |  |  |
-| 3 | [03-direct-picker.png](03-direct-picker.png) | Direct visit /diary/2026-11-16?add=biometric&tab=all&q=glu, then reload: the picker on All measures, filtered to Blood Glucose | `—` |  |  |  |
+| 3 | [03-direct-picker.png](03-direct-picker.png) | Direct visit /diary/2026-11-16?add=biometric&tab=all&q=glu, then reload: the picker on All measures, filtered by “glu” | `—` |  |  |  |
 | 4 | [04-back.png](04-back.png) | EDIT TARGETS, Minerals tab, then Back: the Nov 16 diary | `—` |  |  |  |
 | 5 | [05-forward.png](05-forward.png) | Forward: Targets with the Minerals tab still selected | `—` |  |  |  |
 | 6 | [06-direct-detail.png](06-direct-detail.png) | Direct visit /foods/custom/cf-0002 (Homemade Granola) | `—` |  |  |  |

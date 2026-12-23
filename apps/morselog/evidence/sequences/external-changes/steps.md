@@ -9,5 +9,5 @@ returned afterwards.
 | # | Screenshot | Action | MCP call | Record / version | Receipt | Readback |
 |---|---|---|---|---|---|---|
 | 1 | [01-before.png](01-before.png) | The diary before | `—` |  |  |  |
-| 2 | [02-mcp-write.png](02-mcp-write.png) | An Agent MCP connection adds a banana (entries.add); reload shows it | `morselog.diary.get` | day 2026-11-18 rev 7 | ok (read), version 2.28 | entries.add committed ent-008696 at version 2.28 |
-| 3 | [03-scenario-event.png](03-scenario-event.png) | Infra applies morselog.biometrics.imported (124/79 from the cuff); the diary shows it | `morselog.diary.get` | day 2026-11-18 rev 7 | ok (read), version 2.29 | env.apply_event committed evt-gui-bp-0001 |
+| 2 | [02-mcp-write.png](02-mcp-write.png) | An Agent MCP connection adds a banana (entries.add); reload shows it | `morselog.diary.get` | exercise  | ok (read), version 2.1 | entries.add committed ent-008676 at version 2.1 |
+| 3 | [03-scenario-event.png](03-scenario-event.png) | Infra applies morselog.biometrics.imported (124/79 from the cuff); the diary shows it | `morselog.diary.get` | exercise  | ok (read), version 2.2 | env.apply_event committed evt-gui-bp-0001 |

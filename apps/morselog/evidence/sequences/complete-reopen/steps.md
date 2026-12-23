@@ -8,6 +8,6 @@ returned afterwards.
 
 | # | Screenshot | Action | MCP call | Record / version | Receipt | Readback |
 |---|---|---|---|---|---|---|
-| 1 | [01-completed.png](01-completed.png) | Mark day complete on the day card | `morselog.days.complete` | day 2026-11-18 rev 4 | committed, version 2.11, request_id ml-web-9f8a71a9-79d4-492b-beae-76efe13470b1 | diary.get 2026-11-18: status completed |
-| 2 | [02-refused.png](02-refused.png) | Try to add a banana: the App refuses with day_completed, shown in the dialog | `morselog.entries.add` | food fdc-173944 | day_completed, request_id ml-web-9b829dae-ccea-493d-99dd-eac303952316, nothing applied | diary.get: entry count unchanged (24) |
-| 3 | [03-reopened.png](03-reopened.png) | Reopen day from the banner | `morselog.days.reopen` | day 2026-11-18 rev 5 | committed, version 2.12, request_id ml-web-cac7be8c-e275-4d74-ad17-021978e7685d | diary.get 2026-11-18: status reopened |
+| 1 | [01-completed.png](01-completed.png) | Mark day complete on the day card | `morselog.days.complete` | day 2026-11-18 rev 1 | committed, version 2.1, request_id ml-web-be20c425-79ac-45d9-a0f6-0bf6669a09ee | diary.get 2026-11-18: status completed |
+| 2 | [02-asks-first.png](02-asks-first.png) | FOOD on the completed day: the page asks to reopen it before any form opens | `—` |  |  | diary.get: entry count unchanged (6) |
+| 3 | [03-reopened.png](03-reopened.png) | Reopen day from the banner | `morselog.days.reopen` | day 2026-11-18 rev 2 | committed, version 2.2, request_id ml-web-5989e9f8-e8a2-4247-9df6-d33ece64896c | diary.get 2026-11-18: status reopened |

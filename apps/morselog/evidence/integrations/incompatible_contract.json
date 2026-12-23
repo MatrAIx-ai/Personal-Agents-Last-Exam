@@ -1,0 +1,89 @@
+{
+  "schema": "morselog.mail-delivery-trace.v1",
+  "case": "incompatible_contract",
+  "run_id": "ml-mail-incompatible-contract",
+  "node": "v22.24.0",
+  "registry": "morselog.registry.json",
+  "mailbox": "mail-dietitian-rivera",
+  "initial": {
+    "morselog": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "mail": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-11-18T09:00:00-08:00"
+  },
+  "deliveries": [
+    {
+      "change": "share.invited",
+      "notice_id": "ntc-000001",
+      "request_id": "morselog-ntc-000001-e2",
+      "message": {
+        "specversion": "1.0",
+        "id": "evt-ml-ntc-000001-b936449b",
+        "type": "org.pale.mail.notification.v1",
+        "source": "urn:pale:app:morselog:account:acct-maya",
+        "subject": "share-0001",
+        "time": "2026-11-18T09:00:00-08:00",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-dietitian-rivera"
+          },
+          "source_object": {
+            "app_id": "morselog",
+            "account_id": "acct-maya",
+            "object_type": "share_grant",
+            "object_id": "share-0001"
+          },
+          "content": {
+            "title": "Maya Chen invites you to read Morselog records",
+            "body": {
+              "format": "text/plain",
+              "text": "Maya Chen would like to share Morselog records with you as a dietitian. It covers: food diary, nutrient targets and blood pressure readings, for diary days from October 1, 2026 on. The last day of access is January 31, 2027. Access starts when you accept, and Maya Chen can end it at any time."
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "morselog",
+              "route_id": "ml-sharing",
+              "object_id": "share-0001"
+            }
+          },
+          "extensions": []
+        }
+      },
+      "receipt": {
+        "received_at": "2026-12-23T10:41:51.257Z",
+        "status": "rejected",
+        "code": "incompatible_contract"
+      },
+      "delivery": "not_delivered",
+      "recipient_record": null,
+      "morselog_unchanged": true
+    }
+  ],
+  "attempts": {},
+  "after": {
+    "share": {
+      "id": "share-0001",
+      "status": "invited",
+      "version": 1
+    },
+    "notices": 1,
+    "mail_messages": 0,
+    "morselog": {
+      "epoch": 2,
+      "revision": 1
+    },
+    "mail": {
+      "epoch": 2,
+      "revision": 0
+    }
+  }
+}

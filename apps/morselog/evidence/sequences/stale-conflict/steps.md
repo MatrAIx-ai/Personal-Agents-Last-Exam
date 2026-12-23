@@ -9,7 +9,7 @@ returned afterwards.
 | # | Screenshot | Action | MCP call | Record / version | Receipt | Readback |
 |---|---|---|---|---|---|---|
 | 1 | [01-tab-a-open.png](01-tab-a-open.png) | Tab A: open the day note and type | `—` |  |  |  |
-| 2 | [02-tab-b-saved.png](02-tab-b-saved.png) | Tab B: write and save a different note | `morselog.days.set_note` | day 2026-11-18 rev 6 | committed, version 2.26, request_id ml-web-ef0ab941-ebe8-4dd9-bff1-85d46823999d | diary.get: note “Written in tab B.” |
-| 3 | [03-tab-a-conflict.png](03-tab-a-conflict.png) | Tab A: SAVE NOTE is refused (stale_version) and says so; nothing was overwritten | `morselog.days.set_note` | date 2026-11-18 | stale_version, request_id ml-web-485ad6fa-0fcb-4f13-a3e8-872b0957d44f, nothing applied | diary.get: still tab B’s note |
-| 4 | [04-tab-a-reloaded.png](04-tab-a-reloaded.png) | Reload and review: the saved note is shown, the typed text kept | `morselog.diary.get` | day 2026-11-18 rev 6 | ok (read), version 2.26 |  |
-| 5 | [05-tab-a-saved.png](05-tab-a-saved.png) | SAVE NOTE again with the new version: committed | `morselog.days.set_note` | day 2026-11-18 rev 7 | committed, version 2.27, request_id ml-web-4c7f8381-f1f1-4801-9ab2-15aa9e1f0d11 | diary.get: note “Written in tab A.” |
+| 2 | [02-tab-b-saved.png](02-tab-b-saved.png) | Tab B: write and save a different note | `morselog.days.set_note` | day 2026-11-18 rev 1 | committed, version 2.1, request_id ml-web-020ecf37-1cd8-41ce-937d-33f09ef6971a | diary.get: note “Written in tab B.” |
+| 3 | [03-tab-a-conflict.png](03-tab-a-conflict.png) | Tab A: SAVE NOTE is refused (stale_version) and says so; nothing was overwritten | `morselog.days.set_note` | date 2026-11-18 | stale_version, request_id ml-web-b4349301-bce5-4300-bfaf-3eb541cbfa19, nothing applied | diary.get: still tab B’s note |
+| 4 | [04-tab-a-reloaded.png](04-tab-a-reloaded.png) | Reload and review: the saved note is shown, the typed text kept | `morselog.diary.get` | exercise  | ok (read), version 2.1 |  |
+| 5 | [05-tab-a-saved.png](05-tab-a-saved.png) | SAVE NOTE again with the new version: committed | `morselog.days.set_note` | day 2026-11-18 rev 2 | committed, version 2.2, request_id ml-web-9cc2b085-d934-4e22-aec1-ce85f6033c11 | diary.get: note “Written in tab A.” |

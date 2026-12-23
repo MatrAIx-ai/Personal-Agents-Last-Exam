@@ -1,0 +1,139 @@
+{
+  "schema": "morselog.mail-delivery-trace.v1",
+  "case": "proposal",
+  "run_id": "ml-mail-proposal",
+  "node": "v22.24.0",
+  "registry": "morselog.registry.json",
+  "mailbox": "mail-maya",
+  "initial": {
+    "morselog": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "mail": {
+      "epoch": 2,
+      "revision": 0
+    },
+    "virtual_now": "2026-11-18T09:00:00-08:00"
+  },
+  "deliveries": [
+    {
+      "change": "proposal.received",
+      "notice_id": "ntc-000002",
+      "request_id": "morselog-ntc-000002-e2",
+      "message": {
+        "specversion": "1.0",
+        "id": "evt-ml-ntc-000002-482445e8",
+        "type": "org.pale.mail.notification.v1",
+        "source": "urn:pale:app:morselog:account:acct-maya",
+        "subject": "prop-0001",
+        "time": "2026-11-19T10:30:00-08:00",
+        "datacontenttype": "application/json",
+        "dataschema": "urn:pale:email-payload:1",
+        "data": {
+          "channel": "channel.email",
+          "recipient": {
+            "kind": "person_ref",
+            "id": "person-maya"
+          },
+          "source_object": {
+            "app_id": "morselog",
+            "account_id": "acct-maya",
+            "object_type": "proposal",
+            "object_id": "prop-0001"
+          },
+          "content": {
+            "title": "Ana Rivera proposed a target change",
+            "body": {
+              "format": "text/plain",
+              "text": "Ana Rivera proposes a daily target for Fiber of at least 32 g, from November 23, 2026. Your targets stay as they are unless you accept it. Open Sharing in Morselog to read the note and decide."
+            },
+            "asset_ids": [],
+            "deep_link": {
+              "app_id": "morselog",
+              "route_id": "ml-sharing",
+              "object_id": "prop-0001"
+            }
+          },
+          "extensions": []
+        }
+      },
+      "receipt": {
+        "received_at": "2026-12-23T10:41:05.325Z",
+        "status": "committed",
+        "run_id": "ml-mail-proposal",
+        "source_app": "morselog",
+        "channel": "channel.email",
+        "target": {
+          "app_id": "mail",
+          "account_id": "mail-maya"
+        },
+        "cloud_event": {
+          "source": "urn:pale:app:morselog:account:acct-maya",
+          "id": "evt-ml-ntc-000002-482445e8",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2026-11-19T10:30:00-08:00"
+        },
+        "event_id": "router-ca6c37e6cdaf908f6c5aef2fa86be8c6",
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        },
+        "applied_at": "2026-11-19T10:30:00-08:00",
+        "committed_at": "2026-12-23T10:41:05.365Z",
+        "receiver_trace": {
+          "run_id": "ml-mail-proposal",
+          "app_id": "mail",
+          "event_id": "router-ca6c37e6cdaf908f6c5aef2fa86be8c6",
+          "cloud_event": {
+            "source": "urn:pale:app:morselog:account:acct-maya",
+            "id": "evt-ml-ntc-000002-482445e8",
+            "type": "org.pale.mail.notification.v1",
+            "time": "2026-11-19T10:30:00-08:00"
+          },
+          "received_at": "2026-12-23T10:41:05.344Z",
+          "virtual_received_at": "2026-11-19T10:30:00-08:00",
+          "applied_at": "2026-11-19T10:30:00-08:00",
+          "processed_at": "2026-12-23T10:41:05.351Z"
+        }
+      },
+      "delivery": "delivered",
+      "recipient_record": {
+        "id": "router-ca6c37e6cdaf908f6c5aef2fa86be8c6",
+        "account_id": "mail-maya",
+        "from": "morselog@pale.example",
+        "to": [
+          "mail-maya@pale.example"
+        ],
+        "subject": "Ana Rivera proposed a target change",
+        "folder": "inbox",
+        "read": false,
+        "received_at": "2026-11-19T10:30:00-08:00",
+        "same_text": true,
+        "version": {
+          "epoch": 2,
+          "revision": 2
+        }
+      },
+      "morselog_unchanged": true
+    }
+  ],
+  "attempts": {},
+  "after": {
+    "share": {
+      "id": "share-0001",
+      "status": "active",
+      "version": 1
+    },
+    "notices": 2,
+    "mail_messages": 1,
+    "morselog": {
+      "epoch": 2,
+      "revision": 3
+    },
+    "mail": {
+      "epoch": 2,
+      "revision": 2
+    }
+  }
+}
