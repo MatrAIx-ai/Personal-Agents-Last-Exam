@@ -12,7 +12,7 @@ These three runs check the task files, the reference solution, the reply rules a
 
 ## Harbor runs
 
-All runs were made on December 6, 2026 with Harbor 0.27.0 and Docker 29.10.1 on a Linux x86_64 host. Each trial ran the four sessions as four Harbor steps. No run had an infrastructure error. `manifest.json` holds the trial IDs, durations, token counts and costs.
+The model runs and the whole first batch were made on December 6, 2026. The runs `harbor-reference-1`, `harbor-do-nothing-1` and `harbor-isolation-probe-1` were made again on December 23, 2026, after the dependency locks were updated to `main`. Their results are the same as before. All runs used Harbor 0.27.0 and Docker 29.10.1 on a Linux x86_64 host. Each trial ran the four sessions as four Harbor steps. No run had an infrastructure error. `manifest.json` holds the trial IDs, durations, token counts and costs.
 
 The model runs used claude-code 2.1.337 with `claude-opus-5-5` and `--effort low`, which Harbor passes to Claude Code as reasoning effort low. The other settings are Harbor's defaults for claude-code: `--permission-mode=bypassPermissions` and a fresh conversation per session. No budget cap was set. `claude-opus-5-5` is on the evaluation model list of 2026-12-01. No GPT model and no Gemini model was run.
 

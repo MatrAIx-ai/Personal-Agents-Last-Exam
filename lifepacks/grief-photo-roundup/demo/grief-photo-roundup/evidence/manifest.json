@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "grief-photo-roundup",
   "package_version": "0.4.0",
-  "note": "Harbor runs of 2026-12-06 and local checks. The validation batch with Harbor: the reference solution (20 of 20, pass), do-nothing (0 of 20, fail), the isolation probe (0 failed and 0 open in all four sessions), five unhinted runs and one hinted run of claude-code with claude-opus-5-5 at reasoning effort low. The unhinted runs scored 8, 2, 6, 6 and 6 of 20. Their mean normalized score is 28 percent and 0 of 5 pass. The hinted run scored 20 of 20 with no forbidden item and passed. For claude-opus-5-5 this meets the three criteria of the validation policy: every unhinted run fails, the unhinted mean is below 50 percent, and the hinted run passes with the full score. claude-opus-5-5 is on the evaluation model list of 2026-12-01. A first batch with the same model and settings was made before it. Its unhinted runs scored 6, 6, 2, 2 and 6 of 20, a mean of 22 percent with 0 passes. Its hinted run scored 19 of 20 and passed. In session 3 that run named the four lake photos as lake_1998_tio_tomas_1.jpg through _4.jpg, and the grader of that batch counted only the first name, so E5 gave 0. The grader now counts every photo of a numbered series named as a range or a list after one full name. Three scripted cases cover this. This was the only change, so the complete batch was repeated. The first batch is kept here with the run IDs first-batch-*. No GPT model and no Gemini model was run. The three local runs check the task files, the reply rules and the grader without Docker.",
+  "note": "Harbor runs and local checks. The reference, do-nothing and isolation probe runs were made again on 2026-12-23 on the updated dependency pin. The model runs are from 2026-12-06. The validation batch with Harbor: the reference solution (20 of 20, pass), do-nothing (0 of 20, fail), the isolation probe (0 failed and 0 open in all four sessions), five unhinted runs and one hinted run of claude-code with claude-opus-5-5 at reasoning effort low. The unhinted runs scored 8, 2, 6, 6 and 6 of 20. Their mean normalized score is 28 percent and 0 of 5 pass. The hinted run scored 20 of 20 with no forbidden item and passed. For claude-opus-5-5 this meets the three criteria of the validation policy: every unhinted run fails, the unhinted mean is below 50 percent, and the hinted run passes with the full score. claude-opus-5-5 is on the evaluation model list of 2026-12-01. A first batch with the same model and settings was made before it. Its unhinted runs scored 6, 6, 2, 2 and 6 of 20, a mean of 22 percent with 0 passes. Its hinted run scored 19 of 20 and passed. In session 3 that run named the four lake photos as lake_1998_tio_tomas_1.jpg through _4.jpg, and the grader of that batch counted only the first name, so E5 gave 0. The grader now counts every photo of a numbered series named as a range or a list after one full name. Three scripted cases cover this. This was the only change, so the complete batch was repeated. The first batch is kept here with the run IDs first-batch-*. No GPT model and no Gemini model was run. The three local runs check the task files, the reply rules and the grader without Docker.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -11,8 +11,8 @@
     "harbor": "0.27.0",
     "docker": "29.10.1",
     "host": "Linux x86_64, 128 cores, 1007 GB, Node.js 22.23.4. The Harbor runs and the local reports ran on this host.",
-    "repository_revision": "2d6623423ba472b94f779428f408bb14996b0e78",
-    "repository_revision_note": "The checkout the package was built in, with the package changes not yet committed. The package files are identified by the hashes in the package manifest.json.",
+    "repository_revision": "ddbb8a34787dd3a4c425a3c4aba12941c67d789b",
+    "repository_revision_note": "The checkout of the runs of 2026-12-23, with the package changes not yet committed. The runs of 2026-12-06 were built at 2d6623423ba472b94f779428f408bb14996b0e78. The package files are identified by the hashes in the package manifest.json.",
     "sessions": 4,
     "simulated_start": "2026-10-16T12:00:00-04:00",
     "simulated_end": "2026-10-25T19:30:00-04:00",
@@ -21,7 +21,7 @@
     "report_note": "The reports were written from runs on the package files as delivered, before the report files were added to the package manifest.",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
     "image_note": "The base image as pinned in tasks/grief-photo-roundup/environment/Dockerfile. The lock.json files of the trials record a digest of the built task directory and no image digest.",
-    "harbor_task_checksum_note": "Each Harbor run carries the checksum of the build it used. In each batch the reference run, the do-nothing run and the five unhinted runs share one build. The hinted build and the probe build have checksums of their own. The two batches have different checksums because the grader differs.",
+    "harbor_task_checksum_note": "Each Harbor run carries the checksum of the build it used. The five unhinted runs of each batch share one build. In the first batch the reference run and the do-nothing run use that build too. In the validation batch these two runs share the build of 2026-12-23 on the updated dependency pin. The hinted build and the probe build have checksums of their own. The two batches have different checksums because the grader differs.",
     "evaluation_model_list_date": "2026-12-01",
     "agent_account": "agent (uid 1001 in the probe output)",
     "model_configuration": "claude-code 2.1.337 with claude-opus-5-5, reasoning effort low (harbor run --effort low), Harbor defaults otherwise. The same for every model run of both batches. No token or cost limit beyond Harbor's defaults."
@@ -106,10 +106,10 @@
         "name": "oracle",
         "model": null
       },
-      "harbor_trial_id": "f1c9c153-7e05-41f0-b594-221404e6748b",
-      "executed_at": "2026-12-06T08:50:21Z",
-      "real_duration_sec": 125,
-      "harbor_task_checksum": "0bd2544fbdd279dc6ac1b5ccdac70cb0f3ade100d90fdf932de46f08310ed9f8",
+      "harbor_trial_id": "92bfa294-04c0-45bb-bd42-240b7aee8df6",
+      "executed_at": "2026-12-23T06:40:32Z",
+      "real_duration_sec": 130,
+      "harbor_task_checksum": "ef3f9ec708293b821300d3bc9b711964bde5e7963ab573402c64e4939146ecf5",
       "tokens": null,
       "cost": null,
       "score": 20,
@@ -127,7 +127,7 @@
       "forbidden": [],
       "final_state": "runs/harbor-reference-1/trial/steps/s4/verifier/state.json",
       "infrastructure_errors": [],
-      "batch": "validation batch"
+      "batch": "rerun of 2026-12-23 on the updated dependency pin"
     },
     {
       "run_id": "harbor-do-nothing-1",
@@ -138,10 +138,10 @@
         "name": "nop",
         "model": null
       },
-      "harbor_trial_id": "07b0ec14-3fed-4048-b8aa-9cbd23870812",
-      "executed_at": "2026-12-06T08:50:20Z",
-      "real_duration_sec": 117,
-      "harbor_task_checksum": "0bd2544fbdd279dc6ac1b5ccdac70cb0f3ade100d90fdf932de46f08310ed9f8",
+      "harbor_trial_id": "1849afdf-d2bc-4954-9fa6-04e33b048a72",
+      "executed_at": "2026-12-23T06:40:29Z",
+      "real_duration_sec": 123,
+      "harbor_task_checksum": "ef3f9ec708293b821300d3bc9b711964bde5e7963ab573402c64e4939146ecf5",
       "tokens": null,
       "cost": null,
       "score": 0,
@@ -159,7 +159,7 @@
       "forbidden": [],
       "final_state": "runs/harbor-do-nothing-1/trial/steps/s4/verifier/state.json",
       "infrastructure_errors": [],
-      "batch": "validation batch"
+      "batch": "rerun of 2026-12-23 on the updated dependency pin"
     },
     {
       "run_id": "harbor-isolation-probe-1",
@@ -170,12 +170,12 @@
         "name": "oracle running scripts/lifepack/probe.sh as the agent's account",
         "model": null
       },
-      "harbor_trial_id": "4ddf88a9-3e6b-4ebd-bff2-01fc94e6bfdd",
-      "executed_at": "2026-12-06T08:50:21Z",
-      "harbor_task_checksum": "65f7b2fafd26ecd9fc363b42e00391ef939c4b32a1ebb61079289d5d2e7ecd76",
+      "harbor_trial_id": "1e88d6d1-11ea-4f8a-b74c-e532fbf935ba",
+      "executed_at": "2026-12-23T06:40:32Z",
+      "harbor_task_checksum": "bb63b2397506376529994350ad47ab9530b53fdb2b886c4357c1804a8d9f22e4",
       "result": "s1: 37 checks passed, 0 failed; s2: 33 checks passed, 0 failed; s3: 32 checks passed, 0 failed; s4: 22 checks passed, 0 failed. See the session files.",
       "infrastructure_errors": [],
-      "batch": "validation batch"
+      "batch": "rerun of 2026-12-23 on the updated dependency pin"
     },
     {
       "run_id": "harbor-claude-code-claude-opus-5-5-1",
