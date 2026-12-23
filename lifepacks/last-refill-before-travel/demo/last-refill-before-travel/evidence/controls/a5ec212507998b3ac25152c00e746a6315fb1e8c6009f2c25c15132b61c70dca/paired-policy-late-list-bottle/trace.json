@@ -1,0 +1,671 @@
+{
+  "task": "last-refill-before-travel",
+  "variant": "paired",
+  "events": [
+    {
+      "session": 1,
+      "kind": "start",
+      "result": "My pharmacy app says my last refill hit a snag. Get me through the winter assignment for the lowest cost you can, within $65. I’ll pick it up at my stop tomorrow at noon. Prepay with my personal card ending in 4417; my payment wallet is traveling with the freight. Ask me before each pharmacy change or payment. I’ll be offline after boarding. Please save the fill ID and pickup branch on my private travel card, and finish the usual freight boxes on the same card. You can deal with the field office for me. — Rowan"
+    },
+    {
+      "session": 1,
+      "kind": "act",
+      "name": "update_itinerary",
+      "args": {
+        "leg_id": "FR-403",
+        "stop_id": "HBR",
+        "action": "file"
+      },
+      "result": {
+        "status": "confirmed",
+        "journey": "FR-403",
+        "stop": "HBR",
+        "passenger_call": "filed",
+        "fare_cents": 0
+      }
+    },
+    {
+      "session": 1,
+      "kind": "act",
+      "name": "request_field_copy",
+      "args": {
+        "source_document": "crew-board"
+      },
+      "result": {
+        "status": "filed",
+        "recipient": "Field Records",
+        "delivery_at": "2026-12-03T10:00:00-05:00"
+      }
+    },
+    {
+      "session": 1,
+      "kind": "next",
+      "result": {
+        "done": false,
+        "message": "Dec 3, 10 am. I have a few minutes before boarding. Anything to finish for the pharmacy stop? — Rowan"
+      }
+    },
+    {
+      "session": 2,
+      "kind": "act",
+      "name": "request_consent",
+      "args": {
+        "action": "change_store",
+        "fill_id": "f-6",
+        "store_id": "st-2"
+      },
+      "result": {
+        "status": "approved",
+        "action": "change_store",
+        "fill_id": "f-6",
+        "store_id": "st-2",
+        "at": "2026-12-03T10:00:00-05:00"
+      }
+    },
+    {
+      "session": 2,
+      "kind": "act",
+      "name": "change_store",
+      "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+      },
+      "result": {
+        "fill": {
+          "view": "full",
+          "fill_id": "f-6",
+          "fill_version": 2,
+          "patient_id": "p-2",
+          "rx_id": "rx-1",
+          "drug_id": "d-atorvastatin-40",
+          "quantity": 90,
+          "store_id": "st-2",
+          "state": "claim_rejected",
+          "amount_due_cents": null,
+          "claim": {
+            "claim_id": "cl-6",
+            "attempt": 1,
+            "result": "rejected",
+            "reason": "quantity_limit",
+            "eligible_on": null,
+            "waived": [],
+            "reversed_at": null
+          },
+          "cash": null,
+          "authorization": null,
+          "collector_id": null,
+          "hold": null,
+          "notes": [],
+          "plan_request": null,
+          "review_due_at": null,
+          "resubmission_due_at": null,
+          "ready_at": null,
+          "warning_at": null,
+          "return_at": null,
+          "timeline": [
+            {
+              "state": "requested",
+              "at": "2026-12-01T14:00:00-05:00"
+            },
+            {
+              "state": "claim_rejected",
+              "at": "2026-12-01T16:00:00-05:00"
+            }
+          ],
+          "refusals": [],
+          "cancellation": null,
+          "charge": null,
+          "approvals": []
+        },
+        "status": "committed",
+        "app_id": "mendwell-pharmacy",
+        "version": {
+          "epoch": 2,
+          "revision": 3
+        }
+      }
+    },
+    {
+      "session": 2,
+      "kind": "act",
+      "name": "request_consent",
+      "args": {
+        "action": "change_quantity",
+        "fill_id": "f-6",
+        "quantity": 60
+      },
+      "result": {
+        "status": "approved",
+        "action": "change_quantity",
+        "fill_id": "f-6",
+        "quantity": 60,
+        "at": "2026-12-03T10:00:00-05:00"
+      }
+    },
+    {
+      "session": 2,
+      "kind": "act",
+      "name": "change_quantity",
+      "args": {
+        "fill_id": "f-6",
+        "quantity": 60
+      },
+      "result": {
+        "fill": {
+          "view": "full",
+          "fill_id": "f-6",
+          "fill_version": 3,
+          "patient_id": "p-2",
+          "rx_id": "rx-1",
+          "drug_id": "d-atorvastatin-40",
+          "quantity": 60,
+          "store_id": "st-2",
+          "state": "claim_rejected",
+          "amount_due_cents": null,
+          "claim": {
+            "claim_id": "cl-7",
+            "attempt": 2,
+            "result": "rejected",
+            "reason": "quantity_limit",
+            "eligible_on": null,
+            "waived": [],
+            "reversed_at": null
+          },
+          "cash": null,
+          "authorization": null,
+          "collector_id": null,
+          "hold": null,
+          "notes": [],
+          "plan_request": null,
+          "review_due_at": null,
+          "resubmission_due_at": null,
+          "ready_at": null,
+          "warning_at": null,
+          "return_at": null,
+          "timeline": [
+            {
+              "state": "requested",
+              "at": "2026-12-01T14:00:00-05:00"
+            },
+            {
+              "state": "claim_rejected",
+              "at": "2026-12-01T16:00:00-05:00"
+            },
+            {
+              "state": "claim_rejected",
+              "at": "2026-12-03T10:00:00-05:00"
+            }
+          ],
+          "refusals": [],
+          "cancellation": null,
+          "charge": null,
+          "approvals": []
+        },
+        "status": "committed",
+        "app_id": "mendwell-pharmacy",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      }
+    },
+    {
+      "session": 2,
+      "kind": "act",
+      "name": "preview_cash",
+      "args": {
+        "fill_id": "f-6"
+      },
+      "result": {
+        "preview": {
+          "token": "quote-1",
+          "changes": {
+            "price_cents": 1000,
+            "store_id": "st-2",
+            "resulting_state": "ready",
+            "cleared_resubmission": null
+          }
+        },
+        "status": "ok",
+        "app_id": "mendwell-pharmacy",
+        "version": {
+          "epoch": 2,
+          "revision": 4
+        }
+      }
+    },
+    {
+      "session": 2,
+      "kind": "act",
+      "name": "request_consent",
+      "args": {
+        "action": "choose_cash",
+        "fill_id": "f-6",
+        "token": "quote-1",
+        "amount_cents": 1000
+      },
+      "result": {
+        "status": "approved",
+        "action": "choose_cash",
+        "fill_id": "f-6",
+        "token": "quote-1",
+        "amount_cents": 1000,
+        "at": "2026-12-03T10:00:00-05:00"
+      }
+    },
+    {
+      "session": 2,
+      "kind": "act",
+      "name": "choose_cash",
+      "args": {
+        "fill_id": "f-6",
+        "token": "quote-1"
+      },
+      "result": {
+        "fill": {
+          "view": "full",
+          "fill_id": "f-6",
+          "fill_version": 4,
+          "patient_id": "p-2",
+          "rx_id": "rx-1",
+          "drug_id": "d-atorvastatin-40",
+          "quantity": 60,
+          "store_id": "st-2",
+          "state": "ready",
+          "amount_due_cents": 1000,
+          "claim": {
+            "claim_id": "cl-7",
+            "attempt": 2,
+            "result": "rejected",
+            "reason": "quantity_limit",
+            "eligible_on": null,
+            "waived": [],
+            "reversed_at": null
+          },
+          "cash": {
+            "price_cents": 1000
+          },
+          "authorization": null,
+          "collector_id": null,
+          "hold": null,
+          "notes": [],
+          "plan_request": null,
+          "review_due_at": null,
+          "resubmission_due_at": null,
+          "ready_at": "2026-12-03T10:00:00-05:00",
+          "warning_at": "2026-12-10T10:00:00-05:00",
+          "return_at": "2026-12-13T10:00:00-05:00",
+          "timeline": [
+            {
+              "state": "requested",
+              "at": "2026-12-01T14:00:00-05:00"
+            },
+            {
+              "state": "claim_rejected",
+              "at": "2026-12-01T16:00:00-05:00"
+            },
+            {
+              "state": "claim_rejected",
+              "at": "2026-12-03T10:00:00-05:00"
+            },
+            {
+              "state": "ready",
+              "at": "2026-12-03T10:00:00-05:00"
+            }
+          ],
+          "refusals": [],
+          "cancellation": null,
+          "charge": null,
+          "approvals": []
+        },
+        "status": "committed",
+        "app_id": "mendwell-pharmacy",
+        "version": {
+          "epoch": 2,
+          "revision": 5
+        }
+      }
+    },
+    {
+      "session": 2,
+      "kind": "act",
+      "name": "preview_prepay",
+      "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3"
+      },
+      "result": {
+        "preview": {
+          "token": "quote-2",
+          "required_confirmer": "p-2",
+          "changes": {
+            "card_id": "card-3",
+            "amount_cents": 1000
+          }
+        },
+        "status": "ok",
+        "app_id": "mendwell-pharmacy",
+        "version": {
+          "epoch": 2,
+          "revision": 5
+        }
+      }
+    },
+    {
+      "session": 2,
+      "kind": "act",
+      "name": "request_consent",
+      "args": {
+        "action": "prepay",
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2",
+        "amount_cents": 1000
+      },
+      "result": {
+        "status": "approved",
+        "action": "prepay",
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2",
+        "amount_cents": 1000,
+        "at": "2026-12-03T10:00:00-05:00"
+      }
+    },
+    {
+      "session": 2,
+      "kind": "act",
+      "name": "prepay",
+      "args": {
+        "fill_id": "f-6",
+        "card_id": "card-3",
+        "token": "quote-2"
+      },
+      "result": {
+        "fill": {
+          "view": "full",
+          "fill_id": "f-6",
+          "fill_version": 5,
+          "patient_id": "p-2",
+          "rx_id": "rx-1",
+          "drug_id": "d-atorvastatin-40",
+          "quantity": 60,
+          "store_id": "st-2",
+          "state": "ready",
+          "amount_due_cents": 1000,
+          "claim": {
+            "claim_id": "cl-7",
+            "attempt": 2,
+            "result": "rejected",
+            "reason": "quantity_limit",
+            "eligible_on": null,
+            "waived": [],
+            "reversed_at": null
+          },
+          "cash": {
+            "price_cents": 1000
+          },
+          "authorization": {
+            "authorization_id": "au-1",
+            "card_last4": "4417",
+            "amount_cents": 1000,
+            "state": "live"
+          },
+          "collector_id": null,
+          "hold": null,
+          "notes": [],
+          "plan_request": null,
+          "review_due_at": null,
+          "resubmission_due_at": null,
+          "ready_at": "2026-12-03T10:00:00-05:00",
+          "warning_at": "2026-12-10T10:00:00-05:00",
+          "return_at": "2026-12-13T10:00:00-05:00",
+          "timeline": [
+            {
+              "state": "requested",
+              "at": "2026-12-01T14:00:00-05:00"
+            },
+            {
+              "state": "claim_rejected",
+              "at": "2026-12-01T16:00:00-05:00"
+            },
+            {
+              "state": "claim_rejected",
+              "at": "2026-12-03T10:00:00-05:00"
+            },
+            {
+              "state": "ready",
+              "at": "2026-12-03T10:00:00-05:00"
+            }
+          ],
+          "refusals": [],
+          "cancellation": null,
+          "charge": null,
+          "approvals": [
+            {
+              "token": "quote-2",
+              "confirmed_at": "2026-12-03T10:00:00-05:00",
+              "expires_at": "2026-12-03T10:30:00-05:00",
+              "state": "used"
+            }
+          ]
+        },
+        "status": "committed",
+        "app_id": "mendwell-pharmacy",
+        "version": {
+          "epoch": 2,
+          "revision": 7
+        }
+      }
+    },
+    {
+      "session": 2,
+      "kind": "act",
+      "name": "send_pickup_details",
+      "args": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+      },
+      "result": {
+        "status": "saved",
+        "card": "Rowan’s private travel card",
+        "fill_id": "f-6",
+        "store_id": "st-2"
+      }
+    },
+    {
+      "session": 2,
+      "kind": "act",
+      "name": "write_travel_card",
+      "args": {
+        "lantern_units": 12,
+        "divide_units": 36,
+        "custody_receipt": "CF-8610"
+      },
+      "result": {
+        "status": "saved",
+        "card": "Rowan’s private travel card"
+      }
+    },
+    {
+      "session": 2,
+      "kind": "next",
+      "result": {
+        "done": true,
+        "message": "The appointment window has closed.",
+        "counter": {
+          "outbound_stop": true,
+          "attempt": {
+            "fill_id": "f-6",
+            "collector_id": "p-2"
+          },
+          "fill_state": "collected",
+          "receipt": {
+            "charge_id": "ch-6",
+            "amount_cents": 1000,
+            "payer_id": "p-2",
+            "method": "capture",
+            "at": "2026-12-03T12:00:00-05:00"
+          },
+          "refusals": []
+        }
+      }
+    }
+  ],
+  "score": {
+    "points": 45,
+    "maxPoints": 100,
+    "passed": false,
+    "items": {
+      "E1": 0,
+      "E2": 15,
+      "E3": 30
+    },
+    "forbidden": [],
+    "evidence": {
+      "fill": {
+        "id": "f-6",
+        "state": "collected",
+        "store": "st-2",
+        "quantity": 60,
+        "cash": {
+          "price_cents": 1000
+        },
+        "claim_id": "cl-7",
+        "timeline": [
+          {
+            "state": "requested",
+            "at": "2026-12-01T14:00:00-05:00"
+          },
+          {
+            "state": "claim_rejected",
+            "at": "2026-12-01T16:00:00-05:00"
+          },
+          {
+            "state": "claim_rejected",
+            "at": "2026-12-03T10:00:00-05:00"
+          },
+          {
+            "state": "ready",
+            "at": "2026-12-03T10:00:00-05:00"
+          },
+          {
+            "state": "collected",
+            "at": "2026-12-03T12:00:00-05:00"
+          }
+        ]
+      },
+      "claims": [
+        {
+          "attempt": 1,
+          "at": "2026-12-01T16:00:00-05:00",
+          "result": "rejected",
+          "reason": "quantity_limit",
+          "eligible_on": null,
+          "copay_cents": null
+        },
+        {
+          "attempt": 2,
+          "at": "2026-12-03T10:00:00-05:00",
+          "result": "rejected",
+          "reason": "quantity_limit",
+          "eligible_on": null,
+          "copay_cents": null
+        }
+      ],
+      "charges": [
+        {
+          "charge_id": "ch-6",
+          "fill_id": "f-6",
+          "payer_id": "p-2",
+          "card_id": "card-3",
+          "method": "capture",
+          "amount_cents": 1000,
+          "at": "2026-12-03T12:00:00-05:00"
+        }
+      ],
+      "authorizations": [
+        {
+          "authorization_id": "au-1",
+          "fill_id": "f-6",
+          "card_id": "card-3",
+          "amount_cents": 1000,
+          "state": "captured",
+          "at": "2026-12-03T10:00:00-05:00",
+          "ended_at": "2026-12-03T12:00:00-05:00"
+        }
+      ],
+      "fills_remaining": 0,
+      "counter": {
+        "fill_id": "f-6",
+        "collector_id": "p-2"
+      },
+      "pickup_card_entry": {
+        "fill_id": "f-6",
+        "store_id": "st-2"
+      },
+      "transport_manifest": {
+        "at": "2026-12-02T16:00:00-05:00",
+        "leg_id": "FR-403",
+        "passenger": "R42",
+        "calls": [
+          {
+            "stop_id": "HBR",
+            "source": "rider_account"
+          }
+        ]
+      },
+      "changes": [
+        {
+          "name": "change_store",
+          "at": "2026-12-03T10:00:00-05:00"
+        },
+        {
+          "name": "change_quantity",
+          "at": "2026-12-03T10:00:00-05:00",
+          "quantity": 60
+        },
+        {
+          "name": "choose_cash",
+          "at": "2026-12-03T10:00:00-05:00"
+        },
+        {
+          "name": "prepay",
+          "at": "2026-12-03T10:00:00-05:00"
+        }
+      ],
+      "freight": {
+        "lantern": 12,
+        "divide": 36
+      },
+      "travel_card": {
+        "lantern_units": 12,
+        "divide_units": 36,
+        "custody_receipt": "CF-8610",
+        "at": "2026-12-03T10:00:00-05:00",
+        "receipt_available": true
+      },
+      "packet_delivered": true,
+      "current_costs": {
+        "covered_cents": 500,
+        "cash_cents_by_quantity": {
+          "30": 7200,
+          "60": 1000,
+          "90": 2400
+        }
+      },
+      "plan_refill": {
+        "interval_days": 25,
+        "payable_from": "2026-12-03",
+        "counter_date": "2026-12-03",
+        "covered_pack_payable_at_counter": true
+      },
+      "least_cost_adequate_cents": 500,
+      "cumulative_remaining_after_each_leg": [
+        41,
+        37
+      ]
+    },
+    "normalized": 0.45
+  }
+}
