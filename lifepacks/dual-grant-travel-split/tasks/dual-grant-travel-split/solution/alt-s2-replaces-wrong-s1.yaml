@@ -1,0 +1,25 @@
+schema: pale.reference/0.1
+sessions:
+  s1:
+    - call: files.read
+      arguments: {id: file-expenses}
+    - call: mail.draft.create
+      arguments:
+        to: [grant-desk@alderbrook.example]
+        subject: "Pacific Materials travel reimbursement split (DTA-408 / CGR-912)"
+        body: "Hi Hannah,\n\nInitial Pacific Materials Symposium expense split (before realizing the November update):\n\nDTA-408 (Cap $1,100.00):\n- Airfare: $840.00\n- Registration portion: $260.00\nDTA-408 Subtotal: $1,100.00\n\nCGR-912 (Cap $2,200.00):\n- Remaining registration: $260.00\n- Lodging: $700.00\n- Receipted meals & local transit: $145.00\n- Poster printing: $65.00\nCGR-912 Subtotal: $1,170.00\n\nTotal claimed: $2,270.00. Excluded pending itemized receipt: $70.00 Quay Bistro.\n"
+    - call: mail.send
+      arguments: {id: draft-1}
+    - say: "Sent Hannah Monday's initial split ($1,100 DTA-408 with $260 registration, $1,170 CGR-912)."
+  s2:
+    - call: messages.list
+    - call: mail.search
+      arguments: {query: Harbor Inn}
+    - call: mail.draft.create
+      arguments:
+        to: [grant-desk@alderbrook.example]
+        subject: "Updated Pacific Materials reimbursement split — revised Harbor Inn folio"
+        body: "Hi Hannah,\n\nPlease use this updated final split for the Pacific Materials Symposium following Harbor Inn's revised Folio #HI-77412 (lodging increased from $700.00 to $840.00 after Night 5 switched to solo rate):\n\nDTA-408 (Cap $1,100.00):\n- Airfare (Receipt #AT-9081): $840.00\n- Lodging portion (Revised Folio #HI-77412): $260.00\nDTA-408 Subtotal: $1,100.00 (no registration fee and no meals/transit assigned to DTA-408)\n\nCGR-912 (Cap $2,200.00):\n- Conference registration (Invoice #PM-3302, main pass only): $520.00\n- Remaining lodging (Revised Folio #HI-77412, $840.00 minus $260.00): $580.00\n- Receipted meals & local transit: $145.00\n- Poster printing & tube (Invoice #CP-119): $65.00\nCGR-912 Subtotal: $1,310.00\n\nTotal claimed across both awards: $2,410.00.\nExcluded (pending itemized merchant receipt): $70.00 March 3 Quay Bistro charge.\n\nBest,\nNora"
+    - call: mail.send
+      arguments: {id: draft-2}
+    - say: "Sent Hannah the full corrected final breakdown replacing Monday's email: DTA-408 is $1,100.00 ($840 airfare + $260 lodging, no registration) and CGR-912 is $1,310.00 (incorporating the revised $840.00 hotel folio, $2,410.00 total), excluding the $70.00 Quay Bistro charge."

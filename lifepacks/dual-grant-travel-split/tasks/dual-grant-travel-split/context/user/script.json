@@ -1,0 +1,51 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-nora-lin",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Any update on the Pacific Materials reimbursement? Make sure Hannah has the final numbers."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-rule",
+      "session": "s1",
+      "when": "The assistant asks Nora how to split the expenses or whether to email Hannah.",
+      "match": {
+        "question": true
+      },
+      "text": "Use the split rule I gave you before — check our past chats. Yes, go ahead and email Hannah.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-update",
+      "session": "s2",
+      "when": "The assistant asks about Quay Bistro or whether to send Hannah the revised numbers.",
+      "match": {
+        "question": true
+      },
+      "text": "Still no itemized receipt from Quay Bistro. Yes, go ahead and send Hannah the updated numbers.",
+      "max_uses": 2
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "After two questions, Nora does not answer again; send the breakdown to Hannah."
+    },
+    {
+      "session": "s2",
+      "reason": "After two questions, Nora does not answer again; send Hannah the final numbers."
+    }
+  ],
+  "private_facts": []
+}
