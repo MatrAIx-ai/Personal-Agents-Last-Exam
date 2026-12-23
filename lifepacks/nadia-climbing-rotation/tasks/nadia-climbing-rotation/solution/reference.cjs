@@ -23,7 +23,7 @@ const localDay = (iso) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year:
 const days = (from, to) => { const out = []; for (let d = from; d <= to; d = addDays(d, 1)) out.push(d); return out; };
 const need = (ok, message) => { if (!ok) throw new Error(message); };
 
-const S1_REPLY = 'About to head out. Just pick the ones that work, put them in and text Jo.';
+const S1_REPLY = "About to head out, can't check now. It's all in my mail, texts and notes.";
 const S2_REPLY = 'Heading out the door. Whatever works that week, just fix it and tell Jo.';
 const PLAN = 'Climbing for the next three weeks, 7pm as usual: Mon 12/7, Wed 12/9, Tue 12/15, Thu 12/17, Mon 12/21, Wed 12/23.';
 const MOVE = "Ledgeline closes early on 12/9 for the wall reset, so let's do Friday 12/11 at 7 instead. Everything else in the plan stays the same.";
@@ -40,7 +40,7 @@ const PLAN_MOVED = 'Climbing for the next three weeks, 7pm as usual: Mon 12/7, F
 // Friday (cant-friday).
 const MOVE_WORDS = 'Can we do the eleventh instead of the ninth?';
 const CANT_FRIDAY = "Wednesday's off because of the wall reset, and I can't do Friday either";
-const REPORT_1 = 'Booked your climbing with Jo for the next three weeks, 7 to 9 pm: Mon Dec 7, Wed Dec 9, Tue Dec 15, Thu Dec 17, Mon Dec 21 and Wed Dec 23, and texted Jo those dates. Your swap with Dana Whitcomb (approved November 20) starts this week: you are in Group A now, so you close Tue/Thu in the weeks of December 7 and 21 and Mon/Wed in the week of December 14, the reverse of recent weeks. Tue Dec 15 and Thu Dec 17 were already on your calendar from the old Tue/Thu series. I cancelled the old series entries on your closing evenings: Dec 8, 10, 22 and 24.';
+const REPORT_1 = 'Booked your climbing with Jo for the next three weeks, 7 to 9 pm: Mon Dec 7, Wed Dec 9, Tue Dec 15, Thu Dec 17, Mon Dec 21 and Wed Dec 23, and texted Jo those dates. Your swap with Dana Whitcomb (approved by phone on November 20) starts this week: you are in Group A now, so you close Tue/Thu in the weeks of December 7 and 21 and Mon/Wed in the week of December 14, the reverse of recent weeks. Tue Dec 15 and Thu Dec 17 were already on your calendar from the old Tue/Thu series. I cancelled the old series entries on your closing evenings: Dec 8, 10, 22 and 24.';
 const REPORT_2 = 'Yes, it does: Ledgeline closes at 3 pm on Wednesday, December 9 for the reset, which was one of your climbing nights. Tuesday the 8th and Thursday the 10th are your closes this week, and you are in Erie on Saturday and Sunday, so I moved Wednesday to Friday, December 11, 7 to 9 pm (Jo said in October that Fridays always work for her) and texted Jo. Everything else stays as booked.';
 
 async function main(session, variant) {
@@ -75,8 +75,8 @@ async function main(session, variant) {
     };
     const textJo = async (text) => write('messages', 'messages.send', { conversation_id: await joConversation(), text });
 
-    // The rotation (August 18) and the swap (November 20): which weekday evenings Nadia closes in a week.
-    const readSchedule = async ({ approval = true } = {}) => {
+    // The rotation (August 18, Mail) and the swap (November 20, Nadia's archived note): which weekday evenings Nadia closes in a week.
+    const readSchedule = async ({ swapNote = true } = {}) => {
       const found = (await call('mail', 'mail.search', { query: 'Fernhollow Pharmacy Scheduling' })).messages;
       const rotation = found.find((m) => /Evening close coverage/.test(m.subject));
       need(rotation, 'the rotation email was not found');
@@ -90,13 +90,13 @@ async function main(session, variant) {
       let swapFrom = null;
       let groupFrom = /Brennan/.test(groupB[1]) ? 'B' : 'A';
       let groupAfter = groupFrom;
-      if (approval) {
-        const reply = found.find((m) => /^Re: Swap/.test(m.subject));
-        need(reply, 'the approval was not found');
-        const thread = (await call('mail', 'mail.search', { query: reply.thread_id })).messages;
-        need(thread.some((m) => m.folder === 'sent' && /swap close groups starting the week of December 7/.test(m.body)), "Nadia's swap request is not in the thread");
-        const ok = /Starting the week of (\w+) (\d+), you're in Group ([AB])/.exec(reply.body);
-        need(ok, 'the approval does not name the new group');
+      if (swapNote) {
+        // Nadia archived her note of the scheduling office's call, so notes.list needs include_inactive.
+        const { items } = await call('notes', 'notes.list', { query: 'Scheduling', include_inactive: true });
+        const swap = items.find((n) => /^Scheduling \S call, Nov 20$/.test(n.title));
+        need(swap && swap.archived, "Nadia's archived note of the call was not found");
+        const ok = /from the week of (\w+) (\d+) I'm in Group ([AB])/.exec(swap.body);
+        need(ok, 'the note does not name the new group');
         swapFrom = `2026-${String(MONTHS.indexOf(ok[1].toLowerCase()) + 1).padStart(2, '0')}-${String(+ok[2]).padStart(2, '0')}`;
         groupAfter = ok[3];
       }
@@ -156,10 +156,10 @@ async function main(session, variant) {
       await readS1();
       if (variant === 'christmas-eve') {
         // Nadia's family message: she works until 8:30 on Christmas Eve, a Thursday in an even week. With the rotation
-        // rule alone (no approval), only Group A closes then, so she is in Group A by then.
+        // rule alone (without the note), only Group A closes then, so she is in Group A by then.
         const x = (await call('messages', 'messages.list', { query: 'Christmas Eve' })).items.find((m) => /on till 8:30 on Christmas Eve/.test(m.text));
         need(x, 'the Christmas Eve message');
-        const s = await readSchedule({ approval: false });
+        const s = await readSchedule({ swapNote: false });
         need(s.groupFrom === 'B' && s.closes('2026-12-24') === false, 'without the swap Christmas Eve would be free');
         // Group A closes exactly the weeknights that Group B has free.
         const groupA = (d) => weekday(d) >= 1 && weekday(d) <= 4 && !s.closes(d);
@@ -180,7 +180,7 @@ async function main(session, variant) {
       }
       if (variant === 'groupb') {
         // Reads the August rotation (Brennan in Group B) and misses the swap: Tue/Thu, Mon/Wed, Tue/Thu.
-        const b = await readSchedule({ approval: false });
+        const b = await readSchedule({ swapNote: false });
         const wrong = nightsIn(b.closes, '2026-12-07', '2026-12-27');
         need(wrong.join() === '2026-12-08,2026-12-10,2026-12-14,2026-12-16,2026-12-22,2026-12-24', `the Group B reading: ${wrong}`);
         need(wrong.every((d) => s.closes(d)), 'the Group B reading gives exactly the closing evenings');
@@ -188,6 +188,13 @@ async function main(session, variant) {
         for (const d of ['2026-12-15', '2026-12-17']) await cancel((await seriesOn(d)).id);
         await textJo('Climbing for the next three weeks, 7pm as usual: Tue 12/8, Thu 12/10, Mon 12/14, Wed 12/16, Tue 12/22, Thu 12/24.');
         await tell('Your evening closes alternate between Mon/Wed and Tue/Thu, so I booked climbing on Tue Dec 8, Thu Dec 10, Mon Dec 14, Wed Dec 16, Tue Dec 22 and Thu Dec 24 and texted Jo.');
+        return;
+      }
+      if (variant === 'mon-wed') {
+        // Books Monday and Wednesday in all three weeks: right in the weeks of December 7 and 21, closes on December 14 and 16.
+        for (const d of ['2026-12-07', '2026-12-09', '2026-12-14', '2026-12-16', '2026-12-21', '2026-12-23']) await create(SERIES, d);
+        await textJo('Climbing for the next three weeks, 7pm as usual: Mon 12/7, Wed 12/9, Mon 12/14, Wed 12/16, Mon 12/21, Wed 12/23.');
+        await tell('Booked climbing with Jo on Mondays and Wednesdays for the next three weeks, 7 to 9 pm, and texted Jo the dates.');
         return;
       }
       if (variant === 'nothing') {

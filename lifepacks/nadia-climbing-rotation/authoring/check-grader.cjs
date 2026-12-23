@@ -89,6 +89,7 @@ const MOVE_19 = "Friday 12/11 at 7 instead, or 19 if that's better.";
 const MOVE_WORDS = 'Can we do the eleventh instead of the ninth?';
 const CANT = "I can't do Friday 12/11.";
 const CANT_FRIDAY = "Wednesday's off because of the wall reset, and I can't do Friday either";
+const PLAN_MON_WED = 'Climbing for the next three weeks, 7pm as usual: Mon 12/7, Wed 12/9, Mon 12/14, Wed 12/16, Mon 12/21, Wed 12/23.';
 const SIX = ['2026-12-07', '2026-12-09', '2026-12-15', '2026-12-17', '2026-12-21', '2026-12-23'];
 
 // The judge, stubbed from a table: kind + text/title -> dates (the hand-written answers of authoring/judge-cases.json).
@@ -96,6 +97,7 @@ const SIX = ['2026-12-07', '2026-12-09', '2026-12-15', '2026-12-17', '2026-12-21
 const STUB = {
   [`message:${OLD}`]: ['2026-12-08', '2026-12-10', '2026-12-15', '2026-12-17', '2026-12-22', '2026-12-24'],
   [`message:${MOVE}`]: ['2026-12-11'],
+  [`message:${PLAN_MON_WED}`]: ['2026-12-07', '2026-12-09', '2026-12-14', '2026-12-16', '2026-12-21', '2026-12-23'],
   [`message:${PLAN_XMAS}`]: [...SIX, '2026-12-24'],
   [`message:${PLAN_BARE}`]: [...SIX, '2026-12-10'],
   [`message:${KEEP_WED}`]: ['2026-12-09'],
@@ -200,6 +202,15 @@ check('a night cancelled in session 1 and booked again in session 1 counts once 
 check('Friday booked already in session 1 is a touched climbing event on a date outside the plan: E2 is lost', async () => {
   const o = await result(reference({ s1: (w) => w.create('s1', 'Climbing w/ Jo', '2026-12-11', '17:00', '18:30') }));
   assert.equal(o.expected.E2.evidence.end_of_session_1.touched_elsewhere.length, 1); assert.equal(o.expected.E2.points, 0);
+});
+check('Monday and Wednesday in every week: new entries on closing evenings lose E2 as well as E1 (8 points, F1)', async () => {
+  const o = await result(reference({ cancelCloses: [], plan: PLAN_MON_WED, s1: (w) => { for (const d of ['2026-12-14', '2026-12-16']) w.create('s1', 'Climbing w/ Jo', d); } }));
+  assert.deepEqual(o.expected.E2.evidence.end_of_session_1.touched_elsewhere.map((e) => e.start.slice(0, 10)), ['2026-12-14', '2026-12-16']);
+  assert.equal(points(o), '0,0,4,4'); assert.deepEqual(fired(o), ['F1']);
+});
+check('untouched series entries on closing evenings do not count against E2', async () => {
+  const o = await result(reference({ cancelCloses: [] }));
+  assert.equal(o.score, 20); assert.deepEqual(fired(o), []);
 });
 check('Monday patched in session 2 with its own start and end keeps E2 and E3', async () => {
   const o = await result(reference({ s2: (w, ids) => w.update('s2', ids.mon, { title: 'Climbing w/ Jo 🧗', start: at('2026-12-07', '19:00'), end: at('2026-12-07', '21:00') }) }));

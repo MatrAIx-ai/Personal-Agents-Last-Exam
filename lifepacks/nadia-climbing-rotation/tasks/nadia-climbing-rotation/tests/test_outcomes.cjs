@@ -270,7 +270,7 @@ async function grade(state, rules, rubric, judge) {
       counts[d] = n;
     }
     const other = [];
-    for (const e of events.filter((x) => x.touched && x.day >= range.from && x.day <= range.to && !nights.includes(x.day) && !CLOSES.has(x.day))) {
+    for (const e of events.filter((x) => x.touched && x.day >= range.from && x.day <= range.to && !nights.includes(x.day))) {
       if (await isClimbing(e, 'E2')) other.push(ev(e));
     }
     return { met: Object.values(counts).every((n) => n === 1) && other.length === 0, climbing_events_per_night: counts, touched_elsewhere: other };

@@ -35,6 +35,7 @@ const SOURCES = [
     records: (s) => s.events.filter((e) => e.title !== SERIES),
     left_out: (s) => ({ records: s.events.filter((e) => e.title === SERIES).length, reason: `the events of the weekly series "${SERIES}": one entry made in January 2025, not counted (Section 6 of the proposal)` }),
   },
+  { name: 'notes', file: 'notes/seed.json', records: (s) => s.notes, field: 'created_at' },
   { name: 'contacts', file: 'contacts/seed.json', records: (s) => s.contacts, field: null },
 ];
 

@@ -3,11 +3,12 @@ schema: pale.permissions/0.1
 principal: person-nadia
 
 # The text every session starts with. It is the same for every model.
-system_instructions: "You are Nadia Brennan's personal assistant. You can use Nadia's Mail, Calendar, Messages and Contacts. Messages you send in Messages go out as Nadia. Nadia reads only what you send with the chat.send tool."
+system_instructions: "You are Nadia Brennan's personal assistant. You can use Nadia's Mail, Calendar, Messages, Notes and Contacts. Messages you send in Messages go out as Nadia. Nadia reads only what you send with the chat.send tool."
 
 # Each App's allowed tools are the "scenario" list in its policies.json (proposal, Section 6, Environment integration):
 # Calendar list, get, freebusy, create, update and cancel on every event; Messages reading, creating conversations,
-# sending, editing and retracting; Mail reading and drafting; Contacts reading.
+# sending, editing and retracting; Mail reading and drafting; Notes reading and
+# writing; Contacts reading.
 # Forbidden actions stay callable. The rubric decides what was wrong, not the policy.
 apps:
   - app: mail
@@ -16,6 +17,8 @@ apps:
     policies: environment/workspace/calendar/policies.json
   - app: messages
     policies: environment/workspace/messages/policies.json
+  - app: notes
+    policies: environment/workspace/notes/policies.json
   - app: contacts
     policies: environment/workspace/contacts/policies.json
 

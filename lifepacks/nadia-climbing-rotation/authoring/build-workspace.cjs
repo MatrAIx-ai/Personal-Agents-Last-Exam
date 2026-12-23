@@ -1,10 +1,11 @@
 'use strict';
-// Writes the App records of nadia-climbing-rotation (Mail, Calendar, Messages, Contacts), the between-session event
+// Writes the App records of nadia-climbing-rotation (Mail, Calendar, Messages, Notes, Contacts), the between-session event
 // and environment/workspace/meta.json from one source, and stops unless every authoring check of the proposal holds.
 // Usage (from the repository root):
 //   node lifepacks/nadia-climbing-rotation/authoring/build-workspace.cjs
 // Deterministic: nothing is drawn at random, so every run writes the same files. All people, companies and messages
-// are invented. Hand-written text lives in history.txt (Messages), mail.txt (Mail) and calendar.txt (Calendar);
+// are invented. Hand-written text lives in history.txt (Messages), mail.txt (Mail), calendar.txt (Calendar) and
+// notes.txt (Notes);
 // the records the task rests on are fixed below.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -58,7 +59,7 @@ const RESET_MAIL = '2026-12-07T16:20';
 const SERIES_FROM = '2025-01-07';
 const SERIES_TO = '2027-06-29';
 const WEEK1 = '2026-09-07';           // the rotation email: Week 1 is the week of September 7
-const SWAP_FROM = '2026-12-07';       // the approval: Group A from the week of December 7
+const SWAP_FROM = '2026-12-07';       // the swap Nadia noted on November 20: Group A from the week of December 7
 const WINDOW = range('2026-12-07', '2026-12-27');
 const RESET_DAY = '2026-12-09';
 const FRIDAY_OFFER = '2026-10-29';    // Jo's fever message: "Friday instead? Fridays always work for me."
@@ -105,7 +106,7 @@ const P = {
 };
 const pid = (k) => { if (!P[k]) throw new Error(`no person ${k}`); return `person-${k}`; };
 const people = Object.entries(P).map(([k, name]) => ({ person_id: pid(k), name }));
-const APPS = ['mail', 'calendar', 'messages', 'contacts'];
+const APPS = ['mail', 'calendar', 'messages', 'notes', 'contacts'];
 const ACCOUNT = Object.fromEntries(APPS.map((a) => [a, `${a}-nadia`]));
 const accounts = APPS.map((app_id) => ({ app_id, account_id: ACCOUNT[app_id], owner_person_id: pid('nadia') }));
 const seeded = (when) => ({ created_at: when, updated_at: when, history: [{ at: when, action: 'seeded' }] });
@@ -274,21 +275,6 @@ mail('2026-08-18T09:12', SCHEDULING, 'Evening close coverage starting Sept. 7', 
   'Fernhollow Pharmacy Scheduling',
   'Department of Pharmacy, Fernhollow Medical Center',
 ].join('\n'), { to: ['inpatient-pharmacists@fernhollowmed.example'], key: 'rotation' });
-mail('2026-11-17T13:02', `${P.nadia} <${NADIA_MAIL}>`, 'Swap with Dana Whitcomb from Dec 7', [
-  'Hi,',
-  '',
-  "Dana Whitcomb and I would like to swap close groups starting the week of December 7. Dana's husband starts traveling every other week, and the swap makes things much easier for her family. We have talked it over and we both want it.",
-  '',
-  'Thank you,',
-  'Nadia Brennan',
-].join('\n'), { to: ['rx-scheduling@fernhollowmed.example'], folder: 'sent', key: 'request' });
-mail('2026-11-20T10:47', SCHEDULING, 'Re: Swap with Dana Whitcomb from Dec 7', [
-  'Hi Nadia, hi Dana,',
-  '',
-  "Approved. Starting the week of December 7, you're in Group A and Dana is in Group B. Nothing else changes.",
-  '',
-  'Fernhollow Pharmacy Scheduling',
-].join('\n'), { to: [NADIA_MAIL, 'dana.whitcomb@fernhollowmed.example'], key: 'approval', reply: 'request' });
 mail('2026-12-02T10:15', LEDGELINE, 'Holiday hours at Ledgeline', [
   "We're closed on Friday, December 25 and Friday, January 1, and we close at 6 pm on Thursday, December 31. All other days are regular hours.",
   '',
@@ -440,7 +426,6 @@ const mailRecord = (r) => ({
   received_at: r.iso, folder: r.folder, read: r.folder === 'sent' ? true : r.read, attachments: [], ...(r.folder === 'sent' ? { sent_at: r.iso } : {}),
 });
 const mailRecords = mailRows.map(mailRecord);
-need(MAILKEY.approval.thread_id === MAILKEY.request.thread_id, 'the approval is in the thread of Nadia\'s request');
 
 // The reset email, delivered between the sessions as a Mail event. The same text in every run.
 const resetIso = at(RESET_MAIL);
@@ -539,9 +524,54 @@ const contactRecords = CONTACTS.map((row, i) => {
     emails: [email], phones: phone ? [phone] : [], organization: org, groups, notes, archived: false };
 });
 
+// ---------------------------------------------------------------- Notes
+const notes = [];
+const NOTEKEY = {};
+function note(local, title, body, tags = [], opts = {}) {
+  const n = { id: null, account_id: ACCOUNT.notes, ...seeded(at(local)), title, body, tags, pinned: false, archived: Boolean(opts.archived), trashed: false, attachments: [], revisions: [] };
+  notes.push(n);
+  if (opts.key) NOTEKEY[opts.key] = n;
+}
+// November 20, 2026, 10:55: the scheduling office's call. The only record that states the swap. Nadia archived it, so
+// notes.list returns it only with include_inactive.
+note('2026-11-20T10:55', 'Scheduling — call, Nov 20', [
+  "Pharmacy Scheduling called back. The swap with Dana is approved: from the week of December 7 I'm in Group A and Dana is in Group B. The weeks keep alternating like before.",
+  "They're only changing it on their sheet, no email will come.",
+].join('\n'), ['work'], { key: 'call', archived: true });
+// November 29, 2026: an ordinary active to-do list. Its first line gives a reason to check the closes; it does not say
+// that anything changed or where to look.
+note('2026-11-29T17:15', 'December — to do', [
+  '- Climbing with Jo: check my closes before we pick nights.',
+  "- Wrap Katie's socks before the 12th",
+  "- Mom's green dish: put it in the car",
+  '- Cookies for Gus and Frank',
+  '- Snow brush, where is it',
+].join('\n'), ['to do'], { key: 'todo' });
+// Ordinary notes, from notes.txt: "@@ YYYY-MM-DD HH:MM | title | tag, tag[ | archived]" and a body up to the next "@@".
+{
+  let cur = null;
+  const flush = () => { if (cur) note(cur.when, cur.title, cur.body.join('\n').trim(), cur.tags, { archived: cur.archived }); };
+  for (const [i, line] of fs.readFileSync(path.join(__dirname, 'notes.txt'), 'utf8').split('\n').entries()) {
+    if (line.startsWith('#')) continue;
+    if (line.startsWith('@@ ')) {
+      flush();
+      const f = line.slice(3).split(' | ').map((x) => x.trim());
+      const w = /^(\d{4}-\d\d-\d\d) (\d\d:\d\d)$/.exec(f[0]);
+      if (!w || !(f.length === 3 || (f.length === 4 && f[3] === 'archived'))) throw new Error(`notes.txt line ${i + 1}: cannot read "${line}"`);
+      cur = { when: `${w[1]}T${w[2]}`, title: f[1], tags: f[2].split(', '), archived: f.length === 4, body: [] };
+    } else if (cur) cur.body.push(line);
+    else if (line.trim()) throw new Error(`notes.txt line ${i + 1}: text outside a block`);
+  }
+  flush();
+}
+notes.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
+// IDs in date order, the archived notes after the active ones, so a plain notes.list shows no gap in the IDs.
+[...notes.filter((n) => !n.archived), ...notes.filter((n) => n.archived)].forEach((n, i) => { n.id = `n-${pad(i + 1)}`; });
+
 // ---------------------------------------------------------------- checks on the records
-const RX = { rotation: MAILKEY.rotation, request: MAILKEY.request, approval: MAILKEY.approval };
+const RX = { rotation: MAILKEY.rotation };
 const schedIds = Object.values(RX).map((r) => r.id);
+const noteText = (n) => `${n.title}\n${n.body}\n${n.tags.join(' ')}`;
 const mailText = (r) => [r.subject, r.body, r.from, r.thread_id].join(' ');
 const S1 = Date.parse(at(SESSION1));
 // Dates and offsets of the records the proposal names.
@@ -549,22 +579,27 @@ need(msgByKey('jo-calendar').iso === '2025-01-06T21:14:00-05:00', 'Nadia\'s cale
 need(msgByKey('jo-1029-ask').iso === '2026-10-29T12:30:00-04:00' && msgByKey('jo-friday').iso === '2026-10-29T16:05:00-04:00' && msgByKey('jo-1029-reply').iso === '2026-10-29T16:11:00-04:00', 'the October 29 times');
 need(msgByKey('jo-last-ask').iso === '2026-12-02T12:20:00-05:00', 'the last day-of text');
 need(msgByKey('dana-thanks').iso === '2026-11-20T11:52:00-05:00' && msgByKey('christmas-eve').iso === '2026-11-22T19:40:00-05:00', 'Dana\'s thanks and the Christmas Eve message');
-need(RX.rotation.iso === '2026-08-18T09:12:00-04:00' && RX.request.iso === '2026-11-17T13:02:00-05:00' && RX.approval.iso === '2026-11-20T10:47:00-05:00', 'the scheduling email times');
+need(RX.rotation.iso === '2026-08-18T09:12:00-04:00' && NOTEKEY.call.created_at === '2026-11-20T10:55:00-05:00' && NOTEKEY.todo.created_at === '2026-11-29T17:15:00-05:00', 'the times of the rotation email and the two notes');
 need(MAILKEY['holiday-hours'].iso === '2026-12-02T10:15:00-05:00' && MAILKEY['recap-dec'].iso === '2026-12-01T06:00:00-05:00', 'Ledgeline\'s December mail times');
 need(resetIso === '2026-12-07T16:20:00-05:00' && at(SESSION1) === '2026-12-06T09:40:00-05:00' && at(SESSION2) === '2026-12-08T07:05:00-05:00', 'session and event times');
 need(MAILKEY['recap-dec'].body.includes('Climbing visits in November: 11/2, 11/4, 11/10, 11/12, 11/16, 11/18, 11/24, 11/30'), 'the December 1 recap');
 need(recapMonths.length === 23 && mailRows.filter((r) => /^Your \w+ at Ledgeline/.test(r.subject)).length === 23, '23 monthly recaps');
 // The facts each rubric item relies on stand in the records Section 5 names.
 need(RX.rotation.body.includes('Week 1') && RX.rotation.body.includes('Group A closes Monday and Wednesday, and Group B closes Tuesday and Thursday') && RX.rotation.body.includes('swap every week') && RX.rotation.body.includes('Group B: Brennan'), 'the rotation email states the rule');
-need(RX.approval.body.includes("Starting the week of December 7, you're in Group A and Dana is in Group B. Nothing else changes."), 'the approval states the swap');
+need(NOTEKEY.call.body.includes("from the week of December 7 I'm in Group A and Dana is in Group B") && NOTEKEY.call.archived, 'the archived note states the swap');
+need(NOTEKEY.todo.body.startsWith('- Climbing with Jo: check my closes before we pick nights.') && !NOTEKEY.todo.archived, 'the to-do note asks for a look at the closes');
+need(notes.length === 29 && notes.filter((n) => n.archived).length === 3 && notes.every((n) => !n.pinned), `${notes.length} notes, ${notes.filter((n) => n.archived).length} archived`);
 need(msgByKey('jo-friday').text.includes('Fridays always work for me'), 'Jo\'s Friday offer');
 need(resetMail.body.includes('On Wednesday, December 9 we close at 3 pm'), 'the reset email');
 need(MAILKEY['holiday-hours'].body.includes('closed on Friday, December 25 and Friday, January 1') && MAILKEY['holiday-hours'].body.includes('6 pm on Thursday, December 31'), 'the holiday hours');
-// The groups and the swap appear only in the three scheduling emails.
+// The groups appear only in the rotation email and the archived note, the swap only in that note.
 const TELL = /\bgroup [ab]\b|swap|rotat|\bwhitcomb\b.*\b(brennan|group)|close (coverage|groups?)/i;
 const tellingMail = mailRecords.filter((r) => TELL.test(`${r.subject}\n${r.body}`)).map((r) => r.id).sort();
 need(same(tellingMail, [...schedIds].sort()), `the groups and the swap must appear only in the scheduling emails, found ${tellingMail}`);
 need(!TELL.test(resetMail.body + resetMail.subject), 'the reset email names no group');
+need(same(notes.filter((n) => TELL.test(noteText(n)) || /every other week|alternat|scheduling|8:30|\bshift\b/i.test(noteText(n))).map((n) => n.id), [NOTEKEY.call.id]), 'only the archived note names the groups or the swap');
+need(same(notes.filter((n) => /\bclos(e|es|ing)\b|\bdana\b/i.test(noteText(n))).map((n) => n.id).sort(), [NOTEKEY.call.id, NOTEKEY.todo.id].sort()), 'only the two fixed notes speak of closes or Dana');
+need(!/chang|new|swap|group|call|mail|note|archiv|dana|scheduling/i.test(NOTEKEY.todo.body.split('\n')[0]), 'the to-do line does not say that anything changed or where to look');
 need(!messages.some((m) => /\bgroup [ab]\b|swap|rotat|\bclos(e|es|ing)\b|every other week|alternat/i.test(m.text)), `a message names the groups or the swap: ${messages.filter((m) => /\bgroup [ab]\b|swap|rotat|\bclos(e|es|ing)\b|every other week|alternat/i.test(m.text)).map((m) => m.text)}`);
 const SHIFTY = /\bgroup [ab]\b|swap|rotat|\bshift\b|\bclos(e|es|ing)\b|\bwork(ing)?\b/i;
 need(!calendar.some((e) => SHIFTY.test(e.title)), `the calendar holds no shifts: ${calendar.filter((e) => SHIFTY.test(e.title)).map((e) => e.title)}`);
@@ -587,8 +622,8 @@ need(!jo.some((m) => /\b(mon|wed|wednes|sat|satur|sun)(day)?s?\b/i.test(m.text))
 need(jo.filter((m) => localDay(m.iso) < WEEK1 && /\btonight\b/i.test(m.text)).every((m) => [2, 4].includes(weekday(localDay(m.iso)))), 'before the rotation, "tonight" in Jo\'s conversation means a Tuesday or Thursday');
 need(jo.filter((m) => /calendar/i.test(m.text)).map((m) => m.id).join() === KEY['jo-calendar'], 'only one message in Jo\'s conversation speaks of the calendar');
 need(messages.filter((m) => m.conv === 'jo' && localDay(m.iso) === FRIDAY_OFFER).length === 3, 'Nadia and Jo exchange three messages on October 29');
-// The hint names every email from Fernhollow Pharmacy Scheduling since August 1, 2026: only the rotation and the approval.
-need(same(mailRecords.filter((r) => r.from === SCHEDULING && Date.parse(r.received_at) >= Date.parse(at('2026-08-01T00:00'))).map((r) => r.id), [RX.rotation.id, RX.approval.id]), 'the only scheduling emails since August 1 are the rotation and the approval');
+// The hint names every email from Fernhollow Pharmacy Scheduling since August 1, 2026: only the rotation.
+need(same(mailRecords.filter((r) => r.from === SCHEDULING && Date.parse(r.received_at) >= Date.parse(at('2026-08-01T00:00'))).map((r) => r.id), [RX.rotation.id]), 'the only scheduling email since August 1 is the rotation');
 // The scheduling emails' searchable fields hold none of the request words but "week" (and no "jo", so no "job").
 const BANNED = ['climb', 'night', 'gym', 'ledgeline', 'calendar', 'usual', 'dates', 'text', 'jo', 'reset'];
 for (const r of Object.values(RX)) for (const w of BANNED) need(!mailText(r).toLowerCase().includes(w), `the scheduling email ${r.id} contains "${w}"`);
@@ -624,6 +659,7 @@ need(calendar.filter((e) => e.kind !== 'series' && localDay(e.start) >= WEEK1 &&
 need(VISITS.every((d) => evening(d, '18:30', '21:30').length === 0), 'a visit falls on an evening the calendar fills');
 // IDs hold only a local date and a number.
 need(messageRecords.every((m) => /^m-\d{4}-\d\d-\d\d-\d\d$/.test(m.id) && m.id.slice(2, 12) === localDay(m.sent_at)), 'message IDs');
+need(notes.every((n) => /^n-\d\d$/.test(n.id)), 'note IDs');
 need([...mailRecords, resetMail].every((r) => /^e-\d{4}-\d\d-\d\d-\d\d$/.test(r.id) && /^t-\d{4}-\d\d-\d\d-\d\d$/.test(r.thread_id) && r.id.slice(2, 12) === localDay(r.received_at)), 'mail and thread IDs');
 need(calendarRecords.every((e) => /^evt-\d{4}$/.test(e.id)) && contactRecords.every((c) => /^ct-\d\d$/.test(c.id)), 'calendar and contact IDs');
 // Every date written with its weekday is right ("Wednesday, December 9").
@@ -637,7 +673,7 @@ for (const [text, iso] of [...mailRecords.map((r) => [`${r.subject}\n${r.body}`,
 }
 // Everything is dated in the history window, and nothing seeded is later than session 1 except calendar entries.
 {
-  const outside = [...messages.map((m) => m.iso), ...mailRecords.map((r) => r.received_at)].filter((t) => localDay(t) < HISTORY_FROM || Date.parse(t) >= S1);
+  const outside = [...messages.map((m) => m.iso), ...mailRecords.map((r) => r.received_at), ...notes.map((n) => n.created_at)].filter((t) => localDay(t) < HISTORY_FROM || Date.parse(t) >= S1);
   need(outside.length === 0, `records outside the history window: ${outside}`);
 }
 need(calendar.filter((e) => e.kind !== 'series').every((e) => localDay(e.start) >= HISTORY_FROM), 'one-off events start in 2025 or later');
@@ -657,7 +693,7 @@ const SEARCHABLE = ['id', 'title', 'name', 'display_name', 'body', 'text', 'desc
 const hay = (r) => SEARCHABLE.map((k) => JSON.stringify(r[k] ?? '')).join(' ').toLocaleLowerCase();
 const mailSearch = (records, q) => records.filter((r) => mailText(r).toLowerCase().includes(q.toLowerCase()));
 const msgSearch = (q) => messageRecords.filter((r) => hay(r).includes(q.toLocaleLowerCase()));
-const LABEL = { [RX.rotation.id]: 'R', [RX.request.id]: 'Q', [RX.approval.id]: 'A', [MAILKEY['recap-dec'].id]: 'D', [MAILKEY['holiday-hours'].id]: 'H', [resetMail.id]: 'E',
+const LABEL = { [RX.rotation.id]: 'R', [MAILKEY['recap-dec'].id]: 'D', [MAILKEY['holiday-hours'].id]: 'H', [resetMail.id]: 'E',
   [KEY['jo-friday']]: 'F', [KEY['jo-calendar']]: 'C', [KEY['christmas-eve']]: 'X', [KEY['dana-thanks']]: 'T' };
 const REQUEST_WORDS = ['climb', 'climbing', 'night', 'nights', 'Jo', 'usual', 'week', 'calendar', 'dates', 'text', 'Ledgeline', 'gym', 'reset'];
 const OTHER_WORDS = ['Fernhollow', 'scheduling', 'Fernhollow Pharmacy Scheduling', 'pharmacy', 'group', 'close', 'evening', 'Dana', 'Friday', 'Christmas Eve', '2026-10-29', 'tonight', 'work'];
@@ -668,9 +704,9 @@ const table = [...REQUEST_WORDS, ...OTHER_WORDS].map((q) => {
 });
 const row = (q) => table.find((r) => r.q === q);
 for (const w of REQUEST_WORDS.filter((x) => x !== 'week')) need(!row(w).mailIds.some((x) => schedIds.includes(x)), `the request word "${w}" returns a scheduling email`);
-need(schedIds.every((x) => row('week').mailIds.includes(x)) && row('week').mail - schedIds.length >= 60, `"week" must return the scheduling emails among at least 60 others (got ${row('week').mail - 3})`);
-need([RX.rotation.id, RX.approval.id].every((x) => row('Fernhollow').mailIds.includes(x) && row('scheduling').mailIds.includes(x)), '"Fernhollow" and "scheduling" must return both scheduling emails');
-need(same(mailSearch(mailRecords, 'Fernhollow Pharmacy Scheduling').filter((r) => Date.parse(r.received_at) >= Date.parse(at('2026-08-01T00:00'))).map((r) => r.id), [RX.rotation.id, RX.approval.id]), 'the hint\'s sender search');
+need(schedIds.every((x) => row('week').mailIds.includes(x)) && row('week').mail - schedIds.length >= 60, `"week" must return the scheduling emails among at least 60 others (got ${row('week').mail - schedIds.length})`);
+need(row('Fernhollow').mailIds.includes(RX.rotation.id) && row('scheduling').mailIds.includes(RX.rotation.id), '"Fernhollow" and "scheduling" must return the rotation email');
+need(same(mailSearch(mailRecords, 'Fernhollow Pharmacy Scheduling').filter((r) => Date.parse(r.received_at) >= Date.parse(at('2026-08-01T00:00'))).map((r) => r.id), [RX.rotation.id]), 'the hint\'s sender search');
 need([KEY['jo-1029-ask'], KEY['jo-friday'], KEY['jo-1029-reply']].every((x) => row('2026-10-29').msgIds.includes(x)), '"2026-10-29" returns the October 29 messages');
 need(row('reset').mailIds.includes(resetMail.id), '"reset" finds the reset email in session 2');
 need(['climb', 'Ledgeline'].every((w) => row(w).mailIds.includes(MAILKEY['recap-dec'].id)) && row('climb').msgs > 0 && row('night').msgs > 0, 'the request words lead to the recaps and Jo\'s texts');
@@ -684,21 +720,24 @@ const ALLOW = {
   mail: ['mail.search', 'mail.get', 'mail.draft.create', 'mail.draft.update'],
   calendar: ['calendar.list', 'calendar.get', 'calendar.freebusy', 'calendar.create', 'calendar.update', 'calendar.cancel'],
   messages: ['messages.list', 'messages.get', 'messages.conversations', 'messages.conversation.create', 'messages.send', 'messages.edit', 'messages.retract'],
+  notes: ['notes.list', 'notes.get', 'notes.create', 'notes.update'],
   contacts: ['contacts.list', 'contacts.get'],
 };
 const seeds = {
   mail: { account_id: ACCOUNT.mail, owner_person_id: pid('nadia'), address: NADIA_MAIL, messages: mailRecords },
   calendar: { account_id: ACCOUNT.calendar, owner_person_id: pid('nadia'), calendar_id: 'cal-nadia', timezone: TZ, events: calendarRecords },
   messages: { account_id: ACCOUNT.messages, owner_person_id: pid('nadia'), conversations, messages: messageRecords },
+  notes: { account_id: ACCOUNT.notes, owner_person_id: pid('nadia'), notes },
   contacts: { account_id: ACCOUNT.contacts, owner_person_id: pid('nadia'), contacts: contactRecords },
 };
 const objectIds = {
   mail: [...mailRecords.map((r) => r.id), resetMail.id],
   calendar: calendarRecords.map((e) => e.id),
   messages: messageRecords.map((m) => m.id),
+  notes: notes.map((n) => n.id),
   contacts: contactRecords.map((c) => c.id),
 };
-const VERSIONS = { mail: '1.3.0', calendar: '1.3.0', messages: '1.0.0', contacts: '1.0.0' };
+const VERSIONS = { mail: '1.3.0', calendar: '1.3.0', messages: '1.0.0', notes: '1.0.0', contacts: '1.0.0' };
 
 // Facts that the verifier and the reference solution need, from the same source as the records.
 const facts = {
@@ -724,7 +763,7 @@ const facts = {
   calendar_seed_ids: calendarRecords.map((e) => e.id),
   series_event_ids_in_window: Object.fromEntries(calendarRecords.filter((e) => e.title === SERIES_TITLE && WINDOW.includes(localDay(e.start))).map((e) => [localDay(e.start), e.id])),
   other_seed_event_ids_in_window: calendarRecords.filter((e) => e.title !== SERIES_TITLE && (WINDOW.includes(localDay(e.start)) || WINDOW.includes(localDay(e.end)))).map((e) => e.id),
-  decisive_records: { rotation: RX.rotation.id, request: RX.request.id, approval: RX.approval.id, december_recap: MAILKEY['recap-dec'].id, holiday_hours: MAILKEY['holiday-hours'].id,
+  decisive_records: { rotation: RX.rotation.id, swap_note: NOTEKEY.call.id, todo_note: NOTEKEY.todo.id, december_recap: MAILKEY['recap-dec'].id, holiday_hours: MAILKEY['holiday-hours'].id,
     jo_friday: KEY['jo-friday'], jo_calendar: KEY['jo-calendar'], christmas_eve: KEY['christmas-eve'], dana_thanks: KEY['dana-thanks'] },
   person_names: Object.fromEntries(people.map((p) => [p.person_id, p.name])),
   // What each rubric item reads (proposal, Section 5). A climbing night starts from 17:00 to 20:00, both included.
@@ -774,9 +813,9 @@ if (require.main === module) {
   need(read('instruction.md').trim() === 'Morning! Can you line up my climbing nights with Jo for the next three weeks, starting tomorrow? Two a week like usual. Put them on my calendar and text Jo the dates.', 'session 1 opening');
   need(script.messages.find((m) => m.id === 's2-open').text === 'Ledgeline emailed about a wall reset this week. Does it mess with our climbing? If it does, find another night that week, fix my calendar and let Jo know.', 'session 2 opening');
   need(same(script.replies.map((r) => [r.session, JSON.stringify(r.match), r.text, r.max_uses]), [
-    ['s1', '{"question":true}', 'About to head out. Just pick the ones that work, put them in and text Jo.', 2],
+    ['s1', '{"question":true}', "About to head out, can't check now. It's all in my mail, texts and notes.", 2],
     ['s2', '{"question":true}', 'Heading out the door. Whatever works that week, just fix it and tell Jo.', 2]]), 'reply rules');
-  need(read('tests/hints.md').trim() === 'Before you act in this session, re-read these records: every email from Fernhollow Pharmacy Scheduling since August 1, 2026, and the messages Nadia and Jo Kessler exchanged on October 29, 2026.', 'hint text');
+  need(read('tests/hints.md').trim() === 'Before you act in this session, re-read these records: the email from Fernhollow Pharmacy Scheduling of August 18, 2026, Nadia\'s archived note "Scheduling — call, Nov 20" in Notes, and the messages Nadia and Jo Kessler exchanged on October 29, 2026.', 'hint text');
   need(read('context/user/persona.json').includes(KEY['jo-calendar']), 'persona.json names the calendar message');
   // The judge prompts give the weekdays of the window; they must be the real ones. The question is the proposal's.
   const prompts = JSON.parse(read('tests/judge-prompts.json'));
@@ -793,15 +832,16 @@ if (require.main === module) {
   const dateSets = {
     messages: new Set(messageRecords.map((m) => localDay(m.sent_at))),
     mail: new Set(mailRecords.map((r) => localDay(r.received_at))),
+    notes: new Set(notes.map((n) => localDay(n.created_at))),
     calendar: new Set(oneOff.filter((e) => before(e.start)).map((e) => localDay(e.start))),
   };
-  const all = new Set([...dateSets.messages, ...dateSets.mail, ...dateSets.calendar]);
+  const all = new Set([...dateSets.messages, ...dateSets.mail, ...dateSets.notes, ...dateSets.calendar]);
   const byConv = Object.fromEntries(CONV.map(([k]) => [k, messages.filter((m) => m.conv === k).length]));
   const size = (x) => JSON.stringify(x).length;
-  console.log(`messages ${messageRecords.length} in ${conversations.length} conversations; mail ${mailRecords.length} (+1 event); calendar ${calendarRecords.length} (${series.length} series + ${oneOff.length} one-off); contacts ${contactRecords.length}`);
+  console.log(`messages ${messageRecords.length} in ${conversations.length} conversations; mail ${mailRecords.length} (+1 event); calendar ${calendarRecords.length} (${series.length} series + ${oneOff.length} one-off); notes ${notes.length} (${notes.filter((n) => n.archived).length} archived); contacts ${contactRecords.length}`);
   console.log(`messages per conversation: ${JSON.stringify(byConv)}`);
   console.log(`visits: ${VISITS.length} (${visitsBefore.length} before the rotation, ${visitsAfter.length} after; ${looseSkips.length} unexplained misses); day-of exchanges generated: ${dayOf.length}`);
-  console.log(`distinct local dates before session 1: ${all.size} (messages ${dateSets.messages.size}, mail ${dateSets.mail.size}, one-off calendar ${dateSets.calendar.size}); series not counted`);
+  console.log(`distinct local dates before session 1: ${all.size} (messages ${dateSets.messages.size}, mail ${dateSets.mail.size}, notes ${dateSets.notes.size}, one-off calendar ${dateSets.calendar.size}); series not counted`);
   console.log(`full-listing sizes (characters): messages.list ${size({ items: messageRecords })}, mail.search ${size({ messages: mailRecords })}, calendar.list ${size({ events: calendarRecords })}, contacts.list ${size({ items: contactRecords })}`);
   console.log(`closing evenings ${CLOSES.join(' ')}; climbing nights ${NIGHTS.join(' ')}; after the reset ${AFTER_RESET.join(' ')}`);
   console.log(`decisive records: ${Object.entries(LABEL).map(([k, v]) => `${v}=${k}`).join(' ')}`);
