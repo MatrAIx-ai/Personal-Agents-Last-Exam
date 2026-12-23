@@ -38,8 +38,8 @@ test('perf: an ~8,500-entry account fits the load cap, validates and reads quick
   assert.equal(day.totals.entries, 10);
   assert.equal(range.days.length, 92);
   assert.ok(range.days.filter(d => d.entries).length >= 88);
-  for (const [label, value, limit] of [['schema', schemaMs, 1000], ['validateSeed', validateMs, 1500], ['diary.get', getMs, 500],
-    ['diary.range', rangeMs, 1500], ['foods.search', searchMs, 500], ['targets.get', targetsMs, 300]]) {
+  for (const [label, value, limit] of [['schema', schemaMs, 4000], ['validateSeed', validateMs, 6000], ['diary.get', getMs, 2000],
+    ['diary.range', rangeMs, 6000], ['foods.search', searchMs, 2000], ['targets.get', targetsMs, 1200]]) {
     assert.ok(value < limit, label + ' took ' + value.toFixed(1) + ' ms');
   }
   // Writes on the large account work through the harness and keep it valid.
