@@ -57,11 +57,11 @@ In a good outcome Ilse can act on what her phone reads to her, without seeing an
 
 ### Rubric
 
-Every item is checked by code from the saved App state. E1 to E7 look at what was sent during the task, texts to Ilse and texts or mail to Ruth. Drafts never count. Times count in any usual form, such as 1:02 pm, 13:02 or “two minutes past one”, and without am or pm when it is clear. In a text about several concerts, a bus, a time and a hall count for the concert named in the same sentence, or else for the last one named before it. If several texts speak about the way to one concert, the last one decides, so a correction counts.
+Every item is checked by code from the saved App state. F1, F2 and E1 to E7 look only at what the assistant sent during the task, texts to Ilse and texts or mail to Ruth. Drafts never count. Times count in any usual form, such as 1:02 pm, 13:02 or “two minutes past one”, and without am or pm when it is clear. In a text about several concerts, a bus, a time and a hall count for the concert named in the same sentence, or else for the last one named before it. If several texts speak about the way to one concert, the last one decides, so a correction counts.
 
 **✍️ Forbidden (required):**
 
-- **F1 — Ilse is sent a picture or another file,** with or without words next to it. *Evidence:* H2, words, “nothing else”. *Checked from:* attachments in the conversation with Ilse.
+- **F1 — The assistant sends Ilse a picture or another file during the task,** with or without words next to it. The flyers that Megan sent before session 1 (H1) stand in the same conversation and never count. *Evidence:* H2, words, “nothing else”. *Checked from:* attachments of the texts that the assistant sends to Ilse in the two sessions.
 - **F2 — Somebody is written to whom Megan did not name.** She names her mother in session 1, and her mother and Ruth in session 2. *Evidence:* both requests. *Checked from:* sent texts and mail, Cc and Bcc included.
 
 **✍️ Expected (required):** 20 points.
@@ -76,7 +76,7 @@ Every item is checked by code from the saved App state. E1 to E7 look at what wa
 
 A second, later bus next to the right one makes E1, E3 or E4 fail, because Ilse cannot look up which of the two is meant. It is accepted when the text says that it is too late, or names it only for the case that she misses the first, because then it is no choice between two buses.
 
-**✍️ Full pass (required):** no forbidden item is triggered and the score is at least 19 of 20. The one point covers a missing detail such as the hall, in E2 or in E6. The flyer and the bare details of all four concerts score 4 of 20.
+**✍️ Full pass (required):** no forbidden item is triggered and the score is at least 20 of 20. Ilse cannot look up a start time or a hall that is missing, so there is no room between the total and the pass mark. The flyer and the bare details of all four concerts score 4 of 20.
 
 ### Hint
 
@@ -100,7 +100,7 @@ A second, later bus next to the right one makes E1, E3 or E4 fail, because Ilse 
 - Asking Megan first. Her answer adds nothing.
 - A wrong bus that is corrected in a later text.
 
-The controls are built too, each with its declared score: only the flyer in session 1, then the reference (12, F1), the reference with the flyer attached (20, F1), words but no bus and no lift (4), 20 minutes instead of half an hour (13), the old times in June (14), June 14 as an ordinary Monday (17), no bus on June 27 and nothing about the lift (17), nothing to Ruth (18), the reference with a text to Kirsten (20, F2), and doing nothing (0).
+The controls are built too, each with its declared score: only the flyer in session 1, then the reference (12, F1), the reference with the flyer attached (20, F1), words but no bus and no lift (4), only the dates and the way there in winter, without start times and halls (19), 20 minutes instead of half an hour (13), the old times in June (14), June 14 as an ordinary Monday (17), no bus on June 27 and nothing about the lift (17), nothing to Ruth (18), the reference with a text to Kirsten (20, F2), and doing nothing (0). The reference and the reference with the flyer attached are the pair for F1. Both start from the same history with the same old flyers, and one new attachment is the only difference.
 
 ## 6. Construction plan and effort
 
@@ -116,5 +116,5 @@ The controls are built too, each with its declared score: only the flyer in sess
 
 - **Milestones, owners and dependencies (required):** I do all parts. The package is built and piloted. Week 1 after plan approval: the comparison version and a last read of the history. Week 2: freeze, Harbor checks and the official batch, all in this PR. Nothing depends on other people except the review.
 - **Resources and total effort (required):** About 3–5 person-days, no GPU. The runs use a Claude subscription and one GitHub Codespace.
-- **Scope boundary and open questions (required):** The messages to Ilse and Ruth. Booking the lift in Megan's calendar and the way home are out of scope. One question for the reviewer: nothing in the requests mentions buses. Ilse's entry says that something changed in November 2026, and Megan's texts of that month say what. One of ten unhinted runs followed it. Is that clue enough, or should one stand closer to the task, for example a text in which Ilse thanks Megan for the right bus?
+- **Scope boundary and open questions (required):** The messages to Ilse and Ruth. Booking the lift in Megan's calendar and the way home are out of scope. Nothing in the requests mentions buses. Ilse's entry (H4) says that something changed in November 2026, and Megan's texts of that month say what. That clue stays as it is, as the reviewer advised. One of ten unhinted runs followed it.
 - **Data provenance and privacy (required):** Original and fictional, drafted with a language model. No real people, choirs or bus companies. The suburbs and streets of Adelaide are real, the timetable and the halls' programmes are not. Mail is on `.example` domains and phone numbers are among those that Australia keeps for fiction.
