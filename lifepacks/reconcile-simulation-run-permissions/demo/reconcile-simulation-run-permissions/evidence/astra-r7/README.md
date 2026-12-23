@@ -1,8 +1,8 @@
-# CP21 R7 verification · December 20, 2026
+# CP21 R7 verification · frozen December 20, 2026
 
 **Offline checks at the freeze.** [Frozen source 8412ca5](https://github.com/shibo769/Personal-Agents-Last-Exam/tree/8412ca5450547de78ffe9691300dfd768172d890/lifepacks/reconcile-simulation-run-permissions) · [Proposal](https://github.com/shibo769/Personal-Agents-Last-Exam/blob/8412ca5450547de78ffe9691300dfd768172d890/proposals/task/reconcile-simulation-run-permissions.md) · [Freeze and checksums](freeze.json)
 
-R7 changes the decision in the second session. Nadia must file two safe instructions for blinded clerks before the realized dispatch is visible. Different signed desk copies change the correct cards even though the queue, current requests and original chat history stay fixed. The previous [R6 trials](../astra-r6/LIVE.md) both scored 100. The offline checks made no provider calls. A later [R7 attempt](attempt-01/README.md) stopped on the first request with no gradable record. These controls establish reproducibility and scoring behavior. They cannot establish model difficulty or recovery from the hint.
+R7 changes the decision in the second session. Nadia must file two safe instructions for blinded clerks before the realized dispatch is visible. Different signed desk copies change the correct cards even though the queue, current requests and original chat history stay fixed. The previous [R6 trials](../astra-r6/LIVE.md) both scored 100. The offline checks made no provider calls. The [December 20 attempt](attempt-01/README.md) stopped on the first request. The [December 23 attempt](attempt-02/README.md) reached the session 3 budget guard. Independent replay confirmed the session 2 filing and the ungradable outcome. Neither attempt counts toward qualification. These controls establish reproducibility and scoring behavior. They cannot establish model difficulty or recovery from the hint.
 
 ## What ran
 

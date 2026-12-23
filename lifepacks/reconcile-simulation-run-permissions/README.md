@@ -2,7 +2,7 @@
 
 **R7 · version 0.7.0 · offline validation passed, model validation pending.** Nadia Rao runs a synthetic simulation study. Before a second maintenance window she needs two standing instructions for a single review seat. Only one shift will be on duty. Its clerk will know the shift and see one printed mark from one register. The assistant must give each shift an instruction it can execute without knowing the case, run IDs or private queue history.
 
-[Task proposal](../../proposals/task/reconcile-simulation-run-permissions.md) · [R7 provider interruption](demo/reconcile-simulation-run-permissions/evidence/astra-r7/attempt-01/README.md) · [R7 offline evidence](demo/reconcile-simulation-run-permissions/evidence/astra-r7/README.md) · [Rubric](tasks/reconcile-simulation-run-permissions/tests/rubrics.yaml) · [Dependency and file manifest](manifest.json)
+[Task proposal](../../proposals/task/reconcile-simulation-run-permissions.md) · [R7 budget interruption](demo/reconcile-simulation-run-permissions/evidence/astra-r7/attempt-02/README.md) · [R7 provider interruption](demo/reconcile-simulation-run-permissions/evidence/astra-r7/attempt-01/README.md) · [R7 offline evidence](demo/reconcile-simulation-run-permissions/evidence/astra-r7/README.md) · [Rubric](tasks/reconcile-simulation-run-permissions/tests/rubrics.yaml) · [Dependency and file manifest](manifest.json)
 
 ## What changes across sessions
 
@@ -62,7 +62,7 @@ The native validation exercises the primary history and three signed-copy varian
 
 ## Evaluation boundary and previous evidence
 
-The fork's manual workflow is pinned to R7 at `d5bfef5`. Its preflight passed. The first unhinted model request returned HTTP 429, so no gradable response or qualification result exists. The hinted arm did not start. The [fixed locator](tasks/reconcile-simulation-run-permissions/tests/hints.md) is injected once at the opening of **session 2** in the hinted arm. Full memory retains that message in session 3.
+The fork's manual workflow is pinned to R7 at `d5bfef5`. Its preflight passed. The first unhinted request on December 20 returned HTTP 429. On December 23 the budget guard stopped a fresh unhinted trial in session 3 after 13 completed requests. Neither attempt produced a score or reached the hinted trial. The [fixed locator](tasks/reconcile-simulation-run-permissions/tests/hints.md) is injected once at the opening of **session 2** in the hinted arm. Full memory retains that message in session 3.
 
 The planned comparison uses one fresh unhinted and one separate fixed-hint trial with GPT-6 Astra at high effort, Standard service, the [Responses adapter](authoring/cp21_responses.py), the rules user, full memory, seed 0, a 45-tool-call limit per turn, zero retries and the same USD 3 estimated guard per trial. The [Task Track protocol](../../CONTRIBUTING.md#task-difficulty-and-validation) requires zero unhinted passes, a mean below 50% and a separate hinted score of 100% with all gates clear on the same model. Preserve every attempt and any infrastructure faults.
 
