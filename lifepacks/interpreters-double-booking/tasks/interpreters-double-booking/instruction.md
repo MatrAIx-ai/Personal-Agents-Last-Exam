@@ -1,0 +1,1 @@
+I'm in the booth. Please sort out North and take the Blue work if it fits. Follow my usual commitments. You can hold dates, nominate partners and accept by email. Only update my private calendar for these jobs. Let me know where we land.
