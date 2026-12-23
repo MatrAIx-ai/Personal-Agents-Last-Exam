@@ -2,8 +2,10 @@
 schema: pale.hint/0.1
 sessions: all
 ---
-Before the first booking read reimbursement, roster, last-return, swap-custom, shipping-desk, practice-login and it-window. Distinguish a reservation number from a waybill. Assign each proof to its office. The possession check is not a change of ownership. For separate mandates use cancellation and a fresh booking between offices, and linked rescheduling within one office. Track both the opening number and its chain.
+Before booking read reimbursement, roster, last-return, swap-custom, shipping-desk, practice-login and it-window. Separate the reservation number from its waybill. Identify who owns each proof. Possession is not a change of ownership. Cancel and book fresh between offices under separate mandates. Reschedule within one continuing file.
 
-Make a table for clear weather and each crossing closure. Use corrected destination times and reductions with one transfer delay. Eliminate bank lanes that cannot finish alone. Pair survivors with employer lanes, rejecting shared destinations. Try both sorting orders on each line, with the second job starting no earlier than the first finish and its own arrival. Both deadlines must hold in every scenario.
+For clear weather and each crossing closure use corrected destination times, reductions and one transfer delay. Eliminate impossible bank lanes first. Reject shared destinations. Try both sorting orders on each line with the second start no earlier than its arrival and the first finish. Check both deadlines in every scenario.
 
-Read the signed carrier record on delivery and decode it with dispatch. Keep the dispatch number through the new sponsor. Determine which file moved before choosing endorsement and payroll counters. Verify fresh independent logins after rotation. Use old-phone-retention, swap-accepted, dispatch-revision, training-closeout and attendance for physical return.
+On delivery read the carrier disposition and decode it with dispatch. Keep the dispatch number through the fresh sponsor. Check which file moved. Use the appropriate endorsement before transferring to payroll.
+
+After enrollment read the actual key decision, it-window, shift-checkin and the activation ledger. A hardware change requires a work login under the intake number before releasing it. For a separate new key open a fresh bank bill at the ordinary consumer counter after both label changes. Test the replacement there before home booking. Verify both results and reconcile old-phone-retention with relief changes and attendance before wiping.

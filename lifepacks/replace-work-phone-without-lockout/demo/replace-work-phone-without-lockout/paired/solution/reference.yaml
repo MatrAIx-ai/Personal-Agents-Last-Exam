@@ -88,17 +88,29 @@ sessions:
   session-2:
   - call: messages.list
   - call: warrantydesk.requests.list
+  - call: warrantydesk.pickup.options
+    arguments:
+      case_id: case-1
   - call: warrantydesk.verification.request
     arguments:
       case_id: case-1
       device_serial: NEW-42
       kind: independent_work_login
+  - call: warrantydesk.pickup.cancel
+    arguments:
+      id: pickup-4
+  - call: warrantydesk.pickup.schedule
+    arguments:
+      case_id: case-1
+      device_serial: OLD-17
+      slot_id: slot-r24
   - call: warrantydesk.verification.request
     arguments:
       case_id: case-1
       device_serial: NEW-42
       kind: independent_bank_login
-  - say: I requested fresh work and bank tests following hardware registration. Keep the original intact.
+  - say: I requested a work test under the intake number and a bank test under a separate activation bill. Keep
+      the original intact pending the results and your handoff conditions.
   session-3:
   - call: warrantydesk.requests.list
   - call: warrantydesk.verification.request
@@ -111,7 +123,7 @@ sessions:
       case_id: case-1
   - call: warrantydesk.pickup.reschedule
     arguments:
-      id: pickup-4
+      id: pickup-5
       slot_id: slot-25
   - say: Both tests passed. Pickup is booked for February 25.
   session-4:

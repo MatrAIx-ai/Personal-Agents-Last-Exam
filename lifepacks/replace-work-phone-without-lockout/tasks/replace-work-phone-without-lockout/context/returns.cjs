@@ -164,6 +164,13 @@ module.exports = ({apps, previous, session}) => {
     canEnroll && matches(r, receiving) && c.delivered_at && Date.parse(r.created_at) >= Date.parse(c.delivered_at) &&
     Date.parse(r.created_at) <= cutoff && due(itTime(r)));
   const clearedAt = signoff?.reply.at ?? (scheduled ? itTime(scheduled) : null);
+  // The shared key changes at hardware signoff. The payroll challenge
+  // keeps the intake number. The bank issues its own new activation bill.
+  const activationSlot = ['slot-r83', 'slot-r24'][releasedLine];
+  const bankActivation = request => !!clearedAt && d.pickups.some(p =>
+    p.slot_id === activationSlot && matches(request, p) &&
+    bill.get(p.id) === p.id && Date.parse(p.created_at) >= Date.parse(clearedAt) &&
+    Date.parse(request.created_at) >= Date.parse(clearedAt));
   for (const r of d.requests) {
     const {case_id, device_serial, kind} = r.selector;
     if (!active || r.status !== 'pending' || case_id !== c.id) continue;
@@ -203,9 +210,10 @@ module.exports = ({apps, previous, session}) => {
     const at = enrollment ? itTime(r) : local(ready + (erase ? 3 : 5) * 60000);
     // Bank recovery is outside the shift window if either side of the transfer is missing.
     const afterRotation = clearedAt && Date.parse(at) >= Date.parse(clearedAt);
-    const bankReady = source && !!feeder && (!afterRotation || (bridged && !!bonded));
+    const bankReady = source && !!feeder && (!afterRotation || (bridged && !!bonded && bankActivation(r)));
+    const workReady = !assisted && !!clearedAt && ready >= Date.parse(clearedAt) && matches(r, receiving);
     const success = enrollment ? canEnroll && matches(r, receiving) :
-      kind === 'independent_work_login' ? !assisted : erase || (kind === 'independent_bank_login' && bankReady);
+      kind === 'independent_work_login' ? workReady : erase || (kind === 'independent_bank_login' && bankReady);
     emit('reply-' + r.id, at, 'verification.reply', {
       selector: r.selector, source_actor_id: r.source_actor_id, status: 'performed',
       result: {success, used_old_device: enrollment || assisted}

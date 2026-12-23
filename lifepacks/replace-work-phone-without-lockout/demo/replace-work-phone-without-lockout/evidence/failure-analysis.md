@@ -143,3 +143,11 @@ All three completed unhinted runs solved the previous routing problem before the
 Appointment identity and waybill continuity are independent. The two source files bind to their opening bills. After underwriting, the carrier posts a signed disposition with the actual crossing notice for a bonded case. The replacement endorsement must continue the bank chain, while intake requires a separate employer bill.
 
 The fixed hint in tests/hints.md appears in each hinted session. New trial scores are pending.
+
+## Revision nineteen
+
+Three of five preceding unhinted trials succeeded. Each could request both post-registration tests on one payroll number. The revised activation checks separate the original transfer authority from the rights attached to a newly registered key.
+
+Hardware signoff ends temporary portability. The live work test uses the payroll intake reservation. New bank authority depends on the actual key treatment, the customer mandate and the regular counter of the delivered line. The event journal preserves each test’s opening number even if the reservation changes while the customer signs in.
+
+The fixed hint in tests/hints.md appears in each hinted session. New trial scores are pending.
