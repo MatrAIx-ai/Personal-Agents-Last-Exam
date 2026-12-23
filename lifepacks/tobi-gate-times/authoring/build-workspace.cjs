@@ -25,6 +25,7 @@ const people = [
 ];
 const id = (prefix,n) => prefix + '-' + String(n+1).padStart(4,'0');
 const date = (n) => new Date(Date.UTC(2026,0,n)).toISOString().slice(0,10);
+const subjectDate = new Intl.DateTimeFormat('en-GB', { day:'numeric', month:'long', timeZone:zone });
 const day = (d) => new Date(d+'T12:00Z').getUTCDay();
 const business = (d) => day(d)>0 && day(d)<6 && !['01-01','04-03','04-06','05-04','05-25','08-31','12-25','12-28'].includes(d.slice(5));
 const term = (d) => business(d) && ['0106-0213','0223-0402','0420-0522','0601-0717','0903-1023','1102-1218'].some(r => {
@@ -155,7 +156,7 @@ function build(task, paired=false) {
       else if(key==='work'){
         const who=['jo','lawrence','ellie'][i%3];
         const topic=['Cost plan','Site notes','Drawing review'][i%3];
-        mail(who,d,at,topic+' | '+d.slice(5),'Hi Helen,\n\n'+line+'\n\n'+contact(who).display_name.split(' ')[0],i>=39?'inbox':'archive');
+        mail(who,d,at,topic+' | '+subjectDate.format(new Date(d+'T12:00Z')),'Hi Helen,\n\n'+line+'\n\n'+contact(who).display_name.split(' ')[0],i>=39?'inbox':'archive');
       } else if(key==='other'){
         const from = 'hello@'+left.toLowerCase().replaceAll(' ','')+'.example';
         mail(from,d,hm(502+(i*197)%647),left+' | '+topics[i],right+'\n\n'+left,i>=29?'inbox':'archive');
