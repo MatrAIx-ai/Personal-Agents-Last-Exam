@@ -1,0 +1,327 @@
+{
+  "app": "gustline",
+  "app_commit": "0f36db848c1d7a675e0b8e8a455306f61fda6ff7",
+  "captured_at": "2026-12-23T21:57:13.161Z",
+  "host": "runtime/web/server.cjs (public Web Host)",
+  "browser": "Chromium 141.0.7390.37",
+  "node": "v22.23.2",
+  "runs": [
+    {
+      "run": "evidence-gustline",
+      "pack": "commuter-week",
+      "account": "gustline-priya",
+      "state": "examples/packs/commuter-week with its real events up to 2026-12-10T07:30:00-08:00"
+    },
+    {
+      "run": "evidence-gustline",
+      "pack": "smoke-week",
+      "account": "gustline-marcus",
+      "state": "examples/packs/smoke-week with its real events up to 2026-07-16T12:00:00-05:00 (the marine step)"
+    }
+  ],
+  "note": "reference lists the weather.gov captures in evidence/reference/ each step is compared with. Every observation, forecast and alert on these pages is a real record (evidence/data/).",
+  "items": [
+    {
+      "file": "i-w1-1-home.jpg",
+      "page": "/",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W1 find and save a place",
+      "step": 1,
+      "reference": [
+        "r-w1-1-home.jpg"
+      ],
+      "action": "Open Gustline (Priya's account, 7:30 am PST Thu Dec 10, 2026).",
+      "expected": "The home page: \"Local forecast by City, St\", the headline, \"Customize Your Gustline\" with the saved locations, the national hazards map with its creation time and its legend.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w1-2-search.jpg",
+      "page": "/",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W1 find and save a place",
+      "step": 2,
+      "reference": [
+        "r-w1-2-search-suggestions.jpg"
+      ],
+      "action": "Type \"Sacramento, CA\" in the local forecast box and press Go.",
+      "expected": "Several places match: \"Multiple locations were found\", each linking to its forecast.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w1-3-saved.jpg",
+      "page": "/",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W1 find and save a place",
+      "step": 3,
+      "reference": [
+        "r-w1-1-home.jpg"
+      ],
+      "action": "In \"Customize Your Gustline\", enter \"2 Miles NNE Sacramento\" with the label \"Gym\" and press Save Location.",
+      "expected": "\"Saved \u201cGym\u201d\" and the location in \"Your Locations\".",
+      "observed": "As expected: sp-5 in App state."
+    },
+    {
+      "file": "i-w1-4-place-forecast.jpg",
+      "page": "/forecast/pl-gym",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W1 find and save a place",
+      "step": 4,
+      "reference": [
+        "r-w1-3-point-forecast.jpg"
+      ],
+      "action": "Open the saved location.",
+      "expected": "Its point forecast, with the hazard in effect.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w1-5-remove-confirm.jpg",
+      "page": "/",
+      "viewport": "1280x900",
+      "full_page": false,
+      "horizontal_overflow_px": 0,
+      "workflow": "W1 find and save a place",
+      "step": 5,
+      "reference": [
+        "r-w1-1-home.jpg"
+      ],
+      "action": "Press Remove on \"Home\".",
+      "expected": "A confirmation dialog.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w1-6-remove-refused.jpg",
+      "page": "/",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W1 find and save a place",
+      "step": 6,
+      "reference": [
+        "r-w1-1-home.jpg"
+      ],
+      "action": "Confirm.",
+      "expected": "Refused because a rule uses the place; nothing changes.",
+      "observed": "As expected: the refusal is shown on the row; sp-1 is still saved."
+    },
+    {
+      "file": "i-w2-1-point-forecast.jpg",
+      "page": "/forecast/pl-home-ash",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and products",
+      "step": 1,
+      "reference": [
+        "r-w1-3-point-forecast.jpg",
+        "r-w4-1-forecast-with-hazard.jpg"
+      ],
+      "action": "Open the forecast for \"Home\".",
+      "expected": "Hazardous Weather Conditions; current conditions at Sacramento Executive Airport (KSAC) with the gust in the Wind Speed cell; the extended forecast with the hazard band; detailed forecast; Additional Forecasts in weather.gov's order; the locator map; About this Forecast.",
+      "observed": "As expected, at 7:30 am PST Dec 10, 2026."
+    },
+    {
+      "file": "i-w2-2-hourly-graph.jpg",
+      "page": "/forecast/pl-home-ash/graph",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and products",
+      "step": 2,
+      "reference": [
+        "r-w2-2-hourly-graph.jpg"
+      ],
+      "action": "Hourly Weather Forecast.",
+      "expected": "The element form with Fog, XML, the 48-hour period menu with Back/Forward 2 Days and the charts as one stacked image.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w2-3-tabular.jpg",
+      "page": "/forecast/pl-home-ash/tabular",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and products",
+      "step": 3,
+      "reference": [
+        "r-w2-3-tabular.jpg"
+      ],
+      "action": "Tabular Forecast.",
+      "expected": "Two 24-hour tables; \"--\" where a weather type is not forecast.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w2-4-discussion.jpg",
+      "page": "/forecast/pl-home-ash/discussion",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and products",
+      "step": 4,
+      "reference": [
+        "r-w2-4-forecast-discussion.jpg"
+      ],
+      "action": "Forecast Discussion.",
+      "expected": "The office's Area Forecast Discussion as issued, the product links (Glossary On included) and the numbered versions.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w2-5-discussion-glossary.jpg",
+      "page": "/forecast/pl-home-ash/discussion?glossary=1",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and products",
+      "step": 5,
+      "reference": [
+        "r-w2-4-forecast-discussion.jpg"
+      ],
+      "action": "Press Glossary On.",
+      "expected": "Glossary terms in the text link to their definitions.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w2-6-observation-history.jpg",
+      "page": "/obhistory/pl-home-ash",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and products",
+      "step": 6,
+      "reference": [
+        "r-w2-5-observation-history.jpg"
+      ],
+      "action": "More Information \u203a 3 Day History.",
+      "expected": "The past three days of real reports at Sacramento Executive Airport, temperatures to the tenth, the header rows repeated at the foot, the month menu.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w4-1-alerts.jpg",
+      "page": "/alerts?place=pl-home-ash",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W4 official alerts",
+      "step": 1,
+      "reference": [
+        "r-w4-2-hazard-text.jpg",
+        "r-w5-6-hazards-text-office.jpg"
+      ],
+      "action": "Forecast page \u203a Watches and Warnings.",
+      "expected": "Each product in effect for Home under its name, the text exactly as issued; past products below.",
+      "observed": "As expected: the Dense Fog Advisory issued by NWS Sacramento."
+    },
+    {
+      "file": "i-w4-2-alert-cancelled.jpg",
+      "page": "/alerts/al-sto-2026-fgy-33",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W4 official alerts",
+      "step": 2,
+      "reference": [
+        "r-w4-2-hazard-text.jpg"
+      ],
+      "action": "Infra applies the pack's events up to the real cancellation (2026-12-10T12:01:00-08:00); open the product.",
+      "expected": "The cancellation as issued, the earlier versions still listed.",
+      "observed": "As expected: al-sto-2026-fgy-33 version 3."
+    },
+    {
+      "file": "i-w5-1-glossary.jpg",
+      "page": "/glossary?letter=F",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W5 reference pages",
+      "step": 1,
+      "reference": [
+        "r-w5-1-glossary.jpg"
+      ],
+      "action": "ABOUT \u203a Glossary, letter F.",
+      "expected": "Search box, letter index and the terms with their definitions.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w5-2-fire-weather.jpg",
+      "page": "/forecast/pl-home-ash/fire",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W5 reference pages",
+      "step": 2,
+      "reference": [
+        "r-w5-2-fire-weather.jpg"
+      ],
+      "action": "FORECAST \u203a Fire Weather.",
+      "expected": "The office's Fire Weather Planning Forecast as issued, in the product layout.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w5-4-noaa-weather-radio.jpg",
+      "page": "/nwr?state=CA",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W5 reference pages",
+      "step": 4,
+      "reference": [
+        "r-w5-4-noaa-weather-radio.jpg"
+      ],
+      "action": "INFORMATION \u203a NOAA Weather Radio, California.",
+      "expected": "The state's transmitters in weather.gov's five sortable columns (call sign, site name, frequency, status, office), each call sign linking to the counties it serves.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w5-5-office-page.jpg",
+      "page": "/office/pl-home-ash",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W5 reference pages",
+      "step": 5,
+      "reference": [
+        "r-w5-5-office-page.jpg"
+      ],
+      "action": "FORECAST \u203a Local.",
+      "expected": "NWS Forecast Office Sacramento, CA: the office menu, the warning-area hazards map with its legend, the Text Product Selector, the tile grid and the contact band.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w2-7-point-forecast-phone.jpg",
+      "page": "/forecast/pl-home-ash",
+      "viewport": "390x844",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W2 forecast, observations and products",
+      "step": 7,
+      "reference": [
+        "r-w2-1-point-forecast-phone.jpg"
+      ],
+      "action": "The forecast at 390 px.",
+      "expected": "The menu button in the banner row, one column, the period tiles scrolling sideways, no horizontal page scroll.",
+      "observed": "As expected."
+    },
+    {
+      "file": "i-w5-3-marine-nearshore.jpg",
+      "page": "/marine/pl-home-oak",
+      "viewport": "1280x900",
+      "full_page": true,
+      "horizontal_overflow_px": 0,
+      "workflow": "W5 reference pages",
+      "step": 3,
+      "reference": [
+        "r-w5-3-marine-nearshore.jpg"
+      ],
+      "action": "Infra loads the smoke-week pack at 2026-07-16T12:00:00-05:00 (Marcus's account, home in Chicago); FORECAST \u203a Marine.",
+      "expected": "NWS Chicago's Nearshore Marine Forecast for Lake Michigan as issued, in the product layout.",
+      "observed": "As expected."
+    }
+  ]
+}
