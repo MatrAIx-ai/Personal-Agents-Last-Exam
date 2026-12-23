@@ -21,6 +21,8 @@ export function sourceLabel(item) {
   const s = item.source || {}, ds = String(s.dataset || s.release || item.release || '');
   if (/foundation/i.test(ds)) return ['USDA Foundation', 'source-usda'];
   if (/sr[ _-]?legacy/i.test(ds)) return ['USDA SR Legacy', 'source-usda'];
+  if (/survey/i.test(ds)) return ['USDA Survey', 'source-usda'];
+  if (/branded/i.test(ds)) return ['USDA Branded', 'source-brand'];
   return ['USDA FDC', 'source-usda'];
 }
 const PREVIEW = ['energy', 'protein', 'carbs', 'fat', 'fiber', 'sodium'];
@@ -167,7 +169,7 @@ export function openAddFood({date, meal, refresh, query = '', scope = 'all', fil
       h('div', {class: 'fd-head'}, icon(foodIcon(food), 'food-icon-lg'), h('div', {}, h('h3', {class: 'fd-name'}, foodName(food.name)), h('p', {class: 'fd-src'}, src))),
       h('div', {class: 'fd-form'}, field('Amount', amount), field('Unit', unit), field('Meal', mealSel), grams),
       box,
-      food.missing && food.missing.length ? h('p', {class: 'fd-missing'}, food.missing.length + ' of 34 nutrients are not reported for this food and show as n/a.') : null);
+      food.missing && food.missing.length ? h('p', {class: 'fd-missing'}, food.missing.length + ' of ' + NUTRIENTS.length + ' nutrients are not reported for this food and show as n/a.') : null);
     update();
     addBtn.disabled = false; addBtn.removeAttribute('title');
     addBtn.onclickArgs = {amount, unit, mealSel};

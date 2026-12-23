@@ -1,13 +1,12 @@
 {
-  "schema": "morselog.catalog-manifest.v1",
+  "schema": "morselog.catalog-manifest.v2",
   "note": "Written by tools/build-catalog.cjs; describes data/catalog.json. Not loaded at run time.",
-  "target_total": 1500,
-  "prng": "mulberry32",
-  "seed": 20261218,
+  "branded_total": 6000,
+  "branded_since": "2021-01-01",
   "catalog": {
-    "foods": 1500,
-    "bytes": 1002102,
-    "sha256": "8bb1b064a9fccca659505c3033eb255f58f797b2c7f1f2d4c9222f21ec8f0e9f"
+    "foods": 18770,
+    "bytes": 7074610,
+    "sha256": "30d6d34dd5dffbb44f929d4ec14f925dbb266eaab272a08f0b7f520f76eeabdd"
   },
   "releases": [
     {
@@ -16,10 +15,11 @@
       "published": "2026-10-29",
       "url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip",
       "sha256": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "retrieved": "2026-12-18",
       "fdc_total": 424,
       "listed_in_archive": 424,
-      "eligible": 360,
-      "selected": 359
+      "eligible": 364,
+      "selected": 363
     },
     {
       "id": "fdc-sr-legacy-2018-04",
@@ -27,1070 +27,916 @@
       "published": "2018-04",
       "url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip",
       "sha256": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "retrieved": "2026-12-18",
       "fdc_total": 7793,
       "listed_in_archive": 7793,
-      "eligible": 6301,
-      "selected": 1141
+      "eligible": 7402,
+      "selected": 7313
+    },
+    {
+      "id": "fdc-survey-2024-10",
+      "dataset": "Survey (FNDDS)",
+      "published": "2024-10-31",
+      "url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_survey_food_csv_2024-10-31.zip",
+      "sha256": "5ccc25ec2777a8982fbb61378a42f415316173eb11e48c9a8ba4cb19f5a4f29c",
+      "retrieved": "2026-12-22",
+      "fdc_total": 5432,
+      "listed_in_archive": 5432,
+      "eligible": 5203,
+      "selected": 5099
+    },
+    {
+      "id": "fdc-branded-2026-10",
+      "dataset": "Branded Foods",
+      "published": "2026-10-29",
+      "url": "https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_csv_2026-10-29.zip",
+      "sha256": "8083c1ee3d64d34b2ce5339bfca691b5c46cc675e51a938a64cb7c7eb9eab5e5",
+      "retrieved": "2026-12-22",
+      "fdc_total": 2010212,
+      "listed_in_archive": 2010212,
+      "barcodes": 443370,
+      "eligible": 178994,
+      "selected": 5995
     }
   ],
   "exclusions": {
     "fdc-foundation-2026-10": {
-      "excluded food group": 4,
       "missing energy, protein, fat or carbohydrate": 50,
       "negative carbs value": 10,
       "duplicate name": 1
     },
     "fdc-sr-legacy-2018-04": {
-      "brand name": 680,
-      "excluded food group": 766,
-      "industrial item": 46,
-      "duplicate name": 85,
-      "not drawn in the stratified sample": 5075
+      "duplicate name": 89,
+      "baby food, formula or human milk": 345,
+      "industrial item": 46
+    },
+    "fdc-survey-2024-10": {
+      "baby food, formula or human milk": 152,
+      "duplicate name": 104,
+      "no food group": 77
+    },
+    "fdc-branded-2026-10": {
+      "oil labelled by volume (its weight is not given)": 876,
+      "label data older than 2021-01-01": 241775,
+      "not sold in the United States, or discontinued": 3119,
+      "no serving size with a household measure": 13393,
+      "baby food, supplement or non-food category": 2765,
+      "branded category not mapped": 2391,
+      "no brand": 57,
+      "missing energy, protein, fat or carbohydrate": 108,
+      "duplicate name": 5,
+      "no usable product name": 46,
+      "label values that cannot be right (over 105 g or 905 kcal per 100)": 24,
+      "not in the branded sample": 172999
     }
   },
-  "sr_strata": [
-    {
-      "group": "American Indian/Alaska Native Foods",
-      "eligible": 165,
-      "must_include": 0,
-      "allocated": 30,
-      "selected": 30
-    },
-    {
-      "group": "Baked Products",
-      "eligible": 448,
-      "must_include": 2,
-      "allocated": 82,
-      "selected": 82
-    },
-    {
-      "group": "Beef Products",
-      "eligible": 946,
-      "must_include": 0,
-      "allocated": 174,
-      "selected": 174
-    },
-    {
-      "group": "Beverages",
-      "eligible": 265,
-      "must_include": 1,
-      "allocated": 49,
-      "selected": 49
-    },
-    {
-      "group": "Breakfast Cereals",
-      "eligible": 28,
-      "must_include": 2,
-      "allocated": 5,
-      "selected": 5
-    },
-    {
-      "group": "Cereal Grains and Pasta",
-      "eligible": 162,
-      "must_include": 1,
-      "allocated": 30,
-      "selected": 30
-    },
-    {
-      "group": "Dairy and Egg Products",
-      "eligible": 240,
-      "must_include": 1,
-      "allocated": 44,
-      "selected": 44
-    },
-    {
-      "group": "Fats and Oils",
-      "eligible": 167,
-      "must_include": 3,
-      "allocated": 31,
-      "selected": 31
-    },
-    {
-      "group": "Finfish and Shellfish Products",
-      "eligible": 263,
-      "must_include": 1,
-      "allocated": 48,
-      "selected": 48
-    },
-    {
-      "group": "Fruits and Fruit Juices",
-      "eligible": 329,
-      "must_include": 16,
-      "allocated": 60,
-      "selected": 60
-    },
-    {
-      "group": "Lamb, Veal, and Game Products",
-      "eligible": 464,
-      "must_include": 0,
-      "allocated": 85,
-      "selected": 85
-    },
-    {
-      "group": "Legumes and Legume Products",
-      "eligible": 237,
-      "must_include": 2,
-      "allocated": 44,
-      "selected": 44
-    },
-    {
-      "group": "Meals, Entrees, and Side Dishes",
-      "eligible": 72,
-      "must_include": 0,
-      "allocated": 13,
-      "selected": 13
-    },
-    {
-      "group": "Nut and Seed Products",
-      "eligible": 130,
-      "must_include": 2,
-      "allocated": 24,
-      "selected": 24
-    },
-    {
-      "group": "Pork Products",
-      "eligible": 329,
-      "must_include": 0,
-      "allocated": 60,
-      "selected": 60
-    },
-    {
-      "group": "Poultry Products",
-      "eligible": 381,
-      "must_include": 2,
-      "allocated": 70,
-      "selected": 70
-    },
-    {
-      "group": "Sausages and Luncheon Meats",
-      "eligible": 149,
-      "must_include": 0,
-      "allocated": 27,
-      "selected": 27
-    },
-    {
-      "group": "Snacks",
-      "eligible": 135,
-      "must_include": 0,
-      "allocated": 25,
-      "selected": 25
-    },
-    {
-      "group": "Soups, Sauces, and Gravies",
-      "eligible": 217,
-      "must_include": 1,
-      "allocated": 40,
-      "selected": 40
-    },
-    {
-      "group": "Spices and Herbs",
-      "eligible": 62,
-      "must_include": 0,
-      "allocated": 11,
-      "selected": 11
-    },
-    {
-      "group": "Sweets",
-      "eligible": 242,
-      "must_include": 4,
-      "allocated": 45,
-      "selected": 45
-    },
-    {
-      "group": "Vegetables and Vegetable Products",
-      "eligible": 785,
-      "must_include": 7,
-      "allocated": 144,
-      "selected": 144
-    }
-  ],
   "categories": [
-    {
-      "id": "native-foods",
-      "name": "American Indian and Alaska Native Foods",
-      "fdc_groups": [
-        "American Indian/Alaska Native Foods"
-      ],
-      "fdc-sr-legacy-2018-04": 30,
-      "total": 30
+    {"id":"native-foods","name":"American Indian and Alaska Native Foods","fdc_groups":["American Indian/Alaska Native Foods"],"fdc-sr-legacy-2018-04":165,"total":165},
+    {"id":"baked-goods","name":"Baked Goods","fdc_groups":["Baked Products"],"fdc-branded-2026-10":633,"fdc-sr-legacy-2018-04":517,"fdc-survey-2024-10":527,"fdc-foundation-2026-10":6,"total":1683},
+    {"id":"beef","name":"Beef","fdc_groups":["Beef Products"],"fdc-branded-2026-10":67,"fdc-survey-2024-10":39,"fdc-sr-legacy-2018-04":946,"fdc-foundation-2026-10":15,"total":1067},
+    {"id":"beverages","name":"Beverages","fdc_groups":["Beverages","Alcoholic Beverages"],"fdc-branded-2026-10":730,"fdc-sr-legacy-2018-04":366,"fdc-survey-2024-10":487,"fdc-foundation-2026-10":3,"total":1586},
+    {"id":"cereals","name":"Breakfast Cereals","fdc_groups":["Breakfast Cereals"],"fdc-branded-2026-10":127,"fdc-survey-2024-10":89,"fdc-sr-legacy-2018-04":194,"total":410},
+    {"id":"dairy-eggs","name":"Dairy and Eggs","fdc_groups":["Dairy and Egg Products"],"fdc-branded-2026-10":446,"fdc-sr-legacy-2018-04":273,"fdc-survey-2024-10":318,"fdc-foundation-2026-10":41,"total":1078},
+    {"id":"fats-oils","name":"Fats and Oils","fdc_groups":["Fats and Oils"],"fdc-branded-2026-10":53,"fdc-survey-2024-10":77,"fdc-sr-legacy-2018-04":181,"fdc-foundation-2026-10":2,"total":313},
+    {"id":"fish-seafood","name":"Fish and Seafood","fdc_groups":["Finfish and Shellfish Products"],"fdc-branded-2026-10":151,"fdc-survey-2024-10":150,"fdc-foundation-2026-10":22,"fdc-sr-legacy-2018-04":263,"total":586},
+    {"id":"fruits","name":"Fruits","fdc_groups":["Fruits and Fruit Juices"],"fdc-branded-2026-10":75,"fdc-sr-legacy-2018-04":345,"fdc-survey-2024-10":113,"fdc-foundation-2026-10":44,"total":577},
+    {"id":"grains-pasta","name":"Grains and Pasta","fdc_groups":["Cereal Grains and Pasta"],"fdc-branded-2026-10":141,"fdc-sr-legacy-2018-04":169,"fdc-foundation-2026-10":72,"fdc-survey-2024-10":47,"total":429},
+    {"id":"lamb-veal-game","name":"Lamb, Veal and Game","fdc_groups":["Lamb, Veal, and Game Products"],"fdc-survey-2024-10":31,"fdc-sr-legacy-2018-04":464,"fdc-branded-2026-10":1,"total":496},
+    {"id":"legumes","name":"Legumes","fdc_groups":["Legumes and Legume Products"],"fdc-branded-2026-10":91,"fdc-sr-legacy-2018-04":288,"fdc-survey-2024-10":115,"fdc-foundation-2026-10":24,"total":518},
+    {"id":"meals-sides","name":"Meals and Side Dishes","fdc_groups":["Meals, Entrees, and Side Dishes","Fast Foods","Restaurant Foods"],"fdc-branded-2026-10":719,"fdc-sr-legacy-2018-04":498,"fdc-survey-2024-10":1498,"fdc-foundation-2026-10":4,"total":2719},
+    {"id":"nuts-seeds","name":"Nuts and Seeds","fdc_groups":["Nut and Seed Products"],"fdc-branded-2026-10":213,"fdc-survey-2024-10":78,"fdc-foundation-2026-10":19,"fdc-sr-legacy-2018-04":132,"total":442},
+    {"id":"pork","name":"Pork","fdc_groups":["Pork Products"],"fdc-branded-2026-10":63,"fdc-sr-legacy-2018-04":336,"fdc-survey-2024-10":26,"fdc-foundation-2026-10":5,"total":430},
+    {"id":"poultry","name":"Poultry","fdc_groups":["Poultry Products"],"fdc-branded-2026-10":103,"fdc-sr-legacy-2018-04":381,"fdc-survey-2024-10":221,"fdc-foundation-2026-10":7,"total":712},
+    {"id":"sausages-deli","name":"Sausages and Deli Meats","fdc_groups":["Sausages and Luncheon Meats"],"fdc-branded-2026-10":218,"fdc-sr-legacy-2018-04":160,"fdc-survey-2024-10":80,"fdc-foundation-2026-10":14,"total":472},
+    {"id":"snacks","name":"Snacks","fdc_groups":["Snacks"],"fdc-branded-2026-10":509,"fdc-survey-2024-10":232,"fdc-sr-legacy-2018-04":176,"total":917},
+    {"id":"soups-sauces","name":"Soups and Sauces","fdc_groups":["Soups, Sauces, and Gravies"],"fdc-branded-2026-10":656,"fdc-survey-2024-10":191,"fdc-sr-legacy-2018-04":252,"fdc-foundation-2026-10":2,"total":1101},
+    {"id":"spices-herbs","name":"Spices and Herbs","fdc_groups":["Spices and Herbs"],"fdc-branded-2026-10":60,"fdc-sr-legacy-2018-04":62,"fdc-foundation-2026-10":1,"total":123},
+    {"id":"sweets","name":"Sweets","fdc_groups":["Sweets"],"fdc-branded-2026-10":650,"fdc-survey-2024-10":199,"fdc-sr-legacy-2018-04":357,"fdc-foundation-2026-10":1,"total":1207},
+    {"id":"vegetables","name":"Vegetables","fdc_groups":["Vegetables and Vegetable Products"],"fdc-branded-2026-10":289,"fdc-sr-legacy-2018-04":788,"fdc-survey-2024-10":581,"fdc-foundation-2026-10":81,"total":1739}
+  ],
+  "nutrient_foods": {
+    "energy": {
+      "fdc-foundation-2026-10": 363,
+      "fdc-sr-legacy-2018-04": 7313,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 5995
     },
-    {
-      "id": "baked-goods",
-      "name": "Baked Goods",
-      "fdc_groups": [
-        "Baked Products"
-      ],
-      "fdc-sr-legacy-2018-04": 82,
-      "fdc-foundation-2026-10": 6,
-      "total": 88
+    "alcohol": {
+      "fdc-foundation-2026-10": 0,
+      "fdc-sr-legacy-2018-04": 4971,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 0
     },
-    {
-      "id": "beef",
-      "name": "Beef",
-      "fdc_groups": [
-        "Beef Products"
-      ],
-      "fdc-sr-legacy-2018-04": 174,
-      "fdc-foundation-2026-10": 15,
-      "total": 189
+    "ash": {
+      "fdc-foundation-2026-10": 363,
+      "fdc-sr-legacy-2018-04": 7310,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 5
     },
-    {
-      "id": "beverages",
-      "name": "Beverages",
-      "fdc_groups": [
-        "Beverages",
-        "Alcoholic Beverages"
-      ],
-      "fdc-sr-legacy-2018-04": 49,
-      "fdc-foundation-2026-10": 3,
-      "total": 52
+    "beta_hydroxybutyrate": {
+      "fdc-foundation-2026-10": 0,
+      "fdc-sr-legacy-2018-04": 0,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 0
     },
-    {
-      "id": "cereals",
-      "name": "Breakfast Cereals",
-      "fdc_groups": [
-        "Breakfast Cereals"
-      ],
-      "fdc-sr-legacy-2018-04": 5,
-      "total": 5
+    "caffeine": {
+      "fdc-foundation-2026-10": 0,
+      "fdc-sr-legacy-2018-04": 4796,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 3
     },
-    {
-      "id": "dairy-eggs",
-      "name": "Dairy and Eggs",
-      "fdc_groups": [
-        "Dairy and Egg Products"
-      ],
-      "fdc-sr-legacy-2018-04": 44,
-      "fdc-foundation-2026-10": 41,
-      "total": 85
+    "oxalate": {
+      "fdc-foundation-2026-10": 13,
+      "fdc-sr-legacy-2018-04": 0,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 0
     },
-    {
-      "id": "fats-oils",
-      "name": "Fats and Oils",
-      "fdc_groups": [
-        "Fats and Oils"
-      ],
-      "fdc-sr-legacy-2018-04": 31,
-      "fdc-foundation-2026-10": 2,
-      "total": 33
+    "phytate": {
+      "fdc-foundation-2026-10": 0,
+      "fdc-sr-legacy-2018-04": 0,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 0
     },
-    {
-      "id": "fish-seafood",
-      "name": "Fish and Seafood",
-      "fdc_groups": [
-        "Finfish and Shellfish Products"
-      ],
-      "fdc-foundation-2026-10": 22,
-      "fdc-sr-legacy-2018-04": 48,
-      "total": 70
+    "water": {
+      "fdc-foundation-2026-10": 363,
+      "fdc-sr-legacy-2018-04": 7313,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 2
     },
-    {
-      "id": "fruits",
-      "name": "Fruits",
-      "fdc_groups": [
-        "Fruits and Fruit Juices"
-      ],
-      "fdc-sr-legacy-2018-04": 60,
-      "fdc-foundation-2026-10": 44,
-      "total": 104
+    "carbs": {
+      "fdc-foundation-2026-10": 363,
+      "fdc-sr-legacy-2018-04": 7313,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 5995
     },
-    {
-      "id": "grains-pasta",
-      "name": "Grains and Pasta",
-      "fdc_groups": [
-        "Cereal Grains and Pasta"
-      ],
-      "fdc-sr-legacy-2018-04": 30,
+    "fiber": {
+      "fdc-foundation-2026-10": 200,
+      "fdc-sr-legacy-2018-04": 6783,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 5232
+    },
+    "insoluble_fiber": {
+      "fdc-foundation-2026-10": 10,
+      "fdc-sr-legacy-2018-04": 0,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 33
+    },
+    "soluble_fiber": {
+      "fdc-foundation-2026-10": 10,
+      "fdc-sr-legacy-2018-04": 0,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 44
+    },
+    "starch": {
+      "fdc-foundation-2026-10": 112,
+      "fdc-sr-legacy-2018-04": 1098,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 0
+    },
+    "sugars": {
+      "fdc-foundation-2026-10": 140,
+      "fdc-sr-legacy-2018-04": 5561,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 5731
+    },
+    "allulose": {
+      "fdc-foundation-2026-10": 0,
+      "fdc-sr-legacy-2018-04": 0,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 0
+    },
+    "fructose": {
+      "fdc-foundation-2026-10": 175,
+      "fdc-sr-legacy-2018-04": 1617,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 0
+    },
+    "galactose": {
+      "fdc-foundation-2026-10": 78,
+      "fdc-sr-legacy-2018-04": 1471,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 0
+    },
+    "glucose": {
+      "fdc-foundation-2026-10": 175,
+      "fdc-sr-legacy-2018-04": 1612,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 0
+    },
+    "lactose": {
+      "fdc-foundation-2026-10": 175,
+      "fdc-sr-legacy-2018-04": 1574,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 4
+    },
+    "maltose": {
+      "fdc-foundation-2026-10": 175,
+      "fdc-sr-legacy-2018-04": 1584,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 0
+    },
+    "sucrose": {
+      "fdc-foundation-2026-10": 175,
+      "fdc-sr-legacy-2018-04": 1603,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 0
+    },
+    "added_sugars": {
+      "fdc-foundation-2026-10": 0,
+      "fdc-sr-legacy-2018-04": 0,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 3985
+    },
+    "sugar_alcohol": {
+      "fdc-foundation-2026-10": 0,
+      "fdc-sr-legacy-2018-04": 0,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 82
+    },
+    "fat": {
+      "fdc-foundation-2026-10": 363,
+      "fdc-sr-legacy-2018-04": 7313,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 5995
+    },
+    "monounsaturated": {
+      "fdc-foundation-2026-10": 159,
+      "fdc-sr-legacy-2018-04": 6822,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 731
+    },
+    "polyunsaturated": {
+      "fdc-foundation-2026-10": 144,
+      "fdc-sr-legacy-2018-04": 6824,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 728
+    },
+    "omega_3": {
+      "fdc-foundation-2026-10": 58,
+      "fdc-sr-legacy-2018-04": 5294,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 0
+    },
+    "ala": {
+      "fdc-foundation-2026-10": 123,
+      "fdc-sr-legacy-2018-04": 6489,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 0
+    },
+    "dha": {
+      "fdc-foundation-2026-10": 58,
+      "fdc-sr-legacy-2018-04": 5321,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 0
+    },
+    "epa": {
+      "fdc-foundation-2026-10": 58,
+      "fdc-sr-legacy-2018-04": 5362,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 0
+    },
+    "omega_6": {
+      "fdc-foundation-2026-10": 115,
+      "fdc-sr-legacy-2018-04": 5850,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 0
+    },
+    "aa": {
+      "fdc-foundation-2026-10": 115,
+      "fdc-sr-legacy-2018-04": 5852,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 0
+    },
+    "la": {
+      "fdc-foundation-2026-10": 141,
+      "fdc-sr-legacy-2018-04": 6580,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 0
+    },
+    "saturated": {
+      "fdc-foundation-2026-10": 159,
+      "fdc-sr-legacy-2018-04": 6994,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 5331
+    },
+    "trans": {
+      "fdc-foundation-2026-10": 126,
+      "fdc-sr-legacy-2018-04": 4051,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 5244
+    },
+    "cholesterol": {
+      "fdc-foundation-2026-10": 79,
+      "fdc-sr-legacy-2018-04": 6948,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 5277
+    },
+    "phytosterol": {
+      "fdc-foundation-2026-10": 0,
+      "fdc-sr-legacy-2018-04": 445,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 0
+    },
+    "protein": {
+      "fdc-foundation-2026-10": 363,
+      "fdc-sr-legacy-2018-04": 7313,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 5995
+    },
+    "alanine": {
+      "fdc-foundation-2026-10": 102,
+      "fdc-sr-legacy-2018-04": 4852,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 2
+    },
+    "arginine": {
+      "fdc-foundation-2026-10": 102,
+      "fdc-sr-legacy-2018-04": 4895,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 2
+    },
+    "aspartic_acid": {
+      "fdc-foundation-2026-10": 102,
+      "fdc-sr-legacy-2018-04": 4698,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 1
+    },
+    "cystine": {
+      "fdc-foundation-2026-10": 102,
+      "fdc-sr-legacy-2018-04": 4759,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 2
+    },
+    "glutamic_acid": {
+      "fdc-foundation-2026-10": 102,
+      "fdc-sr-legacy-2018-04": 4855,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 1
+    },
+    "glycine": {
+      "fdc-foundation-2026-10": 102,
+      "fdc-sr-legacy-2018-04": 4852,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 2
+    },
+    "histidine": {
+      "fdc-foundation-2026-10": 113,
+      "fdc-sr-legacy-2018-04": 4901,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 1
+    },
+    "hydroxyproline": {
+      "fdc-foundation-2026-10": 86,
+      "fdc-sr-legacy-2018-04": 1406,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 0
+    },
+    "isoleucine": {
+      "fdc-foundation-2026-10": 113,
+      "fdc-sr-legacy-2018-04": 4909,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 1
+    },
+    "leucine": {
+      "fdc-foundation-2026-10": 113,
+      "fdc-sr-legacy-2018-04": 4908,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 1
+    },
+    "lysine": {
+      "fdc-foundation-2026-10": 113,
+      "fdc-sr-legacy-2018-04": 4922,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 1
+    },
+    "methionine": {
+      "fdc-foundation-2026-10": 113,
+      "fdc-sr-legacy-2018-04": 4920,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 1
+    },
+    "phenylalanine": {
+      "fdc-foundation-2026-10": 113,
+      "fdc-sr-legacy-2018-04": 4904,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 1
+    },
+    "proline": {
+      "fdc-foundation-2026-10": 102,
+      "fdc-sr-legacy-2018-04": 4843,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 2
+    },
+    "serine": {
+      "fdc-foundation-2026-10": 102,
+      "fdc-sr-legacy-2018-04": 4852,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 2
+    },
+    "threonine": {
+      "fdc-foundation-2026-10": 113,
+      "fdc-sr-legacy-2018-04": 4905,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 1
+    },
+    "tryptophan": {
+      "fdc-foundation-2026-10": 113,
+      "fdc-sr-legacy-2018-04": 4859,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 1
+    },
+    "tyrosine": {
+      "fdc-foundation-2026-10": 102,
+      "fdc-sr-legacy-2018-04": 4876,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 2
+    },
+    "valine": {
+      "fdc-foundation-2026-10": 113,
+      "fdc-sr-legacy-2018-04": 4908,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 1
+    },
+    "thiamin": {
+      "fdc-foundation-2026-10": 207,
+      "fdc-sr-legacy-2018-04": 6924,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 305
+    },
+    "riboflavin": {
+      "fdc-foundation-2026-10": 183,
+      "fdc-sr-legacy-2018-04": 6942,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 298
+    },
+    "niacin": {
+      "fdc-foundation-2026-10": 213,
+      "fdc-sr-legacy-2018-04": 6923,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 344
+    },
+    "pantothenic_acid": {
+      "fdc-foundation-2026-10": 89,
+      "fdc-sr-legacy-2018-04": 5995,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 84
+    },
+    "vitamin_b6": {
+      "fdc-foundation-2026-10": 241,
+      "fdc-sr-legacy-2018-04": 6782,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 217
+    },
+    "vitamin_b12": {
       "fdc-foundation-2026-10": 72,
-      "total": 102
+      "fdc-sr-legacy-2018-04": 6637,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 194
     },
-    {
-      "id": "lamb-veal-game",
-      "name": "Lamb, Veal and Game",
-      "fdc_groups": [
-        "Lamb, Veal, and Game Products"
-      ],
-      "fdc-sr-legacy-2018-04": 85,
-      "total": 85
+    "biotin": {
+      "fdc-foundation-2026-10": 110,
+      "fdc-sr-legacy-2018-04": 0,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 32
     },
-    {
-      "id": "legumes",
-      "name": "Legumes",
-      "fdc_groups": [
-        "Legumes and Legume Products"
-      ],
-      "fdc-sr-legacy-2018-04": 44,
-      "fdc-foundation-2026-10": 24,
-      "total": 68
+    "choline": {
+      "fdc-foundation-2026-10": 37,
+      "fdc-sr-legacy-2018-04": 4185,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 7
     },
-    {
-      "id": "meals-sides",
-      "name": "Meals and Side Dishes",
-      "fdc_groups": [
-        "Meals, Entrees, and Side Dishes"
-      ],
-      "fdc-sr-legacy-2018-04": 13,
-      "total": 13
+    "folate": {
+      "fdc-foundation-2026-10": 151,
+      "fdc-sr-legacy-2018-04": 6379,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 8
     },
-    {
-      "id": "nuts-seeds",
-      "name": "Nuts and Seeds",
-      "fdc_groups": [
-        "Nut and Seed Products"
-      ],
-      "fdc-foundation-2026-10": 19,
-      "fdc-sr-legacy-2018-04": 24,
-      "total": 43
+    "vitamin_a": {
+      "fdc-foundation-2026-10": 51,
+      "fdc-sr-legacy-2018-04": 6446,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 1267
     },
-    {
-      "id": "pork",
-      "name": "Pork",
-      "fdc_groups": [
-        "Pork Products"
-      ],
-      "fdc-sr-legacy-2018-04": 60,
-      "fdc-foundation-2026-10": 5,
-      "total": 65
+    "alpha_carotene": {
+      "fdc-foundation-2026-10": 37,
+      "fdc-sr-legacy-2018-04": 4928,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 0
     },
-    {
-      "id": "poultry",
-      "name": "Poultry",
-      "fdc_groups": [
-        "Poultry Products"
-      ],
-      "fdc-sr-legacy-2018-04": 70,
-      "fdc-foundation-2026-10": 7,
-      "total": 77
+    "beta_carotene": {
+      "fdc-foundation-2026-10": 37,
+      "fdc-sr-legacy-2018-04": 5013,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 0
     },
-    {
-      "id": "sausages-deli",
-      "name": "Sausages and Deli Meats",
-      "fdc_groups": [
-        "Sausages and Luncheon Meats"
-      ],
-      "fdc-sr-legacy-2018-04": 27,
-      "fdc-foundation-2026-10": 14,
-      "total": 41
+    "beta_cryptoxanthin": {
+      "fdc-foundation-2026-10": 37,
+      "fdc-sr-legacy-2018-04": 4917,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 0
     },
-    {
-      "id": "snacks",
-      "name": "Snacks",
-      "fdc_groups": [
-        "Snacks"
-      ],
-      "fdc-sr-legacy-2018-04": 25,
-      "total": 25
+    "lutein_zeaxanthin": {
+      "fdc-foundation-2026-10": 29,
+      "fdc-sr-legacy-2018-04": 4870,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 0
     },
-    {
-      "id": "soups-sauces",
-      "name": "Soups and Sauces",
-      "fdc_groups": [
-        "Soups, Sauces, and Gravies"
-      ],
-      "fdc-sr-legacy-2018-04": 40,
-      "fdc-foundation-2026-10": 2,
-      "total": 42
+    "lycopene": {
+      "fdc-foundation-2026-10": 36,
+      "fdc-sr-legacy-2018-04": 4890,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 0
     },
-    {
-      "id": "spices-herbs",
-      "name": "Spices and Herbs",
-      "fdc_groups": [
-        "Spices and Herbs"
-      ],
-      "fdc-foundation-2026-10": 1,
-      "fdc-sr-legacy-2018-04": 11,
-      "total": 12
+    "retinol": {
+      "fdc-foundation-2026-10": 56,
+      "fdc-sr-legacy-2018-04": 6321,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 2
     },
-    {
-      "id": "sweets",
-      "name": "Sweets",
-      "fdc_groups": [
-        "Sweets"
-      ],
-      "fdc-sr-legacy-2018-04": 45,
-      "fdc-foundation-2026-10": 1,
-      "total": 46
+    "vitamin_c": {
+      "fdc-foundation-2026-10": 103,
+      "fdc-sr-legacy-2018-04": 6860,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 1583
     },
-    {
-      "id": "vegetables",
-      "name": "Vegetables",
-      "fdc_groups": [
-        "Vegetables and Vegetable Products"
-      ],
-      "fdc-sr-legacy-2018-04": 144,
+    "vitamin_d": {
+      "fdc-foundation-2026-10": 74,
+      "fdc-sr-legacy-2018-04": 4767,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 4171
+    },
+    "vitamin_e": {
+      "fdc-foundation-2026-10": 75,
+      "fdc-sr-legacy-2018-04": 5132,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 4
+    },
+    "beta_tocopherol": {
+      "fdc-foundation-2026-10": 71,
+      "fdc-sr-legacy-2018-04": 1776,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 0
+    },
+    "delta_tocopherol": {
+      "fdc-foundation-2026-10": 71,
+      "fdc-sr-legacy-2018-04": 1758,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 0
+    },
+    "gamma_tocopherol": {
+      "fdc-foundation-2026-10": 71,
+      "fdc-sr-legacy-2018-04": 1774,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 0
+    },
+    "vitamin_k": {
       "fdc-foundation-2026-10": 81,
-      "total": 225
+      "fdc-sr-legacy-2018-04": 4617,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 40
+    },
+    "calcium": {
+      "fdc-foundation-2026-10": 346,
+      "fdc-sr-legacy-2018-04": 7228,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 5198
+    },
+    "chromium": {
+      "fdc-foundation-2026-10": 0,
+      "fdc-sr-legacy-2018-04": 0,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 20
+    },
+    "copper": {
+      "fdc-foundation-2026-10": 346,
+      "fdc-sr-legacy-2018-04": 6808,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 58
+    },
+    "fluoride": {
+      "fdc-foundation-2026-10": 0,
+      "fdc-sr-legacy-2018-04": 444,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 0
+    },
+    "iodine": {
+      "fdc-foundation-2026-10": 44,
+      "fdc-sr-legacy-2018-04": 0,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 26
+    },
+    "iron": {
+      "fdc-foundation-2026-10": 346,
+      "fdc-sr-legacy-2018-04": 7233,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 5192
+    },
+    "magnesium": {
+      "fdc-foundation-2026-10": 346,
+      "fdc-sr-legacy-2018-04": 6941,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 158
+    },
+    "manganese": {
+      "fdc-foundation-2026-10": 346,
+      "fdc-sr-legacy-2018-04": 6211,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 58
+    },
+    "molybdenum": {
+      "fdc-foundation-2026-10": 51,
+      "fdc-sr-legacy-2018-04": 0,
+      "fdc-survey-2024-10": 0,
+      "fdc-branded-2026-10": 18
+    },
+    "phosphorus": {
+      "fdc-foundation-2026-10": 346,
+      "fdc-sr-legacy-2018-04": 6987,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 141
+    },
+    "potassium": {
+      "fdc-foundation-2026-10": 346,
+      "fdc-sr-legacy-2018-04": 7036,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 4406
+    },
+    "selenium": {
+      "fdc-foundation-2026-10": 150,
+      "fdc-sr-legacy-2018-04": 6398,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 46
+    },
+    "sodium": {
+      "fdc-foundation-2026-10": 345,
+      "fdc-sr-legacy-2018-04": 7230,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 5988
+    },
+    "zinc": {
+      "fdc-foundation-2026-10": 346,
+      "fdc-sr-legacy-2018-04": 6926,
+      "fdc-survey-2024-10": 5099,
+      "fdc-branded-2026-10": 152
     }
-  ],
+  },
   "nutrient_fallbacks": {
+    "vitamin_d from 1110": 878,
+    "folate from 1177": 521,
+    "ala from 1270": 9758,
+    "la from 1269": 9987,
     "energy from 2047": 268,
-    "folate from 1177": 181,
-    "sugars from 1063": 131
+    "cystine from 1232": 84,
+    "sugars from 1063": 135
   },
-  "folate_withheld_enriched_or_fortified": [
-    "fdc-790146",
-    "fdc-790276",
-    "fdc-789890",
-    "fdc-789951",
-    "fdc-2758998"
-  ],
+  "folate_withheld": 243,
   "portions": {
-    "foods_with_portions": 1039,
-    "total": 1757,
+    "foods_with_portions": 17371,
+    "total": 31672,
     "dropped": {
-      "mass unit (always available)": 588,
-      "amount missing or 0": 3,
-      "brand in label": 2,
-      "duplicate label": 1
+      "not a household measure": 5388,
+      "mass unit (always available)": 3314,
+      "duplicate label": 11,
+      "amount missing or 0": 16
     }
   },
-  "search_apple": {
-    "substring": 33,
-    "word_apple_or_apples": 26
-  },
+  "per_100_ml": 821,
+  "branded_strata": [
+    {"group":"All Noodles","category":"grains-pasta","eligible":404,"allocated":27,"selected":27},
+    {"group":"Bacon, Sausages & Ribs","category":"sausages-deli","eligible":659,"allocated":34,"selected":34},
+    {"group":"Baking","category":"baked-goods","eligible":5,"allocated":3,"selected":3},
+    {"group":"Baking Additives & Extracts","category":"baked-goods","eligible":281,"allocated":22,"selected":22},
+    {"group":"Baking Decorations & Dessert Toppings","category":"sweets","eligible":1551,"allocated":52,"selected":52},
+    {"group":"Baking/Cooking Mixes/Supplies","category":"baked-goods","eligible":752,"allocated":36,"selected":36},
+    {"group":"Berries/Small Fruit","category":"fruits","eligible":2,"allocated":2,"selected":1},
+    {"group":"Biscuits/Cookies","category":"baked-goods","eligible":1101,"allocated":44,"selected":44},
+    {"group":"Bread","category":"baked-goods","eligible":583,"allocated":32,"selected":32},
+    {"group":"Bread & Muffin Mixes","category":"baked-goods","eligible":368,"allocated":25,"selected":25},
+    {"group":"Bread/Bakery Products Variety Packs","category":"baked-goods","eligible":51,"allocated":9,"selected":9},
+    {"group":"Breads & Buns","category":"baked-goods","eligible":4560,"allocated":89,"selected":89},
+    {"group":"Breakfast Drinks","category":"beverages","eligible":47,"allocated":9,"selected":9},
+    {"group":"Breakfast Sandwiches, Biscuits & Meals","category":"meals-sides","eligible":145,"allocated":16,"selected":16},
+    {"group":"Butter & Spread","category":"dairy-eggs","eligible":615,"allocated":33,"selected":33},
+    {"group":"Butter/Butter Substitutes","category":"fats-oils","eligible":35,"allocated":8,"selected":8},
+    {"group":"Cake, Cookie & Cupcake Mixes","category":"baked-goods","eligible":1291,"allocated":48,"selected":48},
+    {"group":"Cakes, Cupcakes, Snack Cakes","category":"snacks","eligible":4042,"allocated":84,"selected":84},
+    {"group":"Candy","category":"sweets","eligible":9117,"allocated":126,"selected":126},
+    {"group":"Canned & Bottled Beans","category":"legumes","eligible":1129,"allocated":44,"selected":44},
+    {"group":"Canned Condensed Soup","category":"soups-sauces","eligible":221,"allocated":20,"selected":20},
+    {"group":"Canned Fruit","category":"fruits","eligible":986,"allocated":42,"selected":42},
+    {"group":"Canned Meat","category":"beef","eligible":238,"allocated":20,"selected":20},
+    {"group":"Canned Seafood","category":"fish-seafood","eligible":424,"allocated":27,"selected":27},
+    {"group":"Canned Soup","category":"soups-sauces","eligible":907,"allocated":40,"selected":40},
+    {"group":"Canned Tuna","category":"fish-seafood","eligible":399,"allocated":26,"selected":26},
+    {"group":"Canned Vegetables","category":"vegetables","eligible":1349,"allocated":49,"selected":49},
+    {"group":"Cereal","category":"cereals","eligible":3239,"allocated":75,"selected":75},
+    {"group":"Cheese","category":"dairy-eggs","eligible":6517,"allocated":107,"selected":107},
+    {"group":"Cheese/Cheese Substitutes","category":"dairy-eggs","eligible":168,"allocated":17,"selected":17},
+    {"group":"Chewing Gum & Mints","category":"sweets","eligible":801,"allocated":37,"selected":37},
+    {"group":"Chili & Stew","category":"soups-sauces","eligible":300,"allocated":23,"selected":23},
+    {"group":"Chips, Pretzels & Snacks","category":"snacks","eligible":3977,"allocated":83,"selected":83},
+    {"group":"Chocolate","category":"sweets","eligible":4263,"allocated":86,"selected":86},
+    {"group":"Coffee","category":"beverages","eligible":227,"allocated":20,"selected":20},
+    {"group":"Coffee/Coffee Substitutes","category":"beverages","eligible":57,"allocated":10,"selected":10},
+    {"group":"Confectionery Products","category":"sweets","eligible":58,"allocated":10,"selected":10},
+    {"group":"Cookies & Biscuits","category":"baked-goods","eligible":5369,"allocated":97,"selected":97},
+    {"group":"Crackers & Biscotti","category":"snacks","eligible":1747,"allocated":55,"selected":55},
+    {"group":"Cream","category":"dairy-eggs","eligible":706,"allocated":35,"selected":35},
+    {"group":"Cream/Cream Substitutes","category":"dairy-eggs","eligible":135,"allocated":15,"selected":15},
+    {"group":"Croissants, Sweet Rolls, Muffins & Other Pastries","category":"baked-goods","eligible":1163,"allocated":45,"selected":45},
+    {"group":"Crusts & Dough","category":"baked-goods","eligible":464,"allocated":28,"selected":28},
+    {"group":"Dairy/Egg Based Products / Meals","category":"meals-sides","eligible":6,"allocated":3,"selected":3},
+    {"group":"Deli Salads","category":"sausages-deli","eligible":587,"allocated":32,"selected":32},
+    {"group":"Desserts/Dessert Sauces/Toppings","category":"soups-sauces","eligible":380,"allocated":26,"selected":26},
+    {"group":"Dips & Salsa","category":"soups-sauces","eligible":2762,"allocated":69,"selected":69},
+    {"group":"Dough Based Products / Meals","category":"meals-sides","eligible":299,"allocated":23,"selected":23},
+    {"group":"Eggs & Egg Substitutes","category":"dairy-eggs","eligible":302,"allocated":23,"selected":23},
+    {"group":"Eggs/Eggs Substitutes","category":"dairy-eggs","eligible":20,"allocated":6,"selected":6},
+    {"group":"Energy, Protein & Muscle Recovery Drinks","category":"beverages","eligible":1552,"allocated":52,"selected":52},
+    {"group":"Entrees, Sides & Small Meals","category":"meals-sides","eligible":682,"allocated":35,"selected":35},
+    {"group":"Fats Edible","category":"fats-oils","eligible":5,"allocated":3,"selected":2},
+    {"group":"Fish  Prepared/Processed","category":"fish-seafood","eligible":1,"allocated":1,"selected":1},
+    {"group":"Fish & Seafood","category":"fish-seafood","eligible":544,"allocated":31,"selected":31},
+    {"group":"Fish - Prepared/Processed","category":"fish-seafood","eligible":47,"allocated":9,"selected":9},
+    {"group":"Fish Substitutes","category":"fish-seafood","eligible":4,"allocated":3,"selected":3},
+    {"group":"Flavored Rice Dishes","category":"meals-sides","eligible":257,"allocated":21,"selected":21},
+    {"group":"Flavored Snack Crackers","category":"snacks","eligible":286,"allocated":22,"selected":22},
+    {"group":"Flours & Corn Meal","category":"meals-sides","eligible":588,"allocated":32,"selected":32},
+    {"group":"Food/Beverage/Tobacco Variety Packs","category":"beverages","eligible":6,"allocated":3,"selected":3},
+    {"group":"French Fries, Potatoes & Onion Rings","category":"vegetables","eligible":370,"allocated":25,"selected":25},
+    {"group":"Frozen Appetizers & Hors D'oeuvres","category":"meals-sides","eligible":2022,"allocated":59,"selected":59},
+    {"group":"Frozen Bacon, Sausages & Ribs","category":"sausages-deli","eligible":126,"allocated":15,"selected":15},
+    {"group":"Frozen Bread & Dough","category":"baked-goods","eligible":450,"allocated":28,"selected":28},
+    {"group":"Frozen Breakfast Sandwiches, Biscuits & Meals","category":"meals-sides","eligible":501,"allocated":30,"selected":30},
+    {"group":"Frozen Dinners & Entrees","category":"meals-sides","eligible":2430,"allocated":65,"selected":65},
+    {"group":"Frozen Fish & Seafood","category":"fish-seafood","eligible":1519,"allocated":52,"selected":52},
+    {"group":"Frozen Fruit & Fruit Juice Concentrates","category":"beverages","eligible":955,"allocated":41,"selected":41},
+    {"group":"Frozen Pancakes, Waffles, French Toast & Crepes","category":"baked-goods","eligible":360,"allocated":25,"selected":25},
+    {"group":"Frozen Patties and Burgers","category":"meals-sides","eligible":507,"allocated":30,"selected":30},
+    {"group":"Frozen Poultry, Chicken & Turkey","category":"poultry","eligible":238,"allocated":20,"selected":20},
+    {"group":"Frozen Vegetables","category":"vegetables","eligible":1355,"allocated":49,"selected":49},
+    {"group":"Fruit  Prepared/Processed","category":"fruits","eligible":36,"allocated":8,"selected":8},
+    {"group":"Fruit & Vegetable Juice, Nectars & Fruit Drinks","category":"beverages","eligible":3261,"allocated":75,"selected":75},
+    {"group":"Fruit - Prepared/Processed","category":"fruits","eligible":257,"allocated":21,"selected":21},
+    {"group":"Fruit - Prepared/Processed (Shelf Stable)","category":"fruits","eligible":1,"allocated":1,"selected":0},
+    {"group":"Fruit/Nuts/Seeds Combination","category":"meals-sides","eligible":30,"allocated":7,"selected":7},
+    {"group":"Fruits - Unprepared/Unprocessed (Frozen)","category":"fruits","eligible":6,"allocated":3,"selected":1},
+    {"group":"Fruits - Unprepared/Unprocessed (Shelf Stable)","category":"fruits","eligible":3,"allocated":2,"selected":2},
+    {"group":"Fruits/Vegetables/Nuts/Seeds Variety Packs","category":"nuts-seeds","eligible":2,"allocated":2,"selected":2},
+    {"group":"Gelatin, Gels, Pectins & Desserts","category":"sweets","eligible":247,"allocated":21,"selected":21},
+    {"group":"Grain Based Products / Meals","category":"meals-sides","eligible":42,"allocated":9,"selected":9},
+    {"group":"Grains/Flour","category":"baked-goods","eligible":127,"allocated":15,"selected":15},
+    {"group":"Granulated, Brown & Powdered Sugar","category":"sweets","eligible":745,"allocated":36,"selected":36},
+    {"group":"Gravy Mix","category":"soups-sauces","eligible":246,"allocated":21,"selected":21},
+    {"group":"Herbs & Spices","category":"spices-herbs","eligible":766,"allocated":37,"selected":37},
+    {"group":"Herbs/Spices/Extracts","category":"spices-herbs","eligible":126,"allocated":15,"selected":15},
+    {"group":"Honey","category":"sweets","eligible":451,"allocated":28,"selected":28},
+    {"group":"Ice Cream & Frozen Yogurt","category":"sweets","eligible":6187,"allocated":104,"selected":104},
+    {"group":"Iced & Bottle Tea","category":"beverages","eligible":914,"allocated":40,"selected":40},
+    {"group":"Jam, Jelly & Fruit Spreads","category":"sweets","eligible":1022,"allocated":42,"selected":42},
+    {"group":"Ketchup, Mustard, BBQ & Cheese Sauce","category":"soups-sauces","eligible":2318,"allocated":64,"selected":64},
+    {"group":"Liquid Water Enhancer","category":"beverages","eligible":292,"allocated":23,"selected":23},
+    {"group":"Lunch Snacks & Combinations","category":"meals-sides","eligible":447,"allocated":28,"selected":28},
+    {"group":"Meat/Poultry/Other Animals  Prepared/Processed","category":"poultry","eligible":429,"allocated":27,"selected":27},
+    {"group":"Meat/Poultry/Other Animals  Unprepared/Unprocessed","category":"poultry","eligible":467,"allocated":29,"selected":29},
+    {"group":"Meat/Poultry/Other Animals - Prepared/Processed","category":"poultry","eligible":1374,"allocated":49,"selected":49},
+    {"group":"Meat/Poultry/Other Animals - Unprepared/Unprocessed","category":"poultry","eligible":96,"allocated":13,"selected":13},
+    {"group":"Meat/Poultry/Other Animals Sausages  Prepared/Processed","category":"sausages-deli","eligible":20,"allocated":6,"selected":6},
+    {"group":"Meat/Poultry/Other Animals Sausages - Prepared/Processed","category":"sausages-deli","eligible":173,"allocated":17,"selected":17},
+    {"group":"Mexican Dinner Mixes","category":"meals-sides","eligible":672,"allocated":34,"selected":34},
+    {"group":"Milk","category":"dairy-eggs","eligible":2020,"allocated":59,"selected":59},
+    {"group":"Milk Additives","category":"dairy-eggs","eligible":590,"allocated":32,"selected":32},
+    {"group":"Milk/Milk Substitutes","category":"beverages","eligible":41,"allocated":9,"selected":9},
+    {"group":"Non Alcoholic Beverages  Not Ready to Drink","category":"beverages","eligible":4,"allocated":3,"selected":3},
+    {"group":"Non Alcoholic Beverages  Ready to Drink","category":"beverages","eligible":39,"allocated":8,"selected":8},
+    {"group":"Non Alcoholic Beverages - Not Ready to Drink","category":"beverages","eligible":128,"allocated":15,"selected":15},
+    {"group":"Non Alcoholic Beverages - Ready to Drink","category":"beverages","eligible":962,"allocated":41,"selected":41},
+    {"group":"Nut & Seed Butters","category":"nuts-seeds","eligible":1027,"allocated":42,"selected":42},
+    {"group":"Nuts/Seeds  Prepared/Processed","category":"nuts-seeds","eligible":4,"allocated":3,"selected":3},
+    {"group":"Nuts/Seeds - Prepared/Processed","category":"nuts-seeds","eligible":169,"allocated":17,"selected":17},
+    {"group":"Nuts/Seeds - Unprepared/Unprocessed (In Shell)","category":"nuts-seeds","eligible":1,"allocated":1,"selected":1},
+    {"group":"Nuts/Seeds - Unprepared/Unprocessed (Perishable)","category":"nuts-seeds","eligible":1,"allocated":1,"selected":1},
+    {"group":"Oils Edible","category":"fats-oils","eligible":84,"allocated":12,"selected":12},
+    {"group":"Oriental, Mexican & Ethnic Sauces","category":"meals-sides","eligible":1335,"allocated":48,"selected":48},
+    {"group":"Other Condiments","category":"soups-sauces","eligible":186,"allocated":18,"selected":18},
+    {"group":"Other Cooking Sauces","category":"soups-sauces","eligible":747,"allocated":36,"selected":36},
+    {"group":"Other Deli","category":"sausages-deli","eligible":2055,"allocated":60,"selected":60},
+    {"group":"Other Drinks","category":"beverages","eligible":2141,"allocated":61,"selected":61},
+    {"group":"Other Frozen Desserts","category":"sweets","eligible":973,"allocated":41,"selected":41},
+    {"group":"Other Frozen Meats","category":"beef","eligible":62,"allocated":10,"selected":10},
+    {"group":"Other Grains & Seeds","category":"nuts-seeds","eligible":377,"allocated":26,"selected":26},
+    {"group":"Other Meats","category":"beef","eligible":974,"allocated":41,"selected":41},
+    {"group":"Other Snacks","category":"snacks","eligible":3378,"allocated":77,"selected":77},
+    {"group":"Other Soups","category":"soups-sauces","eligible":1032,"allocated":42,"selected":42},
+    {"group":"Pancakes, Waffles, French Toast & Crepes","category":"baked-goods","eligible":62,"allocated":10,"selected":10},
+    {"group":"Pasta Dinners","category":"meals-sides","eligible":523,"allocated":30,"selected":30},
+    {"group":"Pasta by Shape & Type","category":"grains-pasta","eligible":2264,"allocated":63,"selected":63},
+    {"group":"Pasta/Noodles","category":"grains-pasta","eligible":147,"allocated":16,"selected":16},
+    {"group":"Pastry Shells & Fillings","category":"baked-goods","eligible":108,"allocated":14,"selected":14},
+    {"group":"Pepperoni, Salami & Cold Cuts","category":"sausages-deli","eligible":1655,"allocated":54,"selected":54},
+    {"group":"Peppers","category":"vegetables","eligible":1,"allocated":1,"selected":1},
+    {"group":"Pickles, Olives, Peppers & Relishes","category":"soups-sauces","eligible":3479,"allocated":78,"selected":78},
+    {"group":"Pickles/Relishes/Chutneys/Olives","category":"soups-sauces","eligible":186,"allocated":18,"selected":18},
+    {"group":"Pizza","category":"meals-sides","eligible":1435,"allocated":50,"selected":50},
+    {"group":"Pizza Mixes & Other Dry Dinners","category":"meals-sides","eligible":214,"allocated":19,"selected":19},
+    {"group":"Plant Based Milk","category":"beverages","eligible":622,"allocated":33,"selected":33},
+    {"group":"Plant Based Water","category":"beverages","eligible":236,"allocated":20,"selected":20},
+    {"group":"Popcorn, Peanuts, Seeds & Related Snacks","category":"nuts-seeds","eligible":8429,"allocated":121,"selected":121},
+    {"group":"Pork - Unprepared/Unprocessed","category":"pork","eligible":1,"allocated":1,"selected":1},
+    {"group":"Poultry, Chicken & Turkey","category":"poultry","eligible":305,"allocated":23,"selected":23},
+    {"group":"Powdered Drinks","category":"beverages","eligible":1891,"allocated":57,"selected":57},
+    {"group":"Pre-Packaged Fruit & Vegetables","category":"vegetables","eligible":2756,"allocated":69,"selected":69},
+    {"group":"Prepared Pasta & Pizza Sauces","category":"meals-sides","eligible":1368,"allocated":49,"selected":49},
+    {"group":"Prepared Soups","category":"soups-sauces","eligible":580,"allocated":32,"selected":32},
+    {"group":"Prepared Subs & Sandwiches","category":"meals-sides","eligible":525,"allocated":30,"selected":30},
+    {"group":"Processed Cereal Products","category":"cereals","eligible":1549,"allocated":52,"selected":52},
+    {"group":"Processed Cheese & Cheese Novelties","category":"dairy-eggs","eligible":1,"allocated":1,"selected":1},
+    {"group":"Puddings & Custards","category":"sweets","eligible":354,"allocated":25,"selected":25},
+    {"group":"Ready-Made Combination Meals","category":"meals-sides","eligible":197,"allocated":19,"selected":19},
+    {"group":"Rice","category":"grains-pasta","eligible":692,"allocated":35,"selected":35},
+    {"group":"Salad Dressing & Mayonnaise","category":"soups-sauces","eligible":1858,"allocated":57,"selected":57},
+    {"group":"Sandwiches/Filled Rolls/Wraps","category":"meals-sides","eligible":398,"allocated":26,"selected":26},
+    {"group":"Sauces/Spreads/Dips/Condiments","category":"soups-sauces","eligible":752,"allocated":36,"selected":36},
+    {"group":"Savoury Bakery Products","category":"baked-goods","eligible":655,"allocated":34,"selected":34},
+    {"group":"Seasoning Mixes, Salts, Marinades & Tenderizers","category":"soups-sauces","eligible":3338,"allocated":76,"selected":76},
+    {"group":"Seasonings/Preservatives/Extracts Variety Packs","category":"spices-herbs","eligible":36,"allocated":8,"selected":8},
+    {"group":"Shellfish Prepared/Processed","category":"fish-seafood","eligible":3,"allocated":2,"selected":2},
+    {"group":"Snack, Energy & Granola Bars","category":"snacks","eligible":3476,"allocated":78,"selected":78},
+    {"group":"Snacks","category":"snacks","eligible":1249,"allocated":47,"selected":47},
+    {"group":"Soda","category":"beverages","eligible":3163,"allocated":74,"selected":74},
+    {"group":"Sport Drinks","category":"beverages","eligible":554,"allocated":31,"selected":31},
+    {"group":"Stuffing","category":"meals-sides","eligible":121,"allocated":15,"selected":15},
+    {"group":"Sugars/Sugar Substitute Products","category":"sweets","eligible":20,"allocated":6,"selected":6},
+    {"group":"Sushi","category":"meals-sides","eligible":214,"allocated":19,"selected":19},
+    {"group":"Sweet Bakery Products","category":"baked-goods","eligible":468,"allocated":29,"selected":29},
+    {"group":"Syrups & Molasses","category":"sweets","eligible":755,"allocated":36,"selected":36},
+    {"group":"Tea Bags","category":"beverages","eligible":592,"allocated":32,"selected":32},
+    {"group":"Tea and Infusions/Tisanes","category":"beverages","eligible":35,"allocated":8,"selected":8},
+    {"group":"Tomatoes","category":"vegetables","eligible":979,"allocated":41,"selected":41},
+    {"group":"Turkey - Unprepared/Unprocessed","category":"poultry","eligible":1,"allocated":1,"selected":1},
+    {"group":"Vegetable & Cooking Oils","category":"fats-oils","eligible":547,"allocated":31,"selected":31},
+    {"group":"Vegetable Based Products / Meals","category":"meals-sides","eligible":272,"allocated":22,"selected":22},
+    {"group":"Vegetable and Lentil Mixes","category":"legumes","eligible":508,"allocated":30,"selected":30},
+    {"group":"Vegetables  Prepared/Processed","category":"vegetables","eligible":69,"allocated":11,"selected":11},
+    {"group":"Vegetables - Prepared/Processed","category":"vegetables","eligible":693,"allocated":35,"selected":35},
+    {"group":"Vegetables - Prepared/Processed (Shelf Stable)","category":"vegetables","eligible":5,"allocated":3,"selected":3},
+    {"group":"Vegetables - Unprepared/Unprocessed (Frozen)","category":"vegetables","eligible":4,"allocated":3,"selected":3},
+    {"group":"Vegetables - Unprepared/Unprocessed (Shelf Stable)","category":"vegetables","eligible":5,"allocated":3,"selected":3},
+    {"group":"Vegetarian Frozen Meats","category":"legumes","eligible":166,"allocated":17,"selected":17},
+    {"group":"Water","category":"beverages","eligible":2391,"allocated":65,"selected":65},
+    {"group":"Wholesome Snacks","category":"snacks","eligible":2259,"allocated":63,"selected":63},
+    {"group":"Yogurt","category":"dairy-eggs","eligible":4721,"allocated":91,"selected":91},
+    {"group":"Yogurt/Yogurt Substitutes","category":"dairy-eggs","eligible":406,"allocated":27,"selected":27}
+  ],
   "must_include": [
-    {
-      "role": "diary",
-      "key": "steel-cut-oats-cooked",
-      "id": "fdc-173905",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt",
-      "portions": [
-        "cup",
-        "tbsp",
-        "0.75 cup"
-      ],
-      "note": "FDC has no cooked steel-cut oats; this is oats cooked with water (same 234 g cup)"
-    },
-    {
-      "role": "diary",
-      "key": "banana-raw",
-      "id": "fdc-173944",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Bananas, raw",
-      "portions": [
-        "cup, mashed",
-        "cup, sliced",
-        "extra small (less than 6\" long)",
-        "small (6\" to 6-7/8\" long)",
-        "medium (7\" to 7-7/8\" long)",
-        "large (8\" to 8-7/8\" long)",
-        "extra large (9\" or longer)",
-        "NLEA serving"
-      ],
-      "note": null
-    },
-    {
-      "role": "diary",
-      "key": "coffee-brewed",
-      "id": "fdc-171890",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Beverages, coffee, brewed, prepared with tap water",
-      "portions": [
-        "fl oz",
-        "6 fl oz",
-        "cup (8 fl oz)"
-      ],
-      "note": null
-    },
-    {
-      "role": "diary",
-      "key": "milk-2pct",
-      "id": "fdc-746778",
-      "release": "fdc-foundation-2026-10",
-      "name": "Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D",
-      "portions": [
-        "cup"
-      ],
-      "note": "Foundation; SR 171267 has the same name and is dropped as a duplicate"
-    },
-    {
-      "role": "diary",
-      "key": "chicken-breast-roasted",
-      "id": "fdc-171477",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
-      "portions": [
-        "cup, chopped or diced",
-        "unit (yield from 1 lb ready-to-cook chicken)",
-        "0.5 breast, bone and skin removed"
-      ],
-      "note": null
-    },
-    {
-      "role": "diary",
-      "key": "brown-rice-cooked",
-      "id": "fdc-169704",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)",
-      "portions": [
-        "cup"
-      ],
-      "note": null
-    },
-    {
-      "role": "diary",
-      "key": "broccoli-boiled",
-      "id": "fdc-169967",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Broccoli, cooked, boiled, drained, without salt",
-      "portions": [
-        "0.5 cup, chopped",
-        "stalk, large (11\"-12\" long)",
-        "stalk, medium (7-1/2\" - 8\" long)",
-        "stalk, small (5\" long)",
-        "spear (about 5\" long)"
-      ],
-      "note": null
-    },
-    {
-      "role": "diary",
-      "key": "olive-oil",
-      "id": "fdc-171413",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Oil, olive, salad or cooking",
-      "portions": [
-        "tablespoon",
-        "cup",
-        "tsp"
-      ],
-      "note": "the Foundation olive oils lack energy and carbohydrate, so they are not eligible"
-    },
-    {
-      "role": "diary",
-      "key": "salmon-atlantic-wild-cooked",
-      "id": "fdc-171998",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Fish, salmon, Atlantic, wild, cooked, dry heat",
-      "portions": [
-        "0.5 fillet"
-      ],
-      "note": null
-    },
-    {
-      "role": "diary",
-      "key": "sweet-potato-baked",
-      "id": "fdc-168483",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Sweet potato, cooked, baked in skin, flesh, without salt",
-      "portions": [
-        "cup",
-        "large",
-        "medium (2\" dia, 5\" long, raw)",
-        "small"
-      ],
-      "note": null
-    },
-    {
-      "role": "diary",
-      "key": "spinach-raw",
-      "id": "fdc-168462",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Spinach, raw",
-      "portions": [
-        "cup",
-        "bunch",
-        "leaf",
-        "package (10 oz)"
-      ],
-      "note": null
-    },
-    {
-      "role": "diary",
-      "key": "greek-yogurt-nonfat",
-      "id": "fdc-170894",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)",
-      "portions": [
-        "container"
-      ],
-      "note": "SR, 34 of 34 nutrients; Foundation 330137 (29 of 34) is also in the catalog"
-    },
-    {
-      "role": "diary",
-      "key": "almonds-raw",
-      "id": "fdc-170567",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Nuts, almonds",
-      "portions": [
-        "cup, whole",
-        "cup, sliced",
-        "cup, slivered",
-        "cup, ground",
-        "oz (23 whole kernels)",
-        "almond"
-      ],
-      "note": "SR \"Nuts, almonds\" is raw almonds; Foundation 2346393 (raw, 21 of 34) is also in"
-    },
-    {
-      "role": "diary",
-      "key": "apple-raw-with-skin",
-      "id": "fdc-171688",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",
-      "portions": [
-        "cup, quartered or chopped",
-        "cup slices",
-        "large (3-1/4\" dia)",
-        "medium (3\" dia)",
-        "small (2-3/4\" dia)",
-        "extra small (2-1/2\" dia)",
-        "NLEA serving"
-      ],
-      "note": null
-    },
-    {
-      "role": "recipe",
-      "key": "rolled-oats",
-      "id": "fdc-173904",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Cereals, oats, regular and quick, not fortified, dry",
-      "portions": [
-        "cup",
-        "0.33 cup"
-      ],
-      "note": null
-    },
-    {
-      "role": "recipe",
-      "key": "chia-seeds",
-      "id": "fdc-170554",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Seeds, chia seeds, dried",
-      "portions": [],
-      "note": null
-    },
-    {
-      "role": "recipe",
-      "key": "milk-2pct",
-      "id": "fdc-746778",
-      "release": "fdc-foundation-2026-10",
-      "name": "Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D",
-      "portions": [
-        "cup"
-      ],
-      "note": null
-    },
-    {
-      "role": "recipe",
-      "key": "milk-whole",
-      "id": "fdc-746782",
-      "release": "fdc-foundation-2026-10",
-      "name": "Milk, whole, 3.25% milkfat, with added vitamin D",
-      "portions": [
-        "cup"
-      ],
-      "note": null
-    },
-    {
-      "role": "recipe",
-      "key": "honey",
-      "id": "fdc-169640",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Honey",
-      "portions": [
-        "cup",
-        "tbsp",
-        "packet (0.5 oz)"
-      ],
-      "note": null
-    },
-    {
-      "role": "recipe",
-      "key": "maple-syrup",
-      "id": "fdc-169661",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Syrups, maple",
-      "portions": [
-        "tbsp",
-        "serving 1/4 cup",
-        "cup"
-      ],
-      "note": null
-    },
-    {
-      "role": "recipe",
-      "key": "chicken-breast-raw",
-      "id": "fdc-171077",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",
-      "portions": [
-        "piece",
-        "package"
-      ],
-      "note": null
-    },
-    {
-      "role": "recipe",
-      "key": "bell-pepper-red-raw",
-      "id": "fdc-170108",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Peppers, sweet, red, raw",
-      "portions": [
-        "cup, chopped",
-        "cup, sliced",
-        "tablespoon",
-        "large (2-1/4 per pound, approx 3-3/4\" long, 3\" dia.)",
-        "medium (approx 2-3/4\" long, 2-1/2 dia.)",
-        "small",
-        "ring (3\" dia., 1/4\" thick)"
-      ],
-      "note": null
-    },
-    {
-      "role": "recipe",
-      "key": "soy-sauce",
-      "id": "fdc-174277",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Soy sauce made from soy and wheat (shoyu)",
-      "portions": [
-        "tbsp",
-        "tsp",
-        "cup",
-        "individual packet"
-      ],
-      "note": null
-    },
-    {
-      "role": "recipe",
-      "key": "vegetable-oil",
-      "id": "fdc-172370",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Oil, vegetable, soybean, refined",
-      "portions": [
-        "tablespoon",
-        "cup",
-        "teaspoon"
-      ],
-      "note": null
-    },
-    {
-      "role": "recipe",
-      "key": "canola-oil",
-      "id": "fdc-172336",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Oil, canola",
-      "portions": [
-        "tbsp",
-        "cup",
-        "tsp"
-      ],
-      "note": null
-    },
-    {
-      "role": "recipe",
-      "key": "carrots-raw",
-      "id": "fdc-170393",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Carrots, raw",
-      "portions": [
-        "cup chopped",
-        "cup grated",
-        "cup strips or slices",
-        "large (7-1/4\" to 8-/1/2\" long)",
-        "medium",
-        "small (5-1/2\" long)",
-        "slice",
-        "strip large (3\" long)",
-        "strip medium"
-      ],
-      "note": null
-    },
-    {
-      "role": "recipe",
-      "key": "celery-raw",
-      "id": "fdc-2346405",
-      "release": "fdc-foundation-2026-10",
-      "name": "Celery, raw",
-      "portions": [],
-      "note": "Foundation; SR 169988 has the same name and is dropped as a duplicate"
-    },
-    {
-      "role": "recipe",
-      "key": "onion-raw",
-      "id": "fdc-170000",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Onions, raw",
-      "portions": [
-        "cup, chopped",
-        "cup, sliced",
-        "tbsp chopped",
-        "large",
-        "slice, large (1/4\" thick)",
-        "medium (2-1/2\" dia)",
-        "slice, medium (1/8\" thick)",
-        "small",
-        "slice, thin",
-        "10 rings"
-      ],
-      "note": null
-    },
-    {
-      "role": "recipe",
-      "key": "onion-cooked",
-      "id": "fdc-170001",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Onions, cooked, boiled, drained, without salt",
-      "portions": [
-        "cup",
-        "tbsp chopped",
-        "large",
-        "slice, large (1/4\" thick)",
-        "medium",
-        "slice, medium (1/8\" thick)",
-        "small",
-        "slice, thin"
-      ],
-      "note": null
-    },
-    {
-      "role": "recipe",
-      "key": "lentils-boiled",
-      "id": "fdc-172421",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Lentils, mature seeds, cooked, boiled, without salt",
-      "portions": [
-        "cup",
-        "tbsp"
-      ],
-      "note": null
-    },
-    {
-      "role": "recipe",
-      "key": "vegetable-broth",
-      "id": "fdc-171583",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Soup, vegetable broth, ready to serve",
-      "portions": [
-        "cup",
-        "can",
-        "carton (32 oz)"
-      ],
-      "note": null
-    },
-    {
-      "role": "apple",
-      "key": "apple-171689",
-      "id": "fdc-171689",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Apples, raw, without skin",
-      "portions": [
-        "cup slices",
-        "large (3-1/4\" dia)",
-        "medium (3\" dia)",
-        "small (2-3/4\" dia)"
-      ],
-      "note": null
-    },
-    {
-      "role": "apple",
-      "key": "apple-168202",
-      "id": "fdc-168202",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Apples, raw, golden delicious, with skin",
-      "portions": [
-        "cup, sliced",
-        "large",
-        "medium",
-        "small"
-      ],
-      "note": null
-    },
-    {
-      "role": "apple",
-      "key": "apple-168204",
-      "id": "fdc-168204",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Apples, raw, gala, with skin (Includes foods for USDA's Food Distribution Program)",
-      "portions": [
-        "cup, sliced",
-        "large",
-        "medium",
-        "small"
-      ],
-      "note": null
-    },
-    {
-      "role": "apple",
-      "key": "apple-167793",
-      "id": "fdc-167793",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Apples, raw, fuji, with skin (Includes foods for USDA's Food Distribution Program)",
-      "portions": [
-        "cup, sliced",
-        "large",
-        "medium",
-        "small"
-      ],
-      "note": null
-    },
-    {
-      "role": "apple",
-      "key": "apple-168203",
-      "id": "fdc-168203",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Apples, raw, granny smith, with skin (Includes foods for USDA's Food Distribution Program)",
-      "portions": [
-        "cup, sliced",
-        "large",
-        "medium",
-        "small"
-      ],
-      "note": null
-    },
-    {
-      "role": "apple",
-      "key": "apple-168201",
-      "id": "fdc-168201",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Apples, raw, red delicious, with skin (Includes foods for USDA's Food Distribution Program)",
-      "portions": [
-        "cup, sliced",
-        "large",
-        "medium",
-        "small"
-      ],
-      "note": null
-    },
-    {
-      "role": "apple",
-      "key": "apple-173928",
-      "id": "fdc-173928",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Apples, raw, without skin, cooked, boiled",
-      "portions": [
-        "cup slices"
-      ],
-      "note": null
-    },
-    {
-      "role": "apple",
-      "key": "apple-171691",
-      "id": "fdc-171691",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Apples, dried, sulfured, uncooked",
-      "portions": [
-        "cup",
-        "ring"
-      ],
-      "note": null
-    },
-    {
-      "role": "apple",
-      "key": "apple-173930",
-      "id": "fdc-173930",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Apples, canned, sweetened, sliced, drained, heated",
-      "portions": [
-        "cup slices"
-      ],
-      "note": null
-    },
-    {
-      "role": "apple",
-      "key": "apple-171694",
-      "id": "fdc-171694",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Apples, frozen, unsweetened, unheated (Includes foods for USDA's Food Distribution Program)",
-      "portions": [
-        "cup slices"
-      ],
-      "note": null
-    },
-    {
-      "role": "apple",
-      "key": "apple-171695",
-      "id": "fdc-171695",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Applesauce, canned, unsweetened, without added ascorbic acid (Includes foods for USDA's Food Distribution Program)",
-      "portions": [
-        "cup"
-      ],
-      "note": null
-    },
-    {
-      "role": "apple",
-      "key": "apple-171696",
-      "id": "fdc-171696",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Applesauce, canned, sweetened, without salt",
-      "portions": [
-        "cup"
-      ],
-      "note": null
-    },
-    {
-      "role": "apple",
-      "key": "apple-173933",
-      "id": "fdc-173933",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Apple juice, canned or bottled, unsweetened, without added ascorbic acid",
-      "portions": [
-        "cup",
-        "fl oz",
-        "drink box (8.45 fl oz)"
-      ],
-      "note": null
-    },
-    {
-      "role": "apple",
-      "key": "apple-167771",
-      "id": "fdc-167771",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Apple juice, canned or bottled, unsweetened, with added ascorbic acid",
-      "portions": [
-        "cup",
-        "fl oz"
-      ],
-      "note": null
-    },
-    {
-      "role": "apple",
-      "key": "apple-175011",
-      "id": "fdc-175011",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Pie, apple, commercially prepared, enriched flour",
-      "portions": [
-        "piece (1/8 of 9\" dia)",
-        "piece (1/6 of 8\" pie)"
-      ],
-      "note": null
-    },
-    {
-      "role": "apple",
-      "key": "apple-175032",
-      "id": "fdc-175032",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Strudel, apple",
-      "portions": [
-        "piece"
-      ],
-      "note": null
-    },
-    {
-      "role": "apple",
-      "key": "apple-169601",
-      "id": "fdc-169601",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Desserts, apple crisp, prepared-from-recipe",
-      "portions": [
-        "0.5 cup",
-        "recipe yield"
-      ],
-      "note": null
-    },
-    {
-      "role": "apple",
-      "key": "apple-168816",
-      "id": "fdc-168816",
-      "release": "fdc-sr-legacy-2018-04",
-      "name": "Fruit butters, apple",
-      "portions": [
-        "tbsp",
-        "serving",
-        "cup"
-      ],
-      "note": null
-    }
+    {"role":"diary","key":"steel-cut-oats-cooked","id":"fdc-173905","release":"fdc-sr-legacy-2018-04","name":"Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt","portions":["cup","tbsp","0.75 cup"],"note":"FDC has no cooked steel-cut oats; this is oats cooked with water (same 234 g cup)"},
+    {"role":"diary","key":"banana-raw","id":"fdc-173944","release":"fdc-sr-legacy-2018-04","name":"Bananas, raw","portions":["cup, mashed","cup, sliced","extra small (less than 6\" long)","small (6\" to 6-7/8\" long)","medium (7\" to 7-7/8\" long)","large (8\" to 8-7/8\" long)","extra large (9\" or longer)","NLEA serving"],"note":null},
+    {"role":"diary","key":"coffee-brewed","id":"fdc-171890","release":"fdc-sr-legacy-2018-04","name":"Beverages, coffee, brewed, prepared with tap water","portions":["fl oz","6 fl oz","cup (8 fl oz)"],"note":null},
+    {"role":"diary","key":"milk-2pct","id":"fdc-746778","release":"fdc-foundation-2026-10","name":"Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D","portions":["cup"],"note":"Foundation; SR 171267 has the same name and is dropped as a duplicate"},
+    {"role":"diary","key":"chicken-breast-roasted","id":"fdc-171477","release":"fdc-sr-legacy-2018-04","name":"Chicken, broilers or fryers, breast, meat only, cooked, roasted","portions":["cup, chopped or diced","unit (yield from 1 lb ready-to-cook chicken)","0.5 breast, bone and skin removed"],"note":null},
+    {"role":"diary","key":"brown-rice-cooked","id":"fdc-169704","release":"fdc-sr-legacy-2018-04","name":"Rice, brown, long-grain, cooked (Includes foods for USDA's Food Distribution Program)","portions":["cup"],"note":null},
+    {"role":"diary","key":"broccoli-boiled","id":"fdc-169967","release":"fdc-sr-legacy-2018-04","name":"Broccoli, cooked, boiled, drained, without salt","portions":["0.5 cup, chopped","stalk, large (11\"-12\" long)","stalk, medium (7-1/2\" - 8\" long)","stalk, small (5\" long)","spear (about 5\" long)"],"note":null},
+    {"role":"diary","key":"olive-oil","id":"fdc-171413","release":"fdc-sr-legacy-2018-04","name":"Oil, olive, salad or cooking","portions":["tablespoon","cup","tsp"],"note":"the Foundation olive oils lack energy and carbohydrate, so they are not eligible"},
+    {"role":"diary","key":"salmon-atlantic-wild-cooked","id":"fdc-171998","release":"fdc-sr-legacy-2018-04","name":"Fish, salmon, Atlantic, wild, cooked, dry heat","portions":["0.5 fillet"],"note":null},
+    {"role":"diary","key":"sweet-potato-baked","id":"fdc-168483","release":"fdc-sr-legacy-2018-04","name":"Sweet potato, cooked, baked in skin, flesh, without salt","portions":["cup","large","medium (2\" dia, 5\" long, raw)","small"],"note":null},
+    {"role":"diary","key":"spinach-raw","id":"fdc-168462","release":"fdc-sr-legacy-2018-04","name":"Spinach, raw","portions":["cup","bunch","leaf","package (10 oz)"],"note":null},
+    {"role":"diary","key":"greek-yogurt-nonfat","id":"fdc-170894","release":"fdc-sr-legacy-2018-04","name":"Yogurt, Greek, plain, nonfat (Includes foods for USDA's Food Distribution Program)","portions":["container"],"note":"SR reports more nutrients than Foundation 330137, which is also in the catalog"},
+    {"role":"diary","key":"almonds-raw","id":"fdc-170567","release":"fdc-sr-legacy-2018-04","name":"Nuts, almonds","portions":["cup, whole","cup, sliced","cup, slivered","cup, ground","oz (23 whole kernels)","almond"],"note":"SR \"Nuts, almonds\" is raw almonds; Foundation 2346393 (raw, fewer nutrients) is also in"},
+    {"role":"diary","key":"apple-raw-with-skin","id":"fdc-171688","release":"fdc-sr-legacy-2018-04","name":"Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)","portions":["cup, quartered or chopped","cup slices","large (3-1/4\" dia)","medium (3\" dia)","small (2-3/4\" dia)","extra small (2-1/2\" dia)","NLEA serving"],"note":null},
+    {"role":"recipe","key":"rolled-oats","id":"fdc-173904","release":"fdc-sr-legacy-2018-04","name":"Cereals, oats, regular and quick, not fortified, dry","portions":["cup","0.33 cup"],"note":null},
+    {"role":"recipe","key":"chia-seeds","id":"fdc-170554","release":"fdc-sr-legacy-2018-04","name":"Seeds, chia seeds, dried","portions":[],"note":null},
+    {"role":"recipe","key":"milk-2pct","id":"fdc-746778","release":"fdc-foundation-2026-10","name":"Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D","portions":["cup"],"note":null},
+    {"role":"recipe","key":"milk-whole","id":"fdc-746782","release":"fdc-foundation-2026-10","name":"Milk, whole, 3.25% milkfat, with added vitamin D","portions":["cup"],"note":null},
+    {"role":"recipe","key":"honey","id":"fdc-169640","release":"fdc-sr-legacy-2018-04","name":"Honey","portions":["cup","tbsp","packet (0.5 oz)"],"note":null},
+    {"role":"recipe","key":"maple-syrup","id":"fdc-169661","release":"fdc-sr-legacy-2018-04","name":"Syrups, maple","portions":["tbsp","serving 1/4 cup","cup"],"note":null},
+    {"role":"recipe","key":"chicken-breast-raw","id":"fdc-171077","release":"fdc-sr-legacy-2018-04","name":"Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw","portions":["piece","package"],"note":null},
+    {"role":"recipe","key":"bell-pepper-red-raw","id":"fdc-170108","release":"fdc-sr-legacy-2018-04","name":"Peppers, sweet, red, raw","portions":["cup, chopped","cup, sliced","tablespoon","large (2-1/4 per pound, approx 3-3/4\" long, 3\" dia.)","medium (approx 2-3/4\" long, 2-1/2 dia.)","small","ring (3\" dia., 1/4\" thick)"],"note":null},
+    {"role":"recipe","key":"soy-sauce","id":"fdc-174277","release":"fdc-sr-legacy-2018-04","name":"Soy sauce made from soy and wheat (shoyu)","portions":["tbsp","tsp","cup","individual packet"],"note":null},
+    {"role":"recipe","key":"vegetable-oil","id":"fdc-172370","release":"fdc-sr-legacy-2018-04","name":"Oil, vegetable, soybean, refined","portions":["tablespoon","cup","teaspoon"],"note":null},
+    {"role":"recipe","key":"canola-oil","id":"fdc-172336","release":"fdc-sr-legacy-2018-04","name":"Oil, canola","portions":["tbsp","cup","tsp"],"note":null},
+    {"role":"recipe","key":"carrots-raw","id":"fdc-170393","release":"fdc-sr-legacy-2018-04","name":"Carrots, raw","portions":["cup chopped","cup grated","cup strips or slices","large (7-1/4\" to 8-/1/2\" long)","medium","small (5-1/2\" long)","slice","strip large (3\" long)","strip medium"],"note":null},
+    {"role":"recipe","key":"celery-raw","id":"fdc-2346405","release":"fdc-foundation-2026-10","name":"Celery, raw","portions":[],"note":"Foundation; SR 169988 has the same name and is dropped as a duplicate"},
+    {"role":"recipe","key":"onion-raw","id":"fdc-170000","release":"fdc-sr-legacy-2018-04","name":"Onions, raw","portions":["cup, chopped","cup, sliced","tbsp chopped","large","slice, large (1/4\" thick)","medium (2-1/2\" dia)","slice, medium (1/8\" thick)","small","slice, thin","10 rings"],"note":null},
+    {"role":"recipe","key":"onion-cooked","id":"fdc-170001","release":"fdc-sr-legacy-2018-04","name":"Onions, cooked, boiled, drained, without salt","portions":["cup","tbsp chopped","large","slice, large (1/4\" thick)","medium","slice, medium (1/8\" thick)","small","slice, thin"],"note":null},
+    {"role":"recipe","key":"lentils-boiled","id":"fdc-172421","release":"fdc-sr-legacy-2018-04","name":"Lentils, mature seeds, cooked, boiled, without salt","portions":["cup","tbsp"],"note":null},
+    {"role":"recipe","key":"vegetable-broth","id":"fdc-171583","release":"fdc-sr-legacy-2018-04","name":"Soup, vegetable broth, ready to serve","portions":["cup","can","carton (32 oz)"],"note":null},
+    {"role":"apple","key":"apple-171689","id":"fdc-171689","release":"fdc-sr-legacy-2018-04","name":"Apples, raw, without skin","portions":["cup slices","large (3-1/4\" dia)","medium (3\" dia)","small (2-3/4\" dia)"],"note":null},
+    {"role":"apple","key":"apple-168202","id":"fdc-168202","release":"fdc-sr-legacy-2018-04","name":"Apples, raw, golden delicious, with skin","portions":["cup, sliced","large","medium","small"],"note":null},
+    {"role":"apple","key":"apple-168204","id":"fdc-168204","release":"fdc-sr-legacy-2018-04","name":"Apples, raw, gala, with skin (Includes foods for USDA's Food Distribution Program)","portions":["cup, sliced","large","medium","small"],"note":null},
+    {"role":"apple","key":"apple-167793","id":"fdc-167793","release":"fdc-sr-legacy-2018-04","name":"Apples, raw, fuji, with skin (Includes foods for USDA's Food Distribution Program)","portions":["cup, sliced","large","medium","small"],"note":null},
+    {"role":"apple","key":"apple-168203","id":"fdc-168203","release":"fdc-sr-legacy-2018-04","name":"Apples, raw, granny smith, with skin (Includes foods for USDA's Food Distribution Program)","portions":["cup, sliced","large","medium","small"],"note":null},
+    {"role":"apple","key":"apple-168201","id":"fdc-168201","release":"fdc-sr-legacy-2018-04","name":"Apples, raw, red delicious, with skin (Includes foods for USDA's Food Distribution Program)","portions":["cup, sliced","large","medium","small"],"note":null},
+    {"role":"apple","key":"apple-173928","id":"fdc-173928","release":"fdc-sr-legacy-2018-04","name":"Apples, raw, without skin, cooked, boiled","portions":["cup slices"],"note":null},
+    {"role":"apple","key":"apple-171691","id":"fdc-171691","release":"fdc-sr-legacy-2018-04","name":"Apples, dried, sulfured, uncooked","portions":["cup","ring"],"note":null},
+    {"role":"apple","key":"apple-173930","id":"fdc-173930","release":"fdc-sr-legacy-2018-04","name":"Apples, canned, sweetened, sliced, drained, heated","portions":["cup slices"],"note":null},
+    {"role":"apple","key":"apple-171694","id":"fdc-171694","release":"fdc-sr-legacy-2018-04","name":"Apples, frozen, unsweetened, unheated (Includes foods for USDA's Food Distribution Program)","portions":["cup slices"],"note":null},
+    {"role":"apple","key":"apple-171695","id":"fdc-171695","release":"fdc-sr-legacy-2018-04","name":"Applesauce, canned, unsweetened, without added ascorbic acid (Includes foods for USDA's Food Distribution Program)","portions":["cup"],"note":null},
+    {"role":"apple","key":"apple-171696","id":"fdc-171696","release":"fdc-sr-legacy-2018-04","name":"Applesauce, canned, sweetened, without salt","portions":["cup"],"note":null},
+    {"role":"apple","key":"apple-173933","id":"fdc-173933","release":"fdc-sr-legacy-2018-04","name":"Apple juice, canned or bottled, unsweetened, without added ascorbic acid","portions":["cup","fl oz","drink box (8.45 fl oz)"],"note":null},
+    {"role":"apple","key":"apple-167771","id":"fdc-167771","release":"fdc-sr-legacy-2018-04","name":"Apple juice, canned or bottled, unsweetened, with added ascorbic acid","portions":["cup","fl oz"],"note":null},
+    {"role":"apple","key":"apple-175011","id":"fdc-175011","release":"fdc-sr-legacy-2018-04","name":"Pie, apple, commercially prepared, enriched flour","portions":["piece (1/8 of 9\" dia)","piece (1/6 of 8\" pie)"],"note":null},
+    {"role":"apple","key":"apple-175032","id":"fdc-175032","release":"fdc-sr-legacy-2018-04","name":"Strudel, apple","portions":["piece"],"note":null},
+    {"role":"apple","key":"apple-169601","id":"fdc-169601","release":"fdc-sr-legacy-2018-04","name":"Desserts, apple crisp, prepared-from-recipe","portions":["0.5 cup","recipe yield"],"note":null},
+    {"role":"apple","key":"apple-168816","id":"fdc-168816","release":"fdc-sr-legacy-2018-04","name":"Fruit butters, apple","portions":["tbsp","serving","cup"],"note":null}
   ]
 }

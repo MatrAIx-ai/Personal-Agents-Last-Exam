@@ -5,7 +5,7 @@
 //
 //   node apps/morselog/tests/browser/support/host.cjs --seed default [--run RUN] [--state-dir DIR] [--port PORT]
 //
-// --seed default loads seeds/default.json (Maya Chen, 2025-01-01 .. 2026-11-18); --seed minimal keeps the
+// --seed default loads seeds/default.json (Maya Chen, 2025-01-02 .. 2026-11-18); --seed minimal keeps the
 // fixture the Host initializes a run with. The access link is printed; open it once to start a session.
 const fs = require('node:fs');
 const os = require('node:os');

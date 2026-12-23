@@ -212,8 +212,8 @@ function build(src, registry) {
   const odsRows = (u, kind, basis) => {
     const sheet = src.ods_fact_sheets.find(s => s.nutrient === u.nutrient);
     const tableNo = u.caption.match(/^Table (\d+)/)[1];
-    const id = `ods-${u.nutrient.replace(/_/g, '-')}-${basis === 'UL' ? 'ul' : 'rda'}`;
-    const entry = {id, title: `${sheet.title}, Table ${tableNo}`, url: sheet.url, retrieved: '2026-12-18', sha256: sheet.sha256,
+    const id = `ods-${u.nutrient.replace(/_/g, '-')}-${basis.toLowerCase()}`;
+    const entry = {id, title: `${sheet.title}, Table ${tableNo}`, url: sheet.url, retrieved: sheet.retrieved || '2026-12-18', sha256: sheet.sha256,
       basis: 'public domain: ODS Site Policies, Public Use Policy, quoted', updated: sheet.updated, caption: u.caption, cites: u.cites};
     if (u.scope_quote) entry.scope = u.scope_quote;
     if (u.why_not_maximum) entry.not_applied_to_food_totals = u.why_not_maximum;
@@ -236,7 +236,7 @@ function build(src, registry) {
     const missing = GROUPS.filter(g => !covered.has(g.id)).map(g => g.id);
     if (missing.length) throw new Error(`ODS ${u.nutrient}: no value for ${missing.join(', ')}`);
   };
-  for (const u of src.ods_minimums) odsRows(u, 'minimum', 'RDA');
+  for (const u of src.ods_minimums) odsRows(u, 'minimum', u.basis || 'RDA');
   for (const u of src.ods_uls) odsRows(u, u.kind, 'UL');
 
   // Registry units after conversion.
@@ -336,7 +336,7 @@ function checkDri(dri, registry, log) {
       if (max && !(min.value < max.value)) errors.push(`${g} ${min.nutrient}: minimum ${min.value} is not below maximum ${max.value}`);
     }
     const pr = dri.percent_ranges.filter(r => r.group === g).map(r => r.nutrient).sort().join(',');
-    if (pr !== 'carbs,fat,saturated') errors.push(`${g}: percent ranges ${pr}`);
+    if (pr !== 'added_sugars,carbs,fat,saturated') errors.push(`${g}: percent ranges ${pr}`);
   }
   for (const r of dri.percent_ranges) if (r.min_pct !== null && !(r.min_pct < r.max_pct)) errors.push(`${r.group} ${r.nutrient}: percent range`);
   if (dri.energy.length !== 2 * 13 * 3) errors.push(`energy: ${dri.energy.length} rows, expected 78`);
@@ -522,7 +522,7 @@ function crossCheck(dri, src, html, log) {
   const notes = [];
   let same = 0;
   for (const s of src.ods_fact_sheets) {
-    const table = htmlTables(html.get(s.nutrient)).find(x => /^Table \d+: (Recommended Dietary Allowances|Adequate Intakes)/.test(x.caption));
+    const table = htmlTables(html.get(s.nutrient)).find(x => /^Table \d+: (Daily )?(Recommended Dietary Allowances|Adequate Intakes)/.test(x.caption));
     if (!table) { notes.push(`${s.nutrient}: no RDA/AI table`); continue; }
     for (const r of table.rows.slice(1)) {
       let band;

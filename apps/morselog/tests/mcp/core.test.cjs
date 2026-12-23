@@ -16,7 +16,7 @@ const {operations: ADMIN} = require(path.join(repo, 'runtime', 'core', 'admin-to
 const {largeAccount} = require('../workflows/large-account.cjs');
 
 const tools = require('../../tools.json');
-const minimal = require('../../fixtures/minimal.json');
+const delivered = require('../../seeds/default.json');
 const binding = require('../../fixtures/binding.json');
 const policies = require('../../fixtures/policies.json');
 const [SYNC, FIX] = require('../../examples/events.json');
@@ -55,7 +55,7 @@ test('mcp: load a large seed, write with idempotency and versions, reset to the 
   const infra = await connect('infra', 'writes', {initialProfile: 'sandbox'});
   const agent = await connect('agent', 'writes');
   const first = await infra.call('env.snapshot');
-  assert.deepEqual(first.snapshot.data, minimal, 'the run starts from fixtures/minimal.json');
+  assert.deepEqual(first.snapshot.data, delivered, 'a new run starts from the delivered seed, seeds/default.json');
   const seed = largeAccount(8500);
   const line = Buffer.byteLength(JSON.stringify({jsonrpc: '2.0', id: 1, method: 'tools/call', params: {name: 'env.load_seed', arguments: {data: seed, binding, policies}}}));
   assert.ok(line < 2 * 1024 * 1024, 'the load request fits one 2 MiB JSON-RPC line (' + line + ' bytes)');
@@ -109,6 +109,10 @@ test('mcp: load a large seed, write with idempotency and versions, reset to the 
 test('mcp: events apply at their own time; refused events and backwards time change nothing', async () => {
   const infra = await connect('infra', 'events', {initialProfile: 'sandbox'});
   const agent = await connect('agent', 'events');
+  // The two example events are written for the small fixture (its soup is on 2026-11-15).
+  const start = await infra.call('env.snapshot');
+  assert.equal((await infra.call('env.load_seed', {expected_version: start.version, request_id: 'events-seed', binding, policies,
+    data: require('../../fixtures/minimal.json'), virtual_now: require('../../fixtures/clock.json').initial_time})).status, 'ready');
   const s0 = await infra.call('env.snapshot');
   assert.equal(s0.snapshot.virtual_now, require('../../fixtures/clock.json').initial_time);
   const sync = await infra.call('env.apply_event', {expected_version: s0.version, event: SYNC});

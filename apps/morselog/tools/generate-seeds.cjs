@@ -20,6 +20,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const {addDays, daysBetween, localDate, MEALS} = require('../src/common.cjs');
+const {areaRecords} = require('./seed-areas.cjs');
 const packageData = require('../src/data.cjs');
 
 const APP_DIR = path.join(__dirname, '..');
@@ -1353,14 +1354,16 @@ function build() {
       updated_at: isoLike(last, stamp(d.date, 720))};
   });
   const biometrics = generateBiometrics(unlogged).map((b, i) => ({id: 'bio-' + String(i + 1).padStart(6, '0'), ...b}));
+  const area = areaRecords({entries: entryRecords, days: dayRecords, biometrics, unlogged});
   const seed = {
     account_id: 'acct-maya', owner_person_id: 'person-maya',
     profile: {person_id: 'person-maya', display_name: 'Maya Chen', sex: 'female', birth_date: '1990-04-12', height_cm: 165,
       activity: 'moderately_active', life_stage: [], time_zone: TZ, units: {mass: 'g', glucose: 'mg/dL'}},
     days: dayRecords, entries: entryRecords, custom_foods: customList, recipes: recipeList,
-    target_versions: targetRecords(), biometrics, catalog_corrections: [], exercise: [], grants: [], proposals: [], notices: [],
+    target_versions: targetRecords(), biometrics, catalog_corrections: [],
+    ...area.records,
     counters: {entry: entryRecords.length, custom_food: customs.length, recipe: recipes.length, target_version: TARGETS.length,
-      biometric: biometrics.length, catalog_correction: 0}
+      biometric: biometrics.length, catalog_correction: 0, ...area.counters}
   };
   return {seed, unlogged, lib};
 }

@@ -8,4 +8,9 @@ require('./workflows/foods.cjs');        // 2. search, custom foods (version cha
 require('./workflows/targets.cjs');      // 3. dated targets, defaults, professional limits
 require('./workflows/biometrics.cjs');   // 4. readings, units, plausibility
 require('./workflows/events.cjs');       // 5. device import and catalog corrections
+require('./workflows/activity.cjs');     // 6. exercise, water, fasting
+require('./workflows/body.cjs');         // 7. profile, goals, measures, macro scheduler, settings
+require('./workflows/meals.cjs');        // 8. recipes, saved meals, repeating items, suggestions
+require('./workflows/reports.cjs');      // 9. dashboard, reports, export
+require('./workflows/sharing.cjs');      // 10. grants, preview, proposals, notices
 require('./workflows/perf.cjs');         // size per 1,000 entries and read speed on a large account

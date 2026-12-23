@@ -11,9 +11,15 @@ import {isDate} from './format.js';
 import {diaryPage} from './pages/diary.js';
 import {customFoodsPage, customFoodPage, recipesPage, recipePage} from './pages/foods.js';
 import {targetsPage} from './pages/targets.js';
+import {routes as activityRoutes} from './areas/activity.js';
+import {routes as bodyRoutes} from './areas/body.js';
+import {routes as mealsRoutes} from './areas/meals.js';
+import {routes as reportsRoutes} from './areas/reports.js';
+import {routes as sharingRoutes} from './areas/sharing.js';
 
 const ID = '([A-Za-z0-9][A-Za-z0-9_.:-]{0,99})';
 const ROUTES = [
+  ...activityRoutes, ...bodyRoutes, ...mealsRoutes, ...reportsRoutes, ...sharingRoutes,
   {re: /^\/$/, page: diaryPage, nav: 'diary', params: () => ({}), account: true},
   {re: /^\/diary$/, page: diaryPage, nav: 'diary', params: () => ({}), account: true},
   {re: /^\/diary\/(\d{4}-\d{2}-\d{2})$/, page: diaryPage, nav: 'diary', params: m => ({date: m[1]}), check: p => isDate(p.date), account: true},

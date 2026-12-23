@@ -5,6 +5,7 @@ const diary = require('./diary.cjs');
 const foods = require('./foods.cjs');
 const targets = require('./targets.cjs');
 const biometrics = require('./biometrics.cjs');
+const areas = require('./areas.cjs');
 const {APP, fail} = require('./common.cjs');
 
 const READS = {
@@ -16,7 +17,8 @@ const READS = {
   'recipes.get': (ctx, data, args) => foods.recipesGet(data, args),
   'targets.get': targets.get,
   'targets.history': targets.history,
-  'biometrics.list': biometrics.list
+  'biometrics.list': biometrics.list,
+  ...areas.reads
 };
 const WRITES = {
   'entries.add': diary.add,
@@ -32,7 +34,8 @@ const WRITES = {
   'targets.set': targets.set,
   'biometrics.add': biometrics.add,
   'biometrics.update': biometrics.update,
-  'biometrics.delete': biometrics.remove
+  'biometrics.delete': biometrics.remove,
+  ...areas.writes
 };
 
 function handleTool(ctx, data, name, args) {

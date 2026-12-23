@@ -105,13 +105,13 @@ function factsLabel({title, serving, perServing, missingCount}) {
     line('carbs', 'Total Carbohydrate', 'facts-major'), line('fiber', 'Dietary Fiber', 'facts-sub'), line('sugars', 'Total Sugars', 'facts-sub'),
     line('protein', null, 'facts-major'),
     line('vitamin_d'), line('calcium'), line('iron'), line('potassium'),
-    missingCount ? h('p', {class: 'facts-note'}, missingCount + ' of 34 nutrients are not reported and show as n/a; they are never counted as zero.') : null);
+    missingCount ? h('p', {class: 'facts-note'}, missingCount + ' of ' + NUTRIENTS.length + ' nutrients are not reported and show as n/a; they are never counted as zero.') : null);
 }
 function allNutrients(perServing, per100) {
   return h('section', {class: 'card all-nutrients'}, h('h2', {class: 'card-title'}, 'All Nutrients'),
     h('table', {class: 'data-table'}, h('thead', {}, h('tr', {}, h('th', {}, 'Nutrient'), h('th', {class: 'num'}, 'Per serving'), per100 ? h('th', {class: 'num'}, 'Per 100 g') : null)),
       h('tbody', {}, NUTRIENT_GROUPS.flatMap(g => [h('tr', {class: 'group-row'}, h('th', {colspan: per100 ? 3 : 2}, g.name)),
-        ...g.rows.filter(r => !r.derived).map(r => h('tr', {}, h('td', {class: r.indent ? 'indent-1' : ''}, nutrientName(r.id)),
+        ...g.rows.filter(r => !r.derived).map(r => h('tr', {}, h('td', {class: r.indent ? 'indent-' + r.indent : ''}, nutrientName(r.id)),
           h('td', {class: 'num'}, perServing[r.id] === null || perServing[r.id] === undefined ? 'n/a' : num(perServing[r.id], 2) + ' ' + nutrientUnit(r.id)),
           per100 ? h('td', {class: 'num'}, per100[r.id] === undefined ? 'n/a' : num(per100[r.id], 2) + ' ' + nutrientUnit(r.id)) : null))]))));
 }
@@ -193,14 +193,14 @@ export async function recipePage(ctx) {
       factsLabel({title: 'Nutrition per Serving', serving: '1 serving (' + num(recipe.serving.grams, 1) + ' g)', perServing: recipe.per_serving, missingCount: missing}),
       h('div', {class: 'detail-col'},
         h('section', {class: 'card'}, h('h2', {class: 'card-title'}, 'Ingredients'),
-          h('table', {class: 'data-table ingredients'},
+          h('div', {class: 'table-scroll'}, h('table', {class: 'data-table ingredients'},
             h('thead', {}, h('tr', {}, h('th', {}, 'Description'), h('th', {class: 'num'}, 'Amount'), h('th', {}, 'Unit'), h('th', {class: 'num'}, 'Energy'))),
             h('tbody', {}, recipe.ingredients.map(i => h('tr', {},
               h('td', {}, icon(foodIcon(i.food), 'food-icon'), h('span', {title: i.food.name}, foodName(i.food.name))),
               h('td', {class: 'num'}, num(i.amount, 2)), h('td', {}, unitText(i.unit, i.grams, i.amount)),
               h('td', {class: 'num'}, i.energy === null ? 'n/a' : num(i.energy, 1) + ' kcal')))),
             h('tfoot', {}, h('tr', {}, h('td', {}, 'Whole recipe'), h('td', {class: 'num'}, ''), h('td', {}, num(recipe.total_grams, 1) + ' g'),
-              h('td', {class: 'num'}, recipe.per_serving.energy === null ? 'n/a' : num(recipe.per_serving.energy * recipe.servings, 1) + ' kcal'))))),
+              h('td', {class: 'num'}, recipe.per_serving.energy === null ? 'n/a' : num(recipe.per_serving.energy * recipe.servings, 1) + ' kcal')))))),
         allNutrients(recipe.per_serving, null),
         versionsCard(recipe.versions, recipe.version))));
   return {title: recipe.name + ' · Custom Recipes', node};

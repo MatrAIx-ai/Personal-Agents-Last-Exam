@@ -27,18 +27,19 @@ test('foods: search ranks by tier (first segment, leading word, word, substring)
   assert.deepEqual(Object.keys(exact.items[0]), ['id', 'version', 'kind', 'name', 'category', 'serving', 'energy_per_serving',
     'energy_per_100g', 'created_at', 'updated_at', 'source']);
   assert.equal(exact.items[0].source, null, 'custom foods have no FDC source');
-  // "apple": the raw apples come before juices, sauces and pies; fdc 171688 is in the top 3.
+  // "apple": foods that are apples come before juices, sauces, pies and branded products; the plain raw apple is first.
   const apple = f.call(T('foods.search'), {query: '  Apple ', scope: 'catalog', limit: 50});
   const ids = apple.items.map(i => i.id);
-  assert.ok(ids.slice(0, 3).includes('fdc-171688'), 'Apples, raw, with skin ranks in the top 3: ' + ids.slice(0, 3));
-  assert.equal(apple.items[0].name, 'Apples, raw, without skin');
+  const isApple = i => /^apples?$/i.test(i.name.split(',')[0]), at = ids.indexOf('fdc-171688');
+  assert.equal(apple.items[0].name, 'Apple, raw');
+  assert.ok(at > 0 && apple.items.slice(0, at).every(isApple), 'only apples rank above Apples, raw, with skin (at ' + at + ')');
+  const firstOther = apple.items.findIndex(i => !isApple(i));
+  assert.ok(apple.items.slice(firstOther).every(i => !isApple(i)), 'every apple comes before every other food');
   // Each catalog item names its FDC dataset and release, so near-identical names can be told apart.
   for (const i of apple.items) {
     const food = catalog().foods.get(i.id) || [...catalog().foods.values()].find(x => x.id === i.id);
     assert.deepEqual(i.source, {dataset: catalog().releases.get(food.release).dataset, release: food.release, fdc_id: food.fdc_id});
   }
-  const juice = apple.items.findIndex(i => i.name.startsWith('Apple juice'));
-  assert.ok(juice > 0 && apple.items.slice(0, juice).every(i => i.name.startsWith('Apples, ')), 'every "Apples, ..." food before juice');
   assert.equal(apple.total, catalog().foodList.filter(x => x.name.toLowerCase().includes('apple')).length);
   // Tiers never go back down, and within a tier: fewer comma segments, then the shorter name, then the name.
   const key = i => [tierOf(i.name, 'apple'), i.name.split(',').length, i.name.length];
@@ -47,10 +48,15 @@ test('foods: search ranks by tier (first segment, leading word, word, substring)
     const cmp = a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || apple.items[k - 1].name.localeCompare(apple.items[k].name, 'en');
     assert.ok(cmp < 0, apple.items[k - 1].name + ' before ' + apple.items[k].name);
   }
-  assert.deepEqual([...new Set(apple.items.map(i => tierOf(i.name, 'apple')))], [0, 1, 2, 3], 'all four tiers occur for "apple"');
+  const quinoa = f.call(T('foods.search'), {query: 'quinoa', scope: 'catalog', limit: 50}).items.map(i => tierOf(i.name, 'quinoa'));
+  assert.deepEqual(quinoa, [...quinoa].sort(), 'tiers never go back down for "quinoa"');
+  const greek = f.call(T('foods.search'), {query: 'greek yogurt', scope: 'catalog', limit: 10}).items.map(i => i.name);
+  assert.ok(greek.slice(0, 5).some(n => n.startsWith('Yogurt, Greek')), 'words in another order rank with the leading matches: ' + greek);
   for (const i of apple.items) assert.deepEqual([i.created_at, i.updated_at], [null, null], 'catalog foods have no recency');
   // The plural rule ("Bananas, raw" for "banana"), and multi-word queries still match every word anywhere.
-  assert.equal(f.call(T('foods.search'), {query: 'banana', scope: 'catalog'}).items[0].id, 'fdc-173944');
+  const banana = f.call(T('foods.search'), {query: 'banana', scope: 'catalog'}).items.map(i => i.name);
+  assert.equal(banana[0], 'Banana, raw');
+  assert.ok(banana.indexOf('Bananas, raw') > 0 && banana.indexOf('Bananas, raw') < 5, 'the plural first segment counts: ' + banana);
   const words = f.call(T('foods.search'), {query: 'chicken breast', scope: 'catalog', limit: 50});
   assert.ok(words.total > 0 && words.items.every(i => ['chicken', 'breast'].every(w => i.name.toLowerCase().includes(w))));
   const all = f.call(T('foods.search'), {});

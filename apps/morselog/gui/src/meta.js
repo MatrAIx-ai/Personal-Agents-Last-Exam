@@ -21,6 +21,7 @@ export function foodIcon(food) {
 }
 
 export const MEALS = [
+  {id: 'uncategorized', name: 'Uncategorized', icon: 'meal-uncategorized'},
   {id: 'breakfast', name: 'Breakfast', icon: 'meal-breakfast'},
   {id: 'lunch', name: 'Lunch', icon: 'meal-lunch'},
   {id: 'dinner', name: 'Dinner', icon: 'meal-dinner'},
@@ -28,33 +29,115 @@ export const MEALS = [
 ];
 export const mealName = id => MEALS.find(m => m.id === id)?.name || id;
 
-// Nutrient table layout of the diary and targets pages. `derived` rows are display-only (net carbs).
-export const NUTRIENT_GROUPS = [
-  {id: 'general', name: 'General', rows: [{id: 'energy'}, {id: 'alcohol'}, {id: 'caffeine'}, {id: 'water'}]},
-  {id: 'carbohydrates', name: 'Carbohydrates', rows: [{id: 'carbs'}, {id: 'net_carbs', derived: true, indent: 1}, {id: 'fiber', indent: 1}, {id: 'sugars', indent: 1}]},
-  {id: 'lipids', name: 'Lipids', rows: [{id: 'fat'}, {id: 'saturated', indent: 1}, {id: 'monounsaturated', indent: 1}, {id: 'polyunsaturated', indent: 1}, {id: 'trans', indent: 1}, {id: 'cholesterol'}]},
-  {id: 'protein', name: 'Protein', rows: [{id: 'protein'}]},
-  {id: 'vitamins', name: 'Vitamins', rows: ['vitamin_a', 'vitamin_c', 'vitamin_d', 'vitamin_e', 'vitamin_k', 'thiamin', 'riboflavin', 'niacin', 'vitamin_b6', 'folate', 'vitamin_b12'].map(id => ({id}))},
-  {id: 'minerals', name: 'Minerals', rows: ['calcium', 'copper', 'iron', 'magnesium', 'phosphorus', 'potassium', 'selenium', 'sodium', 'zinc'].map(id => ({id}))}
-];
-export const HIGHLIGHTED = [['fiber', 'Fiber'], ['iron', 'Iron'], ['calcium', 'Calcium'], ['vitamin_a', 'Vit. A'], ['vitamin_c', 'Vit. C'],
-  ['vitamin_b12', 'Vit. B12'], ['folate', 'Folate'], ['potassium', 'Potassium']];
-
-// The 34 registry nutrients (id, name, unit) for forms that list every nutrient (filters, custom foods, targets).
+// The nutrient registry for the page: id, name, unit, group, whether the diary shows it by default, and its indent in
+// the nutrient tables. tests/workflows/model.cjs checks it against data/nutrients.json.
 export const NUTRIENTS = [
-  ['energy', 'Energy', 'kcal'], ['alcohol', 'Alcohol', 'g'], ['caffeine', 'Caffeine', 'mg'], ['water', 'Water', 'g'],
-  ['carbs', 'Carbs', 'g'], ['fiber', 'Fiber', 'g'], ['sugars', 'Sugars', 'g'], ['fat', 'Fat', 'g'], ['saturated', 'Saturated', 'g'],
-  ['monounsaturated', 'Monounsaturated', 'g'], ['polyunsaturated', 'Polyunsaturated', 'g'], ['trans', 'Trans fats', 'g'],
-  ['cholesterol', 'Cholesterol', 'mg'], ['protein', 'Protein', 'g'], ['vitamin_a', 'Vitamin A', 'µg'], ['vitamin_c', 'Vitamin C', 'mg'],
-  ['vitamin_d', 'Vitamin D', 'µg'], ['vitamin_e', 'Vitamin E', 'mg'], ['vitamin_k', 'Vitamin K', 'µg'], ['thiamin', 'Thiamin (B1)', 'mg'],
-  ['riboflavin', 'Riboflavin (B2)', 'mg'], ['niacin', 'Niacin (B3)', 'mg'], ['vitamin_b6', 'Vitamin B6', 'mg'], ['folate', 'Folate', 'µg'],
-  ['vitamin_b12', 'Vitamin B12', 'µg'], ['calcium', 'Calcium', 'mg'], ['copper', 'Copper', 'mg'], ['iron', 'Iron', 'mg'],
-  ['magnesium', 'Magnesium', 'mg'], ['phosphorus', 'Phosphorus', 'mg'], ['potassium', 'Potassium', 'mg'], ['selenium', 'Selenium', 'µg'],
-  ['sodium', 'Sodium', 'mg'], ['zinc', 'Zinc', 'mg']
-].map(([id, name, unit]) => ({id, name, unit}));
+  ['energy', 'Energy', 'kcal', 'general', true, 0],
+  ['alcohol', 'Alcohol', 'g', 'general', true, 0],
+  ['ash', 'Ash', 'g', 'general', false, 0],
+  ['beta_hydroxybutyrate', 'Beta-Hydroxybutyrate', 'g', 'general', false, 0],
+  ['caffeine', 'Caffeine', 'mg', 'general', true, 0],
+  ['oxalate', 'Oxalate', 'mg', 'general', true, 0],
+  ['phytate', 'Phytate', 'mg', 'general', true, 0],
+  ['water', 'Water', 'g', 'general', true, 0],
+  ['carbs', 'Carbs', 'g', 'carbohydrates', true, 0],
+  ['fiber', 'Fiber', 'g', 'carbohydrates', true, 1],
+  ['insoluble_fiber', 'Insoluble Fiber', 'g', 'carbohydrates', true, 2],
+  ['soluble_fiber', 'Soluble Fiber', 'g', 'carbohydrates', true, 2],
+  ['starch', 'Starch', 'g', 'carbohydrates', true, 1],
+  ['sugars', 'Sugars', 'g', 'carbohydrates', true, 1],
+  ['allulose', 'Allulose', 'g', 'carbohydrates', false, 2],
+  ['fructose', 'Fructose', 'g', 'carbohydrates', false, 2],
+  ['galactose', 'Galactose', 'g', 'carbohydrates', false, 2],
+  ['glucose', 'Glucose', 'g', 'carbohydrates', false, 2],
+  ['lactose', 'Lactose', 'g', 'carbohydrates', false, 2],
+  ['maltose', 'Maltose', 'g', 'carbohydrates', false, 2],
+  ['sucrose', 'Sucrose', 'g', 'carbohydrates', false, 2],
+  ['added_sugars', 'Added Sugars', 'g', 'carbohydrates', true, 2],
+  ['sugar_alcohol', 'Sugar Alcohol', 'g', 'carbohydrates', false, 1],
+  ['fat', 'Fat', 'g', 'lipids', true, 0],
+  ['monounsaturated', 'Monounsaturated', 'g', 'lipids', true, 1],
+  ['polyunsaturated', 'Polyunsaturated', 'g', 'lipids', true, 1],
+  ['omega_3', 'Omega-3', 'g', 'lipids', true, 2],
+  ['ala', 'ALA', 'g', 'lipids', true, 3],
+  ['dha', 'DHA', 'g', 'lipids', true, 3],
+  ['epa', 'EPA', 'g', 'lipids', true, 3],
+  ['omega_6', 'Omega-6', 'g', 'lipids', true, 2],
+  ['aa', 'AA', 'g', 'lipids', true, 3],
+  ['la', 'LA', 'g', 'lipids', true, 3],
+  ['saturated', 'Saturated', 'g', 'lipids', true, 1],
+  ['trans', 'Trans-Fats', 'g', 'lipids', true, 1],
+  ['cholesterol', 'Cholesterol', 'mg', 'lipids', true, 0],
+  ['phytosterol', 'Phytosterol', 'mg', 'lipids', false, 0],
+  ['protein', 'Protein', 'g', 'protein', true, 0],
+  ['alanine', 'Alanine', 'g', 'protein', false, 1],
+  ['arginine', 'Arginine', 'g', 'protein', false, 1],
+  ['aspartic_acid', 'Aspartic acid', 'g', 'protein', false, 1],
+  ['cystine', 'Cystine', 'g', 'protein', true, 1],
+  ['glutamic_acid', 'Glutamic acid', 'g', 'protein', false, 1],
+  ['glycine', 'Glycine', 'g', 'protein', false, 1],
+  ['histidine', 'Histidine', 'g', 'protein', true, 1],
+  ['hydroxyproline', 'Hydroxyproline', 'g', 'protein', false, 1],
+  ['isoleucine', 'Isoleucine', 'g', 'protein', true, 1],
+  ['leucine', 'Leucine', 'g', 'protein', true, 1],
+  ['lysine', 'Lysine', 'g', 'protein', true, 1],
+  ['methionine', 'Methionine', 'g', 'protein', true, 1],
+  ['phenylalanine', 'Phenylalanine', 'g', 'protein', true, 1],
+  ['proline', 'Proline', 'g', 'protein', false, 1],
+  ['serine', 'Serine', 'g', 'protein', false, 1],
+  ['threonine', 'Threonine', 'g', 'protein', true, 1],
+  ['tryptophan', 'Tryptophan', 'g', 'protein', true, 1],
+  ['tyrosine', 'Tyrosine', 'g', 'protein', true, 1],
+  ['valine', 'Valine', 'g', 'protein', true, 1],
+  ['thiamin', 'B1 (Thiamin)', 'mg', 'vitamins', true, 0],
+  ['riboflavin', 'B2 (Riboflavin)', 'mg', 'vitamins', true, 0],
+  ['niacin', 'B3 (Niacin)', 'mg', 'vitamins', true, 0],
+  ['pantothenic_acid', 'B5 (Pantothenic Acid)', 'mg', 'vitamins', true, 0],
+  ['vitamin_b6', 'B6 (Pyridoxine)', 'mg', 'vitamins', true, 0],
+  ['vitamin_b12', 'B12 (Cobalamin)', 'µg', 'vitamins', true, 0],
+  ['biotin', 'Biotin', 'µg', 'vitamins', false, 0],
+  ['choline', 'Choline', 'mg', 'vitamins', false, 0],
+  ['folate', 'Folate', 'µg', 'vitamins', true, 0],
+  ['vitamin_a', 'Vitamin A', 'µg', 'vitamins', true, 0],
+  ['alpha_carotene', 'Alpha-carotene', 'µg', 'vitamins', false, 1],
+  ['beta_carotene', 'Beta-carotene', 'µg', 'vitamins', false, 1],
+  ['beta_cryptoxanthin', 'Beta-cryptoxanthin', 'µg', 'vitamins', false, 1],
+  ['lutein_zeaxanthin', 'Lutein+Zeaxanthin', 'µg', 'vitamins', false, 1],
+  ['lycopene', 'Lycopene', 'µg', 'vitamins', false, 1],
+  ['retinol', 'Retinol', 'µg', 'vitamins', false, 1],
+  ['vitamin_c', 'Vitamin C', 'mg', 'vitamins', true, 0],
+  ['vitamin_d', 'Vitamin D', 'µg', 'vitamins', true, 0],
+  ['vitamin_e', 'Vitamin E', 'mg', 'vitamins', true, 0],
+  ['beta_tocopherol', 'Beta Tocopherol', 'mg', 'vitamins', false, 1],
+  ['delta_tocopherol', 'Delta Tocopherol', 'mg', 'vitamins', false, 1],
+  ['gamma_tocopherol', 'Gamma Tocopherol', 'mg', 'vitamins', false, 1],
+  ['vitamin_k', 'Vitamin K', 'µg', 'vitamins', true, 0],
+  ['calcium', 'Calcium', 'mg', 'minerals', true, 0],
+  ['chromium', 'Chromium', 'µg', 'minerals', false, 0],
+  ['copper', 'Copper', 'mg', 'minerals', true, 0],
+  ['fluoride', 'Fluoride', 'µg', 'minerals', false, 0],
+  ['iodine', 'Iodine', 'µg', 'minerals', false, 0],
+  ['iron', 'Iron', 'mg', 'minerals', true, 0],
+  ['magnesium', 'Magnesium', 'mg', 'minerals', true, 0],
+  ['manganese', 'Manganese', 'mg', 'minerals', true, 0],
+  ['molybdenum', 'Molybdenum', 'µg', 'minerals', false, 0],
+  ['phosphorus', 'Phosphorus', 'mg', 'minerals', true, 0],
+  ['potassium', 'Potassium', 'mg', 'minerals', true, 0],
+  ['selenium', 'Selenium', 'µg', 'minerals', true, 0],
+  ['sodium', 'Sodium', 'mg', 'minerals', true, 0],
+  ['zinc', 'Zinc', 'mg', 'minerals', true, 0]
+].map(([id, name, unit, group, visible, indent]) => ({id, name, unit, group, visible, indent}));
 export const NUTRIENT = new Map(NUTRIENTS.map(n => [n.id, n]));
 export const nutrientName = id => id === 'net_carbs' ? 'Net Carbs' : NUTRIENT.get(id)?.name || id;
 export const nutrientUnit = id => id === 'net_carbs' ? 'g' : NUTRIENT.get(id)?.unit || '';
+
+// The six nutrient tables of the diary, the food pages and Targets. Net carbs is worked out on the page (`derived`).
+export const NUTRIENT_GROUPS = [['general', 'General'], ['carbohydrates', 'Carbohydrates'], ['lipids', 'Lipids'], ['protein', 'Protein'],
+  ['vitamins', 'Vitamins'], ['minerals', 'Minerals']].map(([id, name]) => ({id, name, rows: NUTRIENTS.filter(n => n.group === id)
+  .flatMap(n => n.id === 'carbs' ? [n, {id: 'net_carbs', derived: true, visible: true, indent: 1}] : [n])}));
+export const HIGHLIGHTED = [['fiber', 'Fiber'], ['iron', 'Iron'], ['calcium', 'Calcium'], ['vitamin_a', 'Vit. A'], ['vitamin_c', 'Vit. C'],
+  ['vitamin_b12', 'Vit. B12'], ['folate', 'Folate'], ['potassium', 'Potassium']];
+
 // The four a custom food must report, then the rest in registry order.
 export const REQUIRED_NUTRIENTS = ['energy', 'protein', 'carbs', 'fat'];
 

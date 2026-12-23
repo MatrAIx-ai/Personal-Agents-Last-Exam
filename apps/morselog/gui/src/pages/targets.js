@@ -181,7 +181,7 @@ export async function targetsPage(ctx) {
       const row = rowsBy.get(spec.id);
       if (!row) return null;
       return h('tr', {dataset: {nutrient: row.nutrient}},
-        h('td', {class: spec.indent ? 'indent-1' : ''}, row.name),
+        h('td', {class: spec.indent ? 'indent-' + spec.indent : ''}, row.name),
         h('td', {class: 'num'}, row.minimum === null ? '–' : grouped(row.minimum, 1)),
         h('td', {class: 'num'}, row.maximum === null ? '–' : grouped(row.maximum, 1)),
         h('td', {}, row.unit),
@@ -194,8 +194,8 @@ export async function targetsPage(ctx) {
     h('h2', {class: 'card-title card-title-lg'}, 'Nutrient Targets'),
     h('p', {class: 'card-desc'}, 'Edit the minimum and maximum of any nutrient. Each change is saved as a new version from the date you choose.'),
     tabsEl,
-    h('table', {class: 'data-table targets-table'}, h('thead', {}, h('tr', {}, h('th', {}, 'Nutrient'), h('th', {class: 'num'}, 'Minimum'), h('th', {class: 'num'}, 'Maximum'),
-      h('th', {}, 'Units'), h('th', {}, 'Set by'), h('th', {class: 'act'}, ''))), tbody));
+    h('div', {class: 'table-scroll'}, h('table', {class: 'data-table targets-table'}, h('thead', {}, h('tr', {}, h('th', {}, 'Nutrient'), h('th', {class: 'num'}, 'Minimum'), h('th', {class: 'num'}, 'Maximum'),
+      h('th', {}, 'Units'), h('th', {}, 'Set by'), h('th', {class: 'act'}, ''))), tbody)));
 
   // ---- version history ----
   const versions = hist.versions.slice().reverse();

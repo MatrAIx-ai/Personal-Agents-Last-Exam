@@ -4,7 +4,7 @@
 import {h, icon, link, clear} from '../dom.js';
 import {read, writeForm} from '../bridge.js';
 import {ring, bar} from '../charts.js';
-import {MEALS, NUTRIENT_GROUPS, HIGHLIGHTED, DAY_STATUS, LATER, NOT_OFFERED, reason, foodIcon, nutrientName, nutrientUnit, errorText, BIO_KINDS, GLUCOSE_CONTEXT} from '../meta.js';
+import {MEALS, NUTRIENT, NUTRIENT_GROUPS, HIGHLIGHTED, DAY_STATUS, LATER, NOT_OFFERED, reason, foodIcon, nutrientName, nutrientUnit, errorText, BIO_KINDS, GLUCOSE_CONTEXT} from '../meta.js';
 import {dateMedium, dateNoYear, dateDay, addDays, num, grouped, pct, foodName, unitText, time, monthBounds, addMonths, parseDate, monthYear, weekday} from '../format.js';
 import {toast} from '../dialog.js';
 import {openAddFood} from '../dialogs/add-food.js';
@@ -73,7 +73,8 @@ function nutrientRow(spec, view, rows) {
   if (row && row.override) name.append(h('span', {class: 'badge badge-override'}, 'override'));
   if (absent && view.totals.entries) name.append(h('span', {class: 'na', title: 'Not reported for ' + absent + ' of ' + view.totals.entries + ' foods'}, absent + ' n/a'));
   const amount = h('td', {class: 'n-amount'}, value === null || value === undefined ? 'n/a' : num(value, 1, 1) + ' ' + nutrientUnit(spec.id));
-  const p = target ? pct(value || 0, target) : null;
+  // No food reports it: there is no total to measure, so no percent either (never 0%).
+  const p = target && value !== null && value !== undefined ? pct(value, target) : null;
   const barCell = h('td', {class: 'n-bar'}, p === null ? h('span', {class: 'dashes'}, '–   –   –   –') : bar(p / 100, color));
   const pctCell = h('td', {class: 'n-pct', title: p === null ? null : p + '% ' + basis, dataset: {basis: basis.split(',')[0]}}, p === null ? '' : p + '%');
   return h('tr', {class: 'n-row', dataset: {nutrient: spec.id, status: row ? row.status : 'unset'}}, name, amount, barCell, pctCell);
@@ -83,7 +84,7 @@ function nutrientTables(view) {
   const rows = new Map(view.targets.rows.map(r => [r.nutrient, r]));
   const table = g => h('section', {class: 'ngroup', dataset: {group: g.id}},
     h('h3', {class: 'ngroup-head'}, g.name),
-    h('table', {class: 'ntable'}, h('tbody', {}, g.rows.map(spec => nutrientRow(spec, view, rows)))));
+    h('table', {class: 'ntable'}, h('tbody', {}, g.rows.filter(spec => spec.visible).map(spec => nutrientRow(spec, view, rows)))));
   const left = NUTRIENT_GROUPS.filter(g => ['general', 'carbohydrates', 'lipids', 'protein'].includes(g.id)).map(table);
   const right = NUTRIENT_GROUPS.filter(g => ['vitamins', 'minerals'].includes(g.id)).map(table);
   return h('div', {class: 'ntables'}, h('div', {class: 'ncol'}, left), h('div', {class: 'ncol'}, right));
@@ -100,10 +101,12 @@ function highlights(view) {
 }
 
 function nutritionScore(view) {
-  const judged = view.targets.rows.filter(r => r.status !== 'unset');
+  // Only the nutrients the tables below show, and only those the day's foods report.
+  const shown = view.targets.rows.filter(r => NUTRIENT.get(r.nutrient)?.visible);
+  const judged = shown.filter(r => r.status !== 'unset' && r.status !== 'not_reported');
   const met = judged.filter(r => r.status === 'within').length;
   const p = judged.length ? Math.round(met / judged.length * 100) : null;
-  const notAvailable = view.targets.rows.filter(r => r.value === null).length;
+  const notAvailable = shown.filter(r => r.value === null).length;
   return h('div', {class: 'score-row'},
     ring({size: 78, stroke: 7, fraction: p === null ? 0 : p / 100, color: 'ring-teal', value: p === null ? '–' : p + '%', label: 'Targets met'}),
     h('div', {class: 'score-box'},

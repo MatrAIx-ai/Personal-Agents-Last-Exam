@@ -210,6 +210,10 @@ textarea { width: 100%; resize: vertical; line-height: 1.45; }
 .data-table .act { width: 80px; text-align: right; }
 .data-table .group-row th { background: var(--head); color: var(--ink); text-transform: none; letter-spacing: 0; font-size: 13.5px; }
 .indent-1 { padding-left: 28px !important; }
+.indent-2 { padding-left: 46px !important; }
+.indent-3 { padding-left: 64px !important; }
+/* A table wider than its card scrolls inside the card, never the page. */
+.table-scroll { overflow-x: auto; }
 
 /* charts */
 .ring { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -270,7 +274,7 @@ textarea { width: 100%; resize: vertical; line-height: 1.45; }
 .menu img { width: 18px; height: 18px; }
 
 .diary-cols, .entry {
-  display: grid; grid-template-columns: 22px minmax(0, 1fr) 64px 300px 84px 40px; column-gap: 12px; align-items: center;
+  display: grid; grid-template-columns: 22px minmax(0, 1.35fr) 64px minmax(0, 1fr) 84px 32px; column-gap: 12px; align-items: center;
 }
 .diary-cols { padding: 4px 12px 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .c-desc { grid-column: 2; }
@@ -293,7 +297,7 @@ textarea { width: 100%; resize: vertical; line-height: 1.45; }
 .e-amount, .e-energy { text-align: right; font-variant-numeric: tabular-nums; }
 .e-unit { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
 .e-kcal { color: var(--muted); }
-.entry-bio { grid-template-columns: 22px minmax(0, 1fr) 380px 100px; }
+.entry-bio { grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) 84px; }
 .e-time { text-align: right; color: var(--muted); }
 .entry-note { display: block; padding: 8px 12px 8px 46px; }
 .note-text { white-space: pre-wrap; color: var(--ink-2); }
@@ -302,7 +306,7 @@ textarea { width: 100%; resize: vertical; line-height: 1.45; }
 .energy-card { display: grid; grid-template-columns: 1fr 1fr; padding: 20px 24px; }
 .energy-left { padding-right: 24px; border-right: 1px solid var(--line); }
 .energy-right { padding-left: 24px; }
-.energy-rings { display: flex; justify-content: space-around; align-items: flex-start; padding-top: 10px; }
+.energy-rings { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: flex-start; gap: 12px 8px; padding-top: 10px; }
 .macro { margin-bottom: 11px; }
 .macro-line { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; font-size: 13.5px; }
 .macro-val { color: var(--ink-2); }
@@ -314,7 +318,7 @@ textarea { width: 100%; resize: vertical; line-height: 1.45; }
 .score-box { flex: 1; padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--radius); }
 .score-title { margin: 0 0 4px; font-weight: 600; font-size: 16px; }
 .score-text { margin: 0; font-size: 13.5px; color: var(--ink-2); }
-.highlights { display: flex; justify-content: space-between; padding: 4px 0 22px; }
+.highlights { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 8px; padding: 4px 0 22px; }
 .ntables { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
 .ncol { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .ngroup { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
@@ -322,10 +326,10 @@ textarea { width: 100%; resize: vertical; line-height: 1.45; }
 .ntable { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13.5px; }
 .n-row td { height: 37px; padding: 0 10px; border-top: 1px solid var(--line-2); }
 .n-row:nth-child(even) { background: var(--zebra); }
-.n-name { width: 44%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.n-amount { width: 20%; text-align: right; font-variant-numeric: tabular-nums; }
-.n-bar { width: 24%; }
-.n-pct { width: 12%; text-align: right; font-variant-numeric: tabular-nums; }
+.n-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.n-amount { width: 92px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.n-bar { width: 22%; }
+.n-pct { width: 62px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dashes { color: #b6bfbb; letter-spacing: .25em; white-space: pre; }
 .na { margin-left: 6px; padding: 0 6px; border-radius: 8px; background: #f0f2ef; color: var(--muted); font-size: 11px; }
 .n-row .badge { margin-left: 6px; }
@@ -518,6 +522,7 @@ dialog.modal-food { position: fixed; inset: 15px auto auto 4vw; margin: 0; width
 .r-src { width: 170px; }
 .source { font-size: 14px; font-weight: 600; }
 .source-usda { color: #2f5f9e; }
+.source-brand { color: #8a5a16; }
 .source-custom { color: var(--accent-dark); }
 .source-recipe { color: #7a4fa0; }
 .results-status { margin: 6px 10px; font-size: 13px; color: var(--muted); }
@@ -594,3 +599,112 @@ dialog.modal-bio { position: fixed; inset: 15px auto auto 9vw; margin: 0; width:
 .total-note { font-weight: 600; }
 .wide { flex: 1 1 100%; }
 .grow { flex: 1; }
+
+/* ---------- narrower windows ---------- */
+.rail-toggle, .rail-scrim { display: none; }
+
+/* The reference puts the date and target cards above the diary from about 1400 px down. */
+@media (max-width: 1420px) {
+  .diary-grid { grid-template-columns: minmax(0, 1fr); }
+  .diary-side { order: -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+  .day-card .day-counts { margin-bottom: 8px; }
+  .calendar { right: auto; width: min(300px, calc(100vw - 32px)); }
+  .detail-grid { grid-template-columns: 320px minmax(0, 1fr); }
+}
+/* ... and shows the nutrient groups in one column from about 1100 px down. */
+@media (max-width: 1120px) {
+  .ntables { grid-template-columns: minmax(0, 1fr); }
+  .diary-side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .day-card { grid-column: 1 / -1; }
+  .diary-toolbar { flex-wrap: wrap; }
+  .tool-later { order: 9; flex-basis: 100%; }
+  .detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .page-head { flex-wrap: wrap; }
+}
+/* The rail becomes a menu opened from the top strip. */
+@media (max-width: 900px) {
+  .shell { background: none; }
+  .rail { visibility: hidden; transform: translateX(-100%); transition: transform .16s ease, visibility .16s; z-index: 32; max-width: 86vw; }
+  .rail-open .rail { visibility: visible; transform: none; }
+  .rail-open .rail-scrim { display: block; position: fixed; inset: 0; z-index: 31; border: 0; padding: 0; background: rgba(15, 25, 23, .5); }
+  .main { margin-left: 0; }
+  .topbar { padding: 0 12px; gap: 10px; }
+  .topbar-end { gap: 10px; min-width: 0; }
+  .topbar-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: auto; }
+  .rail-toggle { display: inline-flex; }
+  .page { padding: 16px 12px 40px; }
+}
+@media (prefers-reduced-motion: reduce) { .rail { transition: none; } }
+
+/* Phones: the same information in the same order, one column wide. */
+@media (max-width: 640px) {
+  .account-chip .account-name { display: none; }
+  .today-chip { padding: 4px 9px; font-size: 12px; white-space: nowrap; }
+  .card { padding: 16px 14px; }
+  .card-head { flex-wrap: wrap; }
+  .page-head { gap: 14px; }
+  .page-title { font-size: 23px; }
+
+  .diary-side { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .diary-main { gap: 16px; }
+  .diary-card { padding: 8px 8px 12px; }
+  .diary-toolbar { flex-wrap: wrap; padding: 2px 0 10px; }
+  .tool { padding: 7px 8px; font-size: 13.5px; letter-spacing: .02em; }
+  .tool-later { order: 9; flex-basis: 100%; margin-left: 8px; }
+  .diary-cols { display: none; }
+  .banner + .diary-cols + .meal, .diary-cols + .meal { border-top: 1px solid var(--line); }
+  .meal-head { flex-wrap: wrap; padding: 6px 6px 6px 10px; }
+  .meal-name { flex: 1; }
+  .meal-sum { order: 5; flex-basis: 100%; margin: 0 0 2px; font-size: 12.5px; }
+  /* A food row reads name over "amount unit", with the energy on the right; the name wraps instead of being cut. */
+  .entry { grid-template-columns: 22px auto minmax(0, 1fr) auto auto; column-gap: 8px; row-gap: 1px; padding: 8px 10px; }
+  .entry > .food-icon { grid-row: 1 / span 2; }
+  .entry .e-name { grid-column: 2 / 4; white-space: normal; overflow-wrap: anywhere; }
+  .entry .e-amount { grid-column: 2; grid-row: 2; font-size: 13px; color: var(--ink-2); }
+  .entry .e-unit { grid-column: 3; grid-row: 2; font-size: 13px; white-space: normal; }
+  .entry .e-energy { grid-column: 4; grid-row: 1; }
+  .entry .e-kcal { grid-column: 5; grid-row: 1; }
+  .entry-bio .e-bio { grid-column: 2 / 4; grid-row: 2; font-size: 13px; }
+  .entry-bio .e-time { grid-column: 4 / 6; grid-row: 1; }
+  .entry-note { display: block; padding: 8px 10px; }
+  .entry-empty { padding-left: 10px; }
+
+  .energy-card { grid-template-columns: minmax(0, 1fr); padding: 16px 14px; }
+  .energy-left { padding: 0 0 16px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .energy-right { padding: 16px 0 0; }
+  .nutrients-card { padding: 16px 12px; }
+  .score-row { flex-direction: column; align-items: stretch; gap: 14px; }
+  .highlights { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 4px; }
+  .n-row td { padding: 0 8px; }
+  .n-amount { width: 86px; }
+  .n-bar { width: 18%; }
+  .n-pct { width: 54px; }
+
+  .list-card { padding: 10px 12px 14px; }
+  .list-tools { flex-wrap: wrap; gap: 10px; }
+  .list-search, .sort-select { flex: 1 1 100%; }
+  .card-actions, .detail-actions { flex-wrap: wrap; }
+  .detail-head { flex-wrap: wrap; }
+  .list-row { height: auto; min-height: 44px; padding: 6px 8px; }
+  .recipes-page .list-row { height: auto; }
+  .row-name { white-space: normal; }
+
+  .box { padding: 14px 12px; }
+  .box-inner { padding: 14px 12px; }
+  .macro-row { grid-template-columns: 12px minmax(0, 1fr) auto auto; gap: 8px; }
+  .macro-row .macro-k { display: none; }
+  .profile-list { gap: 14px 12px; }
+  .segments { display: flex; }
+  .seg { flex: 1; padding: 8px 6px; }
+  .date-form { flex-wrap: wrap; }
+  .history-item { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .sources li { overflow-wrap: anywhere; }
+  .tabs { flex-wrap: wrap; }
+  .targets-table th, .targets-table .setby { font-size: 12px; letter-spacing: 0; }
+  .data-table th, .data-table td { padding-left: 6px; padding-right: 6px; }
+  .data-table .act { width: auto; }
+
+  .modal-head { padding: 16px 14px 6px; }
+  .modal-body { padding: 6px 14px 12px; }
+  .modal-foot { flex-wrap: wrap; padding: 10px 14px 14px; }
+}

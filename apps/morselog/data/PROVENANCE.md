@@ -5,13 +5,13 @@ comes from Cronometer. The Cronometer captures were used only to choose which fo
 the 14 diary foods, the recipe ingredients and an "apple" search. Those diary foods and amounts were made up by
 the author for the capture account, and the seed's 2026-11-16 repeats them with FoodData Central values. Raw downloads are kept outside the repository in
 a local `<raw>/` folder: `fdc/`, `ods/` and `dga/`. All dates are 2026-12-18
-UTC unless stated.
+UTC unless stated; the Survey and Branded releases were downloaded on 2026-12-22.
 
 | File | What it is | Built by |
 | :--- | :--- | :--- |
-| `catalog.json` | 1,500 generic foods: nutrients per 100 g, household portions, FDC IDs | `tools/build-catalog.cjs` |
-| `nutrients.json` | The 34-nutrient registry (IDs, units, groups, FDC nutrient IDs) | `tools/build-catalog.cjs` |
-| `catalog-manifest.json` | Counts, exclusions, strata and must-include foods behind the catalog | `tools/build-catalog.cjs` |
+| `catalog.json` | 18,770 foods, 5,995 of them branded: nutrients per 100 g (or 100 ml), household portions, FDC IDs | `tools/build-catalog.cjs` |
+| `nutrients.json` | The 94-nutrient registry (IDs, units, groups, FDC nutrient IDs) | `tools/build-catalog.cjs` |
+| `catalog-manifest.json` | Counts, exclusions, branded categories, foods per nutrient and must-include foods behind the catalog | `tools/build-catalog.cjs` |
 | `dri.json` | Default targets (minimums, maximums, percent ranges, energy, protein per kg) | `tools/build-dri.cjs` |
 | `dri-sources.json` | Hand transcription of the DGA and ODS tables, with page and table references | by hand, checked by `tools/build-dri.cjs --raw` |
 | `plausibility.json` | Bounds for biometric readings and exercise, copied from the proposal | by hand |
@@ -36,11 +36,13 @@ node tools/build-dri.cjs --check [--raw <raw>]       # rebuild in memory, requir
 | :--- | :--- | :--- | :--- | :--- | ---: | :--- |
 | `fdc-foundation-2026-10` | Foundation Foods | "October 2026 v2 (CSV)", files dated 2026-10-29; "An issue with the CSV download was corrected on 11/19/2026" (server Last-Modified Thu, 19 Nov 2026 14:27:08 GMT) | https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_foundation_food_csv_2026-10-29.zip | 2026-12-18 05:32 | 4,209,875 | `c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a` |
 | `fdc-sr-legacy-2018-04` | SR Legacy | April 2018, final release (server Last-Modified 25 Oct 2023) | https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip | 2026-12-18 05:31 | 6,074,592 | `b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0` |
+| `fdc-survey-2024-10` | Survey Foods (FNDDS 2021-2023) | files dated 2024-10-31 (server Last-Modified Wed, 22 Jan 2025) | https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_survey_food_csv_2024-10-31.zip | 2026-12-22 21:38 | 3,325,692 | `5ccc25ec2777a8982fbb61378a42f415316173eb11e48c9a8ba4cb19f5a4f29c` |
+| `fdc-branded-2026-10` | Branded Foods | files dated 2026-10-29 (server Last-Modified Thu, 19 Nov 2026) | https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_branded_food_csv_2026-10-29.zip | 2026-12-22 21:38 | 451,954,262 | `8083c1ee3d64d34b2ce5339bfca691b5c46cc675e51a938a64cb7c7eb9eab5e5` |
 
 The first request for the Foundation archive returned a stale cached copy of the uncorrected file (1,127,612
 bytes, Last-Modified 28 Oct 2026, SHA-256 `e396b1ff…ed817`, without `food.csv`, `food_nutrient.csv` or
 `food_portion.csv`). It was deleted and fetched again with `Cache-Control: no-cache`, which returned the
-corrected v2 file above. Branded Foods, Survey (FNDDS) and Experimental Foods were not downloaded.
+corrected v2 file above. Experimental Foods were not downloaded.
 
 Supporting pages saved in `raw/fdc/pages/` (all retrieved 2026-12-18; `robots.txt` is `User-agent: *` /
 `Disallow:` with nothing disallowed):
@@ -71,112 +73,199 @@ SR Legacy has 7,793 foods (its documentation, "Version Current: April 2018", and
 
 ### Selection rule
 
-`tools/build-catalog.cjs` reads the two archives directly (after checking their SHA-256), with Node built-ins
-only and a fixed seed, so the same bytes always give the same catalog.
+`tools/build-catalog.cjs` reads the four archives directly (after checking their SHA-256), with Node built-ins
+only and no random numbers, so the same bytes always give the same catalog.
 
-1. Every Foundation food that passes the rules below. Then the must-include SR Legacy foods. Then a sample of
-   SR Legacy, stratified by FDC food group, up to 1,500 foods in total. The quota is split across the groups by
-   largest remainder, in proportion to each group's eligible pool. The must-include foods count in their group
-   first. The draw uses mulberry32 with seed 20261218.
-2. Rules for both releases, in this order (a food is counted under the first rule it fails):
-   - **Excluded group:** Fast Foods, Restaurant Foods and Baby Foods. Branded Foods are never read.
-   - **Unmapped group:** a food group not in the category table.
-   - **Brand name:** an all-caps token of three or more letters other than USDA, NFS, BBQ or NLEA, or one of 54
-     listed mixed-case brand names.
+1. Every Foundation, SR Legacy and Survey food that passes the rules below, in that order.
+2. Then a sample of Branded Foods. A record qualifies when it is sold in the United States, is not discontinued, has
+   label data modified since 2021-01-01, names a brand, gives a serving in g or ml with a household measure, and has a
+   branded category that maps to a Morselog category. One record is kept per barcode, the latest. The 6,000 places are
+   shared among FDC's branded categories in proportion to the square root of their size. Inside a category the brands
+   take turns, the brand with the most records first, each giving its most recently modified product.
+3. Rules, in this order (a food is counted under the first rule it fails):
+   - **Baby food, formula or human milk:** left out, because the App's targets start at age 19.
+   - **No food group:** the Survey category "Not included in a food category".
    - **Industrial:** "industrial" in the name.
-   - **Negative macro:** energy, protein, fat or carbohydrate below 0. Ten Foundation raw meats and fish have a
-     negative carbohydrate "by difference".
+   - **Negative macro:** energy, protein, fat or carbohydrate below 0 (some Foundation raw meats and fish have a
+     negative carbohydrate "by difference").
    - **Missing macro:** energy, protein, fat or carbohydrate absent.
-   - **Duplicate name:** names are compared case- and space-insensitively. Foundation wins over SR, and a
-     must-include food wins over the sample.
-3. Nutrients are per 100 g, rounded to 4 significant digits. A value FDC does not report stays absent, never 0.
-   Where the registry lists two FDC nutrient IDs, the first available is used. Energy is 1008 (kcal), else
-   2047, else 2048 (Atwater). Folate DFE is 1190, else total folate 1177. Sugars are 2000, else 1063. Folate
-   is left absent for enriched or fortified foods that have no 1190 value, because their total folate would
-   understate DFE. All 34 registry nutrient IDs and units were checked against both releases' `nutrient.csv`.
-4. Portions come from `food_portion.csv`, as "amount unit, modifier", with the gram weight FDC gives. Rows
-   are dropped when they have no grams, no amount, a mass-only label (such as "1 oz"), a brand name or a
-   duplicate label.
-5. Categories: 22 Morselog categories mapped from FDC food groups (`food_category.csv`). Each icon key equals
-   its category ID.
+   - **Impossible label (branded only):** more than 905 kcal, or more than 105 g of macronutrients, per 100.
+   - **Duplicate name:** names are compared case- and space-insensitively. The earlier release wins, and a
+     must-include food wins over the rest of its release.
+4. The registry lists every nutrient of Cronometer's nutrient tables. Nutrients are per 100 g, rounded to 4 significant
+   digits. A value FDC does not report stays absent, never 0. Where the registry lists several FDC nutrient IDs, the
+   first available is used (the fallbacks are counted below). Omega-3 is ALA + EPA + DHA, plus DPA when reported;
+   omega-6 is LA + AA; each total is given only when all its named parts are. Vitamin D given only in IU is divided by
+   40. Folate is left absent where added folic acid would make total folate understate DFE. Beta-hydroxybutyrate,
+   phytate and allulose have no value in any of the four releases, so only a custom food can carry them.
+5. Portions come from `food_portion.csv`, with the gram weight FDC gives. Rows are dropped when they have no grams, no
+   amount, a mass-only label (such as "1 oz") or a duplicate label. A branded food's portion is its label serving.
+6. Branded names are the brand and the product name in title case, with the brand said once and a flavour repeated at
+   the end removed.
+7. Categories: 22 Morselog categories mapped from FDC food groups, Survey (WWEIA) categories and branded categories.
+   Each icon key equals its category ID.
 
 <!-- catalog-stats:start (written by tools/build-catalog.cjs) -->
-| Release | FDC's own count | In the archive | Eligible (before the duplicate-name rule) | In the catalog |
+| Release | FDC's own count | In the archive | Eligible | In the catalog |
 | :--- | ---: | ---: | ---: | ---: |
-| Foundation Foods (`fdc-foundation-2026-10`) | 424 | 424 | 360 | 359 |
-| SR Legacy (`fdc-sr-legacy-2018-04`) | 7,793 | 7,793 | 6,301 | 1,141 |
-| **Total** | | | | **1,500** |
+| Foundation Foods (`fdc-foundation-2026-10`) | 424 | 424 | 364 | 363 |
+| SR Legacy (`fdc-sr-legacy-2018-04`) | 7,793 | 7,793 | 7,402 | 7,313 |
+| Survey (FNDDS) (`fdc-survey-2024-10`) | 5,432 | 5,432 | 5,203 | 5,099 |
+| Branded Foods (`fdc-branded-2026-10`) | 2,010,212 | 2,010,212 (443,370 barcodes) | 178,994 | 5,995 |
+| **Total** | | | | **18,770** |
 
 Foods removed, by rule (a food is counted under the first rule it fails):
 
-| Rule | Foundation | SR Legacy |
-| :--- | ---: | ---: |
-| brand name | 0 | 680 |
-| duplicate name | 1 | 85 |
-| excluded food group | 4 | 766 |
-| industrial item | 0 | 46 |
-| missing energy, protein, fat or carbohydrate | 50 | 0 |
-| negative carbs value | 10 | 0 |
-| not drawn in the stratified sample | 0 | 5075 |
-
-SR Legacy strata (quota 1,141 = 1500 − 359 Foundation foods; mulberry32 seed 20261218):
-
-| FDC food group | Eligible | Must-include | Selected |
-| :--- | ---: | ---: | ---: |
-| American Indian/Alaska Native Foods | 165 | 0 | 30 |
-| Baked Products | 448 | 2 | 82 |
-| Beef Products | 946 | 0 | 174 |
-| Beverages | 265 | 1 | 49 |
-| Breakfast Cereals | 28 | 2 | 5 |
-| Cereal Grains and Pasta | 162 | 1 | 30 |
-| Dairy and Egg Products | 240 | 1 | 44 |
-| Fats and Oils | 167 | 3 | 31 |
-| Finfish and Shellfish Products | 263 | 1 | 48 |
-| Fruits and Fruit Juices | 329 | 16 | 60 |
-| Lamb, Veal, and Game Products | 464 | 0 | 85 |
-| Legumes and Legume Products | 237 | 2 | 44 |
-| Meals, Entrees, and Side Dishes | 72 | 0 | 13 |
-| Nut and Seed Products | 130 | 2 | 24 |
-| Pork Products | 329 | 0 | 60 |
-| Poultry Products | 381 | 2 | 70 |
-| Sausages and Luncheon Meats | 149 | 0 | 27 |
-| Snacks | 135 | 0 | 25 |
-| Soups, Sauces, and Gravies | 217 | 1 | 40 |
-| Spices and Herbs | 62 | 0 | 11 |
-| Sweets | 242 | 4 | 45 |
-| Vegetables and Vegetable Products | 785 | 7 | 144 |
+| Rule | Foundation Foods | SR Legacy | Survey (FNDDS) | Branded Foods |
+| :--- | ---: | ---: | ---: | ---: |
+| baby food, formula or human milk | 0 | 345 | 152 | 0 |
+| baby food, supplement or non-food category | 0 | 0 | 0 | 2,765 |
+| branded category not mapped | 0 | 0 | 0 | 2,391 |
+| duplicate name | 1 | 89 | 104 | 5 |
+| industrial item | 0 | 46 | 0 | 0 |
+| label data older than 2021-01-01 | 0 | 0 | 0 | 241,775 |
+| label values that cannot be right (over 105 g or 905 kcal per 100) | 0 | 0 | 0 | 24 |
+| missing energy, protein, fat or carbohydrate | 50 | 0 | 0 | 108 |
+| negative carbs value | 10 | 0 | 0 | 0 |
+| no brand | 0 | 0 | 0 | 57 |
+| no food group | 0 | 0 | 77 | 0 |
+| no serving size with a household measure | 0 | 0 | 0 | 13,393 |
+| no usable product name | 0 | 0 | 0 | 46 |
+| not in the branded sample | 0 | 0 | 0 | 172,999 |
+| not sold in the United States, or discontinued | 0 | 0 | 0 | 3,119 |
+| oil labelled by volume (its weight is not given) | 0 | 0 | 0 | 876 |
 
 Catalog by category:
 
-| Category | FDC food groups | Foundation | SR Legacy | Total |
-| :--- | :--- | ---: | ---: | ---: |
-| American Indian and Alaska Native Foods (`native-foods`) | American Indian/Alaska Native Foods | 0 | 30 | 30 |
-| Baked Goods (`baked-goods`) | Baked Products | 6 | 82 | 88 |
-| Beef (`beef`) | Beef Products | 15 | 174 | 189 |
-| Beverages (`beverages`) | Beverages; Alcoholic Beverages | 3 | 49 | 52 |
-| Breakfast Cereals (`cereals`) | Breakfast Cereals | 0 | 5 | 5 |
-| Dairy and Eggs (`dairy-eggs`) | Dairy and Egg Products | 41 | 44 | 85 |
-| Fats and Oils (`fats-oils`) | Fats and Oils | 2 | 31 | 33 |
-| Fish and Seafood (`fish-seafood`) | Finfish and Shellfish Products | 22 | 48 | 70 |
-| Fruits (`fruits`) | Fruits and Fruit Juices | 44 | 60 | 104 |
-| Grains and Pasta (`grains-pasta`) | Cereal Grains and Pasta | 72 | 30 | 102 |
-| Lamb, Veal and Game (`lamb-veal-game`) | Lamb, Veal, and Game Products | 0 | 85 | 85 |
-| Legumes (`legumes`) | Legumes and Legume Products | 24 | 44 | 68 |
-| Meals and Side Dishes (`meals-sides`) | Meals, Entrees, and Side Dishes | 0 | 13 | 13 |
-| Nuts and Seeds (`nuts-seeds`) | Nut and Seed Products | 19 | 24 | 43 |
-| Pork (`pork`) | Pork Products | 5 | 60 | 65 |
-| Poultry (`poultry`) | Poultry Products | 7 | 70 | 77 |
-| Sausages and Deli Meats (`sausages-deli`) | Sausages and Luncheon Meats | 14 | 27 | 41 |
-| Snacks (`snacks`) | Snacks | 0 | 25 | 25 |
-| Soups and Sauces (`soups-sauces`) | Soups, Sauces, and Gravies | 2 | 40 | 42 |
-| Spices and Herbs (`spices-herbs`) | Spices and Herbs | 1 | 11 | 12 |
-| Sweets (`sweets`) | Sweets | 1 | 45 | 46 |
-| Vegetables (`vegetables`) | Vegetables and Vegetable Products | 81 | 144 | 225 |
+| Category | Foundation Foods | SR Legacy | Survey (FNDDS) | Branded Foods | Total |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| American Indian and Alaska Native Foods (`native-foods`) | 0 | 165 | 0 | 0 | 165 |
+| Baked Goods (`baked-goods`) | 6 | 517 | 527 | 633 | 1,683 |
+| Beef (`beef`) | 15 | 946 | 39 | 67 | 1,067 |
+| Beverages (`beverages`) | 3 | 366 | 487 | 730 | 1,586 |
+| Breakfast Cereals (`cereals`) | 0 | 194 | 89 | 127 | 410 |
+| Dairy and Eggs (`dairy-eggs`) | 41 | 273 | 318 | 446 | 1,078 |
+| Fats and Oils (`fats-oils`) | 2 | 181 | 77 | 53 | 313 |
+| Fish and Seafood (`fish-seafood`) | 22 | 263 | 150 | 151 | 586 |
+| Fruits (`fruits`) | 44 | 345 | 113 | 75 | 577 |
+| Grains and Pasta (`grains-pasta`) | 72 | 169 | 47 | 141 | 429 |
+| Lamb, Veal and Game (`lamb-veal-game`) | 0 | 464 | 31 | 1 | 496 |
+| Legumes (`legumes`) | 24 | 288 | 115 | 91 | 518 |
+| Meals and Side Dishes (`meals-sides`) | 4 | 498 | 1,498 | 719 | 2,719 |
+| Nuts and Seeds (`nuts-seeds`) | 19 | 132 | 78 | 213 | 442 |
+| Pork (`pork`) | 5 | 336 | 26 | 63 | 430 |
+| Poultry (`poultry`) | 7 | 381 | 221 | 103 | 712 |
+| Sausages and Deli Meats (`sausages-deli`) | 14 | 160 | 80 | 218 | 472 |
+| Snacks (`snacks`) | 0 | 176 | 232 | 509 | 917 |
+| Soups and Sauces (`soups-sauces`) | 2 | 252 | 191 | 656 | 1,101 |
+| Spices and Herbs (`spices-herbs`) | 1 | 62 | 0 | 60 | 123 |
+| Sweets (`sweets`) | 1 | 357 | 199 | 650 | 1,207 |
+| Vegetables (`vegetables`) | 81 | 788 | 581 | 289 | 1,739 |
 
-Nutrient fallbacks used (registry id from the second FDC id): energy from 2047: 268; folate from 1177: 181; sugars from 1063: 131.
-Folate left absent (enriched or fortified, no DFE value, so total folate would understate it): `fdc-790146`, `fdc-790276`, `fdc-789890`, `fdc-789951`, `fdc-2758998`.
-Portions: 1,757 on 1,039 foods; dropped 588 (mass unit (always available)), 3 (amount missing or 0), 2 (brand in label), 1 (duplicate label).
-`catalog.json`: 1,002,102 bytes, SHA-256 `8bb1b064a9fccca659505c3033eb255f58f797b2c7f1f2d4c9222f21ec8f0e9f`.
+Foods that report each nutrient:
+
+| Nutrient | Foundation Foods | SR Legacy | Survey (FNDDS) | Branded Foods |
+| :--- | ---: | ---: | ---: | ---: |
+| Energy | 363 | 7,313 | 5,099 | 5,995 |
+| Alcohol | 0 | 4,971 | 5,099 | 0 |
+| Ash | 363 | 7,310 | 0 | 5 |
+| Beta-Hydroxybutyrate (no FDC value) | 0 | 0 | 0 | 0 |
+| Caffeine | 0 | 4,796 | 5,099 | 3 |
+| Oxalate | 13 | 0 | 0 | 0 |
+| Phytate | 0 | 0 | 0 | 0 |
+| Water | 363 | 7,313 | 5,099 | 2 |
+| Carbs | 363 | 7,313 | 5,099 | 5,995 |
+| Fiber | 200 | 6,783 | 5,099 | 5,232 |
+| Insoluble Fiber | 10 | 0 | 0 | 33 |
+| Soluble Fiber | 10 | 0 | 0 | 44 |
+| Starch | 112 | 1,098 | 0 | 0 |
+| Sugars | 140 | 5,561 | 5,099 | 5,731 |
+| Allulose (no FDC value) | 0 | 0 | 0 | 0 |
+| Fructose | 175 | 1,617 | 0 | 0 |
+| Galactose | 78 | 1,471 | 0 | 0 |
+| Glucose | 175 | 1,612 | 0 | 0 |
+| Lactose | 175 | 1,574 | 0 | 4 |
+| Maltose | 175 | 1,584 | 0 | 0 |
+| Sucrose | 175 | 1,603 | 0 | 0 |
+| Added Sugars | 0 | 0 | 0 | 3,985 |
+| Sugar Alcohol | 0 | 0 | 0 | 82 |
+| Fat | 363 | 7,313 | 5,099 | 5,995 |
+| Monounsaturated | 159 | 6,822 | 5,099 | 731 |
+| Polyunsaturated | 144 | 6,824 | 5,099 | 728 |
+| Omega-3 (summed) | 58 | 5,294 | 5,099 | 0 |
+| ALA | 123 | 6,489 | 5,099 | 0 |
+| DHA | 58 | 5,321 | 5,099 | 0 |
+| EPA | 58 | 5,362 | 5,099 | 0 |
+| Omega-6 (summed) | 115 | 5,850 | 5,099 | 0 |
+| AA | 115 | 5,852 | 5,099 | 0 |
+| LA | 141 | 6,580 | 5,099 | 0 |
+| Saturated | 159 | 6,994 | 5,099 | 5,331 |
+| Trans-Fats | 126 | 4,051 | 0 | 5,244 |
+| Cholesterol | 79 | 6,948 | 5,099 | 5,277 |
+| Phytosterol | 0 | 445 | 0 | 0 |
+| Protein | 363 | 7,313 | 5,099 | 5,995 |
+| Alanine | 102 | 4,852 | 0 | 2 |
+| Arginine | 102 | 4,895 | 0 | 2 |
+| Aspartic acid | 102 | 4,698 | 0 | 1 |
+| Cystine | 102 | 4,759 | 0 | 2 |
+| Glutamic acid | 102 | 4,855 | 0 | 1 |
+| Glycine | 102 | 4,852 | 0 | 2 |
+| Histidine | 113 | 4,901 | 0 | 1 |
+| Hydroxyproline | 86 | 1,406 | 0 | 0 |
+| Isoleucine | 113 | 4,909 | 0 | 1 |
+| Leucine | 113 | 4,908 | 0 | 1 |
+| Lysine | 113 | 4,922 | 0 | 1 |
+| Methionine | 113 | 4,920 | 0 | 1 |
+| Phenylalanine | 113 | 4,904 | 0 | 1 |
+| Proline | 102 | 4,843 | 0 | 2 |
+| Serine | 102 | 4,852 | 0 | 2 |
+| Threonine | 113 | 4,905 | 0 | 1 |
+| Tryptophan | 113 | 4,859 | 0 | 1 |
+| Tyrosine | 102 | 4,876 | 0 | 2 |
+| Valine | 113 | 4,908 | 0 | 1 |
+| B1 (Thiamin) | 207 | 6,924 | 5,099 | 305 |
+| B2 (Riboflavin) | 183 | 6,942 | 5,099 | 298 |
+| B3 (Niacin) | 213 | 6,923 | 5,099 | 344 |
+| B5 (Pantothenic Acid) | 89 | 5,995 | 0 | 84 |
+| B6 (Pyridoxine) | 241 | 6,782 | 5,099 | 217 |
+| B12 (Cobalamin) | 72 | 6,637 | 5,099 | 194 |
+| Biotin | 110 | 0 | 0 | 32 |
+| Choline | 37 | 4,185 | 5,099 | 7 |
+| Folate | 151 | 6,379 | 5,099 | 8 |
+| Vitamin A | 51 | 6,446 | 5,099 | 1,267 |
+| Alpha-carotene | 37 | 4,928 | 5,099 | 0 |
+| Beta-carotene | 37 | 5,013 | 5,099 | 0 |
+| Beta-cryptoxanthin | 37 | 4,917 | 5,099 | 0 |
+| Lutein+Zeaxanthin | 29 | 4,870 | 5,099 | 0 |
+| Lycopene | 36 | 4,890 | 5,099 | 0 |
+| Retinol | 56 | 6,321 | 5,099 | 2 |
+| Vitamin C | 103 | 6,860 | 5,099 | 1,583 |
+| Vitamin D | 74 | 4,767 | 5,099 | 4,171 |
+| Vitamin E | 75 | 5,132 | 5,099 | 4 |
+| Beta Tocopherol | 71 | 1,776 | 0 | 0 |
+| Delta Tocopherol | 71 | 1,758 | 0 | 0 |
+| Gamma Tocopherol | 71 | 1,774 | 0 | 0 |
+| Vitamin K | 81 | 4,617 | 5,099 | 40 |
+| Calcium | 346 | 7,228 | 5,099 | 5,198 |
+| Chromium | 0 | 0 | 0 | 20 |
+| Copper | 346 | 6,808 | 5,099 | 58 |
+| Fluoride | 0 | 444 | 0 | 0 |
+| Iodine | 44 | 0 | 0 | 26 |
+| Iron | 346 | 7,233 | 5,099 | 5,192 |
+| Magnesium | 346 | 6,941 | 5,099 | 158 |
+| Manganese | 346 | 6,211 | 0 | 58 |
+| Molybdenum | 51 | 0 | 0 | 18 |
+| Phosphorus | 346 | 6,987 | 5,099 | 141 |
+| Potassium | 346 | 7,036 | 5,099 | 4,406 |
+| Selenium | 150 | 6,398 | 5,099 | 46 |
+| Sodium | 345 | 7,230 | 5,099 | 5,988 |
+| Zinc | 346 | 6,926 | 5,099 | 152 |
+
+Nutrient fallbacks used (registry id from a later FDC id): vitamin_d from 1110: 878; folate from 1177: 521; ala from 1270: 9,758; la from 1269: 9,987; energy from 2047: 268; cystine from 1232: 84; sugars from 1063: 135.
+Folate left absent (added folic acid or label data without a DFE value, so total folate would understate it): 243 foods.
+Portions: 31,672 on 17,371 foods; dropped 5,388 (not a household measure), 3,314 (mass unit (always available)), 11 (duplicate label), 16 (amount missing or 0).
+Label values given per 100 ml: 821 branded foods; their servings are exact, and a weight typed in grams or ounces counts 1 ml as 1 g.
+`catalog.json`: 7,074,610 bytes, SHA-256 `30d6d34dd5dffbb44f929d4ec14f925dbb266eaab272a08f0b7f520f76eeabdd`.
 <!-- catalog-stats:end -->
 
 ### Must-include foods
@@ -198,15 +287,13 @@ generic FDC food. All are present in `catalog.json`. The full rows, with names a
   `fdc-170108`, soy sauce `fdc-174277`, vegetable (soybean) oil `fdc-172370`, canola oil `fdc-172336`, carrots,
   raw `fdc-170393`, celery, raw `fdc-2346405`, onion, raw `fdc-170000`, onion, cooked `fdc-170001`, lentils,
   boiled `fdc-172421`, vegetable broth `fdc-171583`.
-- **"apple" search:** 18 further apple foods, so that a name search for "apple" returns 33 foods (26 with the
-  word "apple" or "apples"). FDC's own Foundation + SR Legacy search gives 95 hits.
+- **"apple" search:** 18 further apple foods. In the catalog, 219 names have the word "apple" or "apples".
 
 ### Parsed records for env-real-data
 
 `build-catalog.cjs --raw` also writes `raw/fdc/parsed.jsonl` (kind `catalog_foods`, one line per catalog food,
 `source_id` = release ID, `page` = `<release dir>/<member root>food.csv`, plus the CSV row references), for
-`skills/env/skills/env-real-data/scripts/collect_stats.py`. A dry run (`--app apps/morselog --raw raw/fdc
---parsed raw/fdc/parsed.jsonl`, no `--write`) reported 1,500 `catalog_foods` records from 2 raw files and 0 leaks.
+`skills/env/skills/env-real-data/scripts/collect_stats.py`.
 
 ## 2. Default targets (`dri.json`)
 

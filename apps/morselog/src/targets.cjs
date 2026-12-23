@@ -14,7 +14,7 @@ const biometrics = require('./biometrics.cjs');
 const {fail, copy, nextId, requireDate, ageOn, daysBetween, round, today, log} = require('./common.cjs');
 
 const SIDES = ['minimum', 'maximum'];
-const KCAL_PER_GRAM = {protein: 4, carbs: 4, sugars: 4, fiber: 2, fat: 9, saturated: 9, monounsaturated: 9, polyunsaturated: 9,
+const KCAL_PER_GRAM = {protein: 4, carbs: 4, sugars: 4, added_sugars: 4, fiber: 2, fat: 9, saturated: 9, monounsaturated: 9, polyunsaturated: 9,
   trans: 9, alcohol: 7};
 
 function ordered(state) {

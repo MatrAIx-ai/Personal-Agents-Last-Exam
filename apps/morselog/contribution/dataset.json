@@ -1,16 +1,16 @@
 {
   "schema_version": "pale.dataset.v1",
-  "dataset_id": "morselog-minimal",
-  "version": "1.0.0",
-  "description": "Morselog smoke fixture (fixtures/minimal.json): one synthetic account whose diary entries, custom foods, recipe, target versions and readings are hand-authored, referencing real USDA FoodData Central foods that ship as package data (data/catalog.json). Default targets come from the Dietary Guidelines for Americans and NIH ODS fact sheets (data/dri.json). Not a benchmark task.",
+  "dataset_id": "morselog-default",
+  "version": "2.0.0",
+  "description": "Morselog's delivered evaluation data (seeds/default.json, the seed every new run starts from): one synthetic account, Maya Chen, whose diary, custom foods, recipes, target versions and readings run from 2025-01-02 to the clock, 2026-11-18T09:00:00-08:00. They reference real USDA FoodData Central foods that ship as package data (data/catalog.json: 18,770 foods, 94 nutrients). Default targets come from the Dietary Guidelines for Americans and NIH ODS fact sheets (data/dri.json). fixtures/minimal.json is a small account for the App's own tests only. Not a benchmark task.",
   "record_source_ids": [
-    "fixture-authored"
+    "seed-generator"
   ],
   "sources": [
     {
       "source_id": "fdc-foundation-2026-10",
       "kind": "collected",
-      "description": "USDA FoodData Central, Foundation Foods CSV release of 2026-10-29: food descriptions, per-100 g nutrient values (rounded to 4 significant digits) and portion gram weights (labels reformatted), otherwise as published, in data/catalog.json (see data/PROVENANCE.md).",
+      "description": "USDA FoodData Central, Foundation Foods CSV release of 2026-10-29: every usable food; food names, per-100 g nutrient values (rounded to 4 significant digits) and portion gram weights (labels reformatted), otherwise as published, in data/catalog.json (see data/PROVENANCE.md).",
       "uri": "https://fdc.nal.usda.gov/download-datasets",
       "license": "CC0-1.0",
       "usage": "permitted",
@@ -23,13 +23,39 @@
     {
       "source_id": "fdc-sr-legacy-2018-04",
       "kind": "collected",
-      "description": "USDA FoodData Central, SR Legacy final release (April 2018): food descriptions, per-100 g nutrient values (rounded to 4 significant digits) and portion gram weights (labels reformatted), otherwise as published, in data/catalog.json (see data/PROVENANCE.md).",
+      "description": "USDA FoodData Central, SR Legacy final release (April 2018): every usable food; food names, per-100 g nutrient values (rounded to 4 significant digits) and portion gram weights (labels reformatted), otherwise as published, in data/catalog.json (see data/PROVENANCE.md).",
       "uri": "https://fdc.nal.usda.gov/download-datasets",
       "license": "CC0-1.0",
       "usage": "permitted",
       "collection": {
-        "method": "Official CSV download, stratified sample converted by tools/build-catalog.cjs at build time",
+        "method": "Official CSV download, converted by tools/build-catalog.cjs at build time",
         "collected_at": "2026-12-18T05:31:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "fdc-survey-2024-10",
+      "kind": "collected",
+      "description": "USDA FoodData Central, Survey Foods (FNDDS 2021-2023) CSV release of 2024-10-31: every usable food; food names, per-100 g nutrient values (rounded to 4 significant digits) and portion gram weights (labels reformatted), otherwise as published, in data/catalog.json (see data/PROVENANCE.md).",
+      "uri": "https://fdc.nal.usda.gov/download-datasets",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Official CSV download, converted by tools/build-catalog.cjs at build time",
+        "collected_at": "2026-12-22T21:38:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "fdc-branded-2026-10",
+      "kind": "collected",
+      "description": "USDA FoodData Central, Branded Foods CSV release of 2026-10-29: a sample of 5,995 products from 2,636 brands across 185 product categories; label values per 100 g or 100 ml, brand and product names in title case, the label serving as the portion, in data/catalog.json (see data/PROVENANCE.md).",
+      "uri": "https://fdc.nal.usda.gov/download-datasets",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Official CSV download, sampled by category and brand and converted by tools/build-catalog.cjs at build time",
+        "collected_at": "2026-12-22T21:38:00Z"
       },
       "generation": null
     },
@@ -60,25 +86,9 @@
       "generation": null
     },
     {
-      "source_id": "fixture-authored",
-      "kind": "synthetic",
-      "description": "Hand-authored synthetic account for fixtures/minimal.json: profile, four diary days, two custom foods, one recipe, three target versions (one professional sodium cap) and five readings. No real person.",
-      "uri": null,
-      "license": "CC0-1.0",
-      "usage": "permitted",
-      "collection": null,
-      "generation": {
-        "method": "manual",
-        "tool": "fixture authoring (apps/morselog/fixtures/minimal.json)",
-        "tool_version": "1.0.0",
-        "seed": null,
-        "parameters": {}
-      }
-    },
-    {
       "source_id": "seed-generator",
       "kind": "synthetic",
-      "description": "Deterministic generator for the default evaluation seed seeds/default.json (tools/generate-seeds.cjs, mulberry32 PRNG, Node built-ins only): one synthetic account, Maya Chen, 2025-01-01 to the clock 2026-11-18T09:00:00-08:00. Every food an entry or recipe pins is a real catalog food (package data), one of her custom foods or one of her recipes; all person records (profile, days, entries, custom foods, recipes, target versions, readings) are generated. Regenerate and check with: node tools/generate-seeds.cjs --seed default --check.",
+      "description": "Deterministic generator for the default evaluation seed seeds/default.json (tools/generate-seeds.cjs, mulberry32 PRNG, Node built-ins only): one synthetic account, Maya Chen, 2025-01-02 to the clock 2026-11-18T09:00:00-08:00. Every food an entry or recipe pins is a real catalog food (package data), one of her custom foods or one of her recipes; all person records (profile, days, entries, custom foods, recipes, target versions, readings) are generated. Regenerate and check with: node tools/generate-seeds.cjs --seed default --check.",
       "uri": null,
       "license": "CC0-1.0",
       "usage": "permitted",
@@ -94,24 +104,24 @@
           "account_id": "acct-maya",
           "person_id": "person-maya",
           "time_zone": "America/Los_Angeles",
-          "history_from": "2025-01-01",
+          "history_from": "2025-01-02",
           "virtual_now": "2026-11-18T09:00:00-08:00",
           "comparison_day": "2026-11-16",
           "custom_foods": 40,
           "recipes": 25,
           "target_versions": 9,
-          "catalog": "data/catalog.json (sha256 8bb1b064a9fccca659505c3033eb255f58f797b2c7f1f2d4c9222f21ec8f0e9f)"
+          "catalog": "data/catalog.json (sha256 30d6d34dd5dffbb44f929d4ec14f925dbb266eaab272a08f0b7f520f76eeabdd)"
         }
       }
     }
   ],
   "transformations": [
-    "Catalog nutrients mapped from FDC nutrient ids to the 34-nutrient registry (data/nutrients.json), per 100 g, 4 significant digits; missing values stay absent (never 0).",
+    "Catalog nutrients mapped from FDC nutrient ids to the 94-nutrient registry (data/nutrients.json), per 100 g, 4 significant digits; missing values stay absent (never 0). Omega-3 and omega-6 totals are summed from their reported fatty acids; vitamin D given only in IU is divided by 40.",
     "Entries pin a food id and version and store no nutrient values; totals are computed when read.",
     "Account dates are local dates in America/Los_Angeles; instants carry a UTC offset."
   ],
   "expected_counts": {
-    "records": 44,
+    "records": 9450,
     "assets": 0
   },
   "quality_policy": {

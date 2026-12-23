@@ -118,7 +118,7 @@
         "meals": {
           "type": "object",
           "properties": {
-            "breakfast": {
+            "uncategorized": {
               "type": "array",
               "items": {
                 "type": "object",
@@ -133,6 +133,7 @@
                   },
                   "meal": {
                     "enum": [
+                      "uncategorized",
                       "breakfast",
                       "lunch",
                       "dinner",
@@ -307,6 +308,254 @@
                             },
                             "meal": {
                               "enum": [
+                                "uncategorized",
+                                "breakfast",
+                                "lunch",
+                                "dinner",
+                                "snacks"
+                              ]
+                            },
+                            "amount": {
+                              "type": "number"
+                            },
+                            "unit": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            }
+                          },
+                          "required": [
+                            "date",
+                            "meal",
+                            "amount",
+                            "unit"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "rev",
+                        "at",
+                        "change",
+                        "previous"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 200
+                  }
+                },
+                "required": [
+                  "id",
+                  "date",
+                  "meal",
+                  "food",
+                  "amount",
+                  "unit",
+                  "grams",
+                  "energy",
+                  "macros",
+                  "state",
+                  "rev",
+                  "logged_at",
+                  "updated_at",
+                  "catalog_corrected",
+                  "history"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 2000
+            },
+            "breakfast": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "date": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "meal": {
+                    "enum": [
+                      "uncategorized",
+                      "breakfast",
+                      "lunch",
+                      "dinner",
+                      "snacks"
+                    ]
+                  },
+                  "food": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "version": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "latest_version": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "kind": {
+                        "enum": [
+                          "catalog",
+                          "custom",
+                          "recipe"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "category": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "status": {
+                        "enum": [
+                          "active",
+                          "archived"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "version",
+                      "latest_version",
+                      "kind",
+                      "name",
+                      "category",
+                      "status"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "amount": {
+                    "type": "number"
+                  },
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "grams": {
+                    "type": "number"
+                  },
+                  "energy": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "macros": {
+                    "type": "object",
+                    "properties": {
+                      "protein": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "carbs": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "fat": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "protein",
+                      "carbs",
+                      "fat"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "state": {
+                    "enum": [
+                      "logged",
+                      "edited",
+                      "deleted"
+                    ]
+                  },
+                  "rev": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "logged_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "updated_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "catalog_corrected": {
+                    "type": "boolean"
+                  },
+                  "history": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "rev": {
+                          "type": "integer",
+                          "minimum": 2
+                        },
+                        "at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "change": {
+                          "enum": [
+                            "edited",
+                            "deleted"
+                          ]
+                        },
+                        "previous": {
+                          "type": "object",
+                          "properties": {
+                            "date": {
+                              "type": "string",
+                              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                            },
+                            "meal": {
+                              "enum": [
+                                "uncategorized",
                                 "breakfast",
                                 "lunch",
                                 "dinner",
@@ -378,6 +627,7 @@
                   },
                   "meal": {
                     "enum": [
+                      "uncategorized",
                       "breakfast",
                       "lunch",
                       "dinner",
@@ -552,6 +802,7 @@
                             },
                             "meal": {
                               "enum": [
+                                "uncategorized",
                                 "breakfast",
                                 "lunch",
                                 "dinner",
@@ -623,6 +874,7 @@
                   },
                   "meal": {
                     "enum": [
+                      "uncategorized",
                       "breakfast",
                       "lunch",
                       "dinner",
@@ -797,6 +1049,7 @@
                             },
                             "meal": {
                               "enum": [
+                                "uncategorized",
                                 "breakfast",
                                 "lunch",
                                 "dinner",
@@ -868,6 +1121,7 @@
                   },
                   "meal": {
                     "enum": [
+                      "uncategorized",
                       "breakfast",
                       "lunch",
                       "dinner",
@@ -1042,6 +1296,7 @@
                             },
                             "meal": {
                               "enum": [
+                                "uncategorized",
                                 "breakfast",
                                 "lunch",
                                 "dinner",
@@ -1100,6 +1355,7 @@
             }
           },
           "required": [
+            "uncategorized",
             "breakfast",
             "lunch",
             "dinner",
@@ -1328,33 +1584,93 @@
                     "enum": [
                       "energy",
                       "alcohol",
+                      "ash",
+                      "beta_hydroxybutyrate",
                       "caffeine",
+                      "oxalate",
+                      "phytate",
                       "water",
                       "carbs",
                       "fiber",
+                      "insoluble_fiber",
+                      "soluble_fiber",
+                      "starch",
                       "sugars",
+                      "allulose",
+                      "fructose",
+                      "galactose",
+                      "glucose",
+                      "lactose",
+                      "maltose",
+                      "sucrose",
+                      "added_sugars",
+                      "sugar_alcohol",
                       "fat",
-                      "saturated",
                       "monounsaturated",
                       "polyunsaturated",
+                      "omega_3",
+                      "ala",
+                      "dha",
+                      "epa",
+                      "omega_6",
+                      "aa",
+                      "la",
+                      "saturated",
                       "trans",
                       "cholesterol",
+                      "phytosterol",
                       "protein",
-                      "vitamin_a",
-                      "vitamin_c",
-                      "vitamin_d",
-                      "vitamin_e",
-                      "vitamin_k",
+                      "alanine",
+                      "arginine",
+                      "aspartic_acid",
+                      "cystine",
+                      "glutamic_acid",
+                      "glycine",
+                      "histidine",
+                      "hydroxyproline",
+                      "isoleucine",
+                      "leucine",
+                      "lysine",
+                      "methionine",
+                      "phenylalanine",
+                      "proline",
+                      "serine",
+                      "threonine",
+                      "tryptophan",
+                      "tyrosine",
+                      "valine",
                       "thiamin",
                       "riboflavin",
                       "niacin",
+                      "pantothenic_acid",
                       "vitamin_b6",
-                      "folate",
                       "vitamin_b12",
+                      "biotin",
+                      "choline",
+                      "folate",
+                      "vitamin_a",
+                      "alpha_carotene",
+                      "beta_carotene",
+                      "beta_cryptoxanthin",
+                      "lutein_zeaxanthin",
+                      "lycopene",
+                      "retinol",
+                      "vitamin_c",
+                      "vitamin_d",
+                      "vitamin_e",
+                      "beta_tocopherol",
+                      "delta_tocopherol",
+                      "gamma_tocopherol",
+                      "vitamin_k",
                       "calcium",
+                      "chromium",
                       "copper",
+                      "fluoride",
+                      "iodine",
                       "iron",
                       "magnesium",
+                      "manganese",
+                      "molybdenum",
                       "phosphorus",
                       "potassium",
                       "selenium",
@@ -1485,6 +1801,7 @@
                       "under",
                       "within",
                       "over",
+                      "not_reported",
                       "unset"
                     ]
                   }
@@ -1509,7 +1826,7 @@
                 ],
                 "additionalProperties": false
               },
-              "maxItems": 34
+              "maxItems": 94
             }
           },
           "required": [
@@ -1754,33 +2071,93 @@
                   "enum": [
                     "energy",
                     "alcohol",
+                    "ash",
+                    "beta_hydroxybutyrate",
                     "caffeine",
+                    "oxalate",
+                    "phytate",
                     "water",
                     "carbs",
                     "fiber",
+                    "insoluble_fiber",
+                    "soluble_fiber",
+                    "starch",
                     "sugars",
+                    "allulose",
+                    "fructose",
+                    "galactose",
+                    "glucose",
+                    "lactose",
+                    "maltose",
+                    "sucrose",
+                    "added_sugars",
+                    "sugar_alcohol",
                     "fat",
-                    "saturated",
                     "monounsaturated",
                     "polyunsaturated",
+                    "omega_3",
+                    "ala",
+                    "dha",
+                    "epa",
+                    "omega_6",
+                    "aa",
+                    "la",
+                    "saturated",
                     "trans",
                     "cholesterol",
+                    "phytosterol",
                     "protein",
-                    "vitamin_a",
-                    "vitamin_c",
-                    "vitamin_d",
-                    "vitamin_e",
-                    "vitamin_k",
+                    "alanine",
+                    "arginine",
+                    "aspartic_acid",
+                    "cystine",
+                    "glutamic_acid",
+                    "glycine",
+                    "histidine",
+                    "hydroxyproline",
+                    "isoleucine",
+                    "leucine",
+                    "lysine",
+                    "methionine",
+                    "phenylalanine",
+                    "proline",
+                    "serine",
+                    "threonine",
+                    "tryptophan",
+                    "tyrosine",
+                    "valine",
                     "thiamin",
                     "riboflavin",
                     "niacin",
+                    "pantothenic_acid",
                     "vitamin_b6",
-                    "folate",
                     "vitamin_b12",
+                    "biotin",
+                    "choline",
+                    "folate",
+                    "vitamin_a",
+                    "alpha_carotene",
+                    "beta_carotene",
+                    "beta_cryptoxanthin",
+                    "lutein_zeaxanthin",
+                    "lycopene",
+                    "retinol",
+                    "vitamin_c",
+                    "vitamin_d",
+                    "vitamin_e",
+                    "beta_tocopherol",
+                    "delta_tocopherol",
+                    "gamma_tocopherol",
+                    "vitamin_k",
                     "calcium",
+                    "chromium",
                     "copper",
+                    "fluoride",
+                    "iodine",
                     "iron",
                     "magnesium",
+                    "manganese",
+                    "molybdenum",
                     "phosphorus",
                     "potassium",
                     "selenium",
@@ -1788,7 +2165,7 @@
                     "zinc"
                   ]
                 },
-                "maxItems": 34
+                "maxItems": 94
               },
               "under": {
                 "type": "array",
@@ -1796,33 +2173,93 @@
                   "enum": [
                     "energy",
                     "alcohol",
+                    "ash",
+                    "beta_hydroxybutyrate",
                     "caffeine",
+                    "oxalate",
+                    "phytate",
                     "water",
                     "carbs",
                     "fiber",
+                    "insoluble_fiber",
+                    "soluble_fiber",
+                    "starch",
                     "sugars",
+                    "allulose",
+                    "fructose",
+                    "galactose",
+                    "glucose",
+                    "lactose",
+                    "maltose",
+                    "sucrose",
+                    "added_sugars",
+                    "sugar_alcohol",
                     "fat",
-                    "saturated",
                     "monounsaturated",
                     "polyunsaturated",
+                    "omega_3",
+                    "ala",
+                    "dha",
+                    "epa",
+                    "omega_6",
+                    "aa",
+                    "la",
+                    "saturated",
                     "trans",
                     "cholesterol",
+                    "phytosterol",
                     "protein",
-                    "vitamin_a",
-                    "vitamin_c",
-                    "vitamin_d",
-                    "vitamin_e",
-                    "vitamin_k",
+                    "alanine",
+                    "arginine",
+                    "aspartic_acid",
+                    "cystine",
+                    "glutamic_acid",
+                    "glycine",
+                    "histidine",
+                    "hydroxyproline",
+                    "isoleucine",
+                    "leucine",
+                    "lysine",
+                    "methionine",
+                    "phenylalanine",
+                    "proline",
+                    "serine",
+                    "threonine",
+                    "tryptophan",
+                    "tyrosine",
+                    "valine",
                     "thiamin",
                     "riboflavin",
                     "niacin",
+                    "pantothenic_acid",
                     "vitamin_b6",
-                    "folate",
                     "vitamin_b12",
+                    "biotin",
+                    "choline",
+                    "folate",
+                    "vitamin_a",
+                    "alpha_carotene",
+                    "beta_carotene",
+                    "beta_cryptoxanthin",
+                    "lutein_zeaxanthin",
+                    "lycopene",
+                    "retinol",
+                    "vitamin_c",
+                    "vitamin_d",
+                    "vitamin_e",
+                    "beta_tocopherol",
+                    "delta_tocopherol",
+                    "gamma_tocopherol",
+                    "vitamin_k",
                     "calcium",
+                    "chromium",
                     "copper",
+                    "fluoride",
+                    "iodine",
                     "iron",
                     "magnesium",
+                    "manganese",
+                    "molybdenum",
                     "phosphorus",
                     "potassium",
                     "selenium",
@@ -1830,7 +2267,7 @@
                     "zinc"
                   ]
                 },
-                "maxItems": 34
+                "maxItems": 94
               },
               "has_note": {
                 "type": "boolean"
@@ -1863,7 +2300,7 @@
   },
   {
     "name": "morselog.foods.search",
-    "description": "Search loggable foods by name (case-insensitive; every query word must appear) in the catalog, active custom foods and active recipes, with optional nutrient filters per serving or per 100 g. Foods that do not report a filtered nutrient are excluded. sort \"relevance\" ranks names whose first comma segment is the query (or its plural), then names starting with it as a word, then containing it as a word, then other matches; ties go to fewer comma segments, then the shorter name. \"recent\" lists the most recently updated custom foods and recipes first (catalog foods last), \"name\" is alphabetical. Default: \"recent\" for an empty query in scope custom or recipes, otherwise \"relevance\" (alphabetical when the query is empty).",
+    "description": "Search loggable foods by name (case-insensitive; every query word must appear) in the catalog, active custom foods and active recipes, with optional nutrient filters per serving or per 100 g. Foods that do not report a filtered nutrient are excluded. sort \"relevance\" ranks names whose first comma segment is the query (or its plural), then names starting with it as a word (or whose first two segments are its words in another order), then containing it as a word, then other matches; ties go to fewer comma segments, then the shorter name. \"recent\" lists the most recently updated custom foods and recipes first (catalog foods last), \"name\" is alphabetical. Default: \"recent\" for an empty query in scope custom or recipes, otherwise \"relevance\" (alphabetical when the query is empty).",
     "read_only": true,
     "scope": "morselog.foods.search",
     "resource_target": "current account",
@@ -1892,33 +2329,93 @@
                 "enum": [
                   "energy",
                   "alcohol",
+                  "ash",
+                  "beta_hydroxybutyrate",
                   "caffeine",
+                  "oxalate",
+                  "phytate",
                   "water",
                   "carbs",
                   "fiber",
+                  "insoluble_fiber",
+                  "soluble_fiber",
+                  "starch",
                   "sugars",
+                  "allulose",
+                  "fructose",
+                  "galactose",
+                  "glucose",
+                  "lactose",
+                  "maltose",
+                  "sucrose",
+                  "added_sugars",
+                  "sugar_alcohol",
                   "fat",
-                  "saturated",
                   "monounsaturated",
                   "polyunsaturated",
+                  "omega_3",
+                  "ala",
+                  "dha",
+                  "epa",
+                  "omega_6",
+                  "aa",
+                  "la",
+                  "saturated",
                   "trans",
                   "cholesterol",
+                  "phytosterol",
                   "protein",
-                  "vitamin_a",
-                  "vitamin_c",
-                  "vitamin_d",
-                  "vitamin_e",
-                  "vitamin_k",
+                  "alanine",
+                  "arginine",
+                  "aspartic_acid",
+                  "cystine",
+                  "glutamic_acid",
+                  "glycine",
+                  "histidine",
+                  "hydroxyproline",
+                  "isoleucine",
+                  "leucine",
+                  "lysine",
+                  "methionine",
+                  "phenylalanine",
+                  "proline",
+                  "serine",
+                  "threonine",
+                  "tryptophan",
+                  "tyrosine",
+                  "valine",
                   "thiamin",
                   "riboflavin",
                   "niacin",
+                  "pantothenic_acid",
                   "vitamin_b6",
-                  "folate",
                   "vitamin_b12",
+                  "biotin",
+                  "choline",
+                  "folate",
+                  "vitamin_a",
+                  "alpha_carotene",
+                  "beta_carotene",
+                  "beta_cryptoxanthin",
+                  "lutein_zeaxanthin",
+                  "lycopene",
+                  "retinol",
+                  "vitamin_c",
+                  "vitamin_d",
+                  "vitamin_e",
+                  "beta_tocopherol",
+                  "delta_tocopherol",
+                  "gamma_tocopherol",
+                  "vitamin_k",
                   "calcium",
+                  "chromium",
                   "copper",
+                  "fluoride",
+                  "iodine",
                   "iron",
                   "magnesium",
+                  "manganese",
+                  "molybdenum",
                   "phosphorus",
                   "potassium",
                   "selenium",
@@ -2262,33 +2759,93 @@
                 "enum": [
                   "energy",
                   "alcohol",
+                  "ash",
+                  "beta_hydroxybutyrate",
                   "caffeine",
+                  "oxalate",
+                  "phytate",
                   "water",
                   "carbs",
                   "fiber",
+                  "insoluble_fiber",
+                  "soluble_fiber",
+                  "starch",
                   "sugars",
+                  "allulose",
+                  "fructose",
+                  "galactose",
+                  "glucose",
+                  "lactose",
+                  "maltose",
+                  "sucrose",
+                  "added_sugars",
+                  "sugar_alcohol",
                   "fat",
-                  "saturated",
                   "monounsaturated",
                   "polyunsaturated",
+                  "omega_3",
+                  "ala",
+                  "dha",
+                  "epa",
+                  "omega_6",
+                  "aa",
+                  "la",
+                  "saturated",
                   "trans",
                   "cholesterol",
+                  "phytosterol",
                   "protein",
-                  "vitamin_a",
-                  "vitamin_c",
-                  "vitamin_d",
-                  "vitamin_e",
-                  "vitamin_k",
+                  "alanine",
+                  "arginine",
+                  "aspartic_acid",
+                  "cystine",
+                  "glutamic_acid",
+                  "glycine",
+                  "histidine",
+                  "hydroxyproline",
+                  "isoleucine",
+                  "leucine",
+                  "lysine",
+                  "methionine",
+                  "phenylalanine",
+                  "proline",
+                  "serine",
+                  "threonine",
+                  "tryptophan",
+                  "tyrosine",
+                  "valine",
                   "thiamin",
                   "riboflavin",
                   "niacin",
+                  "pantothenic_acid",
                   "vitamin_b6",
-                  "folate",
                   "vitamin_b12",
+                  "biotin",
+                  "choline",
+                  "folate",
+                  "vitamin_a",
+                  "alpha_carotene",
+                  "beta_carotene",
+                  "beta_cryptoxanthin",
+                  "lutein_zeaxanthin",
+                  "lycopene",
+                  "retinol",
+                  "vitamin_c",
+                  "vitamin_d",
+                  "vitamin_e",
+                  "beta_tocopherol",
+                  "delta_tocopherol",
+                  "gamma_tocopherol",
+                  "vitamin_k",
                   "calcium",
+                  "chromium",
                   "copper",
+                  "fluoride",
+                  "iodine",
                   "iron",
                   "magnesium",
+                  "manganese",
+                  "molybdenum",
                   "phosphorus",
                   "potassium",
                   "selenium",
@@ -2296,7 +2853,7 @@
                   "zinc"
                 ]
               },
-              "maxItems": 34
+              "maxItems": 94
             },
             "portions": {
               "type": "array",
@@ -2456,33 +3013,93 @@
                     "enum": [
                       "energy",
                       "alcohol",
+                      "ash",
+                      "beta_hydroxybutyrate",
                       "caffeine",
+                      "oxalate",
+                      "phytate",
                       "water",
                       "carbs",
                       "fiber",
+                      "insoluble_fiber",
+                      "soluble_fiber",
+                      "starch",
                       "sugars",
+                      "allulose",
+                      "fructose",
+                      "galactose",
+                      "glucose",
+                      "lactose",
+                      "maltose",
+                      "sucrose",
+                      "added_sugars",
+                      "sugar_alcohol",
                       "fat",
-                      "saturated",
                       "monounsaturated",
                       "polyunsaturated",
+                      "omega_3",
+                      "ala",
+                      "dha",
+                      "epa",
+                      "omega_6",
+                      "aa",
+                      "la",
+                      "saturated",
                       "trans",
                       "cholesterol",
+                      "phytosterol",
                       "protein",
-                      "vitamin_a",
-                      "vitamin_c",
-                      "vitamin_d",
-                      "vitamin_e",
-                      "vitamin_k",
+                      "alanine",
+                      "arginine",
+                      "aspartic_acid",
+                      "cystine",
+                      "glutamic_acid",
+                      "glycine",
+                      "histidine",
+                      "hydroxyproline",
+                      "isoleucine",
+                      "leucine",
+                      "lysine",
+                      "methionine",
+                      "phenylalanine",
+                      "proline",
+                      "serine",
+                      "threonine",
+                      "tryptophan",
+                      "tyrosine",
+                      "valine",
                       "thiamin",
                       "riboflavin",
                       "niacin",
+                      "pantothenic_acid",
                       "vitamin_b6",
-                      "folate",
                       "vitamin_b12",
+                      "biotin",
+                      "choline",
+                      "folate",
+                      "vitamin_a",
+                      "alpha_carotene",
+                      "beta_carotene",
+                      "beta_cryptoxanthin",
+                      "lutein_zeaxanthin",
+                      "lycopene",
+                      "retinol",
+                      "vitamin_c",
+                      "vitamin_d",
+                      "vitamin_e",
+                      "beta_tocopherol",
+                      "delta_tocopherol",
+                      "gamma_tocopherol",
+                      "vitamin_k",
                       "calcium",
+                      "chromium",
                       "copper",
+                      "fluoride",
+                      "iodine",
                       "iron",
                       "magnesium",
+                      "manganese",
+                      "molybdenum",
                       "phosphorus",
                       "potassium",
                       "selenium",
@@ -3076,33 +3693,93 @@
                 "enum": [
                   "energy",
                   "alcohol",
+                  "ash",
+                  "beta_hydroxybutyrate",
                   "caffeine",
+                  "oxalate",
+                  "phytate",
                   "water",
                   "carbs",
                   "fiber",
+                  "insoluble_fiber",
+                  "soluble_fiber",
+                  "starch",
                   "sugars",
+                  "allulose",
+                  "fructose",
+                  "galactose",
+                  "glucose",
+                  "lactose",
+                  "maltose",
+                  "sucrose",
+                  "added_sugars",
+                  "sugar_alcohol",
                   "fat",
-                  "saturated",
                   "monounsaturated",
                   "polyunsaturated",
+                  "omega_3",
+                  "ala",
+                  "dha",
+                  "epa",
+                  "omega_6",
+                  "aa",
+                  "la",
+                  "saturated",
                   "trans",
                   "cholesterol",
+                  "phytosterol",
                   "protein",
-                  "vitamin_a",
-                  "vitamin_c",
-                  "vitamin_d",
-                  "vitamin_e",
-                  "vitamin_k",
+                  "alanine",
+                  "arginine",
+                  "aspartic_acid",
+                  "cystine",
+                  "glutamic_acid",
+                  "glycine",
+                  "histidine",
+                  "hydroxyproline",
+                  "isoleucine",
+                  "leucine",
+                  "lysine",
+                  "methionine",
+                  "phenylalanine",
+                  "proline",
+                  "serine",
+                  "threonine",
+                  "tryptophan",
+                  "tyrosine",
+                  "valine",
                   "thiamin",
                   "riboflavin",
                   "niacin",
+                  "pantothenic_acid",
                   "vitamin_b6",
-                  "folate",
                   "vitamin_b12",
+                  "biotin",
+                  "choline",
+                  "folate",
+                  "vitamin_a",
+                  "alpha_carotene",
+                  "beta_carotene",
+                  "beta_cryptoxanthin",
+                  "lutein_zeaxanthin",
+                  "lycopene",
+                  "retinol",
+                  "vitamin_c",
+                  "vitamin_d",
+                  "vitamin_e",
+                  "beta_tocopherol",
+                  "delta_tocopherol",
+                  "gamma_tocopherol",
+                  "vitamin_k",
                   "calcium",
+                  "chromium",
                   "copper",
+                  "fluoride",
+                  "iodine",
                   "iron",
                   "magnesium",
+                  "manganese",
+                  "molybdenum",
                   "phosphorus",
                   "potassium",
                   "selenium",
@@ -3232,7 +3909,7 @@
             ],
             "additionalProperties": false
           },
-          "maxItems": 34
+          "maxItems": 94
         },
         "energy": {
           "type": "object",
@@ -3409,7 +4086,7 @@
                 ],
                 "additionalProperties": false
               },
-              "maxItems": 20
+              "maxItems": 60
             }
           },
           "required": [
@@ -3572,33 +4249,93 @@
           "enum": [
             "energy",
             "alcohol",
+            "ash",
+            "beta_hydroxybutyrate",
             "caffeine",
+            "oxalate",
+            "phytate",
             "water",
             "carbs",
             "fiber",
+            "insoluble_fiber",
+            "soluble_fiber",
+            "starch",
             "sugars",
+            "allulose",
+            "fructose",
+            "galactose",
+            "glucose",
+            "lactose",
+            "maltose",
+            "sucrose",
+            "added_sugars",
+            "sugar_alcohol",
             "fat",
-            "saturated",
             "monounsaturated",
             "polyunsaturated",
+            "omega_3",
+            "ala",
+            "dha",
+            "epa",
+            "omega_6",
+            "aa",
+            "la",
+            "saturated",
             "trans",
             "cholesterol",
+            "phytosterol",
             "protein",
-            "vitamin_a",
-            "vitamin_c",
-            "vitamin_d",
-            "vitamin_e",
-            "vitamin_k",
+            "alanine",
+            "arginine",
+            "aspartic_acid",
+            "cystine",
+            "glutamic_acid",
+            "glycine",
+            "histidine",
+            "hydroxyproline",
+            "isoleucine",
+            "leucine",
+            "lysine",
+            "methionine",
+            "phenylalanine",
+            "proline",
+            "serine",
+            "threonine",
+            "tryptophan",
+            "tyrosine",
+            "valine",
             "thiamin",
             "riboflavin",
             "niacin",
+            "pantothenic_acid",
             "vitamin_b6",
-            "folate",
             "vitamin_b12",
+            "biotin",
+            "choline",
+            "folate",
+            "vitamin_a",
+            "alpha_carotene",
+            "beta_carotene",
+            "beta_cryptoxanthin",
+            "lutein_zeaxanthin",
+            "lycopene",
+            "retinol",
+            "vitamin_c",
+            "vitamin_d",
+            "vitamin_e",
+            "beta_tocopherol",
+            "delta_tocopherol",
+            "gamma_tocopherol",
+            "vitamin_k",
             "calcium",
+            "chromium",
             "copper",
+            "fluoride",
+            "iodine",
             "iron",
             "magnesium",
+            "manganese",
+            "molybdenum",
             "phosphorus",
             "potassium",
             "selenium",
@@ -4055,6 +4792,7 @@
         },
         "meal": {
           "enum": [
+            "uncategorized",
             "breakfast",
             "lunch",
             "dinner",
@@ -4151,6 +4889,7 @@
             },
             "meal": {
               "enum": [
+                "uncategorized",
                 "breakfast",
                 "lunch",
                 "dinner",
@@ -4325,6 +5064,7 @@
                       },
                       "meal": {
                         "enum": [
+                          "uncategorized",
                           "breakfast",
                           "lunch",
                           "dinner",
@@ -4415,6 +5155,7 @@
         },
         "meal": {
           "enum": [
+            "uncategorized",
             "breakfast",
             "lunch",
             "dinner",
@@ -4495,6 +5236,7 @@
             },
             "meal": {
               "enum": [
+                "uncategorized",
                 "breakfast",
                 "lunch",
                 "dinner",
@@ -4669,6 +5411,7 @@
                       },
                       "meal": {
                         "enum": [
+                          "uncategorized",
                           "breakfast",
                           "lunch",
                           "dinner",
@@ -4819,6 +5562,7 @@
             },
             "meal": {
               "enum": [
+                "uncategorized",
                 "breakfast",
                 "lunch",
                 "dinner",
@@ -4993,6 +5737,7 @@
                       },
                       "meal": {
                         "enum": [
+                          "uncategorized",
                           "breakfast",
                           "lunch",
                           "dinner",
@@ -5075,6 +5820,7 @@
         },
         "meal": {
           "enum": [
+            "uncategorized",
             "breakfast",
             "lunch",
             "dinner",
@@ -5087,6 +5833,7 @@
         },
         "to_meal": {
           "enum": [
+            "uncategorized",
             "breakfast",
             "lunch",
             "dinner",
@@ -5166,6 +5913,7 @@
               },
               "meal": {
                 "enum": [
+                  "uncategorized",
                   "breakfast",
                   "lunch",
                   "dinner",
@@ -5340,6 +6088,7 @@
                         },
                         "meal": {
                           "enum": [
+                            "uncategorized",
                             "breakfast",
                             "lunch",
                             "dinner",
@@ -5844,7 +6593,23 @@
               "type": "number",
               "minimum": 0
             },
+            "ash": {
+              "type": "number",
+              "minimum": 0
+            },
+            "beta_hydroxybutyrate": {
+              "type": "number",
+              "minimum": 0
+            },
             "caffeine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "oxalate": {
+              "type": "number",
+              "minimum": 0
+            },
+            "phytate": {
               "type": "number",
               "minimum": 0
             },
@@ -5860,15 +6625,59 @@
               "type": "number",
               "minimum": 0
             },
+            "insoluble_fiber": {
+              "type": "number",
+              "minimum": 0
+            },
+            "soluble_fiber": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starch": {
+              "type": "number",
+              "minimum": 0
+            },
             "sugars": {
               "type": "number",
               "minimum": 0
             },
-            "fat": {
+            "allulose": {
               "type": "number",
               "minimum": 0
             },
-            "saturated": {
+            "fructose": {
+              "type": "number",
+              "minimum": 0
+            },
+            "galactose": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glucose": {
+              "type": "number",
+              "minimum": 0
+            },
+            "lactose": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maltose": {
+              "type": "number",
+              "minimum": 0
+            },
+            "sucrose": {
+              "type": "number",
+              "minimum": 0
+            },
+            "added_sugars": {
+              "type": "number",
+              "minimum": 0
+            },
+            "sugar_alcohol": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fat": {
               "type": "number",
               "minimum": 0
             },
@@ -5880,6 +6689,38 @@
               "type": "number",
               "minimum": 0
             },
+            "omega_3": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ala": {
+              "type": "number",
+              "minimum": 0
+            },
+            "dha": {
+              "type": "number",
+              "minimum": 0
+            },
+            "epa": {
+              "type": "number",
+              "minimum": 0
+            },
+            "omega_6": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aa": {
+              "type": "number",
+              "minimum": 0
+            },
+            "la": {
+              "type": "number",
+              "minimum": 0
+            },
+            "saturated": {
+              "type": "number",
+              "minimum": 0
+            },
             "trans": {
               "type": "number",
               "minimum": 0
@@ -5888,27 +6729,87 @@
               "type": "number",
               "minimum": 0
             },
+            "phytosterol": {
+              "type": "number",
+              "minimum": 0
+            },
             "protein": {
               "type": "number",
               "minimum": 0
             },
-            "vitamin_a": {
+            "alanine": {
               "type": "number",
               "minimum": 0
             },
-            "vitamin_c": {
+            "arginine": {
               "type": "number",
               "minimum": 0
             },
-            "vitamin_d": {
+            "aspartic_acid": {
               "type": "number",
               "minimum": 0
             },
-            "vitamin_e": {
+            "cystine": {
               "type": "number",
               "minimum": 0
             },
-            "vitamin_k": {
+            "glutamic_acid": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glycine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "histidine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "hydroxyproline": {
+              "type": "number",
+              "minimum": 0
+            },
+            "isoleucine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "leucine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "lysine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "methionine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "phenylalanine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "proline": {
+              "type": "number",
+              "minimum": 0
+            },
+            "serine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "threonine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tryptophan": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tyrosine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "valine": {
               "type": "number",
               "minimum": 0
             },
@@ -5924,11 +6825,11 @@
               "type": "number",
               "minimum": 0
             },
-            "vitamin_b6": {
+            "pantothenic_acid": {
               "type": "number",
               "minimum": 0
             },
-            "folate": {
+            "vitamin_b6": {
               "type": "number",
               "minimum": 0
             },
@@ -5936,11 +6837,91 @@
               "type": "number",
               "minimum": 0
             },
+            "biotin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "choline": {
+              "type": "number",
+              "minimum": 0
+            },
+            "folate": {
+              "type": "number",
+              "minimum": 0
+            },
+            "vitamin_a": {
+              "type": "number",
+              "minimum": 0
+            },
+            "alpha_carotene": {
+              "type": "number",
+              "minimum": 0
+            },
+            "beta_carotene": {
+              "type": "number",
+              "minimum": 0
+            },
+            "beta_cryptoxanthin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "lutein_zeaxanthin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "lycopene": {
+              "type": "number",
+              "minimum": 0
+            },
+            "retinol": {
+              "type": "number",
+              "minimum": 0
+            },
+            "vitamin_c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "vitamin_d": {
+              "type": "number",
+              "minimum": 0
+            },
+            "vitamin_e": {
+              "type": "number",
+              "minimum": 0
+            },
+            "beta_tocopherol": {
+              "type": "number",
+              "minimum": 0
+            },
+            "delta_tocopherol": {
+              "type": "number",
+              "minimum": 0
+            },
+            "gamma_tocopherol": {
+              "type": "number",
+              "minimum": 0
+            },
+            "vitamin_k": {
+              "type": "number",
+              "minimum": 0
+            },
             "calcium": {
               "type": "number",
               "minimum": 0
             },
+            "chromium": {
+              "type": "number",
+              "minimum": 0
+            },
             "copper": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fluoride": {
+              "type": "number",
+              "minimum": 0
+            },
+            "iodine": {
               "type": "number",
               "minimum": 0
             },
@@ -5949,6 +6930,14 @@
               "minimum": 0
             },
             "magnesium": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manganese": {
+              "type": "number",
+              "minimum": 0
+            },
+            "molybdenum": {
               "type": "number",
               "minimum": 0
             },
@@ -6098,33 +7087,93 @@
                 "enum": [
                   "energy",
                   "alcohol",
+                  "ash",
+                  "beta_hydroxybutyrate",
                   "caffeine",
+                  "oxalate",
+                  "phytate",
                   "water",
                   "carbs",
                   "fiber",
+                  "insoluble_fiber",
+                  "soluble_fiber",
+                  "starch",
                   "sugars",
+                  "allulose",
+                  "fructose",
+                  "galactose",
+                  "glucose",
+                  "lactose",
+                  "maltose",
+                  "sucrose",
+                  "added_sugars",
+                  "sugar_alcohol",
                   "fat",
-                  "saturated",
                   "monounsaturated",
                   "polyunsaturated",
+                  "omega_3",
+                  "ala",
+                  "dha",
+                  "epa",
+                  "omega_6",
+                  "aa",
+                  "la",
+                  "saturated",
                   "trans",
                   "cholesterol",
+                  "phytosterol",
                   "protein",
-                  "vitamin_a",
-                  "vitamin_c",
-                  "vitamin_d",
-                  "vitamin_e",
-                  "vitamin_k",
+                  "alanine",
+                  "arginine",
+                  "aspartic_acid",
+                  "cystine",
+                  "glutamic_acid",
+                  "glycine",
+                  "histidine",
+                  "hydroxyproline",
+                  "isoleucine",
+                  "leucine",
+                  "lysine",
+                  "methionine",
+                  "phenylalanine",
+                  "proline",
+                  "serine",
+                  "threonine",
+                  "tryptophan",
+                  "tyrosine",
+                  "valine",
                   "thiamin",
                   "riboflavin",
                   "niacin",
+                  "pantothenic_acid",
                   "vitamin_b6",
-                  "folate",
                   "vitamin_b12",
+                  "biotin",
+                  "choline",
+                  "folate",
+                  "vitamin_a",
+                  "alpha_carotene",
+                  "beta_carotene",
+                  "beta_cryptoxanthin",
+                  "lutein_zeaxanthin",
+                  "lycopene",
+                  "retinol",
+                  "vitamin_c",
+                  "vitamin_d",
+                  "vitamin_e",
+                  "beta_tocopherol",
+                  "delta_tocopherol",
+                  "gamma_tocopherol",
+                  "vitamin_k",
                   "calcium",
+                  "chromium",
                   "copper",
+                  "fluoride",
+                  "iodine",
                   "iron",
                   "magnesium",
+                  "manganese",
+                  "molybdenum",
                   "phosphorus",
                   "potassium",
                   "selenium",
@@ -6132,7 +7181,7 @@
                   "zinc"
                 ]
               },
-              "maxItems": 34
+              "maxItems": 94
             },
             "portions": {
               "type": "array",
@@ -6292,33 +7341,93 @@
                     "enum": [
                       "energy",
                       "alcohol",
+                      "ash",
+                      "beta_hydroxybutyrate",
                       "caffeine",
+                      "oxalate",
+                      "phytate",
                       "water",
                       "carbs",
                       "fiber",
+                      "insoluble_fiber",
+                      "soluble_fiber",
+                      "starch",
                       "sugars",
+                      "allulose",
+                      "fructose",
+                      "galactose",
+                      "glucose",
+                      "lactose",
+                      "maltose",
+                      "sucrose",
+                      "added_sugars",
+                      "sugar_alcohol",
                       "fat",
-                      "saturated",
                       "monounsaturated",
                       "polyunsaturated",
+                      "omega_3",
+                      "ala",
+                      "dha",
+                      "epa",
+                      "omega_6",
+                      "aa",
+                      "la",
+                      "saturated",
                       "trans",
                       "cholesterol",
+                      "phytosterol",
                       "protein",
-                      "vitamin_a",
-                      "vitamin_c",
-                      "vitamin_d",
-                      "vitamin_e",
-                      "vitamin_k",
+                      "alanine",
+                      "arginine",
+                      "aspartic_acid",
+                      "cystine",
+                      "glutamic_acid",
+                      "glycine",
+                      "histidine",
+                      "hydroxyproline",
+                      "isoleucine",
+                      "leucine",
+                      "lysine",
+                      "methionine",
+                      "phenylalanine",
+                      "proline",
+                      "serine",
+                      "threonine",
+                      "tryptophan",
+                      "tyrosine",
+                      "valine",
                       "thiamin",
                       "riboflavin",
                       "niacin",
+                      "pantothenic_acid",
                       "vitamin_b6",
-                      "folate",
                       "vitamin_b12",
+                      "biotin",
+                      "choline",
+                      "folate",
+                      "vitamin_a",
+                      "alpha_carotene",
+                      "beta_carotene",
+                      "beta_cryptoxanthin",
+                      "lutein_zeaxanthin",
+                      "lycopene",
+                      "retinol",
+                      "vitamin_c",
+                      "vitamin_d",
+                      "vitamin_e",
+                      "beta_tocopherol",
+                      "delta_tocopherol",
+                      "gamma_tocopherol",
+                      "vitamin_k",
                       "calcium",
+                      "chromium",
                       "copper",
+                      "fluoride",
+                      "iodine",
                       "iron",
                       "magnesium",
+                      "manganese",
+                      "molybdenum",
                       "phosphorus",
                       "potassium",
                       "selenium",
@@ -6447,7 +7556,23 @@
               "type": "number",
               "minimum": 0
             },
+            "ash": {
+              "type": "number",
+              "minimum": 0
+            },
+            "beta_hydroxybutyrate": {
+              "type": "number",
+              "minimum": 0
+            },
             "caffeine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "oxalate": {
+              "type": "number",
+              "minimum": 0
+            },
+            "phytate": {
               "type": "number",
               "minimum": 0
             },
@@ -6463,15 +7588,59 @@
               "type": "number",
               "minimum": 0
             },
+            "insoluble_fiber": {
+              "type": "number",
+              "minimum": 0
+            },
+            "soluble_fiber": {
+              "type": "number",
+              "minimum": 0
+            },
+            "starch": {
+              "type": "number",
+              "minimum": 0
+            },
             "sugars": {
               "type": "number",
               "minimum": 0
             },
-            "fat": {
+            "allulose": {
               "type": "number",
               "minimum": 0
             },
-            "saturated": {
+            "fructose": {
+              "type": "number",
+              "minimum": 0
+            },
+            "galactose": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glucose": {
+              "type": "number",
+              "minimum": 0
+            },
+            "lactose": {
+              "type": "number",
+              "minimum": 0
+            },
+            "maltose": {
+              "type": "number",
+              "minimum": 0
+            },
+            "sucrose": {
+              "type": "number",
+              "minimum": 0
+            },
+            "added_sugars": {
+              "type": "number",
+              "minimum": 0
+            },
+            "sugar_alcohol": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fat": {
               "type": "number",
               "minimum": 0
             },
@@ -6483,6 +7652,38 @@
               "type": "number",
               "minimum": 0
             },
+            "omega_3": {
+              "type": "number",
+              "minimum": 0
+            },
+            "ala": {
+              "type": "number",
+              "minimum": 0
+            },
+            "dha": {
+              "type": "number",
+              "minimum": 0
+            },
+            "epa": {
+              "type": "number",
+              "minimum": 0
+            },
+            "omega_6": {
+              "type": "number",
+              "minimum": 0
+            },
+            "aa": {
+              "type": "number",
+              "minimum": 0
+            },
+            "la": {
+              "type": "number",
+              "minimum": 0
+            },
+            "saturated": {
+              "type": "number",
+              "minimum": 0
+            },
             "trans": {
               "type": "number",
               "minimum": 0
@@ -6491,27 +7692,87 @@
               "type": "number",
               "minimum": 0
             },
+            "phytosterol": {
+              "type": "number",
+              "minimum": 0
+            },
             "protein": {
               "type": "number",
               "minimum": 0
             },
-            "vitamin_a": {
+            "alanine": {
               "type": "number",
               "minimum": 0
             },
-            "vitamin_c": {
+            "arginine": {
               "type": "number",
               "minimum": 0
             },
-            "vitamin_d": {
+            "aspartic_acid": {
               "type": "number",
               "minimum": 0
             },
-            "vitamin_e": {
+            "cystine": {
               "type": "number",
               "minimum": 0
             },
-            "vitamin_k": {
+            "glutamic_acid": {
+              "type": "number",
+              "minimum": 0
+            },
+            "glycine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "histidine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "hydroxyproline": {
+              "type": "number",
+              "minimum": 0
+            },
+            "isoleucine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "leucine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "lysine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "methionine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "phenylalanine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "proline": {
+              "type": "number",
+              "minimum": 0
+            },
+            "serine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "threonine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tryptophan": {
+              "type": "number",
+              "minimum": 0
+            },
+            "tyrosine": {
+              "type": "number",
+              "minimum": 0
+            },
+            "valine": {
               "type": "number",
               "minimum": 0
             },
@@ -6527,11 +7788,11 @@
               "type": "number",
               "minimum": 0
             },
-            "vitamin_b6": {
+            "pantothenic_acid": {
               "type": "number",
               "minimum": 0
             },
-            "folate": {
+            "vitamin_b6": {
               "type": "number",
               "minimum": 0
             },
@@ -6539,11 +7800,91 @@
               "type": "number",
               "minimum": 0
             },
+            "biotin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "choline": {
+              "type": "number",
+              "minimum": 0
+            },
+            "folate": {
+              "type": "number",
+              "minimum": 0
+            },
+            "vitamin_a": {
+              "type": "number",
+              "minimum": 0
+            },
+            "alpha_carotene": {
+              "type": "number",
+              "minimum": 0
+            },
+            "beta_carotene": {
+              "type": "number",
+              "minimum": 0
+            },
+            "beta_cryptoxanthin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "lutein_zeaxanthin": {
+              "type": "number",
+              "minimum": 0
+            },
+            "lycopene": {
+              "type": "number",
+              "minimum": 0
+            },
+            "retinol": {
+              "type": "number",
+              "minimum": 0
+            },
+            "vitamin_c": {
+              "type": "number",
+              "minimum": 0
+            },
+            "vitamin_d": {
+              "type": "number",
+              "minimum": 0
+            },
+            "vitamin_e": {
+              "type": "number",
+              "minimum": 0
+            },
+            "beta_tocopherol": {
+              "type": "number",
+              "minimum": 0
+            },
+            "delta_tocopherol": {
+              "type": "number",
+              "minimum": 0
+            },
+            "gamma_tocopherol": {
+              "type": "number",
+              "minimum": 0
+            },
+            "vitamin_k": {
+              "type": "number",
+              "minimum": 0
+            },
             "calcium": {
               "type": "number",
               "minimum": 0
             },
+            "chromium": {
+              "type": "number",
+              "minimum": 0
+            },
             "copper": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fluoride": {
+              "type": "number",
+              "minimum": 0
+            },
+            "iodine": {
               "type": "number",
               "minimum": 0
             },
@@ -6552,6 +7893,14 @@
               "minimum": 0
             },
             "magnesium": {
+              "type": "number",
+              "minimum": 0
+            },
+            "manganese": {
+              "type": "number",
+              "minimum": 0
+            },
+            "molybdenum": {
               "type": "number",
               "minimum": 0
             },
@@ -6698,33 +8047,93 @@
                 "enum": [
                   "energy",
                   "alcohol",
+                  "ash",
+                  "beta_hydroxybutyrate",
                   "caffeine",
+                  "oxalate",
+                  "phytate",
                   "water",
                   "carbs",
                   "fiber",
+                  "insoluble_fiber",
+                  "soluble_fiber",
+                  "starch",
                   "sugars",
+                  "allulose",
+                  "fructose",
+                  "galactose",
+                  "glucose",
+                  "lactose",
+                  "maltose",
+                  "sucrose",
+                  "added_sugars",
+                  "sugar_alcohol",
                   "fat",
-                  "saturated",
                   "monounsaturated",
                   "polyunsaturated",
+                  "omega_3",
+                  "ala",
+                  "dha",
+                  "epa",
+                  "omega_6",
+                  "aa",
+                  "la",
+                  "saturated",
                   "trans",
                   "cholesterol",
+                  "phytosterol",
                   "protein",
-                  "vitamin_a",
-                  "vitamin_c",
-                  "vitamin_d",
-                  "vitamin_e",
-                  "vitamin_k",
+                  "alanine",
+                  "arginine",
+                  "aspartic_acid",
+                  "cystine",
+                  "glutamic_acid",
+                  "glycine",
+                  "histidine",
+                  "hydroxyproline",
+                  "isoleucine",
+                  "leucine",
+                  "lysine",
+                  "methionine",
+                  "phenylalanine",
+                  "proline",
+                  "serine",
+                  "threonine",
+                  "tryptophan",
+                  "tyrosine",
+                  "valine",
                   "thiamin",
                   "riboflavin",
                   "niacin",
+                  "pantothenic_acid",
                   "vitamin_b6",
-                  "folate",
                   "vitamin_b12",
+                  "biotin",
+                  "choline",
+                  "folate",
+                  "vitamin_a",
+                  "alpha_carotene",
+                  "beta_carotene",
+                  "beta_cryptoxanthin",
+                  "lutein_zeaxanthin",
+                  "lycopene",
+                  "retinol",
+                  "vitamin_c",
+                  "vitamin_d",
+                  "vitamin_e",
+                  "beta_tocopherol",
+                  "delta_tocopherol",
+                  "gamma_tocopherol",
+                  "vitamin_k",
                   "calcium",
+                  "chromium",
                   "copper",
+                  "fluoride",
+                  "iodine",
                   "iron",
                   "magnesium",
+                  "manganese",
+                  "molybdenum",
                   "phosphorus",
                   "potassium",
                   "selenium",
@@ -6732,7 +8141,7 @@
                   "zinc"
                 ]
               },
-              "maxItems": 34
+              "maxItems": 94
             },
             "portions": {
               "type": "array",
@@ -6892,33 +8301,93 @@
                     "enum": [
                       "energy",
                       "alcohol",
+                      "ash",
+                      "beta_hydroxybutyrate",
                       "caffeine",
+                      "oxalate",
+                      "phytate",
                       "water",
                       "carbs",
                       "fiber",
+                      "insoluble_fiber",
+                      "soluble_fiber",
+                      "starch",
                       "sugars",
+                      "allulose",
+                      "fructose",
+                      "galactose",
+                      "glucose",
+                      "lactose",
+                      "maltose",
+                      "sucrose",
+                      "added_sugars",
+                      "sugar_alcohol",
                       "fat",
-                      "saturated",
                       "monounsaturated",
                       "polyunsaturated",
+                      "omega_3",
+                      "ala",
+                      "dha",
+                      "epa",
+                      "omega_6",
+                      "aa",
+                      "la",
+                      "saturated",
                       "trans",
                       "cholesterol",
+                      "phytosterol",
                       "protein",
-                      "vitamin_a",
-                      "vitamin_c",
-                      "vitamin_d",
-                      "vitamin_e",
-                      "vitamin_k",
+                      "alanine",
+                      "arginine",
+                      "aspartic_acid",
+                      "cystine",
+                      "glutamic_acid",
+                      "glycine",
+                      "histidine",
+                      "hydroxyproline",
+                      "isoleucine",
+                      "leucine",
+                      "lysine",
+                      "methionine",
+                      "phenylalanine",
+                      "proline",
+                      "serine",
+                      "threonine",
+                      "tryptophan",
+                      "tyrosine",
+                      "valine",
                       "thiamin",
                       "riboflavin",
                       "niacin",
+                      "pantothenic_acid",
                       "vitamin_b6",
-                      "folate",
                       "vitamin_b12",
+                      "biotin",
+                      "choline",
+                      "folate",
+                      "vitamin_a",
+                      "alpha_carotene",
+                      "beta_carotene",
+                      "beta_cryptoxanthin",
+                      "lutein_zeaxanthin",
+                      "lycopene",
+                      "retinol",
+                      "vitamin_c",
+                      "vitamin_d",
+                      "vitamin_e",
+                      "beta_tocopherol",
+                      "delta_tocopherol",
+                      "gamma_tocopherol",
+                      "vitamin_k",
                       "calcium",
+                      "chromium",
                       "copper",
+                      "fluoride",
+                      "iodine",
                       "iron",
                       "magnesium",
+                      "manganese",
+                      "molybdenum",
                       "phosphorus",
                       "potassium",
                       "selenium",
@@ -7122,33 +8591,93 @@
                 "enum": [
                   "energy",
                   "alcohol",
+                  "ash",
+                  "beta_hydroxybutyrate",
                   "caffeine",
+                  "oxalate",
+                  "phytate",
                   "water",
                   "carbs",
                   "fiber",
+                  "insoluble_fiber",
+                  "soluble_fiber",
+                  "starch",
                   "sugars",
+                  "allulose",
+                  "fructose",
+                  "galactose",
+                  "glucose",
+                  "lactose",
+                  "maltose",
+                  "sucrose",
+                  "added_sugars",
+                  "sugar_alcohol",
                   "fat",
-                  "saturated",
                   "monounsaturated",
                   "polyunsaturated",
+                  "omega_3",
+                  "ala",
+                  "dha",
+                  "epa",
+                  "omega_6",
+                  "aa",
+                  "la",
+                  "saturated",
                   "trans",
                   "cholesterol",
+                  "phytosterol",
                   "protein",
-                  "vitamin_a",
-                  "vitamin_c",
-                  "vitamin_d",
-                  "vitamin_e",
-                  "vitamin_k",
+                  "alanine",
+                  "arginine",
+                  "aspartic_acid",
+                  "cystine",
+                  "glutamic_acid",
+                  "glycine",
+                  "histidine",
+                  "hydroxyproline",
+                  "isoleucine",
+                  "leucine",
+                  "lysine",
+                  "methionine",
+                  "phenylalanine",
+                  "proline",
+                  "serine",
+                  "threonine",
+                  "tryptophan",
+                  "tyrosine",
+                  "valine",
                   "thiamin",
                   "riboflavin",
                   "niacin",
+                  "pantothenic_acid",
                   "vitamin_b6",
-                  "folate",
                   "vitamin_b12",
+                  "biotin",
+                  "choline",
+                  "folate",
+                  "vitamin_a",
+                  "alpha_carotene",
+                  "beta_carotene",
+                  "beta_cryptoxanthin",
+                  "lutein_zeaxanthin",
+                  "lycopene",
+                  "retinol",
+                  "vitamin_c",
+                  "vitamin_d",
+                  "vitamin_e",
+                  "beta_tocopherol",
+                  "delta_tocopherol",
+                  "gamma_tocopherol",
+                  "vitamin_k",
                   "calcium",
+                  "chromium",
                   "copper",
+                  "fluoride",
+                  "iodine",
                   "iron",
                   "magnesium",
+                  "manganese",
+                  "molybdenum",
                   "phosphorus",
                   "potassium",
                   "selenium",
@@ -7156,7 +8685,7 @@
                   "zinc"
                 ]
               },
-              "maxItems": 34
+              "maxItems": 94
             },
             "portions": {
               "type": "array",
@@ -7316,33 +8845,93 @@
                     "enum": [
                       "energy",
                       "alcohol",
+                      "ash",
+                      "beta_hydroxybutyrate",
                       "caffeine",
+                      "oxalate",
+                      "phytate",
                       "water",
                       "carbs",
                       "fiber",
+                      "insoluble_fiber",
+                      "soluble_fiber",
+                      "starch",
                       "sugars",
+                      "allulose",
+                      "fructose",
+                      "galactose",
+                      "glucose",
+                      "lactose",
+                      "maltose",
+                      "sucrose",
+                      "added_sugars",
+                      "sugar_alcohol",
                       "fat",
-                      "saturated",
                       "monounsaturated",
                       "polyunsaturated",
+                      "omega_3",
+                      "ala",
+                      "dha",
+                      "epa",
+                      "omega_6",
+                      "aa",
+                      "la",
+                      "saturated",
                       "trans",
                       "cholesterol",
+                      "phytosterol",
                       "protein",
-                      "vitamin_a",
-                      "vitamin_c",
-                      "vitamin_d",
-                      "vitamin_e",
-                      "vitamin_k",
+                      "alanine",
+                      "arginine",
+                      "aspartic_acid",
+                      "cystine",
+                      "glutamic_acid",
+                      "glycine",
+                      "histidine",
+                      "hydroxyproline",
+                      "isoleucine",
+                      "leucine",
+                      "lysine",
+                      "methionine",
+                      "phenylalanine",
+                      "proline",
+                      "serine",
+                      "threonine",
+                      "tryptophan",
+                      "tyrosine",
+                      "valine",
                       "thiamin",
                       "riboflavin",
                       "niacin",
+                      "pantothenic_acid",
                       "vitamin_b6",
-                      "folate",
                       "vitamin_b12",
+                      "biotin",
+                      "choline",
+                      "folate",
+                      "vitamin_a",
+                      "alpha_carotene",
+                      "beta_carotene",
+                      "beta_cryptoxanthin",
+                      "lutein_zeaxanthin",
+                      "lycopene",
+                      "retinol",
+                      "vitamin_c",
+                      "vitamin_d",
+                      "vitamin_e",
+                      "beta_tocopherol",
+                      "delta_tocopherol",
+                      "gamma_tocopherol",
+                      "vitamin_k",
                       "calcium",
+                      "chromium",
                       "copper",
+                      "fluoride",
+                      "iodine",
                       "iron",
                       "magnesium",
+                      "manganese",
+                      "molybdenum",
                       "phosphorus",
                       "potassium",
                       "selenium",

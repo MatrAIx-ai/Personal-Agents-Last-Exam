@@ -7,6 +7,7 @@ const catalog = require('./catalog.cjs');
 const nutrients = require('./nutrients.cjs');
 const units = require('./units.cjs');
 const biometrics = require('./biometrics.cjs');
+const areas = require('./areas.cjs');
 const {resolver, fold} = require('./foods.cjs');
 const {fail, isDate, validTimeZone, idNumber} = require('./common.cjs');
 
@@ -19,9 +20,11 @@ function within(label, check) {
   }
 }
 const KINDS = [['entry', 'entries'], ['custom_food', 'custom_foods'], ['recipe', 'recipes'], ['target_version', 'target_versions'],
-  ['biometric', 'biometrics'], ['catalog_correction', 'catalog_corrections']];
-const ARRAYS = ['days', 'entries', 'custom_foods', 'recipes', 'target_versions', 'biometrics', 'catalog_corrections',
-  'exercise', 'grants', 'proposals', 'notices'];
+  ['biometric', 'biometrics'], ['catalog_correction', 'catalog_corrections'], ['exercise', 'exercise'], ['water', 'water'], ['fast', 'fasts'],
+  ['weight_goal', 'weight_goals'], ['custom_measure', 'custom_measures'], ['macro_template', 'macro_templates'], ['schedule', 'macro_schedules'],
+  ['day_target', 'day_targets'], ['saved_meal', 'saved_meals'], ['repeat_item', 'repeat_items'], ['favorite', 'favorites'], ['grant', 'grants'],
+  ['proposal', 'proposals'], ['notice', 'notices']];
+const ARRAYS = ['days', ...KINDS.map(([, key]) => key)];
 
 function records(d) { return ARRAYS.flatMap(key => d[key]); }
 function objects(d) { return records(d).map(r => r.id); }
@@ -156,6 +159,7 @@ function validateSeed(ctx, d) {
     checkEntries(d, r);
     checkTargets(d);
     checkBiometrics(d);
+    areas.validate(d, {bad, within, resolver: r});
   } catch (e) {
     if (e.code === 'invalid_seed') throw e;
     fail('invalid_seed', 'Seed rejected (' + (e.code || 'error') + '): ' + e.message);

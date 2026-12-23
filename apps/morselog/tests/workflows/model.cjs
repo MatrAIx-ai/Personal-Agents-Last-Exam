@@ -31,12 +31,25 @@ test('model: the minimal fixture is a valid seed; records and objects have one r
   assert.ok(seedValid(seed), 'seed schema');
   plugin.validateSeed(ctx(), seed);
   const records = plugin.records(seed);
-  assert.equal(records.length, require('../../contribution/dataset.json').expected_counts.records);
+  assert.equal(records.length, 44);
   assert.equal(plugin.objects(seed).length, records.length);
   assert.deepEqual(plugin.references(ctx(), seed), []);
   assert.equal(seed.entries.length, 31);
   assert.deepEqual([seed.custom_foods.length, seed.recipes.length, seed.target_versions.length], [2, 1, 3]);
   assert.ok(seed.target_versions.some(v => v.set_by === 'professional' && v.nutrients.sodium && v.nutrients.sodium.maximum === 1500));
+});
+
+test('model: a new run starts from the delivered seed, and dataset.json describes that seed', () => {
+  const manifest = require('../../app.json'), dataset = require('../../contribution/dataset.json');
+  assert.equal(manifest.fixtures.seed, 'seeds/default.json');
+  const seed = structuredClone(require('../../seeds/default.json'));
+  assert.ok(seedValid(seed), 'seed schema');
+  plugin.validateSeed(ctx(), seed);
+  assert.equal(plugin.records(seed).length, dataset.expected_counts.records);
+  const first = [seed.days, seed.entries].map(list => list.map(r => r.date).sort()[0]);
+  assert.deepEqual(first, ['2025-01-02', '2025-01-02']);
+  const generator = dataset.sources.find(s => s.source_id === 'seed-generator');
+  assert.equal(generator.generation.parameters.history_from, first[0], 'one stated start date');
 });
 
 test('model: the seed schema refuses unknown fields and malformed records', () => {

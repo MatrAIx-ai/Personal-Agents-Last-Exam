@@ -10,17 +10,41 @@ let cache = null;
 
 const readFile = key => JSON.parse(fs.readFileSync(path.join(DIR, FILES[key]), 'utf8'));
 
+// catalog.json holds each food's nutrients as comma-separated text in the order of `nutrient_ids` (empty = not reported)
+// and its portions as [label, grams]; a food's nutrient object is made the first time it is read.
+function unpack(catalog) {
+  const ids = catalog.nutrient_ids.split(' ');
+  return catalog.foods.map(f => new CatalogFood(f, catalog.releases[f.r].id, ids));
+}
+class CatalogFood {
+  #packed; #ids; #values = null; #portions = null; #folded = null;
+  constructor(f, release, ids) {
+    this.id = f.id; this.version = 1; this.release = release; this.name = f.name; this.category = f.c; this.per = f.per || 'g';
+    this.#packed = f; this.#ids = ids;
+  }
+  get fdc_id() { return Number(this.id.slice(4)); }
+  get nutrients() {
+    if (!this.#values) {
+      this.#values = {};
+      this.#packed.n.split(',').forEach((x, i) => { if (x !== '') this.#values[this.#ids[i]] = Number(x); });
+    }
+    return this.#values;
+  }
+  get portions() { return this.#portions ||= this.#packed.p.map(([label, grams]) => ({label, grams})); }
+  get folded() { return this.#folded ||= this.name.toLocaleLowerCase('en-US').trim(); }   // for search
+}
+
 function build() {
   const catalog = readFile('catalog'), nutrients = readFile('nutrients'), dri = readFile('dri'), plausibility = readFile('plausibility');
   const registry = [...nutrients.nutrients].sort((a, b) => a.order - b.order);
-  const foods = new Map(catalog.foods.map(f => [f.id, f]));
+  const foodList = unpack(catalog), foods = new Map(foodList.map(f => [f.id, f]));
   return {
     registry,                                                   // nutrients in display order
     nutrient: new Map(registry.map(n => [n.id, n])),
     releases: new Map((catalog.releases || []).map(r => [r.id, r])),
     categories: new Map((catalog.categories || []).map(c => [c.id, c])),
     foods,                                                      // catalog foods by id (each at version 1)
-    foodList: catalog.foods,
+    foodList,
     dri,
     bounds: plausibility.bounds
   };
@@ -30,4 +54,4 @@ function get() {
   return cache;
 }
 
-module.exports = {get, DIR};
+module.exports = {get, unpack, DIR};

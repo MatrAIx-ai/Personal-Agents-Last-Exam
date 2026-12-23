@@ -134,7 +134,8 @@ const tokensOf = s => fold(s).split(/[\s,()/]+/).filter(Boolean);
 const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // A query `q` (case-insensitive, trimmed, inner spaces collapsed) is ranked by tiers:
 //   0  the name's first comma-separated segment is q or its simple plural (q+"s", q+"es"): "Apples, raw, with skin"
-//   1  the name starts with q as a whole word: "Apple juice, canned"
+//   1  the name starts with q as a whole word: "Apple juice, canned"; or its first two segments are the query's words
+//      in another order: "Yogurt, Greek, plain" for "greek yogurt"
 //   2  q is a whole word (or phrase) anywhere: "Pie, apple, prepared from recipe"
 //   3  anything else that matches: q is a substring, or every query token is a substring ("chicken breast" in
 //      "Chicken, broilers or fryers, breast, ..."). A name without every token does not match (-1).
@@ -144,11 +145,15 @@ function matcher(query) {
   if (!tokens.length) return () => 0;
   const bounded = new RegExp('(?:^|[^\\p{L}\\p{N}])' + escape(q) + '(?:$|[^\\p{L}\\p{N}])', 'u');
   const plurals = new Set([q, q + 's', q + 'es']);
-  return name => {
-    const n = fold(name);
+  return (name, folded) => {
+    const n = folded || fold(name);
     if (!tokens.every(t => n.includes(t))) return -1;
     if (plurals.has(n.split(',')[0].trim())) return 0;
     if (n.startsWith(q) && !/[\p{L}\p{N}]/u.test(n.charAt(q.length))) return 1;
+    if (tokens.length > 1) {
+      const lead = tokensOf(n.split(',').slice(0, 2).join(' '));
+      if (lead.length === tokens.length && lead.every(w => tokens.includes(w))) return 1;
+    }
     return bounded.test(n) ? 2 : 3;
   };
 }
@@ -178,7 +183,7 @@ function search(state, args) {
   const filters = args.filters || [], limit = args.limit || 20, candidates = [];
   const empty = !tokensOf(query).length;
   const sort = args.sort || (empty && (scope === 'custom' || scope === 'recipes') ? 'recent' : 'relevance');
-  if (scope === 'all' || scope === 'catalog') for (const f of data.get().foodList) candidates.push({id: f.id, name: f.name, record: null});
+  if (scope === 'all' || scope === 'catalog') for (const f of data.get().foodList) candidates.push({id: f.id, name: f.name, folded: f.folded, record: null});
   if (scope === 'all' || scope === 'custom') for (const f of state.custom_foods) {
     if (f.status === 'active') candidates.push({id: f.id, name: f.versions[f.versions.length - 1].name, record: f});
   }
@@ -187,7 +192,7 @@ function search(state, args) {
   }
   const matches = [];
   for (const c of candidates) {
-    const tier = rank(c.name);
+    const tier = rank(c.name, c.folded);
     if (tier < 0) continue;
     const food = r.resolve(c.id);
     const ok = filters.every(f => {

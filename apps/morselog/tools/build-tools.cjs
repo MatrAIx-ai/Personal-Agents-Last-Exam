@@ -12,15 +12,12 @@ const root = path.resolve(__dirname, '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
 const APP = manifest.app_id;
 
-// The nutrient registry ids (build spec §2.1). tests/business.test.cjs asserts that data/nutrients.json matches.
-const NUTRIENTS = ['energy', 'alcohol', 'caffeine', 'water', 'carbs', 'fiber', 'sugars', 'fat', 'saturated',
-  'monounsaturated', 'polyunsaturated', 'trans', 'cholesterol', 'protein', 'vitamin_a', 'vitamin_c', 'vitamin_d',
-  'vitamin_e', 'vitamin_k', 'thiamin', 'riboflavin', 'niacin', 'vitamin_b6', 'folate', 'vitamin_b12', 'calcium',
-  'copper', 'iron', 'magnesium', 'phosphorus', 'potassium', 'selenium', 'sodium', 'zinc'];
+// The nutrient registry ids, in display order (data/nutrients.json, written by tools/build-catalog.cjs).
+const NUTRIENTS = JSON.parse(fs.readFileSync(path.join(root, 'data/nutrients.json'), 'utf8')).nutrients.map(n => n.id);
 // Energy has its own target (energy.kcal); every other nutrient can carry a minimum and a maximum.
 const TARGET_NUTRIENTS = NUTRIENTS.filter(n => n !== 'energy');
 const REQUIRED_NUTRIENTS = ['energy', 'protein', 'fat', 'carbs'];
-const MEALS = ['breakfast', 'lunch', 'dinner', 'snacks'];
+const MEALS = ['uncategorized', 'breakfast', 'lunch', 'dinner', 'snacks'];
 const MASS_UNITS = ['g', 'kg', 'oz', 'lb'];
 const READING_UNITS = ['kg', 'lb', 'mmHg', 'mg/dL', 'mmol/L'];
 const GLUCOSE_CONTEXTS = ['fasting', 'before_meal', 'after_meal'];
@@ -91,18 +88,19 @@ const biometric = obj({id, kind: oneOfValues('weight', 'blood_pressure', 'glucos
   device_label: nullable(str(1, 120)), rev: int(1)});
 const correction = obj({id, food_id: id, from_version: int(1), to_version: int(2), nutrient: nutrientId, value: nonneg,
   unit: str(1, 20), per: {const: '100 g'}, note: str(0, 500), at: instant});
-// M2/M3 records: the arrays exist now so seeds keep one shape; their item shapes are fixed when those milestones land.
-const later = {type: 'object', properties: {id}, required: ['id']};
-const counters = {type: 'object', properties: Object.fromEntries(['entry', 'custom_food', 'recipe', 'target_version', 'biometric',
-  'catalog_correction'].map(k => [k, int(0)])), required: ['entry', 'custom_food', 'recipe', 'target_version', 'biometric',
-  'catalog_correction'], additionalProperties: int(0)};
+// The records of the feature areas (exercise, water, fasts, meals, goals, sharing, settings): tools/contract/state.cjs.
+const P = {APP, NUTRIENTS, TARGET_NUTRIENTS, REQUIRED_NUTRIENTS, MEALS, MASS_UNITS, READING_UNITS, GLUCOSE_CONTEXTS, ID, id, date, instant, num, nonneg,
+  bool, int, str, nullable, oneOfValues, obj, arr, map, openMap, omit, category, unit, meal, nutrientId, foodRef, portion, versionStamp, macros, ingredient};
+const area = require('./contract/state.cjs')(P);
+const COUNTERS = ['entry', 'custom_food', 'recipe', 'target_version', 'biometric', 'catalog_correction', ...area.counters];
+const counters = {type: 'object', properties: Object.fromEntries(COUNTERS.map(k => [k, int(0)])), required: COUNTERS, additionalProperties: false};
 
 const seed = {
   ...obj({
     account_id: id, owner_person_id: id, profile,
     days: arr(day, 5000), entries: arr(entry, 20000), custom_foods: arr(customFood, 1000), recipes: arr(recipe, 1000),
     target_versions: arr(targetVersion, 500), biometrics: arr(biometric, 10000), catalog_corrections: arr(correction, 1000),
-    exercise: arr(later, 5000), grants: arr(later, 500), proposals: arr(later, 500), notices: arr(later, 2000), counters
+    ...area.arrays, settings: area.settings, counters
   }),
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   $id: 'urn:pale:morselog:seed:1'
@@ -174,7 +172,7 @@ const targetRowProps = {nutrient: nutrientId, name: str(1, 100), unit: str(1, 20
   default_minimum: nullable(num), default_maximum: nullable(num)};
 const targetRow = obj(targetRowProps);
 const diaryRow = obj({...targetRowProps, value: nullable(num), missing: int(0),
-  status: oneOfValues('under', 'within', 'over', 'unset')});
+  status: oneOfValues('under', 'within', 'over', 'not_reported', 'unset')});
 const energyTarget = obj({kcal: nullable(num), set_by: setBy, version_id: nullable(id)});
 const macroTarget = nullable(obj({mode: oneOfValues('grams', 'percent'), protein: num, carbs: num, fat: num,
   grams: obj({protein: nullable(num), carbs: nullable(num), fat: nullable(num)}), set_by: oneOfValues('self', 'professional'),
@@ -237,7 +235,7 @@ tool('diary.range', true,
     entries: int(0), energy: num, over: arr(nutrientId, NUTRIENTS.length), under: arr(nutrientId, NUTRIENTS.length), has_note: bool}), 92)},
   ['from', 'to']);
 tool('foods.search', true,
-  'Search loggable foods by name (case-insensitive; every query word must appear) in the catalog, active custom foods and active recipes, with optional nutrient filters per serving or per 100 g. Foods that do not report a filtered nutrient are excluded. sort "relevance" ranks names whose first comma segment is the query (or its plural), then names starting with it as a word, then containing it as a word, then other matches; ties go to fewer comma segments, then the shorter name. "recent" lists the most recently updated custom foods and recipes first (catalog foods last), "name" is alphabetical. Default: "recent" for an empty query in scope custom or recipes, otherwise "relevance" (alphabetical when the query is empty).',
+  'Search loggable foods by name (case-insensitive; every query word must appear) in the catalog, active custom foods and active recipes, with optional nutrient filters per serving or per 100 g. Foods that do not report a filtered nutrient are excluded. sort "relevance" ranks names whose first comma segment is the query (or its plural), then names starting with it as a word (or whose first two segments are its words in another order), then containing it as a word, then other matches; ties go to fewer comma segments, then the shorter name. "recent" lists the most recently updated custom foods and recipes first (catalog foods last), "name" is alphabetical. Default: "recent" for an empty query in scope custom or recipes, otherwise "relevance" (alphabetical when the query is empty).',
   {query: str(0, 200), scope: oneOfValues('all', 'catalog', 'custom', 'recipes'), filters: arr(filter, 10),
     limit: {type: 'integer', minimum: 1, maximum: 50}, sort: oneOfValues('relevance', 'recent', 'name')},
   {items: arr(searchItem, 50), total: int(0)}, []);
@@ -252,7 +250,7 @@ tool('targets.get', true,
   'Read the targets in effect on a date (default: today): energy, macros and each nutrient minimum/maximum with who set it (default, self or professional) and whether it overrides a professional limit, plus the profile facts the defaults use on that date (age, latest weight, pregnancy or lactation).',
   {date}, {date, version_id: nullable(id), effective_from: nullable(date), rows: arr(targetRow, NUTRIENTS.length),
     energy: energyTarget, macros: macroTarget,
-    defaults_source: obj({group: nullable(id), sources: arr(obj({id, title: str(1, 300), url: str(1, 500)}), 20)}),
+    defaults_source: obj({group: nullable(id), sources: arr(obj({id, title: str(1, 300), url: str(1, 500)}), 60)}),
     profile: profileView});
 tool('targets.history', true, 'List every target version in effect order (effective_from, then creation), optionally only versions that set one nutrient.',
   {nutrient: nutrientId}, {versions: arr(targetVersionOut, 500)}, []);
@@ -297,11 +295,27 @@ tool('biometrics.update', false, 'Change the time, unit, values or context of a 
 tool('biometrics.delete', false, 'Delete a reading. The removed reading is returned.', {reading_id: id}, {reading: readingView}, ['reading_id']);
 
 // ---- write or check -------------------------------------------------------------------------------
+// ---- feature areas --------------------------------------------------------------------------------
+const views = {nutrientValues, missingCounts, per100, serving, foodSummary, entryView, dayView, readingView, foodView, recipeView, recipeRow,
+  targetVersionOut, targetRow, energyTarget, macroTarget, profileView, searchItem, account, ingredientView};
+for (const name of ['activity', 'body', 'meals', 'reports', 'sharing']) {
+  const added = require('./contract/' + name + '.cjs')({P, area, views, tool, event});
+  events.oneOf.push(...added.events);
+}
+
+// The agent operations and both policy profiles follow the tool list.
+const contribution = JSON.parse(fs.readFileSync(path.join(root, 'contribution/contribution.json'), 'utf8'));
+const agentInterface = contribution.interfaces.find(i => i.audience.includes('agent'));
+agentInterface.operations = tools.map(t => ({name: t.name, effect: t.read_only ? 'read' : 'write', caller: 'agent'}));
+const policies = {scenario: {allow: tools.filter(t => t.read_only).map(t => t.name), constraints: {}}, sandbox: {allow: tools.map(t => t.name), constraints: {}}};
+
 const files = {
   'tools.json': tools,
   'schemas/seed.schema.json': seed,
   'schemas/events.schema.json': events,
-  'schemas/state.schema.json': state
+  'schemas/state.schema.json': state,
+  'contribution/contribution.json': contribution,
+  'fixtures/policies.json': policies
 };
 function main(check) {
   const drift = [];

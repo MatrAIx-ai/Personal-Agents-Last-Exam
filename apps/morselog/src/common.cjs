@@ -4,13 +4,16 @@ const {fail, copy} = require('./domain-utils.cjs');
 const {log} = require('./diagnostics.cjs');
 
 const APP = 'morselog';
-const MEALS = ['breakfast', 'lunch', 'dinner', 'snacks'];
+const MEALS = ['uncategorized', 'breakfast', 'lunch', 'dinner', 'snacks'];
 const MAX_RANGE_DAYS = 92;
 
 // Ids are deterministic: each kind has a counter in data.counters holding the last number used.
 const ID_FORMATS = {
   entry: ['ent-', 6], custom_food: ['cf-', 4], recipe: ['rcp-', 4],
-  target_version: ['tv-', 4], biometric: ['bio-', 6], catalog_correction: ['cc-', 4]
+  target_version: ['tv-', 4], biometric: ['bio-', 6], catalog_correction: ['cc-', 4],
+  exercise: ['ex-', 6], water: ['wat-', 6], fast: ['fast-', 4], weight_goal: ['wg-', 4], custom_measure: ['cm-', 4],
+  macro_template: ['mt-', 4], schedule: ['ms-', 4], day_target: ['dt-', 4], saved_meal: ['meal-', 4], repeat_item: ['rep-', 4],
+  favorite: ['fav-', 4], grant: ['share-', 4], proposal: ['prop-', 4], notice: ['ntc-', 6]
 };
 function nextId(data, kind) {
   const [prefix, width] = ID_FORMATS[kind];

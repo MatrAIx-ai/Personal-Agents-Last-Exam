@@ -60,13 +60,15 @@ function dayTotals(r, entries) {
   const measured = entries.map(e => measure(r, e));
   return nutrients.totals(measured.map(m => ({grams: m.grams, per100: m.food.nutrients})));
 }
-// Only reported values count toward a target; the row's `missing` says how many entries could not be counted.
-function judge(row, value) {
+// Only reported values count toward a target; the row's `missing` says how many entries could not be counted. The sum
+// of the reported values can only be too low, so `over` always holds, but `under` (or staying below a maximum) says
+// nothing when no entry, or fewer than half of them, reports the nutrient: that is `not_reported`.
+function judge(row, value, missing, entries) {
   if (row.minimum === null && row.maximum === null) return 'unset';
-  const v = value === null ? 0 : value;
-  if (row.maximum !== null && v > row.maximum) return 'over';
-  if (row.minimum !== null && v < row.minimum) return 'under';
-  return 'within';
+  if (row.maximum !== null && value !== null && value > row.maximum) return 'over';
+  if (row.minimum !== null && value !== null && value >= row.minimum) return 'within';
+  if (value === null || missing * 2 > entries) return 'not_reported';
+  return row.minimum !== null ? 'under' : 'within';
 }
 
 function diaryGet(ctx, state, args) {
@@ -76,7 +78,7 @@ function diaryGet(ctx, state, args) {
   for (const e of live) meals[e.meal].push(entryView(r, e));
   const totals = dayTotals(r, live), t = targets.forDate(state, date);
   const rows = t.rows.map(row => ({...row, value: totals.nutrients[row.nutrient], missing: totals.missing[row.nutrient],
-    status: judge(row, totals.nutrients[row.nutrient])}));
+    status: judge(row, totals.nutrients[row.nutrient], totals.missing[row.nutrient], live.length)}));
   const consumed = totals.nutrients.energy ?? 0, target = t.energy.kcal;
   const macro = (id, grams) => ({consumed: totals.nutrients[id] ?? 0, target: grams === undefined ? null : grams});
   const g = t.macros ? t.macros.grams : {};
@@ -103,7 +105,7 @@ function diaryRange(ctx, state, args) {
     const entries = byDate.get(date) || [], totals = dayTotals(r, entries), over = [], under = [];
     if (entries.length) {
       for (const row of plan(date).rows) {
-        const status = judge(row, totals.nutrients[row.nutrient]);
+        const status = judge(row, totals.nutrients[row.nutrient], totals.missing[row.nutrient], entries.length);
         if (status === 'over') over.push(row.nutrient);
         if (status === 'under') under.push(row.nutrient);
       }

@@ -3,11 +3,13 @@
 // by event_id, and commits nothing when a handler throws.
 const biometrics = require('./biometrics.cjs');
 const catalog = require('./catalog.cjs');
+const areas = require('./areas.cjs');
 const {APP, fail} = require('./common.cjs');
 
 const HANDLERS = {
   [APP + '.biometrics.imported']: biometrics.importReadings,   // a device batch, refused whole if any reading is implausible
-  [APP + '.catalog.corrected']: catalog.applyCorrection        // the next version of a catalog food
+  [APP + '.catalog.corrected']: catalog.applyCorrection,       // the next version of a catalog food
+  ...Object.fromEntries(Object.entries(areas.events).map(([name, handler]) => [APP + '.' + name, handler]))
 };
 
 function applyEvent(ctx, data, event) {

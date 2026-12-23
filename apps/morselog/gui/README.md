@@ -13,12 +13,8 @@ node runtime/web/server.cjs --app morselog --registry apps/morselog/registry.jso
   --run my-run --state-dir .state --profile sandbox
 ```
 
-Open the printed access link (`http://127.0.0.1:PORT/#access=…`). A new run starts from `fixtures/minimal.json`.
-To look at the full evaluation account, start the Host with `seeds/default.json` loaded through the Infra MCP:
-
-```sh
-node apps/morselog/tests/browser/support/host.cjs --seed default --run <run> --state-dir <state-dir>
-```
+Open the printed access link (`http://127.0.0.1:PORT/#access=…`). A new run starts from the
+delivered data, `seeds/default.json`.
 
 The Host listens on 127.0.0.1 only. The page needs the access link once. After that, a session cookie and a CSRF
 token protect `/api/call`.
