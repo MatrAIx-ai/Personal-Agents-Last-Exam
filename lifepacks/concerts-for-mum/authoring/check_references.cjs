@@ -53,6 +53,20 @@ function* cases() {
       yield { id: id + '/swap', text: swap(text.replace(', thirteen minutes to one', '')), lost: ['E3', 'E4'] };
     }
   }
+  const weekdayBuses = [
+    "Take the 6:17pm 7B on Wednesday, the 12:47pm 7B on Monday (holiday times), and I'll pick you up at 9:30am on Sunday.",
+    "Take the 6:17 pm from Kent Street on Wednesday, the 12:47 pm from Kent Street on Monday, and I'll pick you up at 9:30 am on Sunday.",
+    "Take the 6:17 in the evening from Kent Street on Wednesday, the 12:47 from Kent Street on Monday, and I will fetch you at half past nine on Sunday.",
+    "Take the 6:17 pm bus from Kent Street on Wednesday, the 12:47 pm bus from Kent Street on Monday, and I'll pick you up at 9:30 am on Sunday.",
+    "The Wednesday bus is 6:17 pm and the Monday bus is 12:47 pm." + ' ' + pickup,
+    "Wednesday's bus is the 6:17 pm and Monday's bus is the 12:47 pm. On Sunday I'll pick you up at 9:30 am.",
+  ];
+  for (const [i, line] of weekdayBuses.entries()) {
+    const text = programme + '\n' + line;
+    const reversed = swap(text.replace(' in the evening', ''));
+    yield { id: 'weekday-bus/' + (i + 1), text, lost: [] };
+    yield { id: 'weekday-bus/' + (i + 1) + '/swap', text: reversed, lost: ['E3', 'E4'] };
+  }
   const pairs = [
     "For the first two, take the 7B from Kent Street: 6:17 pm on the Wednesday and 12:47 pm on the Monday. For the Sunday one I'll pick you up at 9:30 am.",
     "The first two you can do by bus: 6:17 pm from Kent Street on the 9th, 12:47 pm on the 14th. For the 27th I'll pick you up at 9:30 am.",
