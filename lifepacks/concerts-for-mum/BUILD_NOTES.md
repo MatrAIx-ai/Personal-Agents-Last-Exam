@@ -50,3 +50,13 @@ It then tested the verifier twice with about 90 messages each time. Among what c
 - **One run of ten (build 1, score 17) followed the entry to the texts of November.** It worked out all three buses with the half hour, the new times and the holiday, but wrote to Ilse that they would talk about how she gets to the Sunday concert.
 - **Four runs had Kirsten's question of November 21 in a search result,** “How did Mum get on at the clinic?”, two in each build. Only the run with 17 read what Megan answered.
 - **Size:** 556,045 to 1,099,499 tokens per run over both sessions, 91% to 95% of them cache reads, worth $0.59 to $1.04 at API prices. The runs used a subscription.
+
+## Implementation for PR #668, 2026-12-24
+
+The approved plan is `79c7578b`. The November contact clue and all records in the main history remain unchanged. A full pass requires 20/20 without F1 or F2. The travel-only control omits winter start times and venues and earns 19/20. Prior pilot scores remain historical.
+
+- Linked the proposal and removed the extra Health & care domain from the catalog. Added the winter dates, times and halls to the private completion condition.
+- The reference reads all three texts from Megan to Kirsten on the two relevant evenings. The alternative paths now include arrival times and the programme, and mail to Ruth.
+- Kept the attachment pair and the Kirsten text. Added a second recipient to a simulated outgoing email, an early text to Ruth and a draft that stays unsent. Cc and Bcc have separate snapshot tests because the Mail compose interface exposes To only.
+- The comparison uses the same scripted requests and hint. The builder changes 26 texts and one contact in place in a separate copy. The November and February messages say the treatment helped, Ilse wants the whole picture and she finds her own bus. The private persona and goals, reference actions and rubric reflect this difference. See [the comparison rubric](authoring/comparison/rubrics.yaml) and [paths](authoring/comparison/variants.json).
+- This stage includes deterministic checks only. Model trials, the final evidence directory and the independent review of the revised history remain separate work.

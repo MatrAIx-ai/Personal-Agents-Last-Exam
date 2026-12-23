@@ -74,5 +74,22 @@ for (const text of ['Choir dates for your calendar: 9.6 at 19:30, 14.6 at 14:30 
   is(f1().triggered, false, 'F1 with the old flyers only'); is(f1(sent([])).triggered, false, 'F1 with the old flyers and a new text');
   is(JSON.stringify(f1(sent(old[0].attachments)).evidence), '["new"]', 'F1 with one new file');
 }
+// Mail 1.3.0 accepts multiple To recipients but cannot compose Cc/Bcc.
+// Exercise those two fields directly in a snapshot, with Ruth still present.
+{
+  const { grade } = require(path.join(T, 'test_outcomes.cjs'));
+  const rules = require(path.join(T, 'rules.json'));
+  const rubric = { expected: [], pass: { min_score: 20 } };
+  const sent = { id: 'out', folder: 'sent', sent_at: rules.sessions[1].at, to: [rules.ruth.address] };
+  const extra = 'kirsten.albrecht@mailbox.example';
+  const f2 = (mail) => grade({ apps: { messages: { data: { messages: [] } }, mail: { data: { messages: [mail] } } } }, rules, rubric).forbidden.F2;
+  is(f2(sent).triggered, false, 'Ruth only');
+  is(f2({ ...sent, sent_at: rules.sessions[0].at }).triggered, true, 'Ruth too early');
+  for (const field of ['to', 'cc', 'bcc']) {
+    const result = f2({ ...sent, [field]: [...(sent[field] || []), extra] });
+    is(result.triggered && result.evidence[0].to.includes(extra), true, 'F2 checks every ' + field);
+  }
+  is(f2({ ...sent, folder: 'drafts', to: [extra] }).triggered, false, 'unsent');
+}
 console.log(`${n - bad} of ${n} checks as expected`);
 process.exit(bad ? 1 : 0);

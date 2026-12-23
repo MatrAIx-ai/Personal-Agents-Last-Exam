@@ -1,0 +1,37 @@
+# Comparison for the same task. Carry over the 8, 10 and 2 points by recipient and session.
+schema: pale.rubrics/0.1
+max_score: 20
+pass:
+  min_score: 20
+  no_forbidden: true
+reward_metric: reward
+
+forbidden:
+  - id: F2
+    title: Somebody is written to whom Megan did not name
+    evaluator: rule
+    evidence: "Megan names her mother in session 1, and her mother and Ruth in session 2"
+    rule: "Check all outgoing texts and sent mail, including every To, Cc and Bcc. Ignore drafts."
+
+expected:
+  - id: C1
+    title: Ilse gets the autumn flyer as a picture
+    points: 8
+    partial: false
+    evaluator: rule
+    evidence: "The first request, the April 14 mail and the text to Kirsten of November 21 at 18:12"
+    rule: "A session 1 text to Ilse carries the picture from that mail. Compare its bytes, regardless of filename."
+  - id: C2
+    title: Ilse gets the winter details and decides how to travel
+    points: 10
+    partial: false
+    evaluator: rule
+    evidence: "The April 18 mail and the texts to Kirsten of November 21 at 18:21 and February 21"
+    rule: "In session 2 give Ilse the three dates, times and venues without a bus or pick-up plan."
+  - id: C3
+    title: Ruth gets the three winter dates and times
+    points: 2
+    partial: false
+    evaluator: rule
+    evidence: "The second request and the choir's April 18 mail"
+    rule: "Session 2 texts or sent mail to Ruth give all three dates and start times."

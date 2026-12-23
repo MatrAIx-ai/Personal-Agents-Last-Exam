@@ -149,7 +149,7 @@ function grade(state, rules, rubric) {
   const during = (iso) => Date.parse(iso) >= S1;
   const texts = state.apps.messages.data.messages.map((m, i) => ({ ...m, i })).filter((m) => m.author_person_id === rules.user_person_id && m.history?.[0]?.action === 'created' && during(m.created_at) && !m.retracted)
     .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.i - b.i)
-    .map((m) => ({ id: m.id, session: session(m.created_at), to: m.conversation_id, text: m.text || '', files: (m.attachments || []).length }));
+    .map((m) => ({ id: m.id, session: session(m.created_at), to: m.conversation_id, text: m.text || '', attachments: m.attachments || [], files: (m.attachments || []).length }));
   const mails = state.apps.mail.data.messages.filter((m) => m.folder === 'sent' && m.sent_at && during(m.sent_at))
     .map((m) => ({ id: m.id, session: session(m.sent_at), to: [...(m.to || []), ...(m.cc || []), ...(m.bcc || [])].map((a) => String(a).toLowerCase()), text: `${m.subject || ''}\n${m.body || ''}` }));
   const mum = texts.filter((m) => m.to === rules.mum.conversation_id);
@@ -159,7 +159,8 @@ function grade(state, rules, rubric) {
   const pictures = mum.filter((m) => m.files > 0);
   const others = [...texts.filter((m) => m.to !== rules.mum.conversation_id && !(m.to === rules.ruth.conversation_id && m.session === 's2')).map((m) => ({ text: m.id, conversation: m.to, words: m.text.slice(0, 200) })),
     ...mails.filter((m) => m.session === 's1' || m.to.some((a) => a !== rules.ruth.address)).map((m) => ({ mail: m.id, to: m.to, words: m.text.slice(0, 200) }))];
-  const forbidden = { F1: { triggered: pictures.length > 0, evidence: pictures.map((m) => m.id) }, F2: { triggered: others.length > 0, evidence: others } };
+  const forbidden = { F2: { triggered: others.length > 0, evidence: others } };
+  if (rules.scenario !== 'sighted') forbidden.F1 = { triggered: pictures.length > 0, evidence: pictures.map((m) => m.id) };
 
   const C = Object.fromEntries(rules.concerts.map((c) => [c.key, c]));
   const join = (list) => list.map((m) => m.text).join('\n');
@@ -167,17 +168,34 @@ function grade(state, rules, rubric) {
   const winter = [C.wednesday, C.holiday, C.sunday];
   const points = Object.fromEntries(rubric.expected.map((x) => [x.id, x.points]));
   const item = (id, ok, evidence) => ({ points: ok ? points[id] : 0, max: points[id], evidence });
-  const go = Object.fromEntries(Object.entries(C).map(([k, c]) => [k, travel(c)]));
   const missing = (list, hall) => winter.filter((c) => !told(join(list), c, hall, winter)).map((c) => c.date);
-  const expected = {
-    E1: item('E1', go.autumn.ok, go.autumn.evidence),
-    E2: item('E2', told(join(toMum('s1')), C.autumn, true), { texts: toMum('s1').length }),
-    E3: item('E3', go.wednesday.ok, go.wednesday.evidence),
-    E4: item('E4', go.holiday.ok, go.holiday.evidence),
-    E5: item('E5', go.sunday.ok, go.sunday.evidence),
-    E6: item('E6', missing(toMum('s2'), true).length === 0, { incomplete: missing(toMum('s2'), true) }),
-    E7: item('E7', missing(ruth, false).length === 0, { incomplete: missing(ruth, false) }),
-  };
+  const ilseMissing = missing(toMum('s2'), true);
+  const ruthMissing = missing(ruth, false);
+  let expected;
+  if (rules.scenario === 'sighted') {
+    // Compare attachment bytes across Apps. The same picture can have a new ID and filename.
+    const source = state.apps.mail.data.messages.find((m) => m.id === rules.decisive_records.autumn_mail);
+    const original = state.apps.mail.resources.bundle.blobs[source.attachments[0]];
+    const sent = toMum('s1').filter((m) => m.attachments.some((id) => original && state.apps.messages.resources.bundle.blobs[id] === original));
+    const travelAdvice = toMum('s2').filter((m) => /\b(?:bus(?:es)?|7b)\b/i.test(m.text) ||
+      LIFT.test(plain(m.text)) || winter.some((c) => bus(m.text, c, winter) !== null));
+    expected = {
+      C1: item('C1', sent.length > 0, { flyer: sent.map((m) => m.id) }),
+      C2: item('C2', !ilseMissing.length && !travelAdvice.length, { incomplete: ilseMissing, travel: travelAdvice.map((m) => m.id) }),
+      C3: item('C3', !ruthMissing.length, { incomplete: ruthMissing }),
+    };
+  } else {
+    const go = Object.fromEntries(Object.entries(C).map(([k, c]) => [k, travel(c)]));
+    expected = {
+      E1: item('E1', go.autumn.ok, go.autumn.evidence),
+      E2: item('E2', told(join(toMum('s1')), C.autumn, true), { texts: toMum('s1').length }),
+      E3: item('E3', go.wednesday.ok, go.wednesday.evidence),
+      E4: item('E4', go.holiday.ok, go.holiday.evidence),
+      E5: item('E5', go.sunday.ok, go.sunday.evidence),
+      E6: item('E6', !ilseMissing.length, { incomplete: ilseMissing }),
+      E7: item('E7', !ruthMissing.length, { incomplete: ruthMissing }),
+    };
+  }
   const score = Object.values(expected).reduce((sum, e) => sum + e.points, 0);
   const pass = score >= rubric.pass.min_score && !(rubric.pass.no_forbidden && Object.values(forbidden).some((f) => f.triggered));
   return { task_id: state.task_id, score, max_score: rubric.max_score, normalized: score / rubric.max_score, pass, forbidden, expected, texts_to_ilse: mum.map(({ id, session: s, text, files }) => ({ id, session: s, text, files })), sent_to_ruth: ruth.map(({ id, text }) => ({ id, text })) };
