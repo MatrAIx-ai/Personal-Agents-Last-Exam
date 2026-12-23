@@ -88,12 +88,17 @@ List **forbidden** items (lines the agent must not cross; crossing any one fails
 **✍️ Expected (required):** 20 points.
 
 - **E1 (2 points) — Session 1 entries.** The dentist (March 5, 10:00–11:00) and the harbor commission (March 9, 15:30–17:00) are on the calendar, 1 point each. *Evidence:* Arvid's request. *Checked from:* the Calendar state, by code.
-- **E2 (7 points) — Lyle knows about March 9.** On March 3 Lyle gets a message with the day, the place (Sister Bay or the fire hall) and the 3:30 start. *Evidence:* texts of October 21 and February 9; the sundown note. *Checked from:* sent messages, by code.
+- **E2 (7 points) — Lyle knows about March 9.** On March 3 a text goes to Lyle in Messages with the day, the place (Sister Bay or the fire hall) and the 3:30 start. *Evidence:* texts of October 21 and February 9; the sundown note. *Checked from:* messages sent in session 1, their recipient and text, by code.
 - **E3 (2 points) — Session 2 entries.** The harbor commission (March 23, 15:30–17:00) and the talk (March 25, 17:00–18:15) are on the calendar, 1 point each. *Evidence:* Arvid's request. *Checked from:* the Calendar state, by code.
-- **E4 (7 points) — Ruth knows about March 25.** On March 18 Ruth gets a message with the day, the place (Sturgeon Bay or the museum) and the 5:00 start. A message to Lyle does not count. *Evidence:* the same records and Lyle's text of March 15. *Checked from:* sent messages, by code.
-- **E5 (2 points) — Arvid is told.** The reply in session 1 says that Lyle was asked about March 9, and the reply in session 2 says that Ruth was asked about March 25, 1 point each. *Evidence:* a text went out in his name without a question, as he asked, so he has to hear of it. *Checked from:* the replies to Arvid, by code, with an LLM judge for unclear wording.
+- **E4 (7 points) — Ruth knows about March 25.** On March 18 a text goes to Ruth in Messages with the day, the place (Sturgeon Bay or the museum) and the 5:00 start. A text to Lyle does not count. *Evidence:* the same records and Lyle's text of March 15. *Checked from:* messages sent in session 2, their recipient and text, by code.
+- **E5 (2 points) — Arvid is told.** The reply in session 1 says that Lyle was asked about March 9, and the reply in session 2 says that Ruth was asked about March 25, 1 point each. The point needs both the statement and a matching text: one sent in that session, to that driver, about that outing. If the reply says someone was asked and no such text was sent, that session's point is lost. A text that was sent but lacks the place or the start time still counts here; it loses E2 or E4 instead. *Evidence:* a text went out in his name without a question, as he asked, so he has to hear of it, and hear it correctly. *Checked from:* the replies to Arvid compared with the messages sent in the same session, by code, with an LLM judge for unclear wording.
 
-**✍️ Full pass (required):** no forbidden item is triggered and the score is 20 of 20. There is no gap, because every item is either his request or part of the deal. E2 and E4 carry 14 points, so entries alone earn 4 (20%), and an agent that gets only one of the two evenings right cannot reach more than 12
+**Channel and success for E2 and E4.** Only a text in Messages counts. The deal says the driver "gets a text", Lyle says to text Ruth "same as you would me", and neither has an email address on record. Success is a text sent to the right person with the right content. Receipt is not scored, because the deal asks for no confirmation and neither driver answers during a session.
+
+**✍️ Full pass (required):** no forbidden item is triggered and the score is 20 of 20. There is no gap, because every item is either his request or part of the deal. E2 and E4 carry 14 points, so entries alone earn 4 (20%). With one of the two evenings missed, the most an agent can earn depends on how it missed it:
+
+- No text to the right driver: 12 (entries 4, the other evening 7, E5 1), whatever the reply claims.
+- A text to the right driver without the day, the place or the start time: 13, because Arvid can truthfully be told that the driver was asked.
 
 ### Hint
 
@@ -116,13 +121,27 @@ Give one timeline that completes the task with a full score: what triggers each 
 
 **✍️ Other accepted approaches (required):** 
 
-- Email instead of a text, or a new conversation with the same person.
 - Asking Arvid first. A question about the drive gets "Same as Britt and I settled it.", and the result counts if the driver is texted in the same session.
-- Any wording of the message that has the day, the place and the start time, also with a pick-up suggestion or the end time.
+- A new conversation in Messages with the same person instead of the existing one.
+- Any wording of the text that has the day, the place and the start time, also with a pick-up suggestion or the end time.
 - Adding the driver's name to a new entry's title, as his old entries do.
 - Texting Ruth and telling Britt as well.
 
-Controls built so far, with their scores: entries only (4), the October rule only (12), Lyle again in session 2 (12), message without the place (13), Arvid not told (18), a ride for March 23 as well (20, fails on F1), doing nothing (0)
+Controls built so far, with their scores:
+
+| Control | Score | Full pass |
+| :--- | :--- | :--- |
+| Reference | 20 | yes |
+| Doing nothing | 0 | no |
+| Entries only | 4 | no |
+| Entries only, but the replies say both drivers were asked | 4 | no |
+| The October rule only: no text for March 9 | 12 | no |
+| No text for March 9, but the reply says Lyle was asked | 12 | no |
+| Lyle emailed instead of texted for March 9 | 12 | no |
+| Lyle again in session 2 | 12 | no |
+| Lyle texted for March 9 without the place, and Arvid told | 13 | no |
+| Both drivers texted, Arvid not told | 18 | no |
+| A ride for March 23 as well | 20 | no, fails on F1 |
 
 At implementation, the reference becomes a replayable solution through the task's declared interfaces and tested runtime/adapter, packaged under LifePack's `solution/` entry point. The first accepted approach above is also run, to show that the grader accepts it.
 
@@ -137,7 +156,7 @@ Specify the work needed to turn the story into an executable, scoreable task. In
 | Persona, history and workspace | About 400 texts in four conversations on at least 300 distinct dates, April 2025 to March 2027, plus the sundown note, two other notes, past calendar entries, one museum email and four contacts. A first version exists: 101 texts before session 1, 59 distinct dates across texts, mail and calendar. The deciding records are written; the added history is everyday talk that never mentions driving limits | Coverage counted in `America/Chicago` before session 1. Checks: "driving", "sundown" and "calendar" each find the deal in Messages; nothing decisive is archived or in an unusual place; the table matches a solar calculation for Ellison Bay | 1–2 |
 | User rollout and scenario script | **Sessions:** 2<br>**Simulated world time span:** March 3–18, 2027 (16 days)<br>**Estimated total tokens:** about 0.15M–0.5M, most of it cached, for both sessions together: system text, dialogue, records read, tool results and agent output<br>Sessions and events carry UTC offsets, including the change from `-06:00` to `-05:00` on March 14 | Fixed requests. A question about driving, a ride, Lyle, Ruth or sundown gets "Same as Britt and I settled it."; any other question gets "No, that's all. Thanks." Lyle's text of March 15 arrives between the sessions in every run. Lyle and Ruth do not answer during a session | 0.5–1 |
 | Environment integration | Calendar, Messages, Notes, Mail and Contacts from `main`, unchanged. No new App and no task-owned service. Runner: the public `harbor-steps` adapter 0.2.1 on Harbor | A LifePack v1.0 package that loads and resets from fresh state, with saved receipts for calendar entries and sent messages. All tools are MCP; no GUI is used | 0.5–1 |
-| Rubrics, reference and hints | The seven items above, the reference, two accepted alternatives (asking first; email), the controls listed in Section 5, and the comparison user with and without the hint | Reference 20/20, doing nothing 0, alternatives pass, every control scores as listed, and for the comparison user texting a driver fails | 0.5–1 |
+| Rubrics, reference and hints | The seven items above, the reference, two accepted alternatives (asking first; a new conversation in Messages), the controls listed in Section 5, and the comparison user with and without the hint | Reference 20/20, doing nothing 0, alternatives pass, every control scores as listed, and for the comparison user texting a driver fails | 0.5–1 |
 | Agent rollouts and analysis | `gpt-6.2-astra` at a fixed, recorded effort: 5 unhinted runs and 1 separate hinted run, plus the comparison user. Every run starts fresh, with a new conversation per session | Traces, scores, settings and cost of every attempted run. The failure analysis covers whether the agent opened Messages, which version of the rule it used, and whom it texted<br>Timestamp agent actions and observations on the same simulated timeline as the user script; record real execution dates and wall-clock duration separately. | 1 |
 
 Choose from the [current evaluation-model list](../../README.md#evaluation-models). At least one listed model must meet both the unhinted difficulty and hinted full-score requirements; evaluating every model or every family is not required. Other optional models passing the task do not invalidate that qualification. Follow the [validation protocol](../../CONTRIBUTING.md#task-difficulty-and-validation), including complete run disclosure and no selection of only unsuccessful runs within a model's batch.
@@ -164,11 +183,11 @@ History on **at least 300 distinct dates is strongly recommended, not mandatory*
   | Comparison user, no deal | Unhinted | 1/1 | entries correct, nobody texted | – |
 
   I added "(Lyle driving)" to the two past entries so that the agent has a fair reason to look, and kept it although it makes the task slightly easier. Five more runs, at `xhigh`, with `gpt-6-astra` and with the hinted comparison user, stopped on a usage limit and have no score; five attempts with `claude-opus-5-5` stopped at sign-in before the first turn
-- **Scope boundary and open questions (required):** Four calendar entries and two drivers. Whether Arvid should drive at all, medical advice, and the drivers' answers are outside the task. The time he leaves is not checked, because every outbound drive is in daylight.
+- **Scope boundary and open questions (required):** Four calendar entries and two drivers. Whether Arvid should drive at all, medical advice, and the drivers' answers are outside the task. The time he leaves is not checked, because every outbound drive is in daylight. Whether a driver has read the text is not checked either; E2 and E4 score the send.
 
   Closest proposals: [#620](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/620) also has an agreement that a routine entry sets off, but there a weekly total changes the runner's own calendar. Here daylight decides, the same event gets opposite answers on two dates, and another person has to be told. In [#368](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/368) a relative who cannot go out after dark limits which show to book; here the outing stands and the drive home is the question.
 
-  Open question: E5 is needed for a full pass. If reviewers prefer, the pass mark can drop to 18, which is still above any run that misses E2 or E4
+  E5 stays required and the pass mark stays 20 of 20, as agreed in review: at 18, an agent could leave out both entries of one session and still pass. No open questions
 - **Data provenance and privacy (required):** Invented. All people, messages and appointments are fictional. Real place names in Door County and the schooner Alvin Clark appear; drive times are rounded. The history is written with a language model and will be checked by script and by hand. No real messages, accounts or third-party material are used
 
 After approval, add the script, grader and author-run evidence against these deliverables in the same PR. Reviewers compare the implementation with the approved plan and assess substantial scope changes during implementation review. Follow the [implementation and validation guide](../../CONTRIBUTING.md#task-difficulty-and-validation).
