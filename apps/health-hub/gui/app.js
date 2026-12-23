@@ -8,6 +8,8 @@ let lastState = null;
 let metricsPage = 0;
 let workoutsPage = 0;
 let overviewPage = 0;
+let workoutsPageSize = 10;
+let selectedWeekKey = '';
 let selectedHealthMetric = 'all';
 let goalSearch = '';
 let goalStatus = '';
@@ -213,6 +215,7 @@ function openDetail(title, sections, route, backRoute, backLabel) {
   const content = document.getElementById('detail-content');
   const back = document.getElementById('detail-back-link');
   heading.textContent = title;
+  heading.dataset.renderedId = route;
   back.href = backRoute;
   back.textContent = `← ${backLabel}`;
   content.replaceChildren();
@@ -231,43 +234,89 @@ function openDetail(title, sections, route, backRoute, backLabel) {
   activateTabFromHash();
 }
 
+function formatStatusLabel(status) {
+  if (!status) return '—';
+  return status.charAt(0).toUpperCase() + status.slice(1).replace(/_/g, ' ');
+}
+
 function showActivityDetail(workout) {
   const activity = activityInfo(workout.activity_type);
-  openDetail(`${activity.label} · ${formatDateTime(workout.scheduled_at || workout.logged_at)}`, [
-    { title: 'Overview', rows: [
-      ['Activity type', activity.label], ['Status', workout.status], ['Date', formatDateTime(workout.scheduled_at || workout.logged_at)],
-      ['Duration', `${workout.duration_minutes || '—'} min`], ['Distance', workout.distance_km != null ? `${workout.distance_km} km` : '—'],
-      ['Title', workout.title || activity.label]
-    ] },
-    { title: 'Pace & effort', rows: [
-      ['Average heart rate', workout.avg_hr ? `${workout.avg_hr} bpm` : '—'], ['Maximum heart rate', workout.max_hr ? `${workout.max_hr} bpm` : '—'],
-      ['Perceived exertion', workout.perceived_exertion ? `${workout.perceived_exertion}/10` : '—'], ['Energy', workout.energy_kcal ? `${workout.energy_kcal} kcal` : '—']
-    ] },
-    { title: 'Miscellaneous', rows: [
-      ['Cadence', workout.cadence ? `${workout.cadence} rpm` : '—'], ['Power', workout.power_w ? `${workout.power_w} W` : '—'],
-      ['Ascent', workout.ascent_m ? `${workout.ascent_m} m` : '—'], ['Descent', workout.descent_m ? `${workout.descent_m} m` : '—'],
-      ['Workout type', workout.workout_type || '—'], ['Visibility', workout.is_public ? 'Public' : 'Private'],
-      ['Weather', workout.weather || '—'], ['Temperature', workout.temperature_c != null ? `${workout.temperature_c}°C` : '—'],
-      ['Wind', workout.wind_speed_kmh != null ? `${workout.wind_speed_kmh} km/h` : '—'], ['Wind direction', workout.wind_direction_deg != null ? `${workout.wind_direction_deg}°` : '—'],
-      ['Humidity', workout.humidity_pct != null ? `${workout.humidity_pct}%` : '—'], ['Pressure', workout.pressure_hpa != null ? `${workout.pressure_hpa} hPa` : '—'],
-      ['Cloud cover', workout.cloud_cover_pct != null ? `${workout.cloud_cover_pct}%` : '—'], ['Partner', workout.partner || '—'], ['Route', workout.route || '—'], ['Tags', workout.tags || '—'],
-      ['Subjective feeling', workout.subjective_feeling || '—']
-    ] },
-    { title: 'Additional notes', rows: [['Notes', workout.notes || 'No notes for this activity.'], ['Tags', workout.tags || '—'], ['Route', workout.route || '—']] }
-  ], `#/activity/${encodeURIComponent(workout.workout_id)}`, '#/workouts', 'Activities');
+  const dateStr = (workout.scheduled_at || workout.logged_at || '').slice(0, 10);
+  const titleText = workout.title || activity.label;
+  const miscEntries = [
+    ['Cadence', workout.cadence ? `${workout.cadence} rpm` : null],
+    ['Power', workout.power_w ? `${workout.power_w} W` : null],
+    ['Ascent', workout.ascent_m != null ? `${workout.ascent_m} m` : null],
+    ['Descent', workout.descent_m != null ? `${workout.descent_m} m` : null],
+    ['Workout type', workout.workout_type || null],
+    ['Visibility', workout.is_public ? 'Public' : 'Private'],
+    ['Weather', workout.weather || null],
+    ['Temperature', workout.temperature_c != null ? `${workout.temperature_c}°C` : null],
+    ['Wind', workout.wind_speed_kmh != null ? `${workout.wind_speed_kmh} km/h` : null],
+    ['Wind direction', workout.wind_direction_deg != null ? `${workout.wind_direction_deg}°` : null],
+    ['Humidity', workout.humidity_pct != null ? `${workout.humidity_pct}%` : null],
+    ['Pressure', workout.pressure_hpa != null ? `${workout.pressure_hpa} hPa` : null],
+    ['Cloud cover', workout.cloud_cover_pct != null ? `${workout.cloud_cover_pct}%` : null],
+    ['Partner', workout.partner || null],
+    ['Route', workout.route || null],
+    ['Tags', workout.tags || null],
+    ['Feeling', workout.subjective_feeling || null]
+  ].filter(([, v]) => v != null && v !== '');
+
+  openDetail(`${titleText} · ${formatDate(dateStr)}`, [], `#/activity/${encodeURIComponent(workout.workout_id)}`, '#/workouts', 'Activities');
   const detail = document.getElementById('detail-content');
-  const actions = el('div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px', padding: '12px 0' } });
-  actions.append(el('button', { type: 'button', class: 'primary', onclick: () => beginEditActivity(workout) }, 'Edit activity'));
-  if (workout.status === 'planned' && availableTools.has('health-hub.update_workout')) {
-    for (const [label, status] of [['Complete', 'completed'], ['Skip', 'skipped'], ['Cancel', 'cancelled']]) {
-      actions.append(el('button', { type: 'button', onclick: () => runAction(() => callTool('health-hub.update_workout', { workout_id: workout.workout_id, status })) }, label));
-    }
-  }
-  if (availableTools.has('health-hub.delete_workout')) actions.append(el('button', {
-    type: 'button', style: { color: '#fecaca', borderColor: '#7f1d1d' },
-    onclick: () => { if (window.confirm(`Delete “${workout.title || activity.label}” permanently?`)) runAction(async () => { await callTool('health-hub.delete_workout', { workout_id: workout.workout_id }); location.hash = '#/workouts'; }); }
-  }, 'Delete activity'));
-  detail.append(actions);
+  const kpiTiles = [
+    [workout.distance_km != null ? `${Number(workout.distance_km).toFixed(2)} km` : '—', 'Distance'],
+    [workout.duration_minutes != null ? `${workout.duration_minutes}:00` : '—', 'Duration'],
+    [workout.pace ? `${workout.pace} /km` : '—', 'Pace'],
+    [workout.energy_kcal ? `${workout.energy_kcal} kcal` : '—', 'Energy'],
+    [workout.avg_hr ? `${workout.avg_hr} bpm` : '—', 'Avg. HR'],
+    [workout.perceived_exertion ? `${workout.perceived_exertion}/10` : '—', 'Exertion']
+  ];
+
+  const leftCard = el('aside', { style: { background: '#1e242b', border: '1px solid #2b333c', borderRadius: '6px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '10px' } },
+    el('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } }, makeIcon(activity.icon, 18), el('strong', {}, activity.label)),
+    el('div', { style: { fontSize: '12px', color: '#94a3b8' } }, `${formatDate(dateStr)} · ${formatStatusLabel(workout.status)}`),
+    el('button', { type: 'button', onclick: () => showToast('Photo upload is not attached in offline sandbox mode', false) }, 'Add photo'),
+    el('div', { style: { fontSize: '11px', fontWeight: '700', color: '#7fa1ab', textTransform: 'uppercase', marginTop: '6px' } }, 'Activity tools'),
+    el('button', { type: 'button', class: 'primary', onclick: () => beginEditActivity(workout) }, 'Edit activity'),
+    ...(workout.status === 'planned' && availableTools.has('health-hub.update_workout')
+      ? [['Complete', 'completed'], ['Skip', 'skipped'], ['Cancel', 'cancelled']].map(([label, status]) =>
+          el('button', { type: 'button', onclick: () => runAction(() => callTool('health-hub.update_workout', { workout_id: workout.workout_id, status })) }, label)
+        )
+      : []),
+    ...(availableTools.has('health-hub.delete_workout')
+      ? [el('button', {
+          type: 'button',
+          style: { color: '#fecaca', borderColor: '#7f1d1d' },
+          onclick: () => { if (window.confirm(`Delete “${titleText}” permanently?`)) runAction(async () => { await callTool('health-hub.delete_workout', { workout_id: workout.workout_id }); location.hash = '#/workouts'; }); }
+        }, 'Delete activity')]
+      : [])
+  );
+
+  const rightBody = el('div', { style: { display: 'flex', flexDirection: 'column', gap: '16px' } },
+    el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: '10px' } },
+      ...kpiTiles.map(([val, lbl]) => el('div', { style: { background: '#1a2026', border: '1px solid #2b333c', borderRadius: '6px', padding: '12px' } },
+        el('div', { style: { fontSize: '20px', fontWeight: '700', color: '#f8fafc' } }, val),
+        el('div', { style: { fontSize: '12px', color: '#94a3b8', marginTop: '2px' } }, lbl)
+      ))
+    ),
+    el('section', { style: { paddingTop: '10px', borderTop: '1px solid #2b333c' } },
+      el('h3', { style: { margin: '0 0 10px', fontSize: '15px' } }, 'Details & Weather'),
+      el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '10px' } },
+        ...miscEntries.map(([label, value]) => el('div', { style: { padding: '9px 11px', background: '#1a2026', borderRadius: '6px' } },
+          el('div', { style: { fontSize: '14px', fontWeight: '600', color: '#f1f5f9' } }, String(value)),
+          el('small', { style: { display: 'block', color: '#94a3b8', marginTop: '2px' } }, label)
+        ))
+      )
+    ),
+    ...(workout.notes ? [el('section', { style: { paddingTop: '10px', borderTop: '1px solid #2b333c' } },
+      el('h3', { style: { margin: '0 0 8px', fontSize: '15px' } }, 'Notes'),
+      el('p', { style: { margin: '0', color: '#cbd5e1', lineHeight: '1.5' } }, workout.notes)
+    )] : [])
+  );
+
+  detail.append(el('div', { style: { display: 'grid', gridTemplateColumns: window.innerWidth < 860 ? '1fr' : '240px minmax(0, 1fr)', gap: '18px', alignItems: 'start' } }, leftCard, rightBody));
 }
 
 function beginEditActivity(workout) {
@@ -296,26 +345,96 @@ function beginEditActivity(workout) {
 }
 
 function showGoalDetail(goal) {
-  openDetail(goal.title, [
-    { title: 'Overview', rows: [
-      ['Status', goal.status], ['Metric', formatMetric(goal.metric_type)], ['Target', goal.target_value],
-      ['Time period', goal.period_type || '—'], ['Number of days', goal.period_days || '—'], ['Period', goal.period || '—'], ['Aggregation', goal.aggregation || '—'],
-      ['Active from', goal.active_from ? formatDate(goal.active_from) : '—'], ['Due date', goal.due_date ? formatDate(goal.due_date) : 'No end date'],
-      ['Maximum', goal.maximum_value ?? '—'], ['Sports', goal.sport_filter || 'All sports'], ['Race filter', goal.race_filter || 'All activities'],
-      ['Distance range', goal.minimum_distance_km != null || goal.maximum_distance_km != null ? `${goal.minimum_distance_km ?? '0'}–${goal.maximum_distance_km ?? '∞'} km` : '—'],
-      ['Goal ID', goal.goal_id]
-    ] },
-    { title: 'Description', rows: [['Details', goal.description || 'No description provided.']] },
-    { title: 'Progress', rows: [['Current value', goal.progress?.current ?? 'No data'], ['Target', goal.target_value], ['Period', `${goal.progress?.start_date || '—'} to ${goal.progress?.end_date || '—'}`], ['Records used', goal.progress?.sample_count ?? 0], ['Target state', goal.progress?.target_met ? 'Target met' : `${goal.progress?.percent ?? 0}%`]] },
-    { title: 'History', rows: [['Current state', goal.derived ? 'Status derived from due date and recorded values' : 'Goal created'], ['Description', goal.description || 'No description provided.']] }
-  ], `#/goal/${encodeURIComponent(goal.goal_id)}`, '#/goals', 'Goals');
+  openDetail(goal.title, [], `#/goal/${encodeURIComponent(goal.goal_id)}`, '#/goals', 'Goals');
   const content = document.getElementById('detail-content');
-  const actions = el('div', { style: { display: 'flex', gap: '8px', padding: '10px 0 4px' } });
+  const actions = el('div', { style: { display: 'flex', gap: '8px', padding: '6px 0 12px' } });
   if (goal.status === 'active' && availableTools.has('health-hub.update_goal')) {
     actions.append(el('button', { type: 'button', class: 'primary', onclick: () => beginEditGoal(goal) }, 'Edit goal'));
     for (const [status, label] of [['achieved', 'Mark achieved'], ['missed', 'Mark missed'], ['abandoned', 'Abandon']]) actions.append(el('button', { type: 'button', onclick: () => runAction(() => callTool('health-hub.update_goal', { goal_id: goal.goal_id, status })) }, label));
   }
-  content.prepend(actions);
+
+  // Build 24-period history (last 24 weeks from daily_summaries / workouts)
+  const periods = [];
+  const baseDate = new Date('2025-12-28T00:00:00Z');
+  for (let i = 23; i >= 0; i--) {
+    const endD = new Date(baseDate.getTime() - i * 7 * 86400000);
+    const startD = new Date(endD.getTime() - 6 * 86400000);
+    const sIso = startD.toISOString().slice(0, 10);
+    const eIso = endD.toISOString().slice(0, 10);
+    let val = 0;
+    const sums = (lastState?.daily_summaries || []).filter((d) => d.date >= sIso && d.date <= eIso && d.status === 'valid' && d.metrics);
+    const wkts = (lastState?.workouts || []).filter((w) => w.status === 'completed' && (w.scheduled_at || w.logged_at || '').slice(0, 10) >= sIso && (w.scheduled_at || w.logged_at || '').slice(0, 10) <= eIso);
+    if (goal.metric_type === 'running_distance_km') {
+      val = Number(wkts.filter((w) => /run/.test(w.activity_type)).reduce((s, w) => s + (w.distance_km || 0), 0).toFixed(1));
+    } else if (goal.metric_type === 'sleep_duration_minutes' && sums.length) {
+      val = Math.round(sums.reduce((s, d) => s + (d.metrics.sleep?.duration_minutes || 0), 0) / sums.length);
+    } else if (goal.metric_type === 'step_count' && sums.length) {
+      val = Math.round(sums.reduce((s, d) => s + (d.metrics.step_count || 0), 0) / sums.length);
+    } else if (goal.metric_type === 'recovery_score' && sums.length) {
+      val = Math.round(sums.reduce((s, d) => s + (d.metrics.recovery?.recovery_score || 0), 0) / sums.length);
+    } else if (goal.metric_type === 'body_weight_kg' && sums.length) {
+      val = Number((sums.reduce((s, d) => s + (d.metrics.body_weight_kg || 0), 0) / sums.length).toFixed(1));
+    } else {
+      val = wkts.length;
+    }
+    periods.push({ label: `${sIso.slice(5)}`, range: `${formatDate(sIso)} – ${formatDate(eIso)}`, value: val, met: val >= goal.target_value });
+  }
+
+  const periodCard = el('div', { style: { background: '#1a2026', border: '1px solid #2b333c', borderRadius: '6px', padding: '16px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '14px' } },
+    el('div', {}, el('div', { style: { fontSize: '22px', fontWeight: '700', color: '#f8fafc' } }, String(goal.progress?.current ?? 0)), el('small', { style: { color: '#94a3b8' } }, `Current (${formatMetric(goal.metric_type)})`)),
+    el('div', {}, el('div', { style: { fontSize: '22px', fontWeight: '700', color: '#14b8a6' } }, String(goal.target_value)), el('small', { style: { color: '#94a3b8' } }, `Target (${goal.aggregation || 'Total'})`)),
+    el('div', {}, el('div', { style: { fontSize: '22px', fontWeight: '700', color: '#f8fafc' } }, String(goal.progress?.sample_count ?? 0)), el('small', { style: { color: '#94a3b8' } }, 'Activities / days')),
+    el('div', {}, el('div', { style: { fontSize: '18px', fontWeight: '700', color: '#f8fafc' } }, formatStatusLabel(goal.status)), el('small', { style: { color: '#94a3b8' } }, goal.due_date ? `Due ${formatDate(goal.due_date.slice(0, 10))}` : 'Recurring'))
+  );
+
+  const canvas = el('canvas', { width: 820, height: 180, style: { width: '100%', height: '180px', display: 'block' } });
+  const chartSection = el('section', { style: { marginTop: '14px', paddingTop: '14px', borderTop: '1px solid #2b333c' } },
+    el('h3', { style: { margin: '0 0 10px', fontSize: '15px' } }, 'History (24 periods)'),
+    canvas
+  );
+
+  const periodsTable = el('section', { style: { marginTop: '14px', paddingTop: '14px', borderTop: '1px solid #2b333c' } },
+    el('h3', { style: { margin: '0 0 10px', fontSize: '15px' } }, 'All periods'),
+    el('div', { class: 'table-wrap' },
+      el('table', { class: 'data-table' },
+        el('thead', {}, el('tr', {}, el('th', {}, 'Period'), el('th', {}, 'Achieved'), el('th', {}, 'Target'), el('th', {}, 'Status'))),
+        el('tbody', {}, ...periods.slice().reverse().slice(0, 12).map((p) =>
+          el('tr', {},
+            el('td', {}, p.range),
+            el('td', {}, String(p.value)),
+            el('td', {}, String(goal.target_value)),
+            el('td', {}, badge(p.met ? 'Target met' : 'Below target', p.met ? 'achieved' : 'missed'))
+          )
+        ))
+      )
+    )
+  );
+
+  content.append(actions, periodCard, chartSection, periodsTable);
+  styleTableCells(periodsTable);
+
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.fillStyle = '#14191e';
+    ctx.fillRect(0, 0, w, h);
+    const maxV = Math.max(goal.target_value * 1.2, ...periods.map((p) => p.value), 1);
+    const padL = 36, padB = 22, plotW = w - padL - 12, plotH = h - padB - 12;
+    const barW = Math.max(8, plotW / periods.length - 6);
+    const targetY = 12 + plotH * (1 - goal.target_value / maxV);
+    ctx.strokeStyle = '#64748b';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(padL, targetY); ctx.lineTo(w - 12, targetY); ctx.stroke();
+    ctx.setLineDash([]);
+    periods.forEach((p, idx) => {
+      const bh = Math.max(2, (p.value / maxV) * plotH);
+      const x = padL + idx * (plotW / periods.length) + 3;
+      const y = 12 + plotH - bh;
+      ctx.fillStyle = p.met ? '#22c55e' : '#14b8a6';
+      ctx.fillRect(x, y, barW, bh);
+    });
+  }
 }
 
 function beginEditGoal(goal) {
@@ -388,6 +507,23 @@ function hydrateStaticIcons() {
   if (brandLogo && !brandLogo.hasChildNodes()) brandLogo.appendChild(makeIcon('brand', 16));
   const bellBtn = document.getElementById('notif-bell-btn');
   if (bellBtn && !bellBtn.hasChildNodes()) bellBtn.appendChild(makeIcon('bell', 16));
+  const profBtn = document.getElementById('profile-btn');
+  if (profBtn && !profBtn.querySelector('svg')) {
+    profBtn.textContent = '';
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('width', '18');
+    svg.setAttribute('height', '18');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    for (const d of ['M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2', 'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z']) {
+      const p = document.createElementNS(SVG_NS, 'path');
+      p.setAttribute('d', d);
+      svg.appendChild(p);
+    }
+    profBtn.appendChild(svg);
+  }
 
   for (const span of document.querySelectorAll('.nav-ico[data-icon]')) {
     if (!span.hasChildNodes()) span.appendChild(makeIcon(span.getAttribute('data-icon'), 15));
@@ -397,14 +533,18 @@ function hydrateStaticIcons() {
 function applyLayoutStyles() {
   const isMobile = window.innerWidth <= 960;
   const sidebarW = isMobile ? '0px' : (sidebarCollapsed ? '56px' : '210px');
+  document.documentElement.style.background = '#1a1f24';
   Object.assign(document.body.style, {
     background: '#1a1f24',
     color: '#e2e8f0',
+    fontSize: '15px',
+    lineHeight: '1.5',
     margin: '0',
     fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    fontSize: '13px',
-    height: '100vh',
-    overflow: 'hidden'
+    minHeight: '100vh',
+    height: 'auto',
+    overflowX: 'hidden',
+    overflowY: 'auto'
   });
 
   const topbar = document.getElementById('topbar');
@@ -528,12 +668,12 @@ function applyLayoutStyles() {
     Object.assign(shellGrid.style, {
       display: 'grid',
       gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : `${sidebarW} minmax(0, 1fr) 360px`,
-      gridTemplateRows: isMobile ? 'auto minmax(0, 1fr) auto' : 'minmax(0, 1fr)',
+      gridTemplateRows: isMobile ? 'auto minmax(0, 1fr) auto' : 'auto',
       alignItems: 'stretch',
-      height: 'calc(100vh - 56px)',
-      minHeight: '0',
+      minHeight: 'calc(100vh - 56px)',
+      height: 'auto',
       overflowX: 'hidden',
-      overflowY: isMobile ? 'auto' : 'hidden'
+      overflowY: 'visible'
     });
   }
 
@@ -592,10 +732,9 @@ function applyLayoutStyles() {
   if (main) {
     Object.assign(main.style, {
       minWidth: '0',
-      padding: isMobile ? '16px' : '20px 28px',
-      height: '100%',
-      overflowY: 'auto',
-      overscrollBehavior: 'contain',
+      padding: isMobile ? '16px' : '22px 28px',
+      height: 'auto',
+      overflowY: 'visible',
       boxSizing: 'border-box'
     });
   }
@@ -606,15 +745,61 @@ function applyLayoutStyles() {
       display: 'flex',
       flexDirection: 'column',
       gap: '18px',
-      padding: isMobile ? '0 16px 24px' : '20px 18px',
+      padding: isMobile ? '0 16px 24px' : '22px 18px',
       borderLeft: isMobile ? '0' : '1px solid #2b333c',
       background: '#1a1f24',
-      height: isMobile ? 'auto' : '100%',
+      height: 'auto',
       minHeight: '0',
-      overflowY: isMobile ? 'visible' : 'auto',
-      overscrollBehavior: 'contain',
+      overflowY: 'visible',
       boxSizing: 'border-box'
     });
+  }
+
+  for (const h2 of document.querySelectorAll('#hub-main h2')) {
+    Object.assign(h2.style, { fontSize: '22px', fontWeight: '700', margin: '0', color: '#f8fafc' });
+  }
+  for (const h3 of document.querySelectorAll('#hub-main h3, #health-rail h3')) {
+    Object.assign(h3.style, { fontSize: '16px', fontWeight: '600', margin: '0', color: '#f1f5f9' });
+  }
+  for (const cls of ['.head-actions', '.health-head-title', '.week-browser-controls', '.calendar-controls', '.weather-action-row', '.goal-condition-actions', '.activities-bottom-controls']) {
+    for (const elNode of document.querySelectorAll(cls)) {
+      Object.assign(elNode.style, { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' });
+    }
+  }
+  for (const formNode of document.querySelectorAll('.inline-form')) {
+    Object.assign(formNode.style, { marginBottom: '14px' });
+  }
+  const railNote = document.querySelector('.rail-note');
+  if (railNote) Object.assign(railNote.style, { color: '#7c8b96', lineHeight: '1.45' });
+  const helperNote = document.querySelector('.goal-helper-note');
+  if (helperNote) Object.assign(helperNote.style, { color: '#94a3b8', fontSize: '12px' });
+
+  const miniGrid = document.getElementById('health-trends-mini-grid');
+  if (miniGrid) {
+    Object.assign(miniGrid.style, {
+      display: 'grid',
+      gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+      gap: '12px',
+      marginTop: '14px'
+    });
+  }
+
+  const footer = document.getElementById('hub-footer');
+  if (footer) {
+    Object.assign(footer.style, {
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: isMobile ? '10px 18px' : '12px 28px',
+      padding: isMobile ? '18px 16px' : '18px 32px',
+      background: '#13171b',
+      borderTop: '1px solid #2b333c',
+      color: '#94a3b8',
+      fontSize: '13px'
+    });
+    for (const a of footer.querySelectorAll('a')) {
+      Object.assign(a.style, { color: '#94a3b8', textDecoration: 'none', whiteSpace: 'nowrap' });
+    }
   }
 
   for (const sec of document.querySelectorAll('.rail-section')) {
@@ -692,7 +877,7 @@ function applyLayoutStyles() {
     Object.assign(presets.style, { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', marginBottom: '12px' });
   }
   const goalSection = document.querySelector('.goal-page-section');
-  if (goalSection) Object.assign(goalSection.style, { width: '100%', maxWidth: isMobile ? '100%' : '1080px' });
+  if (goalSection) Object.assign(goalSection.style, { width: '100%' });
   const goalList = document.getElementById('goals-list');
   if (goalList) Object.assign(goalList.style, { display: 'flex', flexDirection: 'column', width: '100%' });
   for (const row of document.querySelectorAll('.routine-row-head')) {
@@ -1040,20 +1225,29 @@ function renderCalendarHeatmap(summaries, workouts = []) {
     if (metric === 'strain') value = day.metrics?.day_strain;
     else if (metric === 'sleep') value = day.metrics?.sleep?.sleep_score;
     else value = day.metrics?.recovery?.recovery_score;
+    const hasTraining = trainingDates.has(day.date);
     let bg = '#2b333c';
-    if (trainingDates.has(day.date)) bg = '#38bdf8';
-    else if (scope === 'training') bg = '#20262c';
-    else if (day.status === 'no_data') bg = '#78350f';
-    else if (value >= (metric === 'strain' ? 14 : 70)) bg = '#22c55e';
-    else if (value >= (metric === 'strain' ? 8 : 45)) bg = '#14b8a6';
-    else if (value != null) bg = '#ef4444';
+    if (scope === 'training') {
+      bg = hasTraining ? '#38bdf8' : '#20262c';
+    } else if (scope === 'health') {
+      if (day.status === 'no_data') bg = '#78350f';
+      else if (value >= (metric === 'strain' ? 14 : 70)) bg = '#22c55e';
+      else if (value >= (metric === 'strain' ? 8 : 45)) bg = '#14b8a6';
+      else if (value != null) bg = '#ef4444';
+    } else {
+      if (hasTraining) bg = '#38bdf8';
+      else if (day.status === 'no_data') bg = '#78350f';
+      else if (value >= (metric === 'strain' ? 14 : 70)) bg = '#22c55e';
+      else if (value >= (metric === 'strain' ? 8 : 45)) bg = '#14b8a6';
+      else if (value != null) bg = '#ef4444';
+    }
     const valueLabel = metric === 'strain' ? `Day strain ${value ?? '--'}` : `${metric === 'sleep' ? 'Sleep score' : 'Recovery'} ${value ?? '--'}%`;
     grid.append(el('button', {
       type: 'button',
       class: 'calendar-day-tile',
-      title: `${day.date}: ${trainingDates.has(day.date) ? 'Activity recorded · ' : ''}${day.status === 'no_data' ? 'Device Not Worn' : valueLabel}`,
+      title: `${day.date}: ${hasTraining ? 'Activity recorded · ' : ''}${day.status === 'no_data' ? 'Device Not Worn' : valueLabel}`,
       'aria-label': `${day.date}, ${day.status === 'no_data' ? 'Device not worn' : valueLabel}`,
-      style: { height: '24px', minWidth: '0', padding: '0', border: trainingDates.has(day.date) ? '1px solid #bae6fd' : '0', borderRadius: '4px', background: bg, cursor: 'pointer', color: '#082f49', fontSize: '10px', fontWeight: '700' },
+      style: { height: '24px', minWidth: '0', padding: '0', border: (scope !== 'health' && hasTraining) ? '1px solid #bae6fd' : '0', borderRadius: '4px', background: bg, cursor: 'pointer', color: '#082f49', fontSize: '10px', fontWeight: '700' },
       onclick: () => {
         const from = document.getElementById('workout-from-filter');
         const to = document.getElementById('workout-to-filter');
@@ -1233,14 +1427,14 @@ function drawTrendsChart(summaries, canvasId = 'analysis-chart', fixedMode = 're
   }
 }
 
-function renderPager(containerId, page, totalItems, onPageChange) {
+function renderPager(containerId, page, totalItems, onPageChange, pageSize = PAGE_SIZE) {
   const container = document.getElementById(containerId);
   if (!container) return;
   container.replaceChildren();
-  const totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   const safePage = Math.min(page, totalPages - 1);
-  const start = totalItems === 0 ? 0 : safePage * PAGE_SIZE + 1;
-  const end = Math.min(totalItems, (safePage + 1) * PAGE_SIZE);
+  const start = totalItems === 0 ? 0 : safePage * pageSize + 1;
+  const end = Math.min(totalItems, (safePage + 1) * pageSize);
 
   container.append(
     el('span', {}, `Showing ${start}–${end} of ${totalItems}`),
@@ -1331,18 +1525,68 @@ function renderApp(state) {
     ['val-monotony', 'bar-monotony', monotony, Math.min(100, Number(monotony) * 20 || 0), '#a3e635'],
     ['val-training-strain', 'bar-training-strain', `${Math.round(strain)}`, Math.min(100, strain / 20), '#38bdf8']
   ];
+  const pacedRuns = completed.filter((w) => /run/.test(w.activity_type) && w.distance_km > 0 && w.duration_minutes > 0);
+  let effectiveVo2 = null;
+  if (pacedRuns.length) {
+    const sample = pacedRuns.slice(-12);
+    const estList = sample.map((w) => {
+      const vMpm = (w.distance_km * 1000) / w.duration_minutes;
+      const vo2 = -4.60 + 0.182258 * vMpm + 0.000104 * vMpm * vMpm;
+      const hrFactor = w.avg_hr ? Math.max(0.62, Math.min(0.95, (w.avg_hr - 45) / 145)) : 0.78;
+      return vo2 / hrFactor;
+    });
+    effectiveVo2 = Number((estList.reduce((a, b) => a + b, 0) / estList.length).toFixed(1));
+    calcVals[0] = ['val-vo2', 'bar-vo2', `${effectiveVo2}`, Math.min(100, (effectiveVo2 / 80) * 100), '#38bdf8'];
+  }
   for (const [valueId, barId, value, width, color] of calcVals) {
     const valueNode = document.getElementById(valueId);
     const barNode = document.getElementById(barId);
     if (valueNode) valueNode.textContent = value;
     if (barNode) Object.assign(barNode.style, { width: `${width}%`, height: '100%', background: color });
   }
+  const progSport = document.getElementById('prognosis-sport')?.value || 'Running';
+  const sportRegex = progSport === 'Cycling' ? /cycling|bike/ : progSport === 'Swimming' ? /swim/ : /run/;
+  const progSessions = recentWorkouts.filter((w) => sportRegex.test(w.activity_type));
+  const allSportSessions = completed.filter((w) => sportRegex.test(w.activity_type));
+  const avgPaceSec = (() => {
+    const withDist = allSportSessions.filter((w) => w.distance_km > 0 && w.duration_minutes > 0);
+    if (!withDist.length) return null;
+    const totalSec = withDist.reduce((s, w) => s + w.duration_minutes * 60, 0);
+    const totalKm = withDist.reduce((s, w) => s + w.distance_km, 0);
+    return totalKm > 0 ? totalSec / totalKm : null;
+  })();
+  const fmtSecPace = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')} /km`;
+  const fmtRaceTime = (km, factor) => {
+    if (!avgPaceSec) return '--';
+    const tot = Math.round(avgPaceSec * km * factor);
+    const h = Math.floor(tot / 3600);
+    const m = Math.floor((tot % 3600) / 60);
+    const s = tot % 60;
+    return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+  };
   const prognosis = document.getElementById('prognosis-summary');
   if (prognosis) prognosis.replaceChildren(
-    el('div', { class: 'rail-row' }, el('span', {}, 'Recent sessions'), el('strong', {}, String(recentWorkouts.length))),
-    el('div', { class: 'rail-row' }, el('span', {}, 'Weekly training time'), el('strong', {}, `${Math.round(recentWorkouts.reduce((s, w) => s + (w.duration_minutes || 0), 0) / Math.max(1, periodDays / 7))} min`)),
-    el('small', { style: { color: '#7c8b96', lineHeight: '1.45', marginTop: '8px' } }, 'Load uses duration × perceived exertion. VO₂max and race predictions need pace or race data.')
+    el('div', { class: 'rail-row' }, el('span', {}, `${progSport} sessions (${periodDays}d)`), el('strong', {}, String(progSessions.length))),
+    el('div', { class: 'rail-row' }, el('span', {}, progSport === 'Running' ? '5 km est.' : '20 km est.'), el('strong', {}, progSport === 'Running' ? fmtRaceTime(5, 0.88) : fmtRaceTime(20, 0.95))),
+    el('div', { class: 'rail-row' }, el('span', {}, progSport === 'Running' ? '10 km est.' : '40 km est.'), el('strong', {}, progSport === 'Running' ? fmtRaceTime(10, 0.93) : fmtRaceTime(40, 1.0))),
+    el('div', { class: 'rail-row' }, el('span', {}, progSport === 'Running' ? 'Half marathon' : 'Weekly time'), el('strong', {}, progSport === 'Running' ? fmtRaceTime(21.1, 1.02) : `${Math.round(progSessions.reduce((s, w) => s + (w.duration_minutes || 0), 0) / Math.max(1, periodDays / 7))} min`))
   );
+
+  const pacesBox = document.getElementById('training-paces-summary');
+  if (pacesBox) {
+    const calcModel = document.getElementById('pace-calculator')?.value || 'Custom';
+    if (!avgPaceSec) {
+      pacesBox.replaceChildren(el('small', { class: 'rail-note' }, 'Pace data is not available for these activities.'));
+    } else {
+      const mult = calcModel === 'Daniels' ? [1.14, 1.0, 0.91, 0.84] : calcModel === 'Pfitzinger' ? [1.16, 1.02, 0.93, 0.86] : [1.12, 0.98, 0.9, 0.82];
+      pacesBox.replaceChildren(
+        el('div', { class: 'rail-row' }, el('span', {}, `Easy (${calcModel})`), el('strong', {}, fmtSecPace(avgPaceSec * mult[0]))),
+        el('div', { class: 'rail-row' }, el('span', {}, 'Marathon / Steady'), el('strong', {}, fmtSecPace(avgPaceSec * mult[1]))),
+        el('div', { class: 'rail-row' }, el('span', {}, 'Threshold'), el('strong', {}, fmtSecPace(avgPaceSec * mult[2]))),
+        el('div', { class: 'rail-row' }, el('span', {}, 'Interval'), el('strong', {}, fmtSecPace(avgPaceSec * mult[3])))
+      );
+    }
+  }
 
   if (latest && latest.metrics) {
     const { sleep, recovery, day_strain, body_weight_kg } = latest.metrics;
@@ -1412,6 +1656,99 @@ function renderApp(state) {
         )
       );
     }
+  }
+
+  // 6 small Recovery & Health trend sparkline charts (matching Runalyze Recovery status)
+  const miniGrid = document.getElementById('health-trends-mini-grid');
+  if (miniGrid) {
+    miniGrid.replaceChildren();
+    const recentValid = validSummaries.slice(-30);
+    const seriesSpecs = [
+      ['Recovery (%)', '#22c55e', (d) => d.metrics.recovery?.recovery_score],
+      ['HRV (ms)', '#14b8a6', (d) => d.metrics.recovery?.hrv_rmssd],
+      ['Resting HR (bpm)', '#f87171', (d) => d.metrics.recovery?.resting_hr],
+      ['Sleep (min)', '#38bdf8', (d) => d.metrics.sleep?.duration_minutes],
+      ['Day Strain', '#f59e0b', (d) => d.metrics.day_strain],
+      ['Body Weight (kg)', '#a78bfa', (d) => d.metrics.body_weight_kg]
+    ];
+    for (const [title, color, getter] of seriesSpecs) {
+      const pts = recentValid.map(getter).filter((v) => typeof v === 'number');
+      const canvas = el('canvas', { width: 240, height: 68, style: { width: '100%', height: '68px', display: 'block' } });
+      miniGrid.append(el('div', { style: { border: '1px solid #2b333c', borderRadius: '6px', padding: '8px 10px' } },
+        el('div', { style: { display: 'flex', justifyContent: 'space-between', fontSize: '11px', marginBottom: '4px' } },
+          el('span', { style: { color: '#94a3b8', fontWeight: '600' } }, title),
+          el('strong', { style: { color: '#f1f5f9' } }, pts.length ? String(pts[pts.length - 1]) : '--')
+        ),
+        canvas
+      ));
+      const c2d = canvas.getContext('2d');
+      if (c2d && pts.length > 1) {
+        const min = Math.min(...pts), max = Math.max(...pts), span = Math.max(1, max - min);
+        c2d.strokeStyle = color;
+        c2d.lineWidth = 2;
+        c2d.beginPath();
+        pts.forEach((v, idx) => {
+          const x = (idx / (pts.length - 1)) * (canvas.width - 8) + 4;
+          const y = canvas.height - 6 - ((v - min) / span) * (canvas.height - 12);
+          if (idx === 0) c2d.moveTo(x, y); else c2d.lineTo(x, y);
+        });
+        c2d.stroke();
+      }
+    }
+  }
+
+  // Week Browser (Dashboard center top)
+  const wbSelect = document.getElementById('week-browser-select');
+  const wbBody = document.getElementById('week-browser-tbody');
+  const wbFoot = document.getElementById('week-browser-tfoot');
+  if (wbSelect && wbBody && wbFoot) {
+    const weekMap = new Map();
+    for (const w of state.workouts || []) {
+      const ds = (w.scheduled_at || w.logged_at || '').slice(0, 10);
+      if (!ds) continue;
+      const d = new Date(`${ds}T00:00:00Z`);
+      const mon = new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86400000).toISOString().slice(0, 10);
+      if (!weekMap.has(mon)) weekMap.set(mon, []);
+      weekMap.get(mon).push(w);
+    }
+    const weekKeys = [...weekMap.keys()].sort().reverse();
+    if (!selectedWeekKey || !weekMap.has(selectedWeekKey)) selectedWeekKey = weekKeys[0] || '2025-12-29';
+    wbSelect.replaceChildren(...weekKeys.slice(0, 26).map((wk) => el('option', { value: wk }, `Week of ${formatDate(wk)}`)));
+    wbSelect.value = selectedWeekKey;
+    const wkStart = new Date(`${selectedWeekKey}T00:00:00Z`);
+    const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    wbBody.replaceChildren();
+    let wDist = 0, wMin = 0, wCount = 0;
+    for (let i = 0; i < 7; i++) {
+      const dayIso = new Date(wkStart.getTime() + i * 86400000).toISOString().slice(0, 10);
+      const dayWkts = (weekMap.get(selectedWeekKey) || []).filter((w) => (w.scheduled_at || w.logged_at || '').slice(0, 10) === dayIso);
+      if (!dayWkts.length) {
+        wbBody.append(el('tr', {}, el('td', {}, `${dayNames[i]} ${dayIso.slice(5)}`), el('td', { colSpan: 6, style: { color: '#64748b' } }, 'Rest day')));
+      } else {
+        for (const w of dayWkts) {
+          const info = activityInfo(w.activity_type);
+          wDist += w.distance_km || 0;
+          wMin += w.duration_minutes || 0;
+          wCount++;
+          wbBody.append(el('tr', { style: { cursor: 'pointer' }, onclick: () => showActivityDetail(w) },
+            el('td', {}, `${dayNames[i]} ${dayIso.slice(5)}`),
+            el('td', {}, el('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px', fontWeight: '600' } }, makeIcon(info.icon, 14), w.title || info.label)),
+            el('td', {}, w.distance_km != null ? `${w.distance_km} km` : '—'),
+            el('td', {}, `${w.duration_minutes || 0} min`),
+            el('td', {}, w.pace || '—'),
+            el('td', {}, w.avg_hr ? `${w.avg_hr} bpm` : '—'),
+            el('td', {}, w.perceived_exertion ? `${w.perceived_exertion}/10` : '—')
+          ));
+        }
+      }
+    }
+    styleTableCells(wbBody);
+    wbFoot.replaceChildren(el('tr', { style: { background: '#161b20', fontWeight: '600' } },
+      el('td', { colSpan: 2, style: { padding: '8px 12px', color: '#94a3b8' } }, `Week totals · ${wCount} activities`),
+      el('td', {}, `${wDist.toFixed(1)} km`),
+      el('td', {}, `${wMin} min`),
+      el('td', { colSpan: 3 }, '')
+    ));
   }
 
   const chips = document.getElementById('health-metric-chips');
@@ -1497,7 +1834,41 @@ function renderApp(state) {
     const totalDuration = rows.reduce((sum, w) => sum + (w.duration_minutes || 0), 0);
     const avg = (key) => { const vals = rows.map((w) => w[key]).filter(Number.isFinite); return vals.length ? (vals.reduce((a, b) => a + b, 0) / vals.length) : null; };
     let headers, statRows;
-    if (dashboardStatsTab === 'analysis') {
+    if (dashboardStatsTab === 'monthly') {
+      headers = ['Month', 'Activities', 'Distance', 'Duration', 'Avg. HR'];
+      const months = new Map();
+      for (const w of rows) {
+        const m = (w.scheduled_at || w.logged_at || '').slice(0, 7);
+        if (!m) continue;
+        const g = months.get(m) || { n: 0, km: 0, min: 0, hrSum: 0, hrN: 0 };
+        g.n++; g.km += w.distance_km || 0; g.min += w.duration_minutes || 0;
+        if (w.avg_hr) { g.hrSum += w.avg_hr; g.hrN++; }
+        months.set(m, g);
+      }
+      statRows = [...months.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([m, g]) => [m, g.n, `${g.km.toFixed(1)} km`, `${g.min} min`, g.hrN ? `${Math.round(g.hrSum / g.hrN)} bpm` : '—']);
+    } else if (dashboardStatsTab === 'streaks') {
+      headers = ['Streak metric', 'Value', 'Notes'];
+      const activeDates = [...new Set(rows.map((w) => (w.scheduled_at || w.logged_at || '').slice(0, 10)).filter(Boolean))].sort();
+      let maxStreak = 0, cur = 0, prevMs = null;
+      for (const d of activeDates) {
+        const ms = Date.parse(`${d}T00:00:00Z`);
+        cur = (prevMs != null && ms - prevMs === 86400000) ? cur + 1 : 1;
+        if (cur > maxStreak) maxStreak = cur;
+        prevMs = ms;
+      }
+      statRows = [['Longest active streak', `${maxStreak} days`, 'Consecutive days with a completed activity'], ['Total active days', `${activeDates.length}`, 'Distinct dates in recorded window'], ['Total completed', `${rows.length}`, 'All completed sessions']];
+    } else if (dashboardStatsTab === 'weeks') {
+      headers = ['Period', 'Activities', 'Distance', 'Duration'];
+      statRows = [['Last 10 weeks', rows.filter((w) => (w.scheduled_at || w.logged_at || '') >= '2025-10-20').length, `${rows.filter((w) => (w.scheduled_at || w.logged_at || '') >= '2025-10-20').reduce((s, w) => s + (w.distance_km || 0), 0).toFixed(1)} km`, `${rows.filter((w) => (w.scheduled_at || w.logged_at || '') >= '2025-10-20').reduce((s, w) => s + (w.duration_minutes || 0), 0)} min`]];
+    } else if (dashboardStatsTab === 'summary') {
+      headers = ['Readiness metric', 'Latest value', 'Date'];
+      statRows = latest && latest.metrics ? [
+        ['Recovery Score', `${latest.metrics.recovery?.recovery_score ?? '--'}%`, formatDate(latest.date)],
+        ['HRV (RMSSD)', `${latest.metrics.recovery?.hrv_rmssd ?? '--'} ms`, formatDate(latest.date)],
+        ['Sleep Duration', latest.metrics.sleep ? `${Math.floor(latest.metrics.sleep.duration_minutes / 60)}h ${latest.metrics.sleep.duration_minutes % 60}m` : '--', formatDate(latest.date)],
+        ['Day Strain', `${latest.metrics.day_strain ?? '--'} / 21`, formatDate(latest.date)]
+      ] : [['No summary', '—', '—']];
+    } else if (dashboardStatsTab === 'analysis') {
       headers = ['Measure', 'Value', 'Interpretation'];
       statRows = [['Average session duration', `${Math.round(avg('duration_minutes') || 0)} min`, 'Completed sessions only'], ['Average perceived exertion', avg('perceived_exertion')?.toFixed(1) ?? '—', 'Scale 1–10'], ['Training load', rows.reduce((n, w) => n + (w.duration_minutes || 0) * (w.perceived_exertion || 0), 0), 'Duration × perceived exertion'], ['Activities with distance', `${rows.filter((w) => w.distance_km != null).length} / ${rows.length}`, 'Records with a distance value']];
     } else if (dashboardStatsTab === 'distribution') {
@@ -1640,38 +2011,25 @@ function renderApp(state) {
     return true;
   });
 
-  const wkTotalPages = Math.max(1, Math.ceil(filteredWorkouts.length / PAGE_SIZE));
+  const wkTotalPages = Math.max(1, Math.ceil(filteredWorkouts.length / workoutsPageSize));
   if (workoutsPage >= wkTotalPages) workoutsPage = wkTotalPages - 1;
-  const visibleWorkouts = filteredWorkouts.slice(workoutsPage * PAGE_SIZE, (workoutsPage + 1) * PAGE_SIZE);
+  const visibleWorkouts = filteredWorkouts.slice(workoutsPage * workoutsPageSize, (workoutsPage + 1) * workoutsPageSize);
+  const gotoInput = document.getElementById('workouts-goto-page');
+  if (gotoInput) { gotoInput.max = String(wkTotalPages); gotoInput.value = String(workoutsPage + 1); }
 
   for (const w of visibleWorkouts) {
     const info = activityInfo(w.activity_type);
-    const rowActions = [{ label: 'View details', action: () => showActivityDetail(w) }];
-    if (w.status === 'planned' && availableTools.has('health-hub.update_workout')) {
-      rowActions.push(
-        { label: 'Complete', action: () => runAction(() => callTool('health-hub.update_workout', { workout_id: w.workout_id, status: 'completed' })) },
-        { label: 'Skip', action: () => runAction(() => callTool('health-hub.update_workout', { workout_id: w.workout_id, status: 'skipped' })) },
-        { label: 'Cancel', action: () => runAction(() => callTool('health-hub.update_workout', { workout_id: w.workout_id, status: 'cancelled' })) }
-      );
-    }
-    rowActions.push({ label: 'Edit activity', action: () => beginEditActivity(w) });
-    if (availableTools.has('health-hub.delete_workout')) rowActions.push({
-      label: 'Delete activity',
-      danger: true,
-      action: () => { if (window.confirm(`Delete activity ${w.title || info.label}?`)) runAction(async () => { await callTool('health-hub.delete_workout', { workout_id: w.workout_id }); if (location.hash.startsWith('#/activity/')) location.hash = '#/workouts'; }); }
-    });
-    const actionsCell = el('td', {}, createActionMenu(rowActions, w.title || info.label));
+    const titleOnly = w.title || info.label;
     wkTbody.append(
-      el('tr', { 'data-workout-id': w.workout_id, style: { cursor: 'pointer' }, onclick: (event) => { if (!event.target.closest('button')) showActivityDetail(w); } },
-        el('td', {}, formatDateTime(w.scheduled_at || w.logged_at)),
-        el('td', {}, el('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px', fontWeight: '600' } }, makeIcon(info.icon, 14), el('span', {}, el('strong', { style: { display: 'block' } }, w.title || info.label), el('small', { style: { color: '#94a3b8', fontWeight: '400' } }, info.label)))),
-        el('td', {}, badge(w.status, w.status)),
+      el('tr', { 'data-workout-id': w.workout_id, style: { cursor: 'pointer' }, onclick: (event) => { if (!event.target.closest('input, button')) showActivityDetail(w); } },
+        el('td', {}, formatDate((w.scheduled_at || w.logged_at || '').slice(0, 10))),
+        el('td', {}, el('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px', fontWeight: '600' } }, makeIcon(info.icon, 14), titleOnly)),
+        el('td', {}, badge(formatStatusLabel(w.status), w.status)),
         el('td', {}, `${w.duration_minutes} min`),
         el('td', {}, w.distance_km != null ? `${w.distance_km} km` : '—'),
         el('td', {}, w.pace || '—'),
         el('td', {}, w.perceived_exertion ? `${w.perceived_exertion}/10` : '--'),
-        el('td', {}, w.avg_hr ? `${w.avg_hr} bpm` : '--'),
-        actionsCell
+        el('td', {}, w.avg_hr ? `${w.avg_hr} bpm` : '--')
       )
     );
   }
@@ -1687,14 +2045,13 @@ function renderApp(state) {
       el('td', { style: { padding: '9px 12px' } }, ''),
       el('td', { style: { padding: '9px 12px' } }, ''),
       el('td', { style: { padding: '9px 12px' } }, ''),
-      el('td', { style: { padding: '9px 12px' } }, ''),
       el('td', { style: { padding: '9px 12px' } }, '')
     )
   );
   renderPager('workouts-pager', workoutsPage, filteredWorkouts.length, (next) => {
     workoutsPage = next;
     renderApp(lastState);
-  });
+  }, workoutsPageSize);
 
   // Goals Presets + List
   const presetsBar = document.getElementById('goal-presets-bar');
@@ -1963,6 +2320,18 @@ function activateTabFromHash() {
     p.hidden = !show;
     p.style.display = show ? 'flex' : 'none';
   });
+  if (detailRoute && lastState) {
+    const detailId = decodeURIComponent(detailRoute[2] || hash.split('/').slice(2).join('/'));
+    if (document.getElementById('detail-title').dataset.renderedId !== hash) {
+      if (detailRoute[1] === 'activity') {
+        const activity = (lastState.workouts || []).find((w) => w.workout_id === detailId);
+        if (activity) showActivityDetail(activity);
+      } else {
+        const goal = (lastState.goals || []).find((g) => g.goal_id === detailId);
+        if (goal) showGoalDetail(goal);
+      }
+    }
+  }
   const main = document.getElementById('hub-main');
   if (main) main.scrollTop = 0;
   applyLayoutStyles();
@@ -2115,6 +2484,51 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.addEventListener('click', (event) => { if (!event.target.closest('#topbar-search-wrap')) document.getElementById('global-search-results').hidden = true; });
   document.getElementById('sports-period-select').addEventListener('change', () => {
     if (lastState) renderSportsSummary(lastState.workouts || [], lastState.daily_summaries || []);
+  });
+  document.getElementById('prognosis-sport').addEventListener('change', () => { if (lastState) renderApp(lastState); });
+  document.getElementById('pace-calculator').addEventListener('change', () => { if (lastState) renderApp(lastState); });
+  document.getElementById('week-browser-select').addEventListener('change', (e) => { selectedWeekKey = e.target.value; if (lastState) renderApp(lastState); });
+  document.getElementById('sync-devices-btn').addEventListener('click', () => refresh('Synced'));
+  document.getElementById('toggle-activities-filter-btn').addEventListener('click', () => {
+    const form = document.getElementById('activities-filter-form');
+    form.hidden = !form.hidden;
+    applyLayoutStyles();
+  });
+  document.getElementById('workouts-page-size').addEventListener('change', (e) => {
+    workoutsPageSize = Number(e.target.value) || 10;
+    workoutsPage = 0;
+    if (lastState) renderApp(lastState);
+  });
+  document.getElementById('workouts-goto-page').addEventListener('change', (e) => {
+    const maxP = Number(e.target.max || 1);
+    const p = Math.max(1, Math.min(maxP, Number(e.target.value) || 1));
+    workoutsPage = p - 1;
+    if (lastState) renderApp(lastState);
+  });
+  document.getElementById('export-activities-csv-btn').addEventListener('click', () => {
+    const rows = (lastState?.workouts || []).map((w) => [w.workout_id, (w.scheduled_at || w.logged_at || '').slice(0, 10), w.title || w.activity_type, w.status, w.duration_minutes, w.distance_km ?? '', w.pace ?? '', w.avg_hr ?? ''].join(','));
+    const csv = ['workout_id,date,title,status,duration_minutes,distance_km,pace,avg_hr', ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'health-hub-activities.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  for (const prefix of ['wkt', 'log']) {
+    document.getElementById(`${prefix}-weather-load-btn`).addEventListener('click', () => {
+      showToast('Weather auto-load requires a weather App connection; enter fields manually or leave blank.', false);
+    });
+    document.getElementById(`${prefix}-weather-remove-btn`).addEventListener('click', () => {
+      for (const suffix of ['weather', 'temperature', 'wind-speed', 'wind-direction', 'humidity', 'pressure', 'cloud-cover']) {
+        const node = document.getElementById(`${prefix}-${suffix}`);
+        if (node) node.value = '';
+      }
+    });
+  }
+  document.getElementById('goal-add-condition-btn').addEventListener('click', () => {
+    document.getElementById('goal-filters').hidden = false;
+    document.getElementById('goal-min-distance').focus();
   });
   for (const id of ['calendar-metric-filter', 'calendar-scope-filter']) {
     document.getElementById(id).addEventListener('change', () => { if (lastState) renderCalendarHeatmap(lastState.daily_summaries || [], lastState.workouts || []); });

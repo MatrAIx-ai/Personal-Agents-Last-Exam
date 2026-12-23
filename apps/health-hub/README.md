@@ -1,6 +1,6 @@
 # Personal Health & Life Hub (`health-hub`)
 
-Simulated personal health, recovery, and fitness platform running on PALE Runtime 1.6.0 / Core API 1.2.0.
+Simulated personal health, recovery, and fitness platform running on PALE Runtime 1.6.0 / Core API 1.2.0. The web GUI follows [Runalyze](https://runalyze.com/) as the reviewed free web reference alternative (since Apple Health is iOS/watchOS-only and Whoop/Oura dashboards are mobile-only behind paid subscriptions) and exposes 14 MCP tools (the 13 proposed tools plus `health-hub.delete_workout`).
 
 ## Capabilities
 
@@ -25,4 +25,4 @@ node apps/health-hub/scripts/count_records.cjs
 
 ## Evidence
 
-See [evidence/README.md](evidence/README.md) for reference comparisons, ordered GUI workflow screenshots, and dataset coverage counts.
+See [evidence/README.md](evidence/README.md) for reference comparisons, ordered GUI workflow screenshots, and dataset coverage counts, [evidence/layout/report/index.html](evidence/layout/report/index.html) for the GUI layout comparison, and [evidence/data/real-data-report.html](evidence/data/real-data-report.html) for the real/synthetic data provenance report.

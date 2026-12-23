@@ -118,7 +118,7 @@ function applyEvent(ctx, data, event) {
       recovery: payload.recovery,
       day_strain: payload.day_strain,
       body_weight_kg: payload.body_weight_kg ?? null,
-      step_count: payload.step_count ?? null
+      ...(payload.step_count !== undefined && payload.step_count !== null ? { step_count: payload.step_count } : {})
     }
   };
 

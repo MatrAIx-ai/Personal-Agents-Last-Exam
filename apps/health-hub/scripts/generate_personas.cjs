@@ -244,6 +244,29 @@ const PERSONAS = [
   }
 ];
 
+function pickTitle(type, rng) {
+  const pools = {
+    easy_run: ['Morning Easy Loop', 'Riverside Aerobic Run', 'Park Shakeout', 'Neighborhood Base Run', 'Canal Easy Miles', 'Twilight Recovery Jog'],
+    tempo_run: ['Threshold Cruise', 'Canal Tempo Block', 'Track 4x1600m', 'Progressive Tempo', 'Lactate Threshold Push', 'Midweek Speedwork'],
+    long_run: ['Sunday Long Run', 'Lakeside Endurance Loop', 'Rolling Hills Long Run', 'Weekend Base Miles', 'Bridge-to-Bridge Long Run'],
+    strength_mobility: ['Core & Hip Stability', 'Runner Strength Circuit', 'Mobility & Glute Prep', 'Gym Conditioning'],
+    cycling: ['Morning Road Spin', 'Valley Endurance Ride', 'Indoor Cadence Session', 'Coastal Loop Ride'],
+    kettlebell_circuit: ['Kettlebell Full-Body', 'EMOM Kettlebell Circuit', 'Posterior Chain Power'],
+    brisk_walk: ['Morning Brisk Walk', 'Park Stroll', 'Evening Steps Walk', 'Neighborhood Loop Walk'],
+    zone2_rowing: ['Zone 2 Erg Session', 'Steady State 5K Row', 'Aerobic Ergometer'],
+    pilates: ['Mat Pilates Flow', 'Core Reformer Session', 'Posture & Core Pilates'],
+    outdoor_walk: ['Lunchtime Walk', 'Park Trail Walk', 'Evening Recovery Walk'],
+    swimming: ['2000m Freestyle Laps', 'Pool Endurance Swim', 'Technique & Pull Drills'],
+    rehab_pt: ['Knee Rehab Protocol', 'Physio Stability Session', 'Single-Leg Control Work'],
+    stationary_bike: ['Low-Impact Spin', 'Recovery Wattage Ride', 'Zone 1-2 Stationary Bike'],
+    powerlifting_upper: ['Upper Strength Day', 'Bench & Row Block', 'Pressing Hypertrophy'],
+    powerlifting_lower: ['Lower Strength Day', 'Squat & RDL Block', 'Posterior Chain Lift'],
+    sled_conditioning: ['Sled Push & Pulls', 'Turf Conditioning', 'Anaerobic Sled Intervals']
+  };
+  const list = pools[type] || ['Training Session'];
+  return list[Math.floor(rng() * list.length)];
+}
+
 function generateYearOfData(persona) {
   const rng = createRng(persona.seed);
   const daily_summaries = [];
@@ -314,6 +337,7 @@ function generateYearOfData(persona) {
 
         const wkt = {
           workout_id: `wkt_${persona.id}_${dateStr}`,
+          title: pickTitle(template.type, rng),
           activity_type: template.type,
           status,
           scheduled_at: `${dateStr}T${pad2(hour)}:${pad2(minute)}:00Z`,
@@ -321,26 +345,34 @@ function generateYearOfData(persona) {
         };
         if (status === 'completed') {
           wkt.perceived_exertion = Math.min(10, Math.max(3, template.rpe + Math.round((rng() - 0.5) * 2)));
-          wkt.avg_hr = rhr + template.hrOffset + Math.round((rng() - 0.5) * 10);
-          wkt.max_hr = wkt.avg_hr + 16 + (dayIndex % 11);
-          wkt.energy_kcal = Math.round(wkt.duration_minutes * (template.hrOffset > 90 ? 10.5 : 7.2));
+          wkt.avg_hr = rhr + template.hrOffset + Math.round((rng() - 0.5) * 12);
+          wkt.max_hr = wkt.avg_hr + 12 + Math.floor(rng() * 15);
+          const kcalPerMin = (template.hrOffset > 90 ? 9.2 : 6.4) + (wkt.avg_hr - rhr) * 0.018 + (rng() - 0.5) * 1.6;
+          wkt.energy_kcal = Math.round(wkt.duration_minutes * Math.max(4.0, kcalPerMin));
           if (/run|walk/.test(template.type)) {
-            const paceMinutes = /long_run/.test(template.type) ? 5.7 : /tempo/.test(template.type) ? 5.1 : /walk/.test(template.type) ? 11.5 : 6.2;
+            const basePace = /long_run/.test(template.type) ? 5.65 : /tempo/.test(template.type) ? 5.05 : /walk/.test(template.type) ? 11.4 : 6.15;
+            const paceSpread = /walk/.test(template.type) ? 1.5 : 0.65;
+            const paceMinutes = Math.max(3.6, basePace + (rng() - 0.5) * paceSpread - seasonalWave * 0.12);
             wkt.distance_km = parseFloat((wkt.duration_minutes / paceMinutes).toFixed(2));
             const paceSeconds = Math.round(paceMinutes * 60);
             wkt.pace = `${Math.floor(paceSeconds / 60)}:${pad2(paceSeconds % 60)}`;
-            wkt.cadence = /walk/.test(template.type) ? 116 : 164 + (dayIndex % 15);
-            wkt.ascent_m = Math.round(wkt.distance_km * 5);
-            wkt.descent_m = wkt.ascent_m;
+            wkt.cadence = /walk/.test(template.type) ? 112 + Math.floor(rng() * 12) : 162 + Math.floor(rng() * 18);
+            wkt.ascent_m = Math.round(wkt.distance_km * (2 + rng() * 14));
+            wkt.descent_m = Math.max(0, Math.round(wkt.ascent_m * (0.65 + rng() * 0.7) + (rng() - 0.5) * 18));
           } else if (/cycling|bike/.test(template.type)) {
-            wkt.distance_km = parseFloat((wkt.duration_minutes * 0.34).toFixed(2));
-            wkt.pace = `${Math.floor(60 / 20.4)}:${pad2(Math.round((60 / 20.4 % 1) * 60))}`;
-            wkt.power_w = 130 + (dayIndex % 100);
+            const speedKmh = 21 + (rng() - 0.5) * 7;
+            wkt.distance_km = parseFloat((wkt.duration_minutes * (speedKmh / 60)).toFixed(2));
+            const paceMinutes = 60 / speedKmh;
+            const paceSeconds = Math.round(paceMinutes * 60);
+            wkt.pace = `${Math.floor(paceSeconds / 60)}:${pad2(paceSeconds % 60)}`;
+            wkt.power_w = Math.round(135 + rng() * 95);
+            wkt.ascent_m = Math.round(wkt.distance_km * (4 + rng() * 12));
+            wkt.descent_m = Math.max(0, Math.round(wkt.ascent_m * (0.7 + rng() * 0.6)));
           } else if (/swim/.test(template.type)) {
-            wkt.distance_km = parseFloat((wkt.duration_minutes * 0.042).toFixed(2));
+            wkt.distance_km = parseFloat((wkt.duration_minutes * (0.036 + rng() * 0.014)).toFixed(2));
           } else if (/rowing/.test(template.type)) {
-            wkt.distance_km = parseFloat((wkt.duration_minutes * 0.19).toFixed(2));
-            wkt.power_w = 110 + (dayIndex % 75);
+            wkt.distance_km = parseFloat((wkt.duration_minutes * (0.17 + rng() * 0.04)).toFixed(2));
+            wkt.power_w = Math.round(115 + rng() * 70);
           }
           wkt.workout_type = /tempo/.test(template.type) ? 'Tempo run' : /long_run/.test(template.type) ? 'Long run' : /run/.test(template.type) ? 'Easy run' : 'Training';
         }
@@ -356,6 +388,9 @@ function generateYearOfData(persona) {
     workouts.push({ ...planned });
   }
 
+const catalogPath = path.join(__dirname, '../fixtures/runalyze-catalog.json');
+const catalog = fs.existsSync(catalogPath) ? JSON.parse(fs.readFileSync(catalogPath, 'utf8')) : {};
+
   return {
     account_id: persona.account_id,
     owner_person_id: persona.id,
@@ -363,7 +398,10 @@ function generateYearOfData(persona) {
     workouts,
     goals: persona.goals,
     routine_templates: persona.routines,
-    notifications: []
+    notifications: [],
+    ...(catalog.catalog_sports ? { catalog_sports: catalog.catalog_sports } : {}),
+    ...(catalog.catalog_devices ? { catalog_devices: catalog.catalog_devices } : {}),
+    ...(catalog.catalog_race_presets ? { catalog_race_presets: catalog.catalog_race_presets } : {})
   };
 }
 

@@ -4,7 +4,10 @@
   "version": "1.0.0",
   "description": "Deterministic synthetic wearable biometrics, workouts, goals, and routine templates starting 2025-01-01. Synthetic generation is used so the standalone package runs offline with zero external wearable APIs or personal health PII while preserving physiological bounds and explicit no_data gaps.",
   "record_source_ids": [
-    "synthetic-generator"
+    "synthetic-generator",
+    "runalyze-devices",
+    "runalyze-compatible-apps",
+    "runalyze-activity-menus"
   ],
   "sources": [
     {
@@ -25,13 +28,52 @@
           "days": 365
         }
       }
+    },
+    {
+      "source_id": "runalyze-devices",
+      "kind": "collected",
+      "description": "Public Runalyze compatible device manufacturers and model counts.",
+      "uri": "https://runalyze.com/devices",
+      "license": "public-web-reference",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-23T10:30:00Z",
+        "method": "http-fetch"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "runalyze-compatible-apps",
+      "kind": "collected",
+      "description": "Public Runalyze automatic synchronization partners and compatible apps.",
+      "uri": "https://runalyze.com/compatible-apps",
+      "license": "public-web-reference",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-23T10:30:00Z",
+        "method": "http-fetch"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "runalyze-activity-menus",
+      "kind": "collected",
+      "description": "Runalyze sport groups, activity subtypes, measurement fields, and race distance presets from Activity Add menus.",
+      "uri": "https://runalyze.com/activity/add",
+      "license": "public-web-reference",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-16T17:56:00Z",
+        "method": "browser-mhtml-capture"
+      },
+      "generation": null
     }
   ],
   "transformations": [
     "Generated 365 daily summaries per persona with explicit no_data device_not_worn gaps."
   ],
   "expected_counts": {
-    "records": 589,
+    "records": 605,
     "assets": 0
   },
   "quality_policy": {

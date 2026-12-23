@@ -79,13 +79,41 @@
       <main id="hub-main">
         <!-- Dashboard / Overview Tab -->
         <section id="tab-overview" class="view-panel">
+          <div class="flat-section" id="week-browser-section">
+            <div class="section-head">
+              <div class="week-browser-controls">
+                <h2>Week Browser</h2>
+                <select id="week-browser-select" aria-label="Select training week"></select>
+              </div>
+              <div class="head-actions">
+                <a class="link-btn" href="#/workouts">Search</a>
+                <button type="button" id="sync-devices-btn">Automatic Sync</button>
+                <button type="button" class="primary" id="overview-add-workout-btn">+ Add workout</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table" id="week-browser-table">
+                <thead>
+                  <tr>
+                    <th>Day</th>
+                    <th>Activity</th>
+                    <th>Dist.</th>
+                    <th>Dur.</th>
+                    <th>Pace</th>
+                    <th>Avg. HR</th>
+                    <th>RPE</th>
+                  </tr>
+                </thead>
+                <tbody id="week-browser-tbody"></tbody>
+                <tfoot id="week-browser-tfoot"></tfoot>
+              </table>
+            </div>
+          </div>
+
           <div class="flat-section">
             <div class="section-head">
               <h2>Activities &amp; Upcoming Sessions</h2>
-              <div class="head-actions">
-                <a class="link-btn" href="#/workouts">Browse activities →</a>
-                <button type="button" class="primary" id="overview-add-workout-btn">+ Add workout</button>
-              </div>
+              <a class="link-btn" href="#/workouts">Browse all activities →</a>
             </div>
             <form id="overview-filter-form" class="inline-form">
               <label><span>Sport</span><select id="overview-sport-filter"><option value="">All sports</option></select></label>
@@ -99,17 +127,17 @@
                 <thead>
                   <tr>
                     <th>Date</th>
-                    <th>Sport</th>
+                    <th>Activity</th>
                     <th>Status</th>
-                    <th>Duration</th>
-                    <th>Distance</th>
+                    <th>Dur.</th>
+                    <th>Dist.</th>
                     <th>Pace</th>
-                    <th>Exertion</th>
+                    <th>RPE</th>
                     <th>Avg. HR</th>
                     <th>Max HR</th>
                     <th>Cadence</th>
                     <th>Power</th>
-                    <th>Elevation</th>
+                    <th>Elev.</th>
                   </tr>
                 </thead>
                 <tbody id="overview-activities-tbody"></tbody>
@@ -123,8 +151,12 @@
             <div class="section-head"><h3>Training Statistics &amp; Analysis</h3></div>
             <div class="modal-tabs" id="dashboard-stat-tabs" role="tablist">
               <button type="button" class="primary" data-dashboard-stat="statistics">Statistics</button>
+              <button type="button" data-dashboard-stat="monthly">Monthly</button>
               <button type="button" data-dashboard-stat="analysis">Analysis</button>
               <button type="button" data-dashboard-stat="distribution">Distribution</button>
+              <button type="button" data-dashboard-stat="streaks">Streak Analysis</button>
+              <button type="button" data-dashboard-stat="weeks">Last 10 Weeks</button>
+              <button type="button" data-dashboard-stat="summary">Daily Summary</button>
             </div>
             <div class="table-wrap"><table class="data-table"><thead id="dashboard-stats-head"></thead><tbody id="dashboard-stats-body"></tbody></table></div>
           </div>
@@ -170,7 +202,7 @@
         <section id="tab-health" class="view-panel" hidden>
           <div class="flat-section">
             <div class="section-head">
-              <div style="display:flex;align-items:center;gap:10px;">
+              <div class="health-head-title">
                 <h2>Health</h2>
               </div>
               <form id="metrics-filter-form" class="inline-form">
@@ -180,6 +212,7 @@
               </form>
             </div>
             <div id="recovery-kpi-grid"></div>
+            <div id="health-trends-mini-grid"></div>
           </div>
 
           <div class="flat-section">
@@ -191,16 +224,21 @@
               <table class="data-table" id="biometrics-table">
                 <thead>
                   <tr>
-                    <th>Date</th>
-                    <th>Status</th>
-                    <th>Recovery</th>
-                    <th>Sleep</th>
+                    <th rowspan="2">Date</th>
+                    <th rowspan="2">Status</th>
+                    <th colspan="3">Recovery</th>
+                    <th colspan="2">Sleep</th>
+                    <th colspan="3">Load &amp; Body</th>
+                  </tr>
+                  <tr>
+                    <th>Score (%)</th>
+                    <th>RHR (bpm)</th>
+                    <th>HRV (ms)</th>
+                    <th>Duration</th>
                     <th>Deep / REM</th>
-                    <th>RHR</th>
-                    <th>HRV</th>
-                    <th>Strain</th>
+                    <th>Strain (/21)</th>
                     <th>Steps</th>
-                    <th>Weight</th>
+                    <th>Weight (kg)</th>
                   </tr>
                 </thead>
                 <tbody id="biometrics-tbody"></tbody>
@@ -242,9 +280,13 @@
           <div class="flat-section">
             <div class="section-head">
               <h2>Activities</h2>
-              <button type="button" class="primary" id="activities-add-btn">+ Add activity</button>
+              <div class="head-actions">
+                <button type="button" id="toggle-activities-filter-btn">Add filter</button>
+                <button type="button" id="export-activities-csv-btn">Export CSV</button>
+                <button type="button" class="primary" id="activities-add-btn">+ Add activity</button>
+              </div>
             </div>
-            <form id="activities-filter-form" class="inline-form">
+            <form id="activities-filter-form" class="inline-form" hidden>
               <label><span>Sport</span>
                 <select id="workout-sport-filter">
                   <option value="">All Sports</option>
@@ -281,12 +323,11 @@
                     <th>Date</th>
                     <th>Activity</th>
                     <th>Status</th>
-                    <th>Duration</th>
-                    <th>Distance</th>
+                    <th>Dur.</th>
+                    <th>Dist.</th>
                     <th>Pace</th>
-                    <th>Exertion</th>
+                    <th>RPE</th>
                     <th>Avg. HR</th>
-                    <th>Actions</th>
                   </tr>
                 </thead>
                 <tbody id="workouts-tbody"></tbody>
@@ -294,6 +335,19 @@
               </table>
             </div>
             <div id="workouts-pager" class="pager-bar"></div>
+            <div class="activities-bottom-controls" id="activities-bottom-controls">
+              <label><span>Show</span>
+                <select id="workouts-page-size" aria-label="Activities per page">
+                  <option value="10" selected>10</option>
+                  <option value="20">20</option>
+                  <option value="30">30</option>
+                  <option value="50">50</option>
+                </select>
+              </label>
+              <label><span>Go to page</span>
+                <input type="number" id="workouts-goto-page" min="1" value="1" aria-label="Go to page">
+              </label>
+            </div>
           </div>
         </section>
 
@@ -350,7 +404,7 @@
         <div class="rail-section">
           <div class="rail-head">
             <h3>Calendar</h3>
-            <div style="display:flex;gap:5px;align-items:center;">
+            <div class="calendar-controls">
               <select id="calendar-metric-filter" aria-label="Calendar metric"><option value="recovery">Recovery</option><option value="strain">Day strain</option><option value="sleep">Sleep</option></select>
               <select id="calendar-scope-filter" aria-label="Calendar scope"><option value="all">All</option><option value="training">Training</option><option value="health">Health</option></select>
             </div>
@@ -403,7 +457,7 @@
         </div>
 
         <div class="rail-section"><div class="rail-head"><h3>Prognosis</h3><select id="prognosis-sport" aria-label="Prognosis sport"><option>Running</option><option>Cycling</option><option>Swimming</option></select></div><div id="prognosis-summary" class="rail-metrics"></div></div>
-        <div class="rail-section"><div class="rail-head"><h3>Training paces</h3><select id="pace-calculator" aria-label="Training pace calculator"><option>Custom</option><option>Daniels</option><option>Pfitzinger</option></select></div><div class="rail-metrics"><small style="color:#7c8b96;line-height:1.45;">Pace data is not available for these activities.</small></div></div>
+        <div class="rail-section"><div class="rail-head"><h3>Training paces</h3><select id="pace-calculator" aria-label="Training pace calculator"><option>Custom</option><option>Daniels</option><option>Pfitzinger</option></select></div><div id="training-paces-summary" class="rail-metrics"><small class="rail-note">Calculating pace zones...</small></div></div>
 
         <div class="rail-section">
           <div class="rail-head">
@@ -424,6 +478,14 @@
         </div>
       </aside>
     </div>
+
+    <footer id="hub-footer" aria-label="Footer">
+      <a href="#/overview">Dashboard</a>
+      <a href="#/health">Health &amp; Recovery</a>
+      <a href="#/workouts">Activity Log</a>
+      <a href="#/goals">Training Goals</a>
+      <a href="#/routines">Routine Templates</a>
+    </footer>
   </div>
 
   <!-- Add Activity Modal (matching Runalyze Activity Add modal) -->
@@ -466,7 +528,13 @@
         <label><span>Descent (m)</span><input type="number" id="wkt-descent" min="0" placeholder="Optional"></label>
         <label><span>Workout type</span><select id="wkt-workout-type"><option>Easy run</option><option>Fartlek</option><option>Interval training</option><option>Tempo run</option><option>Recovery run</option><option>Long run</option><option>Race</option><option>Other</option></select></label>
         <label><span>Visibility</span><select id="wkt-public"><option value="false">Private</option><option value="true">Public</option></select></label>
-        <label><span>Weather</span><select id="wkt-weather"><option value="">Not specified</option><option>Sunny</option><option>Fair</option><option>Cloudy</option><option>Rainy</option><option>Snowing</option><option>Foggy</option><option>Windy</option></select></label>
+        <label><span>Weather</span>
+          <div class="weather-action-row">
+            <select id="wkt-weather"><option value="">Not specified</option><option>Sunny</option><option>Fair</option><option>Cloudy</option><option>Rainy</option><option>Snowing</option><option>Foggy</option><option>Windy</option></select>
+            <button type="button" id="wkt-weather-load-btn">Load</button>
+            <button type="button" id="wkt-weather-remove-btn">Remove</button>
+          </div>
+        </label>
         <label><span>Temperature (°C)</span><input type="number" id="wkt-temperature" step="any" placeholder="Optional"></label>
         <label><span>Wind speed (km/h)</span><input type="number" id="wkt-wind-speed" min="0" step="any" placeholder="Optional"></label>
         <label><span>Wind direction (°)</span><input type="number" id="wkt-wind-direction" min="0" max="360" placeholder="Optional"></label>
@@ -511,7 +579,13 @@
         <label><span>Title</span><input type="text" id="log-title" placeholder="Optional activity title"></label>
         <label><span>Subjective feeling</span><select id="log-feeling"><option value="">Not specified</option><option>Weak</option><option>Not that good</option><option>Normal</option><option>Good</option><option>Strong</option></select></label>
         <label><span>Visibility</span><select id="log-public"><option value="false">Private</option><option value="true">Public</option></select></label>
-        <label><span>Weather</span><select id="log-weather"><option value="">Not specified</option><option>Sunny</option><option>Fair</option><option>Cloudy</option><option>Rainy</option><option>Snowing</option><option>Foggy</option><option>Windy</option></select></label>
+        <label><span>Weather</span>
+          <div class="weather-action-row">
+            <select id="log-weather"><option value="">Not specified</option><option>Sunny</option><option>Fair</option><option>Cloudy</option><option>Rainy</option><option>Snowing</option><option>Foggy</option><option>Windy</option></select>
+            <button type="button" id="log-weather-load-btn">Load</button>
+            <button type="button" id="log-weather-remove-btn">Remove</button>
+          </div>
+        </label>
         <label><span>Temperature (°C)</span><input type="number" id="log-temperature" step="any" placeholder="Optional"></label>
         <label><span>Energy (kcal)</span><input type="number" id="log-energy" min="0" placeholder="Optional"></label>
         <label><span>Pace (/km)</span><input type="text" id="log-pace" placeholder="Optional"></label>
@@ -568,6 +642,10 @@
           <label><span>Races</span><select id="goal-races"><option>All activities</option><option>Only races</option><option>No races</option></select></label>
           <label><span>Minimum distance (km)</span><input type="number" id="goal-min-distance" min="0" step="any"></label>
           <label><span>Maximum distance (km)</span><input type="number" id="goal-max-distance" min="0" step="any"></label>
+          <div class="goal-condition-actions">
+            <button type="button" id="goal-add-condition-btn">+ Add condition</button>
+            <small class="goal-helper-note">Conditions narrow which activities count toward this goal.</small>
+          </div>
         </fieldset>
       </div>
       <div class="modal-actions">
