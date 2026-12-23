@@ -4,7 +4,7 @@ Every file in `data/` comes from public U.S. government sources or from the appr
 comes from Cronometer. The Cronometer captures were used only to choose which foods must be in the catalog:
 the 14 diary foods, the recipe ingredients and an "apple" search. Those diary foods and amounts were made up by
 the author for the capture account, and the seed's 2026-11-16 repeats them with FoodData Central values. Raw downloads are kept outside the repository in
-a local `<raw>/` folder: `fdc/`, `ods/` and `dga/`. All dates are 2026-12-18
+a local `<raw>/` folder: `fdc/`, `ods/`, `dga/` and `compendium/`. All dates are 2026-12-18
 UTC unless stated; the Survey and Branded releases were downloaded on 2026-12-22.
 
 | File | What it is | Built by |
@@ -13,9 +13,13 @@ UTC unless stated; the Survey and Branded releases were downloaded on 2026-12-22
 | `nutrients.json` | The 94-nutrient registry (IDs, units, groups, FDC nutrient IDs) | `tools/build-catalog.cjs` |
 | `catalog-manifest.json` | Counts, exclusions, branded categories, foods per nutrient and must-include foods behind the catalog | `tools/build-catalog.cjs` |
 | `dri.json` | Default targets (minimums, maximums, percent ranges, energy, protein per kg) | `tools/build-dri.cjs` |
-| `dri-sources.json` | Hand transcription of the DGA and ODS tables, with page and table references | by hand, checked by `tools/build-dri.cjs --raw` |
-| `plausibility.json` | Bounds for biometric readings and exercise, copied from the proposal | by hand |
-| `NOTICE-fdc.md`, `NOTICE-dga.md` | Attribution that the sources ask for | by hand |
+| `dri-sources.json` | Transcription of the DGA and ODS tables, with page and table references | edited directly, checked by `tools/build-dri.cjs --raw` |
+| `met.json` | The 1,111 activities of the 2024 Adult Compendium of Physical Activities: code, description and MET value, unchanged | `tools/build-met.cjs` |
+| `measures.json` | The kinds of body measure: units, exact conversions and plausible bounds, each with its basis | edited directly |
+| `macro-presets.json` | Common ways to split energy among the macros, as starting points | edited directly |
+| `fasting.json` | Common fasting patterns (hours of fasting and eating) | edited directly |
+| `plausibility.json` | Bounds for weight, blood pressure, glucose and exercise, copied from the proposal | edited directly |
+| `NOTICE-fdc.md`, `NOTICE-dga.md`, `NOTICE-compendium.md` | Attribution that the sources ask for | edited directly |
 
 Rebuild and check, from `apps/morselog/` (Node 18+, no npm packages; `--raw` for DRI also needs Poppler's
 `pdftotext`):
@@ -77,11 +81,15 @@ SR Legacy has 7,793 foods (its documentation, "Version Current: April 2018", and
 only and no random numbers, so the same bytes always give the same catalog.
 
 1. Every Foundation, SR Legacy and Survey food that passes the rules below, in that order.
-2. Then a sample of Branded Foods. A record qualifies when it is sold in the United States, is not discontinued, has
+2. Then 6,000 places for Branded Foods. A record qualifies when it is sold in the United States, is not discontinued, has
    label data modified since 2021-01-01, names a brand, gives a serving in g or ml with a household measure, and has a
-   branded category that maps to a Morselog category. One record is kept per barcode, the latest. The 6,000 places are
+   branded category that maps to a Morselog category. One record is kept per barcode, the latest. The places are
    shared among FDC's branded categories in proportion to the square root of their size. Inside a category the brands
    take turns, the brand with the most records first, each giving its most recently modified product.
+   The widely sold products of `tools/known-products.txt` come first in their categories: about 400 lines (brand and
+   product words) written from general knowledge, not taken from any site. Each gets the label record that has all its
+   words and the fewest others, then the newest. The list was added after the first food-lookup measurement
+   (`evidence/lookup/`), which gives the result before and after.
 3. Rules, in this order (a food is counted under the first rule it fails):
    - **Baby food, formula or human milk:** left out, because the App's targets start at age 19.
    - **No food group:** the Survey category "Not included in a food category".
@@ -89,9 +97,12 @@ only and no random numbers, so the same bytes always give the same catalog.
    - **Negative macro:** energy, protein, fat or carbohydrate below 0 (some Foundation raw meats and fish have a
      negative carbohydrate "by difference").
    - **Missing macro:** energy, protein, fat or carbohydrate absent.
-   - **Impossible label (branded only):** more than 905 kcal, or more than 105 g of macronutrients, per 100.
-   - **Duplicate name:** names are compared case- and space-insensitively. The earlier release wins, and a
-     must-include food wins over the rest of its release.
+   - **Impossible label (branded only):** more than 905 kcal, or more than 105 g of macronutrients, per 100; or energy under
+     half of what the macronutrients give, except for sweeteners and flavourings labelled as 0 kcal.
+   - **Duplicate name:** names are compared case- and space-insensitively. Of the generic foods that share a
+     name, a must-include food is kept, then the one with household portions, then the one that reports more nutrients,
+     then the earlier release. So "Strawberries, raw" is the SR Legacy record (cups, 81 nutrients), not the Foundation one
+     (no portion, 25 nutrients).
 4. The registry lists every nutrient of Cronometer's nutrient tables. Nutrients are per 100 g, rounded to 4 significant
    digits. A value FDC does not report stays absent, never 0. Where the registry lists several FDC nutrient IDs, the
    first available is used (the fallbacks are counted below). Omega-3 is ALA + EPA + DHA, plus DPA when reported;
@@ -108,10 +119,10 @@ only and no random numbers, so the same bytes always give the same catalog.
 <!-- catalog-stats:start (written by tools/build-catalog.cjs) -->
 | Release | FDC's own count | In the archive | Eligible | In the catalog |
 | :--- | ---: | ---: | ---: | ---: |
-| Foundation Foods (`fdc-foundation-2026-10`) | 424 | 424 | 364 | 363 |
-| SR Legacy (`fdc-sr-legacy-2018-04`) | 7,793 | 7,793 | 7,402 | 7,313 |
-| Survey (FNDDS) (`fdc-survey-2024-10`) | 5,432 | 5,432 | 5,203 | 5,099 |
-| Branded Foods (`fdc-branded-2026-10`) | 2,010,212 | 2,010,212 (443,370 barcodes) | 178,994 | 5,995 |
+| Foundation Foods (`fdc-foundation-2026-10`) | 424 | 424 | 364 | 282 |
+| SR Legacy (`fdc-sr-legacy-2018-04`) | 7,793 | 7,793 | 7,402 | 7,389 |
+| Survey (FNDDS) (`fdc-survey-2024-10`) | 5,432 | 5,432 | 5,203 | 5,104 |
+| Branded Foods (`fdc-branded-2026-10`) | 2,010,212 | 2,010,212 (443,370 barcodes) | 180,856 | 5,995 |
 | **Total** | | | | **18,770** |
 
 Foods removed, by rule (a food is counted under the first rule it fails):
@@ -119,19 +130,20 @@ Foods removed, by rule (a food is counted under the first rule it fails):
 | Rule | Foundation Foods | SR Legacy | Survey (FNDDS) | Branded Foods |
 | :--- | ---: | ---: | ---: | ---: |
 | baby food, formula or human milk | 0 | 345 | 152 | 0 |
-| baby food, supplement or non-food category | 0 | 0 | 0 | 2,765 |
-| branded category not mapped | 0 | 0 | 0 | 2,391 |
-| duplicate name | 1 | 89 | 104 | 5 |
+| baby food, supplement or non-food category | 0 | 0 | 0 | 2,759 |
+| branded category not mapped | 0 | 0 | 0 | 17 |
+| duplicate name | 82 | 13 | 99 | 5 |
 | industrial item | 0 | 46 | 0 | 0 |
 | label data older than 2021-01-01 | 0 | 0 | 0 | 241,775 |
+| label energy that does not fit its macronutrients | 0 | 0 | 0 | 16 |
 | label values that cannot be right (over 105 g or 905 kcal per 100) | 0 | 0 | 0 | 24 |
-| missing energy, protein, fat or carbohydrate | 50 | 0 | 0 | 108 |
+| missing energy, protein, fat or carbohydrate | 50 | 0 | 0 | 101 |
 | negative carbs value | 10 | 0 | 0 | 0 |
-| no brand | 0 | 0 | 0 | 57 |
+| no brand | 0 | 0 | 0 | 519 |
 | no food group | 0 | 0 | 77 | 0 |
-| no serving size with a household measure | 0 | 0 | 0 | 13,393 |
-| no usable product name | 0 | 0 | 0 | 46 |
-| not in the branded sample | 0 | 0 | 0 | 172,999 |
+| no serving size with a household measure | 0 | 0 | 0 | 13,449 |
+| no usable product name | 0 | 0 | 0 | 48 |
+| not in the branded sample | 0 | 0 | 0 | 174,861 |
 | not sold in the United States, or discontinued | 0 | 0 | 0 | 3,119 |
 | oil labelled by volume (its weight is not given) | 0 | 0 | 0 | 876 |
 
@@ -140,132 +152,134 @@ Catalog by category:
 | Category | Foundation Foods | SR Legacy | Survey (FNDDS) | Branded Foods | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | American Indian and Alaska Native Foods (`native-foods`) | 0 | 165 | 0 | 0 | 165 |
-| Baked Goods (`baked-goods`) | 6 | 517 | 527 | 633 | 1,683 |
-| Beef (`beef`) | 15 | 946 | 39 | 67 | 1,067 |
-| Beverages (`beverages`) | 3 | 366 | 487 | 730 | 1,586 |
-| Breakfast Cereals (`cereals`) | 0 | 194 | 89 | 127 | 410 |
-| Dairy and Eggs (`dairy-eggs`) | 41 | 273 | 318 | 446 | 1,078 |
-| Fats and Oils (`fats-oils`) | 2 | 181 | 77 | 53 | 313 |
-| Fish and Seafood (`fish-seafood`) | 22 | 263 | 150 | 151 | 586 |
-| Fruits (`fruits`) | 44 | 345 | 113 | 75 | 577 |
-| Grains and Pasta (`grains-pasta`) | 72 | 169 | 47 | 141 | 429 |
+| Baked Goods (`baked-goods`) | 6 | 516 | 528 | 617 | 1,667 |
+| Beef (`beef`) | 7 | 954 | 39 | 67 | 1,067 |
+| Beverages (`beverages`) | 3 | 366 | 487 | 744 | 1,600 |
+| Breakfast Cereals (`cereals`) | 0 | 195 | 89 | 124 | 408 |
+| Dairy and Eggs (`dairy-eggs`) | 27 | 286 | 319 | 435 | 1,067 |
+| Fats and Oils (`fats-oils`) | 1 | 182 | 77 | 52 | 312 |
+| Fish and Seafood (`fish-seafood`) | 21 | 264 | 150 | 147 | 582 |
+| Fruits (`fruits`) | 33 | 355 | 114 | 74 | 576 |
+| Grains and Pasta (`grains-pasta`) | 71 | 169 | 47 | 137 | 424 |
 | Lamb, Veal and Game (`lamb-veal-game`) | 0 | 464 | 31 | 1 | 496 |
-| Legumes (`legumes`) | 24 | 288 | 115 | 91 | 518 |
-| Meals and Side Dishes (`meals-sides`) | 4 | 498 | 1,498 | 719 | 2,719 |
-| Nuts and Seeds (`nuts-seeds`) | 19 | 132 | 78 | 213 | 442 |
-| Pork (`pork`) | 5 | 336 | 26 | 63 | 430 |
-| Poultry (`poultry`) | 7 | 381 | 221 | 103 | 712 |
-| Sausages and Deli Meats (`sausages-deli`) | 14 | 160 | 80 | 218 | 472 |
-| Snacks (`snacks`) | 0 | 176 | 232 | 509 | 917 |
-| Soups and Sauces (`soups-sauces`) | 2 | 252 | 191 | 656 | 1,101 |
-| Spices and Herbs (`spices-herbs`) | 1 | 62 | 0 | 60 | 123 |
-| Sweets (`sweets`) | 1 | 357 | 199 | 650 | 1,207 |
-| Vegetables (`vegetables`) | 81 | 788 | 581 | 289 | 1,739 |
+| Legumes (`legumes`) | 22 | 290 | 115 | 89 | 516 |
+| Meals and Side Dishes (`meals-sides`) | 2 | 500 | 1,498 | 797 | 2,797 |
+| Nuts and Seeds (`nuts-seeds`) | 14 | 137 | 78 | 208 | 437 |
+| Pork (`pork`) | 5 | 336 | 26 | 62 | 429 |
+| Poultry (`poultry`) | 6 | 382 | 221 | 101 | 710 |
+| Sausages and Deli Meats (`sausages-deli`) | 9 | 165 | 80 | 211 | 465 |
+| Snacks (`snacks`) | 0 | 176 | 232 | 497 | 905 |
+| Soups and Sauces (`soups-sauces`) | 0 | 254 | 191 | 640 | 1,085 |
+| Spices and Herbs (`spices-herbs`) | 0 | 63 | 0 | 58 | 121 |
+| Sweets (`sweets`) | 0 | 358 | 199 | 652 | 1,209 |
+| Vegetables (`vegetables`) | 55 | 812 | 583 | 282 | 1,732 |
+
+Widely sold products (`tools/known-products.txt`): 366 of 397 have a usable label record and are in the catalog. Not found: honey nut cheerios | honey nut; post | grape nuts; ezekiel | sprouted bread; orville redenbacher | popcorn; fig newtons | fig; fairlife | core power; almond breeze | unsweetened vanilla; laughing cow | swiss; a.1. | steak sauce; nissin | top ramen; chef boyardee | ravioli; gogo squeez | applesauce; wild planet | sardines; oscar mayer | wieners; hebrew national | beef franks; johnsonville | brats; tofurky | sausage; stouffer's | macaroni cheese; evol | bowl; trader joe's | cauliflower gnocchi; trader joe's | orange chicken; kirkland | rotisserie chicken; uncrustables | peanut butter grape; coke zero | zero sugar; vitamin water | water beverage; starbucks | frappuccino; starbucks | doubleshot; naked | juice smoothie; crisco | shortening; pam | cooking spray; eagle brand | condensed milk.
 
 Foods that report each nutrient:
 
 | Nutrient | Foundation Foods | SR Legacy | Survey (FNDDS) | Branded Foods |
 | :--- | ---: | ---: | ---: | ---: |
-| Energy | 363 | 7,313 | 5,099 | 5,995 |
-| Alcohol | 0 | 4,971 | 5,099 | 0 |
-| Ash | 363 | 7,310 | 0 | 5 |
+| Energy | 282 | 7,389 | 5,104 | 5,995 |
+| Alcohol | 0 | 5,042 | 5,104 | 0 |
+| Ash | 282 | 7,386 | 0 | 5 |
 | Beta-Hydroxybutyrate (no FDC value) | 0 | 0 | 0 | 0 |
-| Caffeine | 0 | 4,796 | 5,099 | 3 |
-| Oxalate | 13 | 0 | 0 | 0 |
+| Caffeine | 0 | 4,868 | 5,104 | 3 |
+| Oxalate | 10 | 0 | 0 | 0 |
 | Phytate | 0 | 0 | 0 | 0 |
-| Water | 363 | 7,313 | 5,099 | 2 |
-| Carbs | 363 | 7,313 | 5,099 | 5,995 |
-| Fiber | 200 | 6,783 | 5,099 | 5,232 |
-| Insoluble Fiber | 10 | 0 | 0 | 33 |
-| Soluble Fiber | 10 | 0 | 0 | 44 |
-| Starch | 112 | 1,098 | 0 | 0 |
-| Sugars | 140 | 5,561 | 5,099 | 5,731 |
+| Water | 282 | 7,389 | 5,104 | 2 |
+| Carbs | 282 | 7,389 | 5,104 | 5,995 |
+| Fiber | 159 | 6,859 | 5,104 | 5,210 |
+| Insoluble Fiber | 3 | 0 | 0 | 38 |
+| Soluble Fiber | 3 | 0 | 0 | 49 |
+| Starch | 95 | 1,127 | 0 | 0 |
+| Sugars | 93 | 5,636 | 5,104 | 5,730 |
 | Allulose (no FDC value) | 0 | 0 | 0 | 0 |
-| Fructose | 175 | 1,617 | 0 | 0 |
-| Galactose | 78 | 1,471 | 0 | 0 |
-| Glucose | 175 | 1,612 | 0 | 0 |
-| Lactose | 175 | 1,574 | 0 | 4 |
-| Maltose | 175 | 1,584 | 0 | 0 |
-| Sucrose | 175 | 1,603 | 0 | 0 |
-| Added Sugars | 0 | 0 | 0 | 3,985 |
-| Sugar Alcohol | 0 | 0 | 0 | 82 |
-| Fat | 363 | 7,313 | 5,099 | 5,995 |
-| Monounsaturated | 159 | 6,822 | 5,099 | 731 |
-| Polyunsaturated | 144 | 6,824 | 5,099 | 728 |
-| Omega-3 (summed) | 58 | 5,294 | 5,099 | 0 |
-| ALA | 123 | 6,489 | 5,099 | 0 |
-| DHA | 58 | 5,321 | 5,099 | 0 |
-| EPA | 58 | 5,362 | 5,099 | 0 |
-| Omega-6 (summed) | 115 | 5,850 | 5,099 | 0 |
-| AA | 115 | 5,852 | 5,099 | 0 |
-| LA | 141 | 6,580 | 5,099 | 0 |
-| Saturated | 159 | 6,994 | 5,099 | 5,331 |
-| Trans-Fats | 126 | 4,051 | 0 | 5,244 |
-| Cholesterol | 79 | 6,948 | 5,099 | 5,277 |
-| Phytosterol | 0 | 445 | 0 | 0 |
-| Protein | 363 | 7,313 | 5,099 | 5,995 |
-| Alanine | 102 | 4,852 | 0 | 2 |
-| Arginine | 102 | 4,895 | 0 | 2 |
-| Aspartic acid | 102 | 4,698 | 0 | 1 |
-| Cystine | 102 | 4,759 | 0 | 2 |
-| Glutamic acid | 102 | 4,855 | 0 | 1 |
-| Glycine | 102 | 4,852 | 0 | 2 |
-| Histidine | 113 | 4,901 | 0 | 1 |
-| Hydroxyproline | 86 | 1,406 | 0 | 0 |
-| Isoleucine | 113 | 4,909 | 0 | 1 |
-| Leucine | 113 | 4,908 | 0 | 1 |
-| Lysine | 113 | 4,922 | 0 | 1 |
-| Methionine | 113 | 4,920 | 0 | 1 |
-| Phenylalanine | 113 | 4,904 | 0 | 1 |
-| Proline | 102 | 4,843 | 0 | 2 |
-| Serine | 102 | 4,852 | 0 | 2 |
-| Threonine | 113 | 4,905 | 0 | 1 |
-| Tryptophan | 113 | 4,859 | 0 | 1 |
-| Tyrosine | 102 | 4,876 | 0 | 2 |
-| Valine | 113 | 4,908 | 0 | 1 |
-| B1 (Thiamin) | 207 | 6,924 | 5,099 | 305 |
-| B2 (Riboflavin) | 183 | 6,942 | 5,099 | 298 |
-| B3 (Niacin) | 213 | 6,923 | 5,099 | 344 |
-| B5 (Pantothenic Acid) | 89 | 5,995 | 0 | 84 |
-| B6 (Pyridoxine) | 241 | 6,782 | 5,099 | 217 |
-| B12 (Cobalamin) | 72 | 6,637 | 5,099 | 194 |
-| Biotin | 110 | 0 | 0 | 32 |
-| Choline | 37 | 4,185 | 5,099 | 7 |
-| Folate | 151 | 6,379 | 5,099 | 8 |
-| Vitamin A | 51 | 6,446 | 5,099 | 1,267 |
-| Alpha-carotene | 37 | 4,928 | 5,099 | 0 |
-| Beta-carotene | 37 | 5,013 | 5,099 | 0 |
-| Beta-cryptoxanthin | 37 | 4,917 | 5,099 | 0 |
-| Lutein+Zeaxanthin | 29 | 4,870 | 5,099 | 0 |
-| Lycopene | 36 | 4,890 | 5,099 | 0 |
-| Retinol | 56 | 6,321 | 5,099 | 2 |
-| Vitamin C | 103 | 6,860 | 5,099 | 1,583 |
-| Vitamin D | 74 | 4,767 | 5,099 | 4,171 |
-| Vitamin E | 75 | 5,132 | 5,099 | 4 |
-| Beta Tocopherol | 71 | 1,776 | 0 | 0 |
-| Delta Tocopherol | 71 | 1,758 | 0 | 0 |
-| Gamma Tocopherol | 71 | 1,774 | 0 | 0 |
-| Vitamin K | 81 | 4,617 | 5,099 | 40 |
-| Calcium | 346 | 7,228 | 5,099 | 5,198 |
-| Chromium | 0 | 0 | 0 | 20 |
-| Copper | 346 | 6,808 | 5,099 | 58 |
-| Fluoride | 0 | 444 | 0 | 0 |
-| Iodine | 44 | 0 | 0 | 26 |
-| Iron | 346 | 7,233 | 5,099 | 5,192 |
-| Magnesium | 346 | 6,941 | 5,099 | 158 |
-| Manganese | 346 | 6,211 | 0 | 58 |
-| Molybdenum | 51 | 0 | 0 | 18 |
-| Phosphorus | 346 | 6,987 | 5,099 | 141 |
-| Potassium | 346 | 7,036 | 5,099 | 4,406 |
-| Selenium | 150 | 6,398 | 5,099 | 46 |
-| Sodium | 345 | 7,230 | 5,099 | 5,988 |
-| Zinc | 346 | 6,926 | 5,099 | 152 |
+| Fructose | 125 | 1,671 | 0 | 0 |
+| Galactose | 42 | 1,522 | 0 | 0 |
+| Glucose | 125 | 1,666 | 0 | 0 |
+| Lactose | 125 | 1,627 | 0 | 4 |
+| Maltose | 125 | 1,637 | 0 | 0 |
+| Sucrose | 125 | 1,657 | 0 | 0 |
+| Added Sugars | 0 | 0 | 0 | 3,971 |
+| Sugar Alcohol | 0 | 0 | 0 | 84 |
+| Fat | 282 | 7,389 | 5,104 | 5,995 |
+| Monounsaturated | 121 | 6,898 | 5,104 | 758 |
+| Polyunsaturated | 109 | 6,900 | 5,104 | 755 |
+| Omega-3 (summed) | 30 | 5,367 | 5,104 | 0 |
+| ALA | 91 | 6,565 | 5,104 | 0 |
+| DHA | 30 | 5,394 | 5,104 | 0 |
+| EPA | 30 | 5,435 | 5,104 | 0 |
+| Omega-6 (summed) | 83 | 5,923 | 5,104 | 0 |
+| AA | 83 | 5,925 | 5,104 | 0 |
+| LA | 105 | 6,656 | 5,104 | 0 |
+| Saturated | 121 | 7,070 | 5,104 | 5,323 |
+| Trans-Fats | 94 | 4,117 | 0 | 5,234 |
+| Cholesterol | 53 | 7,023 | 5,104 | 5,269 |
+| Phytosterol | 0 | 459 | 0 | 0 |
+| Protein | 282 | 7,389 | 5,104 | 5,995 |
+| Alanine | 87 | 4,914 | 0 | 3 |
+| Arginine | 87 | 4,959 | 0 | 3 |
+| Aspartic acid | 87 | 4,760 | 0 | 2 |
+| Cystine | 87 | 4,822 | 0 | 3 |
+| Glutamic acid | 87 | 4,917 | 0 | 2 |
+| Glycine | 87 | 4,914 | 0 | 3 |
+| Histidine | 98 | 4,965 | 0 | 2 |
+| Hydroxyproline | 79 | 1,419 | 0 | 0 |
+| Isoleucine | 98 | 4,973 | 0 | 2 |
+| Leucine | 98 | 4,972 | 0 | 2 |
+| Lysine | 98 | 4,986 | 0 | 2 |
+| Methionine | 98 | 4,984 | 0 | 2 |
+| Phenylalanine | 98 | 4,968 | 0 | 2 |
+| Proline | 87 | 4,905 | 0 | 3 |
+| Serine | 87 | 4,914 | 0 | 3 |
+| Threonine | 98 | 4,969 | 0 | 2 |
+| Tryptophan | 98 | 4,923 | 0 | 2 |
+| Tyrosine | 87 | 4,938 | 0 | 2 |
+| Valine | 98 | 4,972 | 0 | 2 |
+| B1 (Thiamin) | 168 | 6,999 | 5,104 | 314 |
+| B2 (Riboflavin) | 142 | 7,018 | 5,104 | 311 |
+| B3 (Niacin) | 169 | 6,999 | 5,104 | 359 |
+| B5 (Pantothenic Acid) | 57 | 6,069 | 0 | 88 |
+| B6 (Pyridoxine) | 192 | 6,858 | 5,104 | 226 |
+| B12 (Cobalamin) | 51 | 6,712 | 5,104 | 205 |
+| Biotin | 94 | 0 | 0 | 33 |
+| Choline | 23 | 4,252 | 5,104 | 9 |
+| Folate | 111 | 6,453 | 5,104 | 9 |
+| Vitamin A | 24 | 6,521 | 5,104 | 1,248 |
+| Alpha-carotene | 15 | 5,002 | 5,104 | 0 |
+| Beta-carotene | 15 | 5,087 | 5,104 | 0 |
+| Beta-cryptoxanthin | 15 | 4,991 | 5,104 | 0 |
+| Lutein+Zeaxanthin | 9 | 4,944 | 5,104 | 0 |
+| Lycopene | 14 | 4,963 | 5,104 | 0 |
+| Retinol | 42 | 6,396 | 5,104 | 2 |
+| Vitamin C | 65 | 6,935 | 5,104 | 1,573 |
+| Vitamin D | 58 | 4,842 | 5,104 | 4,173 |
+| Vitamin E | 43 | 5,206 | 5,104 | 3 |
+| Beta Tocopherol | 40 | 1,816 | 0 | 0 |
+| Delta Tocopherol | 40 | 1,798 | 0 | 0 |
+| Gamma Tocopherol | 40 | 1,814 | 0 | 0 |
+| Vitamin K | 47 | 4,689 | 5,104 | 43 |
+| Calcium | 267 | 7,304 | 5,104 | 5,177 |
+| Chromium | 0 | 0 | 0 | 23 |
+| Copper | 267 | 6,884 | 5,104 | 67 |
+| Fluoride | 0 | 458 | 0 | 0 |
+| Iodine | 35 | 0 | 0 | 30 |
+| Iron | 267 | 7,309 | 5,104 | 5,174 |
+| Magnesium | 267 | 7,017 | 5,104 | 173 |
+| Manganese | 267 | 6,287 | 0 | 66 |
+| Molybdenum | 46 | 0 | 0 | 20 |
+| Phosphorus | 267 | 7,063 | 5,104 | 157 |
+| Potassium | 267 | 7,112 | 5,104 | 4,404 |
+| Selenium | 115 | 6,474 | 5,104 | 52 |
+| Sodium | 267 | 7,306 | 5,104 | 5,988 |
+| Zinc | 267 | 7,002 | 5,104 | 155 |
 
-Nutrient fallbacks used (registry id from a later FDC id): vitamin_d from 1110: 878; folate from 1177: 521; ala from 1270: 9,758; la from 1269: 9,987; energy from 2047: 268; cystine from 1232: 84; sugars from 1063: 135.
-Folate left absent (added folic acid or label data without a DFE value, so total folate would understate it): 243 foods.
-Portions: 31,672 on 17,371 foods; dropped 5,388 (not a household measure), 3,314 (mass unit (always available)), 11 (duplicate label), 16 (amount missing or 0).
-Label values given per 100 ml: 821 branded foods; their servings are exact, and a weight typed in grams or ounces counts 1 ml as 1 g.
-`catalog.json`: 7,074,610 bytes, SHA-256 `30d6d34dd5dffbb44f929d4ec14f925dbb266eaab272a08f0b7f520f76eeabdd`.
+Nutrient fallbacks used (registry id from a later FDC id): vitamin_d from 1110: 876; folate from 1177: 481; ala from 1270: 9,799; la from 1269: 10,029; energy from 2047: 233; cystine from 1232: 78; sugars from 1063: 88.
+Folate left absent (added folic acid or label data without a DFE value, so total folate would understate it): 250 foods.
+Portions: 31,816 on 17,406 foods; dropped 5,394 (not a household measure), 3,330 (mass unit (always available)), 11 (duplicate label), 16 (amount missing or 0).
+Label values given per 100 ml: 831 branded foods; their servings are exact, and a weight typed in grams or ounces counts 1 ml as 1 g.
+`catalog.json`: 7,083,170 bytes, SHA-256 `b3f4b6ec80dfb16e8a1bf9aa8bf8dc86e8bc614afee71f1665632e459ec40edd`.
 <!-- catalog-stats:end -->
 
 ### Must-include foods
@@ -304,7 +318,7 @@ generic FDC food. All are present in `catalog.json`. The full rows, with names a
 | `dga-2020-2025` | *Dietary Guidelines for Americans, 2020-2025* (USDA and HHS, December 2020), PDF, 32,476,619 bytes | https://www.dietaryguidelines.gov/sites/default/files/2021-03/Dietary_Guidelines_for_Americans-2020-2025.pdf | 2026-12-18 04:47 | `b5e602a73985c6f3715948885da967f863b49d4b6273b415381e80ce651ee0f6` |
 | `dga-2025-2030` | *Dietary Guidelines for Americans, 2025-2030* (USDA and HHS), PDF, 10 pages, 3,422,452 bytes; linked as the current Guidelines from https://www.dietaryguidelines.gov/ | https://www.realfood.gov/documents/DGA.pdf | 2026-12-18 04:47 | `c34f1bec5c9416265670b7fcb24556bb8616ba95e8de2f2890460b6bbca1a472` |
 | (licence) | DietaryGuidelines.gov "Policy and Links" | https://www.dietaryguidelines.gov/policy-and-links | 2026-12-18 04:47 | `782385f97d438d7fa31d3a5f34da1fef036a352017da402f51d7095d2be4a22f` |
-| `ods-*` | NIH Office of Dietary Supplements, Health Professional fact sheets (table below) | https://ods.od.nih.gov/factsheets/<Name>-HealthProfessional/ | 2026-12-18 05:42 | below |
+| `ods-*` | NIH Office of Dietary Supplements, Health Professional fact sheets (table below) | https://ods.od.nih.gov/factsheets/<Name>-HealthProfessional/ | 2026-12-18 05:42; eight on 2026-12-22 | below |
 | (licence) | ODS Site Policies | https://ods.od.nih.gov/About/Site_Policies.aspx | 2026-12-18 05:42 | `d9d1040297400238b2d9eba1ea46237a206dbdaf2908f74e52e59c04173ed0ac` |
 
 | ODS fact sheet | "Updated" | SHA-256 of the saved HTML | Used for |
@@ -328,10 +342,20 @@ generic FDC food. All are present in `catalog.json`. The full rows, with names a
 | Vitamin E | October 19, 2026 | `424e77511be73f35ba707b94e5cb2599090d2b451930fcadcaea4211a5c59a9f` | form-specific UL (Table 3) |
 | Vitamin K | October 22, 2026 | `9f690c864cf12efd683d40c5d43717acd8dc6ff4499215ec4b56ed42ab2377bc` | no UL (cross-check only) |
 | Zinc | January 6, 2026 | `e6676a875dafc1e688795b967e1f50e03cca76eee88a3d0778f1b814f751dab2` | UL (Table 3) |
+| Biotin | January 10, 2022 | `cc6237729a1ab837b2b91e829853d5e3f5991b664c851767cf8f7be008d55dc9` | AI (Table 1); no UL |
+| Choline | June 2, 2022 | `b91f8fc80cf04d56257b588e5e46893789ed47348e8d5ccd402bc4ca60bd7b72` | UL (Table 3) |
+| Chromium | June 2, 2022 | `9a0434b795e6c21cce87d811e8aaf07389de7cda8e5b0de3583637ae22e7ab0c` | AI (Table 1); no UL |
+| Fluoride | April 11, 2025 | `cc84ea507b848a88efad020a7321039ddea6349aa7fd64f21f6f3d12b826c020` | AI (Table 1), UL (Table 4) |
+| Iodine | November 5, 2024 | `8eea435ceb60645c064d4c17a6f91a8c427eb5fabeb96d896e158575c51e475f` | RDA (Table 1), UL (Table 3) |
+| Manganese | March 29, 2021 | `556bc3c1e7ac9be01987acc5fc9f266735e700ba6c061f26699b7a50efc8677b` | AI (Table 1), UL (Table 3) |
+| Molybdenum | March 30, 2021 | `7fb3aa39e4ff7063241097f92b1278673dd56b0826eb7363f4144bea59a57e10` | RDA (Table 1), UL (Table 3) |
+| Pantothenic Acid | May 1, 2026 | `d4366fc1cefdbf8120d69d338322b56f92bbf1f8c3c651511a03f386a74366e9` | AI (Table 1); no UL |
 
 ODS has no sodium fact sheet (the URL returns 404). The ODS `robots.txt` (SHA-256
 `78cc6582a0536a02616ff4d44c2ad4af1b5bffb38d309feb3455f301efd64d0b`) does not disallow `/factsheets/` or
-`/About/`. Each sheet was fetched once, with no crawling. nationalacademies.org was not visited, and no NASEM
+`/About/`. Each sheet was fetched once, with no crawling. The last
+eight sheets of the table were saved on 2026-12-22 from the author's own browser session (Chrome, "Webpage, HTML only"),
+because the site no longer answers scripted requests. nationalacademies.org was not visited, and no NASEM
 table, text or layout is reproduced: the ODS rows name the NASEM report that the sheet cites, as text.
 
 **Licences.** DietaryGuidelines.gov, "Policy and Links": "The information presented on DietaryGuidelines.gov
@@ -346,14 +370,14 @@ cell as printed is kept beside each value (`printed`).
 
 | Default | Source | Where |
 | :--- | :--- | :--- |
-| Minimums (RDA/AI) for carbohydrate, fiber, vitamins A, C, D, E, K, thiamin, riboflavin, niacin, B6, folate, B12, calcium, iron, magnesium, phosphorus, potassium, zinc | DGA 2020-2025 Table A1-2 (pregnancy: A1-3; lactation: A1-4) | PDF pages 146-151 (printed 133-138) |
-| Percent of energy: carbohydrate 45-65, fat 20-35 (AMDR), saturated fat below 10 | DGA 2020-2025 Tables A1-2 to A1-4 | same |
+| Minimums (RDA/AI) for carbohydrate, fiber, vitamins A, C, D, E, K, thiamin, riboflavin, niacin, B6, folate, B12, choline, calcium, iron, magnesium, phosphorus, potassium, zinc, linoleic acid and alpha-linolenic acid | DGA 2020-2025 Table A1-2 (pregnancy: A1-3; lactation: A1-4) | PDF pages 146-151 (printed 133-138) |
+| Percent of energy: carbohydrate 45-65, fat 20-35 (AMDR), saturated fat and added sugars below 10 | DGA 2020-2025 Tables A1-2 to A1-4 | same |
 | Sodium maximum 2,300 mg (CDRR) | DGA 2020-2025 Tables A1-2 to A1-4 | same |
 | Energy by sex, age band and activity (78 rows) | DGA 2020-2025 Table A2-2 | PDF pages 153-154 (printed 140-141) |
 | Energy change in pregnancy and lactation (`energy_adjustments`) | DGA 2020-2025 Table A2-3 | PDF page 154 (printed 141) |
 | Protein 1.2-1.6 g per kg per day (`per_kg`) | DGA 2025-2030: "Protein serving goals: 1.2–1.6 grams of protein per kilogram of body weight per day, adjusting as needed based on your individual caloric requirements." | PDF page 3 |
-| Maximums (ULs): vitamins C, D, B6, calcium, copper, iron, phosphorus, selenium, zinc | ODS fact sheets, UL table, each row with its sheet URL | captions in `dri-sources.json` |
-| Minimums for copper and selenium | ODS fact sheets, RDA Table 1 (A1-2 has no row for them) | same |
+| Maximums (ULs): vitamins C, D, B6, calcium, choline, copper, fluoride, iodine, iron, manganese, molybdenum, phosphorus, selenium, zinc | ODS fact sheets, UL table, each row with its sheet URL | captions in `dri-sources.json` |
+| Minimums for biotin, chromium, copper, fluoride, iodine, manganese, molybdenum, pantothenic acid and selenium | ODS fact sheets, RDA or AI Table 1 (A1-2 has no row for them) | same |
 | Supplement-only ULs: folate (synthetic), magnesium (supplemental), niacin (supplemental), vitamin A (preformed), vitamin E (supplemental alpha-tocopherol) | ODS fact sheets, UL table | `form_specific_uls`, not target sides |
 
 **Groups (18).** Women and men aged 19-30, 31-50, 51-70 and 71+. The A1-2 "51+" column is copied to both
@@ -365,7 +389,7 @@ Ages 14-18 are not covered.
 
 **Conversions.** Vitamin D: IU ÷ 40 = µg (600 IU = 15 µg, 800 IU = 20 µg). ODS Vitamin D: "1 mcg vitamin D is
 equal to 40 IU"; FDC Foundation Foods documentation: "The biological activity of vitamin D is 40 international
-units per microgram (IU/μg)." Copper: mcg ÷ 1,000 = mg. "mcg" is written µg.
+units per microgram (IU/μg)." Copper: mcg ÷ 1,000 = mg. Fluoride: mg × 1,000 = µg. "mcg" is written µg.
 
 **Form-specific ULs.** ODS limits these ULs to supplements, fortified foods or one form. Magnesium: "The ULs
 only include magnesium from dietary supplements and medications; they do not include magnesium found naturally
@@ -389,17 +413,14 @@ gives it.
 | protein | 1.2 g/kg (DGA 2025-2030) | 1.6 g/kg (DGA 2025-2030) |
 | carbs | RDA (130 g; 175 g pregnancy; 210 g lactation) and 45 % of energy | 65 % of energy |
 | fat | 20 % of energy | 35 % of energy |
-| saturated | none | 10 % of energy |
+| saturated, added sugars | none | 10 % of energy |
+| linoleic acid (LA), alpha-linolenic acid (ALA) | AI | none |
 | fiber | 14 g per 1,000 kcal level (A1-2 g) | none |
 | sodium | none | 2,300 mg CDRR |
-| calcium, copper, iron, phosphorus, selenium, zinc, vitamin C, vitamin D, vitamin B6 | RDA | UL (ODS) |
+| calcium, choline, copper, fluoride, iodine, iron, manganese, molybdenum, phosphorus, selenium, zinc, vitamin C, vitamin D, vitamin B6 | RDA or AI | UL (ODS) |
 | magnesium, niacin, folate, vitamin A, vitamin E | RDA | none (only a supplement-only UL, shown separately) |
-| potassium, vitamin K (AI); thiamin, riboflavin, vitamin B12 (RDA) | yes | none (ODS: no UL established) |
-| alcohol, caffeine, water, sugars, monounsaturated, polyunsaturated, trans, cholesterol | none | none ("Not set": no numeric goal in these sources) |
-
-Added sugars (below 10 % of energy in A1-2) have no registry nutrient, because the FDC releases used carry no
-added-sugar values, so no row is made. Choline, iodine, linoleic and alpha-linolenic acid are not registry
-nutrients.
+| potassium, vitamin K, biotin, chromium, pantothenic acid (AI); thiamin, riboflavin, vitamin B12 (RDA) | yes | none (ODS: no UL established) |
+| every other nutrient of the registry (such as sugars, starch, single amino acids and fatty acids, cholesterol, caffeine, water) | none | none ("Not set": no numeric goal in these sources) |
 
 ### Checks
 
@@ -417,13 +438,27 @@ sources:
   "Updated" date must appear on the sheet.
 - **Files:** the SHA-256 of every raw file.
 
-On 2026-12-18 these checks found one transcription slip (a citation, fixed). The verifier was then
+The 28 ODS tables (42 rows) and all 31 raw files pass. On 2026-12-18 these checks found one transcription slip (a citation, fixed). The verifier was then
 mutation-tested: a changed cell, swapped labels, a dropped row, a changed UL, a changed energy value, a changed
 footnote, a changed goal type, a missing age row and a changed protein sentence were each detected. As an
-independent cross-check, all 306 DGA micronutrient minimums (17 nutrients x 18 groups) agree with the ODS
+independent cross-check, all 324 DGA micronutrient minimums (18 nutrients x 18 groups) agree with the ODS
 sheets' own RDA/AI tables.
 
-## 3. Plausibility bounds (`plausibility.json`)
+## 3. Exercise (`met.json`)
+
+All 1,111 activities of the 2024 Adult Compendium of Physical Activities, from the 22 heading pages of https://pacompendium.com/
+saved on 2026-12-23. Code, description and MET value are unchanged. The file lists each page with its address and SHA-256;
+`tools/build-met.cjs --check` rebuilds it from the saved pages (`<raw>/compendium/`). The use clause, the citation and what it
+means for redistribution are in `NOTICE-compendium.md`.
+
+## 4. Figures of Morselog's own (`measures.json`, `macro-presets.json`, `fasting.json`)
+
+These are not third-party data. `measures.json` lists 40 kinds of body measure; its plausible ranges are wide sanity ranges that
+catch typing mistakes and wrong units, not medical reference ranges, and its unit factors are the exact definitions given in
+`conversions`. `macro-presets.json` holds round numbers for widely described eating patterns, and `fasting.json` common fasting
+patterns, both from general public knowledge. None of the three was taken from Cronometer, and none is advice.
+
+## 5. Plausibility bounds (`plausibility.json`)
 
 These are not third-party data. The bounds are copied from the approved proposal
 (`proposals/environment/morselog.md`, line 36): "weight 20–350 kg (44–772 lb); systolic 60–260 mmHg, diastolic

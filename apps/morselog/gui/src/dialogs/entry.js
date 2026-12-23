@@ -6,6 +6,7 @@ import {modal, writer, toast, field, select, confirm} from '../dialog.js';
 import {MEALS, ERRORS, foodIcon, mealName, categoryName} from '../meta.js';
 import {num, foodName, instant, dateMedium} from '../format.js';
 import {unitOptions, gramsOf, preview} from './add-food.js';
+import {openRepeat} from './repeat.js';
 
 function historyLines(entry) {
   const lines = [h('li', {}, 'Logged ' + instant(entry.logged_at))];
@@ -90,6 +91,10 @@ export async function openEntry({view, entry, refresh}) {
       await refresh();
     });
   }}, icon('trash', 'icon inline-icon'), 'DELETE');
-  m.foot.append(del, h('span', {class: 'spacer'}), h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), save);
+  const again = h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => {
+    m.close();
+    openRepeat({food, amount: current.amount, unit: current.unit, meal: current.meal, today: view.today, refresh});
+  }}, icon('repeat', 'icon inline-icon'), 'REPEAT…');
+  m.foot.append(del, ...(food.status === 'archived' ? [] : [again]), h('span', {class: 'spacer'}), h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), save);
   return m;
 }

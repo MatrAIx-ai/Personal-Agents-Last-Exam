@@ -9,30 +9,31 @@
 //                                                           and every realism rule in check() below
 //
 // The default seed is one synthetic person, Maya Chen (acct-maya / person-maya), whose diary runs from
-// 2025-01-01 to the clock 2026-11-18T09:00:00-08:00 (687 days) in America/Los_Angeles. Every food she logs
+// 2025-01-02, the day the account opens, to the clock 2026-11-18T09:00:00-08:00 (686 days) in America/Los_Angeles. Every food she logs
 // is a real catalog food (data/catalog.json, USDA FoodData Central), one of her own custom foods or one of
 // her recipes; entries pin a food version and copy no nutrients. Her history is synthetic: meal templates
 // with portion jitter, weekday/weekend habits, seasonal produce, holidays, two sparse travel weeks, eating
 // out, notes, completed days, edits and deletes, target versions (a cardiologist's 1,500 mg sodium cap from
 // 2026-10-15) and readings (weight, blood pressure, glucose). Mon 2026-11-16 is the Cronometer comparison
-// day, entry for entry. Exercise, grants, proposals and notices are later milestones and stay empty.
+// day, entry for entry. Exercise, water, fasts, goals, macro plans, saved meals, further readings and shares follow from
+// that diary and are made by tools/seed-areas.cjs.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const {addDays, daysBetween, localDate, MEALS} = require('../src/common.cjs');
-const {areaRecords} = require('./seed-areas.cjs');
+const {addAreas, LISTS: AREA_LISTS} = require('./seed-areas.cjs');
 const packageData = require('../src/data.cjs');
 
 const APP_DIR = path.join(__dirname, '..');
 const SEED_DIR = path.join(APP_DIR, 'seeds');
-const VERSION = '1.0.0';
+const VERSION = '2.0.0';
 const PRNG_SEED = 20261118;
 const TZ = 'America/Los_Angeles';
 const CLOCK = require('../fixtures/clock.json').initial_time;     // 2026-11-18T09:00:00-08:00
 const CLOCK_MS = Date.parse(CLOCK);
-const FIRST = '2025-01-01';
+const FIRST = '2025-01-02';                                       // the day the account opens
 const TODAY = '2026-11-18';
-const MAX_BYTES = 1.9 * 1024 * 1024;
+const MAX_BYTES = 1950000, MAX_REQUEST = 2 * 1024 * 1024;         // the file, and Core's limit for one env.load_seed request
 const COMPARISON_DAY = '2026-11-16';
 
 // ---------------------------------------------------------------------------------------------------
@@ -90,42 +91,42 @@ const between = (date, from, to) => date >= from && date <= to;
 const FOOD = {
   oats_cooked: 'fdc-173905', oats_dry: 'fdc-173904', banana: 'fdc-173944', coffee: 'fdc-171890', decaf: 'fdc-171889',
   milk2: 'fdc-746778', milk_whole: 'fdc-746782', oat_milk: 'fdc-2257046', yogurt_greek: 'fdc-170894',
-  yogurt_whole: 'fdc-2259794', yogurt_strawberry: 'fdc-330415', blueberries: 'fdc-2346411', strawberries: 'fdc-2346409',
-  raspberries: 'fdc-2346410', egg: 'fdc-748967', toast_ww: 'fdc-172691', bread_white: 'fdc-2758993',
+  yogurt_whole: 'fdc-171304', yogurt_strawberry: 'fdc-170901', blueberries: 'fdc-171711', strawberries: 'fdc-167762',
+  raspberries: 'fdc-167755', egg: 'fdc-748967', toast_ww: 'fdc-172691', bread_white: 'fdc-2758993',
   bread_multigrain: 'fdc-2758995', english_muffin: 'fdc-172762', bagel: 'fdc-167533', cream_cheese: 'fdc-2346385',
-  peanut_butter: 'fdc-2262072', honey: 'fdc-169640', maple: 'fdc-169661', avocado: 'fdc-2710824', chia: 'fdc-170554',
+  peanut_butter: 'fdc-2758989', honey: 'fdc-169640', maple: 'fdc-169661', avocado: 'fdc-2710824', chia: 'fdc-170554',
   flax: 'fdc-169414', walnuts: 'fdc-2346394', tea: 'fdc-173232', waffles: 'fdc-174085', french_toast: 'fdc-174998',
-  turkey_sausage: 'fdc-746783', bacon: 'fdc-167914', cottage: 'fdc-328841',
+  turkey_sausage: 'fdc-746783', bacon: 'fdc-167914', cottage: 'fdc-172182',
   chicken_roast: 'fdc-171477', chicken_raw: 'fdc-171077', chicken_thigh: 'fdc-172389', rice_brown: 'fdc-169704',
   rice_white: 'fdc-169757', rice_short: 'fdc-168932', rice_restaurant: 'fdc-169712', rice_raw: 'fdc-2512381',
-  broccoli_cooked: 'fdc-169967', broccoli_raw: 'fdc-747447', olive_oil: 'fdc-171413', canola: 'fdc-172336',
+  broccoli_cooked: 'fdc-169967', broccoli_raw: 'fdc-170379', olive_oil: 'fdc-171413', canola: 'fdc-172336',
   soybean_oil: 'fdc-172370', romaine: 'fdc-2346389', green_leaf: 'fdc-169249', spinach_raw: 'fdc-168462',
-  tomato_grape: 'fdc-321360', tomato_roma: 'fdc-1999634', cucumber: 'fdc-2346406', carrots: 'fdc-170393',
-  celery: 'fdc-2346405', onion: 'fdc-170000', red_onion: 'fdc-790577', scallion: 'fdc-170005', garlic: 'fdc-1104647',
-  bell_pepper: 'fdc-170108', hummus: 'fdc-321358', feta: 'fdc-2259796', chickpeas: 'fdc-173757',
+  tomato_grape: 'fdc-321360', tomato_roma: 'fdc-1999634', cucumber: 'fdc-168409', carrots: 'fdc-170393',
+  celery: 'fdc-2346405', onion: 'fdc-170000', red_onion: 'fdc-790577', scallion: 'fdc-170005', garlic: 'fdc-169230',
+  bell_pepper: 'fdc-170108', hummus: 'fdc-174289', feta: 'fdc-2259796', chickpeas: 'fdc-173757',
   chickpeas_canned: 'fdc-2644288', black_beans: 'fdc-2644285', kidney_beans: 'fdc-173740', lentils: 'fdc-172421',
   tuna: 'fdc-334194', mayo: 'fdc-171443', italian: 'fdc-171405', ranch: 'fdc-173592',
   apple: 'fdc-171688', apple_fuji: 'fdc-167793', apple_gala: 'fdc-168204', orange: 'fdc-746771', mandarin: 'fdc-2710832',
-  pear: 'fdc-746773', peach: 'fdc-325430', nectarine: 'fdc-327357', watermelon: 'fdc-167765', cantaloupe: 'fdc-746770',
-  cherries: 'fdc-2346399', grapes: 'fdc-2346412', kiwi: 'fdc-327046', mango: 'fdc-2710833', pineapple: 'fdc-2346398',
+  pear: 'fdc-746773', peach: 'fdc-169928', nectarine: 'fdc-169914', watermelon: 'fdc-167765', cantaloupe: 'fdc-169092',
+  cherries: 'fdc-2346399', grapes: 'fdc-2346412', kiwi: 'fdc-168153', mango: 'fdc-2710833', pineapple: 'fdc-2709260',
   soup_chicken_noodle: 'fdc-174064', soup_wonton: 'fdc-171821', tortilla_wheat: 'fdc-2758996',
-  tortilla_corn: 'fdc-2758997', salsa: 'fdc-746777', cheddar: 'fdc-173414', mozzarella: 'fdc-329370',
-  parmesan: 'fdc-325036', pasta_ww: 'fdc-168910', pasta: 'fdc-172014', marinara: 'fdc-332282',
+  tortilla_corn: 'fdc-2758997', salsa: 'fdc-174524', cheddar: 'fdc-173414', mozzarella: 'fdc-171244',
+  parmesan: 'fdc-171247', pasta_ww: 'fdc-168910', pasta: 'fdc-172014', marinara: 'fdc-171192',
   salmon: 'fdc-171998', salmon_sockeye: 'fdc-173692', salmon_raw: 'fdc-2684441', sweet_potato: 'fdc-168483',
   potato: 'fdc-170438', mashed: 'fdc-168555', turkey_ground_raw: 'fdc-2514747', turkey_crumbles: 'fdc-746785',
   turkey_dark: 'fdc-171091', beef_ground: 'fdc-171793', beef_patty: 'fdc-171798', pork_chop: 'fdc-167882',
   ham: 'fdc-168296', shrimp_raw: 'fdc-2684443', cod: 'fdc-175178', tofu: 'fdc-172449', bok_choy: 'fdc-2685572',
-  green_beans: 'fdc-2346400', asparagus: 'fdc-2710823', brussels: 'fdc-169973', brussels_raw: 'fdc-2685575',
-  zucchini: 'fdc-2685568', cauliflower: 'fdc-2685573', mushrooms: 'fdc-1999629', shiitake: 'fdc-1999628',
-  corn: 'fdc-168399', corn_cob: 'fdc-169349', kale: 'fdc-323505', butternut: 'fdc-2685570',
+  green_beans: 'fdc-169961', asparagus: 'fdc-2710823', brussels: 'fdc-169973', brussels_raw: 'fdc-170383',
+  zucchini: 'fdc-2685568', cauliflower: 'fdc-169986', mushrooms: 'fdc-1999629', shiitake: 'fdc-1999628',
+  corn: 'fdc-168399', corn_cob: 'fdc-169349', kale: 'fdc-168421', butternut: 'fdc-169295',
   peas_carrots: 'fdc-170018', edamame: 'fdc-168410', soy_sauce: 'fdc-174277', soy_sauce_ls: 'fdc-172474',
-  kimchi: 'fdc-170392', curry: 'fdc-170924', sugar: 'fdc-746784', wine: 'fdc-174835', almonds: 'fdc-170567',
-  cashews: 'fdc-170571', pistachios: 'fdc-2515379', chocolate: 'fdc-169690', candy_bar: 'fdc-167587',
+  kimchi: 'fdc-170392', curry: 'fdc-170924', sugar: 'fdc-169655', wine: 'fdc-174835', almonds: 'fdc-170567',
+  cashews: 'fdc-170571', pistachios: 'fdc-170184', chocolate: 'fdc-169690', candy_bar: 'fdc-167587',
   popcorn: 'fdc-170246', rice_cake: 'fdc-170250', pretzels_unsalted: 'fdc-170651', pretzels: 'fdc-167555',
   trail_mix: 'fdc-167969', crackers: 'fdc-171838', saltines: 'fdc-175056', cookie: 'fdc-172808',
   ice_cream: 'fdc-168136', froyo: 'fdc-168105', cake: 'fdc-174945', apple_pie: 'fdc-175012',
-  cranberry_sauce: 'fdc-173961', gravy: 'fdc-171568', green_beans_canned: 'fdc-321611', candied_yam: 'fdc-170088',
-  frank: 'fdc-171634', tomatoes_diced: 'fdc-333281', tomatoes_crushed: 'fdc-2685581', chips: 'fdc-173143',
+  cranberry_sauce: 'fdc-173961', gravy: 'fdc-171568', green_beans_canned: 'fdc-169143', candied_yam: 'fdc-170088',
+  frank: 'fdc-171634', tomatoes_diced: 'fdc-333281', tomatoes_crushed: 'fdc-170501', chips: 'fdc-173143',
   sweet_potato_raw: 'fdc-169306'
 };
 // Long FDC portion labels used often.
@@ -133,10 +134,10 @@ const U = {
   banana: 'medium (7" to 7-7/8" long)', banana_s: 'small (6" to 6-7/8" long)', coffee: 'cup (8 fl oz)',
   apple: 'medium (3" dia)', apple_s: 'small (2-3/4" dia)', sweet_potato: 'medium (2" dia, 5" long, raw)',
   broccoli: '0.5 cup, chopped', chicken: 'cup, chopped or diced', pasta: 'cup spaghetti not packed',
-  peach: 'fruit, medium (2-2/3" dia)', nectarine: 'each, 2-1/2" dia', orange: 'each, 2-7/8" dia',
+  peach: 'medium (2-2/3" dia)', nectarine: 'medium (2-1/2" dia)', orange: 'each, 2-7/8" dia',
   onion: 'medium (2-1/2" dia)', scallion: 'medium (4-1/8" long)', pepper: 'medium (approx 2-3/4" long, 2-1/2 dia.)',
   cranberry: 'slice (1/2" thick, approx 8 slices per can)', pie: 'piece (1/8 of 9" dia)', cookie: 'cookie, medium (2-1/4" dia)',
-  tofu: 'cup (1/2" cubes)', chocolate: 'oz (approx 60 pcs)', almonds: 'oz (23 whole kernels)', kale: 'cup, pieces of ~1"',
+  tofu: 'cup (1/2" cubes)', chocolate: 'oz (approx 60 pcs)', almonds: 'oz (23 whole kernels)', kale: 'cup',
   wine: 'serving (5 fl oz)', yam: 'piece (2-1/2" x 2" dia)', potato: 'potato (2-1/2" dia, sphere)',
   watermelon: 'wedge (approx 1/16 of melon)'
 };
@@ -273,9 +274,9 @@ const RECIPES = [
   {key: 'sheet_pan_salmon', v: [
     {at: '2025-05-11T18:00', name: 'Sheet-Pan Salmon & Asparagus', servings: 3, ing: [['salmon_raw', 450, 'g'], ['asparagus', 450, 'g'], ['olive_oil', 1.5, 'tablespoon']]}]},
   {key: 'hummus_plate', v: [
-    {at: '2025-06-01T12:30', name: 'Hummus Veggie Plate', servings: 1, ing: [['hummus', 3, '2 tbsp'], ['carrots', 1, 'medium'], ['cucumber', 100, 'g'], ['tomato_grape', 1, '5 tomatoes']]}]},
+    {at: '2025-06-01T12:30', name: 'Hummus Veggie Plate', servings: 1, ing: [['hummus', 6, 'tbsp'], ['carrots', 1, 'medium'], ['cucumber', 100, 'g'], ['tomato_grape', 1, '5 tomatoes']]}]},
   {key: 'primavera', v: [
-    {at: '2025-06-22T18:30', name: 'Pasta Primavera', servings: 4, ing: [['pasta_ww', 4, U.pasta], ['zucchini', 200, 'g'], ['tomato_grape', 1, 'cup'], ['broccoli_raw', 2, 'cup, chopped'], ['olive_oil', 2, 'tablespoon'], ['parmesan', 4, 'tbsp']]}]},
+    {at: '2025-06-22T18:30', name: 'Pasta Primavera', servings: 4, ing: [['pasta_ww', 4, U.pasta], ['zucchini', 200, 'g'], ['tomato_grape', 1, 'cup'], ['broccoli_raw', 2, 'cup chopped'], ['olive_oil', 2, 'tablespoon'], ['parmesan', 4, 'tbsp']]}]},
   {key: 'peanut_noodles', v: [
     {at: '2025-07-13T18:10', name: 'Peanut Noodles', servings: 3, ing: [['pasta_ww', 3, U.pasta], ['peanut_butter', 64, 'g'], ['soy_sauce', 2, 'tbsp'], ['honey', 1, 'tbsp'], ['cucumber', 150, 'g'], ['scallion', 2, U.scallion]]}]},
   {key: 'tuna_salad', v: [
@@ -497,7 +498,7 @@ const BREAKFAST = [
     return out;
   }],
   [() => 1.4, (R, c) => [S('english_muffin', 'muffin', 1), S('peanut_butter', 'g', r(16, 32, 4)), R.chance(0.6) ? S('banana', U.banana, 1) : fruit(R, c), coffee(R), milkSplash(R)]],
-  [() => 0.8, (R, c) => [S('cottage', 'cup', 0.5, 0.75), fruit(R, c), S('toast_ww', 'slice', 1), coffee(R)]],
+  [() => 0.8, (R, c) => [S('cottage', 'cup (not packed)', 0.5, 0.75), fruit(R, c), S('toast_ww', 'slice', 1), coffee(R)]],
   [(c) => c.weekend ? 0.2 : 0.9, (R) => [S('banana', U.banana, 1), coffee(R), milkSplash(R)]],
   [(c) => c.saltAware ? 0.2 : 0.7, (R) => [S('bagel', 'bagel', 1, 0.5), S('cream_cheese', 'g', r(20, 40)), coffee(R), milkSplash(R)]],
   [(c, a) => has(a, 'cf:oat_latte') && !c.weekend ? 1.1 : 0, (R, c, a) => {
@@ -551,7 +552,7 @@ const LUNCH = [
   }],
   [(c, a) => has(a, 'cf:veggie_wrap') ? (c.weekend ? 0.5 : 2) : 0, (R, c) => {
     const out = [S('cf:veggie_wrap', null, 1), fruit(R, c)];
-    if (R.chance(0.3)) out.push(S('yogurt_strawberry', 'container, 5.3 oz', 1));
+    if (R.chance(0.3)) out.push(S('yogurt_strawberry', 'container (5.3 oz)', 1));
     return out;
   }],
   [(c) => c.weekend ? 0 : c.capped ? 0.5 : 1.9, (R, c, a) => {
@@ -591,7 +592,7 @@ const EAT_OUT_DINNER = [
   [(c, a) => has(a, 'cf:mapo_tofu') ? 0.8 : 0, (R) => [S('cf:mapo_tofu', null, 1), S('rice_restaurant', 'cup, loosely packed', 1, 1.5)]],
   [(c, a) => has(a, 'cf:pho') ? 0.8 : 0, (R) => [S('cf:pho', null, 1)]],
   [(c, a) => has(a, 'cf:pad_thai') ? 0.8 : 0, (R) => [S('cf:pad_thai', null, 1)]],
-  [() => 1, (R, c) => [S('pasta', U.pasta, 1.5, 2), S('marinara', 'serving, 1/2 cup', 1), S('parmesan', 'tbsp', 1, 2), ...wineMaybe(R, c, 0.6)]],
+  [() => 1, (R, c) => [S('pasta', U.pasta, 1.5, 2), S('marinara', 'serving 1/2 cup', 1), S('parmesan', 'tbsp', 1, 2), ...wineMaybe(R, c, 0.6)]],
   [(c, a) => has(a, 'cf:burrito_bowl') ? 0.7 : 0, (R) => [S('cf:burrito_bowl', null, 1), S('chips', 'g', r(20, 40))]]
 ];
 
@@ -621,7 +622,7 @@ const DINNER = [
     if (has(a, 'rcp:primavera') && R.chance(0.35)) return [S('rcp:primavera', null, 1.5, 2), ...(R.chance(0.4) ? sideSalad(R, c) : [])];
     const protein = has(a, 'cf:turkey_meatballs') && R.chance(0.7) ? S('cf:turkey_meatballs', null, 1, 1.5) :
       R.chance(0.5) ? S('turkey_crumbles', 'g', r(80, 120)) : S('beef_ground', 'g', r(80, 110));
-    return [S('pasta_ww', U.pasta, 1.5, 2), S('marinara', 'serving, 1/2 cup', 1, 1.5), protein, S('parmesan', 'tbsp', 1, 2), ...(R.chance(0.4) ? sideSalad(R, c) : [])];
+    return [S('pasta_ww', U.pasta, 1.5, 2), S('marinara', 'serving 1/2 cup', 1, 1.5), protein, S('parmesan', 'tbsp', 1, 2), ...(R.chance(0.4) ? sideSalad(R, c) : [])];
   }, true],
   [() => 1, (R, c, a) => has(a, 'rcp:tofu_stir_fry') ? [S('rcp:tofu_stir_fry', null, 1, 1.5), S('rice_brown', 'cup', 0.75, 1)] :
     [S('tofu', U.tofu, 1, 1.5), S('bok_choy', 'g', r(120, 200, 10)), S('rice_white', 'cup', 0.75, 1), S(soy(c), 'tbsp', 0.5, 1), S('canola', 'tbsp', 0.5)], true],
@@ -649,7 +650,7 @@ const SNACKS = [
   }],
   [() => 2.4, (R) => [R.chance(0.6) ? S('almonds', 'g', r(20, 35)) : S('almonds', U.almonds, 1)]],
   [() => 1.5, (R, c, a) => [S('yogurt_greek', 'container', 1), ...(R.chance(0.4) ? [berries(R, c)] : has(a, 'cf:granola') && R.chance(0.3) ? [S('cf:granola', null, 0.5)] : [])]],
-  [() => 1, (R) => [S('hummus', '2 tbsp', 1, 2), R.chance(0.6) ? S('carrots', 'medium', 1, 2) : S('cucumber', 'g', r(60, 100))]],
+  [() => 1, (R) => [S('hummus', 'tbsp', 2, 4), R.chance(0.6) ? S('carrots', 'medium', 1, 2) : S('cucumber', 'g', r(60, 100))]],
   [(c, t) => t === 'evening' ? 1.2 : 0.4, (R) => [S('popcorn', 'cup', 2, 3)]],
   [() => 0.8, (R) => [S('rice_cake', 'cake', 1, 2), S('peanut_butter', 'g', r(15, 25))]],
   [(c) => c.capped ? 0.2 : 0.8, (R) => [S('cheddar', 'slice (1 oz)', 1), S('crackers', '4 crackers', 1, 2)]],
@@ -678,10 +679,10 @@ function special(R, c, a) {
   if (h === 'lunar_new_year_eve' || h === 'new_years_eve') {
     if (has(a, 'cf:hot_pot')) out.dinner = [S('cf:hot_pot', null, 1, 1.5), S('rice_white', 'cup', 0.5), ...(h === 'new_years_eve' ? [S('wine', U.wine, 2)] : [])];
   }
-  if (h === 'valentines') out.dinner = [S('pasta', U.pasta, 1.5), S('marinara', 'serving, 1/2 cup', 1), S('parmesan', 'tbsp', 2), S('wine', U.wine, 2), S('chocolate', U.chocolate, 1)];
+  if (h === 'valentines') out.dinner = [S('pasta', U.pasta, 1.5), S('marinara', 'serving 1/2 cup', 1), S('parmesan', 'tbsp', 2), S('wine', U.wine, 2), S('chocolate', U.chocolate, 1)];
   if (h === 'birthday') {
     out.snacks = [[S('cake', 'serving', 1)]];
-    out.dinner = has(a, 'cf:spicy_tuna') ? [S('cf:spicy_tuna', null, 2), S('edamame', 'cup', 1), S('wine', U.wine, 1, 2)] : [S('pasta', U.pasta, 2), S('marinara', 'serving, 1/2 cup', 1), S('wine', U.wine, 2)];
+    out.dinner = has(a, 'cf:spicy_tuna') ? [S('cf:spicy_tuna', null, 2), S('edamame', 'cup', 1), S('wine', U.wine, 1, 2)] : [S('pasta', U.pasta, 2), S('marinara', 'serving 1/2 cup', 1), S('wine', U.wine, 2)];
   }
   if ((h === 'july4' || h === 'memorial_day' || h === 'labor_day') && has(a, 'cf:bun')) {
     out.lunch = [S(h === 'july4' ? 'frank' : 'beef_patty', h === 'july4' ? 'frankfurter' : 'g', ...(h === 'july4' ? [1, 1, 2] : [120, 140])),
@@ -695,7 +696,7 @@ function special(R, c, a) {
     out.breakfast = [coffee(R), S('banana', U.banana, 1)];
     out.lunch = [S('yogurt_greek', 'container', 1), S('apple', U.apple, 1)];
     out.dinner = [S('turkey_dark', 'g', r(130, 170, 10)), S('cf:stuffing', null, 1), S('mashed', 'cup', 0.75, 1), S('gravy', 'tbsp', 3, 4),
-      S('cranberry_sauce', U.cranberry, 1, 2), S('green_beans_canned', 'cup, drained', 0.5), S('candied_yam', U.yam, 1), S('wine', U.wine, 1, 2)];
+      S('cranberry_sauce', U.cranberry, 1, 2), S('green_beans_canned', 'cup', 0.5), S('candied_yam', U.yam, 1), S('wine', U.wine, 1, 2)];
     out.snacks = [[S('cf:pumpkin_pie', null, 1, 2)]];
   }
   if (h === 'thanksgiving_after') out.lunch = [S('turkey_dark', 'g', r(90, 120)), S('cf:stuffing', null, 0.5, 1), S('cranberry_sauce', U.cranberry, 1)];
@@ -797,7 +798,8 @@ function generateDiary(lib) {
       (createdOn.get(date) || createdOn.set(date, []).get(date)).push({key, meal: v.meal, at: ms(v.at) + (f.def.prepared ? 0 : 60000)});
     }
   }
-  for (let date = FIRST; date <= TODAY; date = addDays(date, 1)) {
+  // The day before the account opens is drawn and thrown away, so the random streams start where they always did.
+  for (let date = addDays(FIRST, -1); date <= TODAY; date = addDays(date, 1)) {
     const c = context(date);
     if (date === COMPARISON_DAY) {
       for (const [meal, id, amount, unit, time] of COMPARISON) {
@@ -813,7 +815,7 @@ function generateDiary(lib) {
       return f.versions[0].at.slice(0, 10) <= date;
     };
     let rate = logRate(date) - (c.weekend ? 0.04 : 0);
-    if (date === '2025-01-01' || date === '2026-01-01') rate = 0;
+    if (date < FIRST || date === '2026-01-01') rate = 0;
     if (c.travel) rate = 0.62;
     if (date >= '2026-11-14') rate = 1;
     const created = createdOn.get(date) || [];
@@ -821,7 +823,7 @@ function generateDiary(lib) {
     c.leftover = leftover;
     const plan = planDay(R, c, avail);
     leftover = plan.leftover;
-    if (!(RD.float() < rate)) { unlogged.push(date); continue; }
+    if (!(RD.float() < rate)) { if (date >= FIRST) unlogged.push(date); continue; }
     plans.set(date, plan);
     const style = loggingStyle(RL, c), times = MEAL_TIMES[c.weekend ? 'weekend' : 'weekday'];
     // Travel days and some ordinary days are logged only in part.
@@ -1354,17 +1356,20 @@ function build() {
       updated_at: isoLike(last, stamp(d.date, 720))};
   });
   const biometrics = generateBiometrics(unlogged).map((b, i) => ({id: 'bio-' + String(i + 1).padStart(6, '0'), ...b}));
-  const area = areaRecords({entries: entryRecords, days: dayRecords, biometrics, unlogged});
   const seed = {
     account_id: 'acct-maya', owner_person_id: 'person-maya',
     profile: {person_id: 'person-maya', display_name: 'Maya Chen', sex: 'female', birth_date: '1990-04-12', height_cm: 165,
       activity: 'moderately_active', life_stage: [], time_zone: TZ, units: {mass: 'g', glucose: 'mg/dL'}},
     days: dayRecords, entries: entryRecords, custom_foods: customList, recipes: recipeList,
     target_versions: targetRecords(), biometrics, catalog_corrections: [],
-    ...area.records,
     counters: {entry: entryRecords.length, custom_food: customs.length, recipe: recipes.length, target_version: TARGETS.length,
-      biometric: biometrics.length, catalog_correction: 0, ...area.counters}
+      biometric: biometrics.length, catalog_correction: 0}
   };
+  const {counters} = seed;
+  addAreas(seed, {Rng, stamp, isoLike, ms, addDays, daysBetween, context, travelOn, interpolate, toStamp, U, FIRST, TODAY, CLOCK, CLOCK_MS,
+    food: (key, at) => pin(lib, key, at, at.slice(0, 10)) || (() => { throw new Error('No version of ' + key + ' at ' + at); })()});
+  delete seed.counters;
+  seed.counters = counters;                    // written last
   return {seed, unlogged, lib};
 }
 
@@ -1402,7 +1407,7 @@ function check(seed, text, unlogged) {
     expected_version: {epoch: 1, revision: 0}, request_id: 'load-default', virtual_now: CLOCK, data: seed,
     binding: require('../fixtures/binding.json'), policies: require('../fixtures/policies.json')}}}));
   Object.assign(stats, {file_bytes: fileBytes, minified_bytes: minified, load_request_bytes: request});
-  if (fileBytes >= MAX_BYTES || request >= MAX_BYTES) fail('size: ' + fileBytes + ' file bytes / ' + request + ' request bytes, limit ' + MAX_BYTES);
+  if (fileBytes >= MAX_BYTES || request >= MAX_REQUEST) fail('size: ' + fileBytes + ' file bytes (limit ' + MAX_BYTES + ') / ' + request + ' request bytes (limit ' + MAX_REQUEST + ')');
 
   const live = seed.entries.filter(e => !e.history || e.history[e.history.length - 1].change !== 'deleted');
   const allDates = []; for (let d = FIRST; d <= TODAY; d = addDays(d, 1)) allDates.push(d);
@@ -1431,7 +1436,7 @@ function check(seed, text, unlogged) {
   if (seed.custom_foods.length !== 40) fail('custom foods: ' + seed.custom_foods.length + ', expected 40');
   if (seed.recipes.length !== 25) fail('recipes: ' + seed.recipes.length + ', expected 25');
   if (seed.target_versions.length < 6 || seed.target_versions.length > 10) fail('target versions: ' + seed.target_versions.length);
-  if (seed.biometrics.length < 400 || seed.biometrics.length > 700) fail('biometrics: ' + seed.biometrics.length + ', expected 400-700');
+  if (seed.biometrics.length < 700 || seed.biometrics.length > 900) fail('biometrics: ' + seed.biometrics.length + ', expected 700-900');
   for (const name of ['Homemade Granola', 'Veggie Wrap', 'Protein Smoothie']) {
     if (!seed.custom_foods.some(f => f.status === 'active' && f.versions[f.versions.length - 1].name === name)) fail('custom food missing: ' + name);
   }
@@ -1458,7 +1463,7 @@ function check(seed, text, unlogged) {
     .map(([id, v]) => id + ' ' + v.name + ' v' + v.version + ' ' + v.created_at)]));
   const cap = seed.target_versions.find(t => t.set_by === 'professional' && t.nutrients.sodium && t.nutrients.sodium.maximum === 1500);
   if (!cap || cap.effective_from !== '2026-10-15' || !cap.reason || cap.nutrients.sodium.set_by !== 'professional') fail('the professional 1,500 mg sodium cap from 2026-10-15 is missing');
-  for (const k of ['exercise', 'grants', 'proposals', 'notices', 'catalog_corrections']) if (seed[k].length) fail(k + ' must be empty in v1');
+  if (seed.catalog_corrections.length) fail('catalog_corrections must be empty: they arrive as Infra events');
 
   // Every history row changes something, and the chain of `previous` values is consistent with the entry.
   for (const e of seed.entries) {
@@ -1473,7 +1478,7 @@ function check(seed, text, unlogged) {
   // Records with identical bodies (Core's duplicate_records count, id excluded).
   const bodies = new Set();
   stats.duplicate_record_bodies = 0;
-  for (const x of [...seed.days, ...seed.entries, ...seed.custom_foods, ...seed.recipes, ...seed.target_versions, ...seed.biometrics]) {
+  for (const x of [...seed.days, ...seed.entries, ...seed.custom_foods, ...seed.recipes, ...seed.target_versions, ...seed.biometrics, ...AREA_LISTS.flatMap(k => seed[k])]) {
     const {id, ...body} = x, k = JSON.stringify(body);
     if (bodies.has(k)) stats.duplicate_record_bodies++;
     bodies.add(k);
@@ -1512,8 +1517,10 @@ function check(seed, text, unlogged) {
   for (const f of [...seed.custom_foods, ...seed.recipes]) for (const v of f.versions) instants.push([f.id + ' v' + v.version, v.created_at]);
   for (const t of seed.target_versions) instants.push([t.id + ' created_at', t.created_at]);
   for (const b of seed.biometrics) instants.push([b.id, b.taken_at]);
+  for (const k of AREA_LISTS) for (const x of seed[k]) for (const f of AREA_INSTANTS) if (x[f]) instants.push([x.id + ' ' + f, x[f]]);
+  for (const g of seed.grants) for (const v of g.versions) instants.push([g.id + ' v' + v.version, v.created_at]);
   for (const [what, at] of instants) if (!(ms(at) <= CLOCK_MS)) fail(what + ' is after the clock (' + at + ')');
-  for (const x of [...seed.entries, ...seed.days]) if (x.date > TODAY || x.date < FIRST) fail((x.id) + ' is dated ' + x.date);
+  for (const x of [...seed.entries, ...seed.days, ...seed.exercise, ...seed.water]) if (x.date > TODAY || x.date < FIRST) fail((x.id) + ' is dated ' + x.date);
   for (const e of seed.entries) for (const h of e.history || []) if (h.previous.date > TODAY) fail('entry ' + e.id + ' history date after today');
   stats.after_clock = seed.target_versions.filter(t => t.effective_from > TODAY).map(t => t.id + ' effective_from ' + t.effective_from);
   // Local wall-clock offsets match America/Los_Angeles (travel stamps carry their own place's offset).
@@ -1540,7 +1547,7 @@ function check(seed, text, unlogged) {
 
   // 5. Every reading is within the plausibility bounds (the App's own check, data/plausibility.json).
   const {checkReading} = require('../src/biometrics.cjs');
-  for (const b of seed.biometrics) { try { checkReading(b.kind, b.unit, b.values, b.context); } catch (e) { fail('reading ' + b.id + ': ' + e.code); } }
+  for (const b of seed.biometrics) { try { checkReading(b.kind, b.unit, b.values, b.context, seed); } catch (e) { fail('reading ' + b.id + ': ' + e.code); } }
   stats.biometrics_by_kind = seed.biometrics.reduce((m, b) => (m[b.kind] = (m[b.kind] || 0) + 1, m), {});
   stats.device_readings = seed.biometrics.filter(b => b.source === 'device').length;
 
@@ -1554,6 +1561,8 @@ function check(seed, text, unlogged) {
   if (seed.days.some(d => d.date === COMPARISON_DAY) || seed.biometrics.some(b => localDate(b.taken_at, TZ) === COMPARISON_DAY)) fail('comparison day must have no note, status or readings');
   if (seed.entries.some(e => (e.history || []).some(h => h.previous.date === COMPARISON_DAY))) fail('no entry may pass through the comparison day');
   stats.comparison_day = {entries: day.length, matches: JSON.stringify(got) === JSON.stringify(want)};
+
+  areaChecks(seed, live, stats, fail);
 
   // Plausible intake: daily energy and sodium, computed with the App's own resolver.
   const {resolver} = require('../src/foods.cjs'), units = require('../src/units.cjs'), res = resolver(seed);
@@ -1574,6 +1583,42 @@ function check(seed, text, unlogged) {
   if (!(stats.intake.mean_sodium_mg_after_cap < stats.intake.mean_sodium_mg_before_cap)) fail('sodium does not fall after the cap');
   void unlogged;
   return {fails, stats};
+}
+
+// 8. The feature areas agree with the diary: exercise and water fall on logged days and before the day was closed, no food was
+// logged during a fast, each goal starts from the weight of its day, weight is in no share, and nothing touches the comparison day.
+const AREA_INSTANTS = ['logged_at', 'at', 'start_at', 'end_at', 'created_at', 'updated_at', 'added_at', 'invited_at', 'responded_at', 'revoked_at', 'received_at', 'decided_at'];
+function areaChecks(seed, live, stats, fail) {
+  const RANGE = {exercise: [220, 330], water: [250, 700], fasts: [25, 90], weight_goals: [1, 3], custom_measures: [2, 5], macro_templates: [3, 6], macro_schedules: [2, 6],
+    day_targets: [3, 8], saved_meals: [8, 15], repeat_items: [4, 8], favorites: [10, 20], grants: [3, 3], proposals: [3, 3], notices: [8, 14]};
+  stats.areas = Object.fromEntries(AREA_LISTS.map(k => [k, seed[k].length]));
+  for (const [k, [lo, hi]] of Object.entries(RANGE)) if (seed[k].length < lo || seed[k].length > hi) fail(k + ': ' + seed[k].length + ', expected ' + lo + '-' + hi);
+  const logged = new Set(live.map(e => e.date)), closed = new Map(seed.days.filter(d => d.status === 'completed').map(d => [d.date, ms(d.updated_at)]));
+  for (const x of [...seed.exercise.map(e => [e.id, e.date, e.logged_at]), ...seed.water.map(w => [w.id, w.date, w.at])]) {
+    const [id, date, at] = x;
+    if (!logged.has(date)) fail(id + ' is on ' + date + ', a day she did not log');
+    if (ms(at) > (closed.get(date) ?? Infinity)) fail(id + ' was logged after ' + date + ' was completed');
+    if (date === COMPARISON_DAY) fail(id + ' is on the comparison day');
+  }
+  for (const f of seed.fasts) {
+    if ([localDate(f.start_at, TZ), localDate(f.end_at, TZ)].includes(COMPARISON_DAY)) fail(f.id + ' touches the comparison day');
+    const eaten = live.find(e => localDateOf(e.logged_at) === e.date && ms(e.logged_at) > ms(f.start_at) && ms(e.logged_at) < ms(f.end_at));
+    if (eaten) fail(f.id + ' has a food logged during it (' + eaten.id + ')');
+  }
+  for (const g of seed.weight_goals) {
+    const w = seed.biometrics.filter(b => b.kind === 'weight' && localDate(b.taken_at, TZ) <= g.effective_from).pop();
+    if (w.values.weight !== g.start_kg) fail(g.id + ' does not start from the weight of ' + g.effective_from);
+  }
+  for (const g of seed.grants) for (const v of g.versions) if (v.scopes.includes('biometrics') && (!v.biometric_kinds || v.biometric_kinds.includes('weight'))) fail(g.id + ' shares her weight');
+  const state = g => (g.status === 'active' && g.versions[g.versions.length - 1].expires_on < TODAY ? 'expired' : g.status), count = (list, f) => list.reduce((m, x) => { m[f(x)] = (m[f(x)] || 0) + 1; return m; }, {});
+  stats.shares = count(seed.grants, state); stats.proposals = count(seed.proposals, p => p.status);
+  if (JSON.stringify(Object.entries(stats.shares).sort()) !== JSON.stringify([['active', 1], ['expired', 1], ['revoked', 1]])) fail('shares must be one active, one expired and one revoked');
+  if (stats.proposals.pending !== 1) fail('one proposal must be pending');
+  // No fixed cadence: neither the days between workouts nor the workouts in a month settle on one number.
+  const dates = [...new Set(seed.exercise.map(e => e.date))].sort(), gaps = count(dates.slice(1).map((d, i) => daysBetween(dates[i], d)), x => x), byMonth = count(seed.exercise, e => e.date.slice(0, 7));
+  stats.exercise_by_month = byMonth; stats.exercise_days = dates.length;
+  if (Object.keys(gaps).length < 5 || Math.max(...Object.values(gaps)) / (dates.length - 1) > .6) fail('the days between workouts follow a fixed cadence');
+  if (Object.keys(byMonth).length !== 23 || new Set(Object.values(byMonth)).size < 6) fail('exercise does not vary from month to month');
 }
 
 // ---------------------------------------------------------------------------------------------------

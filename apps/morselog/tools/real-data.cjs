@@ -2,83 +2,103 @@
 'use strict';
 // Real-data evidence for Morselog in the env-real-data format (skills/env/skills/env-real-data).
 //
-//   node apps/morselog/tools/real-data.cjs [--raw <raw/fdc>]   write the evidence, then run the skill's check
-//   node apps/morselog/tools/real-data.cjs --check             require every written file to be current and the check to pass
+//   node apps/morselog/tools/real-data.cjs               write the evidence from the package's files, then run the skill's check
+//   node apps/morselog/tools/real-data.cjs --raw <raw>   the same, after counting everything collected in <raw> (two minutes)
+//   node apps/morselog/tools/real-data.cjs --check       require every written file to be current and the check to pass
 //
 // Writes, under apps/morselog/evidence/data/:
-//   dataset-export.json  one array per record kind, records copied unchanged (see "Why an export" below)
+//   dataset-export.json  one array per record kind (see "Why an export" below)
 //   labels.json          one label per record ID
 //   real-data.json       the manifest; local_collection, local_distributions and leak_scan are left to the
 //                        skill's collect_stats.py and kept as it wrote them
 //   record-kinds.md      the record-kinds table and the notes the skill asks for
 //   real-data-report.md, real-data-report.html   the output of check_real_data.py
-// With --raw (the contributor's FoodData Central folder: the extracted CSV releases and DATA's parsed.jsonl,
-// kept outside the repository), it first checks the hashes of the two food.csv pages, then runs
-// collect_stats.py --write on that folder. The Python scripts run with -I (isolated: no user site, no
-// environment, no current or script directory on sys.path); only the skill's scripts directory is added.
 //
-// Why an export: check_real_data.py reads every kind from every seed file it is given and scans all of each
-// file's strings. The food catalog is package data (data/catalog.json, read by the App at run time) and is not
-// in the seed, whose schema has no catalog; data/catalog.json also carries the release download URLs, which
-// the scan would flag. So the check reads one deterministic export that holds the catalog foods exactly as in
-// data/catalog.json (without the release metadata) and every record of seeds/default.json exactly as Core
-// loads it (the profile as a one-record array). `--check` proves the export equals its two inputs.
+// <raw> is the contributor's folder of downloads, kept outside the repository: fdc/ (the four FoodData Central archives) and
+// compendium/ (the 22 heading pages of the Compendium). --raw is needed only after a new download. It checks the SHA-256 of
+// each file, writes one line per food and activity found in them to <raw>/collection.jsonl (every one, also those the catalog
+// leaves out: tools/build-catalog.cjs, writeCollection) and runs collect_stats.py --write on it. The Python scripts run with
+// -I (isolated: no user site, no environment, no current or script directory on sys.path); only the skill's scripts
+// directory is added.
+//
+// Why an export: check_real_data.py reads every kind from every seed file it is given and scans all strings of each file. The
+// food catalog and the activities are package data (data/catalog.json, data/met.json, read by the App at run time), not part
+// of the seed, and both files also hold download addresses, which the scan would flag. So the check reads one deterministic
+// export: the catalog foods as in data/catalog.json, with the release and category written out where the file has an index and
+// a short key; the activities of data/met.json; and every record of seeds/default.json exactly as Core loads it (the profile
+// as a one-record array). `--check` rebuilds it from these files and requires the same bytes.
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const {spawnSync} = require('node:child_process');
+const {RELEASES, writeCollection} = require('./build-catalog.cjs');
 
 const APP_DIR = path.join(__dirname, '..');
 const REPO = path.join(APP_DIR, '..', '..');
 const APP_REL = 'apps/morselog';
 const EVIDENCE = path.join(APP_DIR, 'evidence', 'data');
 const SKILL = path.join(REPO, 'skills', 'env', 'skills', 'env-real-data', 'scripts');
-const SEED = 'seeds/default.json';
-const CATALOG = 'data/catalog.json';
+const SEED = 'seeds/default.json', CATALOG = 'data/catalog.json', MET = 'data/met.json';
 const EXPORT = 'evidence/data/dataset-export.json';
 const ZONE = 'America/Los_Angeles';
-// When each FDC release was downloaded: the source's collection.collected_at in contribution/dataset.json (the
-// UTC retrieval times of data/PROVENANCE.md), copied into every label so the two cannot disagree.
+const CLOCK = require('../fixtures/clock.json').initial_time;
+const COMPENDIUM = 'compendium-2024';
+// When each source was collected: collection.collected_at in contribution/dataset.json (the UTC times of data/PROVENANCE.md),
+// copied into every label so the two cannot disagree.
 const COLLECTED_AT = Object.fromEntries(require('../contribution/dataset.json').sources
   .filter(s => s.collection).map(s => [s.source_id, s.collection.collected_at]));
-// The FoodData Central API counts (product_counts) were saved in the same session; data/PROVENANCE.md records their UTC date only.
-const COUNTED = '2026-12-18';
-// The raw page each catalog food was read from (relative to the raw FDC folder) and its SHA-256, as hashed on
-// the collection date. --raw re-hashes them.
-const PAGES = {
-  'fdc-foundation-2026-10': {page: 'foundation-2026-10-29/FoodData_Central_foundation_food_csv_2026-10-29/food.csv', bytes: 8304210,
-    sha256: '4555052c224ed98094327d66b01a45e3ce14943666aceaf66b551040a4049158'},
-  'fdc-sr-legacy-2018-04': {page: 'sr-legacy-2018-04/FoodData_Central_sr_legacy_food_csv_2018-04/food.csv', bytes: 793104,
-    sha256: 'de8b0390058db4f102368c9fbdfde144790b480ff4cb0507c0e060ef99805dee'}
-};
 const sha256 = b => crypto.createHash('sha256').update(b).digest('hex');
 const readText = rel => fs.readFileSync(path.join(APP_DIR, rel), 'utf8');
 const fmt = n => Number(n).toLocaleString('en-US');
+const count = (n, one, many) => fmt(n) + ' ' + (n === 1 ? one : many || one + 's');
+const sum = list => list.reduce((a, b) => a + b, 0);
 
-const PRIVATE = 'the account\'s own records; Cronometer never publishes them, so every one is generated by tools/generate-seeds.cjs for one invented person';
+// ---------------------------------------------------------------------------------------------------
+// Record kinds. The two public ones are real; the others are the account's own records.
+const PRIVATE = 'the account\'s own records, which no source publishes: generated by tools/generate-seeds.cjs for one invented person';
+const own = (kind, title, what, more = {}) => ({kind, title, what, id_field: 'id', date_field: null, public: false, reason: what + '; ' + PRIVATE, public_fields: [], identifying_fields: [], ...more});
 const KINDS = [
-  {kind: 'catalog_foods', id_field: 'id', date_field: null, public: true, catalogue: true, filters: ['category'], distribution_fields: [],
-    text_fields: [], text_policy: 'facts-only', picture_fields: [], public_fields: ['name'], identifying_fields: [],
+  {kind: 'catalog_foods', title: 'catalog foods', id_field: 'id', date_field: null, public: true, catalogue: true, time_sensitive: false, filters: ['category', 'release'],
+    distribution_fields: ['release', 'category'], text_fields: [], text_policy: 'facts-only', picture_fields: [], public_fields: ['name'], identifying_fields: [],
     loaded_from: CATALOG + ' (package data, read by the App at run time; not part of env.load_seed)'},
-  {kind: 'profile', id_field: 'person_id', date_field: null, public: false, reason: 'the account holder\'s own profile; ' + PRIVATE, people_fields: ['display_name'], people: 'invented'},
-  {kind: 'days', id_field: 'id', date_field: 'date', public: false, reason: 'her diary days (notes, completed and reopened); ' + PRIVATE},
-  {kind: 'entries', id_field: 'id', date_field: 'date', public: false, reason: 'her diary entries with edit and delete history; ' + PRIVATE + '. Each pins a real catalog food, one of her custom foods or one of her recipes and copies no nutrient values'},
-  {kind: 'custom_foods', id_field: 'id', date_field: null, public: false, reason: 'foods she typed in herself (labels, restaurant estimates) with their revisions; ' + PRIVATE},
-  {kind: 'recipes', id_field: 'id', date_field: null, public: false, reason: 'her recipes; ' + PRIVATE + '. Mixed in the proposal\'s sense: every ingredient pins a real FoodData Central food (or her own granola); names, amounts and servings are generated'},
-  {kind: 'target_versions', id_field: 'id', date_field: 'effective_from', public: false, reason: 'her own target history, including the cardiologist\'s 1,500 mg sodium cap from 2026-10-15; ' + PRIVATE},
-  {kind: 'biometrics', id_field: 'id', date_field: 'taken_at', public: false, reason: 'her weight, blood-pressure and glucose readings; ' + PRIVATE},
-  ...['catalog_corrections', 'exercise', 'grants', 'proposals', 'notices'].map(kind => ({kind, id_field: 'id', date_field: null, public: false,
-    reason: (kind === 'catalog_corrections' ? 'arrive only as the morselog.catalog.corrected Infra event; none in the default seed' :
-      'a later milestone (v1 does not implement it); empty in the default seed')}))
+  {kind: 'activities', title: 'exercise activities', id_field: 'code', date_field: null, public: true, catalogue: true, time_sensitive: false, filters: ['category'],
+    distribution_fields: ['category'], text_fields: [], text_policy: 'facts-only', picture_fields: [], public_fields: ['name'], identifying_fields: [],
+    loaded_from: MET + ' (package data, read by the App at run time; not part of env.load_seed)'},
+  own('profile', 'profile', 'the account holder\'s profile and settings', {id_field: 'person_id', people_fields: ['display_name'], people: 'invented'}),
+  own('days', 'days', 'her diary days: notes, completed and reopened', {date_field: 'date'}),
+  own('entries', 'entries', 'her diary entries with their edits and deletions. Each points at a real catalog food, a food of hers or a recipe of hers, and copies no nutrient value', {date_field: 'date'}),
+  own('custom_foods', 'custom foods', 'foods she typed in from labels and restaurant estimates, with their revisions'),
+  own('recipes', 'recipes', 'her recipes. Mixed in the proposal\'s sense: their ingredients are real FoodData Central foods (or her own granola); names, amounts and servings are generated'),
+  own('target_versions', 'target versions', 'her target history, with the cardiologist\'s 1,500 mg sodium cap from 2026-10-15', {date_field: 'effective_from'}),
+  own('biometrics', 'readings', 'her weight, blood pressure, sleep, laboratory and other readings', {date_field: 'taken_at'}),
+  own('exercise', 'exercise', 'what she did and for how long. Its activity codes and MET values are the Compendium\'s', {date_field: 'date'}),
+  own('water', 'water', 'the water she logged', {date_field: 'date'}),
+  own('fasts', 'fasts', 'her fasts', {date_field: 'start_at'}),
+  own('weight_goals', 'weight goals', 'her weight goals', {date_field: 'effective_from'}),
+  own('custom_measures', 'own measures', 'measures she defined for herself'),
+  own('macro_templates', 'macro templates', 'her named macro plans', {date_field: 'created_at'}),
+  own('macro_schedules', 'macro schedules', 'the weekday plan of those templates', {date_field: 'effective_from'}),
+  own('day_targets', 'day targets', 'targets she set for single days', {date_field: 'date'}),
+  own('saved_meals', 'saved meals', 'groups of foods she saved, each pointing at catalog foods, her foods and her recipes', {date_field: 'created_at'}),
+  own('repeat_items', 'repeating items', 'items she adds to every week', {date_field: 'from'}),
+  own('favorites', 'favourites', 'the foods she starred', {date_field: 'added_at'}),
+  own('grants', 'shares', 'what she shares with a coach, a dietitian and a friend, all invented', {date_field: 'invited_at'}),
+  own('proposals', 'proposals', 'target changes her invented dietitian proposed', {date_field: 'received_at'}),
+  own('notices', 'notices', 'the messages about shares and proposals', {date_field: 'at'}),
+  own('catalog_corrections', 'catalog corrections', 'corrections that arrive only as the morselog.catalog.corrected Infra event; none in the default seed')
 ];
 
 // ---------------------------------------------------------------------------------------------------
 function build() {
-  const catalogText = readText(CATALOG), seedText = readText(SEED);
-  const catalog = JSON.parse(catalogText), seed = JSON.parse(seedText);
-  const rows = {catalog_foods: catalog.foods, profile: [seed.profile]};
-  for (const k of KINDS.slice(2)) rows[k.kind] = seed[k.kind];
+  const catalogText = readText(CATALOG), metText = readText(MET), seedText = readText(SEED);
+  const catalog = JSON.parse(catalogText), met = JSON.parse(metText), seed = JSON.parse(seedText);
+  const m = require('../data/catalog-manifest.json'), release = Object.fromEntries(m.releases.map(r => [r.id, r]));
+  const foods = catalog.foods.map(({r, c, ...f}) => ({id: f.id, name: f.name, release: catalog.releases[r].id, category: c, ...f}));
+  const rows = {catalog_foods: foods, activities: met.activities, profile: [seed.profile]};
+  for (const k of KINDS.slice(3)) rows[k.kind] = seed[k.kind];
+  const forgotten = Object.keys(seed).filter(k => Array.isArray(seed[k]) && !rows[k]);
+  if (forgotten.length) throw new Error('record kinds of the seed without an entry in KINDS: ' + forgotten.join(', '));
+
   // Export: one record per line.
   const lines = ['{'];
   KINDS.forEach((k, i) => {
@@ -90,133 +110,153 @@ function build() {
   });
   const exportText = lines.join('\n') + '\n}\n';
 
-  // Labels: catalog foods are real (FDC, unchanged); every seed record is synthetic.
-  const labels = {}, recipeReason = 'generated recipe; its ingredients are real FoodData Central foods (mixed in the proposal\'s sense), its name, amounts and servings are not';
-  for (const f of catalog.foods) {
-    const p = PAGES[f.release];
-    if (!p) throw new Error('No page for release ' + f.release);
-    if (!COLLECTED_AT[f.release]) throw new Error('No collected_at in contribution/dataset.json for ' + f.release);
-    labels[f.id] = {label: 'real', source_id: f.release, collected_at: COLLECTED_AT[f.release], page: p.page, page_sha256: p.sha256, fdc_id: f.fdc_id};
-  }
-  for (const k of KINDS.slice(1)) for (const r of rows[k.kind]) {
-    const id = String(r[k.id_field]);
-    if (labels[id]) throw new Error('Duplicate record ID across kinds: ' + id);
-    labels[id] = k.kind === 'recipes' ? {label: 'synthetic', reason: recipeReason} : {label: 'synthetic'};
-  }
+  // Labels: foods and activities are real, unchanged; every seed record is synthetic. The page of a food is the release
+  // archive it was read from, the page of an activity is the web page of its heading.
+  const labels = {}, pages = {};
+  const label = (id, value) => { if (labels[id]) throw new Error('Duplicate record ID across kinds: ' + id); labels[id] = value; };
+  const real = (source, page) => {
+    if (!COLLECTED_AT[source]) throw new Error('No collected_at in contribution/dataset.json for ' + source);
+    pages[page.file] = page.sha256;
+    return {label: 'real', source_id: source, collected_at: COLLECTED_AT[source], page_sha256: page.sha256};
+  };
+  const archive = Object.fromEntries(RELEASES.map(r => [r.id, {file: 'fdc/' + r.archive, sha256: release[r.id].sha256}]));
+  const heading = Object.fromEntries(met.categories.map(c => [c.id, {file: 'compendium/' + c.file, sha256: c.sha256}]));
+  for (const f of foods) label(f.id, real(f.release, archive[f.release]));
+  for (const a of met.activities) label(a.code, real(COMPENDIUM, heading[a.category]));
+  const recipe = {label: 'synthetic', reason: 'generated recipe; its ingredients are real FoodData Central foods (mixed in the proposal\'s sense), its name, amounts and servings are not'};
+  for (const k of KINDS.slice(2)) for (const r of rows[k.kind]) label(String(r[k.id_field]), k.kind === 'recipes' ? recipe : {label: 'synthetic'});
   const labelText = '{\n' + Object.entries(labels).map(([id, l]) => JSON.stringify(id) + ': ' + JSON.stringify(l)).join(',\n') + '\n}\n';
 
-  const manifest = (current) => {
-    const releases = new Map(catalog.releases.map(r => [r.id, r]));
-    const m = require('../data/catalog-manifest.json');
-    const own = Object.fromEntries(m.releases.map(r => [r.id, r]));
-    const ordered = {
-      schema: 'pale.real-data.v1',
-      app: 'morselog',
-      timezone: ZONE,
-      product: 'Cronometer',
-      seed_files: [EXPORT],
-      labels: 'evidence/data/labels.json',
-      kinds: KINDS.map(({loaded_from, ...k}) => ({...k, path: k.kind, ...(loaded_from ? {loaded_from} : {})})),
-      local_collection: current?.local_collection ?? [],
-      selection: 'Catalog foods: all ' + own['fdc-foundation-2026-10'].selected + ' eligible FoodData Central Foundation Foods (FDC lists ' +
-        own['fdc-foundation-2026-10'].fdc_total + '; ' + (own['fdc-foundation-2026-10'].fdc_total - own['fdc-foundation-2026-10'].eligible) + ' removed by rule, 1 duplicate name), then the must-include SR Legacy foods ' +
-        '(the 14 foods of the Cronometer comparison day, the three recipes\' ingredients, "apple" results), then a sample of SR Legacy stratified by FDC food group ' +
-        '(largest-remainder quotas in proportion to each group\'s eligible pool, mulberry32 seed ' + m.seed + ') up to 1,500: ' + own['fdc-sr-legacy-2018-04'].selected +
-        ' of ' + fmt(own['fdc-sr-legacy-2018-04'].eligible) + ' eligible SR Legacy foods (FDC lists ' + fmt(own['fdc-sr-legacy-2018-04'].fdc_total) + '). Removed before the draw: ' +
-        'Fast Foods, Restaurant Foods and Baby Foods groups, brand names, "industrial" items, negative or missing energy/protein/fat/carbohydrate, duplicate names. ' +
-        'Rule and counts: data/PROVENANCE.md, data/catalog-manifest.json, tools/build-catalog.cjs. The local collection below counts the 1,500 foods as parsed from the two ' +
-        'releases (raw/fdc/parsed.jsonl); the full downloads hold ' + fmt(own['fdc-foundation-2026-10'].fdc_total + own['fdc-sr-legacy-2018-04'].fdc_total) + ' foods. ' +
-        'Person records: the whole history of one invented account is generated (tools/generate-seeds.cjs --seed default, mulberry32 seed 20261118); nothing was collected for it.',
-      product_counts: [{kind: 'catalog_foods',
-        query: 'FoodData Central\'s own count for the two releases the catalog samples: Foundation Foods ' + own['fdc-foundation-2026-10'].fdc_total + ' + SR Legacy ' +
-          fmt(own['fdc-sr-legacy-2018-04'].fdc_total) + ' (FDC API totalHits per dataType and the release documentation). Cronometer itself publishes no catalog total; ' +
-          'for the query "apple" the FDC API returns 95 Foundation and SR Legacy foods and Morselog\'s search returns 33',
-        count: own['fdc-foundation-2026-10'].fdc_total + own['fdc-sr-legacy-2018-04'].fdc_total, captured: COUNTED}],
-      leak_scan: current?.leak_scan ?? {run_at: null, terms: 0, hits: null, covers: []},
-      note: 'Sources are declared once, in contribution/dataset.json. local_collection and leak_scan are written by collect_stats.py from the raw FDC folder ' +
-        '(kept outside the repository). The seed file named here is an export (tools/real-data.cjs): catalog_foods are the records of ' + CATALOG +
-        ' (package data, release metadata left out), every other kind is the matching array of ' + SEED + ' unchanged (profile as one record). ' +
-        'Core\'s env.load_seed loads exactly the seed kinds (' + fmt(require('../plugin.cjs').records(seed).length) + ' records for the default seed, counted in evidence/coverage/coverage.md); the catalog is read by the App, not loaded.',
-      clocks: {[EXPORT]: require('../fixtures/clock.json').initial_time},
-      product_domains: ['cronometer.com'],
-      export: {file: EXPORT, tool: 'tools/real-data.cjs',
-        inputs: {[CATALOG]: {bytes: Buffer.byteLength(catalogText), sha256: sha256(catalogText), kinds: ['catalog_foods (foods[])']},
-          [SEED]: {bytes: Buffer.byteLength(seedText), sha256: sha256(seedText), kinds: KINDS.slice(1).map(k => k.kind)}},
-        catalog_releases: [...releases.values()].map(r => ({id: r.id, dataset: r.dataset, published: r.published, archive_sha256: r.sha256,
-          page: PAGES[r.id].page, page_sha256: PAGES[r.id].sha256, page_bytes: PAGES[r.id].bytes}))}
-    };
-    if (current?.local_distributions) ordered.local_distributions = current.local_distributions;
-    return ordered;
-  };
-  return {catalog, seed, rows, exportText, labelText, labels, manifest, seedText, catalogText};
+  // What the seed uses of the two real lists.
+  const releaseOf = new Map(foods.map(f => [f.id, f.release])), used = new Set();
+  const pin = x => { if (x && releaseOf.has(x.id)) used.add(x.id); };
+  for (const e of seed.entries) pin(e.food);
+  for (const r of seed.recipes) for (const v of r.versions) for (const i of v.ingredients) pin(i.food);
+  for (const s of seed.saved_meals) for (const i of s.items) pin(i.food);
+  for (const r of seed.repeat_items) pin(r.food);
+  for (const f of seed.favorites) pin({id: f.food_id});
+  const usedBy = Object.fromEntries(RELEASES.map(r => [r.id, [...used].filter(id => releaseOf.get(id) === r.id).length]));
+  const codes = new Set(seed.exercise.filter(e => e.code).map(e => e.code));
+
+  // The rule, in words, with the counts of data/catalog-manifest.json.
+  const [fnd, sr, sv, br] = RELEASES.map(r => release[r.id]), listed = sum(m.releases.map(r => r.fdc_total));
+  const apples = foods.filter(f => /\bapples?\b/i.test(f.name)), applesOf = (...ids) => apples.filter(f => ids.includes(f.release)).length;
+  const branded = f => f.release === br.id, reports = list => Math.round(sum(list.map(f => f.n.split(',').filter(x => x !== '').length)) / list.length);
+  const selection = [
+    'Collected: the four FoodData Central releases in full, ' + fmt(listed) + ' foods (Foundation Foods ' + fmt(fnd.fdc_total) + ', SR Legacy ' + fmt(sr.fdc_total) + ', Survey (FNDDS) ' + fmt(sv.fdc_total) +
+      ', and ' + fmt(br.fdc_total) + ' Branded Foods label records, which cover ' + fmt(br.barcodes) + ' barcodes), and the ' + fmt(met.activities.length) + ' activities on the 22 heading pages of the 2024 Adult Compendium. Nothing was collected from Cronometer.',
+    'Generic foods: every Foundation, SR Legacy and Survey food that passes the rules is in the catalog, ' + fmt(fnd.selected + sr.selected + sv.selected) + ' of ' + fmt(fnd.fdc_total + sr.fdc_total + sv.fdc_total) +
+      '. Left out: baby food, formula and human milk, "industrial" items, foods without a food group, foods without energy, protein, fat or carbohydrate (or with a negative value), and of foods with the same name all but the one with household portions or more nutrients.',
+    'Branded foods: ' + fmt(br.selected) + ' of ' + fmt(br.eligible) + ' usable products (sold in the United States, label data from ' + m.branded_since + ' or later, a serving size with a household measure, one record per barcode). First the ' +
+      fmt(m.known_products.found) + ' of ' + fmt(m.known_products.products) + ' widely sold products of tools/known-products.txt that have a usable record; then a sample with a quota for each of FDC\'s ' + fmt(m.branded_strata.length) +
+      ' branded categories in proportion to the square root of its size, taking one product of each brand in turn. No random numbers are used.',
+    'Why the shares differ from the collection: ' + Math.round(br.fdc_total / listed * 1000) / 10 + '% of what was collected is packaged-food label records, which report about ' + reports(foods.filter(branded)) + ' nutrients each. The generic foods report about ' + reports(foods.filter(f => !branded(f))) +
+      ' and are the usual choice for food cooked at home, so all of them are taken and packaged foods are sampled.',
+    'Activities: all ' + fmt(met.activities.length) + ', unchanged.',
+    'The seed\'s person records are generated (tools/generate-seeds.cjs --seed default, mulberry32 seed 20261118). They point at ' + fmt(used.size) + ' different catalog foods (' +
+      RELEASES.filter(r => usedBy[r.id]).map(r => usedBy[r.id] + ' ' + r.dataset).join(', ') + ') and ' + codes.size + ' Compendium activities, picked by the generator\'s written meal and training plans.',
+    'Rules and counts: tools/build-catalog.cjs, data/catalog-manifest.json, data/PROVENANCE.md.'
+  ].join(' ');
+
+  const manifest = current => ({
+    schema: 'pale.real-data.v1',
+    app: 'morselog',
+    timezone: ZONE,
+    product: 'Cronometer',
+    seed_files: [EXPORT],
+    labels: 'evidence/data/labels.json',
+    kinds: KINDS.map(({title, what, loaded_from, ...k}) => ({...k, path: k.kind, ...(loaded_from ? {loaded_from} : {})})),
+    record_counts: Object.fromEntries(KINDS.map(k => {
+      const n = rows[k.kind].length, by = k.kind === 'catalog_foods' ? {real_usda: n} : k.kind === 'activities' ? {real_compendium: n} : {synthetic: n};
+      return [k.kind, {real_usda: 0, real_compendium: 0, collected_from_cronometer: 0, synthetic: 0, ...by}];
+    })),
+    local_collection: current?.local_collection ?? [],
+    selection,
+    product_counts: [
+      {kind: 'catalog_foods', count: listed, captured: '2026-12-22',
+        query: 'FoodData Central\'s own count of the four releases: Foundation Foods ' + fmt(fnd.fdc_total) + ' and SR Legacy ' + fmt(sr.fdc_total) + ' (totalHits of its API, 2026-12-18), Survey (FNDDS) ' + fmt(sv.fdc_total) + ' and Branded Foods ' +
+          fmt(br.fdc_total) + ' label records (the lists inside the downloads, 2026-12-22). For "apple" in Foundation and SR Legacy its API returns 95 foods; the catalog holds ' + applesOf(fnd.id, sr.id) + ' of those two releases with the word in the name, and ' +
+          fmt(apples.length) + ' over all four. Cronometer\'s database was not read or counted'},
+      {kind: 'activities', count: met.activities.length, captured: COLLECTED_AT[COMPENDIUM].slice(0, 10),
+        query: 'the activities listed on the 22 heading pages of the 2024 Adult Compendium of Physical Activities (https://pacompendium.com/adult-compendium/)'}],
+    leak_scan: current?.leak_scan ?? {run_at: null, terms: 0, hits: null, covers: []},
+    note: 'Sources are declared once, in contribution/dataset.json. record_counts gives, per record kind, how many are real from USDA, real from the Compendium, collected from Cronometer and synthetic. public_fields are the ' +
+      'published facts of a public kind; identifying_fields is empty for every kind, because no collected page holds a private value. local_collection, local_distributions and leak_scan are written by collect_stats.py from the raw ' +
+      'folder (kept outside the repository). The seed file named here is an export (tools/real-data.cjs): the foods of ' + CATALOG + ', the activities of ' + MET + ' and the ' + fmt(require('../plugin.cjs').records(seed).length) +
+      ' records of ' + SEED + ' that Core\'s env.load_seed loads, plus the profile. evidence/coverage/coverage.md counts the loaded records.',
+    clocks: {[EXPORT]: CLOCK},
+    product_domains: ['cronometer.com'],
+    export: {file: EXPORT, tool: 'tools/real-data.cjs',
+      inputs: {[CATALOG]: {bytes: Buffer.byteLength(catalogText), sha256: sha256(catalogText), kinds: ['catalog_foods']},
+        [MET]: {bytes: Buffer.byteLength(metText), sha256: sha256(metText), kinds: ['activities']},
+        [SEED]: {bytes: Buffer.byteLength(seedText), sha256: sha256(seedText), kinds: KINDS.slice(2).map(k => k.kind)}},
+      raw_pages: pages},
+    ...(current?.local_distributions ? {local_distributions: current.local_distributions} : {})
+  });
+  return {seed, met, m, rows, exportText, labelText, pages, manifest, used, usedBy, codes, listed};
 }
 
 // ---------------------------------------------------------------------------------------------------
 function recordKinds(b, man) {
-  const {catalog, seed, rows} = b, m = require('../data/catalog-manifest.json');
-  const own = Object.fromEntries(m.releases.map(r => [r.id, r]));
-  const lc = Object.fromEntries((man.local_collection || []).map(x => [x.kind, x]));
-  const live = seed.entries.filter(e => !e.history || e.history[e.history.length - 1].change !== 'deleted');
-  const refs = live.reduce((acc, e) => { const k = e.food.id.startsWith('fdc-') ? 'catalog' : e.food.id.startsWith('cf-') ? 'custom' : 'recipe'; acc[k] = (acc[k] || 0) + 1; return acc; }, {});
-  const ing = seed.recipes.flatMap(r => r.versions.flatMap(v => v.ingredients));
-  const L = [];
-  const row = c => L.push('| ' + c.join(' | ') + ' |');
+  const {seed, met, m, rows, listed} = b, lc = Object.fromEntries((man.local_collection || []).map(x => [x.kind, x])), L = [];
+  const row = c => L.push('| ' + c.join(' | ') + ' |'), n = k => rows[k].length;
   L.push('# Record kinds: Morselog, mirroring Cronometer', '');
-  L.push('Written by `tools/real-data.cjs` (do not edit by hand).', '');
-  L.push('Collected: USDA FoodData Central downloads ' + Object.keys(PAGES).map(id => id + ' at ' + COLLECTED_AT[id]).join(' and ') +
-    ' (UTC, as in `data/PROVENANCE.md`; the evening of 2026-12-17 in ' + ZONE + '). Seed: `apps/morselog/' + SEED +
-    '`, checked through the export `apps/morselog/' + EXPORT + '` (catalog foods from `' + CATALOG + '`, every other kind from the seed, unchanged).');
-  L.push('Window: 2025-01-01 to 2026-12-31. Counting timezone: ' + ZONE + ' (`timezone` in `real-data.json`). Clock: ' + require('../fixtures/clock.json').initial_time + '.', '');
+  L.push('Written by `tools/real-data.cjs`; do not edit.', '');
+  L.push('Collected: USDA FoodData Central on ' + [...new Set(RELEASES.map(r => COLLECTED_AT[r.id].slice(0, 10)))].join(' and ') + ', the 2024 Adult Compendium of Physical Activities on ' + COLLECTED_AT[COMPENDIUM].slice(0, 10) +
+    ' (UTC). Nothing was collected from Cronometer. Seed: `apps/morselog/' + SEED + '`, checked through the export `apps/morselog/' + EXPORT + '`.');
+  L.push('Window: 2025-01-01 to 2026-12-31. The account opens on 2025-01-02; the clock is ' + CLOCK + '. Counting timezone: ' + ZONE + '.', '');
+
+  L.push('## How many are real', '');
+  row(['Record kind', 'Real, from USDA', 'Real, from the Compendium', 'Collected from Cronometer', 'Synthetic', '`public_fields`', '`identifying_fields`']);
+  row(['---', '---:', '---:', '---:', '---:', '---', '---']);
+  for (const k of KINDS) {
+    const c = man.record_counts[k.kind];
+    row([k.title + ' (`' + k.kind + '`)', fmt(c.real_usda), fmt(c.real_compendium), fmt(c.collected_from_cronometer), fmt(c.synthetic), k.public_fields.map(f => '`' + f + '`').join(', ') || 'none (private)', 'none']);
+  }
+  const total = key => fmt(sum(KINDS.map(k => man.record_counts[k.kind][key])));
+  row(['**Total**', '**' + total('real_usda') + '**', '**' + total('real_compendium') + '**', '**' + total('collected_from_cronometer') + '**', '**' + total('synthetic') + '**', '', '']);
+  L.push('', '`mixed` and `filled` are not used. The profile is counted here; Core counts the other ' + fmt(require('../plugin.cjs').records(seed).length) + ' seed records.', '');
+
+  L.push('## Record kinds', '');
   row(['Record kind', 'Public?', 'Time-sensitive?', 'Source IDs / URLs', 'Collected locally', 'In the seed', 'Real / mixed / filled / synthetic', 'Reason if synthetic']);
   row(['---', '---', '---', '---', '---:', '---:', '---', '---']);
-  const cat = lc.catalog_foods;
-  row(['catalog foods (`' + CATALOG + '`, package data)', 'yes', 'no', '`fdc-foundation-2026-10`, `fdc-sr-legacy-2018-04` (https://fdc.nal.usda.gov/download-datasets, CC0-1.0)',
-    cat ? fmt(cat.records) + ' parsed (' + Object.entries(cat.by_source).map(([s, n]) => n + ' ' + s.replace('fdc-', '')).join(', ') + ') from downloads of ' + fmt(own['fdc-foundation-2026-10'].fdc_total + own['fdc-sr-legacy-2018-04'].fdc_total) + ' foods' : 'run collect_stats.py',
-    fmt(rows.catalog_foods.length) + ' (in the App package, not in the seed)', fmt(rows.catalog_foods.length) + ' / 0 / 0 / 0', '']);
-  row(['default targets (`data/dri.json`)', 'yes', 'no', '`dga`, `nih-ods`', 'transcribed tables (see `data/PROVENANCE.md`)', 'package data, no record IDs', 'real, not a checked kind', 'reference values without record IDs; values unchanged from DGA and ODS']);
-  const n = k => fmt(rows[k].length);
-  row(['profile', 'no', 'no', '`seed-generator`', '', n('profile'), '0 / 0 / 0 / 1', 'the account holder (invented: Maya Chen)']);
-  row(['days (notes, completed, reopened)', 'no', 'no', '`seed-generator`', '', n('days'), '0 / 0 / 0 / ' + n('days'), 'her own diary']);
-  row(['entries', 'no', 'no', '`seed-generator`', '', n('entries'), '0 / 0 / 0 / ' + n('entries'), 'her own diary; live entries pin ' + fmt(refs.catalog) + ' catalog foods, ' + fmt(refs.custom) + ' custom foods, ' + fmt(refs.recipe) + ' recipes']);
-  row(['custom foods', 'no', 'no', '`seed-generator`', '', n('custom_foods'), '0 / 0 / 0 / ' + n('custom_foods'), 'typed in by her (labels, restaurant estimates)']);
-  row(['recipes', 'no', 'no', '`seed-generator`', '', n('recipes'), '0 / 0 / 0 / ' + n('recipes') + ' (mixed in content)', 'her own; all ' + ing.length + ' ingredient rows pin real foods (' +
-    ing.filter(i => i.food.id.startsWith('fdc-')).length + ' catalog, ' + ing.filter(i => i.food.id.startsWith('cf-')).length + ' her granola); a private kind must be labelled synthetic']);
-  row(['target versions', 'no', 'no', '`seed-generator`', '', n('target_versions'), '0 / 0 / 0 / ' + n('target_versions'), 'her own targets; tv-0007 is the cardiologist\'s 1,500 mg sodium cap']);
-  row(['biometrics', 'no', 'no', '`seed-generator`', '', n('biometrics'), '0 / 0 / 0 / ' + n('biometrics'), 'her own readings']);
-  row(['catalog corrections, exercise, grants, proposals, notices', 'no', 'no', '', '', '0', '-', 'later milestones (v1) or Infra events; empty']);
-  L.push('');
-  L.push('Local collection, per record kind (also in `real-data.json`, written by `collect_stats.py`): ' + (cat ? fmt(cat.records) + ' catalog foods by source ' +
-    Object.entries(cat.by_source).map(([s, x]) => '`' + s + '` ' + fmt(x)).join(', ') + '; by month ' + Object.entries(cat.by_month || {}).map(([mm, x]) => mm + ' ' + fmt(x)).join(', ') +
-    ' (collection month; the foods carry no event date); ' + cat.pages + ' pages (`food.csv` of each release), ' + cat.raw_files + ' raw files, ' + fmt(cat.raw_bytes) + ' bytes; collected ' +
-    (cat.dates || []).join(', ') + '; SHA-256 of the sorted raw file list `' + cat.raw_list_sha256 + '`.' : 'not yet written.'), '');
-  L.push('| FDC release | Published | FDC\'s own count | In the archive | Eligible | In the catalog | Archive SHA-256 | Page (`food.csv`) SHA-256 |');
-  L.push('| --- | --- | ---: | ---: | ---: | ---: | --- | --- |');
-  for (const r of m.releases) L.push('| `' + r.id + '` (' + r.dataset + ') | ' + r.published + ' | ' + fmt(r.fdc_total) + ' | ' + fmt(r.listed_in_archive) + ' | ' + fmt(r.eligible) + ' | ' +
-    fmt(catalog.foods.filter(f => f.release === r.id).length) + ' | `' + r.sha256 + '` | `' + PAGES[r.id].sha256 + '` |');
-  L.push('| **Total** | | ' + fmt(m.releases.reduce((s, r) => s + r.fdc_total, 0)) + ' | | | ' + fmt(catalog.foods.length) + ' | | |', '');
-  L.push('How the seed was chosen from the local collection: ' + man.selection, '');
-  L.push('The product\'s own count for the same query: ' + man.product_counts[0].query + '. Count used: ' + fmt(man.product_counts[0].count) + ' (' + man.product_counts[0].captured + ' UTC).', '');
-  L.push('Advisory notes and exceptions:', '');
-  L.push('- **The catalog is checked through an export.** `check_real_data.py` requires every kind to be an array in every seed file and scans all strings of each file. ' +
-    'The catalog is package data, not part of the seed (whose schema has no catalog), and `' + CATALOG + '` also holds the FDC download URLs, which the scan would flag. ' +
-    '`tools/real-data.cjs` therefore writes `' + EXPORT + '`: the catalog foods unchanged, and every seed kind unchanged; `node tools/real-data.cjs --check` proves it equals both inputs ' +
-    '(their SHA-256s are in `real-data.json` under `export`). Core loads exactly the seed kinds; the coverage report counts them through the Agent tools. ' +
-    'A cleaner fix upstream would let a kind name its own file and record path (for example `files: ["data/catalog.json"], path: "foods"`) and scan only the kind\'s records in package files.');
-  L.push('- **Recipes.** The proposal calls recipes built from real foods `mixed`. They are private records, and the check requires private records to be `synthetic`, so ' +
-    '`labels.json` labels them synthetic with that reason; `evidence/coverage/coverage.md` shows them as mixed.');
-  L.push('- **Default targets** (`data/dri.json`, DGA and NIH ODS) are real public reference values but have no record IDs and their raw sources are PDFs and fact sheets, ' +
-    'not the FDC parsed file; they are declared in `contribution/dataset.json` (`dga`, `nih-ods`) and documented in `data/PROVENANCE.md`, not counted as a kind here.');
-  L.push('- **Filter groups.** `cereals` (5 foods) and `meals-sides` (13) are small because FDC\'s Breakfast Cereals and Meals groups are small after brand names are removed; the check flags groups under five.');
-  L.push('- **Examples.** The check draws three catalog foods with a seed taken from `labels.json`; each picture in `evidence/data/examples/<id>.png` puts the FoodData Central food page ' +
-    '(fdc.nal.usda.gov, nutrients per 100 g) beside the stored record. `evidence/data/examples/capture.py` makes them (Playwright in the `mcr.microsoft.com/playwright/python:v1.56.0-noble` image); no personal data is on either side. ' +
-    'The FDC page shows rounded display values (protein 27.7 g and water 61.1 g for 171121); the record keeps the release CSV values to four significant digits (27.69 g and 61.13 g).');
-  L.push('- The full-window coverage and loading evidence is `evidence/coverage/coverage.md` (`tools/coverage.cjs`).', '');
-  L.push('Commands (from the repository root):', '');
-  L.push('```sh');
-  L.push('node apps/morselog/tools/real-data.cjs --raw <raw>/fdc   # export, labels, manifest; collect_stats.py --write; check');
-  L.push('node apps/morselog/tools/real-data.cjs --check                                             # everything current, check passes');
-  L.push('python3 skills/env/skills/env-real-data/scripts/check_real_data.py --app apps/morselog --html apps/morselog/evidence/data/real-data-report.html > apps/morselog/evidence/data/real-data-report.md');
-  L.push('```', '');
+  row(['catalog foods', 'yes', 'no', RELEASES.map(r => '`' + r.id + '`').join(', ') + ' (https://fdc.nal.usda.gov/download-datasets, CC0-1.0)', lc.catalog_foods ? fmt(lc.catalog_foods.records) : 'run with --raw',
+    fmt(n('catalog_foods')) + ' (`' + CATALOG + '`, App package)', fmt(n('catalog_foods')) + ' / 0 / 0 / 0', '']);
+  row(['exercise activities', 'yes', 'no', '`' + COMPENDIUM + '` (https://pacompendium.com/adult-compendium/, free to use unchanged and cited)', lc.activities ? fmt(lc.activities.records) : 'run with --raw',
+    fmt(n('activities')) + ' (`' + MET + '`, App package)', fmt(n('activities')) + ' / 0 / 0 / 0', '']);
+  row(['default targets (`data/dri.json`)', 'yes', 'no', '`dga`, `nih-ods`', 'transcribed tables', 'App package, no record IDs', 'real, not a checked kind', '']);
+  for (const k of KINDS.slice(2)) row([k.title, 'no', 'no', n(k.kind) ? '`seed-generator`' : '', '', fmt(n(k.kind)), n(k.kind) ? '0 / 0 / 0 / ' + fmt(n(k.kind)) : '-', k.what]);
+  L.push('', 'The synthetic records are ' + PRIVATE + '.', '');
+
+  L.push('## Local collection', '');
+  row(['Record kind', 'Records', 'By source', 'By month collected', 'Files', 'Bytes', 'Dates', 'SHA-256 of the sorted file list']);
+  row(['---', '---:', '---', '---', '---:', '---:', '---', '---']);
+  for (const k of KINDS.slice(0, 2)) if (lc[k.kind]) {
+    const x = lc[k.kind];
+    row([k.title, fmt(x.records), Object.entries(x.by_source).map(([s, c]) => '`' + s + '` ' + fmt(c)).join(', '), Object.entries(x.by_month).map(([mm, c]) => mm + ' ' + fmt(c)).join(', '), x.raw_files, fmt(x.raw_bytes), x.dates.join(', '), '`' + x.raw_list_sha256 + '`']);
+  }
+  L.push('', 'The files are the four release archives as downloaded and the 22 heading pages as saved. They stay outside the repository; anyone can download the archives again and compare the SHA-256.', '');
+  L.push('| FDC release | Published | FDC\'s own count | Usable after the rules | In the catalog | Used by the seed | Archive SHA-256 |', '| --- | --- | ---: | ---: | ---: | ---: | --- |');
+  for (const r of m.releases) row(['`' + r.id + '` (' + r.dataset + ')', r.published, fmt(r.fdc_total) + (r.barcodes ? ' (' + fmt(r.barcodes) + ' barcodes)' : ''), fmt(r.eligible), fmt(r.selected), fmt(b.usedBy[r.id]), '`' + r.sha256 + '`']);
+  row(['**Total**', '', '**' + fmt(listed) + '**', '**' + fmt(sum(m.releases.map(r => r.eligible))) + '**', '**' + fmt(n('catalog_foods')) + '**', '**' + fmt(b.used.size) + '**', '']);
+
+  L.push('', '## How the records were chosen', '', man.selection, '');
+  L.push('The source\'s own count: ' + man.product_counts.map(p => fmt(p.count) + ' ' + KINDS.find(k => k.kind === p.kind).title + ' (' + p.captured + '): ' + p.query).join('. ') + '.', '');
+
+  L.push('## Notes', '');
+  L.push('- **Cronometer.** Its terms forbid republishing its data or using it for research or AI, so no food, nutrient, activity or preset was taken from it. Pages saved in the author\'s own browser session served as a layout reference only and are not in the repository.');
+  L.push('- **The catalog and the activities are checked through an export.** `check_real_data.py` requires every kind to be an array in every seed file and scans all strings of each file. These two lists are package data, not part of the seed, and their ' +
+    'files also hold download addresses, which the scan would flag. `tools/real-data.cjs` therefore writes `' + EXPORT + '` from `' + CATALOG + '`, `' + MET + '` and `' + SEED + '`; `--check` rebuilds it and requires the same bytes. The SHA-256 of each input is in `real-data.json` under `export`.');
+  L.push('- **Recipes.** The proposal calls recipes built from real foods `mixed`. They are private records, which the check requires to be `synthetic`, so `labels.json` labels them synthetic and gives that reason. `evidence/coverage/coverage.md` shows them as mixed.');
+  L.push('- **Names of branded foods.** FoodData Central keeps the brand and the description of a label record in two fields, often in capitals. The catalog joins them ("Swanson, Sipping Chicken Bone Broth"), leaves out a brand or flavour that is repeated, and writes capitals as ordinary case; the household measure of the serving is written out the same way. No nutrient value or serving weight was changed.');
+  L.push('- **Default targets** (`data/dri.json`, from the Dietary Guidelines and NIH ODS) are real public values without record IDs. They are declared in `contribution/dataset.json` and documented in `data/PROVENANCE.md`.');
+  L.push('- **Lists written for the App.** The fasting patterns, macro presets and measures (`data/fasting.json`, `data/macro-presets.json`, `data/measures.json`) are Morselog\'s own, from general public knowledge. They are settings, not records.');
+  L.push('- **Examples.** The check draws three real records with a seed taken from `labels.json`. Each picture in `evidence/data/examples/` puts the source\'s own page beside the stored record (`evidence/data/examples/capture.py`). There is no personal data on either side. ' +
+    'The FoodData Central page rounds what it shows; the record keeps the download\'s values to four significant digits.', '');
+  L.push('Commands, from the repository root:', '', '```sh');
+  L.push('node apps/morselog/tools/real-data.cjs               # write the evidence and run the check');
+  L.push('node apps/morselog/tools/real-data.cjs --check       # everything current, check passes');
+  L.push('node apps/morselog/tools/real-data.cjs --raw <raw>   # after a new download: count the local collection first', '```', '');
   return L.join('\n');
 }
 
@@ -224,68 +264,66 @@ function recordKinds(b, man) {
 // The skill's scripts, isolated (-I): only the scripts directory is put on sys.path.
 function python(script, args) {
   const code = 'import runpy, sys; d, s = sys.argv[1], sys.argv[2]; sys.path.insert(0, d); sys.argv = [s] + sys.argv[3:]; runpy.run_path(s, run_name="__main__")';
-  return spawnSync('python3', ['-I', '-c', code, SKILL, path.join(SKILL, script), ...args], {cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024});
-}
-function runCheck(htmlRel) {
-  const r = python('check_real_data.py', ['--app', APP_REL, '--html', htmlRel]);
+  const r = spawnSync('python3', ['-I', '-B', '-c', code, SKILL, path.join(SKILL, script), ...args], {cwd: REPO, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024});
   if (r.error) throw r.error;
-  return {status: r.status, stdout: r.stdout, stderr: r.stderr};
+  return r;
 }
+const runCheck = htmlRel => python('check_real_data.py', ['--app', APP_REL, '--html', APP_REL + '/' + htmlRel]);
 const write = (rel, text) => { fs.mkdirSync(path.dirname(path.join(APP_DIR, rel)), {recursive: true}); fs.writeFileSync(path.join(APP_DIR, rel), text); };
 const current = rel => fs.existsSync(path.join(APP_DIR, rel)) ? fs.readFileSync(path.join(APP_DIR, rel), 'utf8') : null;
-const COLLECT_KEYS = ['local_collection', 'local_distributions', 'leak_scan'];
-const withoutCollected = o => Object.fromEntries(Object.entries(o).filter(([k]) => !COLLECT_KEYS.includes(k)));
+const withoutCollected = ({local_collection, local_distributions, leak_scan, ...rest}) => JSON.stringify(rest);
+const FILES = {manifest: 'evidence/data/real-data.json', labels: 'evidence/data/labels.json', kinds: 'evidence/data/record-kinds.md', md: 'evidence/data/real-data-report.md', html: 'evidence/data/real-data-report.html'};
 
-function main() {
-  const args = process.argv.slice(2), check = args.includes('--check'), raw = args.includes('--raw') ? args[args.indexOf('--raw') + 1] : null;
-  const b = build();
-  const manPath = 'evidence/data/real-data.json', present = current(manPath) ? JSON.parse(current(manPath)) : null;
-  const man = b.manifest(present);
+// Everything collected, counted from the downloads themselves.
+async function collect(b, raw) {
+  for (const [file, hash] of Object.entries(b.pages)) {
+    const f = path.join(raw, file), got = fs.existsSync(f) ? sha256(fs.readFileSync(f)) : 'no such file';
+    if (got !== hash) throw new Error(f + ': SHA-256 ' + got + ', expected ' + hash);
+  }
+  const parsed = path.join(raw, 'collection.jsonl'), fd = fs.openSync(parsed, 'w');
+  await writeCollection(path.join(raw, 'fdc'), fd, console.log);
+  const file = Object.fromEntries(b.met.categories.map(c => [c.id, 'compendium/' + c.file]));
+  fs.writeSync(fd, b.met.activities.map(a => JSON.stringify({kind: 'activities', source_id: COMPENDIUM, collected_at: COLLECTED_AT[COMPENDIUM].slice(0, 10), page: file[a.category], date: null,
+    fields: {code: a.code, category: a.category}})).join('\n') + '\n');
+  fs.closeSync(fd);
+  const r = python('collect_stats.py', ['--app', APP_REL, '--raw', raw, '--parsed', parsed, '--write']);
+  process.stdout.write(r.stdout); process.stderr.write(r.stderr);
+  if (r.status !== 0) throw new Error('collect_stats.py exited ' + r.status);
+}
+
+async function main() {
+  const args = process.argv.slice(2), check = args.includes('--check'), raw = args.includes('--raw') ? path.resolve(args[args.indexOf('--raw') + 1]) : null;
+  const b = build(), present = current(FILES.manifest) ? JSON.parse(current(FILES.manifest)) : null;
+  const collected = Object.fromEntries((present?.local_collection || []).map(x => [x.kind, x.records]));
   if (check) {
-    const fails = [];
+    const fails = [], man = b.manifest(present);
     const same = (rel, text) => { if (current(rel) !== text) fails.push(rel + ' is not current (run node apps/morselog/tools/real-data.cjs)'); };
     same(EXPORT, b.exportText);
-    same('evidence/data/labels.json', b.labelText);
-    if (!present || JSON.stringify(withoutCollected(present)) !== JSON.stringify(withoutCollected(man))) fails.push(manPath + ' differs outside the collect_stats.py fields');
-    same('evidence/data/record-kinds.md', recordKinds(b, present || man));
-    // The export holds exactly the inputs' records.
-    const ex = JSON.parse(current(EXPORT) || '{}');
-    if (JSON.stringify(ex.catalog_foods) !== JSON.stringify(b.catalog.foods)) fails.push('export catalog_foods differ from ' + CATALOG);
-    for (const k of KINDS.slice(2)) if (JSON.stringify(ex[k.kind]) !== JSON.stringify(b.seed[k.kind])) fails.push('export ' + k.kind + ' differs from ' + SEED);
-    if (JSON.stringify(ex.profile) !== JSON.stringify([b.seed.profile])) fails.push('export profile differs from ' + SEED);
-    const tmpHtml = 'apps/morselog/evidence/data/.real-data-report.check.html';
-    const r = runCheck(tmpHtml);
-    const html = fs.readFileSync(path.join(REPO, tmpHtml), 'utf8');
-    fs.rmSync(path.join(REPO, tmpHtml), {force: true});
+    same(FILES.labels, b.labelText);
+    if (!present || withoutCollected(present) !== withoutCollected(man)) fails.push(FILES.manifest + ' differs outside the collect_stats.py fields');
+    if (collected.catalog_foods !== b.listed || collected.activities !== b.met.activities.length) fails.push('local_collection does not count the whole collection (run with --raw)');
+    same(FILES.kinds, recordKinds(b, man));
+    const tmp = 'evidence/data/.real-data-report.check.html', r = runCheck(tmp), html = current(tmp);
+    fs.rmSync(path.join(APP_DIR, tmp), {force: true});
     if (r.status !== 0) fails.push('check_real_data.py exits ' + r.status);
-    same('evidence/data/real-data-report.md', r.stdout);
-    same('evidence/data/real-data-report.html', html);
+    same(FILES.md, r.stdout);
+    same(FILES.html, html);
     console.log(JSON.stringify({check_real_data_exit: r.status, stale_or_failed: fails.length}));
     for (const f of fails) console.error('FAIL: ' + f);
     process.exit(fails.length ? 1 : 0);
   }
   write(EXPORT, b.exportText);
-  write('evidence/data/labels.json', b.labelText);
+  write(FILES.labels, b.labelText);
   // Keep the manifest in the layout collect_stats.py writes (json.dump, indent 2, no final newline).
-  write(manPath, JSON.stringify(man, null, 2));
-  if (raw) {
-    for (const [id, p] of Object.entries(PAGES)) {
-      const f = path.join(raw, p.page), got = fs.existsSync(f) ? sha256(fs.readFileSync(f)) : null;
-      if (got !== p.sha256) throw new Error(id + ': ' + f + ' has SHA-256 ' + got + ', expected ' + p.sha256);
-    }
-    const r = python('collect_stats.py', ['--app', APP_REL, '--raw', path.resolve(raw), '--parsed', path.join(path.resolve(raw), 'parsed.jsonl'), '--write']);
-    process.stdout.write(r.stdout); process.stderr.write(r.stderr);
-    if (r.status !== 0) throw new Error('collect_stats.py exited ' + r.status);
-  }
-  const written = JSON.parse(current(manPath));
-  write('evidence/data/record-kinds.md', recordKinds(b, written));
-  const r = runCheck('apps/morselog/evidence/data/real-data-report.html');
-  write('evidence/data/real-data-report.md', r.stdout);
+  write(FILES.manifest, JSON.stringify(b.manifest(present), null, 2));
+  if (raw) await collect(b, raw);
+  write(FILES.kinds, recordKinds(b, JSON.parse(current(FILES.manifest))));
+  const r = runCheck(FILES.html);
+  write(FILES.md, r.stdout);
   process.stderr.write(r.stderr);
-  const tail = r.stdout.slice(r.stdout.indexOf('## Evidence checks'));
-  console.log('wrote ' + [EXPORT, 'evidence/data/labels.json', manPath, 'evidence/data/record-kinds.md', 'evidence/data/real-data-report.md', 'evidence/data/real-data-report.html'].join(', '));
-  console.log(tail.trim());
+  console.log('wrote ' + [EXPORT, ...Object.values(FILES)].join(', '));
+  console.log(r.stdout.slice(r.stdout.indexOf('## Evidence checks')).trim());
   process.exit(r.status);
 }
 
-if (require.main === module) main();
+if (require.main === module) main().catch(e => { console.error(e.stack); process.exit(1); });

@@ -1,45 +1,17 @@
-// Add Food: search with scope tabs and a nutrient filter, a Description / Source results table, then the chosen
-// food with an amount, a unit limited to that food's own units, the meal, and a live nutrient preview.
-// The search, scope and filter are kept in the page query (?add=food&q=…), so a reload reopens the same state.
-// A search shows the first 20 matches; "Show more" asks again for the first 50 (the most morselog.foods.search
-// returns) and adds more=1 to the query. Any new search starts again at 20.
+// Add Food: find a food by name, source, category or nutrient, choose it, and log an amount of it to a meal. The Meals tab
+// logs a saved meal in one step. The search is kept in the page query (?add=food&q=…), so a reload reopens the same state.
+// openPickFood is the same search for choosing a food for something else: an ingredient, a saved meal, a repeating item.
 import {h, icon, clear} from '../dom.js';
 import {read} from '../bridge.js';
 import {modal, writer, toast, field, select} from '../dialog.js';
 import {setQuery} from '../router.js';
 import {MEALS, NUTRIENTS, NUTRIENT, ERRORS, foodIcon, mealName, errorText, categoryName} from '../meta.js';
-import {num, foodName, isMass, massGrams, dateMedium} from '../format.js';
+import {num, grouped, foodName, isMass, dateMedium} from '../format.js';
+import {foodSearch, starButton, sourceLabel, unitOptions, gramsOf, toQuery, TABS} from '../food-search.js';
+import {nutrientTables, ofFood} from '../nutrition.js';
+export {unitOptions, gramsOf, sourceLabel};
 
-const TABS = [['all', 'All'], ['catalog', 'Common Foods'], ['custom', 'Custom'], ['recipes', 'Recipes']];
-const OPS = [['lt', 'less than'], ['lte', 'at most'], ['gt', 'more than'], ['gte', 'at least']];
-// The Source cell. A catalog row names its FoodData Central dataset when the App reports it, so near-identical
-// names from Foundation Foods and SR Legacy ("Apples, fuji, with skin, raw" and "Apples, raw, fuji, with skin") can
-// be told apart; without it the row reads "USDA FDC".
-export function sourceLabel(item) {
-  if (item.kind === 'custom') return ['Custom', 'source-custom'];
-  if (item.kind === 'recipe') return ['Recipe', 'source-recipe'];
-  const s = item.source || {}, ds = String(s.dataset || s.release || item.release || '');
-  if (/foundation/i.test(ds)) return ['USDA Foundation', 'source-usda'];
-  if (/sr[ _-]?legacy/i.test(ds)) return ['USDA SR Legacy', 'source-usda'];
-  if (/survey/i.test(ds)) return ['USDA Survey', 'source-usda'];
-  if (/branded/i.test(ds)) return ['USDA Branded', 'source-brand'];
-  return ['USDA FDC', 'source-usda'];
-}
 const PREVIEW = ['energy', 'protein', 'carbs', 'fat', 'fiber', 'sodium'];
-
-export function unitOptions(food) {
-  return food.units.map(u => {
-    if (isMass(u)) return [u, u];
-    const p = food.portions.find(x => x.label === u);
-    return [u, p ? u + ' (' + num(p.grams, 1) + ' g)' : u];
-  });
-}
-export function gramsOf(food, amount, unit) {
-  if (!(amount > 0)) return null;
-  if (isMass(unit)) return amount * massGrams(unit);
-  const p = food.portions.find(x => x.label === unit);
-  return p ? amount * p.grams : null;
-}
 // The nutrients of `grams` of a food version (per-100 g values from morselog.foods.get), for the live preview only.
 export function preview(food, grams, ids = PREVIEW) {
   return h('div', {class: 'preview', 'aria-live': 'polite'}, ids.map(id => {
@@ -49,147 +21,146 @@ export function preview(food, grams, ids = PREVIEW) {
       h('strong', {class: 'preview-value'}, value === undefined ? 'n/a' : value === null ? '–' : num(value, id === 'energy' ? 0 : 1) + ' ' + n.unit));
   }));
 }
+export function aboutFood(food) {
+  if (food.kind === 'custom') return 'Custom food · ' + categoryName(food.category) + (food.version > 1 ? ' · version ' + food.version : '');
+  if (food.kind === 'recipe') return 'Recipe · ' + food.serving.label + ' of ' + num(food.serving.grams, 1) + ' g';
+  return 'USDA FoodData Central · ' + (food.source ? food.source.dataset : 'catalog') + ' · ' + categoryName(food.category);
+}
+// What a label value per 100 ml means for the grams shown.
+export const volumeNote = per => (per === 'ml' ? h('p', {class: 'fd-missing'}, 'The label gives this product’s values by volume. Morselog counts 1 ml as 1 g.') : null);
 
-const FIRST = 20, MOST = 50;
-
-export function openAddFood({date, meal, refresh, query = '', scope = 'all', filter = null, more = false}) {
-  if (document.querySelector('dialog.modal-food')) return;
-  const m = modal({title: 'Add Food', cls: 'modal-food', subtitle: dateMedium(date)});
-  const state = {query, scope: TABS.some(t => t[0] === scope) ? scope : 'all', meal: MEALS.some(x => x.id === meal) ? meal : 'breakfast', food: null, seq: 0,
-    more: !!more};
-  const w = writer(m, {reload: () => refresh()});
-
-  // ---- search controls ----
-  const input = h('input', {type: 'search', class: 'search-input', placeholder: 'Food or recipe name…', 'aria-label': 'Search foods', value: query, autocomplete: 'off'});
-  const searchForm = h('form', {class: 'search-row', onsubmit: ev => { ev.preventDefault(); fresh(); }},
-    h('span', {class: 'search-box'}, icon('search', 'icon search-icon'), input),
-    h('button', {type: 'submit', class: 'btn btn-text search-btn'}, 'SEARCH'));
-  const tabs = h('div', {class: 'tabs', role: 'tablist', 'aria-label': 'Food sources'}, TABS.map(([id, label]) =>
-    h('button', {type: 'button', role: 'tab', class: 'tab', dataset: {scope: id}, 'aria-selected': String(id === state.scope),
-      onclick: () => { state.scope = id; markTabs(); fresh(); }}, label)));
-  const markTabs = () => { for (const t of tabs.children) t.setAttribute('aria-selected', String(t.dataset.scope === state.scope)); };
-  const fNut = select([['', 'No nutrient filter'], ...NUTRIENTS.map(n => [n.id, n.name])], filter ? filter.nutrient : '', {'aria-label': 'Filter nutrient', class: 'f-nutrient'});
-  const fOp = select(OPS, filter ? filter.op : 'lt', {'aria-label': 'Filter comparison', class: 'f-op'});
-  const fVal = h('input', {type: 'number', step: 'any', class: 'f-value', 'aria-label': 'Filter amount', value: filter ? filter.value : ''});
-  const fUnit = h('span', {class: 'f-unit'});
-  const fPer = select([['serving', 'per serving'], ['100g', 'per 100 g']], filter ? filter.per : 'serving', {'aria-label': 'Filter basis', class: 'f-per'});
-  const syncFilter = () => {
-    const on = !!fNut.value;
-    for (const el of [fOp, fVal, fPer]) el.disabled = !on;
-    fUnit.textContent = on ? NUTRIENT.get(fNut.value).unit : '';
+// The chosen food: its name, an amount in one of its own units, any extra fields, and what that amount holds. `star: false`
+// leaves out the favourite star; `between` goes above the full list of nutrients.
+export function amountForm({food, item = {}, between, amount: startAmount, unit: startUnit, fields = [], star, onStar}) {
+  const amount = h('input', {type: 'number', step: 'any', class: 'amount-input', 'aria-label': 'Amount', value: String(startAmount ?? food.serving.amount)});
+  const unit = select(unitOptions(food), startUnit ?? food.serving.unit, {'aria-label': 'Unit', class: 'unit-select'});
+  const grams = h('span', {class: 'grams'}), box = h('div', {class: 'preview-box'}), all = h('div', {class: 'all-box'});
+  const details = h('details', {class: 'fd-all'}, h('summary', {}, 'All nutrients in this amount'), all);
+  const now = () => gramsOf(food, Number(amount.value), unit.value);
+  const update = () => {
+    const g = now();
+    grams.textContent = g === null ? '' : '= ' + num(g, 1) + ' g';
+    clear(box, preview(food, g));
+    if (details.open) clear(all, nutrientTables(ofFood(food, g)));
   };
-  fNut.addEventListener('change', syncFilter);
-  const filterRow = h('div', {class: 'filter-row'}, h('span', {class: 'filter-label'}, 'Nutrient filter'), fNut, fOp, fVal, fUnit, fPer,
-    h('button', {type: 'button', class: 'btn btn-small', onclick: () => fresh()}, 'Apply'),
-    h('button', {type: 'button', class: 'link-btn', onclick: () => { fNut.value = ''; fVal.value = ''; syncFilter(); fresh(); }}, 'Clear'));
-  syncFilter();
+  for (const [el, ev] of [[amount, 'input'], [unit, 'change'], [details, 'toggle']]) el.addEventListener(ev, update);
+  const node = h('div', {class: 'fd'},
+    h('div', {class: 'fd-head'}, icon(foodIcon(food), 'food-icon-lg'), h('div', {class: 'fd-titles'}, h('h3', {class: 'fd-name'}, foodName(food.name)), h('p', {class: 'fd-src'}, aboutFood(food))),
+      star === false ? null : starButton({id: food.id, name: foodName(food.name), favorite: item.favorite, write: star, onchange: onStar})),
+    h('div', {class: 'fd-form'}, field('Amount', amount), field('Unit', unit), fields, grams), box, between, details, volumeNote(item.per),
+    food.missing && food.missing.length ? h('p', {class: 'fd-missing'}, food.missing.length + ' of ' + NUTRIENTS.length + ' nutrients are not reported for ' + (food.kind === 'recipe' ? 'every ingredient' : 'this food') + ' and show as n/a.' +
+      (food.kind === 'recipe' ? ' The recipe’s own page sums the ingredients that do report them.' : '')) : null);
+  update();
+  // An empty amount is the same mistake as 0: the same message, and nothing is sent.
+  const ok = m => { if (amount.value.trim() !== '') return true; m.error({code: 'invalid_amount', message: ERRORS.invalid_amount}); amount.focus(); return false; };
+  return {node, amount, unit, ok, value: () => ({food_id: food.id, food_version: food.version, amount: Number(amount.value), unit: unit.value}), grams: now};
+}
 
-  // ---- results and the chosen food ----
-  const tbody = h('tbody', {});
-  const status = h('p', {class: 'results-status', role: 'status'});
-  const moreBtn = h('button', {type: 'button', class: 'link-btn more-btn', hidden: true, onclick: () => { state.more = true; search(); }}, 'Show more');
-  const results = h('div', {class: 'results-block'}, h('div', {class: 'results-wrap'}, h('table', {class: 'results'},
-    h('thead', {}, h('tr', {}, h('th', {class: 'r-desc'}, 'Description'), h('th', {class: 'r-src'}, 'Source'))), tbody)),
-    h('div', {class: 'results-foot'}, status, moreBtn));
-  const detail = h('div', {class: 'food-detail'}, h('p', {class: 'detail-empty'}, 'Search, then choose a food to see its nutrition and add it to your diary.'));
-  const addBtn = h('button', {type: 'button', class: 'btn btn-primary', disabled: true, title: 'Choose a food first', onclick: () => add()}, 'ADD TO DIARY');
-  m.body.append(searchForm, tabs, filterRow, results, detail);
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), addBtn);
-  m.onclose = () => setQuery({});
-
-  function remember() {
-    const f = fNut.value ? {fn: fNut.value, fop: fOp.value, fv: fVal.value, fper: fPer.value} : {};
-    setQuery({add: 'food', meal: state.meal, q: state.query, scope: state.scope !== 'all' ? state.scope : '', ...f, more: state.more ? '1' : ''});
+// The search on top and the chosen food below it. setAction(run) turns the main button on.
+function chooser(m, {state, tabs, remember, hint, chosen, chosenMeal}) {
+  const detail = h('div', {class: 'food-detail'}, h('p', {class: 'detail-empty'}, hint));
+  let latest = 0;
+  async function load(name, get, show) {
+    const my = ++latest;
+    clear(detail, h('p', {class: 'detail-empty'}, 'Loading ' + name + '…'));
+    m.action(null); m.clearError();
+    m.el.classList.add('has-choice');      // the results give room to the chosen food
+    try { const x = await get(); if (my === latest) show(x); }
+    catch (e) { if (my === latest) clear(detail, h('p', {class: 'inline-error', dataset: {code: e.code || 'error'}}, errorText(e))); }
   }
-  // A new search (SEARCH, a tab, Apply or Clear) shows the first 20 again.
-  function fresh() { state.more = false; search(); }
+  const choose = item => load(foodName(item.name || 'the food'), async () => (await read('foods.get', {food_id: item.id, ...(item.version ? {version: item.version} : {})})).food,
+    food => { chosen(food, item, detail); detail.scrollIntoView({block: 'nearest'}); });
+  const search = foodSearch({tabs, state, remember, onPick: choose,
+    onMeal: x => load(x.name, async () => (await read('meals.get', {meal_id: x.id})).meal, meal => { chosenMeal(meal, detail); detail.scrollIntoView({block: 'nearest'}); })});
+  m.body.append(search.el, detail);
+  return {search, choose, detail};
+}
+function dialog(title, subtitle, button) {
+  const m = modal({title, cls: 'modal-food', subtitle});
+  let run = null;
+  const main = h('button', {type: 'button', class: 'btn btn-primary', onclick: () => run && run()}, button);
+  m.action = fn => { run = fn; main.disabled = !fn; main.title = fn ? '' : 'Choose a food first'; };
+  m.action(null);
+  return {m, main};
+}
 
-  async function search() {
-    state.query = input.value.trim();
-    remember();
-    const limit = state.more ? MOST : FIRST;
-    const args = {query: state.query, scope: state.scope, limit};
-    if (fNut.value) {
-      if (fVal.value === '') { status.textContent = 'Enter an amount for the nutrient filter, or clear it.'; status.dataset.code = 'filter'; return; }
-      args.filters = [{nutrient: fNut.value, op: fOp.value, value: Number(fVal.value), per: fPer.value}];
-    }
-    const my = ++state.seq;
-    status.textContent = 'Searching…'; delete status.dataset.code; moreBtn.hidden = true;
-    m.el.setAttribute('aria-busy', 'true');
-    try {
-      const r = await read('foods.search', args);
-      if (my !== state.seq) return;
-      clear(tbody, r.items.map(item => {
-        const [src, cls] = sourceLabel(item);
-        const row = h('tr', {class: 'result', tabindex: '0', dataset: {foodId: item.id}, 'aria-label': foodName(item.name),
-          onclick: () => choose(item, row), onkeydown: ev => { if (ev.key === 'Enter') choose(item, row); }},
-        h('td', {class: 'r-desc'}, icon(foodIcon(item), 'food-icon'), h('span', {title: item.name}, foodName(item.name))),
-        h('td', {class: 'r-src'}, h('span', {class: 'source ' + cls}, src)));
-        return row;
+// `food` ({id, name}) opens the dialog with that food chosen, in `amount` and `unit` when given; `pickDate` adds a date field, for pages that are
+// not a day; `groups` holds the names of renamed meals (settings.diary.groups).
+export function openAddFood({date, meal, refresh, query = '', scope = 'all', category, filter = null, more = false, food = null, amount, unit, pickDate = false, groups = {}}) {
+  if (document.querySelector('dialog.modal-food')) return;
+  const {m, main} = dialog('Add Food', pickDate ? null : dateMedium(date), 'ADD TO DIARY');
+  const state = {query, scope, filter, more: !!more, category: category ?? new URLSearchParams(location.search).get('cat') ?? '', meal: MEALS.some(x => x.id === meal) ? meal : 'breakfast'};
+  const w = writer(m, {reload: () => refresh()});
+  const syncUrl = location.pathname.startsWith('/diary') && !food;       // other pages keep their own query
+  const remember = () => { if (syncUrl) setQuery({add: 'food', meal: state.meal, ...toQuery(state)}); };
+  m.onclose = () => { if (syncUrl) setQuery({}); };
+  const day = pickDate ? h('input', {type: 'date', class: 'date-input', 'aria-label': 'Date', value: date, required: true}) : null, dayField = day ? field('Date', day) : null, on = () => (day ? day.value : date);
+  const nameOf = id => groups[id] || mealName(id);
+  const mealSelect = () => {
+    const el = select(MEALS.map(x => [x.id, nameOf(x.id)]), state.meal, {'aria-label': 'Meal', class: 'meal-select'});
+    el.addEventListener('change', () => { state.meal = el.value; remember(); });
+    return el;
+  };
+  const c = chooser(m, {state, tabs: TABS, remember, hint: 'Search, then choose a food to see its nutrition and add it to your diary.',
+    chosen(x, item, detail) {
+      // Marking a favourite is this dialog's own change, so its form moves to the new version with it.
+      const form = amountForm({food: x, item, ...(item === food ? {amount, unit} : {}), fields: [field('Meal', mealSelect()), dayField], onStar: () => w.form.rebase()});
+      form.amount.addEventListener('input', () => { if (m.el.querySelector('.form-error')?.dataset.code === 'invalid_amount') m.clearError(); });
+      clear(detail, form.node);
+      m.action(() => form.ok(m) && w.submit('entries.add', {date: on(), meal: state.meal, ...form.value()}, async r => {
+        m.close();
+        toast('Added ' + foodName(r.entry.food.name) + ' to ' + nameOf(r.entry.meal) + (day ? ', ' + dateMedium(r.entry.date) : ''));
+        await refresh();
       }));
-      const shown = 'Showing ' + r.items.length + ' of ' + r.total + (r.total === 1 ? ' match' : ' matches');
-      status.textContent = !r.total ? 'No foods match this search.'
-        : r.total > r.items.length && limit === MOST ? shown + '. Only the first ' + r.items.length + ' are listed; type more of the name to narrow the list.'
-          : shown;
-      moreBtn.hidden = !(r.total > r.items.length && limit < MOST);
-      if (!moreBtn.hidden) moreBtn.textContent = 'Show more (up to ' + Math.min(r.total, MOST) + ')';
-    } catch (e) {
-      if (my !== state.seq) return;
-      clear(tbody);
-      status.textContent = errorText(e); status.dataset.code = e.code || 'error';
-    } finally { if (my === state.seq) m.el.setAttribute('aria-busy', 'false'); }
-  }
-
-  async function choose(item, row) {
-    for (const r of tbody.children) r.classList.toggle('is-selected', r === row);
-    clear(detail, h('p', {class: 'detail-empty'}, 'Loading ' + foodName(item.name) + '…'));
-    addBtn.disabled = true;
-    m.clearError();
-    let food;
-    try { food = (await read('foods.get', {food_id: item.id, version: item.version})).food; }
-    catch (e) { clear(detail, h('p', {class: 'inline-error', dataset: {code: e.code || 'error'}}, errorText(e))); return; }
-    state.food = food;
-    const amount = h('input', {type: 'number', step: 'any', class: 'amount-input', 'aria-label': 'Amount', value: String(food.serving.amount)});
-    const unit = select(unitOptions(food), food.serving.unit, {'aria-label': 'Unit', class: 'unit-select'});
-    const mealSel = select(MEALS.map(x => [x.id, x.name]), state.meal, {'aria-label': 'Meal', class: 'meal-select'});
-    const grams = h('span', {class: 'grams'});
-    const box = h('div', {class: 'preview-box'});
-    const update = () => {
-      const g = gramsOf(food, Number(amount.value), unit.value);
-      grams.textContent = g === null ? '' : '= ' + num(g, 1) + ' g';
-      clear(box, preview(food, g));
-    };
-    amount.addEventListener('input', update); unit.addEventListener('change', update);
-    amount.addEventListener('input', () => { if (m.el.querySelector('.form-error')?.dataset.code === 'invalid_amount') m.clearError(); });
-    mealSel.addEventListener('change', () => { state.meal = mealSel.value; remember(); });
-    const src = food.kind === 'catalog' ? 'USDA FoodData Central · ' + (food.source ? food.source.dataset : 'catalog') + ' · ' + categoryName(food.category)
-      : food.kind === 'custom' ? 'Custom food · ' + categoryName(food.category) + (food.version > 1 ? ' · version ' + food.version : '')
-        : 'Recipe · ' + food.serving.label + ' of ' + num(food.serving.grams, 1) + ' g';
-    clear(detail,
-      h('div', {class: 'fd-head'}, icon(foodIcon(food), 'food-icon-lg'), h('div', {}, h('h3', {class: 'fd-name'}, foodName(food.name)), h('p', {class: 'fd-src'}, src))),
-      h('div', {class: 'fd-form'}, field('Amount', amount), field('Unit', unit), field('Meal', mealSel), grams),
-      box,
-      food.missing && food.missing.length ? h('p', {class: 'fd-missing'}, food.missing.length + ' of ' + NUTRIENTS.length + ' nutrients are not reported for this food and show as n/a.') : null);
-    update();
-    addBtn.disabled = false; addBtn.removeAttribute('title');
-    addBtn.onclickArgs = {amount, unit, mealSel};
-    amount.focus();
-  }
-
-  async function add() {
-    const food = state.food, {amount, unit, mealSel} = addBtn.onclickArgs;
-    // An empty amount is the same mistake as 0: the same message, and nothing is sent.
-    if (amount.value.trim() === '') { m.error({code: 'invalid_amount', message: ERRORS.invalid_amount}); amount.focus(); return; }
-    await w.submit('entries.add', {date, meal: mealSel.value, food_id: food.id, food_version: food.version, amount: Number(amount.value), unit: unit.value}, async r => {
-      m.close();
-      toast('Added ' + foodName(r.entry.food.name) + ' to ' + mealName(r.entry.meal));
-      await refresh();
-    });
-  }
-
-  markTabs();
-  input.focus();
+      form.amount.focus();
+    },
+    chosenMeal(x, detail) {
+      const times = h('input', {type: 'number', step: 'any', min: '0', class: 'amount-input', 'aria-label': 'Times', value: '1'}), sum = h('span', {class: 'grams'});
+      const update = () => { const n = Number(times.value); sum.textContent = n > 0 ? '= ' + num(x.grams * n, 1) + ' g, ' + grouped(x.energy * n) + ' kcal' : ''; };
+      times.addEventListener('input', update); update();
+      clear(detail, h('div', {class: 'fd-head'}, icon('saved-meal', 'food-icon-lg'), h('div', {class: 'fd-titles'}, h('h3', {class: 'fd-name'}, x.name), h('p', {class: 'fd-src'}, 'Saved meal · each food is logged as its own entry'))),
+        h('div', {class: 'fd-form'}, field('Times', times), field('Meal', mealSelect()), dayField, sum),
+        h('ul', {class: 'meal-foods'}, x.items.map(i => h('li', {}, h('span', {}, foodName(i.food.name)), h('span', {class: 'muted'}, num(i.amount, 2) + (isMass(i.unit) ? ' ' : ' × ') + i.unit + ' · ' + (i.energy === null ? 'n/a' : grouped(i.energy) + ' kcal'))))));
+      m.action(() => w.submit('meals.log', {meal_id: x.id, date: on(), meal: state.meal, times: Number(times.value)}, async r => {
+        m.close();
+        toast('Added ' + x.name + ' (' + r.entries.length + (r.entries.length === 1 ? ' food' : ' foods') + ') to ' + nameOf(state.meal));
+        await refresh();
+      }));
+      times.focus();
+    }});
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), main);
   remember();
-  if (state.query || filter) search(); else status.textContent = 'Type a food and press Search.';
+  if (food) c.choose(food); else { c.search.input.focus(); if (state.query || state.filter || state.category || state.scope !== 'all') c.search.search(); }
+  return m;
+}
+
+// Choose a food and an amount. onPick({food, item, amount, unit, grams}) gets it; with `many` the dialog stays open for more.
+export function openPickFood({title, button, many = false, exclude, onPick, star}) {
+  if (document.querySelector('dialog.modal-food')) return;
+  const {m, main} = dialog(title, many ? 'Add as many as you need, then press DONE.' : null, button);
+  const state = {query: '', scope: 'all', category: '', filter: null, more: false}, added = h('span', {class: 'picked', role: 'status'});
+  let count = 0;
+  const c = chooser(m, {state, tabs: TABS.filter(t => t[0] !== 'meals'), hint: 'Search, then choose a food and its amount.',
+    chosen(x, item, detail) {
+      if (x.id === exclude) { clear(detail, h('p', {class: 'inline-error', dataset: {code: 'recipe_cycle'}}, 'A recipe cannot contain itself. Choose another food.')); return; }
+      const form = amountForm({food: x, item, star});
+      clear(detail, form.node);
+      m.action(() => {
+        if (!form.ok(m)) return;
+        if (form.grams() === null) { m.error({code: 'invalid_amount', message: ERRORS.invalid_amount}); form.amount.focus(); return; }
+        onPick({food: x, item, amount: Number(form.amount.value), unit: form.unit.value, grams: form.grams()});
+        if (!many) { m.close(); return; }
+        m.clearError();
+        count++;
+        added.textContent = count + ' added, last ' + foodName(x.name);
+        clear(detail, h('p', {class: 'detail-empty'}, 'Added ' + foodName(x.name) + '. Search for the next one, or press DONE.'));
+        m.action(null);
+        m.el.classList.remove('has-choice');
+        c.search.input.select(); c.search.input.focus();
+      });
+      form.amount.focus();
+    }});
+  m.foot.append(added, h('span', {class: 'spacer'}), h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, many ? 'DONE' : 'CANCEL'), main);
+  c.search.input.focus();
   return m;
 }

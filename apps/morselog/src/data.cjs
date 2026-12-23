@@ -30,6 +30,7 @@ class CatalogFood {
     }
     return this.#values;
   }
+  get packed() { return this.#packed.n; }   // nutrient values as text, in nutrient_ids order: one column can be read without unpacking
   get portions() { return this.#portions ||= this.#packed.p.map(([label, grams]) => ({label, grams})); }
   get folded() { return this.#folded ||= this.name.toLocaleLowerCase('en-US').trim(); }   // for search
 }
@@ -45,6 +46,7 @@ function build() {
     categories: new Map((catalog.categories || []).map(c => [c.id, c])),
     foods,                                                      // catalog foods by id (each at version 1)
     foodList,
+    nutrient_ids: catalog.nutrient_ids.split(' '),              // the order of a food's packed values
     dri,
     bounds: plausibility.bounds
   };

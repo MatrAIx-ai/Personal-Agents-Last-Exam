@@ -84,7 +84,7 @@ async function idle(page, quiet = 350) {
   const s = page.morselog;
   const t0 = Date.now();
   for (;;) {
-    if (Date.now() - t0 > 60000) throw new Error('GUI did not settle (in flight: ' + s.inflight + ')');
+    if (Date.now() - t0 > 60000) throw new Error('GUI did not settle (in flight: ' + s.inflight + (s.errors.length ? '; last error: ' + s.errors.at(-1) : '') + ')');
     const ready = await page.evaluate(() => document.body.dataset.ready === 'true' &&
       document.getElementById('page') && document.getElementById('page').getAttribute('aria-busy') === 'false' &&
       !document.querySelector('dialog[aria-busy="true"]')).catch(() => false);
@@ -109,7 +109,7 @@ const writesSince = (page, m) => callsSince(page, m).filter(c => c.args && Objec
 
 function recordOf(call) {
   const r = call.result || {};
-  for (const k of ['entry', 'reading', 'food', 'target_version', 'day', 'recipe']) {
+  for (const k of ['entry', 'reading', 'food', 'exercise', 'fast', 'goal', 'template', 'share', 'proposal', 'repeat', 'meal', 'added', 'target_version', 'day', 'recipe']) {
     if (r[k] && typeof r[k] === 'object') return k + ' ' + (r[k].id || r[k].date || '') + (r[k].version !== undefined && typeof r[k].version !== 'object' ? ' v' + r[k].version : '') + (r[k].rev !== undefined ? ' rev ' + r[k].rev : '');
   }
   if (Array.isArray(r.entries) && r.entries.length) return 'entries ' + r.entries.map(e => e.id).join(', ');
@@ -135,7 +135,8 @@ function describe(call, {cut = false, viaBridge = false} = {}) {
 
 // An ordered screenshot sequence for one workflow.
 class Sequence {
-  constructor(workflow, title) {
+  constructor(workflow, title, test = 'gui.test.cjs') {
+    this.test = test;
     this.workflow = workflow;
     this.title = title;
     this.dir = path.join(EVIDENCE, workflow);
@@ -169,7 +170,7 @@ class Sequence {
       calls.some(c => c.cut) ? '“Connection cut by the test”: the test aborted the request with `page.route`.' : '',
       calls.some(c => c.viaBridge) ? '“Sent by the test through the page’s bridge”: no control can send that request, so the test sent it with ' +
         '`page.evaluate` through the GUI’s own `gui/src/bridge.js`; the reply is the App’s.' : ''].filter(Boolean);
-    const lines = ['# ' + this.title, '', 'Workflow `' + this.workflow + '`, written by `apps/morselog/tests/browser/gui.test.cjs` against the PALE Web Host',
+    const lines = ['# ' + this.title, '', 'Workflow `' + this.workflow + '`, written by `apps/morselog/tests/browser/' + this.test + '` against the PALE Web Host',
       '(run loaded from `apps/morselog/seeds/default.json`, virtual clock 2026-11-18 09:00 in the account’s zone, America/Los_Angeles). Unless its row',
       'says otherwise, each step is a real click, keystroke or page load in Chromium; the MCP column is the Agent MCP tool the GUI called through',
       '`/api/call`, the receipt is the reply the page got, and the readback column is what a separate MCP connection (or an Infra snapshot)',

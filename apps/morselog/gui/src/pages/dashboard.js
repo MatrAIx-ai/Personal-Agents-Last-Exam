@@ -1,0 +1,158 @@
+// Dashboard (/dashboard): quick add, today, fasting, streaks, the energy history, the weight goal and trend, last week's
+// nutrients, sleep and an invitation. One morselog.dashboard.get read; the chart choices redraw without another one.
+import {h, icon, link, clear} from '../dom.js';
+import {read} from '../bridge.js';
+import {ring, bar, timeChart} from '../charts.js';
+import {select} from '../dialog.js';
+import {openAddFood} from '../dialogs/add-food.js';
+import {openNote} from '../dialogs/note.js';
+import {openBiometric} from '../dialogs/biometric.js';
+import {openExercise} from '../dialogs/exercise.js';
+import {openFast, planName, hoursText} from '../dialogs/fast.js';
+import {num, grouped, dateDay, dateMedium, addDays, instant} from '../format.js';
+import {plural, figure, signed} from './report-parts.js';
+
+const ENERGY = [['consumed', 'Consumed'], ['burned', 'Burned'], ['net', 'Net'], ['combined', 'Consumed and burned']];
+const ENERGY_DAYS = [['7', 'Last 7 days'], ['14', 'Last 2 weeks'], ['28', 'Last 4 weeks'], ['56', 'Last 8 weeks']];
+const WEIGHT_DAYS = [['7', 'Last 7 days'], ['14', 'Last 2 weeks'], ['21', 'Last 3 weeks'], ['28', 'Last 4 weeks'], ['56', 'Last 8 weeks'], ['92', 'Last 3 months'],
+  ['183', 'Last 6 months'], ['366', 'Last year'], ['all', 'All time']];
+// The chart choices, kept in the address and, while a dialog uses the address, here.
+const choice = {energy: 'consumed', energy_days: '7', weight: '92', goal: '1', fit: '1'};
+
+const card = (id, title, ...body) => h('details', {class: 'card dash-card', open: true, dataset: {card: id}},
+  h('summary', {}, h('h2', {class: 'card-title'}, title), icon('chevron-down', 'icon dash-chevron')), h('div', {class: 'dash-body'}, body));
+const pair = (label, value) => h('div', {class: 'fact'}, h('dt', {}, label), h('dd', {}, value));
+
+function quickAdd(d, ctx) {
+  const refresh = () => ctx.refresh(), date = d.date, query = ctx.query;
+  const open = {
+    food: () => openAddFood({date, refresh, query: query.get('q') || '', scope: query.get('scope') || 'all'}),
+    exercise: () => openExercise({date, refresh}),
+    biometric: () => openBiometric({date, refresh, kind: query.get('kind'), tab: query.get('tab')}),
+    note: async () => {
+      const again = async () => { await ctx.refresh(); return {view: await read('diary.get', {date})}; };
+      openNote({view: await read('diary.get', {date}), refresh: again});
+    },
+    fast: () => openFast({refresh})
+  };
+  const button = (id, label, name) => h('button', {type: 'button', class: 'tool', dataset: {add: id}, onclick: () => open[id]()}, icon(name, 'tool-icon'), label);
+  return {open, node: h('section', {class: 'card quick-card'}, h('h2', {class: 'card-title'}, 'Add to Today'),
+    h('div', {class: 'quick-tools'}, button('food', 'FOOD', 'tool-food'), button('exercise', 'EXERCISE', 'tool-exercise'), button('biometric', 'BIOMETRIC', 'tool-biometric'),
+      button('note', 'NOTE', 'tool-note'), button('fast', 'FAST', 'tool-fast')))};
+}
+
+function todayCard(d) {
+  const t = d.today, over = t.remaining !== null && t.remaining < 0;
+  return card('today', 'Today, ' + dateMedium(d.date),
+    h('div', {class: 'today-row'}, ring({size: 96, fraction: t.target ? t.consumed / t.target : 0, color: over ? 'ring-red' : 'ring-amber', value: grouped(t.consumed), unit: 'kcal', label: 'Consumed'}),
+      h('dl', {class: 'facts'}, pair('Target', t.target === null ? 'Not set' : grouped(t.target) + ' kcal'),
+        t.remaining === null ? null : pair(over ? 'Over target' : 'Left to eat', grouped(Math.abs(t.remaining)) + ' kcal'),
+        pair('Burn, whole day', t.burned === null ? 'Add a weight to see it' : grouped(t.burned) + ' kcal'), pair('Foods logged', grouped(t.entries)))),
+    h('div', {class: 'dash-actions'}, link('/diary/' + d.date, {class: 'btn btn-primary'}, t.entries ? 'OPEN THE DIARY' : 'LOG THE FIRST FOOD')));
+}
+
+function fastingCard(d, open) {
+  const f = d.fasting, now = f.current, waiting = now && now.hours === 0;
+  return card('fasting', 'Fasting',
+    now ? [h('p', {class: 'dash-lead'}, h('strong', {}, waiting ? 'Scheduled: ' + planName(now) : hoursText(now.hours) + ' of ' + hoursText(now.goal_hours))), bar(now.hours / now.goal_hours, now.hours >= now.goal_hours ? 'fill-green' : 'fill-teal'),
+      h('p', {class: 'muted dash-small'}, (waiting ? 'Starts ' : 'Started ') + instant(now.start_at))] : h('p', {class: 'dash-lead'}, 'You are not fasting right now.'),
+    h('dl', {class: 'facts facts-box'}, pair('Finished fasts', grouped(f.completed)), pair('Longest', hoursText(f.longest_hours)), pair('Time fasted in all', hoursText(f.total_hours)),
+      pair('Average, last seven', f.average_hours === null ? '—' : hoursText(f.average_hours))),
+    h('div', {class: 'dash-actions'}, now ? null : h('button', {type: 'button', class: 'btn btn-primary', onclick: () => open.fast()}, 'START A FAST'), link('/more/fasting', {class: 'btn'}, now ? 'OPEN THE TIMER' : 'PAST FASTS')));
+}
+
+function streakCard(d) {
+  const s = d.streak, t = d.totals, best = s.current > 0 && s.current === s.longest;
+  return card('streak', 'Logging Streak',
+    h('div', {class: 'streak'}, icon('streak', 'streak-icon'), h('strong', {class: 'streak-days'}, grouped(s.current)), h('span', {}, s.current === 1 ? 'day in a row' : 'days in a row')),
+    h('p', {class: 'dash-small dash-center'}, !s.current ? 'Add something you ate today and a new streak begins.' : best ? 'This is your longest streak so far.' : grouped(s.longest - s.current + 1) + ' more to set a new record.'),
+    s.longest ? h('p', {class: 'muted dash-small dash-center'}, 'Longest: ' + plural(s.longest, 'day') + ', ' + dateDay(s.longest_from) + ' to ' + dateDay(s.longest_to)) : null,
+    h('h3', {class: 'mini-title'}, 'Since ' + (t.first_day ? dateDay(t.first_day) : 'you began')),
+    h('dl', {class: 'facts facts-box'}, pair('Foods', grouped(t.foods)), pair('Days with food', grouped(t.days_logged)), pair('Days completed', grouped(t.days_completed)), pair('Exercises', grouped(t.exercises)),
+      pair('Biometrics', grouped(t.readings)), pair('Fasts', grouped(t.fasts))));
+}
+
+function energyCard(d, save) {
+  const plot = h('div', {}), line = h('p', {class: 'dash-small dash-center'});
+  const what = select(ENERGY, choice.energy, {'aria-label': 'Energy shown'}), days = select(ENERGY_DAYS, choice.energy_days, {'aria-label': 'Days shown'});
+  const draw = () => {
+    const list = d.energy_history.slice(-Number(days.value)), eaten = x => (x.entries ? x.consumed : null);
+    const value = {consumed: eaten, burned: x => x.burned, net: x => (x.entries && x.burned !== null ? x.consumed - x.burned : null)};
+    const series = (what.value === 'combined' ? ['consumed', 'burned'] : [what.value]).map((id, i) => ({name: id === 'net' ? 'Consumed less burned' : id === 'burned' ? 'Burned' : 'Consumed',
+      color: id === 'burned' ? 2 : i + 1, points: list.map(x => ({date: x.date, value: value[id](x)}))}));
+    const known = list.slice(0, -1).map(value[what.value === 'combined' ? 'consumed' : what.value]).filter(v => v !== null);
+    clear(plot, timeChart({series, limits: what.value === 'consumed' || what.value === 'combined' ? [{name: 'Target', points: list.map(x => ({date: x.date, value: x.target}))}] : [],
+      from: list[0].date, to: d.date, unit: 'kcal', height: 210, label: ENERGY.find(([id]) => id === what.value)[1] + ' energy per day'}));
+    line.textContent = known.length ? 'Average before today: ' + (what.value === 'net' ? signed(known.reduce((a, v) => a + v, 0) / known.length) : grouped(known.reduce((a, v) => a + v, 0) / known.length)) + ' kcal' +
+      (what.value === 'combined' ? ' consumed' : '') : '';
+  };
+  what.addEventListener('change', () => { save({energy: what.value}); draw(); });
+  days.addEventListener('change', () => { save({energy_days: days.value}); draw(); });
+  draw();
+  return card('energy', 'Energy History', plot, line, h('div', {class: 'dash-filters'}, what, days));
+}
+
+function goalCard(d, addWeight) {
+  const w = d.weight, g = w.goal, kg = x => num(x, 1) + ' ' + w.unit;
+  const direction = g && (g.goal < g.start ? 'Lose ' : g.goal > g.start ? 'Gain ' : 'Keep ');
+  const pace = w.trend ? (Math.abs(w.trend.per_week) < 0.05 ? 'Steady' : signed(Number(w.trend.per_week.toFixed(2)), w.unit) + ' a week') : 'Needs a week of readings';
+  return card('goal', 'Weight Goal',
+    h('div', {class: 'goal-row'}, icon('goal', 'goal-icon'), h('div', {}, h('strong', {class: 'dash-lead'}, g ? direction + (g.goal === g.start ? kg(g.goal) : kg(Math.abs(g.goal - g.start)) + ', to ' + kg(g.goal)) : 'No weight goal is set'),
+      h('p', {class: 'muted dash-small'}, g ? 'Since ' + dateDay(g.from) + (g.per_week ? ', ' + num(g.per_week, 2) + ' ' + w.unit + ' a week' : '') : 'A goal turns a weight and a pace into a daily energy target.'))),
+    g && g.goal !== g.start ? [bar(g.progress_percent / 100, 'fill-green'), h('p', {class: 'dash-small dash-center'}, g.reached ? 'Goal reached.' : num(g.progress_percent, 0) + '% of the way')] : null,
+    h('dl', {class: 'facts facts-box'}, pair('Latest weight', w.latest ? kg(w.latest.value) : '—'), pair('Pace, last 4 weeks', pace),
+      g && !g.reached && g.planned_date ? pair('Goal date as planned', dateDay(g.planned_date)) : null, g && !g.reached ? pair('At the present pace', w.forecast_date ? dateDay(w.forecast_date) : 'Not getting closer') : null),
+    h('div', {class: 'dash-actions'}, h('button', {type: 'button', class: 'btn btn-primary', onclick: addWeight}, 'ADD WEIGHT'), link('/targets', {class: 'btn'}, g ? 'CHANGE GOAL' : 'SET A GOAL')));
+}
+
+function weightCard(d, save) {
+  const w = d.weight, plot = h('div', {}), title = h('p', {class: 'dash-lead'});
+  const days = select(WEIGHT_DAYS, choice.weight, {'aria-label': 'Weight period'});
+  const toggle = (label, key, off) => h('label', {class: 'switch-line'}, h('input', {type: 'checkbox', checked: choice[key] === '1' && !off, disabled: off, onchange: ev => { save({[key]: ev.target.checked ? '1' : '0'}); draw(); }}), label);
+  const draw = () => {
+    const from = days.value === 'all' ? (w.points[0] || {date: addDays(d.date, -27)}).date : addDays(d.date, 1 - Number(days.value)), list = w.points.filter(p => p.date >= from);
+    const change = list.length > 1 ? list[list.length - 1].value - list[0].value : null, goal = w.goal && choice.goal === '1' ? w.goal.goal : null;
+    title.textContent = change === null ? 'Change: not enough readings' : 'Change: ' + signed(Number(change.toFixed(1)), w.unit);
+    clear(plot, timeChart({kind: 'line', series: [{name: 'Weight', color: 1, points: list}], limits: goal === null ? [] : [{name: 'Goal', points: every(from, d.date).map(date => ({date, value: goal}))}],
+      from, to: d.date, unit: w.unit, height: 210, fit: choice.fit === '1', label: 'Weight readings', empty: 'No weight in this period'}));
+  };
+  days.addEventListener('change', () => { save({weight: days.value}); draw(); });
+  draw();
+  return card('weight', 'Weight Trend', title, plot, h('div', {class: 'dash-filters'}, days), toggle('Show the goal line' + (w.goal ? '' : ' (no goal set)'), 'goal', !w.goal), toggle('Zoom in on the readings', 'fit'));
+}
+const every = (from, to) => { const out = []; for (let date = from; date <= to; date = addDays(date, 1)) out.push(date); return out; };
+
+function weekCard(d) {
+  const w = d.week;
+  const row = (n, over) => h('li', {class: 'week-row'}, h('span', {class: 'week-name'}, link('/trends/charts?' + new URLSearchParams({period: '28', charts: n.nutrient}), {}, n.name),
+    h('span', {class: 'muted'}, figure(n.average) + ' of ' + figure(n.limit) + ' ' + n.unit)), bar(n.percent / 100, over ? 'fill-red' : 'fill-grey'), h('span', {class: 'week-pct'}, num(n.percent, 0) + '%'));
+  return card('week', 'Last Week’s Nutrients', !w.days ? h('p', {class: 'dash-lead'}, 'Nothing was logged in the seven days before today.') : [
+    h('p', {class: 'muted dash-small'}, 'Daily averages, ' + dateDay(w.from) + ' to ' + dateDay(w.to) + ', against your targets.'),
+    w.short.length ? [h('h3', {class: 'mini-title'}, 'Furthest below target'), h('ul', {class: 'week-list'}, w.short.map(n => row(n, false)))] : h('p', {class: 'dash-small'}, 'No nutrient was regularly below its target.'),
+    w.over.length ? [h('h3', {class: 'mini-title'}, 'Above the maximum'), h('ul', {class: 'week-list'}, w.over.map(n => row(n, true)))] : h('p', {class: 'dash-small'}, 'No nutrient was regularly above its maximum.')],
+  h('div', {class: 'dash-actions'}, link('/trends/report?period=7', {class: 'btn'}, 'FULL REPORT'), w.short.length ? link('/foods/suggest', {class: 'btn'}, 'SUGGEST FOODS') : null));
+}
+
+function sleepCard(d, addSleep) {
+  const s = d.sleep;
+  return card('sleep', 'Sleep', h('div', {class: 'goal-row'}, icon('sleep', 'goal-icon'), h('div', {}, h('strong', {class: 'dash-lead'}, s.latest ? hoursText(s.latest.value) : 'No sleep recorded'),
+    h('p', {class: 'muted dash-small'}, s.latest ? 'On ' + dateDay(s.latest.date) + (s.average === null ? '' : '. Average, last 4 weeks: ' + hoursText(s.average)) : 'Add how long you slept as a biometric.'))),
+  s.points.length ? timeChart({series: [{name: 'Sleep', color: 1, points: s.points}], from: addDays(d.date, -27), to: d.date, unit: 'hours', height: 150, label: 'Hours slept, last 4 weeks'}) : null,
+  h('p', {class: 'muted dash-small'}, 'Sleep stages come from a watch or a ring, and none can be connected here.'),
+  h('div', {class: 'dash-actions'}, h('button', {type: 'button', class: 'btn btn-primary', onclick: addSleep}, 'ADD SLEEP'), link('/more/devices', {class: 'btn'}, 'WHY NO DEVICES')));
+}
+const inviteCard = () => card('invite', 'Bring a Friend', h('div', {class: 'goal-row'}, icon('invite', 'goal-icon'), h('p', {class: 'dash-small'}, 'Keeping a diary is easier in company. See how an invitation to Morselog works.')),
+  h('div', {class: 'dash-actions'}, link('/more/referrals', {class: 'btn'}, 'REFERRALS')));
+
+export async function dashboardPage(ctx) {
+  for (const key of Object.keys(choice)) if (ctx.query.get(key)) choice[key] = ctx.query.get(key);
+  const d = await read('dashboard.get', {});
+  ctx.setAccount(d.account);
+  ctx.setToday(d.date);
+  const save = change => { Object.assign(choice, change); ctx.setQuery(choice); };
+  const quick = quickAdd(d, ctx), reading = kind => () => openBiometric({date: d.date, kind, refresh: () => ctx.refresh(), syncUrl: false});
+  const node = h('div', {class: 'dashboard-page'},
+    h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Dashboard'), h('p', {class: 'page-desc'}, 'Where you stand today, and how the last weeks went.'))),
+    quick.node, h('div', {class: 'dash-grid'}, todayCard(d), energyCard(d, save), fastingCard(d, quick.open), streakCard(d), goalCard(d, reading('weight')), weightCard(d, save), weekCard(d), sleepCard(d, reading('sleep')), inviteCard()));
+  return {title: 'Dashboard', node, after: () => { const add = ctx.query.get('add'); if (Object.hasOwn(quick.open, add) && !document.querySelector('dialog[open]')) quick.open[add](); }};
+}

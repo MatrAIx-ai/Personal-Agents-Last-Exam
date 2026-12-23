@@ -18,7 +18,7 @@ const {compile} = require('../schema-validator.cjs');
 
 const events = require('../../examples/default-events.json');
 const spec = require('../../examples/default-events.expected.json');
-const registry = path.join(repo, 'apps', 'morselog', 'registry.json');
+const registry = path.join(repo, 'morselog.registry.json');
 const RUN = 'default-events';
 const OPERATIONS = ['morselog.biometrics.imported', 'morselog.catalog.corrected'];
 const VALUE_FIELDS = ['weight', 'systolic', 'diastolic', 'pulse', 'glucose'];
@@ -137,7 +137,7 @@ test('default events: Agent reads show the readings, food versions and flagged p
   });
   const listed = await agent.call('morselog.biometrics.list', {from: '2026-11-19', to: '2026-12-31'});
   assert.equal(listed.status, 'ok');
-  const got = new Map(listed.readings.map(({date: _d, preferred: _p, ...rest}) => [rest.id, rest]));
+  const got = new Map(listed.readings.map(({date: _d, preferred: _p, name: _n, category: _c, ...rest}) => [rest.id, rest]));
   assert.deepEqual([...got.keys()].sort(), [...want.keys()].sort(), 'only the committed readings are listed');
   for (const [id, view] of want) assert.deepEqual(got.get(id), view, id);
   const refused = spec.expected.find(w => w.readings_absent);

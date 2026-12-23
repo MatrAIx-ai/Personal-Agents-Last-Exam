@@ -8,12 +8,19 @@
 // Professional rule: a side last set by a professional stays the "professional limit" until a version overrides
 // it. Loosening it (a higher maximum, a lower minimum, or clearing it) requires override_reason, and the stored
 // row is marked override: true. Tightening it needs nothing, and a later self tightening does not release it.
+// A professional's energy or macro target is replaced only with override_reason too.
+//
+// Day plan: a macro template chosen for the date (day_targets) goes before the weekly schedule, and that before the
+// versions, for energy and macros only. A template never replaces a professional's energy or macros, and a professional
+// limit on protein, carbs or fat holds back its grams.
 const data = require('./data.cjs');
 const nutrients = require('./nutrients.cjs');
 const biometrics = require('./biometrics.cjs');
 const {fail, copy, nextId, requireDate, ageOn, daysBetween, round, today, log} = require('./common.cjs');
 
 const SIDES = ['minimum', 'maximum'];
+const MACROS = ['protein', 'carbs', 'fat'];
+const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const KCAL_PER_GRAM = {protein: 4, carbs: 4, sugars: 4, added_sugars: 4, fiber: 2, fat: 9, saturated: 9, monounsaturated: 9, polyunsaturated: 9,
   trans: 9, alcohol: 7};
 
@@ -121,10 +128,53 @@ function defaultsFor(state, date, weights, energyOverride) {
   return {group: group ? group.id : null, kcal: defaultKcal, sides, sources: [...sources]};
 }
 
+// ---- day plans ----
+const weekdayOf = date => WEEKDAYS[((daysBetween('1970-01-05', date) % 7) + 7) % 7];   // 1970-01-05 was a Monday
+// The schedule version in effect on a date (the latest effective_from, then the latest created), or null.
+function scheduleOn(state, date) {
+  let found = null;
+  for (const v of state.macro_schedules) {
+    if (v.effective_from <= date && (!found || v.effective_from > found.effective_from ||
+      (v.effective_from === found.effective_from && Date.parse(v.created_at) >= Date.parse(found.created_at)))) found = v;
+  }
+  return found;
+}
+// date -> [{source, template}], the day's own template first.
+function planLookup(state) {
+  const templates = new Map(state.macro_templates.map(t => [t.id, t])), days = new Map(state.day_targets.map(d => [d.date, d.template_id]));
+  return date => {
+    const schedule = scheduleOn(state, date);
+    return [['day', days.get(date)], ['schedule', schedule && schedule.days[weekdayOf(date)]]].filter(([, id]) => id)
+      .map(([source, id]) => ({source, template: templates.get(id)}));
+  };
+}
+// Applies the plan of a date to what the versions give: {energy, macros, plan, held}.
+function withPlan(v, layers) {
+  const held = [], pick = part => {
+    const layer = layers.find(l => l.template[part] !== null);
+    if (!layer) return null;
+    if (v[part === 'kcal' ? 'energy' : 'macros']?.set_by !== 'professional') return layer;
+    held.push(part === 'kcal' ? 'energy' : 'macros');
+    return null;
+  };
+  const kcal = pick('kcal'), macros = pick('macros'), top = layers.find(l => l === kcal || l === macros);
+  return {
+    energy: kcal ? {kcal: kcal.template.kcal, set_by: 'self', version_id: kcal.template.id} : v.energy && copy(v.energy),
+    macros: macros ? {...macros.template.macros, set_by: 'self', version_id: macros.template.id} : v.macros && copy(v.macros),
+    plan: top ? {source: top.source, template_id: top.template.id, name: top.template.name} : null, held
+  };
+}
+
+// A gram target kept inside the limits a professional set for that nutrient.
+function withinLimit(grams, sides) {
+  const limit = side => sides?.professional[side]?.value ?? null;
+  if (limit('maximum') !== null) grams = Math.min(grams, limit('maximum'));
+  return limit('minimum') !== null ? Math.max(grams, limit('minimum')) : grams;
+}
+
 const RANK = {professional: 3, self: 2, default: 1};
-function resolveDate(state, list, weights, date) {
-  const v = fromVersions(list, date);
-  const energy = v.energy ? copy(v.energy) : null;
+function resolveDate(state, list, weights, plans, date) {
+  const v = fromVersions(list, date), {energy, macros: split, plan, held} = withPlan(v, plans(date));
   const d = defaultsFor(state, date, weights, energy ? energy.kcal : null);
   const kcal = energy ? energy.kcal : d.kcal;
   const rows = nutrients.registry().filter(n => n.id !== 'energy').map(n => {
@@ -142,27 +192,28 @@ function resolveDate(state, list, weights, date) {
       default_minimum: def.minimum, default_maximum: def.maximum};
   });
   let macros = null;
-  if (v.macros) {
+  if (split) {
     const grams = {};
-    for (const k of ['protein', 'carbs', 'fat']) {
-      grams[k] = v.macros.mode === 'grams' ? v.macros[k] : kcal ? round(kcal * v.macros[k] / 100 / KCAL_PER_GRAM[k]) : null;
+    for (const k of MACROS) {
+      const wanted = split.mode === 'grams' ? split[k] : kcal ? kcal * split[k] / 100 / KCAL_PER_GRAM[k] : null;
+      grams[k] = wanted === null ? null : round(split.set_by === 'professional' ? wanted : withinLimit(wanted, v.sides[k]));
+      if (wanted !== null && grams[k] !== round(wanted)) held.push(k);
     }
-    macros = {mode: v.macros.mode, protein: v.macros.protein, carbs: v.macros.carbs, fat: v.macros.fat, grams,
-      set_by: v.macros.set_by, version_id: v.macros.version_id};
+    macros = {mode: split.mode, protein: split.protein, carbs: split.carbs, fat: split.fat, grams, set_by: split.set_by, version_id: split.version_id};
   }
   const sources = (data.get().dri.sources || []).filter(s => d.sources.includes(s.id)).map(s => ({id: s.id, title: s.title, url: s.url}));
   return {
     date, version_id: v.last ? v.last.id : null, effective_from: v.last ? v.last.effective_from : null, rows,
     energy: energy || (d.kcal !== null ? {kcal: d.kcal, set_by: 'default', version_id: null} : {kcal: null, set_by: null, version_id: null}),
-    macros, defaults_source: {group: d.group, sources}, versionSides: v.sides
+    macros, plan, defaults_source: {group: d.group, sources}, internal: {versions: v, held, default_kcal: d.kcal}
   };
 }
 
 // A planner resolves many dates in one call (diary.range) with the versions sorted once.
 function planner(state) {
-  const list = ordered(state), weights = biometrics.weightLookup(state), memo = new Map();
+  const list = ordered(state), weights = biometrics.weightLookup(state), plans = planLookup(state), memo = new Map();
   return date => {
-    if (!memo.has(date)) memo.set(date, resolveDate(state, list, weights, date));
+    if (!memo.has(date)) memo.set(date, resolveDate(state, list, weights, plans, date));
     return memo.get(date);
   };
 }
@@ -184,7 +235,7 @@ function profileOn(state, date) {
 }
 function get(ctx, state, args) {
   const date = args.date === undefined ? today(ctx, state) : requireDate(args.date);
-  const {versionSides: _internal, ...view} = forDate(state, date);
+  const {internal: _internal, plan: _plan, ...view} = forDate(state, date);
   return {...view, profile: profileOn(state, date)};
 }
 
@@ -195,6 +246,13 @@ function history(ctx, state, args) {
   return {versions: copy(list)};
 }
 
+function checkEnergy(kcal) {
+  if (!(kcal > 0)) fail('invalid_range', 'The energy target must be more than 0 kcal.');
+}
+function checkMacros({mode, protein, carbs, fat}) {
+  if ([protein, carbs, fat].some(x => !(x >= 0))) fail('invalid_range', 'Macro targets cannot be negative.');
+  if (mode === 'percent' && Math.abs(protein + carbs + fat - 100) > 0.5) fail('invalid_range', 'A percent split must add up to 100.');
+}
 function set(ctx, state, args) {
   const from = requireDate(args.effective_from, 'effective date');
   const changes = args.nutrients || {};
@@ -204,16 +262,13 @@ function set(ctx, state, args) {
     if (!SIDES.some(side => Object.hasOwn(change, side))) fail('invalid_arguments', 'Each nutrient needs a minimum or a maximum.');
     for (const side of SIDES) if (typeof change[side] === 'number' && !(change[side] >= 0)) fail('invalid_range', 'A limit cannot be negative.');
   }
-  if (args.energy && !(args.energy.kcal > 0)) fail('invalid_range', 'The energy target must be more than 0 kcal.');
-  if (args.macros) {
-    const {mode, protein, carbs, fat} = args.macros;
-    if ([protein, carbs, fat].some(x => !(x >= 0))) fail('invalid_range', 'Macro targets cannot be negative.');
-    if (mode === 'percent' && Math.abs(protein + carbs + fat - 100) > 0.5) fail('invalid_range', 'A percent split must add up to 100.');
-  }
-  const at = forDate(state, from), rows = {};
-  let loosened = false;
+  if (args.energy) checkEnergy(args.energy.kcal);
+  if (args.macros) checkMacros(args.macros);
+  const at = forDate(state, from), {versions} = at.internal, rows = {};
+  let loosened = (!!args.energy && versions.energy?.set_by === 'professional' && args.energy.kcal !== versions.energy.kcal) ||
+    (!!args.macros && versions.macros?.set_by === 'professional' && ['mode', ...MACROS].some(k => args.macros[k] !== versions.macros[k]));
   for (const [id, change] of Object.entries(changes)) {
-    const sides = at.versionSides[id], current = at.rows.find(r => r.nutrient === id), row = {};
+    const sides = versions.sides[id], current = at.rows.find(r => r.nutrient === id), row = {};
     let override = false;
     for (const side of SIDES) {
       if (!Object.hasOwn(change, side)) continue;
@@ -230,7 +285,7 @@ function set(ctx, state, args) {
     rows[id] = {...row, set_by: 'self', override};
   }
   if (loosened && !args.override_reason) {
-    fail('override_reason_required', 'This loosens a limit set by a professional; give override_reason to override it.');
+    fail('override_reason_required', 'This changes a target or loosens a limit set by a professional; give override_reason to override it.');
   }
   const version = {id: nextId(state, 'target_version'), effective_from: from, created_at: ctx.virtual_now, set_by: 'self',
     reason: args.reason ?? null, override_reason: args.override_reason ?? null,
@@ -242,4 +297,4 @@ function set(ctx, state, args) {
   return {target_version: copy(version)};
 }
 
-module.exports = {ordered, planner, forDate, get, history, set};
+module.exports = {WEEKDAYS, ordered, planner, forDate, profileOn, scheduleOn, weekdayOf, checkEnergy, checkMacros, get, history, set};

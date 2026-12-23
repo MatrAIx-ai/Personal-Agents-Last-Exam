@@ -14,7 +14,7 @@ const crypto = require('node:crypto');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..', '..', '..');
 const APP_DIR = path.join(ROOT, 'apps', 'morselog');
-const REGISTRY = path.join(ROOT, 'apps', 'morselog', 'registry.json');
+const REGISTRY = path.join(ROOT, 'morselog.registry.json');
 const {start} = require(path.join(ROOT, 'runtime', 'web', 'server.cjs'));
 const {Client} = require(path.join(ROOT, 'runtime', 'client.cjs'));
 

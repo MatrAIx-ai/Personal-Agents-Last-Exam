@@ -11,9 +11,9 @@ const NAV = {
   trends: [['charts', 'Charts', '/trends/charts'], ['report', 'Nutrition Report', '/trends/report'], ['print', 'Print Report', '/trends/print'],
     ['snapshots', 'Snapshots', '/trends/snapshots']],
   foods: [['meals', 'Custom Meals', '/foods/meals'], ['recipes', 'Custom Recipes', '/foods/recipes'], ['custom-foods', 'Custom Foods', '/foods/custom'],
-    ['repeat', 'Repeat Items', '/foods/repeat'], ['suggest', 'Suggest Food', '/foods/suggest'], ['finder', 'Nutrient Finder', '/foods/finder'],
+    ['repeat', 'Repeating Items', '/foods/repeat'], ['suggest', 'Suggest Food', '/foods/suggest'], ['finder', 'Nutrient Finder', '/foods/finder'],
     ['search', 'Search Foods', '/foods/search']],
-  more: [['targets', 'Targets + Profile', '/targets'], ['macros', 'Macro Scheduler', '/more/macros'], ['fasting', 'Fasting', '/more/fasting'],
+  more: [['targets', 'Targets', '/targets'], ['macros', 'Macro Schedule', '/more/macros'], ['fasting', 'Fasting', '/more/fasting'],
     ['display', 'Display Settings', '/more/display'], ['devices', 'Sync a Device', '/more/devices'], ['sharing', 'Sharing', '/more/sharing'],
     ['referrals', 'Referrals', '/more/referrals'], ['account', 'Your Account', '/more/account']],
   about: [['privacy', 'Privacy', '/about/privacy'], ['terms', 'Terms of Use', '/about/terms'], ['sources', 'Data Sources', '/about/sources'],
@@ -53,7 +53,7 @@ export function buildShell() {
   const railToggle = h('button', {type: 'button', class: 'icon-btn rail-toggle', 'aria-label': 'Menu', 'aria-expanded': 'false', 'aria-controls': 'rail',
     onclick: () => openRail(!document.documentElement.classList.contains('rail-open'))}, icon('menu'));
   const scrim = h('button', {type: 'button', class: 'rail-scrim', 'aria-label': 'Close menu', tabindex: '-1', onclick: () => openRail(false)});
-  const bar = h('header', {class: 'topbar'}, railToggle, h('span', {class: 'topbar-title'}), h('span', {class: 'topbar-end'}, todayChip, accountChip));
+  const bar = h('header', {class: 'topbar'}, railToggle, h('span', {class: 'topbar-end'}, todayChip, accountChip));
   const page = h('main', {id: 'page', class: 'page', 'aria-busy': 'true', tabindex: '-1'});
   const main = h('div', {class: 'main'}, bar, page);
   const root = document.getElementById('app');
@@ -62,7 +62,7 @@ export function buildShell() {
     if (ev.key === 'Escape' && document.documentElement.classList.contains('rail-open')) { openRail(false); railToggle.focus(); }
   });
   root.setAttribute('aria-busy', 'false');
-  parts = {rail, railToggle, page, todayChip, accountChip, title: bar.querySelector('.topbar-title')};
+  parts = {rail, railToggle, page, todayChip, accountChip};
   return parts;
 }
 
@@ -73,7 +73,7 @@ function openRail(open) {
 }
 
 // Highlight the current page and open the group that holds it (unless the person collapsed it).
-export function setActive(nav, title) {
+export function setActive(nav) {
   openRail(false);
   for (const a of parts.rail.querySelectorAll('[data-nav]')) {
     const on = a.dataset.nav === nav;
@@ -84,7 +84,6 @@ export function setActive(nav, title) {
   for (const id of ['trends', 'foods', 'more', 'about']) {
     setGroup(id, choice.has(id) ? choice.get(id) : id === holder);
   }
-  parts.title.textContent = title || '';
 }
 
 export function setToday(date) {

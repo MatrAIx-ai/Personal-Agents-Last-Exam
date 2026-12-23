@@ -29,7 +29,7 @@ async function connect(role, run, options = {}) {
   await c.initialize();
   return c;
 }
-test.before(() => { prepared = prepare(appDir); });
+test.before(() => { prepared = prepare(appDir, [path.join(repo, 'examples', 'apps', 'mail')]); });
 test.after(async () => { await Promise.allSettled(clients.map(c => c.close())); prepared.cleanup(); });
 
 test('mcp: Agent sees only business tools and is denied every env.* operation', async () => {

@@ -4,7 +4,9 @@
 import {h, icon} from '../dom.js';
 import {modal, writer, toast, field, select} from '../dialog.js';
 import {nutrientName, SET_BY} from '../meta.js';
-import {num, dateMedium, dateDay} from '../format.js';
+import {num, dateMedium} from '../format.js';
+import {overrideBox} from '../forms.js';
+import {planText} from '../body-format.js';
 
 const text = v => v === null || v === undefined ? '' : String(v);
 function sideText(row, side) {
@@ -20,21 +22,18 @@ export function openNutrientTarget({row, date, refresh}) {
   const max = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Maximum', value: text(row.maximum)});
   const from = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Effective from', value: date});
   const reason = h('input', {type: 'text', class: 'text-input', maxlength: '500', 'aria-label': 'Reason', placeholder: 'Optional, for example “Dietitian visit”'});
-  const override = h('textarea', {class: 'note-input', rows: '3', maxlength: '500', 'aria-label': 'Override reason', placeholder: 'Why are you loosening a limit your professional set?'});
-  const overrideBox = h('div', {class: 'override-box', hidden: true},
-    h('p', {class: 'banner banner-warn'}, icon('professional', 'icon inline-icon'),
-      'This loosens a limit set by a professional. You can still save it: give the reason, and the new version is recorded as an override that your professional can see.'),
-    field('Override reason', override));
+  const over = overrideBox();
   const professional = row.minimum_set_by === 'professional' || row.maximum_set_by === 'professional';
   const w = writer(m, {reload: () => refresh()});
   m.body.append(
     professional ? h('p', {class: 'banner banner-info'}, icon('professional', 'icon inline-icon'),
-      'A professional set this ' + (row.maximum_set_by === 'professional' ? 'maximum' : 'minimum') + '. Tightening it needs nothing; loosening it needs a reason.') : null,
+      'A professional set this ' + ['minimum', 'maximum'].filter(x => row[x + '_set_by'] === 'professional').join(' and ') + '. Tightening it needs nothing; loosening it needs a reason.') : null,
     h('div', {class: 'fd-form'}, field('Minimum (' + row.unit + ')', min, {hint: 'Empty: no minimum'}), field('Maximum (' + row.unit + ')', max, {hint: 'Empty: no maximum'}),
       field('Effective from', from)),
-    field('Reason', reason, {cls: 'wide'}), overrideBox,
+    field('Reason', reason, {cls: 'wide'}), over.el,
     h('p', {class: 'form-note'}, 'Defaults for your profile: minimum ' + (row.default_minimum === null ? 'none' : num(row.default_minimum, 1) + ' ' + row.unit) +
-      ', maximum ' + (row.default_maximum === null ? 'none' : num(row.default_maximum, 1) + ' ' + row.unit) + '. Earlier days keep the targets that were in effect then.'));
+      ', maximum ' + (row.default_maximum === null ? 'none' : num(row.default_maximum, 1) + ' ' + row.unit) + '. Earlier days keep the targets that were in effect then.'),
+    row.default_minimum === null && row.default_maximum === null ? null : h('button', {type: 'button', class: 'link-btn', onclick: () => { min.value = text(row.default_minimum); max.value = text(row.default_maximum); }}, 'FILL IN THE DEFAULTS'));
   async function save() {
     const change = {};
     if (min.value !== text(row.minimum)) change.minimum = min.value === '' ? null : Number(min.value);
@@ -42,15 +41,13 @@ export function openNutrientTarget({row, date, refresh}) {
     if (!Object.keys(change).length) { m.error({code: 'no_change', message: 'Nothing changed, so there is nothing to save.'}); return; }
     const args = {effective_from: from.value, nutrients: {[row.nutrient]: change}};
     if (reason.value.trim()) args.reason = reason.value.trim();
-    if (!overrideBox.hidden && override.value.trim()) args.override_reason = override.value.trim();
-    await w.submit('targets.set', args, async r => {
+    await w.submit('targets.set', {...args, ...over.args()}, async r => {
       m.close();
       toast(nutrientName(row.nutrient) + ' target saved from ' + dateMedium(r.target_version.effective_from) +
         (Object.values(r.target_version.nutrients).some(x => x.override) ? ' as an override' : ''));
       await refresh();
     });
-    const code = m.el.querySelector('.form-error')?.dataset.code;
-    if (code === 'override_reason_required') { overrideBox.hidden = false; override.focus(); }
+    over.ask(m.el.querySelector('.form-error')?.dataset.code);
   }
   m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'),
     h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, 'SAVE TARGET'));
@@ -80,10 +77,12 @@ export function openEnergyTarget({t, date, refresh}) {
   const splitOff = a => a.macros && a.macros.mode === 'percent' && Math.abs(a.macros.protein + a.macros.carbs + a.macros.fat - 100) > 0.5;
   const w = writer(m, {reload: () => refresh(), explain: (e, name, a) => e.code === 'invalid_range' && splitOff(a) ?
     'The macro shares add up to ' + num(a.macros.protein + a.macros.carbs + a.macros.fat, 1) + '%. Change them so that the three shares make 100%.' : null});
-  m.body.append(h('div', {class: 'fd-form'}, field('Energy target (kcal)', kcal), field('Effective from', from)),
+  const over = overrideBox();
+  m.body.append(t.plan ? h('p', {class: 'banner banner-info'}, 'This day follows ' + planText(t.plan) + ', which goes before the targets here. What you save applies to days without a template.') : null,
+    h('div', {class: 'fd-form'}, field('Energy target (kcal)', kcal), field('Effective from', from)),
     h('h4', {class: 'mini-title'}, 'MACRO TARGETS'),
     h('div', {class: 'fd-form'}, field('Mode', mode), field('Protein', p), field('Carbs', c), field('Fat', f)), unit, total,
-    field('Reason', reason, {cls: 'wide'}));
+    field('Reason', reason, {cls: 'wide'}), over.el);
   sync();
   async function save() {
     const args = {effective_from: from.value};
@@ -96,13 +95,12 @@ export function openEnergyTarget({t, date, refresh}) {
     const blank = args.macros ? [p, c, f].find(x => x.value === '') : null;
     if (blank) { m.error({code: 'required', message: 'Enter a value for each of the three macro targets. Nothing was sent.'}); blank.focus(); return; }
     if (reason.value.trim()) args.reason = reason.value.trim();
-    await w.submit('targets.set', args, async r => {
+    await w.submit('targets.set', {...args, ...over.args()}, async r => {
       m.close(); toast('Energy and macro targets saved from ' + dateMedium(r.target_version.effective_from)); await refresh();
     });
+    over.ask(m.el.querySelector('.form-error')?.dataset.code);
   }
   m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'),
     h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, 'SAVE TARGETS'));
   return m;
 }
-
-export const sinceText = (v) => v ? 'since ' + dateDay(v) : '';

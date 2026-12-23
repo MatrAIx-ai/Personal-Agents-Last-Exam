@@ -71,25 +71,45 @@ function judge(row, value, missing, entries) {
   return row.minimum !== null ? 'under' : 'within';
 }
 
+// Everything one diary day shows. The areas add their parts: exercise, water and fasts (activity.cjs), energy
+// expenditure (body.cjs), repeating items due (meals.cjs), nutrient balances and scores (reports.cjs).
 function diaryGet(ctx, state, args) {
   const now = today(ctx, state), date = args.date === undefined ? now : requireDate(args.date);
-  const r = resolver(state), live = state.entries.filter(e => e.date === date && isLive(e)).sort(byLogTime);
+  const r = resolver(state), live = state.entries.filter(e => e.date === date && isLive(e)).sort(byLogTime), settings = state.settings;
   const meals = Object.fromEntries(MEALS.map(m => [m, []]));
   for (const e of live) meals[e.meal].push(entryView(r, e));
+  const activity = require('./activity.cjs').onDate(ctx, state, date);
   const totals = dayTotals(r, live), t = targets.forDate(state, date);
+  addWater(totals, activity.water.ml, settings);
   const rows = t.rows.map(row => ({...row, value: totals.nutrients[row.nutrient], missing: totals.missing[row.nutrient],
     status: judge(row, totals.nutrients[row.nutrient], totals.missing[row.nutrient], live.length)}));
-  const consumed = totals.nutrients.energy ?? 0, target = t.energy.kcal;
-  const macro = (id, grams) => ({consumed: totals.nutrients[id] ?? 0, target: grams === undefined ? null : grams});
+  const consumed = totals.nutrients.energy ?? 0;
+  const expenditure = require('./body.cjs').expenditure(state, date, activity.exercise_kcal, consumed);
+  // With "add exercise", what was burned above the baseline can be eaten back.
+  const target = t.energy.kcal === null ? null : round(t.energy.kcal + (settings.energy.add_exercise ? activity.exercise_kcal : 0));
+  const net = settings.carbs === 'net', carbs = totals.nutrients.carbs;
+  const eaten = {protein: totals.nutrients.protein, fat: totals.nutrients.fat,
+    carbs: carbs === null || !net ? carbs : Math.max(0, carbs - (totals.nutrients.fiber ?? 0) - (totals.nutrients.sugar_alcohol ?? 0))};
   const g = t.macros ? t.macros.grams : {};
+  const macro = id => ({consumed: round(eaten[id] ?? 0), target: g[id] === undefined ? null : g[id]});
   return {
     date, today: now, account: {display_name: state.profile.display_name, timezone: state.profile.time_zone},
-    day: dayView(state, date), meals, biometrics: biometrics.onDate(state, date),
+    day: dayView(state, date), meals, biometrics: biometrics.onDate(state, date), exercise: activity.exercise, fasts: activity.fasts,
+    water: activity.water,
     totals: {...totals, entries: live.length},
-    targets: {version_id: t.version_id, effective_from: t.effective_from, rows},
-    energy: {consumed, target, remaining: target === null ? null : round(target - consumed)},
-    macros: {mode: t.macros ? t.macros.mode : null, protein: macro('protein', g.protein), carbs: macro('carbs', g.carbs), fat: macro('fat', g.fat)}
+    targets: {version_id: t.version_id, effective_from: t.effective_from, plan: t.plan || null, rows},
+    energy: {consumed, target, remaining: target === null ? null : round(target - consumed), exercise: activity.exercise_kcal,
+      balance: expenditure.total === null ? null : round(expenditure.total - consumed)},
+    expenditure,
+    macros: {mode: t.macros ? t.macros.mode : null, carbs_as: settings.carbs, protein: macro('protein'), carbs: macro('carbs'), fat: macro('fat')},
+    repeats_due: require('./meals.cjs').repeatsDue(state, date),
+    analysis: require('./reports.cjs').scoresFor(state, date),
+    settings: copy(settings)
   };
+}
+// Logged water counts toward the water nutrient (1 ml = 1 g) unless the person turned that off.
+function addWater(totals, ml, settings) {
+  if (ml && settings.water.count_in_totals) totals.nutrients.water = round((totals.nutrients.water ?? 0) + ml);
 }
 
 function diaryRange(ctx, state, args) {
@@ -199,4 +219,4 @@ function reopen(ctx, state, args) {
   return {day};
 }
 
-module.exports = {entryMeta, isLive, diaryGet, diaryRange, add, update, remove, copyEntries, setNote, complete, reopen};
+module.exports = {judge, addWater, dayTotals, entryMeta, isLive, diaryGet, diaryRange, add, update, remove, copyEntries, setNote, complete, reopen};

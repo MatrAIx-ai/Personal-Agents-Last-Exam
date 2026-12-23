@@ -18,19 +18,6 @@ const {startMorselog, APP_DIR} = require('./support/host.cjs');
 const {launch, openPage, idle, visit, mark, writesSince, strayText, Sequence, VIEWPORT} = require('./support/browser.cjs');
 
 const TODAY = '2026-11-18', COMPARISON = '2026-11-16';
-// The two reasons a control is disabled (gui/src/meta.js): a later milestone has it, or the plan leaves it out.
-const LATER = 'Coming in a later version', NOT_OFFERED = 'Not offered in Morselog';
-// A visible note states a control's own reason: "Exercise: coming in a later version."
-const noteFor = (what, why) => what + ': ' + why.charAt(0).toLowerCase() + why.slice(1) + '.';
-async function reasonShown(scope, control, why, note, name) {
-  assert.equal(await control.evaluate(el => el.disabled === true || el.getAttribute('aria-disabled') === 'true'), true, name + ' is disabled');
-  assert.equal(await control.getAttribute('title'), why, name + ': its title is its reason');
-  const id = await control.getAttribute('aria-describedby');
-  assert.ok(id, name + ' points at its visible reason');
-  const shown = scope.locator('[id="' + id + '"]');
-  assert.ok(await shown.isVisible(), name + ': the reason is visible');
-  assert.ok((await shown.innerText()).startsWith(note), name + ': the visible reason “' + await shown.innerText() + '” states “' + note + '”');
-}
 const metaSource = fs.readFileSync(path.join(APP_DIR, 'gui', 'src', 'meta.js'), 'utf8');
 const ERRORS = Function('return ' + metaSource.slice(metaSource.indexOf('{', metaSource.indexOf('export const ERRORS')), metaSource.indexOf('};', metaSource.indexOf('export const ERRORS')) + 1))();
 
@@ -87,7 +74,7 @@ test.after(async () => {
   if (host) await host.close();
 });
 
-test('diary: today, day navigation, calendar, rail and controls not in v1', async () => {
+test('diary: today, day navigation, calendar, toolbar, energy card and the whole rail', async () => {
   const seq = new Sequence('diary', 'Diary: open, move between days, calendar, navigation rail');
   let m = mark(page);
   await page.goto(host.accessUrl);
@@ -140,7 +127,7 @@ test('diary: today, day navigation, calendar, rail and controls not in v1', asyn
   }
   assert.ok(numberLed.length >= 1, 'the comparison day has a portion that starts with a number (' + numberLed.join(', ') + ')');
   // The macro rows of the nutrient tables use the same basis as the energy card's bars, and say so.
-  for (const [id, label] of [['protein', 'Protein'], ['carbs', 'Carbs'], ['fat', 'Fat']]) {
+  for (const [id, label] of [['protein', 'Protein'], ...(day.macros.carbs_as === 'net' ? [['net_carbs', 'Net Carbs']] : [['carbs', 'Carbs']]), ['fat', 'Fat']]) {
     const bar = await page.locator('.energy-right .macro', {has: page.locator('strong', {hasText: new RegExp('^' + label + '$')})}).locator('.macro-pct').innerText();
     const cell = page.locator('tr.n-row[data-nutrient="' + id + '"] .n-pct');
     assert.equal(await cell.innerText(), bar, label + ': one percent in the table and in the energy card');
@@ -166,36 +153,56 @@ test('diary: today, day navigation, calendar, rail and controls not in v1', asyn
   assert.equal(new URL(page.url()).pathname, '/diary/' + TODAY);
   await seq.step(page, 'back-to-today', 'Next-day arrow, then “Go to today” on the day card', {since: m});
 
-  // Toolbar: Exercise (a later milestone) and Fast (excluded by the plan) are visibly disabled, each with its own
-  // reason; the ⋯ menu lists the day actions.
-  await reasonShown(page, btn(page, 'EXERCISE'), LATER, noteFor('Exercise', LATER), 'EXERCISE');
-  await reasonShown(page, btn(page, 'FAST'), NOT_OFFERED, noteFor('Fasting', NOT_OFFERED), 'FAST');
-  // An empty meal has nothing to copy: its copy button is disabled, and says so.
+  // Toolbar: every control opens its dialog, and Escape closes it; the ⋯ menu lists the day actions.
+  for (const [name, title] of [['FOOD', 'Add Food'], ['EXERCISE', 'Exercise'], ['BIOMETRIC', 'Biometric'], ['NOTE', 'Note'], ['FAST', 'Fast']]) {
+    assert.equal(await btn(page, name).isEnabled(), true, name + ' works');
+    await act(page, btn(page, name));
+    assert.ok(await dlg(page, title).isVisible(), name + ' opens its dialog');
+    await page.keyboard.press('Escape');
+    await idle(page);
+    assert.equal(await page.locator('dialog.modal[open]').count(), 0, name + ': Escape closes it');
+  }
+  // An empty meal has nothing to copy, so it offers no copy button.
   assert.equal((await diary(TODAY)).meals.lunch.length, 0, 'Lunch on Nov 18 is empty');
-  await reasonShown(page, btn(page, 'Copy Lunch'), 'This meal has no foods to copy', 'No foods logged, so there is nothing to copy', 'Copy Lunch');
+  assert.equal(await btn(page, 'Copy Lunch').count(), 0);
   assert.equal(await btn(page, 'Copy Breakfast').isEnabled(), true, 'a meal with foods can be copied');
   await act(page, page.getByRole('button', {name: 'Day actions'}));
   assert.equal(await page.getByRole('menuitem').count(), 3);
-  await seq.step(page, 'day-menu', 'Open the ⋯ day menu (copy day, note, complete); EXERCISE is disabled “Coming in a later version” and FAST “Not offered in Morselog”; ' +
-    'the copy button of an empty meal is disabled “This meal has no foods to copy”');
+  await seq.step(page, 'day-menu', 'FOOD, EXERCISE, BIOMETRIC, NOTE and FAST each open their dialog; then the ⋯ day menu (copy day, note, complete)');
   await page.keyboard.press('Escape');
   await act(page, page.locator('.diary-cols'));
 
-  // Rail groups: Trends (a later milestone), Foods, More (Targets; Exercise and Sharing later, Fasting not offered), About.
+  // The energy card: what was eaten, what is burned and what is left, as rings and as numbers.
+  const energy = (await diary(TODAY)).energy, burn = (await diary(TODAY)).expenditure;
+  const card = page.locator('.energy-card');
+  for (const label of ['Consumed', 'Expenditure']) assert.ok(await card.getByText(label, {exact: true}).first().isVisible(), label + ' ring');
+  await act(page, btn(card, 'Show the numbers'));
+  assert.ok(await card.locator('.energy-list').isVisible());
+  assert.match(await card.locator('.energy-list').innerText(), new RegExp(burn.total.toLocaleString('en-US', {maximumFractionDigits: 0}) + ' kcal'));
+  await seq.step(page, 'energy-numbers', 'The switch on Day’s Energy shows consumed, expenditure and target as numbers',
+    {readback: 'diary.get: consumed ' + Math.round(energy.consumed) + ', expenditure ' + Math.round(burn.total) + ' (BMR ' + Math.round(burn.bmr) + ') kcal'});
+  await act(page, btn(card, 'Show the rings'));
+
+  // The rail: every group opens, no item is greyed, and every item opens its page.
   for (const name of ['Trends', 'Foods', 'More', 'About']) {
     const toggle = page.locator('.nav-toggle', {hasText: name});
     const before = await toggle.getAttribute('aria-expanded');
     await toggle.click();
     assert.notEqual(await toggle.getAttribute('aria-expanded'), before, name + ' toggles');
   }
-  for (const [label, why, note] of [['Charts', LATER, 'Trends and reports'], ['Nutrition Report', LATER, 'Trends and reports'],
-    ['Food Report', LATER, 'Trends and reports'], ['Exercise', LATER, 'Exercise and sharing'], ['Fasting', NOT_OFFERED, 'Fasting'],
-    ['Sharing', LATER, 'Exercise and sharing']]) {
-    await reasonShown(page, page.locator('.nav-subitem.is-disabled', {hasText: label}), why, noteFor(note, why), 'rail ' + label);
+  assert.equal(await page.locator('.rail .is-disabled, .rail [disabled], .rail [aria-disabled="true"]').count(), 0, 'nothing in the rail is greyed out');
+  await seq.step(page, 'rail-open', 'Expand Trends, Foods, More and About in the rail: every item is a working link');
+  const items = await page.locator('.rail a[data-nav]').evaluateAll(all => all.map(a => ({nav: a.dataset.nav, path: a.getAttribute('href'), label: a.textContent.trim()})));
+  assert.ok(items.length >= 27, items.length + ' rail items');
+  const p = await newPage(null);
+  for (const item of items) {
+    await visit(p, host.url, item.path);
+    assert.equal(await p.locator('.fatal, .page-error').count(), 0, item.label + ' opens');
+    assert.notEqual(await p.locator('h1').first().innerText(), 'Page not found', item.label);
+    assert.equal(await p.locator('.rail a[aria-current="page"]').getAttribute('data-nav'), item.nav, item.label + ' is marked in the rail');
+    assert.doesNotMatch(await p.locator('main').innerText(), /coming (soon|later)|later version|not offered in|not available yet/i, item.label + ' is finished');
   }
-  assert.equal(await page.locator('[data-group="more"] .nav-note').innerText(), noteFor('Exercise and sharing', LATER) + ' ' + noteFor('Fasting', NOT_OFFERED));
-  await seq.step(page, 'rail-open', 'Expand Trends, Foods, More and About in the rail; the items not in v1 are greyed, each with its reason: ' +
-    'Trends, Exercise and Sharing are “Coming in a later version”, Fasting is “Not offered in Morselog”');
+  await p.close();
   for (const name of ['Trends', 'Foods', 'More', 'About']) await page.locator('.nav-toggle', {hasText: name}).click();
 
   m = mark(page);
@@ -203,11 +210,16 @@ test('diary: today, day navigation, calendar, rail and controls not in v1', asyn
   assert.equal(new URL(page.url()).pathname, '/targets');
   await page.goBack(); await idle(page);
   assert.equal(new URL(page.url()).pathname, '/diary/' + TODAY);
-  await act(page, page.locator('a.target-card'));
-  assert.equal(new URL(page.url()).pathname, '/targets');
+  await act(page, page.getByRole('link', {name: 'SUGGEST FOOD'}));
+  assert.equal(new URL(page.url()).pathname + new URL(page.url()).search, '/foods/suggest?date=' + TODAY);
+  await page.goBack(); await idle(page);
+  await act(page, page.locator('button.target-card'));
+  assert.equal(await page.locator('dialog.modal[open]').count(), 1, 'the day’s target opens');
+  await page.keyboard.press('Escape');
+  await act(page, page.getByRole('link', {name: 'EDIT TARGETS'}));
   await act(page, page.locator('.rail a[data-nav="diary"]'));
   assert.equal(new URL(page.url()).pathname.startsWith('/diary'), true);
-  await seq.step(page, 'links', 'EDIT TARGETS and the TARGETS IN EFFECT card open Targets; Back and the rail’s Diary return', {since: m});
+  await seq.step(page, 'links', 'EDIT TARGETS opens Targets, SUGGEST FOOD opens its page for this day and the target card its dialog; Back and the rail’s Diary return', {since: m});
   seq.write();
 });
 
@@ -233,7 +245,7 @@ test('add food: search, scope tabs, nutrient filter, units of the food, live pre
   assert.equal(shownNames[0], 'Avocado, raw', 'the raw food comes first, before dressings and branded products');
   // The Source cell names the FDC dataset when the App's search items carry it ("USDA Foundation", "USDA SR Legacy").
   const dataset = it => String((it.source && (it.source.dataset || it.source.release)) || '');
-  const expectSource = it => it.kind === 'custom' ? 'Custom' : it.kind === 'recipe' ? 'Recipe' :
+  const expectSource = it => it.kind === 'custom' ? 'Custom' : it.kind === 'recipe' ? 'Recipe' : it.source_group === 'restaurant' ? 'Restaurant' :
     /foundation/i.test(dataset(it)) ? 'USDA Foundation' : /sr[ _-]?legacy/i.test(dataset(it)) ? 'USDA SR Legacy' :
       /survey/i.test(dataset(it)) ? 'USDA Survey' : /branded/i.test(dataset(it)) ? 'USDA Branded' : 'USDA FDC';
   assert.deepEqual(await d.locator('tr.result .r-src').allInnerTexts(), searched.items.map(expectSource), 'the Source column');
@@ -277,9 +289,13 @@ test('add food: search, scope tabs, nutrient filter, units of the food, live pre
   await act(page, d.getByRole('tab', {name: 'Recipes'}));
   assert.equal(lastCall(page, m).args.scope, 'recipes');
   assert.ok(await d.locator('tr.result', {hasText: 'Lentil Soup'}).count() >= 1);
-  await act(page, d.getByRole('tab', {name: 'Common Foods'}));
-  assert.equal(lastCall(page, m).args.scope, 'catalog');
-  await seq.step(page, 'recipes-and-common', 'Recipes tab with “soup”, then Common Foods (catalog only)', {since: m});
+  for (const [name, source] of [['Common Foods', 'common'], ['Beverages', 'beverages'], ['Supplements', 'supplements'], ['Branded', 'branded'], ['Restaurants', 'restaurant']]) {
+    await act(page, d.getByRole('tab', {name}));
+    assert.equal(lastCall(page, m).args.source, source, name + ' asks for its own source');
+    if (!['beverages', 'supplements'].includes(source)) assert.ok(await d.locator('tr.result').count() >= 1, name + ' has soups');
+    if (source === 'supplements') assert.match(await d.innerText(), /no vitamin or mineral pills/);
+  }
+  await seq.step(page, 'recipes-and-sources', 'Recipes tab with “soup”, then Common Foods, Branded and Restaurants', {since: m});
 
   // More than 50 matches: Show more lists the first 50 and says so.
   m = mark(page);
@@ -583,9 +599,8 @@ test('biometrics: the measure picker (search, tabs, choose, back), add three kin
   const latest = new Map();
   for (const r of window.readings) latest.set(r.kind, r);
   const used = [...latest.values()].sort((a, b) => Date.parse(b.taken_at) - Date.parse(a.taken_at));
-  const valueText = r => r.kind === 'blood_pressure' ? r.values.systolic + '/' + r.values.diastolic + ' mmHg' + (r.values.pulse ? ', pulse ' + r.values.pulse : '')
-    : String(Number((r.kind === 'weight' ? r.values.weight : r.values.glucose).toFixed(1))) + ' ' + r.unit
-      + (r.context ? ', ' + {fasting: 'fasting', before_meal: 'before a meal', after_meal: 'after a meal'}[r.context] : '');
+  const valueText = r => r.kind === 'blood_pressure' ? r.values.systolic + '/' + r.values.diastolic + ' mmHg'
+    : Number((r.values[r.kind] ?? r.values.value).toFixed(1)).toLocaleString('en-US');
 
   let m = mark(page);
   await act(page, btn(page, 'BIOMETRIC'));
@@ -596,17 +611,19 @@ test('biometrics: the measure picker (search, tabs, choose, back), add three kin
   assert.ok(await d.getByRole('searchbox', {name: 'Search measures'}).evaluate(el => el === document.activeElement), 'the search box has the focus');
   assert.deepEqual(await d.getByRole('tab').allInnerTexts(), ['Recently used', 'All measures']);
   assert.equal(await d.getByRole('tab', {name: 'Recently used'}).getAttribute('aria-selected'), 'true');
-  await reasonShown(d, btn(d, 'CUSTOM MEASURE'), NOT_OFFERED, NOT_OFFERED, 'CUSTOM MEASURE');
-  assert.deepEqual(await shownKinds(d), used.map(r => r.kind), 'Recently used: the measures in the App’s readings, newest first');
+  assert.equal(await btn(d, 'CUSTOM MEASURE').isEnabled(), true, 'a measure of one’s own can be added');
+  const recentKinds = await shownKinds(d), taken = new Map((await host.agent.call('morselog.measures.list', {date: TODAY})).measures.map(x => [x.kind, x.latest && Date.parse(x.latest.taken_at)]));
+  assert.deepEqual([...recentKinds].sort(), [...taken].filter(x => x[1]).map(x => x[0]).sort(), 'Recently used: every measure that has a reading');
+  assert.ok(recentKinds.every((k, i) => !i || taken.get(k) <= taken.get(recentKinds[i - 1])), 'newest first');
   for (const r of used) {
     const detail = await d.locator('.measure-row[data-kind="' + r.kind + '"] .measure-detail').innerText();
-    assert.ok(detail.startsWith(valueText(r) + ' · '), r.kind + ': latest reading ' + valueText(r) + ' (shown: ' + detail + ')');
+    assert.ok(detail.startsWith(valueText(r)), r.kind + ': latest reading ' + valueText(r) + ' (shown: ' + detail + ')');
     assert.match(detail, /· [A-Z][a-z]{2} \d{1,2}, 2026, \d{1,2}:\d{2}\s[AP]M$/, r.kind + ': with its date and time');
   }
   assert.equal(await btn(d, 'ADD TO DIARY').isDisabled(), true, 'nothing to add before a measure is chosen');
   assert.ok(await d.locator('.bio-panel').evaluate(p => parseFloat(getComputedStyle(p).borderTopWidth) >= 1), 'the measures sit in a bordered panel');
   assert.deepEqual(await strayText(page), []);
-  await seq.step(page, 'picker', 'BIOMETRIC: the picker, with a search box, Recently used and All measures, Custom measure disabled “Not offered in Morselog”, and ' +
+  await seq.step(page, 'picker', 'BIOMETRIC: the picker, with a search box, Recently used and All measures, CUSTOM MEASURE, and ' +
     'the measures with their latest readings', {since: m, readback: 'biometrics.list 2026-08-19..' + TODAY + ': latest ' + used.map(r => r.kind + ' ' + valueText(r)).join(', ')});
 
   m = mark(page);
@@ -622,15 +639,16 @@ test('biometrics: the measure picker (search, tabs, choose, back), add three kin
   assert.match(await d.locator('.bio-panel').innerText(), /No recently used measure matches “zzz”/);
   await searchBox.fill('');
   await idle(page);
-  assert.equal(await d.locator('.measure-row').count(), used.length);
+  assert.equal(await d.locator('.measure-row').count(), recentKinds.length);
 
   m = mark(page);
   await act(page, d.getByRole('tab', {name: 'All measures'}));
   assert.equal(await d.getByRole('tab', {name: 'All measures'}).getAttribute('aria-selected'), 'true');
-  assert.deepEqual(await shownKinds(d), ['weight', 'blood_pressure', 'glucose'], 'All measures: the three measures');
+  const measures = (await host.agent.call('morselog.measures.list', {date: TODAY})).measures;
+  assert.deepEqual((await shownKinds(d)).sort(), measures.map(x => x.kind).sort(), 'All measures: every kind the App knows, custom ones too');
   assert.equal(new URL(page.url()).searchParams.get('tab'), 'all');
   assert.equal(callsSinceCount(page, m), 0, 'the tabs need no further read');
-  await seq.step(page, 'all-measures', 'All measures tab: Weight, Blood Pressure and Blood Glucose', {since: m});
+  await seq.step(page, 'all-measures', 'All measures tab: the ' + measures.length + ' kinds of measure in their groups', {since: m});
 
   m = mark(page);
   await act(page, d.locator('.measure-row[data-kind="weight"]'));
@@ -847,9 +865,8 @@ test('custom foods: list, sort, search, create, duplicate name, new version, arc
   await act(page, btn(dlg(page, 'Archive'), 'Archive'));
   food = (await host.agent.call('morselog.foods.get', {food_id: created.id})).food;
   assert.equal(food.status, 'archived');
-  assert.equal(await btn(page, 'Log this food').isDisabled(), true);
-  assert.equal(await btn(page, 'Edit').isDisabled(), true);
-  await seq.step(page, 'archived', 'Archive and confirm: Edit and Log are disabled', {since: m, readback: 'foods.get: status archived'});
+  for (const role of ['button', 'link']) for (const name of ['Log this food', 'Edit']) assert.equal(await page.getByRole(role, {name, exact: true}).count(), 0, name + ' is gone');
+  await seq.step(page, 'archived', 'Archive and confirm: the food can no longer be edited or logged', {since: m, readback: 'foods.get: status archived'});
 
   m = mark(page);
   await act(page, page.getByRole('link', {name: 'Custom Foods'}).last());
@@ -864,14 +881,12 @@ test('custom foods: list, sort, search, create, duplicate name, new version, arc
   seq.write();
 });
 
-test('recipes: read-only list and detail, disabled editing, log a recipe', async () => {
-  const seq = new Sequence('recipes', 'Custom recipes (read-only in v1)');
+test('recipes: list, sort, search, detail, log a recipe', async () => {
+  const seq = new Sequence('recipes', 'Custom recipes: list, detail, log');
   await visit(page, host.url, '/diary/' + TODAY);
   let m = mark(page);
   await page.locator('.nav-toggle', {hasText: 'Foods'}).click();
   await act(page, page.getByRole('link', {name: 'Custom Recipes'}));
-  await reasonShown(page, btn(page, 'CREATE RECIPE'), LATER, noteFor('Creating and editing recipes', LATER), 'CREATE RECIPE');
-  await reasonShown(page, btn(page, 'IMPORT RECIPE'), NOT_OFFERED, noteFor('Importing recipes', NOT_OFFERED), 'IMPORT RECIPE');
   const list = await host.agent.call('morselog.recipes.list', {});
   const recent = await host.agent.call('morselog.foods.search', {query: '', scope: 'recipes', sort: 'recent', limit: 50});
   const names = () => page.locator('.list-row .row-name').allInnerTexts();
@@ -880,7 +895,7 @@ test('recipes: read-only list and detail, disabled editing, log a recipe', async
   assert.deepEqual(recent.items.map(x => x.name), list.recipes.map(x => x.name), 'the same order as recipes.list (most recent first)');
   assert.deepEqual(recent.items.slice(0, 3).map(x => x.name), ['Lentil Soup', 'Chicken Stir-Fry', 'Overnight Oats'], 'the newest three first');
   assert.ok(await page.locator('.list-box').evaluate(b => getComputedStyle(b).overflowY === 'auto' && b.scrollHeight > b.clientHeight), 'a scrolling list box');
-  await seq.step(page, 'list', 'Rail: Foods, Custom Recipes: every recipe, last changed first; CREATE RECIPE is disabled “Coming in a later version”, IMPORT RECIPE “Not offered in Morselog”', {since: m,
+  await seq.step(page, 'list', 'Rail: Foods, Custom Recipes: every recipe, last changed first, with CREATE RECIPE and IMPORT RECIPE', {since: m,
     readback: 'recipes.list: ' + list.recipes.length + ' recipes, newest ' + list.recipes.slice(0, 3).map(x => x.name).join(', ')});
 
   m = mark(page);
@@ -903,8 +918,8 @@ test('recipes: read-only list and detail, disabled editing, log a recipe', async
   const id = new URL(page.url()).pathname.split('/').pop();
   const recipe = (await host.agent.call('morselog.recipes.get', {recipe_id: id})).recipe;
   assert.equal(await page.locator('.ingredients tbody tr').count(), recipe.ingredients.length);
-  await reasonShown(page, btn(page, 'Edit recipe'), LATER, noteFor('Recipe editing', LATER), 'Edit recipe');
-  await seq.step(page, 'detail', 'Search “soup”, open Lentil Soup: ingredients and nutrition per serving; Edit recipe is disabled “Coming in a later version”', {since: m, readback: 'recipes.get ' + id + ': ' + recipe.ingredients.length + ' ingredients, ' + recipe.servings + ' servings'});
+  assert.equal(await page.getByRole('link', {name: 'Edit recipe'}).getAttribute('href'), '/foods/recipes/' + id + '/edit');
+  await seq.step(page, 'detail', 'Search “soup”, open Lentil Soup: ingredients, nutrition per serving and Edit recipe', {since: m, readback: 'recipes.get ' + id + ': ' + recipe.ingredients.length + ' ingredients, ' + recipe.servings + ' servings'});
 
   m = mark(page);
   await act(page, page.getByRole('link', {name: 'Log this recipe'}));
@@ -933,27 +948,19 @@ test('targets: macro view, professional limit override, nutrient and energy targ
   assert.equal(await page.locator('h1.page-title').innerText(), 'Targets');
   let t = await get();
   assert.match(await page.locator('.energy-value').innerText(), new RegExp(t.energy.kcal.toLocaleString('en-US')));
-  assert.deepEqual(await page.locator('.macro-card .segments .seg').allInnerTexts(), ['Ratios', 'Fixed Targets'], 'two macro views, both working');
+  assert.deepEqual(await page.locator('.macro-card .segments .seg').allInnerTexts(), ['Ratios', 'Fixed Targets', 'Keto Split'], 'three ways to set the macros');
   await seq.step(page, 'open', 'Rail: More, Targets', {since: m, readback: 'targets.get: energy ' + t.energy.kcal + ' kcal, version ' + t.version_id});
 
-  // The read-only profile, as targets.get reports it; editing it is visibly out of v1.
-  const prof = t.profile;
-  assert.ok(prof && prof.sex && prof.height_cm, 'targets.get reports the profile');
-  const card = page.locator('.profile-card');
-  const field = id => card.locator('[data-field="' + id + '"] dd').innerText();
-  assert.equal(await field('sex'), {female: 'Female', male: 'Male'}[prof.sex]);
-  if (prof.age !== undefined) assert.match(await field('age'), new RegExp('^' + prof.age + ' years'));
-  if (prof.birth_date) assert.match(await field('age'), new RegExp(new Date(prof.birth_date + 'T00:00:00Z').getUTCFullYear() + '\\)?$'));
-  assert.match(await field('height'), new RegExp('^' + prof.height_cm + ' cm'));
-  if (prof.activity_level) assert.match((await field('activity')).toLowerCase(), new RegExp(prof.activity_level.replace(/_/g, ' ')));
-  if (prof.weight_kg !== undefined) assert.match(await field('weight'), new RegExp('^' + Number(prof.weight_kg.toFixed(1)) + ' kg'));
-  if (prof.timezone) assert.equal(await field('timezone'), prof.timezone.replace(/_/g, ' '));
-  await reasonShown(card, btn(card, 'Edit profile'), NOT_OFFERED, noteFor('Profile editing', NOT_OFFERED), 'Edit profile');
-  assert.equal(await page.locator('.weight-card #weight-goals-off').innerText(), noteFor('Weight goals', NOT_OFFERED), 'weight goals are not offered, and the page says so');
-  assert.equal(await page.locator('.account-name').innerText(), prof.display_name || (await diary(TODAY)).account.display_name);
+  // The profile form holds what the App reports (tests/browser/body.test.cjs changes it).
+  const prof = (await host.agent.call('morselog.profile.get', {})).profile, card = page.locator('.profile-card');
+  assert.equal(await card.getByLabel('Name', {exact: true}).inputValue(), prof.display_name);
+  assert.equal(await card.getByLabel('Birth year').inputValue(), prof.birth_date.slice(0, 4));
+  assert.equal(await card.getByLabel('Activity level').inputValue(), prof.activity_level);
+  assert.equal(await card.getByLabel('Time zone').inputValue(), prof.timezone);
+  assert.equal(await page.locator('.account-name').innerText(), prof.display_name);
   await card.scrollIntoViewIfNeeded();
-  await seq.step(page, 'profile', 'The Profile card: sex, age and birth date, height, activity level, latest weight and time zone; Edit profile is disabled “Not offered in Morselog”',
-    {readback: 'targets.get profile: ' + [prof.sex, prof.age !== undefined ? 'age ' + prof.age : prof.birth_date, prof.height_cm + ' cm', prof.activity_level, prof.weight_kg !== undefined ? prof.weight_kg + ' kg' : null].filter(Boolean).join(', ')});
+  await seq.step(page, 'profile', 'The Profile card: name, sex, birth date, height, activity level, life stage and time zone, all editable',
+    {readback: 'profile.get: ' + [prof.sex, prof.birth_date, prof.height_cm + ' cm', prof.activity_level].join(', ')});
 
   m = mark(page);
   await act(page, page.getByRole('tab', {name: 'Fixed Targets'}));
@@ -1009,30 +1016,25 @@ test('targets: macro view, professional limit override, nutrient and energy targ
 
   // A percent split that does not add up to 100: the App's invalid_range, under a headline for that case.
   m = mark(page);
-  await act(page, page.locator('.macro-card').getByRole('button', {name: 'Edit'}));
-  d = dlg(page, 'Edit Energy and Macro Targets');
-  assert.equal(await d.getByLabel('Macro mode').inputValue(), 'percent');
-  const protein = await d.getByLabel('Protein', {exact: true}).inputValue();
-  const share = ['Protein', 'Carbs', 'Fat'];
-  const sum = (await Promise.all(share.map(x => d.getByLabel(x, {exact: true}).inputValue()))).reduce((a, x) => a + Number(x), 0);
-  await d.getByLabel('Protein', {exact: true}).fill(String(Number(protein) + 105 - sum));
-  await act(page, btn(d, 'SAVE TARGETS'));
+  const macroCard = page.locator('.macro-card'), macroField = x => macroCard.getByLabel(x + ', percent of energy');
+  const protein = await macroField('Protein').inputValue(), shares = await macroCard.locator('input[aria-label$="percent of energy"]').evaluateAll(l => l.map(i => Number(i.value)));
+  await macroField('Protein').fill(String(Number(protein) + 105 - shares.reduce((a, x) => a + x, 0)));
+  await act(page, btn(macroCard, 'SAVE RATIOS'));
   assert.equal(lastWrite(page, m, 'targets.set').result.status, 'invalid_range', 'the App refuses the split');
-  assert.equal(await d.locator('.form-error').getAttribute('data-code'), 'invalid_range');
-  const splitText = await d.locator('.form-error-text').innerText();
-  assert.match(splitText, /add up to 105%/, 'the headline names the split and its total');
-  assert.notEqual(splitText, ERRORS.invalid_range, 'not the general invalid_range text');
+  assert.match(await macroCard.innerText(), /add up to 105%/, 'the message names the split and its total');
   assert.equal((await get()).macros.protein, Number(protein), 'nothing saved');
-  await seq.step(page, 'macro-split', 'Edit energy and macros: shares that add up to 105%: the App refuses (invalid_range), and the headline says what to fix', {since: m, target: d});
+  await seq.step(page, 'macro-split', 'Ratios that add up to 105%, SAVE RATIOS: the App refuses (invalid_range), and the message says what to fix', {since: m});
 
   m = mark(page);
-  await d.getByLabel('Protein', {exact: true}).fill(protein);
+  await macroField('Protein').fill(protein);
+  await act(page, btn(macroCard, 'CHANGE ENERGY TARGET'));
+  d = page.locator('dialog.modal[open]');
   await d.getByLabel('Energy target in kcal').fill('1900');
-  await act(page, btn(d, 'SAVE TARGETS'));
+  await act(page, d.getByRole('button', {name: /^SAVE/}));
   t = await get();
   assert.equal(t.energy.kcal, 1900);
   assert.match(await page.locator('.energy-value').innerText(), /1,900 kcal/);
-  await seq.step(page, 'energy', 'Protein back to ' + protein + '%, energy 1,900 kcal, SAVE TARGETS', {since: m, readback: 'targets.get: energy 1,900 kcal'});
+  await seq.step(page, 'energy', 'CHANGE ENERGY TARGET to 1,900 kcal and save', {since: m, readback: 'targets.get: energy 1,900 kcal'});
 
   m = mark(page);
   await page.getByLabel('Show targets in effect on').fill('2026-10-01');
@@ -1052,11 +1054,9 @@ test('targets: macro view, professional limit override, nutrient and energy targ
   await act(page, btn(d, 'ADD TO DIARY'));
   const readings = (await host.agent.call('morselog.biometrics.list', {from: TODAY, to: TODAY, kind: 'weight'})).readings;
   assert.ok(readings.some(r => r.values.weight === 67 && r.taken_at === '2026-11-18T08:10:00-08:00'));
-  assert.match(await page.locator('.weight-box').innerText(), /67 kg|67\.0 kg/);
+  assert.match(await page.locator('.weight-box').innerText(), /Now (67 kg|67\.0 kg|147\.7 lb)/);
   const after = await get();
-  if (after.profile && after.profile.weight_kg !== undefined) {
-    assert.match(await page.locator('.profile-card [data-field="weight"] dd').innerText(), new RegExp('^' + Number(after.profile.weight_kg.toFixed(1)) + ' kg'), 'the profile shows the latest weight');
-  }
+  assert.equal(after.profile.weight_kg, 67);
   await seq.step(page, 'weight', 'Add weight 67.0 kg: the latest weight and the trend update', {since: m, readback: 'biometrics.list: 67 kg at 08:10; targets.get profile weight ' + (after.profile ? after.profile.weight_kg : '–') + ' kg'});
   seq.write();
 });
@@ -1158,11 +1158,11 @@ test('reload, back/forward and direct visits restore the same state', async () =
   await p.reload(); await idle(p);
   d = dlg(p, 'Add Biometric');
   assert.deepEqual(await d.locator('.measure-row').evaluateAll(rs => rs.map(r => r.dataset.kind)), ['glucose'], 'the same picker after a reload');
-  await seq.step(p, 'direct-picker', 'Direct visit /diary/2026-11-16?add=biometric&tab=all&q=glu, then reload: the picker on All measures, filtered to Blood Glucose');
+  await seq.step(p, 'direct-picker', 'Direct visit /diary/2026-11-16?add=biometric&tab=all&q=glu, then reload: the picker on All measures, filtered by “glu”');
   // In the search box, a first Escape clears the search (as a search box does) and a second closes the dialog.
   await p.keyboard.press('Escape'); await idle(p);
   assert.equal(await d.getByRole('searchbox', {name: 'Search measures'}).inputValue(), '', 'the first Escape clears the search');
-  assert.equal(await d.locator('.measure-row').count(), 3, 'and every measure shows again');
+  assert.ok(await d.locator('.measure-row').count() > 3, 'and every measure shows again');
   assert.equal(new URL(p.url()).searchParams.get('q'), null);
   await p.keyboard.press('Escape'); await idle(p);
   assert.equal(await d.count(), 0, 'the second Escape closes the dialog');
@@ -1215,6 +1215,7 @@ test('reload, back/forward and direct visits restore the same state', async () =
 });
 
 test('error codes: each code’s message (replies injected by the test), the App’s real no_conversion, a lost reply retried', async () => {
+  const noteBefore = (await diary(TODAY)).day.note;
   const seq = new Sequence('error-codes', 'Error codes: how the page shows each one (replies injected by the test), the App’s real no_conversion, and a retried write');
   await visit(page, host.url, '/diary/' + TODAY);
 
@@ -1282,7 +1283,7 @@ test('error codes: each code’s message (replies injected by the test), the App
     await seq.step(page, code.replace(/_/g, '-'), 'SAVE NOTE; the test answers with ' + code + ' to show its message.' + note, {since: m, target: d});
     if (code === 'stale_version') { await act(page, btn(d, 'Reload and review')); }
   }
-  assert.equal((await diary(TODAY)).day.note, 'Written in tab A.', 'none of the injected failures saved anything');
+  assert.equal((await diary(TODAY)).day.note, noteBefore, 'none of the injected failures saved anything');
 
   // A lost reply: the connection is cut; Retry sends the same request_id and Core applies it once.
   // The bridge resends a lost write once by itself, so the connection is cut for two attempts in a row.
@@ -1366,7 +1367,11 @@ test('direct forbidden requests are denied and change nothing', async () => {
 
 test('narrow windows: every page fits at 1920, 1600, 1280, 1000 and 390 px, names stay readable, and the menu opens', async () => {
   const p = await newPage('/diary/2026-11-16');
-  const paths = ['/diary/2026-11-16', '/diary/' + TODAY, '/foods/custom', '/foods/custom/cf-0009', '/foods/recipes', '/targets'];
+  // The diary pages, two details, and every address in the rail.
+  const rails = await p.locator('.rail a[data-nav]').evaluateAll(all => all.map(a => a.getAttribute('href')));
+  const paths = ['/diary/2026-11-16', '/diary/' + TODAY, '/foods/custom/cf-0009', '/foods/recipes/rcp-0001', '/foods/recipes/new', ...rails.filter(x => x !== '/diary')];
+  const seq = new Sequence('narrow-windows', 'The pages at 1280 and 390 px');
+  const pictured = ['/dashboard', '/diary/2026-11-16', '/foods/custom', '/foods/recipes', '/foods/recipes/rcp-0001', '/targets', '/trends/charts', '/more/fasting', '/more/sharing', '/plans'];
   for (const at of paths) {
     await visit(p, host.url, at);
     for (const width of [1920, 1600, 1280, 1000, 390]) {
@@ -1374,7 +1379,7 @@ test('narrow windows: every page fits at 1920, 1600, 1280, 1000 and 390 px, name
       await idle(p);
       const m = await p.evaluate(() => {
         const box = e => e.getBoundingClientRect(), shown = e => e.getClientRects().length > 0;
-        const cut = [...document.querySelectorAll('.n-amount, .n-pct, .e-amount, .e-energy, .c-desc, .c-amount, .tool')].filter(e => shown(e) && e.scrollWidth > e.clientWidth + 1);
+        const cut = [...document.querySelectorAll('.n-name, .na, .n-amount, .n-pct, .e-amount, .e-energy, .c-desc, .c-amount, .tool')].filter(e => shown(e) && e.scrollWidth > e.clientWidth + 1);
         const wraps = [...document.querySelectorAll('.n-amount, .n-pct')].filter(e => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size > 1; });
         return {page: document.documentElement.scrollWidth, window: innerWidth, cut: cut.map(e => e.className + ' ' + e.textContent), wraps: wraps.map(e => e.textContent),
           names: [...document.querySelectorAll('.entry .e-name')].filter(e => box(e).width < 100).map(e => e.textContent)};
@@ -1382,6 +1387,7 @@ test('narrow windows: every page fits at 1920, 1600, 1280, 1000 and 390 px, name
       const where = at + ' at ' + width + ' px: ';
       assert.ok(m.page <= m.window, where + 'the page is ' + m.page + ' px wide');
       assert.deepEqual([m.cut, m.wraps, m.names], [[], [], []], where + 'nothing is cut off, wrapped or squeezed out');
+      if (pictured.includes(at) && (width === 1280 || width === 390)) await seq.step(p, width + at.replace(/[^a-z0-9]+/gi, '-'), at + ' in a window ' + width + ' px wide');
     }
   }
   // At 390 px the rail is a menu.
@@ -1390,6 +1396,7 @@ test('narrow windows: every page fits at 1920, 1600, 1280, 1000 and 390 px, name
   await toggle.click();
   await rail.waitFor({state: 'visible'});
   assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+  await seq.step(p, '390-menu', 'The menu button opens the rail');
   await p.keyboard.press('Escape');
   await rail.waitFor({state: 'hidden'});
   await toggle.click();
@@ -1397,6 +1404,7 @@ test('narrow windows: every page fits at 1920, 1600, 1280, 1000 and 390 px, name
   await idle(p);
   assert.match(new URL(p.url()).pathname, /^\/diary/);
   await rail.waitFor({state: 'hidden'});
+  seq.write();
 });
 
 test('no console errors on any page the tests opened', () => {

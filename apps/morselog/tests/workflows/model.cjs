@@ -135,7 +135,7 @@ test('contract: every tool is implemented, strict, and writes carry request_id a
     assert.equal(req.includes('request_id') && req.includes('expected_version'), !t.read_only, t.name);
     assert.ok(t.description.length > 20, t.name + ' describes itself');
   }
-  assert.throws(() => plugin.handleTool(ctx(), minimal(), 'morselog.recipes.create', {}), e => e.code === 'unknown_tool');
+  assert.throws(() => plugin.handleTool(ctx(), minimal(), 'morselog.recipes.publish', {}), e => e.code === 'unknown_tool');
   assert.throws(() => plugin.handleTool(ctx(), minimal(), 'contacts.diary.get', {}), e => e.code === 'unknown_tool');
   const policies = require('../../fixtures/policies.json');
   assert.deepEqual(policies.scenario.allow, Object.keys(READS).map(T), 'the scenario profile is read-only');
@@ -188,7 +188,18 @@ test('invariance: read tools never mutate data, even internally (deep-frozen inp
     ['foods.get', {food_id: 'fdc-171148', version: 1}], ['foods.get', {food_id: 'cf-0001'}], ['foods.get', {food_id: 'rcp-0001'}],
     ['recipes.list', {include_archived: true}], ['recipes.get', {recipe_id: 'rcp-0001'}], ['targets.get', {date: DAY}],
     ['targets.history', {nutrient: 'sodium'}], ['biometrics.list', {from: '2026-11-01', to: '2026-11-30'}]];
-  assert.deepEqual([...new Set(calls.map(x => x[0]))].sort(), Object.keys(READS).sort());
+  // The areas' reads, on the delivered seed: it holds every kind of record.
+  const full = freeze(structuredClone(require('../../seeds/default.json'))), range = {from: '2026-11-01', to: '2026-11-18'};
+  const area = [['exercise.search', {query: 'walking'}], ['exercise.list', range], ['water.get', {}], ['fasting.get', {}], ['fasting.list', {}],
+    ['profile.get', {}], ['goals.get', {}], ['measures.list', {include_archived: true}], ['macros.list', {include_archived: true}], ['settings.get', {}], ['targets.overview', {}],
+    ['foods.totals', {items: [{food_id: 'fdc-171148', amount: 100, unit: 'g'}]}], ['recipes.import', {text: 'Toast\nServes 1\n2 slices whole-wheat bread'}],
+    ['meals.list', {}], ['meals.get', {meal_id: full.saved_meals[0].id}], ['repeats.list', {date: DAY}], ['foods.suggest', {}], ['foods.rank', {nutrient: 'fiber'}],
+    ['dashboard.get', {}], ['reports.summary', range], ['reports.scores', {}], ['reports.export', {kind: 'diary', ...range}],
+    ['shares.list', {}], ['shares.preview', {grant_id: full.grants[0].id}], ['proposals.list', {}], ['notices.outbound', {}], ['account.get', {}], ['diary.get', {date: DAY}]];
+  assert.deepEqual([...new Set([...calls, ...area].map(x => x[0]))].sort(), Object.keys(READS).sort());
+  const fullBefore = JSON.stringify(full);
+  for (const [name, args] of area) assert.equal(plugin.handleTool(c, full, T(name), args).data, full, name + ' returns the same data object');
+  assert.equal(JSON.stringify(full), fullBefore, 'the area reads left the seed as it was');
   const before = JSON.stringify(data);
   for (const [name, args] of calls) {
     const out = plugin.handleTool(c, data, T(name), args);

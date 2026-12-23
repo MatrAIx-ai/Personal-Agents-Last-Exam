@@ -27,6 +27,9 @@ export const MEALS = [
   {id: 'dinner', name: 'Dinner', icon: 'meal-dinner'},
   {id: 'snacks', name: 'Snacks', icon: 'meal-snacks'}
 ];
+for (const m of MEALS) m.usual = m.name;
+// The person's own names for the meals (Display Settings), so every page and dialog says the same. Set by each diary read.
+export function nameMeals(groups) { for (const m of MEALS) m.name = groups[m.id] || m.usual; }
 export const mealName = id => MEALS.find(m => m.id === id)?.name || id;
 
 // The nutrient registry for the page: id, name, unit, group, whether the diary shows it by default, and its indent in
@@ -143,37 +146,25 @@ export const REQUIRED_NUTRIENTS = ['energy', 'protein', 'carbs', 'fat'];
 
 export const SET_BY = {self: 'You', professional: 'Professional', default: 'Default'};
 export const DAY_STATUS = {open: 'Open', completed: 'Completed', reopened: 'Reopened'};
-export const BIO_KINDS = [
-  {id: 'weight', name: 'Weight', icon: 'bio-weight', units: ['kg', 'lb']},
-  {id: 'blood_pressure', name: 'Blood Pressure', icon: 'bio-blood-pressure', units: ['mmHg']},
-  {id: 'glucose', name: 'Blood Glucose', icon: 'bio-glucose', units: ['mg/dL', 'mmol/L']}
-];
 export const GLUCOSE_CONTEXT = [['fasting', 'Fasting'], ['before_meal', 'Before a meal'], ['after_meal', 'After a meal']];
-// Why a control is disabled. LATER: a later milestone of the approved plan has it (M2 recipe editing, exercise and
-// trends; M3 sharing). NOT_OFFERED: the plan leaves it out (fasting timers are excluded by its scope boundary; recipe
-// import, weight goals, profile editing and custom measures are in no milestone).
-export const LATER = 'Coming in a later version';
-export const NOT_OFFERED = 'Not offered in Morselog';
-// The visible note for a disabled control, worded from its title: reason('Exercise', LATER) is
-// "Exercise: coming in a later version."
-export const reason = (what, why) => what + ': ' + why.charAt(0).toLowerCase() + why.slice(1) + '.';
-
 // What each App error code means to the person using the page. The code stays in data-code for tests.
 export const ERRORS = {
   invalid_amount: 'Enter an amount greater than 0 and no more than 10,000.',
   no_conversion: 'This food has no such unit. Choose g, oz, lb, kg or one of the food’s own portions.',
   day_completed: 'This day is marked complete. Reopen the day to change it.',
   invalid_state: 'That change does not fit the record’s current state. Reload to see where it stands.',
-  archived_food: 'This custom food is archived, so it cannot be logged, copied or changed.',
-  duplicate_name: 'You already have an active custom food with this name. Choose another name.',
-  invalid_range: 'Check the numbers: a minimum cannot be above the maximum, and limits cannot be negative.',
+  archived_food: 'This is archived, so it cannot be logged, copied, added or changed.',
+  recipe_cycle: 'A recipe cannot contain itself, directly or through another recipe.',
+  grant_exists: 'This person already has a share. Change that one instead.',
+  duplicate_name: 'That name is already in use. Choose another name.',
+  invalid_range: 'One of these numbers is outside what is allowed.',
   invalid_nutrient: 'That nutrient cannot have a target.',
   override_reason_required: 'This loosens a limit set by a professional. Give a reason to record it as an override.',
-  implausible_value: 'That reading is outside the plausible range for this unit. Check the value and unit.',
+  implausible_value: 'That value is outside the plausible range. Check the value and unit.',
   not_found: 'That record no longer exists. Reload to see the current diary.',
   invalid_arguments: 'Some of the details are missing or not in the expected form.',
   invalid_date_range: 'The end date is before the start date.',
-  range_too_large: 'Choose a range of at most 92 days.',
+  range_too_large: 'That period is too long. Choose a shorter one.',
   stale_version: 'This diary changed after you opened this form (another tab or the assistant saved a change).',
   idempotency_conflict: 'This form was already sent with different details. Reload before sending it again.',
   permission_denied: 'This action is not allowed in the current session.',

@@ -108,7 +108,10 @@ function checkFoods(d) {
   }
   for (const r of d.recipes) {
     checkVersions('Recipe ' + r.id, r.versions);
-    for (const v of r.versions) if (!(v.servings > 0)) bad('Recipe ' + r.id + ' needs a positive serving count.');
+    for (const v of r.versions) {
+      if (!(v.servings > 0)) bad('Recipe ' + r.id + ' needs a positive serving count.');
+      if (v.sizes) checkPortions('Recipe ' + r.id, [{label: v.serving_name || 'serving', grams: 1}, ...v.sizes]);
+    }
   }
 }
 
@@ -141,7 +144,7 @@ function checkTargets(d) {
 
 function checkBiometrics(d) {
   for (const b of d.biometrics) {
-    within('Reading ' + b.id, () => biometrics.checkReading(b.kind, b.unit, b.values, b.context));
+    within('Reading ' + b.id, () => biometrics.checkReading(b.kind, b.unit, b.values, b.context, d));
     if ((b.source === 'manual') !== (b.device_label === null)) bad('Reading ' + b.id + ': only device readings carry a device label.');
   }
 }
@@ -159,7 +162,7 @@ function validateSeed(ctx, d) {
     checkEntries(d, r);
     checkTargets(d);
     checkBiometrics(d);
-    areas.validate(d, {bad, within, resolver: r});
+    areas.validate(d, {bad, within, resolver: r, ctx});
   } catch (e) {
     if (e.code === 'invalid_seed') throw e;
     fail('invalid_seed', 'Seed rejected (' + (e.code || 'error') + '): ' + e.message);

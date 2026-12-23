@@ -20,6 +20,12 @@ function correctionIndex(state) {
   return index;
 }
 
+// Label values of a food with `per: 'ml'` (most branded drinks) are per 100 ml, and 1 ml counts as 1 g; such a food can
+// also be logged in ml and fl oz.
+const VOLUME = [{label: 'ml', grams: 1}, {label: 'fl oz', grams: 29.5735}];
+const portionsOf = food => (food.per !== 'ml' ? food.portions
+  : [...food.portions, ...VOLUME.filter(v => !food.portions.some(p => p.label === v.label))]);
+
 // A catalog food's serving is its first FDC portion, or 100 g when FDC lists none.
 function catalogServing(portions) {
   const p = portions[0];
@@ -35,7 +41,7 @@ function catalogVersion(index, id, v) {
   const release = data.get().releases.get(food.release);
   return {
     id, version: v, latest_version: latest, kind: 'catalog', name: food.name, category: food.category, status: 'active',
-    nutrients: values, portions: food.portions, serving: catalogServing(food.portions),
+    nutrients: values, portions: portionsOf(food), serving: catalogServing(food.portions),
     created_at: last ? last.at : null, note: last ? last.note : null,
     source: {dataset: release ? release.dataset : food.release, release: food.release, fdc_id: food.fdc_id},
     corrections: list.map(({id: _id, food_id: _food, ...rest}) => rest),
@@ -59,4 +65,55 @@ function applyCorrection(ctx, state, event) {
   return state;
 }
 
-module.exports = {base, isCatalogId, correctionIndex, catalogVersion, catalogServing, applyCorrection};
+// ---- index for search, ranking and suggestions ----------------------------------------------------
+// Built once per process, so a filter, a ranking or a suggestion over the whole catalog builds no nutrient objects.
+let foodIndex = null;
+// Names and queries compare without case, accents, apostrophes and hyphens: "coca cola" finds "Coca-Cola".
+const searchText = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’`]/g, '').replace(/[-‐–—\s]+/g, ' ').trim();
+// Restaurant and fast-food items of SR Legacy and the Survey set: "from fast food / restaurant", or a chain's name.
+const RESTAURANT = new RegExp('\\b(fast foods?|restaurants?)\\b|\\((mcdonalds|burger king|taco bell|wendys|kfc|subway)\\)|^(' +
+  ['applebees', 'arbys', 'burger king', 'carrabbas', 'chick fil a', 'cracker barrel', 'dennys', 'dominos', 'kfc', 'little caesars', 'mcdonalds',
+    'olive garden', 'on the border', 'papa johns', 'pizza hut', 'popeyes', 'subway', 't\\.g\\.i\\. fridays', 'taco bell', 'wendys'].join('|') + ')\\b');
+// What people take as a supplement and USDA lists: protein powders and shakes, nutrition drinks and powders, meal
+// replacements, electrolyte and hydration mixes. FoodData Central has no vitamin or mineral pills.
+const SUPPLEMENT = /\b(protein (powder|shake|supplement|isolate|drink)s?|nutrition(al)? (supplement|powder|drink|shake)s?|meal (replacement|supplement)s?|electrolytes? (drink|solution|mix|beverage|balance)|hydration|balancing electrolyte|protein [\d.]+ ?g\b.*\b(powder|shake|drink))/;
+function sourceGroup(food, text) {
+  const dataset = data.get().releases.get(food.release).dataset;
+  return /branded/i.test(dataset) ? 'branded' : RESTAURANT.test(text) ? 'restaurant' : 'common';
+}
+function index() {
+  if (foodIndex) return foodIndex;
+  const list = data.get().foodList, survey = new Set([...data.get().releases.values()].filter(r => /survey/i.test(r.dataset)).map(r => r.id));
+  const text = list.map(f => searchText(f.name));
+  foodIndex = {list, text, group: list.map((f, i) => sourceGroup(f, text[i])), survey: list.map(f => survey.has(f.release)), supplements: text.map(t => SUPPLEMENT.test(t)),
+    serving: Float64Array.from(list, f => { const p = f.portions[0]; return p ? p.grams : 100; }), at: new Map(list.map((f, i) => [f.id, i]))};
+  return foodIndex;
+}
+// Every catalog value per 100 g in one array, `width` numbers a food in nutrient_ids order (NaN = not reported), without
+// corrections. The packed text is read digit by digit: up to 15 digits over a power of ten is the exact Number.
+const TEN = Array.from({length: 23}, (_, i) => 10 ** i);
+function readPacked(text, out, at) {
+  let digits = 0, count = 0, decimals = -1, from = 0;
+  for (let i = 0; i <= text.length; i++) {
+    const c = i < text.length ? text.charCodeAt(i) : 44;
+    if (c >= 48 && c <= 57) { digits = digits * 10 + c - 48; count++; if (decimals >= 0) decimals++; }
+    else if (c === 46) decimals = 0;
+    else if (c === 44) {
+      if (i > from) out[at] = count > 15 ? Number(text.slice(from, i)) : digits / TEN[Math.max(decimals, 0)];
+      at++; digits = count = 0; decimals = -1; from = i + 1;
+    } else count = 99;      // an exponent or a sign
+  }
+}
+let table = null;
+function values() {
+  if (table) return table;
+  const {foodList, nutrient_ids} = data.get(), width = nutrient_ids.length, out = new Float64Array(foodList.length * width).fill(NaN);
+  foodList.forEach((f, i) => readPacked(f.packed, out, i * width));
+  return table = {out, width, at: new Map(nutrient_ids.map((id, k) => [id, k]))};
+}
+function valueAt(i, nutrient) {
+  const t = values(), v = t.out[i * t.width + t.at.get(nutrient)];
+  return Number.isNaN(v) ? undefined : v;
+}
+
+module.exports = {base, isCatalogId, correctionIndex, catalogVersion, catalogServing, applyCorrection, index, valueAt, searchText, isSupplement: name => SUPPLEMENT.test(searchText(name))};

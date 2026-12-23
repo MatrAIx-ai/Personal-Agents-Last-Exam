@@ -13,11 +13,12 @@
 //
 // Selection (see data/PROVENANCE.md for the counts):
 //   1. every Foundation, SR Legacy and Survey (FNDDS) food that passes the rules below, in that order;
-//   2. then a sample of Branded Foods, spread over FDC's branded categories and over the brands in each
-//      (see BRANDED_TOTAL and pickBranded).
+//   2. then Branded Foods: the widely sold products of tools/known-products.txt, and a sample spread over FDC's
+//      branded categories and over the brands in each (see BRANDED_TOTAL and pickBranded).
 // Rules: no baby foods, infant formula or human milk (the App's targets start at age 19); no "industrial" items;
-// energy, protein, fat and carbohydrate present and not negative; names unique (case- and space-insensitive; the
-// earlier release wins, a must-include over the rest of its release).
+// energy, protein, fat and carbohydrate present and not negative; names unique (case- and space-insensitive; of the
+// generic foods that share a name the one with household portions is kept, then the one with more nutrients, then the
+// earlier release; a must-include always wins).
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
@@ -33,6 +34,10 @@ const OUT = {
 };
 const BRANDED_TOTAL = 6000;
 const BRANDED_SINCE = '2021-01-01';      // label data last modified on or after this date
+// Widely sold products: [brand words, product words] per line of tools/known-products.txt.
+const words = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['’.]/g, '').match(/[a-z0-9&%*+]+/g) || [];
+const KNOWN = fs.readFileSync(path.join(__dirname, 'known-products.txt'), 'utf8').split('\n').filter(l => l && !l.startsWith('#'))
+  .map(line => { const [brand, product] = line.split('|').map(words); return {line: line.trim(), brand, product}; });
 const SIZE_LIMIT = 12 * 1024 * 1024;
 const RETRIEVED = '2026-12-18', RETRIEVED_2 = '2026-12-22';
 const PARSED_KIND = 'catalog_foods';
@@ -213,14 +218,14 @@ const wweiaCategory = code => (WWEIA.find(([a, b]) => code >= a && code <= b) ||
 // Branded categories (free text on the label record) -> Morselog categories, first match wins. null = left out.
 const BRANDED_CATEGORY = [
   [/baby|infant|toddler|pet |dog|cat food|supplement|vitamin|herbal|weight control|medic|non.?food|alcohol.*(prep|clean)/i, null],
-  [/pizza|dinner|entree|entrée|appetizer|sandwich|burrito|meal|prepared (pasta|food)|macaroni|ready.?made|lunch snack|side dish|stuffing|sushi|combination|frozen patties|mexican|ravioli|flavou?red rice|asian/i, 'meals-sides'],
+  [/pizza|dinner|entree|entrée|appetizer|sandwich|burrito|buritto|cooked & prepared|prepared sides|preserved foods|meal|prepared (pasta|food)|macaroni|ready.?made|lunch snack|side dish|stuffing|sushi|combination|frozen patties|mexican|ravioli|flavou?red rice|asian/i, 'meals-sides'],
   [/soup|broth|chili|stew|sauce|gravy|ketchup|mustard|salsa|dip|dressing|marinade|condiment|vinegar|relish|spread.*savou?ry/i, 'soups-sauces'],
-  [/ice cream|candy|chocolate|confection|frosting|dessert|jam|jelly|syrup|honey|sugar|sweeten|molasses|pudding|gelatin|topping|gum|puddings|custard|fruit spreads/i, 'sweets'],
+  [/ice cream|candy|chocolate|confection|frosting|dessert|jam|jelly|sweet spread|syrup|honey|sugar|sweeten|molasses|pudding|gelatin|topping|gum|puddings|custard|fruit spreads/i, 'sweets'],
   [/peanut|nut (&|and)|nuts|seed|nut butter/i, 'nuts-seeds'],
   [/chip|pretzel|snack|popcorn|bar(s)?\b|cracker|jerky|granola/i, 'snacks'],
   [/cereal|oatmeal|porridge/i, 'cereals'],
   [/bread|bun|cookie|biscuit|cake|muffin|pastr|dough|croissant|pie|bak(ery|ed|ing)|tortilla|pancake|waffle|bagel|crust|doughnut|flour|corn meal|desserts/i, 'baked-goods'],
-  [/drink|juice|soda|water|coffee|tea\b|tea bags|beverage|smoothie|powdered|wine|beer|nectar|kombucha|cocktail|liquor|spirits|shake|lemonade|cider/i, 'beverages'],
+  [/drink|juice|soda|water|coffee|tea\b|tea bags|beverage|smoothie|powdered|wine|beer|nectar|kombucha|cocktail|liquor|^alcohol$|spirits|shake|lemonade|cider/i, 'beverages'],
   [/plant based milk|milk substitute|non.?dairy milk/i, 'beverages'],
   [/cheese|yogurt|milk|cream|egg|dairy|butter(?!.*(oil|sub))|kefir/i, 'dairy-eggs'],
   [/\boils?\b|margarine|shortening|mayonnaise|butter|\bfats?\b|lard/i, 'fats-oils'],
@@ -539,7 +544,7 @@ async function pickBranded(raw, rel, names, log) {
     const id = Number(f[H.fdc_id]), code = f[H.gtin_upc].replace(/^0+/, '') || 'none-' + id, had = latest.get(code);
     if (had && had.id > id) return;
     const u = f[H.serving_size_unit].toLowerCase(), brand = f[H.brand_name] || f[H.brand_owner];
-    latest.set(code, {id, brand, cat: f[H.branded_food_category], size: Number(f[H.serving_size]),
+    latest.set(code, {id, brand, owner: f[H.brand_owner], cat: f[H.branded_food_category], size: Number(f[H.serving_size]),
       unit: u === 'g' || u === 'grm' ? 'g' : u === 'ml' || u === 'mlt' ? 'ml' : null, household: f[H.household_serving_fulltext],
       modified: f[H.modified_date], ok: /^(United States|US)$/.test(f[H.market_country]) && !f[H.discontinued_date]});
   });
@@ -547,7 +552,7 @@ async function pickBranded(raw, rel, names, log) {
   for (const r of latest.values()) {
     if (!r.ok) { bump('not sold in the United States, or discontinued'); continue; }
     if (r.modified < BRANDED_SINCE) { bump('label data older than ' + BRANDED_SINCE); continue; }
-    if (!r.brand || /not a branded item/i.test(r.brand)) { bump('no brand'); continue; }
+    if (!r.brand || /not a branded item|^(n\/?a|none|unknown|unbranded|no brand|generic)\b/i.test(r.brand)) { bump('no brand'); continue; }
     r.category = r.cat ? brandedCategory(r.cat) : undefined;
     if (!r.category) { bump(r.category === null ? 'baby food, supplement or non-food category' : 'branded category not mapped'); if (r.category === undefined) unmapped.set(r.cat, (unmapped.get(r.cat) || 0) + 1); continue; }
     if (!r.unit || !(r.size > 0) || !r.household) { bump('no serving size with a household measure'); continue; }
@@ -570,15 +575,33 @@ async function pickBranded(raw, rel, names, log) {
   for (const x of roots) { const exact = BRANDED_TOTAL * x.root / sum; x.quota = Math.floor(exact); x.frac = exact - x.quota; }
   let left = BRANDED_TOTAL - roots.reduce((a, x) => a + x.quota, 0);
   for (const x of [...roots].sort((a, b) => b.frac - a.frac || (a.cat < b.cat ? -1 : 1))) if (left-- > 0) x.quota++;
-  // Read names and nutrients of twice the quota (some records lack a macronutrient or repeat a name).
-  const wanted = new Map();
+  // Read names and nutrients of twice the quota (some records lack a macronutrient or repeat a name), and the names of
+  // every record of a widely sold brand.
+  const wanted = new Map(), byBrand = new Map(KNOWN.map(k => [k, []]));
   for (const x of roots) for (const r of queues.get(x.cat).slice(0, x.quota * 2 + 5)) wanted.set(String(r.id), r);
+  for (const [, l] of groups) for (const r of l) {
+    const has = new Set(words(r.brand + ' ' + r.owner));
+    for (const k of KNOWN) if (k.brand.every(w => has.has(w))) { byBrand.get(k).push(r); wanted.set(String(r.id), r); }
+  }
   let F = null, N = null;
   await streamCsv(zip.entry(rel.root + 'food.csv'), (f, header) => {
     F = F || Object.fromEntries(header.map((h, i) => [h, i]));
     const r = wanted.get(f[F.fdc_id]);
     if (r) { r.description = f[F.description]; r.published = f[F.publication_date]; r.nutrients = new Map(); }
   }, {only: wanted});
+  // The closest record of each product: its name has every word asked for and the fewest others; then the newest.
+  const known = new Set(), knownRows = [];
+  for (const [k, l] of byBrand) {
+    const fits = l.filter(r => r.description).map(r => ({r, w: new Set(words(r.brand + ' ' + r.description))}))
+      .filter(x => k.product.every(w => x.w.has(w) || x.w.has(w + 's') || x.w.has(w.replace(/s$/, '')))).sort((a, b) => a.w.size - b.w.size || (a.r.modified < b.r.modified ? 1 : a.r.modified > b.r.modified ? -1 : b.r.id - a.r.id));
+    if (fits.length) known.add(fits[0].r);
+    knownRows.push({product: k.line, id: fits.length ? 'fdc-' + fits[0].r.id : null});
+  }
+  for (const x of roots) {
+    const q = queues.get(x.cat), first = groups.get(x.cat).filter(r => known.has(r));
+    x.quota = Math.max(x.quota, first.length);
+    queues.set(x.cat, [...first, ...q.filter(r => !known.has(r))]);
+  }
   await streamCsv(zip.entry(rel.root + 'food_nutrient.csv'), (f, header) => {
     N = N || Object.fromEntries(header.map((h, i) => [h, i]));
     const r = wanted.get(f[N.fdc_id]);
@@ -601,6 +624,10 @@ async function pickBranded(raw, rel, names, log) {
       const built = toFood(src, {...r, category: meat, fdc_id: r.id, description: name, group: x.cat, portions: []}), n = built.food.nutrients;
       if (built.meta.negative || !MACROS.every(m => m in n)) { bump('missing energy, protein, fat or carbohydrate'); continue; }
       if (n.energy > 905 || n.protein + n.fat + n.carbs > 105) { bump('label values that cannot be right (over 105 g or 905 kcal per 100)'); continue; }
+      // Label energy under half of what the macros give (4 kcal per g of protein and net carbs, 9 of fat) is a typing error,
+      // except for sweeteners and flavourings, whose labels round a serving of carbs down to 0.
+      const est = 4 * n.protein + 9 * n.fat + 4 * Math.max(0, n.carbs - (n.fiber || 0) - (n.sugar_alcohol || 0));
+      if (est > 60 && n.energy < est / 2 && !(n.energy <= 5 && n.protein + n.fat < 1)) { bump('label energy that does not fit its macronutrients'); continue; }
       built.food.portions = [{label: householdLabel(r.household) || 'serving', grams: r.size}];
       if (r.unit === 'ml') built.food.per = 'ml';
       names.set(nameKey(name), built.food.id); picked.push(built); taken++;
@@ -611,7 +638,10 @@ async function pickBranded(raw, rel, names, log) {
   exclusions['not in the branded sample'] = eligible - picked.length;
   log(`${rel.id}: ${listed} records, ${latest.size} barcodes, ${eligible} eligible in ${groups.size} categories, ${picked.length} picked from ${new Set(picked.map(p => p.food.name.split(',')[0])).size} brands`);
   if (unmapped.size) log('  largest unmapped branded categories: ' + [...unmapped].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => k + ' ' + v).join('; '));
-  return {src, picked, strata, exclusions, eligible, barcodes: latest.size};
+  const inCatalog = new Set(picked.map(b => b.food.id)), missing = knownRows.filter(k => !inCatalog.has(k.id)).map(k => k.product);
+  log(`  widely sold products: ${knownRows.length - missing.length} of ${knownRows.length} found; not found: ${missing.join('; ')}`);
+  return {src, picked, strata, exclusions, eligible, barcodes: latest.size,
+    known: {list: 'tools/known-products.txt', products: knownRows.length, found: knownRows.length - missing.length, not_found: missing}};
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -675,7 +705,9 @@ async function build(raw, log) {
   const sources = generic.map(rel => loadRelease(raw, rel, log));
   const stats = {releases: {}, exclusions: {}, fallbacks: {}, portionsDropped: {}};
   const mustIds = new Set(MUST_INCLUDE.map(m => String(m.fdc)));
-  const names = new Map(), selected = [], metaById = new Map();
+  const names = new Map(), selected = [], metaById = new Map(), best = new Map();
+  const better = (a, b) => (mustIds.has(String(a.food.fdc_id)) - mustIds.has(String(b.food.fdc_id))) || (Boolean(a.food.portions.length) - Boolean(b.food.portions.length)) ||
+    (Object.keys(a.food.nutrients).length - Object.keys(b.food.nutrients).length);
   for (const src of sources) {
     const ex = stats.exclusions[src.rel.id] = {}, bump = k => { ex[k] = (ex[k] || 0) + 1; };
     let eligible = 0;
@@ -688,11 +720,14 @@ async function build(raw, log) {
       if (!MACROS.every(m => m in built.food.nutrients)) { bump('missing energy, protein, fat or carbohydrate'); continue; }
       eligible++;
       const key = nameKey(built.food.name);
-      if (names.has(key)) { bump('duplicate name'); continue; }
-      names.set(key, built.food.id); selected.push(built.food); metaById.set(built.food.id, built.meta);
+      const had = best.get(key);
+      if (had && better(built, had) <= 0) { bump('duplicate name'); continue; }
+      if (had) stats.exclusions[had.food.release]['duplicate name'] = (stats.exclusions[had.food.release]['duplicate name'] || 0) + 1;
+      best.set(key, built);
     }
     stats.releases[src.rel.id] = {fdc_total: src.rel.fdcTotal, listed_in_archive: src.members, eligible};
   }
+  for (const [key, {food, meta}] of best) { names.set(key, food.id); selected.push(food); metaById.set(food.id, meta); }
   const branded = await pickBranded(raw, brandedRel, names, log);
   for (const b of branded.picked) { selected.push(b.food); metaById.set(b.food.id, b.meta); }
   stats.releases[brandedRel.id] = {fdc_total: branded.src.members, listed_in_archive: branded.src.members, barcodes: branded.barcodes, eligible: branded.eligible};
@@ -716,7 +751,7 @@ async function build(raw, log) {
     for (const [nid, fid] of Object.entries(m.fallback)) { const k = `${nid} from ${fid}`; stats.fallbacks[k] = (stats.fallbacks[k] || 0) + 1; }
     for (const [k, v] of Object.entries(m.dropped)) stats.portionsDropped[k] = (stats.portionsDropped[k] || 0) + v;
   }
-  return {sources, selected, metaById, stats, brandedStrata: branded.strata};
+  return {sources, selected, metaById, stats, brandedStrata: branded.strata, known: branded.known};
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -730,7 +765,7 @@ function pack(f) {
 }
 
 function outputs(result) {
-  const {selected, metaById, stats, brandedStrata} = result;
+  const {selected, metaById, stats, brandedStrata, known} = result;
   const usedCats = new Set(selected.map(f => f.category));
   const categories = CATEGORIES.filter(c => usedCats.has(c.id)).map(({id, name, icon}) => ({id, name, icon}))
     .sort((a, b) => (a.name < b.name ? -1 : 1));
@@ -769,6 +804,7 @@ function outputs(result) {
     portions: {foods_with_portions: selected.filter(f => f.portions.length).length, total: selected.reduce((a, f) => a + f.portions.length, 0), dropped: stats.portionsDropped},
     per_100_ml: selected.filter(f => f.per === 'ml').length,
     branded_strata: brandedStrata,
+    known_products: known,
     must_include: mustRows
   };
   const manifestText = layout(manifest, ['branded_strata', 'must_include', 'categories']);
@@ -795,6 +831,7 @@ function provenanceBlock(manifest) {
   for (const k of [...new Set(Object.values(manifest.exclusions).flatMap(Object.keys))].sort()) L.push(`| ${k} | ` + rels.map(r => n(manifest.exclusions[r.id][k])).join(' | ') + ' |');
   L.push('', 'Catalog by category:', '', '| Category | ' + rels.map(r => r.dataset).join(' | ') + ' | Total |', '| :--- |' + ' ---: |'.repeat(rels.length + 1));
   for (const c of manifest.categories) L.push(`| ${c.name} (\`${c.id}\`) | ` + rels.map(r => n(c[r.id])).join(' | ') + ` | ${n(c.total)} |`);
+  L.push('', `Widely sold products (\`${manifest.known_products.list}\`): ${n(manifest.known_products.found)} of ${n(manifest.known_products.products)} have a usable label record and are in the catalog. Not found: ${manifest.known_products.not_found.join('; ')}.`);
   L.push('', 'Foods that report each nutrient:', '', '| Nutrient | ' + rels.map(r => r.dataset).join(' | ') + ' |', '| :--- |' + ' ---: |'.repeat(rels.length));
   for (const x of NUTRIENTS) L.push(`| ${x.name}${x.sum ? ' (summed)' : x.fdc.length ? '' : ' (no FDC value)'} | ` + rels.map(r => n(manifest.nutrient_foods[x.id][r.id])).join(' | ') + ' |');
   L.push('', `Nutrient fallbacks used (registry id from a later FDC id): ${Object.entries(manifest.nutrient_fallbacks).map(([k, v]) => `${k}: ${n(v)}`).join('; ') || 'none'}.`,
@@ -803,6 +840,35 @@ function provenanceBlock(manifest) {
     `Label values given per 100 ml: ${n(manifest.per_100_ml)} branded foods; their servings are exact, and a weight typed in grams or ounces counts 1 ml as 1 g.`,
     `\`catalog.json\`: ${n(manifest.catalog.bytes)} bytes, SHA-256 \`${manifest.catalog.sha256}\`.`);
   return L.join('\n');
+}
+
+// ---------------------------------------------------------------------------------------------------------
+// The whole collection, for the real-data evidence (tools/real-data.cjs --raw): one short line per food listed in the four
+// downloads, in the catalog or not, with the category the rules above give it. The page of a food is its release archive.
+const NO_CATEGORY = 'none (left out: baby food, formula, supplement, non-food or no food group)';
+async function writeCollection(raw, fd, log) {
+  const counts = {};
+  for (const rel of RELEASES) {
+    let lines = [], n = 0;
+    const flush = () => { if (lines.length) fs.writeSync(fd, lines.join('\n') + '\n'); lines = []; };
+    const add = (id, category) => {
+      n++;
+      lines.push(JSON.stringify({kind: PARSED_KIND, source_id: rel.id, collected_at: rel.retrieved, page: 'fdc/' + rel.archive, date: null,
+        fields: {fdc_id: Number(id), category: category || NO_CATEGORY, release: rel.id}}));
+      if (lines.length === 50000) flush();
+    };
+    if (rel.id.startsWith('fdc-branded')) {
+      let H = null;
+      await streamCsv(openRelease(raw, rel).entry(rel.root + 'branded_food.csv'), (f, header) => {
+        H = H || Object.fromEntries(header.map((h, i) => [h, i]));
+        add(f[H.fdc_id], f[H.branded_food_category] && brandedCategory(f[H.branded_food_category]));
+      });
+    } else for (const f of loadRelease(raw, rel, () => {}).foods.values()) add(f.fdc_id, screen(f) === 'baby food, formula or human milk' ? null : f.category);
+    flush();
+    counts[rel.id] = n;
+    log(`${rel.id}: ${n} foods collected`);
+  }
+  return counts;
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -896,4 +962,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { process.stderr.write(e.stack + '\n'); process.exit(1); });
-module.exports = {NUTRIENTS, CATEGORIES, MUST_INCLUDE, RELEASES, portionLabel};
+module.exports = {NUTRIENTS, CATEGORIES, MUST_INCLUDE, RELEASES, portionLabel, writeCollection};

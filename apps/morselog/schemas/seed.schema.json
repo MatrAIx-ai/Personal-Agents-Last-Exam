@@ -867,6 +867,40 @@
                 "created_at": {
                   "type": "string",
                   "format": "date-time"
+                },
+                "serving_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "sizes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      },
+                      "grams": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "grams"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 1,
+                  "maxItems": 10
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 0,
+                  "maxLength": 2000
                 }
               },
               "required": [
@@ -4841,10 +4875,55 @@
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
           },
           "kind": {
-            "enum": [
-              "weight",
-              "blood_pressure",
-              "glucose"
+            "anyOf": [
+              {
+                "enum": [
+                  "weight",
+                  "body_fat",
+                  "lean_mass",
+                  "body_water",
+                  "waist",
+                  "hips",
+                  "chest",
+                  "neck",
+                  "upper_arm",
+                  "thigh",
+                  "body_temperature",
+                  "blood_pressure",
+                  "resting_heart_rate",
+                  "heart_rate_variability",
+                  "oxygen_saturation",
+                  "respiratory_rate",
+                  "vo2_max",
+                  "steps",
+                  "glucose",
+                  "hba1c",
+                  "ketones",
+                  "cholesterol_total",
+                  "ldl_cholesterol",
+                  "hdl_cholesterol",
+                  "triglycerides",
+                  "vitamin_d_25oh",
+                  "vitamin_b12_serum",
+                  "ferritin",
+                  "iron_serum",
+                  "hemoglobin",
+                  "tsh",
+                  "creatinine",
+                  "uric_acid",
+                  "crp",
+                  "sleep",
+                  "sleep_quality",
+                  "mood",
+                  "energy_level",
+                  "stress",
+                  "pain"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "^cm-[A-Za-z0-9_.:-]{1,97}$"
+              }
             ]
           },
           "taken_at": {
@@ -4868,19 +4947,18 @@
               },
               "glucose": {
                 "type": "number"
+              },
+              "value": {
+                "type": "number"
               }
             },
             "required": [],
             "additionalProperties": false
           },
           "unit": {
-            "enum": [
-              "kg",
-              "lb",
-              "mmHg",
-              "mg/dL",
-              "mmol/L"
-            ]
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
           },
           "context": {
             "anyOf": [

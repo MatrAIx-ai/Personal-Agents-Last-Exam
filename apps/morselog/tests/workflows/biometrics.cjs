@@ -87,7 +87,7 @@ test('biometrics: readings need fields and units that fit their kind', () => {
   refuses(f, () => add(f, {kind: 'blood_pressure', unit: 'mmHg', systolic: 120}), 'invalid_arguments');
   refuses(f, () => add(f, {kind: 'glucose', unit: 'mg/dL', glucose: 96}), 'invalid_arguments');
   refuses(f, () => add(f, {kind: 'weight', unit: 'kg', weight: 70, context: 'fasting'}), 'invalid_arguments');
-  schemaRefuses(f, T('biometrics.add'), {kind: 'weight', unit: 'stone', weight: 11, taken_at: AT});
+  refuses(f, () => add(f, {kind: 'weight', unit: 'stone', weight: 11}), 'invalid_arguments');
   schemaRefuses(f, T('biometrics.add'), {kind: 'weight', unit: 'kg', weight: 70, taken_at: '2026-11-18'});
   add(f, {kind: 'blood_pressure', unit: 'mmHg', systolic: 120, diastolic: 80});   // pulse is optional
 });

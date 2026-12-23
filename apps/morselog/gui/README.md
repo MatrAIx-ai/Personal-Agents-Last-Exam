@@ -9,7 +9,7 @@ every change is a `morselog.*` tool call.
 ## Running it
 
 ```sh
-node runtime/web/server.cjs --app morselog --registry apps/morselog/registry.json \
+node runtime/web/server.cjs --app morselog --registry morselog.registry.json \
   --run my-run --state-dir .state --profile sandbox
 ```
 
@@ -39,41 +39,40 @@ opens next to the original product.
 
 ## Pages and dialogs
 
+Every rail item opens a page, and every control works. The rail follows the reference's order.
+
 | Path | Page |
 |---|---|
-| `/diary/YYYY-MM-DD` (`/`, `/diary` open today) | Diary: a visually hidden title ("Diary, Mon, Nov 16, 2026"), toolbar, four meals whose headers sum their entries (Breakfast on Nov 16 reads "304 kcal • 10 g protein • 58 g carbs • 5 g fat"), biometrics and note rows, the day's energy rings and macro bars, nutrient targets (day score, key nutrients, six nutrient tables), date card with calendar, targets-in-effect card, day status |
-| `/foods/custom[?q=…&sort=name]`, `/foods/custom/<id>` | Custom foods list (every active food in a scrolling box, "Last changed first" or "Name, A to Z", search; with the default seed, custom foods: 40 in the seed, 37 active and listed) and detail (nutrition facts, all nutrients, versions, edit, archive, log). An unknown ID shows "Custom food not found" with Back to Custom Foods |
-| `/foods/recipes[?q=…&sort=name]`, `/foods/recipes/<id>` | Recipes list (the same layout) and read-only detail (ingredients, nutrition per serving, versions, log). An unknown ID shows "Recipe not found" with Back to Custom Recipes |
-| `/targets[?date=…&tab=…&macro=…]` | Targets: energy and macro split (Ratios or Fixed Targets), weight and its 90-day trend, the read-only profile (sex, age and birth date, height, activity level, latest weight, life stage, time zone), the sources of the defaults, nutrient targets by group, target history |
+| `/dashboard` | Streaks, counts, energy history, weight with its goal and trend, fasting, last week's nutrients, quick add |
+| `/diary/YYYY-MM-DD` (`/`, `/diary` open today) | Toolbar (food, exercise, biometric, note, fast, day actions), meals whose headers sum their entries, exercise, biometrics, fasts and note rows; Day's Energy as rings or numbers (eaten, burned, left); nutrient targets with target scores, key nutrients, the nutrient tables and nutrient balances; date card with calendar, target for the day, water card, day status |
+| `/trends/charts`, `/trends/report`, `/trends/print`, `/trends/snapshots` | Charts of any nutrient or measure; averages against targets with CSV export; the print view; two periods or days side by side |
+| `/foods/custom[/<id>]` | Custom foods: list, detail with nutrition facts and versions, create, edit, archive, log |
+| `/foods/recipes[/new, /<id>, /<id>/edit]` | Recipes: list, detail, the editor with live nutrition, import from pasted text |
+| `/foods/meals`, `/foods/repeat` | Saved meals; items that repeat on chosen weekdays |
+| `/foods/suggest`, `/foods/finder`, `/foods/search` | Foods that fill a day's unmet targets; foods ranked by a nutrient; search with full details of a food |
+| `/targets[?date=…&tab=…&macro=…]` | Energy and macros (ratios, fixed grams, keto split), weight goal, energy you use, nutrient targets with what the diary shows, profile, target history |
+| `/more/macros`, `/more/fasting`, `/more/display` | Macro templates by weekday; the fasting timer, history and statistics; display settings |
+| `/more/devices`, `/more/sharing[/preview/<id>]`, `/more/referrals`, `/more/account` | Device readings; shares, their preview and proposals; an invitation to copy; the account and its data |
+| `/plans`, `/support`, `/about/privacy`, `/about/terms`, `/about/sources`, `/about/morselog` | What the account includes; help topics with search; about pages and data sources |
+
+An unknown food or recipe shows a not-found page with the way back to its list; an unknown address shows "Page not found".
+
+A live device connection, a payment, a referral reward and progress photos cannot exist in an offline App. Their pages are there and say so.
+
+**Width.** Above 1420 px the diary has its right column; below, those cards sit above the diary. Below 1120 px the
+nutrient tables are one column. Below 900 px the rail is a menu behind the button in the top strip, and below 640 px rows
+take two lines. No page scrolls sideways from 1920 down to 390 px; a wide table scrolls inside its card.
 
 The top strip shows the page, today and the account's name. The name and the time zone come from the App
-(`account` in `morselog.diary.get`, `profile` in `morselog.targets.get`); every time is shown in that zone, never
-the browser's. A first visit to a page that reads neither (a food or recipe page) reads today's diary once for them.
+(`account` in `morselog.diary.get`, `profile` in `morselog.targets.overview`); every time is shown in that zone, never
+the browser's. A first visit to a page that reads neither reads today's diary once for them.
 
-Both list pages are one `morselog.foods.search` call (scope `custom` or `recipes`, limit 50) with `sort: "recent"`
-(the newest change first) or `sort: "name"`, in the order the App returns. The search box sends its words as the
-query, and the sort menu keeps the query.
-
-Dialogs: Add Food (search, All / Common Foods / Custom / Recipes tabs, results in the App's order with a Source
-column, the first 20 matches with Show more for up to 50, the most `morselog.foods.search` returns (above 50 it says
-so and asks for more of the name; `more=1` keeps it in the address), nutrient filter, unit list limited to the food's own units, live preview), Edit Diary Entry (amount, unit,
-meal, date, delete), Copy meal or day, Day Note, Add and Edit Biometric (below), Create and Edit Custom Food (an empty
-required field is marked "Required" in place and nothing is sent), Edit nutrient target (with the override reason a
-professional limit needs), and Edit energy and macro targets (shares that do not add up to 100% are named as such).
-Complete and Reopen are on the day card, the banner and the day menu. While a dialog is open the whole page is
-dimmed, rail included, down its full length (`html.has-modal .shell::after`; the dialog's own `::backdrop` covers
-only the window). Escape closes a dialog, and the diary's calendar popup.
-
-Add Biometric has two steps. It opens on a picker: a full-width search box over the measures (it also finds them by
-words such as "bp", "sugar" or "kg"; Enter opens the first match), the tabs Recently used and All measures, a
-"Custom measure" action on the right that is disabled "Not offered in Morselog", and a bordered panel listing the
-measures with their icons. Recently used lists the measures read in the 92 days up to the day, newest first, each with
-its latest reading and its date and time; All measures lists Weight, Blood Pressure and Blood Glucose with their
-units. ADD TO DIARY waits for a measure. Choosing one opens the form: the values, unit (and context for glucose), date
-and time, and that measure's recent readings on the right; Back returns to the picker. One
-`morselog.biometrics.list` read serves both steps. Editing a reading, Add weight on Targets and a direct
-`?add=biometric&kind=…` open the form at once; the picker keeps its tab and search in the address
-(`?add=biometric&tab=all&q=…`), so a reload reopens the same step.
+**Dialogs.** Add Food has the tabs All, Favorites, Common Foods, Beverages, Supplements, Branded, Restaurants, Custom, Meals and Recipes, a nutrient
+filter, a unit list limited to the food's own units and a live preview. It lists the first 20 matches, and Show more lists up
+to 50, the most `morselog.foods.search` returns. Add Biometric and Add Exercise open on a picker (search, tabs, groups) and
+then a form, each with a way to add one of your own. Their state is in the address (`?add=food&q=…`,
+`?add=biometric&tab=…&kind=…`, `?add=exercise&…`), so a reload reopens the same step. While a dialog is open the whole
+page is dimmed. Escape closes a dialog and the calendar.
 
 How some values read. The Source column names the FoodData Central dataset, "USDA Foundation" or "USDA SR
 Legacy", when `morselog.foods.search` reports it for an item (field `source.dataset`), so near-identical names from
@@ -91,31 +90,14 @@ is sent; the raw schema text of `invalid_arguments` is never shown. Names, notes
 `textContent` only. The DOM helpers (`h()`, `s()`, `clear()` and a dialog's `body`/`foot`) drop null, undefined and
 false children, so an optional part that is left out never shows as the text "null".
 
-## Not in v1
-
-These controls are visible but disabled. Each has its reason as its title and points (`aria-describedby`) at a
-visible line that states the same reason. There are two reasons (`LATER` and `NOT_OFFERED` in `src/meta.js`):
-
-- "Coming in a later version", for what a later milestone of the approved plan brings: Trends (Charts, Nutrition
-  Report, Food Report) in the rail (M2 trends and export), EXERCISE in the diary toolbar and Exercise in the rail
-  (M2), Sharing in the rail (M3), and CREATE RECIPE and Edit recipe (M2 recipe editing).
-- "Not offered in Morselog", for what the plan leaves out: FAST in the diary toolbar and Fasting in the rail
-  (fasting timers are excluded by the plan's scope boundary), and IMPORT RECIPE, weight goals, Edit profile and
-  Custom measure in Add Biometric, which are in no milestone.
-
-Water tracking and account settings are left out entirely.
-
-One control is disabled by the day's state rather than by the plan: a meal's copy button while the meal has no foods.
-Its title is "This meal has no foods to copy", and it points at the meal's line "No foods logged, so there is nothing
-to copy".
-
 ## Files
 
 - `index.html`, `app.js`: the document and the controller entry.
 - `src/router.js`: path routes; reload, back/forward and direct visits rebuild the same page from the URL.
 - `src/bridge.js`: `/session` and `/api/call`, the call queue and versioned write forms.
 - `src/shell.js`, `src/pages/*.js`, `src/dialogs/*.js`, `src/dialog.js`: the navigation rail, the pages and the dialogs.
-- `src/charts.js`: rings, bars and the line chart, drawn as SVG.
+  `src/areas/*.js` lists each area's routes, and `styles/*.css` holds its styles beside the shared `style.css`.
+- `src/charts.js`: rings, bars and time charts, drawn as SVG.
 - `src/format.js`, `src/meta.js`: dates, times in the account's zone and numbers, plus display names for categories,
   meals, nutrients and error codes.
 - `public/icons/*.svg`, `public/favicon.svg`: original icons (22 food categories, meals, navigation, toolbar, actions).
@@ -142,11 +124,20 @@ output of the last run is `evidence/layout/wording-audit.txt`.
 
 ## Browser tests
 
-`tests/browser/gui.test.cjs` holds 17 `node:test` tests. They share one Host loaded with `seeds/default.json` and
-one Chromium context, and they rewrite `evidence/sequences/<workflow>/NN-<step>.png` and `steps.md` on every run
-(with `-e MORSELOG_SEQUENCES_DIR=<dir>` they write them to `<dir>` instead and leave the committed ones alone).
-They need Playwright for Node. `<pwnode>` is a folder whose `node_modules` holds the `playwright` package. Run
-them from the repository root:
+| File | What it covers |
+|---|---|
+| `tests/browser/gui.test.cjs` | The diary, Add Food, biometrics, custom foods, recipes and targets; every rail item; every page at 1920, 1600, 1280, 1000 and 390 px; conflicts, outside changes, addresses, error codes and forbidden requests. It writes the evidence sequences |
+| `tests/browser/activity.test.cjs` | Exercise, water and fasting |
+| `tests/browser/body.test.cjs` | Macros, weight goal, energy use, nutrient targets, profile, macro schedule, display settings, custom measures |
+| `tests/browser/meals.test.cjs` | Recipe editor and import, saved meals, repeating items, food sources, suggestions, finder, search |
+| `tests/browser/reports.test.cjs` | Dashboard, charts, report, export, print view, snapshots |
+| `tests/browser/sharing.test.cjs` | Shares, preview, proposals, account, devices, referrals, support, about pages |
+| `tests/browser/tour.test.cjs` | One walk through each area added in version 2, writing its evidence sequence |
+| `tests/browser/sweep.test.cjs` | Clicks every kind of control on 34 pages and in their dialogs at 1920, 1280 and 390 px. With `MORSELOG_SWEEP_DIR` it records what each click did; `tools/sweep-report.cjs` turns that into `evidence/sweep/controls.md` |
+
+Each file starts its own Host with `seeds/default.json` and reads every change back through a separate Agent MCP connection.
+They need Playwright for Node: `<pwnode>` is a folder whose `node_modules` holds the `playwright` package. Run them from the
+repository root, one file at a time or several at once:
 
 ```sh
 docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp -e NODE_PATH=/deps/node_modules \
@@ -154,42 +145,18 @@ docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp -e NODE_P
   node --test --test-reporter=spec apps/morselog/tests/browser/gui.test.cjs
 ```
 
-Pass the file path, not the folder: Node 22 doesn't expand a folder given to `--test`. The run takes about
-5 minutes and writes 14 sequences of 1600 × 1000 screenshots. `support/png.cjs` re-encodes each one losslessly
-(no row filter, deflate level 9; the pixels are unchanged), which makes them about a fifth smaller than Chromium
-writes them. The commit, seed hash, image digest and result of the run behind the committed evidence are in
-[`../evidence/README.md`](../evidence/README.md).
-`--network host` only lets the container reach the Host on 127.0.0.1. Nothing is published.
+Pass file paths, not the folder: Node 22 doesn't expand a folder given to `--test`. `--network host` only lets the
+container reach the Host on 127.0.0.1; nothing is published.
 
-Besides the workflows, the tests check:
-- that no page or dialog they open shows the text "null" or "undefined" or contains "NaN" (`support/browser.cjs`
-  `strayText`, run each time the GUI settles; the last test fails on any finding);
-- the approved plan's accepted cases with its exact values, through the GUI: 150 g of a food logged to Lunch on
-  2026-11-16 (Add Food), the nutrient filter example (chicken, sodium less than 140 mg per serving: 24 of 60), a 132/84 mmHg reading stored, and systolic 400 refused with `implausible_value` and nothing
-  stored (Add Biometric, opened directly as `?add=biometric&kind=blood_pressure`);
-- that each disabled control's title is its own reason and its visible note states that reason (Exercise and
-  Fast, the rail items, CREATE RECIPE and IMPORT RECIPE, Edit recipe, Edit profile, weight goals, Custom measure, and
-  the copy button of an empty meal);
-- Show more in Add Food: 20 matches, then all 33 for "apple" (kept across a reload), and the first 50 of 60 for
-  "chicken" with the note to narrow the search;
-- the Add Biometric picker: the search box, the two tabs, the disabled Custom measure with its reason, the Recently
-  used measures and their latest readings against `morselog.biometrics.list`, search, Enter, Back, and the picker's
-  address state across a reload;
-- that an empty amount in Add Food and Edit Diary Entry is refused in the form with the same message as 0 and
-  nothing is sent; that a macro split adding to 105% is named as such; that Escape closes the calendar popup; and
-  that an unknown food or recipe address shows a not-found page with the way back;
-- the meal header lines against the App's entry macros;
-- the diary's hidden title, the "×" before a portion that starts with a number, and that the macro rows of the
-  nutrient tables show the energy card's percents;
-- the Source column of the "apple" results against the App's items;
-- that creating a custom food with an empty required field marks that field and sends nothing;
-- the account's name and time zone (a reading entered at 7:30 shows as 7:30 AM);
-- the Profile card fields;
-- the whole custom-food and recipe lists in the App's Most Recent order, and switching to Name and back;
-- the "apple" results in the App's order, with a raw apple first;
-- the dialog shade running the full page length;
-- how the page shows each App error code. Those replies are injected by the test with `page.route` (each carries
-  `injected_by_test`, and `steps.md` says "response injected by the test" in its Receipt). The approved Diary error
-  case, `no_conversion`, cannot be sent from the page, whose unit lists hold only the food's own units; the test
-  sends it once through the page's own bridge module (`import('/src/bridge.js')` in `page.evaluate`) and records
-  the App's real reply.
+`gui.test.cjs` and `tour.test.cjs` rewrite `evidence/sequences/<workflow>/NN-<step>.png` and `steps.md` (1600 × 1000) on every run. With
+`-e MORSELOG_SEQUENCES_DIR=<dir>` they write to `<dir>` and leave the committed ones alone. `support/png.cjs` re-encodes
+each picture losslessly, which makes it about a fifth smaller. [`../evidence/README.md`](../evidence/README.md) names the
+commit, seed, image and result behind the committed evidence.
+
+Every file fails on a console error, and on a page or dialog that shows the text "null", "undefined" or "NaN"
+(`support/browser.cjs` `strayText`, run each time the page settles).
+
+The error-code test shows how the page words each App error. It injects those replies with `page.route`; each carries
+`injected_by_test`, and `steps.md` says "response injected by the test". The page cannot send the approved Diary error case,
+`no_conversion`, because its unit lists hold only the food's own units. The test sends it once through the page's own bridge
+module and records the App's real reply.

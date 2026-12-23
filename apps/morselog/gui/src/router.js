@@ -6,10 +6,9 @@
 import {connect, read} from './bridge.js';
 import {h, icon, link} from './dom.js';
 import {buildShell, setActive, setToday, setAccount} from './shell.js';
-import {errorText} from './meta.js';
+import {errorText, nameMeals} from './meta.js';
 import {isDate} from './format.js';
 import {diaryPage} from './pages/diary.js';
-import {customFoodsPage, customFoodPage, recipesPage, recipePage} from './pages/foods.js';
 import {targetsPage} from './pages/targets.js';
 import {routes as activityRoutes} from './areas/activity.js';
 import {routes as bodyRoutes} from './areas/body.js';
@@ -17,17 +16,12 @@ import {routes as mealsRoutes} from './areas/meals.js';
 import {routes as reportsRoutes} from './areas/reports.js';
 import {routes as sharingRoutes} from './areas/sharing.js';
 
-const ID = '([A-Za-z0-9][A-Za-z0-9_.:-]{0,99})';
 const ROUTES = [
   ...activityRoutes, ...bodyRoutes, ...mealsRoutes, ...reportsRoutes, ...sharingRoutes,
   {re: /^\/$/, page: diaryPage, nav: 'diary', params: () => ({}), account: true},
   {re: /^\/diary$/, page: diaryPage, nav: 'diary', params: () => ({}), account: true},
   {re: /^\/diary\/(\d{4}-\d{2}-\d{2})$/, page: diaryPage, nav: 'diary', params: m => ({date: m[1]}), check: p => isDate(p.date), account: true},
   {re: /^\/foods$/, redirect: '/foods/custom'},
-  {re: /^\/foods\/custom$/, page: customFoodsPage, nav: 'custom-foods', params: () => ({})},
-  {re: new RegExp('^/foods/custom/' + ID + '$'), page: customFoodPage, nav: 'custom-foods', params: m => ({id: m[1]})},
-  {re: /^\/foods\/recipes$/, page: recipesPage, nav: 'recipes', params: () => ({})},
-  {re: new RegExp('^/foods/recipes/' + ID + '$'), page: recipePage, nav: 'recipes', params: m => ({id: m[1]})},
   {re: /^\/targets$/, page: targetsPage, nav: 'targets', params: () => ({}), account: true}
 ];
 
@@ -84,6 +78,7 @@ export async function render({keepScroll = false} = {}) {
     if (known && !route.account && !accountKnown) {
       const today = await read('diary.get', {});
       learnAccount(today.account);
+      nameMeals(today.settings.diary.groups);
       accountKnown = true;          // read once per page session, even if the App reported no account
       setToday(today.today);
     }
@@ -98,7 +93,7 @@ export async function render({keepScroll = false} = {}) {
     return null;
   }
   if (my !== seq) return null;      // a newer navigation replaced this one
-  setActive(result.nav === undefined ? route.nav : result.nav, result.heading || '');
+  setActive(result.nav === undefined ? route.nav : result.nav);
   page.replaceChildren(result.node);
   document.title = result.title + ' · Morselog';
   window.scrollTo(0, keepScroll ? y : 0);

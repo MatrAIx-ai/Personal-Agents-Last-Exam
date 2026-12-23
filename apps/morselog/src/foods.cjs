@@ -1,6 +1,6 @@
 'use strict';
 // Foods: one resolver for catalog foods (fdc-*), custom foods (cf-*) and recipes (rcp-*), custom-food
-// writes (each edit is a new immutable version), read-only recipes, and search.
+// writes (each edit is a new immutable version), and search. Recipe writes are in src/recipes.cjs.
 const data = require('./data.cjs');
 const catalog = require('./catalog.cjs');
 const nutrients = require('./nutrients.cjs');
@@ -80,13 +80,13 @@ function recipeVersion(record, v, resolve) {
     per100[n.id] = store(sum / total * 100);
     perServing[n.id] = round(sum / ver.servings);
   }
-  const servingGrams = total / ver.servings;
+  const servingGrams = total / ver.servings, label = ver.serving_name || 'serving';
   return {
     id: record.id, version: v, latest_version: record.versions.length, kind: 'recipe', name: ver.name, category: null,
-    status: record.status, nutrients: per100, portions: [{label: 'serving', grams: store(servingGrams)}],
-    serving: {label: 'serving', grams: round(servingGrams), amount: 1, unit: 'serving'}, created_at: ver.created_at,
+    status: record.status, nutrients: per100, portions: [{label, grams: store(servingGrams)}, ...(ver.sizes || [])],
+    serving: {label, grams: round(servingGrams), amount: 1, unit: label}, created_at: ver.created_at,
     note: null, source: null, corrections: [], servings: ver.servings, total_grams: total, parts, per_serving: perServing,
-    missing,
+    missing, recipe_note: ver.note || '',
     versions: record.versions.map(x => ({version: x.version, name: x.name, created_at: x.created_at, note: null}))
   };
 }
@@ -130,47 +130,63 @@ function get(state, args) {
 
 // ---- search -----------------------------------------------------------------------------------
 const fold = s => s.toLocaleLowerCase('en-US').trim();
-const tokensOf = s => fold(s).split(/[\s,()/]+/).filter(Boolean);
+const {searchText} = catalog;
+// One form for the singular and the plural of a word, so both sides of a comparison agree ("berries", "berry").
+const IRREGULAR = {leaves: 'leaf', loaves: 'loaf', halves: 'half'};
+const singular = w => (Object.hasOwn(IRREGULAR, w) ? IRREGULAR[w] : w.length < 4 || /(ss|us)$/.test(w) ? w : /ies?$/.test(w) ? w.replace(/ies?$/, 'y')
+  : /(ch|sh|ss|x|z|o)es$/.test(w) ? w.slice(0, -2) : w.endsWith('s') ? w.slice(0, -1) : w);
+// The spellings a query word may have in a name.
+const formsOf = w => [w, ...(w.length > 3 && w.endsWith('s') ? [w.slice(0, -1)] : []), ...(w.length > 4 && w.endsWith('es') ? [w.slice(0, -2)] : []),
+  ...(w.length > 4 && w.endsWith('ies') ? [w.slice(0, -3) + 'y'] : []), ...(/[^aeiou]y$/.test(w) ? [w.slice(0, -1) + 'ies'] : [])];
+const wordsOf = s => s.split(/[\s,()/&;:"]+/).filter(w => /[\p{L}\p{N}]/u.test(w));
 const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// A query `q` (case-insensitive, trimmed, inner spaces collapsed) is ranked by tiers:
-//   0  the name's first comma-separated segment is q or its simple plural (q+"s", q+"es"): "Apples, raw, with skin"
+// A query `q` is compared without case, accents, apostrophes and hyphens, and each of its words also in the singular
+// ("eggs" finds "Egg, whole"). Names are ranked by tiers:
+//   0  the name's first comma-separated segment is q or its simple plural or singular: "Apples, raw, with skin"
 //   1  the name starts with q as a whole word: "Apple juice, canned"; or its first two segments are the query's words
-//      in another order: "Yogurt, Greek, plain" for "greek yogurt"
-//   2  q is a whole word (or phrase) anywhere: "Pie, apple, prepared from recipe"
-//   3  anything else that matches: q is a substring, or every query token is a substring ("chicken breast" in
-//      "Chicken, broilers or fryers, breast, ..."). A name without every token does not match (-1).
+//      in another order: "Yogurt, Greek, plain" for "greek yogurt". Of a branded food ("Brand, Product") the product
+//      counts as well: "General Mills, Cheerios"
+//   2  q is a whole word (or phrase) anywhere: "Pie, apple, prepared from recipe"; or its first two segments start with
+//      one query word and hold them all: "Milk, reduced fat (2%)" for "2% milk"
+//   3  anything else that matches: q is a substring, or every query word is a substring ("chicken breast" in
+//      "Chicken, broilers or fryers, breast, ..."). A name without every word does not match (-1).
 // "Whole word" means bounded by the ends of the name or by characters that are not letters or digits.
 function matcher(query) {
-  const q = fold(query).replace(/\s+/g, ' '), tokens = tokensOf(q);
-  if (!tokens.length) return () => 0;
-  const bounded = new RegExp('(?:^|[^\\p{L}\\p{N}])' + escape(q) + '(?:$|[^\\p{L}\\p{N}])', 'u');
-  const plurals = new Set([q, q + 's', q + 'es']);
-  return (name, folded) => {
-    const n = folded || fold(name);
-    if (!tokens.every(t => n.includes(t))) return -1;
-    if (plurals.has(n.split(',')[0].trim())) return 0;
-    if (n.startsWith(q) && !/[\p{L}\p{N}]/u.test(n.charAt(q.length))) return 1;
-    if (tokens.length > 1) {
-      const lead = tokensOf(n.split(',').slice(0, 2).join(' '));
-      if (lead.length === tokens.length && lead.every(w => tokens.includes(w))) return 1;
+  const q = searchText(query), words = wordsOf(q);
+  if (!words.length) return () => 0;
+  const tokens = words.map(formsOf), stems = words.map(singular);
+  const last = q.lastIndexOf(' ') + 1, forms = new Set([q, q + 's', q + 'es', ...formsOf(q.slice(last)).map(f => q.slice(0, last) + f)]);
+  const word = new RegExp('(?:^|[^\\p{L}\\p{N}])(?:' + [...forms].map(escape).join('|') + ')(?:$|[^\\p{L}\\p{N}])', 'u');
+  const leads = text => { for (const f of forms) if (text.startsWith(f) && !/[\p{L}\p{N}]/u.test(text.charAt(f.length))) return true; return false; };
+  return (n, branded) => {
+    if (!tokens.every(any => any.some(t => n.includes(t)))) return -1;
+    const phrase = word.test(n);
+    if (!phrase && words.length === 1) return 3;
+    const parts = n.split(',').map(x => x.trim());
+    if (forms.has(parts[0])) return 0;
+    if (leads(n) || (branded && parts.length > 1 && leads(parts.slice(1).join(', ')))) return 1;
+    if (words.length > 1) {
+      const lead = wordsOf(parts.slice(0, 2).join(' ')).map(singular);
+      if (stems.includes(lead[0]) && stems.every(w => lead.includes(w))) return lead.length === stems.length ? 1 : 2;
     }
-    return bounded.test(n) ? 2 : 3;
+    return phrase ? 2 : 3;
   };
 }
 const compare = {lt: (a, b) => a < b, lte: (a, b) => a <= b, gt: (a, b) => a > b, gte: (a, b) => a >= b};
 const KIND_ORDER = {custom: 0, recipe: 1, catalog: 2};
-const byName = (a, b) => a.name.localeCompare(b.name, 'en');
+const collator = new Intl.Collator('en');
+const byName = (a, b) => collator.compare(a.name, b.name);
 const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 // Most recently updated first; catalog foods (updated_at null) after every custom food and recipe.
 const byRecent = (a, b) => (a.updated_at === b.updated_at ? 0 : a.updated_at === null ? 1 : b.updated_at === null ? -1 :
   Date.parse(b.updated_at) - Date.parse(a.updated_at));
 const segments = name => name.split(',').length;
-// Orders for `sort`. Scope `all` is one merged list: catalog foods, custom foods and recipes are ranked together by
-// the same keys, and the kind (custom, then recipe, then catalog) only breaks a tie between equal names.
-// With an empty query there is nothing to rank by, so `relevance` lists by name (as `name` does).
+// Orders for `sort`. Everything found is one list: catalog foods, custom foods and recipes are ranked together by the
+// same keys. Within a tier branded products come after the generic foods, and the kind (custom, then recipe, then
+// catalog) only breaks a tie between equal names. With an empty query `relevance` lists by name (as `name` does).
 const ORDERS = {
-  relevance: (a, b) => a.tier - b.tier || segments(a.name) - segments(b.name) || a.name.length - b.name.length ||
-    byName(a, b) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || byId(a, b),
+  relevance: (a, b) => a.tier - b.tier || (a.group === 'branded') - (b.group === 'branded') || a.segments - b.segments ||
+    a.name.length - b.name.length || byName(a, b) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || byId(a, b),
   name: (a, b) => byName(a, b) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || byId(a, b),
   recent: (a, b) => byRecent(a, b) || byName(a, b) || byId(a, b)
 };
@@ -178,60 +194,75 @@ const ORDERS = {
 const recency = record => record ? {created_at: record.versions[0].created_at,
   updated_at: record.versions[record.versions.length - 1].created_at} : {created_at: null, updated_at: null};
 
-function search(state, args) {
-  const r = resolver(state), query = args.query || '', rank = matcher(query), scope = args.scope || 'all';
-  const filters = args.filters || [], limit = args.limit || 20, candidates = [];
-  const empty = !tokensOf(query).length;
-  const sort = args.sort || (empty && (scope === 'custom' || scope === 'recipes') ? 'recent' : 'relevance');
-  if (scope === 'all' || scope === 'catalog') for (const f of data.get().foodList) candidates.push({id: f.id, name: f.name, folded: f.folded, record: null});
-  if (scope === 'all' || scope === 'custom') for (const f of state.custom_foods) {
-    if (f.status === 'active') candidates.push({id: f.id, name: f.versions[f.versions.length - 1].name, record: f});
+// Every active food a request covers: {id, kind, name, text, category, group, record, i}, where `i` is the position in
+// the catalog index (undefined for custom foods and recipes).
+// `source` narrows `scope`: common (Foundation, SR Legacy and Survey foods that are not restaurant items), survey (the
+// Survey set alone), branded, restaurant, custom, recipes or favorites. beverages and supplements cut across these: the
+// drinks, and the powders, shakes and mixes people take as supplements, whoever added them.
+function* pool(state, {scope = 'all', source, category}) {
+  const only = source || {catalog: 'catalog', custom: 'custom', recipes: 'recipes'}[scope] || 'all';
+  const wants = (...names) => names.includes(only), starred = only === 'favorites' ? new Set(state.favorites.map(f => f.food_id)) : null;
+  if (!wants('custom', 'recipes')) {
+    const ix = catalog.index();
+    const fits = i => starred ? starred.has(ix.list[i].id) : wants('all', 'catalog') || (only === 'survey' ? ix.survey[i] : only === 'supplements' ? ix.supplements[i] : only === 'beverages' ? ix.list[i].category === 'beverages' : ix.group[i] === only);
+    for (let i = 0; i < ix.list.length; i++) {
+      if (!fits(i) || (category && ix.list[i].category !== category)) continue;
+      yield {id: ix.list[i].id, kind: 'catalog', name: ix.list[i].name, text: ix.text[i], category: ix.list[i].category, group: ix.group[i], record: null, i};
+    }
   }
-  if (scope === 'all' || scope === 'recipes') for (const f of state.recipes) {
-    if (f.status === 'active') candidates.push({id: f.id, name: f.versions[f.versions.length - 1].name, record: f});
-  }
-  const matches = [];
-  for (const c of candidates) {
-    const tier = rank(c.name, c.folded);
-    if (tier < 0) continue;
-    const food = r.resolve(c.id);
-    const ok = filters.every(f => {
-      const value = f.per === '100g' ? food.nutrients[f.nutrient] : perServing(food, f.nutrient);
-      return value !== undefined && compare[f.op](round(value), f.value);
-    });
-    if (ok) matches.push({tier, food, id: food.id, name: food.name, kind: food.kind, ...recency(c.record)});
-  }
-  matches.sort(sort === 'relevance' && empty ? ORDERS.name : ORDERS[sort]);
-  const items = matches.slice(0, limit).map(({food, created_at, updated_at}) => ({id: food.id, version: food.version, kind: food.kind,
-    name: food.name, category: food.category, serving: servingView(food.serving), energy_per_serving: round(perServing(food, 'energy')),
-    energy_per_100g: round(food.nutrients.energy), created_at, updated_at,
-    source: food.source ? {...food.source} : null}));
-  return {items, total: matches.length};
+  const mine = function* (list, kind) {
+    for (const f of list) {
+      const v = f.versions[f.versions.length - 1], cat = v.category || null;
+      if (f.status !== 'active' || (starred && !starred.has(f.id)) || (category && cat !== category) ||
+        (only === 'beverages' && cat !== 'beverages') || (only === 'supplements' && !catalog.isSupplement(v.name))) continue;
+      yield {id: f.id, kind, name: v.name, text: searchText(v.name), category: cat, group: kind, record: f};
+    }
+  };
+  if (wants('all', 'custom', 'favorites', 'beverages', 'supplements')) yield* mine(state.custom_foods, 'custom');
+  if (wants('all', 'recipes', 'favorites', 'beverages', 'supplements')) yield* mine(state.recipes, 'recipe');
 }
+// value(candidate, nutrient) -> amount per 100 g or undefined; catalog foods are read from the catalog's table, everything else is resolved.
+function valueReader(r, state) {
+  const corrected = new Set(state.catalog_corrections.map(c => c.food_id));
+  return (c, nutrient) => {
+    if (c.i === undefined || corrected.has(c.id)) return r.resolve(c.id).nutrients[nutrient];
+    return catalog.valueAt(c.i, nutrient);
+  };
+}
+const servingGrams = (r, c) => (c.i === undefined ? r.resolve(c.id).serving.grams : catalog.index().serving[c.i]);
+function passes(filters, r, value) {
+  return c => filters.every(f => {
+    const v = value(c, f.nutrient);
+    return v !== undefined && compare[f.op](round(f.per === '100g' ? v : v * servingGrams(r, c) / 100), f.value);
+  });
+}
+// One row of a search result, a ranking or a suggestion.
+function itemView(r, c, starred) {
+  const food = r.resolve(c.id);
+  return {id: food.id, version: food.version, kind: food.kind, name: food.name, category: food.category, source_group: c.group,
+    per: food.kind === 'catalog' ? data.get().foods.get(food.id).per : 'g', favorite: starred.has(food.id), serving: servingView(food.serving),
+    energy_per_serving: round(perServing(food, 'energy')), energy_per_100g: round(food.nutrients.energy), ...recency(c.record),
+    source: food.source ? {...food.source} : null};
+}
+const starredIds = state => new Set(state.favorites.map(f => f.food_id));
 
-function recipeRow(food, record) {
-  return {id: food.id, version: food.version, name: food.name, status: food.status, servings: food.servings,
-    ingredient_count: food.parts.length, serving: servingView(food.serving), energy_per_serving: food.per_serving.energy,
-    ...recency(record)};
-}
-// Most recently updated first (the latest version's created_at), then name, then id.
-function recipesList(state, args) {
-  const r = resolver(state);
-  const rows = state.recipes.filter(x => args.include_archived || x.status === 'active').map(x => recipeRow(r.resolve(x.id), x));
-  rows.sort(ORDERS.recent);
-  return {recipes: rows};
-}
-function recipesGet(state, args) {
-  const r = resolver(state);
-  if (!r.recipe(args.recipe_id)) fail('not_found', 'No recipe has this ID.');
-  const food = r.resolve(args.recipe_id, args.version);
-  return {recipe: {id: food.id, version: food.version, latest_version: food.latest_version, status: food.status, name: food.name,
-    servings: food.servings, created_at: food.created_at,
-    ingredients: food.parts.map(p => ({food: summary(p.food), amount: p.ingredient.amount, unit: p.ingredient.unit,
-      grams: round(p.grams), energy: p.food.nutrients.energy === undefined ? null : round(p.grams / 100 * p.food.nutrients.energy)})),
-    total_grams: round(food.total_grams), serving: servingView(food.serving), per_serving: food.per_serving,
-    missing: food.missing, versions: food.versions.map(v => ({version: v.version, name: v.name,
-      servings: r.recipe(args.recipe_id).versions[v.version - 1].servings, created_at: v.created_at}))}};
+function search(state, args) {
+  if (args.source && args.scope && args.scope !== 'all') fail('invalid_arguments', 'Give scope or source, not both.');
+  if (args.category) checkCategory(args.category);
+  const r = resolver(state), query = args.query || '', rank = matcher(query), empty = !wordsOf(searchText(query)).length;
+  const own = ['custom', 'recipes'].includes(args.source || args.scope);
+  const sort = args.sort || (empty && own ? 'recent' : 'relevance'), ok = passes(args.filters || [], r, valueReader(r, state)), matches = [];
+  for (const c of pool(state, args)) {
+    const tier = rank(c.text, c.group === 'branded');
+    if (tier >= 0 && ok(c)) matches.push({...c, tier, segments: segments(c.name), ...recency(c.record)});
+  }
+  // Favourites with no query keep the order they were added in, the latest first.
+  if (args.source === 'favorites' && empty && !args.sort) {
+    const added = new Map(state.favorites.map((f, i) => [f.food_id, i]));
+    matches.sort((a, b) => added.get(b.id) - added.get(a.id));
+  } else matches.sort(sort === 'relevance' && empty ? ORDERS.name : ORDERS[sort]);
+  const starred = starredIds(state);
+  return {items: matches.slice(0, args.limit || 20).map(c => itemView(r, c, starred)), total: matches.length};
 }
 
 // ---- custom-food writes -------------------------------------------------------------------------
@@ -303,5 +334,6 @@ function archiveCustom(ctx, state, args) {
   return {food: foodView(resolver(state).resolve(record.id))};
 }
 
-module.exports = {resolver, foodView, summary, servingView, macrosIn, get, search, recipesList, recipesGet, createCustom,
-  updateCustom, archiveCustom, fold};
+module.exports = {resolver, foodView, summary, servingView, macrosIn, nutrientIn, get, search, pool, valueReader, servingGrams, passes, matcher,
+  itemView, starredIds, recency, byRecency: ORDERS.recent, latestOf, checkCategory, createCustom, updateCustom, archiveCustom, fold,
+  singular, wordsOf};

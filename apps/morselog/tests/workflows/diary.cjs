@@ -254,3 +254,14 @@ test('diary: diary.get names the account and its time zone', () => {
   seed.profile.time_zone = 'America/New_York';
   assert.deepEqual(fixture({seed}).call(T('diary.get')).account, {display_name: 'M. Chen', timezone: 'America/New_York'});
 });
+
+test('diary: the day carries its scores, exercise, water, energy use and settings, as their own tools report them', () => {
+  const f = fixture({seed: require('../../seeds/default.json'), validateEachCall: false}), get = (name, args) => f.call(T(name), args), day = get('diary.get', {date: '2026-11-17'});
+  assert.deepEqual(day.analysis, require('../../src/reports.cjs').scoresFor(f.data, '2026-11-17'));
+  assert.deepEqual(day.exercise, get('exercise.list', {from: '2026-11-17', to: '2026-11-17'}).exercise);
+  assert.deepEqual(day.water, get('water.get', {date: '2026-11-17'}).water);
+  assert.deepEqual(day.settings, get('settings.get', {}).settings);
+  assert.deepEqual(day.repeats_due.map(r => r.id), get('repeats.list', {date: '2026-11-17', only_due: true}).repeats.filter(r => !r.logged).map(r => r.id), 'due and not in the diary yet');
+  assert.equal(day.energy.exercise, day.exercise.reduce((a, x) => a + x.kcal, 0));
+  assert.equal(day.energy.balance, Number((day.expenditure.total - day.energy.consumed).toPrecision(6)));
+});

@@ -1,0 +1,153 @@
+// The recipe editor, for a new recipe (/foods/recipes/new) and the next version of one (/foods/recipes/<id>/edit): the
+// name, the ingredients, the servings, a note, and the nutrition of a serving while it is edited. IMPORT RECIPE reads a
+// pasted recipe (morselog.recipes.import) and fills this page; nothing is saved before SAVE.
+import {h, icon, link, clear} from '../dom.js';
+import {read} from '../bridge.js';
+import {field, select, confirm, toast} from '../dialog.js';
+import {pageForms} from '../forms.js';
+import {num, grouped} from '../format.js';
+import {ERRORS} from '../meta.js';
+import {recipePage, missingRecipe} from './foods.js';
+import {foodList, toRow, fromPick, toItem, rowOk} from '../food-list.js';
+import {factsLabel, LABEL_STYLES, nutrientTables, energySplit, ofSums} from '../nutrition.js';
+import {openPickFood} from '../dialogs/add-food.js';
+import {openImport} from '../dialogs/import-recipe.js';
+import {draftOf, keepDraft, dropDraft} from '../drafts.js';
+
+const blank = () => ({name: '', servings: '1', basis: 'count', weight: '', serving_name: '', sizes: [], note: '', rows: [], based: null});
+const fromRecipe = r => ({name: r.name, servings: num(r.servings, 4), basis: 'count', weight: num(r.serving.grams, 2), serving_name: r.serving.label === 'serving' ? '' : r.serving.label, sizes: r.sizes.map(x => ({label: x.label, grams: num(x.grams, 2)})), note: r.note,
+  rows: r.ingredients.map(toRow), based: r.version});
+
+export async function recipeEditorPage(ctx) {
+  const id = ctx.params.id, address = location.pathname;
+  let recipe = null;
+  try { if (id) recipe = (await read('recipes.get', {recipe_id: id})).recipe; }
+  catch (e) { if (e.code === 'not_found') return missingRecipe(ctx); throw e; }
+  if (recipe && recipe.status === 'archived') return recipePage(ctx);
+  const kept = draftOf(address), draft = kept || (recipe ? fromRecipe(recipe) : blank());
+  if (!draft.sizes) draft.sizes = [];   // a draft from an import has none
+  const touch = () => { keepDraft(address, draft); state.hidden = false; };
+  const leave = to => { dropDraft(address); return ctx.navigate(to); };
+  const back = id ? '/foods/recipes/' + id : '/foods/recipes';
+
+  const form = pageForms(async () => {
+    // Reload and review: what was typed stays; the note says whether the recipe itself has changed.
+    if (id) recipe = (await read('recipes.get', {recipe_id: id})).recipe; else await read('recipes.list', {});
+    say(recipe && draft.based !== recipe.version ? 'This recipe is now at version ' + recipe.version + ', changed elsewhere. This page still shows your edits; saving makes version ' + (recipe.version + 1) + ' from them.'
+      : 'Reloaded. Your edits are still here; save again when they look right.', !!recipe && draft.based !== recipe.version);
+  })(() => node);
+
+  // ---- fields ----
+  const text = (label, value, set, attrs = {}) => {
+    const el = h('input', {type: 'text', class: 'text-input', 'aria-label': label, value, ...attrs});
+    el.addEventListener('input', () => { set(el.value); touch(); el.removeAttribute('aria-invalid'); });
+    return el;
+  };
+  const name = text('Recipe name', draft.name, v => { draft.name = v; title.textContent = v.trim() || 'New recipe'; }, {maxlength: '200', placeholder: 'e.g. Sunday lentil stew'});
+  const count = text('Servings in the recipe', draft.servings, v => { draft.servings = v; sync(); }, {type: 'number', step: 'any', min: '0', class: 'num-input'});
+  const weight = text('Weight of one serving in grams', draft.weight, v => { draft.weight = v; sync(); }, {type: 'number', step: 'any', min: '0', class: 'num-input'});
+  const label = text('Serving name', draft.serving_name, v => { draft.serving_name = v; sync(); }, {maxlength: '60', placeholder: 'serving'});
+  const note = h('textarea', {class: 'note-input', rows: '4', maxlength: '2000', 'aria-label': 'Notes', value: draft.note, placeholder: 'Steps, swaps, where the recipe is from…'});
+  note.addEventListener('input', () => { draft.note = note.value; touch(); });
+  const basis = [['count', 'By number of servings'], ['weight', 'By weight']].map(([v, t]) => {
+    const el = h('input', {type: 'radio', name: 'basis', value: v, checked: draft.basis === v});
+    el.addEventListener('change', () => { draft.basis = v; touch(); sync(); });
+    return h('label', {class: 'choice'}, el, t);
+  });
+  const countField = field('Servings in the recipe', count), weightField = field('Weight of one serving (g)', weight), sizeNote = h('p', {class: 'form-note'});
+
+  // ---- other serving sizes ----
+  const sizeList = h('div', {class: 'size-list'});
+  const moreSizes = h('input', {type: 'checkbox', role: 'switch', class: 'switch', 'aria-label': 'More serving sizes', checked: draft.sizes.length > 0});
+  function drawSizes(focus) {
+    clear(sizeList, draft.sizes.map((x, i) => h('div', {class: 'size-row'},
+      h('input', {type: 'text', class: 'text-input', maxlength: '60', placeholder: 'e.g. cup', 'aria-label': 'Name of serving size ' + (i + 1), value: x.label, oninput: e => { x.label = e.target.value; touch(); }}),
+      h('input', {type: 'number', step: 'any', min: '0', class: 'num-input', 'aria-label': 'Weight of serving size ' + (i + 1) + ' in grams', value: x.grams, oninput: e => { x.grams = e.target.value; touch(); }}), h('span', {}, 'g'),
+      h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Remove serving size ' + (i + 1), onclick: () => { draft.sizes.splice(i, 1); touch(); drawSizes(); }}, icon('close', 'icon')))),
+    draft.sizes.length && draft.sizes.length < 10 ? h('button', {type: 'button', class: 'btn btn-text size-add', onclick: () => { draft.sizes.push({label: '', grams: ''}); touch(); drawSizes(true); }}, icon('plus', 'icon inline-icon'), 'ADD A SIZE') : null);
+    moreSizes.checked = draft.sizes.length > 0;
+    if (focus) sizeList.querySelector('.size-row:last-of-type .text-input').focus();
+  }
+  moreSizes.addEventListener('change', () => { draft.sizes = moreSizes.checked ? [{label: '', grams: ''}] : []; touch(); drawSizes(moreSizes.checked); });
+  drawSizes();
+
+  // ---- ingredients and live nutrition ----
+  let totals = null, whole = false, style = 'current';
+  const styleSel = select(LABEL_STYLES, style, {'aria-label': 'Label style'});
+  styleSel.addEventListener('change', () => { style = styleSel.value; sync(); });
+  const labelBox = h('div', {class: 'editor-facts-label', 'aria-live': 'off'}), panel = h('div', {class: 'editor-nutrition', 'aria-live': 'off'});
+  const list = foodList({rows: draft.rows, empty: 'No ingredients yet. Press ADD INGREDIENTS to search for the first one.', onChange: () => { touch(); sync(); },
+    onTotals: t => { totals = t; sync(); }});
+  const total = () => (totals ? totals.total_grams : 0);
+  const servings = () => (draft.basis === 'count' ? Number(draft.servings) : Number(draft.weight) > 0 && total() ? total() / Number(draft.weight) : 0);
+  const unitName = () => draft.serving_name.trim() || 'serving';
+  function sync() {
+    countField.hidden = draft.basis !== 'count'; weightField.hidden = draft.basis !== 'weight';
+    const n = servings(), ok = n > 0 && total() > 0;
+    sizeNote.textContent = !total() ? 'The weight of a serving follows from the ingredients.'
+      : !(n > 0) ? 'Enter ' + (draft.basis === 'count' ? 'how many servings the recipe makes.' : 'what one serving weighs.')
+        : draft.basis === 'count' ? 'One ' + unitName() + ' weighs ' + num(total() / n, 1) + ' g.' : 'The recipe makes ' + num(n, 2) + ' × ' + num(Number(draft.weight), 1) + ' g.';
+    if (!totals) { for (const box of [labelBox, panel]) clear(box, h('p', {class: 'detail-empty'}, 'The nutrition appears here once there is an ingredient.')); return; }
+    const amounts = ofSums(totals.nutrients, totals.missing, totals.items.length, whole || !ok ? 1 : 1 / n);
+    const pick = (v, t) => h('button', {type: 'button', class: 'seg', 'aria-pressed': String(whole === v), disabled: !v && !ok, onclick: () => { whole = v; sync(); }}, t);
+    const serving = whole || !ok ? 'whole recipe (' + num(total(), 1) + ' g)' : '1 ' + unitName() + ' (' + num(total() / n, 1) + ' g)';
+    clear(labelBox, factsLabel({title: 'Nutrition Facts', serving, amounts, style}));
+    clear(panel, h('div', {class: 'editor-row'}, h('div', {class: 'editor-label'}, h('strong', {}, 'Amounts for')),
+      h('div', {class: 'segments', role: 'group', 'aria-label': 'Nutrition of'}, pick(false, 'One serving'), pick(true, 'Whole recipe'))),
+      h('h3', {class: 'sub-title'}, 'Energy by source'), energySplit(amounts), nutrientTables(amounts, {stacked: true}));
+  }
+
+  // ---- saving ----
+  const star = args => form.submit('favorites.set', args, async () => {});
+  const problem = (message, el) => { form.error({code: 'required', message}); if (el) { el.setAttribute('aria-invalid', 'true'); el.focus(); } };
+  async function save() {
+    const n = servings();
+    if (!draft.name.trim()) return problem('Give the recipe a name.', name);
+    if (!draft.rows.length) return problem('Add at least one ingredient.', addBtn);
+    if (!draft.rows.every(rowOk)) return problem('Every ingredient needs an amount above 0 and no more than 10,000.', list.el.querySelector('[aria-invalid="true"]'));
+    if (!(n > 0)) return form.error({code: 'invalid_amount', message: ERRORS.invalid_amount});
+    const sizes = draft.sizes.map(x => ({label: x.label.trim(), grams: Number(x.grams)}));
+    if (sizes.some(x => !x.label || !(x.grams > 0))) return problem('Each serving size needs a name and a weight above 0 g.', sizeList.querySelector('input'));
+    const args = {name: draft.name, servings: Number(n.toPrecision(8)), serving_name: unitName(), sizes, note: draft.note, ingredients: draft.rows.map(toItem)};
+    await form.submit(id ? 'recipes.update' : 'recipes.create', id ? {recipe_id: id, ...args} : args, async r => {
+      toast(id ? 'Saved ' + r.recipe.name + ' as version ' + r.recipe.version : 'Created ' + r.recipe.name);
+      await leave('/foods/recipes/' + r.recipe.id);
+    });
+  }
+  async function cancel() {
+    if (draftOf(address) && !await confirm({title: 'Discard your changes?', text: id ? 'The recipe stays as it was last saved.' : 'This recipe has not been saved yet.', yes: 'Discard', no: 'Keep editing', danger: true})) return;
+    await leave(back);
+  }
+
+  const title = h('h2', {class: 'card-title card-title-lg'}, draft.name.trim() || 'New recipe');
+  const state = h('p', {class: 'banner banner-info editor-state', role: 'status', hidden: !kept}, 'Not saved yet.');
+  const say = (message, warnIt) => { state.hidden = false; state.className = 'banner editor-state ' + (warnIt ? 'banner-warn' : 'banner-info'); state.textContent = message; };
+  if (kept) say(recipe && draft.based !== recipe.version ? 'Your unsaved edits are still here, but the recipe has moved on to version ' + recipe.version + ' since you started. Saving makes version ' + (recipe.version + 1) + ' from your edits.'
+    : draft.said || 'Your unsaved edits are still here.', !!recipe && draft.based !== recipe.version);
+  const addBtn = h('button', {type: 'button', class: 'btn btn-text', onclick: () => openPickFood({title: 'Add Ingredients', button: 'ADD INGREDIENT', many: true, exclude: id,
+    onPick: p => list.add(fromPick(p)), star})}, icon('plus', 'icon inline-icon'), 'ADD INGREDIENTS');
+  const row = (head, hint, ...controls) => h('div', {class: 'editor-row'}, h('div', {class: 'editor-label'}, h('strong', {}, head), hint ? h('p', {}, hint) : null), h('div', {class: 'editor-control'}, controls));
+  const buttons = () => h('div', {class: 'detail-actions'}, h('button', {type: 'button', class: 'btn btn-ghost', onclick: cancel}, 'CANCEL'),
+    h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, id ? 'SAVE CHANGES' : 'SAVE RECIPE'));
+  const node = h('div', {class: 'editor-page'},
+    h('h1', {class: 'page-title'}, id ? 'Edit recipe' : 'Create a recipe'),
+    h('p', {class: 'page-desc'}, id ? 'Saving makes version ' + (recipe.version + 1) + '. Days logged earlier keep the version they were logged with.' : 'List what goes in and how many servings it makes; Morselog works out the rest.'),
+    link(back, {class: 'back-link'}, icon('chevron-left', 'icon inline-icon'), id ? recipe.name : 'Custom Recipes'),
+    h('section', {class: 'card editor-card'},
+      h('div', {class: 'card-head'}, title, buttons()), state,
+      id ? null : h('p', {class: 'editor-import'}, 'Have it written down already? ', h('button', {type: 'button', class: 'link-btn', onclick: () => openImport({navigate: ctx.navigate})}, 'IMPORT RECIPE')),
+      h('hr', {class: 'divider'}),
+      row('Recipe name', null, name),
+      h('div', {class: 'editor-row editor-ingredients'}, h('div', {class: 'editor-label'}, h('strong', {}, 'Ingredients')), h('div', {class: 'editor-control'}, addBtn)), list.el,
+      row('Serving size', 'Say how the recipe is divided: into a number of servings, or by the weight of each one.', h('div', {class: 'choices', role: 'radiogroup', 'aria-label': 'Serving size'}, basis),
+        h('div', {class: 'fd-form'}, field('Serving name', label), countField, weightField), sizeNote),
+      row('More serving sizes', 'Other ways to measure it, such as a cup, each with its weight.', moreSizes, sizeList),
+      row('Notes', null, note), h('hr', {class: 'divider'}),
+      row('Nutrition label', 'It follows the ingredients and the serving size as you change them.', h('div', {class: 'label-row'}, labelBox, styleSel)),
+      form.el, h('div', {class: 'editor-foot'}, buttons())),
+    h('section', {class: 'card editor-overview'}, h('h2', {class: 'card-title card-title-lg'}, 'Every nutrient'),
+      h('p', {class: 'card-desc'}, '% DV compares the amount with the U.S. label reference for a day of 2,000 kcal, not with your own targets.'), panel));
+  if (draft.rows.length) list.refresh();
+  sync();
+  return {title: (id ? 'Edit ' + recipe.name : 'New recipe') + ' · Custom Recipes', nav: 'recipes', node, after: () => { if (!id && !kept) name.focus(); }};
+}

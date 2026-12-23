@@ -4,14 +4,19 @@
 import {h, icon, link, clear} from '../dom.js';
 import {read, writeForm} from '../bridge.js';
 import {ring, bar} from '../charts.js';
-import {MEALS, NUTRIENT, NUTRIENT_GROUPS, HIGHLIGHTED, DAY_STATUS, LATER, NOT_OFFERED, reason, foodIcon, nutrientName, nutrientUnit, errorText, BIO_KINDS, GLUCOSE_CONTEXT} from '../meta.js';
+import {MEALS, nameMeals, NUTRIENT, NUTRIENT_GROUPS, DAY_STATUS, foodIcon, nutrientName, nutrientUnit, errorText} from '../meta.js';
 import {dateMedium, dateNoYear, dateDay, addDays, num, grouped, pct, foodName, unitText, time, monthBounds, addMonths, parseDate, monthYear, weekday} from '../format.js';
 import {toast} from '../dialog.js';
 import {openAddFood} from '../dialogs/add-food.js';
 import {openEntry} from '../dialogs/entry.js';
 import {openCopy} from '../dialogs/copy.js';
+import {openSaveMeal} from '../dialogs/saved-meal.js';
 import {openNote} from '../dialogs/note.js';
-import {openBiometric} from '../dialogs/biometric.js';
+import {openBiometric, readingText, readingName, readingIcon} from '../dialogs/biometric.js';
+import {openExercise, exerciseIcon} from '../dialogs/exercise.js';
+import {openFast, planName, hoursText} from '../dialogs/fast.js';
+import {waterCard} from '../dialogs/water.js';
+import {openDayTarget} from '../dialogs/day-target.js';
 
 const round0 = x => Math.round(x || 0);
 
@@ -44,9 +49,11 @@ function barClass(row, value) {
 // What a row's percent is measured against. Protein, carbs and fat use the macro split's grams when one is set, the
 // same basis as the bars of the energy card, so the two never show different percents for one nutrient. Every
 // other row uses its minimum, or its maximum when only a maximum is set.
-const MACRO_ROWS = new Set(['protein', 'carbs', 'fat']);
+const isShown = (view, id) => view.settings.visible_nutrients[id] ?? NUTRIENT.get(id)?.visible ?? false;
+// With net carbs, the macro target belongs to the Net Carbs row, and Carbs keeps its own minimum.
 function rowBasis(spec, view, row) {
-  const macro = MACRO_ROWS.has(spec.id) && view.macros[spec.id] ? view.macros[spec.id].target : null;
+  const key = {protein: 'protein', fat: 'fat', [view.macros.carbs_as === 'net' ? 'net_carbs' : 'carbs']: 'carbs'}[spec.id];
+  const macro = key ? view.macros[key].target : null;
   if (typeof macro === 'number' && macro > 0) return {target: macro, text: 'of the macro target, ' + num(macro, 1) + ' g'};
   const target = rowTarget(row);
   if (!target) return {target: null, text: ''};
@@ -62,7 +69,8 @@ function nutrientRow(spec, view, rows) {
     value = view.energy.consumed; target = view.energy.target; color = 'fill-amber';
     basis = target ? 'of the energy target, ' + grouped(target) + ' kcal' : '';
   } else if (spec.id === 'net_carbs') {
-    value = total.carbs === null || total.fiber === null ? null : Math.max(0, total.carbs - total.fiber);
+    value = total.carbs === null || total.fiber === null ? null : Math.max(0, total.carbs - total.fiber - (total.sugar_alcohol || 0));
+    ({target, text: basis} = rowBasis(spec, view, null)); color = target ? 'fill-teal' : 'fill-grey';
   } else {
     row = rows.get(spec.id) || null; value = total[spec.id]; color = barClass(row, value);
     ({target, text: basis} = rowBasis(spec, view, row));
@@ -84,7 +92,7 @@ function nutrientTables(view) {
   const rows = new Map(view.targets.rows.map(r => [r.nutrient, r]));
   const table = g => h('section', {class: 'ngroup', dataset: {group: g.id}},
     h('h3', {class: 'ngroup-head'}, g.name),
-    h('table', {class: 'ntable'}, h('tbody', {}, g.rows.filter(spec => spec.visible).map(spec => nutrientRow(spec, view, rows)))));
+    h('table', {class: 'ntable'}, h('tbody', {}, g.rows.filter(spec => spec.derived || isShown(view, spec.id)).map(spec => nutrientRow(spec, view, rows)))));
   const left = NUTRIENT_GROUPS.filter(g => ['general', 'carbohydrates', 'lipids', 'protein'].includes(g.id)).map(table);
   const right = NUTRIENT_GROUPS.filter(g => ['vitamins', 'minerals'].includes(g.id)).map(table);
   return h('div', {class: 'ntables'}, h('div', {class: 'ncol'}, left), h('div', {class: 'ncol'}, right));
@@ -92,7 +100,8 @@ function nutrientTables(view) {
 
 function highlights(view) {
   const rows = new Map(view.targets.rows.map(r => [r.nutrient, r]));
-  return h('div', {class: 'highlights'}, HIGHLIGHTED.map(([id, label]) => {
+  return h('div', {class: 'highlights'}, view.settings.highlighted.map(id => {
+    const label = nutrientName(id).replace(/^Vitamin /, 'Vit. ').replace(/ \(.*\)$/, '');
     const row = rows.get(id), value = view.totals.nutrients[id], target = rowTarget(row), p = target ? pct(value || 0, target) : null;
     const color = !row || p === null ? 'ring-grey' : row.status === 'over' ? 'ring-red' : row.status === 'within' ? 'ring-green' : 'ring-amber';
     return ring({size: 72, stroke: 6, fraction: p === null ? 0 : p / 100, color, value: p === null ? '–' : p + '%', label,
@@ -102,7 +111,7 @@ function highlights(view) {
 
 function nutritionScore(view) {
   // Only the nutrients the tables below show, and only those the day's foods report.
-  const shown = view.targets.rows.filter(r => NUTRIENT.get(r.nutrient)?.visible);
+  const shown = view.targets.rows.filter(r => isShown(view, r.nutrient));
   const judged = shown.filter(r => r.status !== 'unset' && r.status !== 'not_reported');
   const met = judged.filter(r => r.status === 'within').length;
   const p = judged.length ? Math.round(met / judged.length * 100) : null;
@@ -116,10 +125,57 @@ function nutritionScore(view) {
           'Totals count only the foods that report each nutrient.'))));
 }
 
+// The three rings: what was eaten (split by macro), what is burned (split by source), and what is left of the target or
+// the balance between the two, as chosen in Display Settings. The switch shows the same numbers as a list.
+// Scores of nutrient groups (bone health, electrolytes, ...) and the ratios between nutrients, from reports.scoresFor.
+function groupScores(view) {
+  return h('div', {class: 'highlights group-scores'}, view.analysis.scores.map(s => ring({size: 72, stroke: 6, fraction: s.score === null ? 0 : s.score / 100,
+    color: s.score === null ? 'ring-grey' : s.score >= 80 ? 'ring-green' : s.score >= 50 ? 'ring-amber' : 'ring-red', value: s.score === null ? '–' : s.score + '%', label: s.name,
+    title: s.name + ': ' + s.nutrients.map(nutrientName).join(', ')})));
+}
+function balances(view) {
+  return h('div', {class: 'balances'}, view.analysis.balances.map(b => h('div', {class: 'balance', dataset: {balance: b.id}, title: b.note},
+    h('div', {class: 'balance-line'}, h('span', {}, b.name), h('strong', {}, b.value === null ? 'n/a' : num(b.value, 1) + (b.unit ? ' ' + b.unit : ''))),
+    b.value === null ? h('span', {class: 'balance-track'}) : scale(b))));
+}
+// Where a value sits between the ends of its scale, with the usual range marked.
+function scale(b) {
+  const at = v => Math.max(0, Math.min(100, (v - b.scale_min) / (b.scale_max - b.scale_min) * 100));
+  const good = h('span', {class: 'balance-good'}), mark = h('span', {class: 'balance-mark'});
+  if (b.low !== null || b.high !== null) { const from = at(b.low ?? b.scale_min), to = at(b.high ?? b.scale_max); good.style.left = from + '%'; good.style.width = Math.max(0, to - from) + '%'; }
+  mark.style.left = at(b.value) + '%';
+  return h('div', {class: 'balance-track'}, good, mark);
+}
+
 function energyCard(view) {
-  const e = view.energy, target = e.target;
-  const consumedPct = target ? e.consumed / target : 0;
-  const remaining = e.remaining;
+  const e = view.energy, x = view.expenditure, m = view.macros, target = e.target;
+  const kcal = {protein: m.protein.consumed * 4, carbs: m.carbs.consumed * 4, fat: m.fat.consumed * 9};
+  const sum = kcal.protein + kcal.carbs + kcal.fat;
+  const carbsName = m.carbs_as === 'net' ? 'Net Carbs' : 'Carbs';
+  const parts = [['Protein', kcal.protein, 'ring-blue'], [carbsName, kcal.carbs, 'ring-teal'], ['Fat', kcal.fat, 'ring-pink']];
+  const burned = [['Resting (BMR)', x.bmr, 'ring-teal'], ['Baseline activity', x.baseline, 'ring-blue'], ['Exercise', x.exercise, 'ring-amber'], ['Digestion (TEF)', x.tef, 'ring-pink']]
+    .filter(([, v]) => v);
+  const balance = view.settings.energy.third_ring === 'balance', left = balance ? e.balance : e.remaining;
+  const third = ring({fraction: left === null ? 0 : balance ? Math.min(1, Math.abs(left) / (x.total || 1)) : target && left > 0 ? left / target : 0,
+    color: left !== null && left < 0 ? 'ring-red' : 'ring-green', value: left === null ? '–' : grouped(Math.abs(left)), unit: left === null ? '' : 'kcal',
+    label: left === null ? (balance ? 'Balance' : 'Remaining') : balance ? (left < 0 ? 'Surplus' : 'Deficit') : left < 0 ? 'Over target' : 'Remaining'});
+  const rings = h('div', {class: 'energy-rings'},
+    ring({fraction: 1, segments: sum ? parts.map(([, v, color]) => ({fraction: v / sum, color})) : [], color: 'ring-amber', value: grouped(e.consumed), unit: 'kcal', label: 'Consumed'}),
+    ring({fraction: x.total ? 1 : 0, segments: x.total ? burned.map(([, v, color]) => ({fraction: v / x.total, color})) : [], color: 'ring-teal',
+      value: x.total === null ? '–' : grouped(x.total), unit: x.total === null ? '' : 'kcal', label: 'Expenditure'}),
+    third);
+  const line = (label, value, share) => h('div', {class: 'energy-line'}, h('span', {}, label), h('strong', {}, value), h('span', {class: 'muted'}, share === null ? '' : share + '%'));
+  const list = h('div', {class: 'energy-list', hidden: true},
+    h('div', {}, h('h3', {class: 'mini-title'}, 'Consumed'), parts.map(([label, v]) => line(label, grouped(v) + ' kcal', sum ? pct(v, sum) : null)), line('Total', grouped(e.consumed) + ' kcal', null)),
+    h('div', {}, h('h3', {class: 'mini-title'}, 'Expenditure'), burned.length ? burned.map(([label, v]) => line(label, grouped(v) + ' kcal', pct(v, x.total)))
+      : h('p', {class: 'muted'}, 'Add a weight to work out what you burn.'), x.total === null ? null : line('Total', grouped(x.total) + ' kcal', null)),
+    h('div', {}, h('h3', {class: 'mini-title'}, 'Target'), line('Energy target', target === null ? 'Not set' : grouped(target) + ' kcal', null),
+      e.remaining === null ? null : line(e.remaining < 0 ? 'Over by' : 'Remaining', grouped(Math.abs(e.remaining)) + ' kcal', null),
+      e.balance === null ? null : line(e.balance < 0 ? 'Above expenditure' : 'Below expenditure', grouped(Math.abs(e.balance)) + ' kcal', null)));
+  const swap = h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Show the numbers', 'aria-pressed': 'false', title: 'Show the numbers', onclick: () => {
+    const numbers = list.hidden; list.hidden = !numbers; rings.hidden = numbers;
+    swap.setAttribute('aria-pressed', String(numbers)); swap.title = numbers ? 'Show the rings' : 'Show the numbers'; swap.setAttribute('aria-label', swap.title);
+  }}, icon('swap'));
   const macroBar = (label, consumed, tgt, unit, color) => {
     const p = tgt ? Math.round(consumed / tgt * 100) : null;
     return h('div', {class: 'macro'},
@@ -127,29 +183,14 @@ function energyCard(view) {
         h('span', {class: 'macro-pct'}, p === null ? 'No target' : p + '%')),
       bar(p === null ? 0 : p / 100, color));
   };
-  const m = view.macros;
   return h('section', {class: 'card energy-card'},
-    h('div', {class: 'energy-left'},
-      h('h2', {class: 'card-title'}, 'Day’s Energy'),
-      h('div', {class: 'energy-rings'},
-        ring({fraction: consumedPct, color: 'ring-amber', value: grouped(e.consumed), unit: 'kcal', label: 'Consumed'}),
-        ring({fraction: target ? 1 : 0, color: 'ring-teal', value: target ? grouped(target) : '–', unit: target ? 'kcal' : '', label: 'Target'}),
-        ring({fraction: target && remaining > 0 ? remaining / target : 0, color: remaining < 0 ? 'ring-red' : 'ring-green',
-          value: remaining === null ? '–' : grouped(Math.abs(remaining)), unit: remaining === null ? '' : 'kcal', label: remaining !== null && remaining < 0 ? 'Over target' : 'Remaining'}))),
+    h('div', {class: 'energy-left'}, h('div', {class: 'card-head'}, h('h2', {class: 'card-title'}, 'Day’s Energy'), swap), rings, list),
     h('div', {class: 'energy-right'},
       h('h2', {class: 'card-title'}, 'Targets'),
       macroBar('Energy', e.consumed, target, 'kcal', 'fill-amber'),
       macroBar('Protein', m.protein.consumed, m.protein.target, 'g', 'fill-blue'),
-      macroBar('Carbs', m.carbs.consumed, m.carbs.target, 'g', 'fill-teal'),
+      macroBar(carbsName, m.carbs.consumed, m.carbs.target, 'g', 'fill-teal'),
       macroBar('Fat', m.fat.consumed, m.fat.target, 'g', 'fill-pink')));
-}
-
-function bioText(b) {
-  const v = b.values;
-  if (b.kind === 'weight') return num(v.weight, 1) + ' ' + b.unit;
-  if (b.kind === 'blood_pressure') return v.systolic + '/' + v.diastolic + ' mmHg' + (v.pulse ? ' · pulse ' + v.pulse + ' bpm' : '');
-  const ctx = GLUCOSE_CONTEXT.find(([id]) => id === b.context);
-  return num(v.glucose, 1) + ' ' + b.unit + (ctx ? ' · ' + ctx[1].toLowerCase() : '');
 }
 
 // A small month calendar under the date card; days with food logged carry a dot (from morselog.diary.range).
@@ -209,6 +250,7 @@ function calendar(date, today, go) {
 export async function diaryPage(ctx) {
   const view = await read('diary.get', ctx.params.date ? {date: ctx.params.date} : {});
   ctx.setAccount(view.account);
+  nameMeals(view.settings.diary.groups);
   const date = view.date, today = view.today;
   if (!ctx.params.date) ctx.replace('/diary/' + date + location.search);
   ctx.setToday(today);
@@ -222,8 +264,11 @@ export async function diaryPage(ctx) {
   const actions = {
     addFood: (meal, extra = {}) => openAddFood({date, meal, refresh, ...extra}),
     biometric: (reading, extra = {}) => openBiometric({date, reading, refresh, ...extra}),
+    exercise: (entry, extra = {}) => openExercise({date, entry, refresh, ...extra}),
+    fast: fast => openFast({fast, refresh}),
     note: () => openNote({view, refresh}),
     copyMeal: meal => openCopy({view, meal, refresh, go}),
+    saveMeal: meal => openSaveMeal({date, meal, refresh}),
     copyDay: () => openCopy({view, refresh, go}),
     entry: e => openEntry({view, entry: e, refresh})
   };
@@ -252,32 +297,26 @@ export async function diaryPage(ctx) {
       icon('check'), completed ? 'Reopen day' : 'Mark day complete'));
   const menuBtn = h('button', {type: 'button', class: 'icon-btn day-menu-btn', 'aria-label': 'Day actions', 'aria-haspopup': 'menu', 'aria-expanded': 'false',
     onclick: ev => { ev.stopPropagation(); menu.hidden = !menu.hidden; menuBtn.setAttribute('aria-expanded', String(!menu.hidden)); }}, icon('more-horizontal'));
-  // A tool that is not in v1 is disabled with its own reason: the title, and a visible note it points at.
-  const tool = (label, iconName, onclick, off) => h('button', {type: 'button', class: 'tool', disabled: !!off,
-    title: off ? off.why : null, 'aria-describedby': off ? off.note : null, onclick}, icon(iconName, 'tool-icon'), h('span', {}, label));
+  const tool = (label, iconName, onclick) => h('button', {type: 'button', class: 'tool', onclick}, icon(iconName, 'tool-icon'), h('span', {}, label));
   const toolbar = h('div', {class: 'diary-toolbar'},
     tool('FOOD', 'tool-food', () => actions.addFood(null)),
-    tool('EXERCISE', 'tool-exercise', null, {why: LATER, note: 'exercise-note'}),
+    tool('EXERCISE', 'tool-exercise', () => actions.exercise(null)),
     tool('BIOMETRIC', 'tool-biometric', () => actions.biometric(null)),
     tool('NOTE', 'tool-note', () => actions.note()),
-    tool('FAST', 'tool-fast', null, {why: NOT_OFFERED, note: 'fast-note'}),
-    h('span', {class: 'tool-later'}, h('span', {id: 'exercise-note'}, reason('Exercise', LATER)),
-      h('span', {id: 'fast-note'}, reason('Fasting', NOT_OFFERED))),
+    tool('FAST', 'tool-fast', () => actions.fast(null)),
     h('div', {class: 'menu-wrap'}, menuBtn, menu));
 
   // ---- meal groups ----
-  const meals = MEALS.map(meal => {
-    const entries = view.meals[meal.id], sum = mealSummary(entries);
+  const meals = MEALS.filter(meal => meal.id !== 'uncategorized' || view.settings.diary.show_uncategorized || view.meals.uncategorized.length).map(meal => {
+    const entries = view.meals[meal.id], sum = mealSummary(entries), name = meal.name;
     return h('section', {class: 'meal', dataset: {meal: meal.id}},
       h('div', {class: 'meal-head'},
-        icon(meal.icon, 'meal-icon'), h('h3', {class: 'meal-name'}, meal.name),
-        h('span', {class: 'meal-sum', title: sum.title}, sum.text),
-        h('button', {type: 'button', class: 'icon-btn meal-btn', 'aria-label': 'Add food to ' + meal.name, title: 'Add food to ' + meal.name, onclick: () => actions.addFood(meal.id)}, icon('plus')),
-        // With no foods the copy button is disabled; its title says why, and it points at the meal's "No foods logged" line.
-        h('button', {type: 'button', class: 'icon-btn meal-btn', 'aria-label': 'Copy ' + meal.name,
-          title: entries.length ? 'Copy ' + meal.name + ' to another day' : 'This meal has no foods to copy',
-          'aria-describedby': entries.length ? null : 'meal-empty-' + meal.id,
-          disabled: !entries.length, onclick: () => actions.copyMeal(meal.id)}, icon('copy'))),
+        icon(meal.icon, 'meal-icon'), h('h3', {class: 'meal-name'}, name),
+        entries.length && view.settings.diary.show_macros ? h('span', {class: 'meal-sum', title: sum.title}, sum.text) : h('span', {class: 'meal-sum'}, entries.length ? sum.text.split(' • ')[0] : ''),
+        h('button', {type: 'button', class: 'icon-btn meal-btn', 'aria-label': 'Add food to ' + name, title: 'Add food to ' + name, onclick: () => actions.addFood(meal.id)}, icon('plus')),
+        entries.length ? h('button', {type: 'button', class: 'icon-btn meal-btn', 'aria-label': 'Save ' + name + ' as a meal', title: 'Save ' + name + ' as a meal', onclick: () => actions.saveMeal(meal.id)}, icon('saved-meal')) : h('span', {class: 'meal-btn'}),
+        entries.length ? h('button', {type: 'button', class: 'icon-btn meal-btn', 'aria-label': 'Copy ' + name, title: 'Copy ' + name + ' to another day',
+          onclick: () => actions.copyMeal(meal.id)}, icon('copy')) : h('span', {class: 'meal-btn'})),
       h('div', {class: 'meal-items'}, entries.length ? entries.map(e => {
         const row = h('div', {class: 'entry', role: 'button', tabindex: '0', dataset: {entryId: e.id}, 'aria-label': 'Edit ' + foodName(e.food.name),
           onclick: () => actions.entry(e), onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); actions.entry(e); } }},
@@ -290,18 +329,23 @@ export async function diaryPage(ctx) {
         h('span', {class: 'e-energy'}, e.energy === null ? 'n/a' : num(e.energy, 2)),
         h('span', {class: 'e-kcal'}, 'kcal'));
         return row;
-      }) : h('div', {class: 'entry-empty', id: 'meal-empty-' + meal.id}, 'No foods logged, so there is nothing to copy')));
+      }) : null));
   });
 
-  const bioRows = view.biometrics.length ? h('section', {class: 'meal meal-extra', dataset: {meal: 'biometrics'}},
-    h('div', {class: 'meal-head'}, icon('tool-biometric', 'meal-icon'), h('h3', {class: 'meal-name'}, 'Biometrics')),
-    h('div', {class: 'meal-items'}, view.biometrics.map(b => {
-      const kind = BIO_KINDS.find(k => k.id === b.kind);
-      return h('div', {class: 'entry entry-bio', role: 'button', tabindex: '0', dataset: {readingId: b.id}, 'aria-label': 'Edit ' + kind.name + ' reading',
-        onclick: () => actions.biometric(b), onkeydown: ev => { if (ev.key === 'Enter') actions.biometric(b); }},
-      icon(kind.icon, 'food-icon'), h('span', {class: 'e-name'}, kind.name, b.source === 'device' ? h('span', {class: 'badge badge-info'}, b.device_label || 'device') : null),
-      h('span', {class: 'e-bio'}, bioText(b)), h('span', {class: 'e-time'}, time(b.taken_at)));
-    }))) : null;
+  // A group of rows under the meals: exercise, biometrics, fasts.
+  const extra = (id, title, iconName, rows, total) => rows.length ? h('section', {class: 'meal meal-extra', dataset: {meal: id}},
+    h('div', {class: 'meal-head'}, icon(iconName, 'meal-icon'), h('h3', {class: 'meal-name'}, title), total ? h('span', {class: 'meal-sum'}, total) : null),
+    h('div', {class: 'meal-items'}, rows)) : null;
+  const clickable = open => ({role: 'button', tabindex: '0', onclick: open, onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); } }});
+  const exerciseRows = extra('exercise', 'Exercise', 'tool-exercise', view.exercise.map(x => h('div', {class: 'entry', dataset: {exerciseId: x.id}, 'aria-label': 'Edit ' + x.name, ...clickable(() => actions.exercise(x))},
+    icon(exerciseIcon(x), 'food-icon'), h('span', {class: 'e-name', title: x.name}, x.name), h('span', {class: 'e-amount'}, num(x.minutes, 0)), h('span', {class: 'e-unit'}, x.minutes === 1 ? 'minute' : 'minutes'),
+    h('span', {class: 'e-energy', title: x.kcal === null ? 'No weight is known for this day' : null}, x.kcal === null ? 'n/a' : '−' + num(x.kcal, 0)), h('span', {class: 'e-kcal'}, 'kcal'))), view.energy.exercise ? '−' + grouped(view.energy.exercise) + ' kcal' : '');
+  const bioRows = extra('biometrics', 'Biometrics', 'tool-biometric', view.biometrics.map(b => h('div', {class: 'entry entry-bio', dataset: {readingId: b.id}, 'aria-label': 'Edit ' + readingName(b) + ' reading', ...clickable(() => actions.biometric(b))},
+    icon(readingIcon(b), 'food-icon'), h('span', {class: 'e-name'}, readingName(b), b.source === 'device' ? h('span', {class: 'badge badge-info'}, b.device_label || 'device') : null),
+    h('span', {class: 'e-bio'}, readingText(b)), h('span', {class: 'e-time'}, time(b.taken_at)))));
+  const fastRows = extra('fasts', 'Fasts', 'tool-fast', view.fasts.map(f => h('div', {class: 'entry entry-bio', dataset: {fastId: f.id}, 'aria-label': 'Edit fast', ...clickable(() => actions.fast(f))},
+    icon('tool-fast', 'food-icon'), h('span', {class: 'e-name'}, (f.end_at ? 'Fast, ' : 'Fast in progress, ') + planName(f)),
+    h('span', {class: 'e-bio'}, hoursText(f.hours) + ' of ' + hoursText(f.goal_hours)), h('span', {class: 'e-time'}, time(f.start_at)))));
   const noteRow = view.day.note ? h('section', {class: 'meal meal-extra', dataset: {meal: 'note'}},
     h('div', {class: 'meal-head'}, icon('tool-note', 'meal-icon'), h('h3', {class: 'meal-name'}, 'Note')),
     h('div', {class: 'meal-items'}, h('div', {class: 'entry entry-note', role: 'button', tabindex: '0', 'aria-label': 'Edit day note',
@@ -311,18 +355,30 @@ export async function diaryPage(ctx) {
     h('span', {}, 'This day is marked complete. Reopen it to add, change or copy into it.'),
     h('button', {type: 'button', class: 'btn btn-small', onclick: () => dayWrite('days.reopen', 'Day reopened')}, 'Reopen day')) : null;
 
-  const diaryCard = h('section', {class: 'card diary-card', 'aria-label': 'Food diary'}, toolbar, banner,
+  // Repeating items due on this day and not logged yet.
+  const due = view.repeats_due, repeatForm = writeForm();
+  const repeatBanner = due.length && !completed ? h('div', {class: 'banner banner-repeat', role: 'status'}, icon('repeat', 'icon inline-icon'),
+    h('span', {title: due.map(x => foodName(x.food.name)).join(', ')}, due.length === 1 ? '1 repeating item is due on this day.' : due.length + ' repeating items are due on this day.'),
+    h('button', {type: 'button', class: 'btn btn-small', onclick: async ev => {
+      ev.target.disabled = true;
+      try { const r = await repeatForm.submit('repeats.log', {date}); toast(r.entries.length === 1 ? '1 item logged' : r.entries.length + ' items logged'); await refresh(); }
+      catch (e) { toast(errorText(e)); await refresh(); }
+    }}, due.length === 1 ? 'Log item' : 'Log items')) : null;
+
+  const diaryCard = h('section', {class: 'card diary-card', 'aria-label': 'Food diary'}, toolbar, banner, repeatBanner,
     h('div', {class: 'diary-cols', 'aria-hidden': 'true'}, h('span', {class: 'c-desc'}, 'Description'), h('span', {class: 'c-amount'}, 'Amount'),
       h('span', {class: 'c-unit'}, 'Unit'), h('span', {class: 'c-energy'}, 'Energy')),
-    meals, bioRows, noteRow);
+    meals, exerciseRows, bioRows, fastRows, noteRow);
 
   // ---- nutrient targets ----
   const nutrientsCard = h('section', {class: 'card nutrients-card'},
     h('div', {class: 'card-head'}, h('h2', {class: 'card-title card-title-lg'}, 'Nutrient Targets'),
-      link('/targets', {class: 'link-btn'}, icon('edit', 'icon inline-icon'), 'EDIT TARGETS')),
-    h('h3', {class: 'sub-title'}, 'Day Score'), nutritionScore(view),
+      h('div', {class: 'card-links'}, link('/foods/suggest?date=' + date, {class: 'link-btn'}, icon('nav-suggest', 'icon inline-icon'), 'SUGGEST FOOD'),
+        link('/targets', {class: 'link-btn'}, icon('edit', 'icon inline-icon'), 'EDIT TARGETS'))),
+    h('h3', {class: 'sub-title'}, 'Target Scores'), nutritionScore(view), groupScores(view),
     h('h3', {class: 'sub-title'}, 'Key Nutrients'), highlights(view),
     nutrientTables(view),
+    h('h3', {class: 'sub-title'}, 'Nutrient Balances'), balances(view),
     h('p', {class: 'footnote'}, 'n/a: how many of the day’s foods do not report that nutrient; totals count only the foods that do. ',
       'Bars show the day’s total against the minimum target, or against the maximum when only a maximum is set. ',
       'The three macronutrient rows are measured against the macro split instead, as in the energy card above. Point at a percent to see its basis.'));
@@ -334,6 +390,7 @@ export async function diaryPage(ctx) {
   icon('calendar', 'icon'), h('span', {class: 'date-label'}, dateNoYear(date)), date === today ? h('span', {class: 'date-today'}, 'Today') : null);
   cal.attach(dateBtn);
   const versionRow = view.targets.version_id ? 'Since ' + dateDay(view.targets.effective_from) : 'The defaults for your profile';
+  const plan = view.targets.plan;
   const professional = view.targets.rows.some(r => r.set_by === 'professional');
   const side = h('div', {class: 'diary-side'},
     h('div', {class: 'side-card date-card'},
@@ -341,12 +398,15 @@ export async function diaryPage(ctx) {
       dateBtn,
       link('/diary/' + addDays(date, 1), {class: 'icon-btn', 'aria-label': 'Next day', title: 'Next day'}, icon('chevron-right')),
       cal.box),
-    link('/targets', {class: 'side-card target-card'}, icon('edit', 'icon'),
-      h('span', {class: 'target-card-text'}, h('strong', {}, 'TARGETS IN EFFECT'), h('span', {}, versionRow + (professional ? ' · includes a professional limit' : '')))),
+    h('button', {type: 'button', class: 'side-card target-card', onclick: () => openDayTarget({view, refresh})}, icon('edit', 'icon'),
+      h('span', {class: 'target-card-text'}, h('strong', {}, 'TARGETS FOR THIS DAY'),
+        h('span', {}, (plan ? plan.name + (plan.source === 'day' ? ', this day only' : ', from your schedule') : versionRow) + (professional ? ' · includes a professional limit' : '')))),
+    waterCard({water: view.water, date, refresh, locked: completed, total: {ml: view.totals.nutrients.water, target_ml: view.targets.rows.find(r => r.nutrient === 'water')?.minimum ?? null}}),
     h('div', {class: 'side-card day-card'},
       h('h3', {class: 'day-title'}, 'Day status'),
       h('p', {class: 'day-status status-' + view.day.status}, icon(completed ? 'check' : 'tool-note', 'icon inline-icon'), DAY_STATUS[view.day.status],
         view.day.updated_at ? h('span', {class: 'muted'}, ' · updated ' + dateDay(view.day.updated_at.slice(0, 10))) : null),
+      view.fasts.some(f => !f.end_at) ? link('/more/fasting', {class: 'day-fast'}, 'Fast in progress') : null,
       h('p', {class: 'day-counts'}, view.totals.entries + (view.totals.entries === 1 ? ' food' : ' foods') + ' · ' + grouped(view.energy.consumed) + ' kcal'),
       h('div', {class: 'day-actions'},
         completed ? h('button', {type: 'button', class: 'btn', onclick: () => dayWrite('days.reopen', 'Day reopened')}, 'Reopen day')
@@ -369,6 +429,7 @@ export async function diaryPage(ctx) {
       const q = ctx.query;
       if (document.querySelector('dialog.modal')) return;
       if (q.get('add') === 'food') actions.addFood(q.get('meal'), {query: q.get('q') || '', scope: q.get('scope') || 'all', filter: q.get('fn') ? {nutrient: q.get('fn'), op: q.get('fop') || 'lt', value: q.get('fv') || '', per: q.get('fper') || 'serving'} : null, more: q.get('more') === '1'});
+      else if (q.get('add') === 'exercise') actions.exercise(null, {tab: q.get('tab'), query: q.get('q') || '', heading: q.get('heading'), code: q.get('code')});
       else if (q.get('add') === 'biometric') actions.biometric(null, {kind: q.get('kind'), tab: q.get('tab'), query: q.get('q') || ''});
     }
   };

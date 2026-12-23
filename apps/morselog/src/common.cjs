@@ -63,7 +63,9 @@ function localDate(instant, timeZone) {
     format = new Intl.DateTimeFormat('en-CA', {timeZone, year: 'numeric', month: '2-digit', day: '2-digit'});
     formatters.set(timeZone, format);
   }
-  const parts = Object.fromEntries(format.formatToParts(new Date(instant)).map(p => [p.type, p.value]));
+  const date = new Date(instant), text = format.format(date);
+  if (/^\d{4}-\d\d-\d\d$/.test(text)) return text;   // en-CA writes ISO dates; some ICU versions did not
+  const parts = Object.fromEntries(format.formatToParts(date).map(p => [p.type, p.value]));
   return parts.year + '-' + parts.month + '-' + parts.day;
 }
 function validTimeZone(timeZone) {
