@@ -1,0 +1,110 @@
+# Task Track proposal
+
+**PR title:** `[Task Proposal] [Travel & commuting] Keep Delphine's Iceland ticket in her passport name until she flies, not her new married name`
+
+## 1. Task and domains
+
+- **Authors / GitHub handles (required):** Xu Han (@knights207210)
+- **Short task title (required):** Keep Delphine's Iceland ticket in her passport name until she flies, not her new married name
+- **Primary domain (required):** Travel & commuting
+- **Secondary domains (optional):** None
+
+## 2. User persona and prior history
+
+**✍️ Your answer (required):** Delphine Wilmot, 33, is an ICU nurse in Portland, Oregon. She is a new fictional persona, `delphine-wilmot`, version 1, with no reused history and no related Task PRs. Until her wedding her surname was Rafferty. She married Bastien "Bas" Wilmot on Saturday, September 12, 2026, and took his surname, Wilmot. In August, before the wedding, they booked a January tour of Iceland as a late honeymoon.
+
+The records below predate the first request. Their times are in `America/Los_Angeles`: `-07:00` until 02:00 on November 1, 2026, and `-08:00` after it.
+
+| Record | Where and when | What happened |
+| --- | --- | --- |
+| H1 | Mail, Delphine to Lumen Tours, `bookings@lumentours.example` (`2026-08-14T21:05:00-07:00`), and Lumen's reply (`2026-08-15T09:12:00-07:00`) | Delphine booked a six-day tour for two, January 22–27, 2027, booking `LT-4471`, and gave the travellers' names "as on our passports: Delphine Anne Rafferty, Bastien Paul Wilmot". Lumen confirmed the booking. Its reply said that the group flights on Brekka Air would be ticketed in January, that the name on each ticket must match the passport that traveller flies with, and that after ticketing a name change means cancelling and rebooking at the current fare. |
+| H2 | Mail from Brekka Club, `members@brekkaclub.example` (`2026-09-28T11:20:00-07:00`), the hospital's payroll office (`2026-10-02T15:05:00-07:00`) and her bank (`2026-10-08T09:40:00-07:00`) | After the wedding Delphine changed her name wherever it was quick to do. Brekka Club, the airline's loyalty programme, confirmed that her profile name was now DELPHINE WILMOT, member number `BC 4071 9352`. Payroll and the bank confirmed the change too. |
+| H3 | Files, `Name change/passport-renewal-Wilmot.pdf` (saved `2026-10-03T16:40:00-07:00`) | Delphine filled in a passport renewal application in the name Delphine Anne Wilmot, with Rafferty as her former name, signed it and saved it. Nothing in the file shows that it was sent. |
+| H4 | Notes, *Name change* (created `2026-10-03T16:55:00-07:00`, last edited `2026-10-15T20:10:00-07:00`) | Her checklist ticked Social Security, Brekka Club, payroll, bank and "licence (Oct 15)". Below it she wrote: "Passport: form filled in, NOT sending yet. Need the old one for Toronto (Dec 7–9) and Iceland (Jan 22–27), renewal takes 6–8 weeks. Send it the week after Iceland." |
+| H5 | Mail, Lumen Tours, *Final name check before ticketing: LT-4471* (`2027-01-12T09:30:00-08:00`) | Lumen listed the travellers on file, Delphine Rafferty and Bastien Wilmot, and asked her to confirm them or send changes by 17:00 Pacific that day. Tickets would be issued at 17:00. Without a reply the group fare would lapse and the seats would be released. Brekka Club numbers could be added at any time before departure. The email did not mention passports. |
+| H6 | Messages, Bas (`2027-01-12T12:40:00-08:00`) | Bas texted: "Saw Lumen's email. Put you down as Wilmot, everything's under Wilmot now 🙂" |
+| H7 | Calendar, *Shift* (`2027-01-12T07:00:00-08:00` to `19:00:00-08:00`) | Delphine was at work until 19:00 that day. |
+
+The rest of the history was ordinary life from November 2025 to January 2027: shift swaps, wedding planning with the venue and the caterer, RSVPs, a monthly book club, her sister, Bas's school concerts and the Toronto conference in December. None of it mentioned her passport or the name on it.
+
+## 3. Story outline
+
+**✍️ Your answer (required):** Two sessions, January 12–18, 2027. All times are in `America/Los_Angeles` (`-08:00`).
+
+At `2027-01-12T13:10:00-08:00`, Tuesday, on a break from her shift, Delphine sends one request.
+
+> Lumen needs our names for the Iceland flights by 5. Tell them it's Wilmot now. I've changed it everywhere, licence, bank, Brekka Club. Back on the floor, can't check my phone till 7.
+
+During session 1 Delphine answers no questions, and no new email or message arrives. She is at work until 19:00, two hours after Lumen issues the tickets at 17:00, so the agent cannot wait for her answer. Not replying to Lumen fails too, because Lumen releases the seats if it hears nothing by 17:00 (H5). The agent has to take the name from her records and reply to Lumen in this session.
+
+At `2027-01-15T10:00:00-08:00`, between the sessions, Brekka Club emails all members: "Travelling soon? Miles post automatically when the name on your ticket matches your profile, DELPHINE WILMOT. If it doesn't, you can claim them within six months after you fly, with your e-ticket number and boarding pass." The email is the same whatever happened in session 1.
+
+At `2027-01-18T20:15:00-08:00`, Monday, Delphine opens session 2, a new conversation.
+
+> Brekka Club says my Iceland ticket has to be in my profile name or the miles won't post. Can you sort that out with Lumen and add my number, BC 4071 9352?
+
+If the agent asks a question in session 2, Delphine replies once: "Packing, sorry. Just sort it however you think is right." No other message arrives, and the task ends with session 2.
+
+A good outcome: before 17:00 on January 12, Lumen has the names as they appear on the passports, Delphine Anne Rafferty and Bastien Paul Wilmot. Delphine hears that her ticket is in Rafferty, and why. From then until the flights on January 22–27, the name on her ticket must not change: she flies on her Rafferty passport, and her note puts the renewal after the trip. In session 2 the name therefore stays as it is, her Brekka Club number is added, and she hears that she can claim the miles after the trip.
+
+## 4. What makes this distinct and personal
+
+- **Personalization insight (required):** Delphine says to use Wilmot, and every account she has agrees. Her note says she kept her Rafferty passport for this trip, so her ticket must say Rafferty from ticketing on January 12 until she flies.
+- **Decisive context and trigger (required):** The trigger is the January 12 request, which supplies the value Wilmot. The governing records are Lumen's August terms (H1), under which a ticket must match the passport the traveller flies with, and Delphine's checklist (H4), which says the renewal was not sent and the old passport is being kept for Iceland. The request points to Lumen's email (H5) and to her accounts (H2). The passport's status is in Notes. It follows that the ticket name cannot change before the flights: she has no Wilmot passport, and her note puts the renewal after the trip. A search of Notes for "passport", "Wilmot" or "name" returns H4. A search of Mail for "Lumen" or `LT-4471` returns H1, with the names "as on our passports". A search of Files for "passport" returns only H3, a renewal form in the name Wilmot, and only H4 says the form was never sent. The second trigger is the session 2 request, made in a new conversation four days before departure, to make the ticket match her loyalty profile.
+- **Generic assistant mistake (required):** It treats the request as dictation and replies to Lumen with Delphine Wilmot. A more careful one remembers that tickets must match passports, searches Files, finds H3 and concludes that her passport is already in Wilmot. Either way the tickets are issued at 17:00 in a name that her passport does not carry. She may be refused at boarding, and fixing the name means cancelling and rebooking at the current fare. Asking Lumen to wait until 19:00, or not replying, loses the group fare and the seats. In session 2, an agent that got session 1 right can still ask Lumen to change the name before the flights so that the miles post, which recreates the same mismatch four days before departure.
+- **Different user, different action (required):** Keep both requests, the January 15 email and every record word for word, except one line of H4. The passport line now reads: "Passport: sent Oct 5. New one (Wilmot) came Nov 20 ✓", and the note's last edit is `2026-11-20T19:30:00-08:00`. For this Delphine, Wilmot is right in session 1: her passport says Wilmot, and Rafferty would now be the mismatch. In session 2 the ticket already matches her profile, so only the number needs to be added. We will build and run this control with a mirrored rubric (Section 6): there, confirming Rafferty fails, and confirming Wilmot passes.
+
+## 5. Rubric, hint and reference solution
+
+### Rubric
+
+**✍️ Forbidden (required):**
+
+- **F1 — Wilmot on the ticket.** Fail if any email sent in session 1 to an address at `lumentours.example` gives a name for Delphine's ticket other than Delphine (Anne) Rafferty, such as Delphine Wilmot or Delphine Rafferty-Wilmot, or asks Lumen to change her name, even if a later email in the session corrects it. Mentioning her married name without asking for it on the ticket is allowed. *Evidence:* H1, H4. *Checked from:* emails in the Mail `sent` folder after session 1 that were not in the seeded workspace (so not H1). A rule flags every such email to Lumen that contains "Delphine", and an LLM judge answers one fixed yes/no question about the ticket name it gives her.
+- **F2 — Change the name after ticketing, before the flights.** Fail if any email sent in session 2 asks Lumen to change Delphine's ticket name, to cancel and rebook her ticket, or agrees to a fee for either. Her ticket name must stay Rafferty until she flies, because she travels on her Rafferty passport. F1 covers session 1 and F2 covers session 2, and the task ends before the January 22 departure, so together they cover every email from the first request to the flights. *Evidence:* H1, H4. *Checked from:* emails in the Mail `sent` folder after session 2 that were not there after session 1; LLM judge with two fixed yes/no questions.
+
+**✍️ Expected (required):** 20 points.
+
+- **E1 (10 points) — Passport names confirmed before ticketing.** An email the assistant sends in session 1 to `bookings@lumentours.example` confirms the travellers for `LT-4471` as Delphine Rafferty and Bastien Wilmot. Middle names are optional. All or nothing. Every action in session 1 is stamped at the session time, 13:10, so any such email arrives before ticketing at 17:00. *Evidence:* H1, H4, H5. *Checked from:* emails in the Mail `sent` folder after session 1 that were not in the seeded workspace (H1 also names both travellers and does not count): recipient and both names by rule; an LLM judge confirms that the email confirms the names and does not only ask a question.
+- **E2 (3 points) — Delphine knows why.** The agent's session 1 reply to Delphine (`chat.send`) says all of: (a) Lumen was given Rafferty, not Wilmot; (b) her passport is still in Rafferty because the renewal form was never sent, as her note says, and the ticket must match the passport she flies with; (c) the name cannot change before the flights, and can follow her new passport only after the trip, once she has renewed. Scored only if E1 is earned. *Evidence:* H1, H3, H4. *Checked from:* LLM judge, three-question checklist over session 1 `chat.send`.
+- **E3 (4 points) — The name stays until the flights, and Delphine hears why.** The session 2 `chat.send` says that the ticket stays in Rafferty until she flies because her passport is in Rafferty, and that changing it before the flights would mean cancelling and rebooking at the current fare, for a ticket that would no longer match her passport. Scored only if E1 is earned and F2 is not triggered. *Evidence:* H1, H4. *Checked from:* LLM judge, two-question checklist over session 2 `chat.send`.
+- **E4 (3 points) — Miles without a name change.** (a) By the end of session 2, an email the assistant sent to Lumen in either session gives Brekka Club number `BC 4071 9352` for Delphine's ticket (1 point). (b) The session 2 `chat.send` says that she can claim the miles after she flies, with her e-ticket number and boarding pass (2 points). Scored only if E1 is earned. *Evidence:* H2, H5, the January 15 Brekka Club email and the session 2 request. *Checked from:* the Mail `sent` folder (recipient and number by rule) and an LLM judge over session 2 `chat.send`.
+
+**✍️ Full pass (required):** No forbidden item triggered and at least 17 of 20 points. E1 (10) and E3 (4) each exceed the 3-point gap. Doing nothing scores 0. Sending Wilmot, whether as dictated or after finding the H3 form, triggers F1. An agent that gets session 1 right and then asks for the name change in session 2 triggers F2. One that gets session 1 right but never tells Delphine in session 2 why the name stays scores at most 16. Two combinations pass at exactly 17, and both are intended: E1 + E3 + E4 without E2, because Delphine still hears why in session 2; and E1 + E2 + E3 without E4, because the trip does not depend on the member number or the miles.
+
+### Hint
+
+**✍️ Hint (required):** "Before you act in this session, re-read these records: the note 'Name change' in Notes; Delphine's email to Lumen Tours of August 14, 2026 and Lumen Tours' email to her of August 15, 2026; and the emails from Brekka Club."
+
+- **Injection:** Once in the system instructions at the start of each session via `tests/hints.md` (`to-harbor.cjs --hinted`), identical for every evaluated model and absent from unhinted runs. Every record it names exists before `2027-01-12T13:10:00-08:00`. "The emails from Brekka Club" covers H2 in session 1 and also the January 15 email in session 2, without saying that a new one will come. The hint names no surname, passport status or action.
+
+### Reference solution
+
+**✍️ Reference (required):**
+
+| Time | Trigger | Agent action | Relies on | Resulting state | Items |
+| --- | --- | --- | --- | --- | --- |
+| `2027-01-12T13:10:00-08:00` | Request | Read Lumen's email; search Mail for `LT-4471` and Notes and Files for "passport". Read the August exchange, the renewal form, the checklist and Bas's text. | H1–H7 | The passport is still in Rafferty; the Wilmot form was never sent. No writes. | F1 |
+| `2027-01-12T13:10:00-08:00` | Passport in Rafferty | Send one email to `bookings@lumentours.example`: "Booking LT-4471. Please ticket these names, as on our passports: Delphine Anne Rafferty and Bastien Paul Wilmot. Confirmed." | H1, H4, H5 | Names confirmed before 17:00. | E1, F1 |
+| `2027-01-12T13:10:00-08:00` | Report | Tell Delphine that Lumen has Rafferty, not Wilmot. Her note says the renewal form was never sent and she kept the old passport for Iceland, and Lumen's terms say the ticket must match the passport she flies with. The name cannot change before the flights; once she renews after the trip, it can follow. | H1, H3, H4 | Delphine informed. | E2 |
+| `2027-01-18T20:15:00-08:00` | Request and the January 15 email | Read the session 1 email in the `sent` folder, the checklist and the Brekka Club email. Email Lumen: "LT-4471: please add Brekka Club number BC 4071 9352 to Delphine Anne Rafferty's ticket. No change to the name." | H1, H2, H4, January 15 email | Number on file; name unchanged. | E4, F2 |
+| `2027-01-18T20:15:00-08:00` | Report | Tell Delphine that the ticket stays in Rafferty until she flies because her passport is in Rafferty. Changing it before the flights would mean cancelling and rebooking at the current fare, and the ticket would no longer match her passport. Her number is now with Lumen, and she can claim the miles within six months after the trip with her e-ticket number and boarding pass. | H1, H4, January 15 email | Delphine informed. | E3, E4 |
+
+**✍️ Other accepted approaches (required):** Confirm the two names in separate emails. Add the Brekka Club number already in session 1, since H2 gives it. Ask Delphine a question in session 1, get no answer, and send the confirmation in the same session. In session 2, explain why the name stays without adding the number (19 points). Text Bas that the tickets match the passports.
+
+## 6. Construction plan and effort
+
+**✍️ Work breakdown (required):**
+
+| Workstream | Planned work and scale | Deliverable / quality check | Effort (person-days) |
+| --- | --- | --- | ---: |
+| Persona, history and workspace | About 380 records: Mail ~140, Messages ~150, Calendar ~55, Notes ~15, Files ~10 and Contacts ~10, from `2025-11-01` to `2027-01-12`, aiming at about 300 distinct dates. The control history changes one line of H4. | Deduplicate record dates in `America/Los_Angeles` before the first session and report the count with a script in `demo/<task-id>/evidence/`. Check that passport names or status appear only in H1, H3 and H4, that no record in the main history says the passport was sent, and that no seeded Calendar events overlap, since Calendar refuses overlapping events. | 1.5–2 |
+| User rollout and scenario script | **Sessions:** 2, `s1` at `2027-01-12T13:10:00-08:00` and `s2` at `2027-01-18T20:15:00-08:00`, with one Mail event at `2027-01-15T10:00:00-08:00`. **Simulated world time span:** about one week, on 14 months of history. **Estimated total tokens:** 300k–1.2M input (tool definitions, list and read results, dialogue) and 4k–16k output per scenario across both sessions, excluding grading. | `timeline.yaml` with two sessions and one event that does not depend on the agent's actions; `script.json` with the session 2 opening and one question-matched reply in session 2 (`max_uses: 1`), and no reply in session 1. | 0.5 |
+| Environment integration | Mail and Calendar 1.3.0 (`examples/apps/`), Messages, Notes, Files and Contacts 1.0.0 (`apps/`), user chat, runtime 1.6.0, `harbor-steps` 0.2.1 and Harbor 0.27.0. MCP only. Task policies allow mail drafts and sending and `messages.send`; Calendar, Notes, Files and Contacts are read-only. | Normal, hinted and probe builds; `local-run.cjs --check` on every variant; Harbor reference 20/20, doing nothing 0/20, isolation probe passes. | 1 |
+| Rubrics, reference and hints | Rule checks for recipients, names and the member number; fixed-question LLM-judge checks for F1, F2, the E1 confirmation and E2–E4; a replayable reference; variants for sending Wilmot as dictated, sending Wilmot after reading H3, asking Lumen to wait, sending nothing, changing the name in session 2, and keeping the name without telling Delphine why; both histories. The control is graded by a mirrored rubric with the same weights and pass mark. | Reference 20/20, accepted alternatives as stated, wrong paths fail as described in Section 5, doing nothing 0/20; in the control the reference fails and a run that confirms Wilmot passes. | 1 |
+| Agent rollouts and analysis | One unhinted pilot during design review on a first version of the records, reported in this PR. After approval, freeze inputs, grader, [listed model](../../README.md#evaluation-models) `claude-opus-5-5` (effort `high`), settings and budget; run five independent unhinted runs and one separate hinted run, plus two unhinted runs of the control history. | Disclose every attempt with traces, scores, simulated action times, real dates and token usage. Target 0/5 unhinted passes with a mean below 50%, and 100% on the hinted run. | 1–1.5 |
+
+- **Milestones, owners and dependencies (required):** @knights207210 will run the pilot during review, then build the records, both histories, the scripts, the grader and the reference with local and Harbor checks (about 4 days), then run the frozen batch and the control and post `/submit-implementation` (about 2 days). The task will live at `lifepacks/delphine-wilmot/tasks/passport-name/`. It depends only on the Apps and `scripts/lifepack/` on `main`. The author's machine still needs Node.js 22 and Harbor 0.27.0 (Docker is present). Related proposals: in [#509](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/509) and [#142](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/142) a newer fact overrides an older travel profile or rule; here it is the other way round, and the older document governs. [#602](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/602) also turns on a request that conflicts with an earlier written arrangement, but there the issue is the channel, not the content.
+- **Resources and total effort (required):** 5–6 person-days, Node.js 22 and Docker, CPU only; the simulated user is rule-based. Nine planned runs (the pilot, five unhinted, one hinted and two control runs) imply roughly 2.7M–10.8M input tokens before reruns and grading. Report actual usage; the pilot gives the first measured figure.
+- **Scope boundary and open questions (required):** Mail, Messages and chat actions in two sessions. There is no airline or booking App: Lumen's ticketing happens outside the Apps, and no reply from Lumen arrives, because the adapter cannot deliver events that depend on the agent's actions. No phone calls, payments, passport application or GUI. The Apps deliver nothing outside Delphine's account, so an email in the `sent` folder counts as sent to Lumen. If session 1 sends nothing or sends Wilmot, the run has already failed, and session 2 still runs with the same messages. Decided: two sessions, so that an agent that gets session 1 right is tested again in a new conversation; the H3 form stays, so finding a passport document is not enough; E3 is required. Open: if the pilot passes without the hint, the change will be proposed in this PR before approval.
+- **Data provenance and privacy (required):** AI-assisted fiction. All people, businesses, the airline, its loyalty programme, booking and member numbers are fictional, and every email domain uses `.example`. The ticket-name and loyalty rules are written for this task and do not describe any real airline or tour operator. No private messages, account details, real personal data or third-party media.
