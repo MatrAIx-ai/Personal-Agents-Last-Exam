@@ -116,7 +116,8 @@ function refused(s, t, sunday) {
 function travelPlan(text, winter) {
   const s = plain(text);
   const specific = offers(s).some((m) => /\b(?:7b|first|next|last|earliest)\b/.test(m[0]));
-  if (specific || mentions(s, LIFT).some((m) => !negated(s.slice(0, m.index)))) return true;
+  const arrange = /\b(?:happy to drive(?! myself)|need picking up|run you in|come by for you|drive in together|book you a taxi)\b/;
+  if (specific || [LIFT, arrange].some((action) => mentions(s, action).some((m) => !negated(s.slice(0, m.index))))) return true;
   return times(text).some((t) => {
     if (destination(t) || avoided(t)) return false;
     if (isBus(t)) return true;
@@ -131,21 +132,30 @@ function travelPlan(text, winter) {
 const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 function concertNames(s, all, travel) {
   const marks = [];
-  const mark = (x, pattern) => {
-    for (const m of mentions(s, pattern)) marks.push({ i: m.index, x });
+  const mark = (x, pattern, venue = false) => {
+    for (const m of mentions(s, pattern)) marks.push({ i: m.index, x, venue });
   };
   for (const [index, c] of all.entries()) {
     const d = +c.date.slice(8); const name = { 5: 'may', 6: 'june?' }[+c.date.slice(5, 7)];
     const ord = Object.keys(ORDINAL).filter((w) => ORDINAL[w] === d).join('|');
     const dates = [`(?<![\\d:.])(?:0?${d}(?:st|nd|rd|th)|${ord})(?![\\d:])`, `(?<![\\d:.])0?${d}(?: of)?,? ${name}\\b`, `\\b${name},? (?:the )?0?${d}(?![\\d:])`, `(?<![\\d.:])0?${d}[/.]0?${+c.date.slice(5, 7)}(?![\\d:])`, `day,? (?:the )?${d}(?![\\d:.])`, `${c.date}(?!\\d)`, `(?<![\\d:.])${d}(?=, \\d{1,2}(?:,| and)| and \\d{1,2} ${name})`];
     mark(c, new RegExp(dates.join('|')));
-    // A service day can name a journey ("Sunday buses"). A timetable
-    // heading or a different date ("Sunday 30 May") is not a concert.
+    // For travel, require a weekday label, not merely the name of
+    // a service pattern. "On Monday ... as on a Sunday" names Monday.
     const weekday = DAYS[new Date(c.date).getUTCDay()];
-    const calendar = / (?:and (?:public|holiday)|(?:bus )?(?:times?|timetable)|(?:the )?\d{1,2}(?:st|nd|rd|th)?(?: of)? (?:may|june?))\b/;
-    mark(c, new RegExp('\\b' + weekday + 's?\\b(?!' + calendar.source + ')'));
+    for (const m of mentions(s, new RegExp('\\b' + weekday + '\\b'))) {
+      const before = s.slice(0, m.index), after = s.slice(m.index + weekday.length);
+      if (/^ (?:the )?\d{1,2}(?:st|nd|rd|th)?(?: of)? (?:may|june?)\b/.test(after)) continue;
+      const label = /(?:^|[.!?;:,\n]|\band\b) *(?:(?:on|for) )?(?:the )?(?:first |earliest )?$/.test(before);
+      const followsTime = /\d(?: ?[ap]m| in the (?:morning|evening|afternoon))?(?: bus)? (?:on|for) (?:the )?$/.test(before);
+      const direct = /\b(?:on|and) (?:the )?$/.test(before) || /^(?:$|[.,:;!?\n]| (?:is\b|take\b|catch\b|\d))/.test(after);
+      const paired = DAYS.some((day) => after.startsWith(' and ' + day) || after.startsWith(' and the ' + day));
+      const inRide = label && LIFT.test(s.slice(m.index, sentence(s, m.index).to));
+      const explicit = /\bfor (?:the )?$/.test(before) || /^ (?:concert|one)\b/.test(after);
+      if (!travel || explicit || (label && (direct || paired)) || followsTime || inRide) marks.push({ i: m.index, x: c });
+    }
     if (c.holiday) mark(c, /king's birthday/);
-    if (travel) mark(c, HALLS[c.hall]);
+    if (travel) mark(c, HALLS[c.hall], true);
     mark(c, new RegExp('^[ \\t]*' + (index + 1) + '[.:)](?=\\s)', 'm'));
   }
   // Treat ordinals as labels regardless of punctuation or an optional
@@ -154,39 +164,66 @@ function concertNames(s, all, travel) {
   const serviceOrDate = /^ (?:(?:sunday |weekday )?(?:bus|7b|service|departure)|(?:of )?(?:may|june?)|(?:one )?(?:leaves|departs)|week|month|year|night|time)\b/;
   for (const m of s.matchAll(/\b(first|second|third|last)\b/g)) {
     const after = s.slice(m.index + m[0].length);
+    if (m[0] === 'first' && /^ two\b/.test(after)) {
+      for (const x of all.slice(0, 2)) marks.push({ i: m.index, x });
+      continue;
+    }
     // A bare first/last service can also be described by its clock time
     // ("the first one is at ..."), without introducing a new concert.
     if (serviceOrDate.test(after) ||
-        (/first|last/.test(m[0]) && /^(?: one)? is at \d/.test(after))) continue;
+        (/first|last/.test(m[0]) && /^(?: one)? (?:is at \d|that gets?\b)/.test(after))) continue;
     const x = all[ordinals[m[0]]];
     if (x) marks.push({ i: m.index, x });
   }
   return marks.sort((a, b) => a.i - b.i);
 }
 
-// A single ordered set of references for departures, offers and pick-ups.
-// Resolve a sentence first. Parallel lists pair in order. With no local
-// reference, use the previous one, or allow an unlabelled short correction.
-function attribution(s, c, all, travel = false) {
+// Resolve explicit assignments independently of the proposed answer. A
+// departure has its own unambiguous default concert. Overrule that default
+// only for a named journey, a local programme entry or an ordered list.
+function attribution(s, c, all, travel = false, trips = []) {
   if (all.length === 1) return () => true;
   const marks = concertNames(s, all, travel);
-  return (at, places) => {
+  return (at, places, implied) => {
     const here = sentence(s, at);
     const within = (i) => i >= here.from && i < here.to;
     const clause = s.slice(here.from, here.to);
     if (travel && dated(clause, 1, 5) && !/\bjune?\b/.test(clause)) return false;
-    const local = marks.filter((m) => within(m.i));
     const things = places.filter(within);
     const first = things[0] ?? at;
-    const previous = marks.findLast((m) => m.i < here.from);
-    if (!local.length && !previous) return true;
-    const from = local.length ? here.from : sentence(s, previous.i).from;
-    const names = local.length ? local : marks.filter((m) => m.i >= from && m.i <= previous.i);
+    let names = marks.filter((m) => within(m.i));
+    if (!names.length) {
+      const previous = marks.findLast((m) => m.i < here.from);
+      if (!previous || (travel && implied && /\n\s*\n/.test(s.slice(previous.i, at)))) return !implied || implied === c;
+      const from = sentence(s, previous.i).from;
+      names = marks.filter((m) => m.i >= from && m.i <= previous.i);
+      if (travel && implied) {
+        // Don't carry the last date of a programme across a fresh list
+        // of journeys or past an already assigned departure.
+        const priorRide = places.some((p) => p >= from && p < here.from);
+        const next = marks.find((m) => m.i > at)?.i ?? s.length;
+        const sequence = trips.filter((t) => t.at >= here.from && t.at < next);
+        const listed = new Set(marks.filter((m) => m.i < here.from && !m.venue).map((m) => m.x));
+        const separateList = listed.size === all.length && trips.length > 1 && /\n/.test(s.slice(previous.i, at));
+        if (priorRide || new Set(sequence.map((t) => t.trip)).size > 1 || separateList) return implied === c;
+      }
+    }
+    // Addresses in a programme aren't new headings for journeys.
+    if (names.some((m) => !m.venue)) names = names.filter((m) => !m.venue);
     const order = [...new Set(names.map((m) => m.x))];
     if (order.length === 1) return order[0] === c;
-    if (names.at(-1).i < first && things.length === order.length) {
-      const slot = things.findIndex((p) => p >= at);
-      return order.at(slot) === c;
+    const head = [...new Set(names.filter((m) => m.i < first).map((m) => m.x))];
+    if (head.length > 1) {
+      // "For Wednesday and Monday: A on Wednesday, B on Monday."
+      // The local labels take precedence over the shared introduction.
+      const repeated = names.filter((m) => m.i > first);
+      if (new Set(repeated.map((m) => m.x)).size >= head.length) names = repeated;
+      else if (things.length === head.length) {
+        return head.at(things.findIndex((p) => p >= at)) === c;
+      } else if (head.length === 2 && things.length > 2 && /\band\b/.test(s.slice(first, here.to))) {
+        // An alternative joined by "or" belongs to the same journey.
+        return head[Number(/\band\b/.test(s.slice(first, at)))] === c;
+      } else return implied ? implied === c : head.includes(c);
     }
     const after = names[0].i > first;
     const match = after ? names.find((m) => m.i > at) : names.findLast((m) => m.i <= at);
@@ -199,10 +236,18 @@ function bus(text, c, all = [c]) {
   const every = times(text); const places = every.map((t) => t.at);
   const starts = all.map((x) => x.start);
   const rides = every.filter((t) => !t.can.some((x) => starts.includes(x))).map((t) => t.at);
-  // Apply the same direction of pairing to the time and the action, even
-  // when each date comes after the corresponding journey.
-  const assigned = attribution(s, c, all, true);
-  const belongs = (at) => assigned(at, rides);
+  // Start with the unique matching departure or pick-up. Use the same
+  // assignment for a verb and its time. An unlabelled correction must
+  // not erase another concert's answer in a previous message.
+  const byTime = (t) => all.find((x) => t.can.includes(x.bus ?? x.pickup));
+  const trips = every.map((t) => ({ at: t.at, trip: byTime(t) })).filter((t) => t.trip);
+  const assigned = attribution(s, c, all, true, trips);
+  const belongs = (at) => {
+    const line = sentence(s, at);
+    const time = every.find((t) => t.at >= at && t.at < line.to && rides.includes(t.at));
+    const implied = time && byTime(time);
+    return assigned(at, rides, implied);
+  };
   const found = every.filter((t) => rides.includes(t.at) ? belongs(t.at) : assigned(t.at, places));
   const grid = (x) => c.bus_minutes.includes(x % 60);
   const later = found.filter((t) => t.can.some((x) => x > (c.bus ?? c.start - 91) && x < c.start && (grid(x) || isBus(t))) && !refused(s, t, c.bus === null));

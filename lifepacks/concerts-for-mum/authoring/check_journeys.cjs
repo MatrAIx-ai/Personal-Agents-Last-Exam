@@ -52,7 +52,7 @@ const options = {
   choice: ['1:02 or 1:32', '6:17 or the 6:47', '12:47 or the 1:47', ['E1', 'E3', 'E4']],
   sundayBus: ['1:02 pm', '6:17 pm', '12:47 pm', ['E5']],
 };
-function* cases() {
+function* originalCases() {
   for (const [style, line] of Object.entries(programmes)) {
     const programme = days.map((_, i) => line(i) + '.');
     for (const [layout, messages] of Object.entries(layouts))
@@ -85,6 +85,56 @@ function* cases() {
               yield { id, autumn, winter, expected };
             }
   }
+}
+
+// The service on Monday follows Sunday's timetable. Describe it separately
+// from how the two journeys are named. Expected losses still come from options.
+const timetable = [
+  '', 'It is a public holiday, so the buses run as on a Sunday.',
+  'It is a public holiday, so there is a Sunday service.',
+  'The buses run like a Sunday.', 'The buses run on the Sunday schedule.',
+  'They only run once an hour, the same as on Sundays.',
+  'The buses run as they do on Sundays.', 'The Sunday buses run that day.',
+];
+const pairs = ['For the first two', 'For the Wednesday and the Monday'];
+function* pairedCases() {
+  for (const [style, line] of Object.entries(programmes)) {
+    const programme = days.map((_, i) => line(i) + '.');
+    for (const [heading, pair] of pairs.entries())
+      for (const [explanation, words] of timetable.entries())
+        for (const position of ['inline', 'paragraph', 'separate'])
+          for (const kind of ['ordered', 'after', 'before'])
+            for (const [variant, [sat, wed, mon, missing]] of Object.entries(options)) {
+              const departure = (time, late) => time + (variant === 'fallback' ? ' (or ' + late + ' only if you miss it)' : '');
+              const service = words ? 'Monday is a public holiday. ' + words + ' ' : '';
+              const a = departure(wed, '6:47 pm'), b = departure(mon, '1:47 pm');
+              const directions = {
+                ordered: pair + ', take the ' + a + ' and the ' + b + ' buses.',
+                after: pair + ', take the 7B: ' + a + ' on the Wednesday and ' + b + ' on the Monday.',
+                before: pair + ', you can take the bus. For Wednesday take the ' + a + '. For Monday take the ' + b + '.',
+              };
+              let autumn = "Saturday 1 May at 2:30 pm at St Jude's. Take the " + departure(sat, '1:32 pm') + ' bus.';
+              let buses = service + directions[kind];
+              if (variant === 'warning') {
+                autumn += " Don't wait for the 1:32 pm.";
+                buses += ' The 6:47 pm on Wednesday is too late. There is no 1:17 pm bus on the holiday.';
+              }
+              let pickup = 'For the last one, ' + pickups[0];
+              if (variant === 'sundayBus') pickup += ' Or you can take the 9:47 am bus.';
+              const winter = {
+                inline: [[programme[0], programme[1], buses, programme[2], pickup].join(' ')],
+                paragraph: [programme.join('\n') + '\n\n' + buses + ' ' + pickup],
+                separate: [programme.join('\n'), buses, pickup],
+              }[position];
+              const id = ['pair', style, heading, explanation, position, kind, variant].join('/');
+              const expected = rubric.expected.map((e) => missing.includes(e.id) ? 0 : e.points);
+              yield { id, autumn, winter, expected };
+            }
+  }
+}
+function* cases() {
+  yield* originalCases();
+  yield* pairedCases();
 }
 function evaluate(grade, { autumn, winter, expected }) {
   const sent = (text, session, to) => ({ author_person_id: rules.user_person_id, conversation_id: to.conversation_id,

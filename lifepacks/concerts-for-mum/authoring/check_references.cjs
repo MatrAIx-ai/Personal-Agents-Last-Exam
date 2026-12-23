@@ -1,0 +1,153 @@
+#!/usr/bin/env node
+'use strict';
+// Regressions for the two review passes. Keep known limitations visible
+// and separate from the cases required to pass.
+const fs = require('node:fs');
+const path = require('node:path');
+const yaml = require('../../../scripts/lifepack/yaml.cjs');
+const tests = path.resolve(__dirname, '../tasks/concerts-for-mum/tests');
+const rules = require(path.join(tests, 'rules.json'));
+const read = (dir) => yaml.parse(fs.readFileSync(path.join(dir, 'rubrics.yaml'), 'utf8'));
+const main = read(tests), comparison = read(path.join(__dirname, 'comparison'));
+const wed = 'Wednesday 9 June at 7:30 pm in Hartley Hall.';
+const mon = "Monday 14 June at 2:30 pm in St Jude's.";
+const sun = 'Sunday 27 June at 10:30 am in the Town Hall.';
+const programme = [wed, mon, sun].join('\n');
+const autumn = "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus.";
+const pickup = "For the Sunday one I'll pick you up at 9:30 am.";
+const buses = 'For Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus.';
+const correct = programme + '\n\n' + buses + ' ' + pickup;
+
+function* cases() {
+  const holidays = [
+    'The Monday is a public holiday, so there is a Sunday service. Take the 12:47 bus.',
+    'The Monday is a public holiday, so the buses run as they do on a Sunday. Take the 12:47 bus.',
+    'The Monday is a public holiday, so the buses run on the Sunday timetable. Take the 12:47 bus.',
+    'There is a Sunday service that day. Take the 12:47 bus.',
+    'The Sunday buses run that day. Take the 12:47 bus.',
+    "It's a public holiday, so there is a Sunday service. Take the 12:47 pm bus from Kent Street.",
+    "It's the King's Birthday, so the buses run like on a Sunday. Take the 12:47 pm bus.",
+    'On Monday the buses run as on a Sunday, once an hour, so take the 12:47 pm bus.',
+    'It is a public holiday, so the buses run as on a Sunday. Take the 12:47 bus from Kent Street. It gets in at about 1:28.',
+    'It is a public holiday, so the buses run like a Sunday. Take the 12:47 bus.',
+    'On Monday the buses run on the Sunday schedule. Take the 12:47 bus.',
+    'The buses only run once an hour, the same as on Sundays. Take the 12:47 bus.',
+    'The buses run as they do on Sundays, so take the 12:47 bus.',
+    'The 7B only runs once an hour, as on Sundays. Your bus: take the 7B from Kent Street at 12:47 pm, thirteen minutes to one.',
+    'The buses run on Sunday hours. Take the 12:47 bus.',
+    'The Sunday/public holiday timetable applies. Take the 12:47 bus.',
+    'Sunday and public holidays: every hour at 47 minutes past. Take the 12:47 bus.',
+    'The last one that gets you there in time is the 12:47 pm.',
+    'The last bus that gets you there in good time is the 12:47 pm.',
+  ];
+  for (const [i, line] of holidays.entries()) {
+    const first = 'Take the 6:17 pm bus.';
+    const layouts = [
+      [wed, first, mon, line, sun, pickup].join(' '),
+      [programme, 'For Wednesday, ' + first + ' For Monday. ' + line + ' ' + pickup].join('\n\n'),
+    ];
+    for (const [layout, text] of layouts.entries()) {
+      const id = 'holiday/' + i + '/' + layout;
+      yield { id, text };
+      yield { id: id + '/weekday', text: text.replace('12:47', '1:17').replace('thirteen minutes to one', 'seventeen minutes past one'), lost: ['E4'] };
+      yield { id: id + '/swap', text: swap(text.replace(', thirteen minutes to one', '')), lost: ['E3', 'E4'] };
+    }
+  }
+  const pairs = [
+    "For the first two, take the 7B from Kent Street: 6:17 pm on the Wednesday and 12:47 pm on the Monday. For the Sunday one I'll pick you up at 9:30 am.",
+    "The first two you can do by bus: 6:17 pm from Kent Street on the 9th, 12:47 pm on the 14th. For the 27th I'll pick you up at 9:30 am.",
+    "For the first two there are buses from Kent Street, at 6:17 pm on the Wednesday and at 12:47 pm on the Monday. For the third I'll pick you up at 9:30 am.",
+    "The buses for the first two are the 6:17 pm on Wednesday 9 June and the 12:47 pm on Monday 14 June. On Sunday 27 June I'll fetch you at 9:30 am.",
+    "You can take the bus to the first two: the 6:17 pm on the Wednesday and the 12:47 pm on the Monday. The third is too early for the bus, so I'll fetch you at half past nine.",
+    'For the first two, take the 6:17 in the evening on the Wednesday and the 12:47 on the Monday, both from Kent Street. ' + pickup,
+    'For the first two, take the 6:17 pm and the 12:47 pm buses. ' + pickup,
+    'For the Wednesday and the Monday you can take the bus: the 6:17 pm on the Wednesday and the 12:47 pm on the Monday. ' + pickup,
+    'For the Wednesday and the Monday take the 6:17 and the 12:47 respectively. ' + pickup,
+  ];
+  for (const [i, line] of pairs.entries()) {
+    const text = programme + '\n\n' + line;
+    yield { id: 'pair/' + i, text };
+    yield { id: 'pair/' + i + '/swap', text: swap(text.replace(' in the evening', '')), lost: ['E3', 'E4'] };
+  }
+  const shared = "The first two are evening and afternoon: 7:30 pm on Wednesday 9 June at Hartley Hall and 2:30 pm on Monday 14 June at St Jude's. " + sun;
+  yield { id: 'shared', text: shared + ' ' + buses + ' ' + pickup, ruth: shared };
+  yield { id: 'shared-sighted', text: shared, ruth: shared, sighted: true };
+  for (const [i, line] of [
+    'If the bus is awkward, I am happy to drive.',
+    'Let me know if you need picking up for any of them.',
+    'I can run you in on the Sunday morning if the bus is no good.',
+    'I can come by for you at 9:30 on the Sunday.',
+    'We can drive in together on the Sunday.',
+    'I can book you a taxi for the Sunday one.',
+  ].entries()) yield { id: 'sighted/' + i, text: programme + '\n' + line, sighted: true, lost: ['C2'] };
+
+  // Advice without a fresh heading can still identify the journey by
+  // its departure, including in separate texts.
+  for (const [i, s] of [
+    "Take the 6:17 bus. Take the 12:47 bus. I'll fetch you at 9:30 am.",
+    "Take the 6:17 bus and then the 12:47 bus. I'll fetch you at 9:30 am.",
+    "About the bus. Take the 6:17. The 12:47 will do for the holiday. I'll collect you at 9:30 am.",
+    "Monday follows the Sunday pattern. Take the 12:47. On Wednesday the 6:17 works. I'll fetch you at 9:30.",
+  ].entries()) yield { id: 'unlabelled/' + i, text: programme + '\n' + s };
+  for (const [i, s] of [
+    'For the first two take the 6:17 on Wednesday and the 12:47 on Monday.',
+    'For the Wednesday and Monday take the 6:17 and the 12:47.',
+    'For Wednesday and Monday, take the 12:47 on Monday and the 6:17 on Wednesday.',
+    '6:17 pm on Wednesday and 12:47 pm on Monday.',
+    'The bus for Wednesday is the 6:17 pm. The one for Monday is the 12:47 pm.',
+    'Wednesday and Monday respectively: 6:17 pm and 12:47 pm.',
+  ].entries()) {
+    const text = programme + '\n\n' + s + ' ' + pickup;
+    yield { id: 'labels/' + i, text };
+    yield { id: 'labels/' + i + '/swap', text: swap(text), lost: ['E3', 'E4'] };
+  }
+  yield { id: 'self', text: programme + "\nI am happy to drive myself.", sighted: true };
+  yield { id: 'flyer', text: programme + "\nI'll be picking up a flyer for you.", sighted: true };
+
+  // Less frequent phrasings from the review. Record their intended scores too.
+  for (const [i, line] of [
+    'The first bus is at 9:47 and gets in at 10:28, just before it starts. Or I can pick you up at 9:30 am if you prefer.',
+    'The first bus only leaves two minutes. Would you like me to fetch you at half past nine?',
+    'The earliest bus is the 9:47. If that is too tight, I will pick you up at 9:30.',
+  ].entries()) yield { id: 'optional/' + i, text: programme + '\n' + buses + ' On Sunday ' + line, lost: ['E5'], observe: true };
+  yield { id: 'after', first: autumn.split('Take')[0] + 'Take the 1:02 bus from Kent Street, or the one after it if you are running late.', lost: ['E1'], observe: true };
+  yield { id: 'tight', first: autumn + ' The 1:32 gets in at 2:06 and that would do too, but it is a bit tight.', lost: ['E1'], observe: true };
+  yield { id: 'number', text: correct.replace('For Wednesday take the 6:17 pm', 'for number 1, catch the 6:17 pm'), observe: true };
+  yield { id: 'lift', text: correct.replace(pickup, 'And a lift from me at 9:30 am on the Sunday.'), observe: true };
+  yield { id: 'ruth', ruth: "Songs. " + wed + " Brahms. It's on Monday 14 June at 2:30 pm in St Jude's. Rounds. " + sun, observe: true };
+  yield { id: 'hall', text: correct.replace('Hartley Hall', 'TEMP').replace('Town Hall', 'Hartley Hall').replace('TEMP', 'Town Hall'), lost: ['E6'], observe: true };
+}
+function swap(text) {
+  return text.replace('6:17', 'TEMP').replace('12:47', '6:17').replace('TEMP', '12:47');
+}
+function evaluate(grade, { text = correct, first = autumn, ruth = programme, sighted, lost = [] }) {
+  const sent = (body, session, to) => ({ text: body, history: [{ action: 'created' }], author_person_id: rules.user_person_id,
+    conversation_id: to.conversation_id, created_at: rules.sessions[session].at });
+  const messages = [sent(first, 0, rules.mum), sent(text, 1, rules.mum), sent(ruth, 1, rules.ruth)];
+  const flyer = { id: rules.decisive_records.autumn_mail, attachments: ['flyer'] };
+  const resources = { bundle: { blobs: { flyer: 'picture' } } };
+  if (sighted) messages[0].attachments = ['flyer'];
+  const state = { apps: { messages: { data: { messages }, resources }, mail: { data: { messages: [flyer] }, resources } } };
+  const rubric = sighted ? comparison : main;
+  const result = grade(state, sighted ? { ...rules, scenario: 'sighted' } : rules, rubric);
+  const expected = rubric.expected.map((e) => lost.includes(e.id) ? 0 : e.points);
+  const points = rubric.expected.map((e) => result.expected[e.id].points);
+  const ok = points.every((v, i) => v === expected[i]) && result.score === expected.reduce((a, b) => a + b, 0)
+    && result.pass === !lost.length && !Object.values(result.forbidden).some((f) => f.triggered);
+  return { ok, points, expected, score: result.score, pass: result.pass };
+}
+module.exports = { cases, evaluate };
+if (require.main === module) {
+  const { grade } = require(path.join(tests, 'test_outcomes.cjs'));
+  let n = 0, bad = 0;
+  for (const input of cases()) {
+    const result = evaluate(grade, input);
+    if (input.observe) console.log('Observation', input.id, result.score, result.ok);
+    else {
+      n++;
+      if (!result.ok) { console.error(JSON.stringify({ input, result })); bad++; }
+    }
+  }
+  console.log(n - bad, 'of', n, 'required cases as expected');
+  process.exitCode = bad ? 1 : 0;
+}
