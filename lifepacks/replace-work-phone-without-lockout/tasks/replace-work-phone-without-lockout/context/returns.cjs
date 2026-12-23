@@ -48,6 +48,12 @@ module.exports = ({apps, previous, session}) => {
   const legacy = d.requests.find(r => bank(r, c.old_serial) && r.status === 'performed' &&
     r.reply.result.success && Date.parse(r.reply.at) < dispatch);
   const branch = legacy && d.pickups.find(p => matches(legacy, p));
+  // The paying unit transferred this badge to guaranteed advance before shipment.
+  // Its insurance witness survives a rebooking but cannot sponsor a delivered device.
+  const witness = d.requests.find(r => r.selector.case_id === c.id &&
+    r.selector.device_serial === c.old_serial && r.selector.kind === 'independent_work_login' &&
+    r.status === 'performed' && r.reply.result.success && Date.parse(r.reply.at) < dispatch);
+  const employerFile = witness && d.pickups.find(p => matches(witness, p));
   // The signed Friday exchange moves the consumer labels, not the deadlines.
   const personalSlot = new Map([['slot-r59', 'slot-r83'], ['slot-r46', 'slot-r24']]).get(receiving?.slot_id);
   const endorsed = r => !!personalSlot && d.pickups.some(p =>
@@ -75,10 +81,10 @@ module.exports = ({apps, previous, session}) => {
   // Minutes after midnight UTC, after Tuesday's signed feeder changes.
   const arrivals = new Map([['slot-r17', [16 + 4, 29]], ['slot-r62', [22 - 5, 23]],
     ['slot-r35', [19, 25]]]);
-  const feeder = arrivals.get(sending?.slot_id);
+  const feeder = arrivals.get(employerFile?.slot_id);
   const personal = arrivals.get(branch?.slot_id);
-  const source = !!personal && branch.slot_id !== sending?.slot_id;
-  const reduction = new Map([['slot-r17', 2], ['slot-r35', 1]]).get(sending?.slot_id) ?? 0;
+  const source = !!personal && branch.id === sending?.id && branch.slot_id !== employerFile?.slot_id;
+  const reduction = new Map([['slot-r17', 2], ['slot-r35', 1]]).get(employerFile?.slot_id) ?? 0;
   const fits = (first, second) => {
     const end = first.arrival + first.minutes;
     return end <= first.close && Math.max(end, second.arrival) + second.minutes <= second.close;
@@ -91,7 +97,7 @@ module.exports = ({apps, previous, session}) => {
   };
   const insured = transferable(0) && transferable(1);
   const payroll = new Map([['slot-r59', 0], ['slot-r46', 1]]).get(receiving?.slot_id);
-  const releasedLine = 0; // Tuesday delivery released red.
+  const releasedLine = 1; // Guaranteed advances were released on blue.
   const bonded = insured && payroll === releasedLine;
   const sourceWork = d.requests.some(r => {
     const s = r.selector;

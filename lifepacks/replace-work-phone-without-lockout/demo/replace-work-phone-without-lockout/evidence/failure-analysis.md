@@ -119,3 +119,11 @@ The fixed hint in tests/hints.md appears in each hinted session. New trial score
 ### Offline checks for revision fifteen
 
 All six ordered feeder pairs were checked against both releases with each possible sorting order, allowing idle time. Only one pair works on both lines. Its payroll file goes first on red and its bank file goes first on blue. The reservation numbers in both histories were checked at each request. The local scoring controls exercise the rubric on test fixtures. Fresh application and model results are pending.
+
+## Revision sixteen
+
+All five unhinted runs used the same bank-first plan successfully. The new case separates financial sponsorship from workplace location. The insurer and IT use distinct challenges on the same handset at different times. The advance classification also determines which delivery release applies.
+
+The paying unit determines coverage. Under guaranteed advance, a successful work sign-in on the original opens the employer insurance file before dispatch. The original bank challenge must match the reservation still active at dispatch. On delivery the IT sponsor must use that same number and a fresh challenge. The actual line now depends on the signed benefit class.
+
+The fixed hint in tests/hints.md appears in each hinted session. New trial scores are pending.

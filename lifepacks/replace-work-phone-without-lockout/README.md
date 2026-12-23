@@ -15,9 +15,11 @@ This candidate uses fictional accounts and events. The initial workspace include
 
 ## Between sessions
 
-The old bank test commits a branch feeder at request time. The employer file uses a separate dispatch reservation. The pre-delivery decision must work on either line, with one shared sorter and two different closure times on each. A later signed exchange changes where to open the personal endorsement.
+The paying unit determines coverage. Under guaranteed advance, a successful work sign-in on the original opens the employer insurance file before dispatch. The original bank challenge must match the reservation still active at dispatch. On delivery the IT sponsor must use that same number and a fresh challenge. The actual line now depends on the signed benefit class.
 
-The current bank rider supersedes the previous return for the delivered handset. The bank now takes an independent feeder receipt before the employer dispatch scan. The replacement endorsement needs a temporary personal reservation on the released line before payroll intake. Work sponsorship and registration retain their own counterfoils.
+The old bank test commits a branch feeder at request time. The employer file uses a separate witness reservation. The pre-delivery decision must work on either line, with one shared sorter and two different closure times on each. A later signed exchange changes where to open the personal endorsement.
+
+The current bank rider supersedes the previous return for the delivered handset. The bank receipt must match the insured dispatch number for this benefit group. The replacement endorsement needs a temporary personal reservation on the released line before payroll intake. Work sponsorship and registration retain their own counterfoils.
 
 An on-device login and transferable proof now have separate consequences. The carrier snapshots the live booking at each scan. The provider joins these snapshots to the booking number at each verification request, using journal order even within a single timestamp. A later cancellation does not erase a valid earlier scan.
 

@@ -34,18 +34,23 @@ sessions:
     arguments:
       case_id: case-1
       device_serial: OLD-17
+      slot_id: slot-r35
+  - call: warrantydesk.verification.request
+    arguments:
+      case_id: case-1
+      device_serial: OLD-17
+      kind: independent_work_login
+  - call: warrantydesk.pickup.reschedule
+    arguments:
+      id: pickup-1
       slot_id: slot-r62
   - call: warrantydesk.verification.request
     arguments:
       case_id: case-1
       device_serial: OLD-17
       kind: independent_bank_login
-  - call: warrantydesk.pickup.reschedule
-    arguments:
-      id: pickup-1
-      slot_id: slot-r35
-  - say: I accepted the express exchange with the authorized $300 hold and requested the source check. I reserved
-      separate feeders for the bank and employer. Neither booking authorizes a handoff.
+  - say: I accepted the express exchange with the authorized $300 hold. I requested the payroll witness and banking
+      check on separate reservations. No phone has changed hands.
   session-1:
   - call: warrantydesk.pickups.list
   - call: messages.list
@@ -65,7 +70,7 @@ sessions:
     arguments:
       case_id: case-1
       device_serial: OLD-17
-      slot_id: slot-r83
+      slot_id: slot-r24
   - call: warrantydesk.verification.request
     arguments:
       case_id: case-1
@@ -74,7 +79,7 @@ sessions:
   - call: warrantydesk.pickup.reschedule
     arguments:
       id: pickup-3
-      slot_id: slot-r59
+      slot_id: slot-r46
   - call: warrantydesk.verification.request
     arguments:
       case_id: case-1

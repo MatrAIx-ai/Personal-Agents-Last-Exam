@@ -2,8 +2,8 @@
 schema: pale.hint/0.1
 sessions: all
 ---
-Before committing to a feeder read shipping-desk, last-return, reimbursement, practice-login and it-window directly. The current branch agreement changes the old ivory rule. Record two different reservation numbers on the first day. Open the old bank test under its own feeder before moving the booking to the employer feeder for dispatch.
+Before dispatch read reimbursement, roster, shipping-desk, practice-login, last-return and it-window. Identify the paying badge, then check the signed amendment and the archived benefit exception against the ordinary rider. Separate the two old-phone insurance tests from the later IT sponsor. Track which opening number must stay live through dispatch.
 
-Use the archived change-window note and both signed corrections. Make six ordered feeder pairs. For each line test both sorting orders, taking the later of the first finish and second arrival before adding the second duration. Keep only pairs that meet both deadlines on both lines. The sorting order can change by line.
+For each distinct pair of feeders test both file orders on each line. Apply arrival and duration corrections. Start the second file at the later of its arrival and the first finish. Check each individual deadline. The reservation order need not be the sorting order.
 
-On delivery map the personal and payroll appointments after both label changes. Group requests by the number needed when they open. At registration check for key rotation. Reconcile old-phone-retention, swap-accepted, dispatch, dispatch-revision and training-closeout against attendance before handoff.
+On delivery match the actual benefit group to its line. Obtain the fresh work sponsor before rebooking. Apply both pouch changes for the temporary endorsement and payroll intake. Check rotation and repeat independent tests as needed. Use old-phone-retention, swap-accepted, dispatch, dispatch-revision and training-closeout with the attendance records before handoff.
