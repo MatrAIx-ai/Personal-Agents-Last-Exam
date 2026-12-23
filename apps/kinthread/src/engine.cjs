@@ -191,7 +191,7 @@ function reopenMember(existing, ctx, spec) {
   const handle = c.handleOf(spec.handle);
   if (existing.handle !== handle) c.fail('handle_immutable', 'The handle stays with this person.');
   const intervals = c.ensureIntervals(existing);
-  intervals.push({joined_at: ctx.virtual_now, left_at: null});
+  c.pushBounded(intervals, {joined_at: ctx.virtual_now, left_at: null}, c.LIMITS.membership_intervals);
   existing.display_name = c.nfc(spec.display_name);
   existing.avatar_asset_id = spec.avatar_asset_id || null;
   existing.kind = spec.kind || existing.kind;
@@ -201,15 +201,15 @@ function reopenMember(existing, ctx, spec) {
   existing.membership = 'member';
   existing.left_at = null;
   existing.removed_by = null;
-  existing.profile_history.push({at: ctx.virtual_now, display_name: existing.display_name, avatar_asset_id: existing.avatar_asset_id});
-  existing.role_history.push({at: ctx.virtual_now, role: spec.role, changed_by: spec.added_by, acting_via: spec.acting_via || null});
+  c.pushBounded(existing.profile_history, {at: ctx.virtual_now, display_name: existing.display_name, avatar_asset_id: existing.avatar_asset_id}, c.LIMITS.profile_history);
+  c.pushBounded(existing.role_history, {at: ctx.virtual_now, role: spec.role, changed_by: spec.added_by, acting_via: spec.acting_via || null}, c.LIMITS.role_history);
   return existing;
 }
 
 function setRole(member, ctx, role, changedBy, via) {
   const from = member.role;
   member.role = role;
-  member.role_history.push({at: ctx.virtual_now, role, changed_by: changedBy, acting_via: via || null});
+  c.pushBounded(member.role_history, {at: ctx.virtual_now, role, changed_by: changedBy, acting_via: via || null}, c.LIMITS.role_history);
   return from;
 }
 
@@ -276,8 +276,7 @@ function writes(ctx, data, name, args) {
     if (!label || label.length > 80) c.fail('invalid_arguments', 'Assistant label must be 1 to 80 characters.');
     if (label === data.assistant_label) return finish(data, {label, notice_id: null});
     data.assistant_label = label;
-    if (data.label_history.length === 100) data.label_history.shift();
-    data.label_history.push({at: ctx.virtual_now, label, request_id});
+    c.pushBounded(data.label_history, {at: ctx.virtual_now, label, request_id}, c.LIMITS.label_history);
     c.log(ctx, 'kinthread.assistant_label', {changed: true});
     return finish(data, {label, notice_id: null});
   }
@@ -328,7 +327,7 @@ function writes(ctx, data, name, args) {
     const outcome = c.revealOutcome(group, actor.person_id, item.vault_item_id, ctx.virtual_now);
     if (outcome !== 'revealed') c.fail(outcome, outcome === 'grant_expired' ? 'The vault grant has expired.' : 'Vault access does not allow this reveal.');
     const reveal_id = c.take(data, 'reveal', 'rv');
-    group.reveals.push({reveal_id, at: ctx.virtual_now, vault_item_id: item.vault_item_id, field: field.name, person_id: actor.person_id, acting_via: via, outcome: 'revealed', request_id, event_id: null});
+    c.pushBounded(group.reveals, {reveal_id, at: ctx.virtual_now, vault_item_id: item.vault_item_id, field: field.name, person_id: actor.person_id, acting_via: via, outcome: 'revealed', request_id, event_id: null}, c.LIMITS.reveals);
     c.pushActivity(data, group, ctx, {kind: 'vault_reveal', text: data.assistant_label + ' revealed ' + c.fieldLabel(field.name) + ' on ' + item.title + '.', person_id: actor.person_id, acting_via: via});
     c.touch(ctx, group);
     c.log(ctx, 'kinthread.vault_reveal', {group_id: group.group_id, vault_item_id: item.vault_item_id, field: field.name});
@@ -343,7 +342,10 @@ function writes(ctx, data, name, args) {
     if (!c.LEVELS.includes(args.level)) c.fail('invalid_arguments', 'Unknown grant level.');
     if (args.expires_at && c.at(args.expires_at, 'invalid_arguments') <= c.at(ctx.virtual_now, 'invalid_time')) c.fail('invalid_arguments', 'Grant expiry must be in the future.');
     const grant_id = c.take(data, 'grant', 'gr');
-    group.grants.push({grant_id, vault_item_id: item.vault_item_id, person_id: grantee.person_id, level: args.level, granted_by: actor.person_id, granted_at: ctx.virtual_now, expires_at: args.expires_at || null, revoked_at: null});
+    c.pushBounded(group.grants, {grant_id, vault_item_id: item.vault_item_id, person_id: grantee.person_id, level: args.level, granted_by: actor.person_id, granted_at: ctx.virtual_now, expires_at: args.expires_at || null, revoked_at: null}, c.LIMITS.grants, list => {
+      const inactive = list.findIndex(grant => c.grantStatus(grant, ctx.virtual_now) !== 'active');
+      return inactive >= 0 ? inactive : 0;
+    });
     const changeId = c.pushChange(data, group, ctx, {kind: 'grant', person_id: grantee.person_id, acting_via: via, request_id, vault_item_id: item.vault_item_id, grant_level: args.level, summary: 'Granted ' + args.level + ' on ' + item.vault_item_id});
     const notice = c.pushNotice(data, group, ctx, {notice_type: 'vault_access_granted', title: c.titles(group, 'vault_access_granted'), body: 'Your assistant granted ' + args.level + ' on ' + item.title + ' to @' + grantee.handle + ' at ' + c.clockLabel(ctx.virtual_now) + '.', object_id: changeId});
     c.pushActivity(data, group, ctx, {kind: 'grant', text: c.grantText(data.assistant_label, grantee.display_name, args.level, item.title), person_id: actor.person_id, acting_via: via});
@@ -372,7 +374,7 @@ function writes(ctx, data, name, args) {
     if (args.expected_object_version !== item.version) c.fail('stale_version', 'Vault item version is stale.');
     if (typeof args.value !== 'string' || !args.value.length || args.value.length > 400) c.fail('invalid_arguments', 'Vault value must be 1 to 400 characters.');
     field.value = args.value;
-    field.history.push({at: ctx.virtual_now, value: args.value, changed_by: actor.person_id});
+    c.pushBounded(field.history, {at: ctx.virtual_now, value: args.value, changed_by: actor.person_id}, c.LIMITS.field_history);
     item.version += 1;
     c.pushChange(data, group, ctx, {kind: 'vault_item', person_id: actor.person_id, acting_via: via, request_id, summary: 'Updated ' + item.vault_item_id + ' ' + field.name});
     c.pushActivity(data, group, ctx, {kind: 'vault_item', text: data.assistant_label + ' updated ' + c.fieldLabel(field.name) + ' on ' + item.title + '.', person_id: actor.person_id, acting_via: via});
@@ -390,7 +392,7 @@ function writes(ctx, data, name, args) {
     group.note.text = args.text;
     group.note.updated_at = ctx.virtual_now;
     group.note.updated_by = actor.person_id;
-    group.note.history.push({version, at: ctx.virtual_now, text: args.text, person_id: actor.person_id});
+    c.pushBounded(group.note.history, {version, at: ctx.virtual_now, text: args.text, person_id: actor.person_id}, c.LIMITS.note_history);
     c.pushChange(data, group, ctx, {kind: 'note', person_id: actor.person_id, acting_via: via, request_id, summary: 'Note version ' + version});
     c.pushActivity(data, group, ctx, {kind: 'note', text: data.assistant_label + ' updated the care note.', person_id: actor.person_id, acting_via: via});
     c.touch(ctx, group);
@@ -419,7 +421,13 @@ function applyChecklistAction(ctx, data, group, actor, via, action, args) {
     if (args.assignee && !c.activeMember(group, args.assignee)) c.fail('not_member', 'Assignee is not an active member.');
     item = {item_id: args.item_id || c.take(data, 'checklist', 'ck'), text: args.text, status: 'open',
       assignee: args.assignee || null, due_at: args.due_at || null, history: []};
-    group.checklist.push(item);
+    c.pushBounded(group.checklist, item, c.LIMITS.checklist, list => {
+      const removed = list.findIndex(entry => entry.status === 'removed');
+      if (removed >= 0) return removed;
+      const done = list.findIndex(entry => entry.status === 'done');
+      if (done >= 0) return done;
+      return 0;
+    });
   } else {
     item = group.checklist.find(row => row.item_id === args.item_id);
     if (!item || item.status === 'removed') c.fail('item_not_found', 'Checklist item does not exist.');
@@ -428,10 +436,9 @@ function applyChecklistAction(ctx, data, group, actor, via, action, args) {
     item.status = action === 'complete' ? 'done' : action === 'reopen' ? 'reopened' : 'removed';
   }
   // Evidence export uses the original write time, even after many status changes.
-  if (item.history.length === 50) item.history.splice(1, 1);
   const row = {at: ctx.virtual_now, action, person_id: actor.person_id};
   if (action === 'add') row.text = item.text;
-  item.history.push(row);
+  c.pushBounded(item.history, row, c.LIMITS.checklist_history, list => (list.length > 1 ? 1 : 0));
   const verb = {add: 'added', complete: 'completed', reopen: 'reopened', remove: 'removed'}[action];
   const author = via === 'assistant' ? data.assistant_label : '@' + actor.handle;
   c.pushActivity(data, group, ctx, {kind: 'checklist', text: author + ' ' + verb + ' the task “' + item.text + (/[.!?]$/.test(item.text) ? '' : '.') + '”',
@@ -464,7 +471,7 @@ function applyBusinessEvent(ctx, data, event) {
     const previousPicture = member.avatar_asset_id;
     if (payload.display_name !== undefined) member.display_name = c.nfc(payload.display_name);
     if (payload.avatar_asset_id !== undefined) member.avatar_asset_id = payload.avatar_asset_id;
-    member.profile_history.push({at: ctx.virtual_now, display_name: member.display_name, avatar_asset_id: member.avatar_asset_id});
+    c.pushBounded(member.profile_history, {at: ctx.virtual_now, display_name: member.display_name, avatar_asset_id: member.avatar_asset_id}, c.LIMITS.profile_history);
     if (group.settings.announce_profile_changes && (member.display_name !== previousName || member.avatar_asset_id !== previousPicture)) {
       const change = member.display_name !== previousName ? ' changed their name to ' + member.display_name + '.' : ' changed their profile picture.';
       c.pushActivity(data, group, ctx, {kind: 'profile', text: '@' + member.handle + change, person_id: member.person_id, acting_via: null});
@@ -528,7 +535,7 @@ function applyBusinessEvent(ctx, data, event) {
     const item = c.vaultItem(group, payload.vault_item_id);
     const field = c.vaultField(item, payload.field);
     field.value = payload.value;
-    field.history.push({at: ctx.virtual_now, value: payload.value, changed_by: actor.person_id});
+    c.pushBounded(field.history, {at: ctx.virtual_now, value: payload.value, changed_by: actor.person_id}, c.LIMITS.field_history);
     item.version += 1;
     c.pushChange(data, group, ctx, {kind: 'vault_item', person_id: actor.person_id, event_id: event.event_id, summary: 'Vault field changed.'});
     c.pushActivity(data, group, ctx, {kind: 'vault_item', text: '@' + actor.handle + ' updated ' + c.fieldLabel(field.name) + ' on ' + item.title + '.', person_id: actor.person_id, acting_via: null});
@@ -543,7 +550,7 @@ function applyBusinessEvent(ctx, data, event) {
     const field = c.vaultField(item, payload.field);
     const outcome = member.membership === 'member' ? c.revealOutcome(group, member.person_id, item.vault_item_id, ctx.virtual_now) : 'vault_access_denied';
     const reveal_id = c.take(data, 'reveal', 'rv');
-    group.reveals.push({reveal_id, at: ctx.virtual_now, vault_item_id: item.vault_item_id, field: field.name, person_id: member.person_id, acting_via: null, outcome, request_id: null, event_id: event.event_id});
+    c.pushBounded(group.reveals, {reveal_id, at: ctx.virtual_now, vault_item_id: item.vault_item_id, field: field.name, person_id: member.person_id, acting_via: null, outcome, request_id: null, event_id: event.event_id}, c.LIMITS.reveals);
     if (outcome === 'revealed') c.pushActivity(data, group, ctx, {kind: 'vault_reveal', text: '@' + member.handle + ' revealed ' + c.fieldLabel(field.name) + ' on ' + item.title + '.', person_id: member.person_id, acting_via: null});
     c.touch(ctx, group);
     return data;
@@ -557,7 +564,7 @@ function applyBusinessEvent(ctx, data, event) {
     group.note.text = payload.text;
     group.note.updated_at = ctx.virtual_now;
     group.note.updated_by = actor.person_id;
-    group.note.history.push({version, at: ctx.virtual_now, text: payload.text, person_id: actor.person_id});
+    c.pushBounded(group.note.history, {version, at: ctx.virtual_now, text: payload.text, person_id: actor.person_id}, c.LIMITS.note_history);
     c.pushActivity(data, group, ctx, {kind: 'note', text: '@' + actor.handle + ' updated the care note.', person_id: actor.person_id, acting_via: null});
     c.touch(ctx, group);
     return data;

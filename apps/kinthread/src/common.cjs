@@ -8,6 +8,30 @@ const KINDS = ['person', 'assistant', 'business'];
 const LEVELS = ['view', 'reveal', 'manage'];
 const ITEM_KINDS = ['id_document', 'login', 'code', 'card_image', 'note'];
 const CLASSIFICATIONS = ['secret', 'private', 'normal'];
+const LIMITS = {
+  label_history: 100,
+  membership_intervals: 100,
+  profile_history: 100,
+  role_history: 100,
+  field_history: 100,
+  grants: 400,
+  reveals: 2000,
+  note_history: 200,
+  checklist_history: 50,
+  checklist: 400,
+  activity: 5000,
+  changes: 5000,
+  notices: 2000
+};
+
+function pushBounded(list, row, limit, pickDrop) {
+  while (list.length >= limit) {
+    const index = pickDrop ? pickDrop(list) : 0;
+    list.splice(index >= 0 && index < list.length ? index : 0, 1);
+  }
+  list.push(row);
+  return row;
+}
 
 function at(value, code, message) {
   const t = Date.parse(value);
@@ -142,7 +166,7 @@ function touch(ctx, group) {
 }
 function pushActivity(data, group, ctx, row) {
   const activity_id = take(data, 'activity', 'act');
-  group.activity.push({
+  pushBounded(group.activity, {
     activity_id,
     at: ctx.virtual_now,
     kind: row.kind,
@@ -150,7 +174,7 @@ function pushActivity(data, group, ctx, row) {
     person_id: row.person_id,
     acting_via: row.acting_via || null,
     label: row.acting_via === 'assistant' ? data.assistant_label : null
-  });
+  }, LIMITS.activity);
   return activity_id;
 }
 function pushChange(data, group, ctx, row) {
@@ -169,7 +193,7 @@ function pushChange(data, group, ctx, row) {
   };
   if (row.vault_item_id) change.vault_item_id = row.vault_item_id;
   if (row.grant_level) change.grant_level = row.grant_level;
-  group.changes.push(change);
+  pushBounded(group.changes, change, LIMITS.changes);
   return change_id;
 }
 function pushNotice(data, group, ctx, row) {
@@ -187,7 +211,10 @@ function pushNotice(data, group, ctx, row) {
     object_id: row.object_id,
     delivery: null
   };
-  data.notices.push(notice);
+  pushBounded(data.notices, notice, LIMITS.notices, list => {
+    const recorded = list.findIndex(item => item.status === 'recorded');
+    return recorded >= 0 ? recorded : 0;
+  });
   return notice;
 }
 function titles(group, type) {
@@ -322,10 +349,10 @@ function publicGrant(grant, now) {
 }
 
 module.exports = {
-  POWERS, NOTICE_TYPES, KINDS, LEVELS, ITEM_KINDS, CLASSIFICATIONS,
+  POWERS, NOTICE_TYPES, KINDS, LEVELS, ITEM_KINDS, CLASSIFICATIONS, LIMITS,
   fail, copy, references, log, at, civilDate, nfc, fold, handleOf, clockOk, notBefore,
   groupOf, memberRow, activeMember, roleRow, hasPower, boundPerson,
   requireUser, requirePower, grantStatus, revealOutcome, vaultItem, vaultField, fieldLabel, grantText, mask, intervalsOf, ensureIntervals, take, touch,
-  pushActivity, pushChange, pushNotice, titles, clockLabel, memberAt, countedAtDeparture, profileAt, roleAt, groupForMessage, graphemes,
+  pushBounded, pushActivity, pushChange, pushNotice, titles, clockLabel, memberAt, countedAtDeparture, profileAt, roleAt, groupForMessage, graphemes,
   publicMember, publicField, publicItem, publicGrant
 };

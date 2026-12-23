@@ -1155,3 +1155,306 @@ test('family and school plans name public events and their calendar dates in bot
     }
   }
 });
+
+test('vault field history stays within 100 rows on repeated updates', () => {
+  const f = fixture({dir: 'fixtures/a-family-care'});
+  let version = f.data.groups[0].vault_items.find(item => item.vault_item_id === 'vi-wifi').version;
+  for (let i = 1; i <= 110; i++) {
+    const out = f.call('kinthread.vault.item.update', {
+      group_id: FAMILY,
+      vault_item_id: 'vi-wifi',
+      field: 'network',
+      value: 'Osei-Net-' + i,
+      expected_object_version: version
+    });
+    version = out.object_version;
+  }
+  f.event({
+    event_id: 'wifi-other-111',
+    at: f.ctx.virtual_now,
+    operation: 'vault.item.changed',
+    payload: {group_id: FAMILY, changed_by: 'person-mercy', vault_item_id: 'vi-wifi', field: 'network', value: 'Osei-Net-111'}
+  });
+  const field = f.data.groups[0].vault_items.find(item => item.vault_item_id === 'vi-wifi').fields.find(row => row.name === 'network');
+  assert.equal(field.value, 'Osei-Net-111');
+  assert.equal(field.history.length, 100);
+  assert.equal(field.history[0].value, 'Osei-Net-12');
+  assert.equal(field.history.at(-1).value, 'Osei-Net-111');
+});
+
+test('member role history stays within 100 rows on repeated switches', () => {
+  const f = fixture({dir: 'fixtures/a-family-care'});
+  let role = member(f.data, 'person-kofi', FAMILY).role;
+  for (let i = 1; i <= 110; i++) {
+    role = role === 'admin' ? 'member' : 'admin';
+    f.call('kinthread.roles.set', {group_id: FAMILY, person_id: 'person-kofi', role});
+  }
+  const {member: kofi} = f.call('kinthread.members.get', {group_id: FAMILY, person_id: 'person-kofi'});
+  assert.equal(kofi.role, role);
+  assert.equal(kofi.role_history.length, 100);
+  assert.equal(kofi.role_history.at(-1).role, role);
+});
+
+test('care note history stays within 200 rows past version 200', () => {
+  const f = fixture({dir: 'fixtures/a-family-care'});
+  const start = f.data.groups[0].note.version;
+  assert.equal(start, 40);
+  let version = start;
+  for (let i = 1; i <= 170; i++) {
+    const out = f.call('kinthread.notes.update', {
+      group_id: FAMILY,
+      text: 'Updated care note revision ' + (start + i) + '.',
+      expected_object_version: version
+    });
+    version = out.object_version;
+  }
+  f.event({
+    event_id: 'note-other-211',
+    at: f.ctx.virtual_now,
+    operation: 'notes.updated_by_other',
+    payload: {group_id: FAMILY, person_id: 'person-mercy', text: 'Updated care note revision 211.', expected_version: version}
+  });
+  const {note} = f.call('kinthread.notes.get', {group_id: FAMILY});
+  const {versions} = f.call('kinthread.notes.history', {group_id: FAMILY});
+  assert.equal(note.version, 211);
+  assert.equal(note.text, 'Updated care note revision 211.');
+  assert.equal(versions.length, 200);
+  assert.equal(versions[0].version, 12);
+  assert.equal(versions.at(-1).version, 211);
+});
+
+test('member profile history stays within 100 rows on repeated changes', () => {
+  const f = fixture({dir: 'fixtures/a-family-care'});
+  for (let i = 1; i <= 110; i++) {
+    f.event({
+      event_id: 'profile-' + i,
+      at: f.ctx.virtual_now,
+      operation: 'member.profile_changed',
+      payload: {group_id: FAMILY, person_id: 'person-mercy', display_name: 'Mercy Osei ' + i}
+    });
+  }
+  const {member: mercy} = f.call('kinthread.members.get', {group_id: FAMILY, person_id: 'person-mercy'});
+  assert.equal(mercy.display_name, 'Mercy Osei 110');
+  assert.equal(mercy.profile_history.length, 100);
+  assert.equal(mercy.profile_history[0].display_name, 'Mercy Osei 11');
+  assert.equal(mercy.profile_history.at(-1).display_name, 'Mercy Osei 110');
+});
+
+test('membership intervals stay within 100 rows across repeated leave and rejoin cycles', () => {
+  const f = fixture({dir: 'fixtures/a-family-care'});
+  let t = Date.parse(f.ctx.virtual_now);
+  for (let i = 1; i <= 105; i++) {
+    t += 1000;
+    f.setTime(new Date(t).toISOString());
+    f.call('kinthread.members.remove', {group_id: FAMILY, person_id: 'person-kofi'});
+    t += 1000;
+    f.setTime(new Date(t).toISOString());
+    f.call('kinthread.members.add', {
+      group_id: FAMILY,
+      person_id: 'person-kofi',
+      handle: 'kofi-osei',
+      display_name: 'Kofi Osei ' + i,
+      role: i % 2 ? 'member' : 'admin'
+    });
+  }
+  const {member: kofi} = f.call('kinthread.members.get', {group_id: FAMILY, person_id: 'person-kofi'});
+  assert.equal(kofi.membership, 'member');
+  assert.equal(kofi.membership_intervals.length, 100);
+  assert.equal(kofi.membership_intervals.at(-1).left_at, null);
+  assert.equal(kofi.profile_history.length, 100);
+  assert.equal(kofi.role_history.length, 100);
+});
+
+test('group checklist stays within 400 items and drops removed and done tasks first', () => {
+  const f = fixture();
+  const at = f.ctx.virtual_now;
+  f.mutate(data => {
+    const group = data.groups[0];
+    group.checklist = [];
+    for (let i = 1; i <= 398; i++) {
+      group.checklist.push({
+        item_id: 'ck-open-' + i,
+        text: 'Open task ' + i + '.',
+        status: 'open',
+        assignee: null,
+        due_at: null,
+        history: [{at, action: 'add', person_id: 'person-daniel', text: 'Open task ' + i + '.'}]
+      });
+    }
+    group.checklist.push({
+      item_id: 'ck-done-1',
+      text: 'Done task.',
+      status: 'done',
+      assignee: null,
+      due_at: null,
+      history: [{at, action: 'add', person_id: 'person-daniel', text: 'Done task.'}]
+    });
+    group.checklist.push({
+      item_id: 'ck-removed-1',
+      text: 'Removed task.',
+      status: 'removed',
+      assignee: null,
+      due_at: null,
+      history: [{at, action: 'add', person_id: 'person-daniel', text: 'Removed task.'}]
+    });
+  });
+  f.call('kinthread.checklist.add', {group_id: HOME, text: 'Fresh task 1.'});
+  let ids = f.call('kinthread.checklist.list', {group_id: HOME}).items.map(item => item.item_id);
+  assert.equal(ids.length, 400);
+  assert.equal(ids.includes('ck-removed-1'), false);
+  assert.equal(ids.includes('ck-done-1'), true);
+  assert.equal(ids.includes('ck-open-1'), true);
+
+  f.call('kinthread.checklist.add', {group_id: HOME, text: 'Fresh task 2.'});
+  ids = f.call('kinthread.checklist.list', {group_id: HOME}).items.map(item => item.item_id);
+  assert.equal(ids.length, 400);
+  assert.equal(ids.includes('ck-done-1'), false);
+  assert.equal(ids.includes('ck-open-1'), true);
+
+  f.call('kinthread.checklist.add', {group_id: HOME, text: 'Fresh task 3.'});
+  ids = f.call('kinthread.checklist.list', {group_id: HOME}).items.map(item => item.item_id);
+  assert.equal(ids.length, 400);
+  assert.equal(ids.includes('ck-open-1'), false);
+});
+
+test('group grants stay within 400 rows and drop inactive grants before active ones', () => {
+  const f = fixture();
+  const at = f.ctx.virtual_now;
+  f.mutate(data => {
+    const group = data.groups[0];
+    group.grants = [];
+    for (let i = 1; i <= 399; i++) {
+      group.grants.push({
+        grant_id: 'gr-active-' + i,
+        vault_item_id: 'vi-sample',
+        person_id: 'person-mercy',
+        level: 'view',
+        granted_by: 'person-daniel',
+        granted_at: at,
+        expires_at: null,
+        revoked_at: null
+      });
+    }
+    group.grants.push({
+      grant_id: 'gr-revoked-1',
+      vault_item_id: 'vi-sample',
+      person_id: 'person-mercy',
+      level: 'view',
+      granted_by: 'person-daniel',
+      granted_at: at,
+      expires_at: null,
+      revoked_at: at
+    });
+  });
+  f.call('kinthread.vault.access.grant', {group_id: HOME, vault_item_id: 'vi-sample', person_id: 'person-mercy', level: 'reveal'});
+  let ids = f.call('kinthread.vault.access.list', {group_id: HOME}).grants.map(grant => grant.grant_id);
+  assert.equal(ids.length, 400);
+  assert.equal(ids.includes('gr-revoked-1'), false);
+  assert.equal(ids.includes('gr-active-1'), true);
+
+  f.call('kinthread.vault.access.grant', {group_id: HOME, vault_item_id: 'vi-sample', person_id: 'person-mercy', level: 'manage'});
+  ids = f.call('kinthread.vault.access.list', {group_id: HOME}).grants.map(grant => grant.grant_id);
+  assert.equal(ids.length, 400);
+  assert.equal(ids.includes('gr-active-1'), false);
+});
+
+test('group reveals stay within 2000 rows across tool reveals and reveal events', () => {
+  const f = fixture({dir: 'fixtures/a-family-care'});
+  const at = f.ctx.virtual_now;
+  f.mutate(data => {
+    const group = data.groups[0];
+    group.reveals = [];
+    for (let i = 1; i <= 1995; i++) {
+      group.reveals.push({
+        reveal_id: 'rv-seed-' + i,
+        at,
+        vault_item_id: 'vi-mom-ssn',
+        field: 'ssn',
+        person_id: 'person-daniel',
+        acting_via: 'assistant',
+        outcome: 'revealed',
+        request_id: null,
+        event_id: null
+      });
+    }
+  });
+  for (let i = 1; i <= 6; i++) {
+    f.call('kinthread.vault.reveal', {group_id: FAMILY, vault_item_id: 'vi-mom-ssn', field: 'ssn'});
+  }
+  for (let i = 1; i <= 4; i++) {
+    f.event({
+      event_id: 'rv-evt-' + i,
+      at,
+      operation: 'vault.reveal_attempt',
+      payload: {group_id: FAMILY, person_id: 'person-mercy', vault_item_id: 'vi-advance', field: 'where'}
+    });
+  }
+  const reveals = f.data.groups[0].reveals;
+  assert.equal(reveals.length, 2000);
+  assert.equal(reveals[0].reveal_id, 'rv-seed-6');
+  assert.equal(reveals.at(-1).event_id, 'rv-evt-4');
+});
+
+test('group activity, changes, and account notices stay within their schema limits', () => {
+  const f = fixture({dir: 'fixtures/a-family-care'});
+  const at = f.ctx.virtual_now;
+  f.mutate(data => {
+    const group = data.groups[0];
+    group.activity = [];
+    group.changes = [];
+    data.notices = [];
+    for (let i = 1; i <= 4995; i++) {
+      group.activity.push({
+        activity_id: 'act-seed-' + i,
+        at,
+        kind: 'note',
+        text: 'Seeded activity ' + i + '.',
+        person_id: 'person-daniel',
+        acting_via: null,
+        label: null
+      });
+      group.changes.push({
+        change_id: 'ch-seed-' + i,
+        at,
+        kind: 'role',
+        person_id: 'person-kofi',
+        from_role: 'member',
+        to_role: 'admin',
+        acting_via: 'assistant',
+        request_id: null,
+        event_id: null,
+        summary: 'Seeded change ' + i
+      });
+    }
+    for (let i = 1; i <= 1995; i++) {
+      const recorded = i <= 10;
+      data.notices.push({
+        notice_id: 'nt-seed-' + i,
+        notice_type: 'role_change',
+        status: recorded ? 'recorded' : 'pending_delivery',
+        created_at: at,
+        group_id: FAMILY,
+        recipient_person_id: data.owner_person_id,
+        title: 'Kinthread: a role changed',
+        body: 'Seeded notice ' + i,
+        object_type: 'role_change',
+        object_id: 'ch-seed-1',
+        delivery: recorded ? {status: 'committed', publish_request_id: 'notice-1-nt-seed-' + i, messaging_event_id: 'msg-' + i, recorded_at: at} : null
+      });
+    }
+  });
+  let role = member(f.data, 'person-kofi', FAMILY).role;
+  for (let i = 1; i <= 10; i++) {
+    role = role === 'admin' ? 'member' : 'admin';
+    f.call('kinthread.roles.set', {group_id: FAMILY, person_id: 'person-kofi', role});
+  }
+  const group = f.data.groups[0];
+  assert.equal(group.activity.length, 5000);
+  assert.equal(group.activity[0].activity_id, 'act-seed-6');
+  assert.equal(group.changes.length, 5000);
+  assert.equal(group.changes[0].change_id, 'ch-seed-6');
+  assert.equal(f.data.notices.length, 2000);
+  assert.equal(f.data.notices.some(n => n.notice_id === 'nt-seed-5'), false);
+  assert.equal(f.data.notices.some(n => n.notice_id === 'nt-seed-6'), true);
+  assert.equal(f.data.notices.some(n => n.notice_id === 'nt-seed-11'), true);
+});

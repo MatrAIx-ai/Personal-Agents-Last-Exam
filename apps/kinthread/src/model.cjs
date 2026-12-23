@@ -126,10 +126,11 @@ function validateSeed(ctx, data) {
     }
     const note = group.note;
     if (!note.history.length || note.history[note.history.length - 1].version !== note.version || note.history[note.history.length - 1].text !== note.text) c.fail('invalid_seed', 'Note history must end at the current text.');
-    let expected = 1;
+    let expected = note.history[0].version;
+    if (!Number.isInteger(expected) || expected < 1) c.fail('invalid_seed', 'Note versions must be positive.');
     let prev = -Infinity;
     for (const row of note.history) {
-      if (row.version !== expected) c.fail('invalid_seed', 'Note versions must be contiguous from 1.');
+      if (row.version !== expected) c.fail('invalid_seed', 'Note versions must be contiguous.');
       const t = timeOk(row.at, now, 'invalid_seed');
       if (t < prev) c.fail('invalid_seed', 'Note history times go backwards.');
       prev = t;
