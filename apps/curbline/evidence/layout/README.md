@@ -33,7 +33,7 @@ python3 apps/curbline/scripts/layout-measure.py --reference --signed-in DIR   # 
 
 [`scripts/layout-measure.py`](../../scripts/layout-measure.py) starts Curbline on the shared Web Host, opens its access link once so every page is measured in that session, puts each page in the state above, evaluates the skill's `FACTS` and saves its picture with the skill's own `load`, `shoot` and `shot_name`, then runs `layout_compare.py`. The skill measures pages by URL; the booking pair's state, a pickup being typed with the suggestions open, has no URL of its own on either side, so it is reached with Playwright steps, as the skill describes for a form state. Each page's steps are recorded under `state` in [`reference.json`](reference.json) and [`candidate.json`](candidate.json). Without `--reference` the committed live references are kept.
 
-- **App commit:** `6ed19bcb123221f064342ada88ed212e5ca494c2`, clean; the App's GUI files are unchanged after it.
+- **App commit:** `76f948799d61c9ca8204b9e25f961984f26cb9df`; the App's code, GUI and data files as committed (only README text edited after).
 - **Host and browser:** the shared Web Host (`runtime/web/server.cjs`, runtime 1.6.0), sandbox profile; Playwright 1.56.0 for Python with its Chromium 141.0.7390.37, headless.
 - **Viewport:** 1280 × 900, device scale 1, the desktop viewport of the GUI evidence. Settle time 2500 ms after load and after typing.
 - **Run:** the household pack (`examples/packs/household`, New York) at 2026-12-03 19:00 America/New_York, Maya's account. Booking trip: Garfield Pl & 7th Ave (Park Slope) to JFK Terminal 8, Friday, December 4, 6:00 AM.

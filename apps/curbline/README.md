@@ -151,7 +151,7 @@ The integration example covers four cases:
 
 ## Scenario packs
 
-The three packs are the delivered evaluation data. They are declared in `examples/packs/dataset.json` (`curbline-scenario-packs`: one synthetic partition per pack, with its generator seed and expected record count, and the seven collected public sources) and cover January 2025 to the packs' `virtual_now` of 2026-12-03, plus the upcoming rides on December 4 and 5. Coverage by month and source, and the real share by record kind and month, are in [`evidence/coverage.md`](evidence/coverage.md); the real-data evidence is in [`evidence/data/`](evidence/data/record-kinds.md).
+The three packs are the delivered evaluation data. They are declared in `examples/packs/dataset.json` (`curbline-scenario-packs`: one synthetic partition per pack, with its generator seed and expected record count, and the eight collected public sources) and cover January 2025 to the packs' `virtual_now` of 2026-12-03, plus the upcoming rides on December 4 and 5. Coverage by month and source, and the real share by record kind and month, are in [`evidence/coverage.md`](evidence/coverage.md); the real-data evidence is in [`evidence/data/`](evidence/data/record-kinds.md).
 
 Each pack in `examples/packs/<name>/` has a `seed.json` and `binding.json` that a task can load with `env.load_seed`. Its `events.json` holds the seed's `virtual_now`, the events in time order, and the expected final statuses. The tests load every pack, replay all its events and check those statuses.
 

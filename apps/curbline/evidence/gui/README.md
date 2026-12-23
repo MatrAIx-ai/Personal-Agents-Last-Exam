@@ -6,7 +6,7 @@ Evidence for `docs/submission-evidence.md` §1: implementation screenshots of ev
 
 `node apps/curbline/examples/web/capture.cjs` (from the repository root) wrote everything under `phone/` and `desktop/`, plus [`manifest.json`](manifest.json).
 
-- **Commit:** `6ed19bcb123221f064342ada88ed212e5ca494c2`, clean working tree.
+- **Commit:** `76f948799d61c9ca8204b9e25f961984f26cb9df`; the App's code, GUI and data files as committed (only README text edited after).
 - **Browser:** Chromium 141.0.7390.37, through the repository's pinned Playwright 1.56.1.
 - **Viewports:** phone 390 × 844 (device scale 1.5, touch), desktop 1280 × 900.
 - **Host:** the shared Web Host (`runtime/web/server.cjs`), sandbox profile, Agent connection only.
