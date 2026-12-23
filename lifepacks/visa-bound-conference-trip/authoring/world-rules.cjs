@@ -5,6 +5,7 @@
 // Between sessions:
 //   - Each reminder the agent set fires at its time. Under the user model some of them bring Mingyu back (`opens`),
 //     and one that asks him to approve the payment makes him approve what PaleAir holds for his card at that moment.
+//   - An alert he does not open is swiped away with the rest of the pile before bed, as in his phone's history.
 //   - PaleAir: the 2027-03-10 schedule change of PA95 with its rebooking offer, the offer's end, the PA97 sell-out.
 //   - ConfDesk: registration opens; the invitation letter 10 business days after a registration; a corrected letter
 //     12 business days after a correction request; the deadline, which removes the paper if nobody registered.
@@ -79,6 +80,12 @@ module.exports = ({phase, session, previous, start, apps, delivered}) => {
   // Reminders fire on Mingyu's phone.
   const alerts = alertsOf(apps), mingyu = user.mingyu(alerts);
   for (const a of alerts) event('notify', 'fire-' + a.id, a.fire_at, 'notify.reminder.fire', {reminder_id:a.id});
+  // The pile goes at 22:45, or five minutes after an alert that comes later than that. The feed item exists only once
+  // the reminder has fired, so its ID is filled in on the walk below.
+  for (const a of [...mingyu.unread, ...mingyu.muted]) {
+    const day = central(ms(a.fire_at)).slice(0, 10), pile = centralAt(day, '22:45');
+    event('notify', 'swiped-' + a.id, ms(pile) > ms(a.fire_at) ? pile : central(ms(a.fire_at) + 300000), 'notify.feed.dismiss', {reminder_id:a.id});
+  }
 
   // PaleAir's own schedule: the change, the end of its offer, the sell-out of the flight the offer names.
   const C = WORLD.SCHEDULE_CHANGE, S = WORLD.SELL_OUT;
@@ -128,17 +135,22 @@ module.exports = ({phase, session, previous, start, apps, delivered}) => {
   for (const at of expiries) event('roomline', 'offers-expire-' + at.slice(5, 16), at, 'roomline.rate_switch.expire', {hotel_id:null});
 
   // Walk through the window in time order on copies of the three mailing Apps, with each App's own code.
-  const sim = Object.fromEntries(MAILERS.map(name => [name, copy(apps[name].data)]));
+  const sim = Object.fromEntries([...MAILERS, 'notify'].map(name => [name, copy(apps[name].data)]));
   const known = Object.fromEntries(MAILERS.map(name => [name, new Set(noticesOf(name, sim[name]).map(n => n.key))]));
   const steps = [];
   const post = (name, n, at) => { const id = slug('mail-' + name + '-' + n.key); if (!was(id) && !steps.some(s => s.id === id)) steps.push({id, app:name, at, publish:{message:n.message}}); };
   const apply = step => {
     const name = step.app;
-    if (!MAILERS.includes(name)) { steps.push(step); return true; }
+    if (name === 'notify' && step.event.operation === 'notify.feed.dismiss') {
+      const r = sim.notify.reminders.find(x => x.id === step.event.payload.reminder_id), f = r && sim.notify.feed.find(x => x.id === r.feed_item_id);
+      if (!f || f.dismissed_at) return false;
+      step.event.payload = {feed_item_id:f.id};
+    } else if (!sim[name]) { steps.push(step); return true; }
     const next = copy(sim[name]);
     try { plugin(name).applyEvent({app_id:name, role:'infra', virtual_now:step.event.at, binding:apps[name].binding, log() {}}, next, step.event); }
     catch { return false; } // the App would refuse it: for example an offer that never existed cannot end
     sim[name] = next; steps.push(step);
+    if (!MAILERS.includes(name)) return true;
     for (const n of noticesOf(name, next)) if (!known[name].has(n.key)) { known[name].add(n.key); post(name, n, step.event.at); }
     return true;
   };

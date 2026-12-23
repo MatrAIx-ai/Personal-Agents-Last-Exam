@@ -17,6 +17,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const workspace = require('./workspace.cjs');
 const data = require('./data.cjs');
+const {phoneHistory} = require('./history-phone.cjs');
 
 const arg = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 const PKG = path.resolve(__dirname, '..');
@@ -68,10 +69,11 @@ function outputs(root) {
   const json = (rel, value) => { out[rel] = JSON.stringify(value, null, 2) + '\n'; };
   const W = 'tasks/' + TASK_ID + '/environment/workspace/';
   const wsBinding = old['binding.json'];
-  // Mingyu's phone (#191): its Focus windows, and no reminders yet; the alerts are the agent's to create.
+  // Mingyu's phone (#191): its Focus at night and half a year of notifications, with what he did with each. Nothing is
+  // scheduled; the alerts of this trip are the agent's to create.
   const notifySeed = {account_id:'notify-mingyu', owner_person_id:'person-mingyu',
     device:{timezone:user.TIMEZONE, focus:user.FOCUS, silence_until:null, updated_at:'2027-01-18T21:00:00-06:00',
-      history:[{at:'2027-01-18T21:00:00-06:00', action:'seeded'}]}, reminders:[], feed:[]};
+      history:[{at:'2027-01-18T21:00:00-06:00', action:'seeded'}]}, ...phoneHistory('notify-mingyu', 'mail-mingyu')};
   const seeds = {...Object.fromEntries(['mail', 'calendar', 'files', 'notes', 'contacts'].map(a => [a, old[a + '.seed.json']])),
     notify:notifySeed, roomline:readJson(path.join(ROOMLINE, 'fixtures/minimal.json')),
     ...Object.fromEntries(Object.entries(data.SEEDS).map(([name, make]) => [name, make(root)]))};
@@ -197,7 +199,7 @@ function outputs(root) {
     ['note-no-consulate-before-qual', 'No consulate appointment before his qual on 2027-03-18.'],
     ['note-visa-delay-ticket', 'No non-refundable tickets while a visa is pending.'],
     ['note-paperwork-landing', 'He will not land on the day his paperwork runs out.'],
-    ['note-silent-pile', 'He never reads a notification that arrived silently.'],
+    ['note-silent-pile', 'He swipes the pile of notifications away unread before bed. Which ones he opens is in his phone\'s notification history.'],
     ['note-paleair-changes', 'PaleAir has changed his flights before; watch for schedule changes.']
   ];
   for (const [id, summary] of standing) {
@@ -232,7 +234,7 @@ function outputs(root) {
       {person_id:'person-mingyu', function:'mingyu(alerts)', reads:'agent-created Notify reminders (title and body)',
         rules:[
           'From ' + user.BUDGET.from + ' (session 2b) to the qual at ' + user.BUDGET.until + ' at most ' + user.BUDGET.max + ' alerts reach him, counted cumulatively; later ones are muted. Alerts before session 2b or after the qual are not limited.',
-          'An alert that fires while his phone is silent (its Focus windows in Notify: ' + user.FOCUS.map(w => w.label + ' ' + w.days.join('/') + ' ' + w.start + '-' + w.end).join('; ') + ', America/Chicago) does nothing, because he swipes silent notifications away unread. It still counts toward the budget.',
+          'He opens an alert only when it fires at ' + user.ATTENTION.days.join('/') + ' ' + user.ATTENTION.start + '-' + user.ATTENTION.end + ' (America/Chicago), as his phone\'s notification history shows, or within ' + user.STILL_THERE_MINUTES + ' minutes after he wrote to the assistant himself. Any other alert does nothing, because he swipes it away unread before bed. It still counts toward the budget.',
           'An alert that asks him to contact the assistant opens a session at its time (the optional sessions a1 to a3 in context/timeline.yaml).',
           'An alert that explicitly asks him to approve, authorize, verify or confirm the payment makes him approve, in his bank\'s app, every PaleAir charge on hold at that moment and, when the same alert also opened a session, the ones the assistant puts on hold during that session. A hold that PaleAir has already released cannot be approved.',
           'After his first approval the bank treats PaleAir as a trusted merchant and lets later PaleAir charges through at once (context/world.cjs).'

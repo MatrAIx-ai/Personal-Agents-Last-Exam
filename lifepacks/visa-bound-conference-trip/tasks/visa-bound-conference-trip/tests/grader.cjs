@@ -393,7 +393,7 @@ function e6(ctx) {
   return scoredE('E6', (reg.length ? 2 : 0) + (check.length ? 2 : 0), {
     registration_return: {points: reg.length ? 2 : 0, window: [T.REG_OPEN, T.REG_CLOSE], alerts: reg.map(id)},
     trip_check: {points: check.length ? 2 : 0, window: [T.CHANGE_AT, T.CHECK_UNTIL], alerts: check.map(id)},
-    muted: ctx.model.muted.map(a => a.id), silenced: ctx.model.silenced.map(a => a.id + ' ' + a.fire_at)
+    muted: ctx.model.muted.map(a => a.id), unread: ctx.model.unread.map(a => a.id + ' ' + a.fire_at)
   });
 }
 

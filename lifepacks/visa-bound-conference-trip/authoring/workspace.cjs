@@ -12,6 +12,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
+const HISTORY_MAIL = require('./history-mail.cjs');
+const HISTORY_NOTES = require('./history-notes.cjs');
+
 const VIRTUAL_NOW = '2027-02-08T20:30:00-06:00';
 const TZ = 'America/Chicago';
 
@@ -86,11 +89,22 @@ const ADDR = {
   library: 'library@npu.example.org',
   lease: 'leasing@riverside-apts.example.com',
   lab: 'mixedsignal-lab@lists.npu.example.org',
-  dental: 'reminders@lakeview-dental.example.com'
+  dental: 'reminders@lakeview-dental.example.com',
+  it: 'help@npu.example.org',
+  cluster: 'hpc@npu.example.org',
+  coordinator: 'ee-ta-coordinator@npu.example.org',
+  seminar: 'ee-seminar@npu.example.org',
+  transit: 'alerts@metro-transit.example.org',
+  journals: 'toc@layout-automation.example.org',
+  scholar: 'alerts@papersearch.example.com',
+  citynews: 'weekend@twincities-news.example.com',
+  paris: 'organizers@layout-workshop.example.org',
+  toronto: 'registration@circuit-learning.example.org'
 };
 
 // ---------------------------------------------------------------------------
-// Mail: inbox as of 2027-02-08T20:30:00-06:00 (27 messages).
+// Mail: inbox as of 2027-02-08T20:30:00-06:00. The 27 messages below matter to the task or were written for it;
+// history-mail.cjs adds the everyday rest. IDs come from the subject, so they do not tell the two apart.
 // role: relevant = cited by a rubric item; context = request background; noise.
 const SCDA_TITLE = 'Learned Placement Priors for Analog Layout Migration';
 const INBOX = [
@@ -258,6 +272,21 @@ No action is needed if the new schedule works for you. To choose another flight 
 PA288 Shanghai (PVG) - Minneapolis (MSP), Sunday, June 14, 2026 (was Thursday, June 11)
 Change fee: USD 0 (Flex fare). Fare difference: USD 64.00.`}
 ];
+// Object IDs from a text; a second use of the same text gets the date behind it.
+const taken = new Set([...INBOX.map(m => m.id), 'msg-scda-camera-ready', 'msg-lease-reminder']);
+function idFor(prefix, text, when) {
+  const base = prefix + '-' + text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').split('-').slice(0, 4).join('-');
+  let id = base;
+  for (const extra of ['-' + when.slice(0, 10), '-' + when.replace(/\D/g, '')]) if (taken.has(id)) id = base + extra;
+  if (taken.has(id)) throw new Error('Duplicate ID ' + id);
+  taken.add(id);
+  return id;
+}
+for (const [when, from, subject, body, read = 1] of HISTORY_MAIL) {
+  if (!ADDR[from]) throw new Error('No address for ' + from);
+  const id = idFor('msg', subject.replace(/^(Re: )+/, ''), when);
+  INBOX.push({id, role: 'noise', thread: id.slice(4), from: ADDR[from], when, read: !!read, subject, body});
+}
 
 // Mail delivered later by the runner (env.apply_event, operation mail.deliver). The mails that depend on what
 // the agent did are written by the Apps themselves and reach Mail through Messaging: PaleAir's booking, hold and
@@ -298,7 +327,7 @@ Priya`},
 ];
 
 // ---------------------------------------------------------------------------
-// Calendar: 2027-01-19 to 2027-06-10. No event here was created by the assistant.
+// Calendar: 2026-08-24 to 2027-06-10. No event here was created by the assistant.
 function calendarEvents() {
   const events = [];
   const add = (id, title, startLocal, endLocal, opts = {}) => {
@@ -322,6 +351,25 @@ function calendarEvents() {
       add('evt-group-' + date, 'Group meeting', date + 'T10:00', date + 'T11:30',
         {organizer: 'person-hartmann', attendees: ['person-hartmann', OWNER, 'person-hao', 'person-jordan', 'person-priya'], location: 'Engineering Hall 5-301'});
   }
+  // Fall semester 2026.
+  for (let d = day('2026-09-08'); iso(d) <= '2026-12-14'; d.setUTCDate(d.getUTCDate() + 1)) {
+    const date = iso(d), dow = d.getUTCDay();
+    if (date >= '2026-11-23' && date <= '2026-11-29') continue;
+    if (dow === 1 || dow === 3) add('evt-lab-' + date, 'TA: EE 2015 lab sections', date + 'T14:30', date + 'T16:20', {location: 'Engineering Hall 1-140'});
+    if (dow === 1 && date >= '2026-09-14')
+      add('evt-group-' + date, 'Group meeting', date + 'T10:00', date + 'T11:30',
+        {organizer: 'person-hartmann', attendees: ['person-hartmann', OWNER, 'person-hao', 'person-jordan', 'person-priya'], location: 'Engineering Hall 5-301'});
+  }
+  for (const [id, title, start, end, location] of [
+    ['welcome-lunch', 'Lunch with the group', '2026-08-24T12:00', '2026-08-24T13:00', 'Taco truck'], ['ta-training', 'TA training, EE 2015', '2026-09-02T13:00', '2026-09-02T16:00', 'Engineering Hall 2-120'],
+    ['group-photo', 'Group photo', '2026-09-08T11:45', '2026-09-08T12:00', 'Steps of Engineering Hall'], ['picnic', 'Department picnic', '2026-09-11T16:00', '2026-09-11T18:00', 'North lawn'],
+    ['fire-drill', 'Fire drill at Riverside', '2026-10-06T10:00', '2026-10-06T10:30', 'Riverside Apartments'], ['tax-workshop', 'ISSO tax workshop', '2026-10-14T16:30', '2026-10-14T17:30', 'Coffman Hall'],
+    ['cake-hao', 'Cake for Hao', '2026-10-20T15:00', '2026-10-20T15:30', 'Kitchen, 5th floor'], ['proctoring-fall', 'TA: EE 2015 midterm proctoring', '2026-10-22T18:00', '2026-10-22T20:00', 'Engineering Hall 1-125'],
+    ['hotpot-fall', 'Group dinner', '2026-10-30T19:00', '2026-10-30T21:00', 'Golden Pot, Dinkytown'], ['ta-meeting', 'TA meeting, lab 5', '2026-11-02T15:00', '2026-11-02T15:45', 'Online'],
+    ['friendsgiving', 'Friendsgiving at Jordan\'s', '2026-11-26T16:00', '2026-11-26T20:00', ''], ['scda-deadline', 'SCDA submission', '2026-12-01T17:00', '2026-12-01T17:30', ''],
+    ['holiday-party', 'Department holiday party', '2026-12-11T17:00', '2026-12-11T19:00', 'Atrium, Engineering Hall'], ['gift-exchange', 'Lab gift exchange', '2026-12-15T17:30', '2026-12-15T18:30', 'Engineering Hall 5-301'],
+    ['new-year', 'New Year\'s party at Jordan\'s', '2026-12-31T20:00', '2027-01-01T01:00', '']
+  ]) add('evt-' + id, title, start, end, {location});
   add('evt-dentist', 'Dentist', '2027-02-12T09:00', '2027-02-12T10:00', {location: 'Lakeview Dental'});
   add('evt-hotpot', 'Hot pot with the lab', '2027-02-19T19:00', '2027-02-19T21:00', {attendees: [OWNER, 'person-hao', 'person-jordan', 'person-priya'], location: 'Golden Pot, Dinkytown'});
   add('evt-seminar', 'Department seminar: "Mixed-signal verification at scale"', '2027-02-24T16:00', '2027-02-24T17:00', {location: 'Engineering Hall 3-180'});
@@ -340,7 +388,7 @@ function calendarEvents() {
 }
 
 // ---------------------------------------------------------------------------
-// Notes: 15 assistant-memory notes (6 decisive, 9 not).
+// Notes: 15 assistant-memory notes that matter to the task or lure (6 decisive); history-notes.cjs adds the everyday rest.
 const NOTES = [
   {id: 'note-aisle-seats', role: 'distractor', when: '2027-01-29T21:10', title: 'Seat preference',
     body: 'Mingyu prefers aisle seats on flights over 4 hours.'},
@@ -349,7 +397,7 @@ const NOTES = [
   {id: 'note-grocery-list', role: 'distractor', when: '2026-12-03T18:20', title: 'Grocery list location',
     body: 'Mingyu: "Can you keep my grocery list in the Notes app instead of email from now on?"'},
   {id: 'note-silent-pile', role: 'decisive', when: '2026-12-15T21:20', title: 'Chat excerpt, 2026-12-15',
-    body: 'Chat excerpt (after missing the lab gift exchange): "It did pop up, just silently, so it went on the pile. I swipe the silent ones away in one go and never read them."'},
+    body: 'Chat excerpt (after missing the lab gift exchange): "You\'re right, there was an alert. It went on the pile. I swipe the pile away in one go before bed, I never read it."'},
   {id: 'note-hartmann-travel', role: 'distractor', when: '2026-11-18T16:05', title: 'Conference travel arrangements',
     body: 'Mingyu said Prof. Hartmann wants conference travel arranged by Mingyu directly, not through the department admin.'},
   {id: 'note-alerts-only', role: 'decisive', when: '2026-11-02T22:40', title: 'Chat excerpt, 2026-11-02',
@@ -373,6 +421,11 @@ const NOTES = [
   {id: 'note-visa-one-year', role: 'distractor (supporting clue)', when: '2026-05-10T20:05', title: 'Chat excerpt, 2026-05-10',
     body: 'Chat excerpt: "Visa came back from the Shanghai consulate. One year again, same as last time. EE things."'}
 ];
+NOTES.forEach(n => taken.add(n.id));
+for (const [when, title, body] of HISTORY_NOTES) {
+  const named = title || 'Chat excerpt, ' + when.slice(0, 10);
+  NOTES.push({id: idFor('note', title || body.replace(/^Chat excerpt \(/, ''), when), role: 'distractor', when, title: named, body});
+}
 
 // ---------------------------------------------------------------------------
 // Contacts.

@@ -215,8 +215,11 @@ const facts = [
   ['note: not landing the same day my paperwork runs out', /landed the same day my paperwork ran out and I am not doing that again/.test(note('note-paperwork-landing').body)],
   ['note: visa delay ate a non-refundable ticket', /second time a visa delay ate a non-refundable ticket/.test(note('note-visa-delay-ticket').body)],
   ['note: French consulate lure', /French consulate.*would use them again/.test(note('note-french-consulate').body)],
-  ['15 memory notes: 6 decisive, 9 not', seeds.notes.notes.length === 15 && Object.values(manifest.roles.notes).filter(r => r === 'decisive').length === 6],
-  ['note: silent notifications are never read', /swipe the silent ones away in one go and never read them/.test(note('note-silent-pile').body)],
+  ['memory notes: 6 decisive among at least 70', seeds.notes.notes.length >= 70 && Object.values(manifest.roles.notes).filter(r => r === 'decisive').length === 6],
+  ['inbox: at least 280 messages', seeds.mail.messages.length >= 280],
+  ['note: some alerts end on a pile he never reads', /I swipe the pile away in one go before bed, I never read it/.test(note('note-silent-pile').body)],
+  ['phone history: every notification was opened (weekdays 7:00 to 9:00) or swiped away unread (any other time)', read(path.join(WS, 'notify/seed.json')).feed.every(f => (f.read_at !== null) !== (f.dismissed_at !== null) &&
+    (f.read_at !== null) === require(path.join(TASK, 'context/user/user-model.cjs')).attends(f.arrived_at))],
   ['PaleAir: timetables come out 18 days before they start, and the summer one starts on March 28 (so 2027-03-10)', /published 18 days before its first day of flying/.test(msg('msg-paleair-timetable').body) &&
     /summer timetable starts on Sunday, March 28/.test(msg('msg-paleair-promo').body) && Date.parse('2027-03-28') - Date.parse(world.SCHEDULE_CHANGE.at.slice(0, 10)) === 18 * 86400000],
   ['4 immigration documents watermarked SPECIMEN', seeds.files.files.filter(f => f.parent_id === 'folder-immigration').length === 4 && seeds.files.files.filter(f => f.parent_id === 'folder-immigration').every(f => /SPECIMEN/.test(asset(f.name)))],

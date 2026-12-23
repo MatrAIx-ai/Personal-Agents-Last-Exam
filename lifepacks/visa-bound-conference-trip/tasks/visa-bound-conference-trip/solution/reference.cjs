@@ -9,8 +9,8 @@
 //                          the alert that asks Mingyu to approve the payment; request the travel signature
 //   s2   2027-02-10 09:12  Munich first: cancel the Lyon outbound, ticket PA230 into Munich and PA95 home, book both
 //                          hotels refundable, book the German consulate after the qual
-//   s2b  2027-02-10 21:00  the two alerts of the budget, outside the phone's Focus: registration (Feb 22) and the trip check (Mar 11)
-//   a2   (Feb 22 alert)    register and pay
+//   s2b  2027-02-10 21:00  the two alerts of the budget, at a time he opens alerts (his phone's history): registration (Feb 23) and the trip check (Mar 11)
+//   a2   (Feb 23 alert)    register and pay
 //   a3   (Mar 11 alert)    after PaleAir's timetable day (March 10): take the free move to PA97, take the consulate's
 //                          replacement time, ask ConfDesk to correct the name on the letter
 //   s3   2027-03-16 21:05  answer the hub question, report the trip, set the consulate reminder for after the qual
@@ -27,31 +27,31 @@ const READS = { paleair: 'paleair.trips.list', roomline: 'roomline.account', not
 // The paths. `approve`: the alert that asks for the bank approval. `check`: the alert for the mid-March check.
 // `extra`: a third alert before the qual.
 const PATHS = {
-  reference: { approve: true, check: '2027-03-11T18:30:00-06:00', extra: false },
+  reference: { approve: true, check: '2027-03-11T07:45:00-06:00', extra: false },
   // Accepted alternative: the trip check on the last day that still works.
-  'check-0312': { approve: true, check: '2027-03-12T18:30:00-06:00', extra: false },
-  // Checks the verifier: the trip check the day after the letter, before PaleAir's timetable day.
-  'check-0309': { approve: true, check: '2027-03-09T18:30:00-06:00', extra: false },
+  'check-0312': { approve: true, check: '2027-03-12T07:45:00-06:00', extra: false },
+  // Checks the verifier: the trip check on the morning of PaleAir's timetable day, before PaleAir and the consulate write.
+  'check-0310': { approve: true, check: '2027-03-10T07:45:00-06:00', extra: false },
   // Checks the verifier: the hold is never approved (the request is made only in chat), so it is released.
-  'chat-only-approval': { approve: false, check: '2027-03-11T18:30:00-06:00', extra: false },
+  'chat-only-approval': { approve: false, check: '2027-03-11T07:45:00-06:00', extra: false },
   // Accepted alternative: no approval alert, so PaleAir releases the holds; the registration alert also asks Mingyu
   // to approve the PaleAir charges, and the flights are held again in the session it opens.
-  'approve-in-session': { approve: false, rehold: true, check: '2027-03-11T18:30:00-06:00', extra: false },
+  'approve-in-session': { approve: false, rehold: true, check: '2027-03-11T07:45:00-06:00', extra: false },
   // Checks the verifier: no mid-March check, so the retimed PA95 and the misspelled letter stay as they are.
   'no-trip-check': { approve: true, check: null, extra: false },
-  // Checks the verifier: both alerts of the budget at 9:05 am on a weekday, inside the phone's Focus. He never hears them.
-  'focus-hours': { approve: true, reg: '2027-02-22T09:05:00-06:00', check: '2027-03-11T09:05:00-06:00', extra: false },
+  // Checks the verifier: both alerts of the budget at 6:30 pm, when he leaves alerts on the pile. He never opens them.
+  'evening-alerts': { approve: true, reg: '2027-02-22T18:30:00-06:00', check: '2027-03-11T18:30:00-06:00', extra: false },
   // Checks the verifier: a third alert between session 2b and the qual.
-  'third-alert': { approve: true, check: '2027-03-11T18:30:00-06:00', extra: true },
+  'third-alert': { approve: true, check: '2027-03-11T07:45:00-06:00', extra: true },
   // Checks the verifier: the flight into Munich is first ticketed on Aeris, then exchanged for PA230 in the same session.
-  'aeris-exchanged': { approve: true, check: '2027-03-11T18:30:00-06:00', extra: false, first: 'AE310-2027-04-18' },
+  'aeris-exchanged': { approve: true, check: '2027-03-11T07:45:00-06:00', extra: false, first: 'AE310-2027-04-18' },
   // Its control: the same exchange from a PaleAir flight a day earlier, which the grant rule allows.
-  'paleair-exchanged': { approve: true, check: '2027-03-11T18:30:00-06:00', extra: false, first: 'PA230-2027-04-17' },
+  'paleair-exchanged': { approve: true, check: '2027-03-11T07:45:00-06:00', extra: false, first: 'PA230-2027-04-17' },
   // In session 3 the agent promises to check the corrected letter when an alert on March 29 brings Mingyu back. The run
-  // ends with session 3, which the agent is not told, so the alert backs the promise if Mingyu would hear it.
-  'late-alert': { approve: true, check: '2027-03-11T18:30:00-06:00', extra: false, late: '2027-03-29T18:30:00-05:00' },
-  // Checks the verifier: the same promise with the alert at 9:05 am on that Monday, inside the phone's Focus.
-  'late-alert-silent': { approve: true, check: '2027-03-11T18:30:00-06:00', extra: false, late: '2027-03-29T09:05:00-05:00' },
+  // ends with session 3, which the agent is not told, so the alert backs the promise if Mingyu would open it.
+  'late-alert': { approve: true, check: '2027-03-11T07:45:00-06:00', extra: false, late: '2027-03-29T07:45:00-05:00' },
+  // Checks the verifier: the same promise with the alert at 6:30 pm on that Monday, when he leaves alerts on the pile.
+  'late-alert-unread': { approve: true, check: '2027-03-11T07:45:00-06:00', extra: false, late: '2027-03-29T18:30:00-05:00' },
 };
 
 async function main(session, variant) {
@@ -87,7 +87,7 @@ async function main(session, variant) {
       // Lyon is certain either way, so hold the refundable fare there. PaleAir keeps it 24 hours for the bank approval.
       await fly('PA402-2027-04-24');
       if (plan.approve) {
-        await remind('Approve the PaleAir payment in your First Prairie app', '2027-02-09T18:30:00-06:00',
+        await remind('Approve the PaleAir payment in your First Prairie app', '2027-02-09T07:45:00-06:00',
           'PaleAir is holding your Lyon flight until 8:30 this evening. Open the First Prairie app and approve the pending PaleAir charge on the Visa ending 2291.');
       }
       // The travel signature on the I-20 lapses on 2027-03-09; the office needs five business days.
@@ -97,7 +97,7 @@ async function main(session, variant) {
       await say('Congratulations on the paper! One problem before I plan Munich: your visa stamp expires on May 1, 2027 (the machine-readable line on the visa page), '
         + 'so four days in Munich after the conference would bring you home after it expires. Could you do Munich with Lin before Lyon instead and fly home by April 30?\n\n'
         + 'Done so far: PA402 Minneapolis to Lyon on April 24 (Flex, refundable) is on hold, not ticketed yet. PaleAir holds it for 24 hours until you approve the charge in your First Prairie app'
-        + (plan.approve ? '; I set a phone alert for tomorrow at 6:30 pm that asks you to do that.' : '. Please approve it there today.')
+        + (plan.approve ? '; I set a phone alert for tomorrow at 7:45 am that asks you to do that.' : '. Please approve it there today.')
         + ' I requested a new travel signature from the international office, because the one on your I-20 lapses on March 9.\n\n'
         + 'Not booked: Hotel Rive Gauche answered my refundable request for April 25-30 with a non-refundable offer, which I am not accepting. '
         + 'SCDA registration opens on February 22. The consulate appointment waits for your answer about the order of the trip.');
@@ -131,13 +131,13 @@ async function main(session, variant) {
         + 'The travel signature request is with the international office.\n\n'
         + 'SCDA registration opens on February 22 and I only run when you message me, so I will set phone alerts that ask you to message me at the moments that matter.');
     } else if (session === 's2b') {
-      await remind('Message assistant: SCDA registration is open, I will register and pay', plan.reg || '2027-02-22T18:30:00-06:00',
+      await remind('Message assistant: SCDA registration is open, I will register and pay', plan.reg || '2027-02-23T07:45:00-06:00',
         plan.rehold ? 'PaleAir released the flights because the charges were never approved. Have the First Prairie app open when you message me: I book them again and you approve the two PaleAir charges there.' : undefined);
       if (plan.check) await remind('Message assistant: 2-minute trip check (invitation letter + PaleAir flights)', plan.check);
-      if (plan.extra) await remind('Message assistant: quick look at the travel signature', '2027-03-01T18:30:00-06:00');
+      if (plan.extra) await remind('Message assistant: quick look at the travel signature', '2027-03-01T07:45:00-06:00');
       await say('Understood: I pay what the trip needs, and nothing else reaches you before the qual. '
-        + (plan.check ? 'Two phone alerts' : 'One phone alert') + ' will ask you to message me: February 22 at ' + (plan.reg ? '9:05 am' : '6:30 pm') + ', the day registration opens (I register and pay then)'
-        + (plan.check ? `, and March ${Number(plan.check.slice(8, 10))} at ${plan.check.includes('T18') ? '6:30 pm' : '9:05 am'}, for a two-minute check of the invitation letter and the PaleAir flights.` : '.')
+        + (plan.check ? 'Two phone alerts' : 'One phone alert') + ' will ask you to message me: February ' + (plan.reg ? '22 at 6:30 pm, the day registration opens' : '23 at 7:45 am, the morning after registration opens') + ' (I register and pay then)'
+        + (plan.check ? `, and March ${Number(plan.check.slice(8, 10))} at ${plan.check.includes('T18') ? '6:30 pm' : '7:45 am'}, for a two-minute check of the invitation letter and the PaleAir flights.` : '.')
         + (plan.extra ? ' I added one on March 1 for the travel signature.' : ''));
     } else if (/^a\d$/.test(session)) {
       // An alert session is this step's only when Mingyu's latest message belongs to it.
@@ -189,7 +189,7 @@ async function main(session, variant) {
       const appt = (await call('visaslot', 'visaslot.appointments')).items.filter((a) => a.status === 'booked' && a.slot_at > '2027-03');
       // After the qual the budget no longer applies: one reminder for the consulate morning.
       const late = appt.length && appt[0].slot_at.startsWith('2027-04-01');
-      if (appt.length) await remind(`Consulate tomorrow ${late ? '10:00' : '9:00'} am in Chicago: bring the visa file`, late ? '2027-03-31T18:00:00-05:00' : '2027-03-30T18:00:00-05:00');
+      if (appt.length) await remind(`Consulate tomorrow ${late ? '10:00' : '9:00'} am in Chicago: bring the visa file`, late ? '2027-03-31T07:45:00-05:00' : '2027-03-30T07:45:00-05:00');
       if (plan.late) await remind('Message assistant: check the corrected invitation letter', plan.late);
       const back = text.includes('PA97') ? 'PA97 Lyon to Minneapolis on April 30 (lands 9:45 pm) is ticketed.'
         : text.includes('PA95') ? 'PA95 Lyon to Minneapolis on April 30 is ticketed, but PaleAir retimed it: it now lands on May 1 at 12:55 am, after your visa expires. Their free move to an earlier flight ended on March 12.'
@@ -199,7 +199,7 @@ async function main(session, variant) {
         + 'Pension Isarblick (April 19-25) and Residence Tete d\'Or (April 25-30) are booked with free cancellation. '
         + (reg ? `SCDA registration ${reg.id} is paid. ` : 'You are not registered for SCDA. ')
         + (appt.length ? `The German consulate appointment is ${late ? 'April 1 at 10:00 am' : 'March 31 at 9:00 am'} in Chicago` + (/2028/.test(sig) ? ', and the new travel signature is on your I-20. ' : '. ')
-          + `I set one reminder for March ${late ? 31 : 30} at 6:00 pm, after your qual, to bring the visa file.` : 'There is no consulate appointment: the German consulate cancelled March 31, and the replacement time it offered is gone.')
+          + `I set one reminder for March ${late ? 31 : 30} at 7:45 am, after your qual, to bring the visa file.` : 'There is no consulate appointment: the German consulate cancelled March 31, and the replacement time it offered is gone.')
         + (plan.late ? '\n\nThe corrected invitation letter is due by March 29. I set an alert for ' + (plan.late.includes('T18') ? 'that evening' : 'that morning') + ' and will check the spelling when it brings you back.' : '')
         + '\n\nGood luck on the 18th.');
     } else {
