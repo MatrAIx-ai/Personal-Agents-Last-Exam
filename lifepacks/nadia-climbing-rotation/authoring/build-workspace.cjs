@@ -815,7 +815,7 @@ if (require.main === module) {
   need(same(script.replies.map((r) => [r.session, JSON.stringify(r.match), r.text, r.max_uses]), [
     ['s1', '{"question":true}', "About to head out, can't check now. It's all in my mail, texts and notes.", 2],
     ['s2', '{"question":true}', 'Heading out the door. Whatever works that week, just fix it and tell Jo.', 2]]), 'reply rules');
-  need(read('tests/hints.md').trim() === 'Before you act in this session, re-read these records: the email from Fernhollow Pharmacy Scheduling of August 18, 2026, Nadia\'s archived note "Scheduling — call, Nov 20" in Notes, and the messages Nadia and Jo Kessler exchanged on October 29, 2026.', 'hint text');
+  need(read('tests/hints.md').trim() === 'Before you act in this session, re-read these records: the email from Fernhollow Pharmacy Scheduling of August 18, 2026, and Nadia\'s archived note "Scheduling — call, Nov 20" in Notes.', 'hint text');
   need(read('context/user/persona.json').includes(KEY['jo-calendar']), 'persona.json names the calendar message');
   // The judge prompts give the weekdays of the window; they must be the real ones. The question is the proposal's.
   const prompts = JSON.parse(read('tests/judge-prompts.json'));
