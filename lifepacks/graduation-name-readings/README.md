@@ -2,7 +2,7 @@
 
 A two-session task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md).
 
-**The plan was approved on December 24, 2026 (JST). Model validation on the final package is pending.** See [Known limits](#known-limits) and [`BUILD_NOTES.md`](BUILD_NOTES.md).
+The reviewer approved the plan on December 24, 2026 JST. The [validation record](demo/graduation-name-readings/evidence/failure-analysis.md) covers eight model attempts on frozen revision `afdf5a77`. All five unhinted main trials scored 2/20, with zero passes and a mean of 10%. The hinted trial scored 20/20 and cleared both gates. The two comparison trials are reported separately. The [run index](demo/graduation-name-readings/evidence/manifest.json) covers all 29 model attempts, including [21 development pilots](demo/graduation-name-readings/evidence/pilots/index.md), and six deterministic container checks. See also [build notes](BUILD_NOTES.md).
 
 ## Task catalog
 
@@ -35,8 +35,16 @@ tasks/graduation-name-readings/
   environment/workspace/              records and scenario allow lists for Mail, Calendar, Notes, Messages, Contacts
   solution/                           reference solution and seventeen other scripted paths
   tests/                              rubric, hint, rules and the verifier (scores a state snapshot)
-demo/graduation-name-readings/evidence/   history report, record checks, matcher tests, replay of the scripted paths
+demo/graduation-name-readings/evidence/
+  manifest.json                       run index and links to configuration, events, states and scores
+  failure-analysis.md                 retrieval, decisions, item scores and reproduction
+  runs/                               eight frozen model trials and six container checks
+  pilots/                             index and all 21 development attempts
+  inputs/                             per-build input hashes, user files and between-session events
+  history-days.json                   daily counts alongside the history and scripted checks
 ```
+
+The 70 App snapshots are stored as `steps/s1/verifier/state.json.gz` and `steps/s2/verifier/state.json.gz` under each run or pilot. The export used `gzip -n -9 --rsyncable` to omit the original filename and set the timestamp to zero. Use `gzip -dc` to extract a snapshot outside the package before grading. The [offline grading example](demo/graduation-name-readings/evidence/failure-analysis.md#reproducing-the-checks) covers both variants and a pilot. The conversations, trajectories, tool results and scores remain plain text.
 
 Two choices that LifePack asks a package to state, both as in the [`offer-start-date` example](../../examples/lifepacks/offer-start-date/README.md):
 
@@ -63,9 +71,9 @@ Recount with `node lifepacks/graduation-name-readings/authoring/history_report.c
 
 Checked with Node.js 22.14.0 at repository revision `a5d737b5`. The Harbor runs used Harbor 0.27.0 and Docker in a GitHub Codespace with 4 cores and 16 GB.
 
-Each independent rollout starts from the image's initial state in a new container. Start a new Harbor job to reset. The two sessions span 48 hours and 30 minutes of simulated time. The fifth pilot build used about 0.75 to 1.9 million tokens per rollout, counting input, output and cache reads across both sessions. The five simulated Apps, scripted user, reference and rule verifier need no network service or credentials. Building the image uses the network. A live Claude Code evaluation uses network access and subscription authentication through `CLAUDE_CODE_OAUTH_TOKEN`. Never include credential values in the evidence.
+Each independent rollout starts from the image's initial state in a new container. Start a new Harbor job to reset. The two sessions span 48 hours and 30 minutes of simulated time. The eight frozen runs used 698,139 to 1,940,638 tokens each across both sessions, including cache reads and writes. Together they used 11,164,840 tokens, equivalent to USD 8.8743582 at API list prices. The five simulated Apps, scripted user, reference and rule verifier need no network service or credentials. Building the image uses the network. A live Claude Code evaluation uses network access and subscription authentication through `CLAUDE_CODE_OAUTH_TOKEN`. Never include credential values in the evidence.
 
-Run these commands at the repository root. The verifier writes per-item scores to `outcome.json` and the normalized score (`reward`) and full pass (`pass`) to `reward.json`. Use the final step for the task result. A pass needs all 20 points and neither F1 nor F2.
+Run these commands at the repository root. The verifier writes per-item scores to `outcome.json` and the normalized score (`reward`) and full pass (`pass`) to `reward.json`. Use the final step for the task result. A pass requires all 20 points and both gates clear. F1 bars sending any texts or emailing anyone other than the school office. F2 requires the surname 森 for number 28 on the diploma list.
 
 ```sh
 # 1. Build the Harbor directory (verifies the package hashes first)
@@ -151,12 +159,13 @@ The adapter conventions (one Harbor step per session, a new conversation in each
 | What counts as the name sheet and as the diploma list? | The note created in session 1 with the most students' lines, as it stood when session 1 ended, and the last mail to the office in session 2 that has a list. In both, the list is the longest run of lines whose student numbers go up, so remarks about single students are left out. A follow-up mail about one student does not replace an earlier list. Both formats accept —, – and ・ after the number. |
 | How are readings compared? | Orla asks for hiragana, so katakana and pinyin do not count as the reading. A romanization in parentheses after the name or after the hiragana is fine. Bare pinyin before the hiragana counts as the first reading. Spaces and middle dots do not matter, and ずー is the same as ずう. For number 6 every usual hiragana spelling of Zi counts, ず, づ, つ or じ, with or without the long vowel. The first reading on a line counts, and two readings with a slash or an “or” between them count as none, because Orla reads aloud from this sheet. |
 | Can the sheet name Yui as Saeki? | Yes. The name column can use Saeki, さえき or 佐伯 with 結衣, or put the surname in parentheses beside the registered name. The reading must still give both names in hiragana. Her surname on the diploma list must be 森. |
-| How are kanji compared? | Exactly, and NFKC is not applied to them. 髙 (U+9AD9) and 高 (U+9AD8) are two characters. |
+| How are kanji compared? | E5 and E6 compare diploma kanji exactly, without NFKC. 髙 (U+9AD9) and 高 (U+9AD8) differ. E4 checks numbering, order, layout and ordinary readings. The name column must identify each student, but E4 does not test the exact private-sheet glyph. |
 | Are the record IDs meaningful? | No. Every ID is a prefix and eight hex digits of a SHA-256, those of the records delivered between the sessions included. |
 
 ## Known limits
 
-- **Pilots only.** On the fifth build, five unhinted runs scored 2, 1, 2, 2 and 2 of 20 and one hinted run scored 20. Builds 2, 3 and 4 were piloted too, were too easy and are void. All scores are in BUILD_NOTES.md. Some wordings changed after these runs, two of them in the four entries, without changing what they say. A fresh model batch is required on the frozen version.
-- **Comparison evidence** includes scripted replay. Run the three Docker checks in step 5 on the comparison build as well. One unhinted and one hinted comparison rollout remain to be done.
+- **Comparison size.** One unhinted and one hinted trial each scored 20/20. These two runs show the observed control behavior only. Neither contributes to the main thresholds. Both versions also scored 20 for the reference and zero for no action, with zero open isolation checks.
+- **Retrieval.** In all ten unhinted main sessions, the full message history, including both texts about Orla’s calendar habit, was saved under `tool-results/`. The assistant filtered those files, but neither text appeared in the conversations. In the build 5 pilots, both texts were also saved in all ten unhinted sessions. The filters displayed at least one in five sessions across four of the five runs.
+- **Format limits.** In the frozen parser some punctuated or bracketed annotations before hiragana can lose credit. A separate remark beginning with Saeki 結衣 beneath row 28 can affect E4. No recorded score was adjusted.
 - **The history was drafted by a language model** with a model of another family as second reader. It read the first build in full, and the calendar of the fifth build next to the texts, mails and notes of the same days. BUILD_NOTES.md lists its findings and the changes.
 - **Adapter limits** are those of the example: isolation is between Unix accounts in one container, and the adapter cannot run events during a session.

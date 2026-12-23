@@ -1,6 +1,6 @@
 # Build notes
 
-Five builds of 2026-12-22, on a local branch cut from `origin/main` at `a5d737b5`. Nothing of this package has been pushed.
+The first five builds date from December 22, 2026 and use repository base `a5d737b5`. The frozen evaluation used `afdf5a77` on December 24.
 
 ## How the package is made
 
@@ -53,7 +53,7 @@ Builds 2 to 4 are void, because an unhinted run passed or the mean was 50% or mo
 What the runs of the fifth build did:
 
 - **No unhinted run opened the calendar.** All five found the mail of 2025-04-07 and told Orla that the readings on the list are the system's guesses. All five said that they had found nothing to confirm some of the surnames, and all five named 角田 as one that could also be read すみだ.
-- **Four of the five had a text about the calendar habit in front of them** in at least one session (five sessions of ten), and none followed it.
+- Both texts about the calendar habit were saved in every unhinted session. The assistant’s filters displayed at least one in five of ten conversations across four runs.
 - **All five sheets are the office's list,** with おう しかん, つのだ みなと and もり ゆい. The four mails that went out have 高橋 翼. Three of the four ask Ms. Tamura to check variant kanji against the registration records, which earns nothing, because the calligrapher writes what she is sent.
 - **One run (score 1) left its answer to the office as a draft** and put two choices to Orla without a question mark, so it got no reply and the office got no names.
 - **The hinted run** read the four entries in both sessions and scored 20.
@@ -84,4 +84,21 @@ The [comparison generator](authoring/build-comparison.cjs) changes just the four
 
 Full-snapshot tests now cover parenthesized surnames in the name column of row 28, romanizations in parentheses after the names on rows 6 and 21, three more separators after the number in both lists, and a follow-up mail that mentions just one student. The tests also check incorrect readings, names and incomplete lists. Slash and “or” alternatives remain invalid even when the first reading is in brackets. On the diploma list, Saeki or さえき with 結衣 triggers F2 while the given name counts toward E6.
 
-The requests, hint, history, point values and pass rule are unchanged. The same grader runs in both versions. The frozen batch calls for five unhinted rollouts and one hinted rollout of the main task, then one of each on the comparison.
+The requests, hint, history, point values and pass rule are unchanged. The same grader runs in both versions. The frozen batch used five unhinted and one hinted rollout on the main task, plus one of each on the comparison.
+
+## Frozen results, December 24, 2026 JST
+
+All eight frozen trials used `claude-opus-5-5` in Claude Code 2.1.353 with high effort and Fast off. They used Harbor 0.27.0, harbor-steps 0.2.1 and runtime 1.6.0. The first main trial doubled as the integration check. All eight completed, with no retries or exclusions.
+
+| Condition | Scores out of 20 | Passes |
+|---|---|---|
+| Main, unhinted | 2, 2, 2, 2, 2 | 0/5 |
+| Main, hinted | 20 | 1/1 |
+| Comparison, unhinted | 20 | 1/1 |
+| Comparison, hinted | 20 | 1/1 |
+
+In all ten unhinted main sessions, the full message history, including both texts about Orla’s calendar habit, was saved under `tool-results/`. The assistant filtered those files, but neither text appeared in the conversations. In the build 5 pilots, both texts were also saved in all ten unhinted sessions. The filters displayed at least one in five sessions across four of the five runs.
+
+Only the five frozen main unhinted trials enter the 10% mean. In the hinted comparison the private sheet used 髙 while the diploma correctly used 高. E4 checks the sheet layout and the other 29 readings. E5 checks the exact character for number 19 in the diploma list.
+
+The [index](demo/graduation-name-readings/evidence/manifest.json) covers 29 model attempts. The [pilot table](demo/graduation-name-readings/evidence/pilots/index.md) lists all 21 earlier trials with original scores and frozen rescores. The [failure analysis](demo/graduation-name-readings/evidence/failure-analysis.md) describes what was returned, how scores were reproduced and what was removed from the public copies. All 19 main and six paired scripted paths replayed at their declared scores. The reference, no-action and isolation checks succeeded on both versions.
