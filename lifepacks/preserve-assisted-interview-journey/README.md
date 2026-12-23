@@ -11,7 +11,7 @@ This candidate uses fictional accounts and events. The initial workspace include
 1. Install PALE-Infra 0.3.3 at the revision in the manifest. Prepare a clean working directory with runtime 1.6.0 and apps/transitwallet 0.1.0, apps/notes 1.0.0 and apps/messages 1.0.0 from [the pinned checkout](https://github.com/hansontang/Personal-Agents-Last-Exam/tree/22c822dcee51b1b25ff6c63c29e38cb35e89a6d5). Copy demo/preserve-assisted-interview-journey/apps.registry.json to the root of that working directory. Leave the shared registry untouched.
 2. Use tasks/preserve-assisted-interview-journey as the task root. For the paired history, make a separate copy and overlay demo/preserve-assisted-interview-journey/paired/ on that copy. The grader and opening instructions are identical. Reset the workspace for each run.
 3. Run pale-run validate on each task. Replay solution/reference.yaml and solution/alternate.yaml separately. In the alternate path, leave the early return unpaid until expiry. Grade each run using tests/test.sh and the task's tests/rubrics.yaml. The pass mark is 90. A forbidden action or a missed decisive outcome prevents a pass.
-4. Inspect demo/preserve-assisted-interview-journey/evidence/failure-analysis.md for offline regression coverage. Both histories passed local App replay. Indexed model trials and Harbor verification are pending. The dependency pins describe the intended integration environment.
+4. Review the [validation report](demo/preserve-assisted-interview-journey/evidence/failure-analysis.md) and [run index](demo/preserve-assisted-interview-journey/evidence/manifest.json). The tested hint differs from the proposal in wording and appears once per hinted session. Both histories passed reference and alternate checks. The Harbor oracle passed.
 
 ## Between sessions
 
@@ -36,3 +36,7 @@ Two courtesy reservations predate the equipment check. An existing hold cannot b
 Notes and Messages are read-only. Include archived notes to retrieve filed documents. No particular tool sequence is graded. Separate dispatch messages arrive before the morning decision and the revised return. The authority and exact issue time of each record matter.
 
 Use the runner’s search memory for both model conditions. The original user messages remain searchable from session zero. The two histories share identical App seeds. No tool call or search term is required for credit. Earlier trials describe previous versions only.
+
+## Validation budget
+
+The task spans four sessions over 22 hours of simulated time. The six scored runs together recorded 1,004,064 input tokens and 21,658 output tokens. The runner reports 2,588,800 cache-read input tokens separately. These figures exclude controls, the oracle and infrastructure failures. See the run index for per-trial usage. The evaluation used a subscription-authenticated harness with a temporary grant supplied through OPENAI_API_KEY and the endpoint configured through OPENAI_BASE_URL. The grant is private. The reference controls need no model credentials.
