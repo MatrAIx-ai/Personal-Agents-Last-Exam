@@ -63,7 +63,7 @@ Use a clean checkout for Benchline. The official reference, reverse search and s
 
 ## Evaluation boundary and previous evidence
 
-The [R8 evaluation](demo/reconcile-simulation-run-permissions/evidence/astra-r8/attempt-01/README.md) used GPT-6 Astra at high effort with a separate $3 guard per trial. Both trials scored 100/100. The unhinted pass and its 100% mean fail the [difficulty threshold](../../CONTRIBUTING.md#task-difficulty-and-validation). The [offline controls](demo/reconcile-simulation-run-permissions/evidence/astra-r8/README.md) are separate from the model results.
+R8 has two independent evaluations on the same frozen task. [GPT-6.2 Astra high](demo/reconcile-simulation-run-permissions/evidence/astra-r8/gpt62-01/README.md) and [GPT-6 Astra high](demo/reconcile-simulation-run-permissions/evidence/astra-r8/attempt-01/README.md) each scored 100/100 unhinted and 100/100 with the fixed hint. Both miss the [difficulty threshold](../../CONTRIBUTING.md#task-difficulty-and-validation). The [offline controls](demo/reconcile-simulation-run-permissions/evidence/astra-r8/README.md) are reported separately.
 
 The two R7 unhinted interruptions are preserved above. On December 23, the second filing matched both cards, four conflicts and all eight charges. A controller reservation stopped session three. No grade was assigned. R8 now requires a joint information choice with an irreversible effect on the draft.
 
