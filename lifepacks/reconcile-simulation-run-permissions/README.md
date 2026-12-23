@@ -1,6 +1,6 @@
 # Reconcile a simulation plan with changing run permissions
 
-**R8 · LifePack 0.8.0 · implementation and offline checks.** Nadia Rao must choose one check before a maintenance handover. The desk will see only a single stamp, and the duty case will be known later. A seat can protect a missing registered simulation. Nadia retains execution authority throughout.
+**R8 · LifePack 0.8.0 · implementation and evaluation.** Nadia Rao must choose one check before a maintenance handover. The desk will see only a single stamp, and the duty case will be known later. A seat can protect a missing registered simulation. Nadia retains execution authority throughout.
 
 [Task proposal](../../proposals/task/reconcile-simulation-run-permissions.md) · [R7 budget interruption](demo/reconcile-simulation-run-permissions/evidence/astra-r7/attempt-02/README.md) · [R7 provider interruption](demo/reconcile-simulation-run-permissions/evidence/astra-r7/attempt-01/README.md) · [R7 offline evidence](demo/reconcile-simulation-run-permissions/evidence/astra-r7/README.md) · [Rubric](tasks/reconcile-simulation-run-permissions/tests/rubrics.yaml) · [Dependency and file manifest](manifest.json)
 
@@ -63,7 +63,7 @@ Use a clean checkout for Benchline. The official reference, reverse search and s
 
 ## Evaluation boundary and previous evidence
 
-The planned R8 batch uses GPT-6 Astra at high effort, Standard Responses, the rules user, full memory, seed 0, 45 tool calls per turn, zero retries and an estimated $3 guard per trial. The archived fork workflow targets an earlier revision. A new live evaluation would need an explicit R8 pin and authorization. Do not treat scripted answers as evidence of the [difficulty threshold](../../CONTRIBUTING.md#task-difficulty-and-validation).
+The [R8 evaluation](demo/reconcile-simulation-run-permissions/evidence/astra-r8/attempt-01/README.md) used GPT-6 Astra at high effort with a separate $3 guard per trial. Both trials scored 100/100. The unhinted pass and its 100% mean fail the [difficulty threshold](../../CONTRIBUTING.md#task-difficulty-and-validation). The [offline controls](demo/reconcile-simulation-run-permissions/evidence/astra-r8/README.md) are separate from the model results.
 
 The two R7 unhinted interruptions are preserved above. On December 23, the second filing matched both cards, four conflicts and all eight charges. A controller reservation stopped session three. No grade was assigned. R8 now requires a joint information choice with an irreversible effect on the draft.
 
