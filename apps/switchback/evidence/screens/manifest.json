@@ -1,10 +1,10 @@
 {
   "captured_by": "evidence/capture.cjs",
-  "captured_at": "2026-12-16T04:42:56.409Z",
+  "captured_at": "2026-12-23T01:45:12.784Z",
   "app": {
     "id": "switchback",
     "version": "0.1.0",
-    "commit": "d71aca0e4edaa7c7f3b01d6b65d53df35915530a",
+    "commit": "207d132d65195bee2e4ab93d6cddc5709487e44a",
     "uncommitted_changes_outside_evidence": 0
   },
   "host": {
@@ -27,12 +27,12 @@
     },
     "high-country": {
       "file": "fixtures/high-country.json",
-      "sha256": "112ada50b592667312e2ea29b9fffbaa37b531182e652570ef0b5008f305dc43",
+      "sha256": "e0ba3fc0c15a803189239608880c52660cab9e8188d550e1b1c35914877348ed",
       "clock": "2026-06-12T08:00:00-06:00"
     },
     "desert-rivers": {
       "file": "fixtures/desert-rivers.json",
-      "sha256": "20dd1af6fa01ab8d199ba60ad349d5f349fdaef7ff7902bbfbecb14e33d55d9b",
+      "sha256": "d4533501c466259fc0b1c1a44e30065729a38d0d08aec6de4f7195325cff8ba5",
       "clock": "2026-10-02T07:30:00-07:00"
     }
   },
@@ -875,7 +875,7 @@
           "file": "screens/s7-05-result.png",
           "page": "/camping/campgrounds/cedar-flat?tab=alerts",
           "title": "Cedar Flat · Switchback",
-          "size": "1280x1198",
+          "size": "1280x1222",
           "look_at": "tr[data-alert-id=al-0901]",
           "action": "Infra applies switchback.alert.cancelled; open Cedar Flat, Alerts tab.",
           "expected": "Alert history shows it lifted with the time.",
@@ -1074,7 +1074,7 @@
           "file": "screens/s9-03-result.png",
           "page": "/camping/campgrounds/cedar-flat",
           "title": "Cedar Flat · Switchback",
-          "size": "1280x1798",
+          "size": "1280x1822",
           "look_at": "[data-closure-id]",
           "action": "Open Cedar Flat.",
           "expected": "The closure is shown as a notice at the top of the page, above the name, with its nights and reason (upcoming until its first night, then in force).",
@@ -1282,9 +1282,9 @@
           "file": "screens/s12-01-start.png",
           "page": "/search?arrival=2026-10-16&departure=2026-10-18&campground=agave-wash",
           "title": "Search Results near Phoenix, AZ · Switchback",
-          "size": "1280x6606",
+          "size": "1280x6583",
           "look_at": "#site-results",
-          "action": "Load fixtures/desert-rivers.json at its clock (2026-10-02T07:30:00-07:00); search Agave Wash, Fri Oct 16 to Sun Oct 18, 2026.",
+          "action": "Load fixtures/desert-rivers.json at its clock (2026-10-02T07:30:00-07:00); search Cochiti Campground, Fri Oct 16 to Sun Oct 18, 2026.",
           "expected": "Matrix with other bookers' weekend claims (R) among available nights.",
           "observed": "80 sites by 2 nights: 40 site-nights A, 24 R, 96 other.",
           "records": {}
@@ -1297,9 +1297,9 @@
           "title": "Checkout · Switchback",
           "size": "1280x1459",
           "look_at": "[data-preview-id]",
-          "action": "Hold Site A54 (the first site free on both nights that takes the saved 18 ft trailer) and preview with Visa ending 1846.",
+          "action": "Hold Site 054 (the first site free on both nights that takes the saved 18 ft trailer) and preview with Visa ending 1846.",
           "expected": "Hold and preview times in October 2026, in the campground's own time.",
-          "observed": "Preview valid until Fri, Oct 2, 2026, 8:45 AM (Agave Wash keeps UTC-06:00; expires_at 2026-10-02T08:45:00-06:00).",
+          "observed": "Preview valid until Fri, Oct 2, 2026, 8:45 AM (Cochiti Campground keeps UTC-06:00; expires_at 2026-10-02T08:45:00-06:00).",
           "records": {
             "site": "aw-A04",
             "preview": "preview-0001",
@@ -1343,22 +1343,22 @@
           "file": "screens/s12-05-result.png",
           "page": "/search",
           "title": "Search Results near Phoenix, AZ · Switchback",
-          "size": "1280x1819",
+          "size": "1280x1796",
           "look_at": "nav.sb-pager",
           "action": "Open Search (page 1 of the campground results), after checking that Next shows the rest.",
-          "expected": "The count is against the real total and the list pages: five rows a page, every campground once.",
+          "expected": "The count is against the real total and the list pages: five rows a page in name order, every campground once.",
           "observed": "\"1 - 5 results of 6\" with Previous off and Next on; page 2 reads \"6 - 6 results of 6\".",
           "records": {
             "total": 6,
             "page_1": [
-              "agave-wash",
-              "blue-mesa",
               "canyon-mouth",
-              "dry-fork",
-              "echo-bar"
+              "falcon-point",
+              "echo-bar",
+              "agave-wash",
+              "blue-mesa"
             ],
             "page_2": [
-              "falcon-point"
+              "dry-fork"
             ]
           }
         }
@@ -1401,11 +1401,11 @@
           "file": "screens/s13-01-start.png",
           "page": "/",
           "title": "Switchback: find and reserve a campsite",
-          "size": "1280x2202",
+          "size": "1280x2224",
           "look_at": "[data-notice-count]",
           "action": "Load fixtures/high-country.json at its clock (2026-06-12T08:00:00-06:00); open Home (layout pair home).",
           "expected": "Search card, nearest campgrounds as tiles, upcoming trips, the alerts and closures panel counted as the campground pages show them, Explore rows with a category badge on each photo.",
-          "observed": "Explore lists Elk Meadow, Bridger Flats, Dutch Creek, Fir Ridge, Coldwater Spring first; the panel reads \"2 closures in force and 7 upcoming closures across 7 campgrounds. Each campground page lists its own.\".",
+          "observed": "Explore lists Mammoth Campground (Yellowstone), WOODBINE CAMPGROUND, Tower Fall Campground, CASCADE, BASIN MONTANA CAMPGROUND first; the panel reads \"2 closures in force and 7 upcoming closures across 7 campgrounds. Each campground page lists its own.\".",
           "records": {
             "campgrounds": 7
           }
@@ -1420,7 +1420,7 @@
           "look_at": "[data-campgrounds]",
           "action": "Open Search (layout pair search).",
           "expected": "\"Search Results near Bozeman, MT\", the count against the total, one row per campground; a closure badge counts only the closures in force and upcoming.",
-          "observed": "\"Search Results near Bozeman, MT\"; \"1 - 5 results of 7\"; aspen-bench: 1 upcoming closure; bridger-flats: 1 upcoming closure; coldwater-spring: 1 upcoming closure; dutch-creek: 1 upcoming closure; elk-meadow: 1 upcoming closure.",
+          "observed": "\"Search Results near Bozeman, MT\"; \"1 - 5 results of 7\"; coldwater-spring: 1 upcoming closure; aspen-bench: 1 upcoming closure; fir-ridge: 1 closure in force, 1 upcoming closure; granite-lake: 1 closure in force, 1 upcoming closure; elk-meadow: 1 upcoming closure.",
           "records": {
             "count_text": "1 - 5 results of 7"
           }
@@ -1430,10 +1430,10 @@
           "kind": "result",
           "file": "screens/s13-03-result.png",
           "page": "/camping/campgrounds/granite-lake",
-          "title": "Granite Lake · Switchback",
-          "size": "1280x5330",
+          "title": "Lewis Lake Campground · Switchback",
+          "size": "1280x5354",
           "look_at": ".sb-banners",
-          "action": "Open Granite Lake (layout pair campground).",
+          "action": "Open Lewis Lake Campground (layout pair campground).",
           "expected": "Closure notices above the photos: the one in force at the clock and the next one; the past seasons are not drawn here.",
           "observed": "2 notices (now: Closed: closed for the season; upcoming: Upcoming closure: closed for the season) of the 3 closures facilities.get returns.",
           "records": {
@@ -1453,10 +1453,10 @@
           "kind": "result",
           "file": "screens/s13-04-result.png",
           "page": "/camping/campsites/gl-A01",
-          "title": "Site A61, Granite Lake · Switchback",
+          "title": "Lewis Lake site #61, Lewis Lake Campground · Switchback",
           "size": "1280x2700",
           "look_at": "#availability",
-          "action": "Open Site A61 at Granite Lake (layout pair campsite).",
+          "action": "Open Lewis Lake site #61 at Lewis Lake Campground (layout pair campsite).",
           "expected": "The site page with the real attributes, the two-month calendar (nights closed until the season opens), the legend and the closed Booking Window disclosure, and Enter Dates in the booking bar.",
           "observed": "\"Booking Window\" closed under the legend; booking bar action \"Enter Dates\".",
           "records": {
@@ -1468,8 +1468,8 @@
           "kind": "result",
           "file": "screens/s13-05-result.png",
           "page": "/camping/campgrounds/granite-lake?tab=rules",
-          "title": "Granite Lake · Switchback",
-          "size": "1280x2078",
+          "title": "Lewis Lake Campground · Switchback",
+          "size": "1280x2102",
           "look_at": "#reservation-rules",
           "action": "Open the Rules & Cancellations tab (layout pair rules).",
           "expected": "The rules as a Rule name / Description / When? table, then changes and cancellations with the published refund and change terms.",
@@ -1485,9 +1485,9 @@
           "kind": "result",
           "file": "screens/s13-06-result.png",
           "page": "/rules-reservation-policies/granite-lake",
-          "title": "Rules and reservation policies: Granite Lake · Switchback",
+          "title": "Rules and reservation policies: Lewis Lake Campground · Switchback",
           "size": "1280x2181",
-          "action": "Open Rules and Reservation Policies for Granite Lake (layout pair policy).",
+          "action": "Open Rules and Reservation Policies for Lewis Lake Campground (layout pair policy).",
           "expected": "The standalone rules page for the campground.",
           "observed": "Heading \"Rules & Reservation Policies\".",
           "records": {
@@ -1524,10 +1524,10 @@
           "kind": "start",
           "file": "screens/s14-01-start.png",
           "page": "/camping/campgrounds/granite-lake?tab=alerts",
-          "title": "Granite Lake · Switchback",
-          "size": "1280x1600",
+          "title": "Lewis Lake Campground · Switchback",
+          "size": "1280x1624",
           "look_at": "#closures",
-          "action": "Open the Alerts tab of Granite Lake.",
+          "action": "Open the Alerts tab of Lewis Lake Campground.",
           "expected": "Every alert, and every closure on record with its status (ended, in force, upcoming); the real 2026 water shut-off is listed, not yet active.",
           "observed": "Closures: Ended, In force, Upcoming; the water shut-off row reads \"Not active\".",
           "records": {
@@ -1545,8 +1545,8 @@
           "kind": "result",
           "file": "screens/s14-02-result.png",
           "page": "/camping/campgrounds/granite-lake?tab=alerts",
-          "title": "Granite Lake · Switchback",
-          "size": "1280x1539",
+          "title": "Lewis Lake Campground · Switchback",
+          "size": "1280x1563",
           "look_at": "[data-alert-id=al-0003]",
           "action": "Infra applies the default schedule's hc-ev-11 (switchback.alert.cancelled for the water shut-off, 2026-07-02T08:00:00-06:00); reload.",
           "expected": "The real alert reads as lifted, with the campground-time of the lift.",
@@ -1563,5 +1563,5 @@
   "passed": true,
   "compression": "Pillow palette quantization, 128 colours",
   "png_count": 74,
-  "png_bytes": 10969274
+  "png_bytes": 11102345
 }

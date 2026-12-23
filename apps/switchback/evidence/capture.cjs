@@ -54,6 +54,8 @@ const REFERENCES = {
 };
 const NO_REFERENCE = {s10: 'Recreation.gov has no run permission profiles; shown without a reference image.'};
 // A site as the pages title it: a published name that says "site" already is not given the word again.
+// Campground lists on the pages are in name order; so are ties in distance.
+const byName = (a, b) => a.name.localeCompare(b.name, 'en');
 const siteTitle = name => /\bsite\b/i.test(name) ? name : 'Site ' + name;
 // A record number as the pages print it: the digits of the stored ID.
 const refNo = id => id.replace(/^[a-z-]+-(?=\d+$)/, '');
@@ -177,7 +179,7 @@ function sequencesMarkdown(m) {
 
     // ---- S1 Search and availability ------------------------------------------------
     sequence('s1', 'Search, availability and site detail', 'Search and availability', {fixture: 'minimal', run: 'evidence', profile: 'sandbox'});
-    const listed = (await agent('facilities.search')).facilities;
+    const listed = (await agent('facilities.search')).facilities.sort(byName);
     const cardsShown = await page.locator('[data-campgrounds] [data-facility-id]').evaluateAll(l => l.map(e => [e.dataset.facilityId, e.querySelector('img[data-photo]')?.dataset.photo, e.querySelector('[data-rating]').dataset.reviewCount, e.querySelector('[data-distance]').dataset.distance]));
     assert.deepEqual(cardsShown, listed.map(x => [x.id, x.id, String(x.rating.count), String(x.distance_miles)]));
     const bar = await page.evaluate(() => { const b = document.querySelector('form.sb-searchbar'); return {position: getComputedStyle(b).position, above: b.getBoundingClientRect().bottom <= document.querySelector('[data-campgrounds]').getBoundingClientRect().top,
@@ -574,7 +576,7 @@ function sequencesMarkdown(m) {
     // Paging: this fixture has more campgrounds than one page of results holds.
     // A fresh load of Search, so the earlier site search is not on the page.
     await go('/search', 'search', dr); await dr.reload(); await dr.locator('#page[data-page=search]').waitFor(); await idle(dr);
-    const drAll = (await drHost.client.call('switchback.facilities.search', {})).facilities.map(x => x.id);
+    const drAll = (await drHost.client.call('switchback.facilities.search', {})).facilities.sort(byName).map(x => x.id);
     const drRows = () => dr.locator('[data-campgrounds] [data-facility-id]').evaluateAll(l => l.map(e => e.dataset.facilityId));
     const pageOne = await drRows(), pageOneCount = await dr.locator('[data-facility-count]').innerText();
     await dr.locator('[data-action=page-next]').click(); await dr.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false');
@@ -582,7 +584,7 @@ function sequencesMarkdown(m) {
     assert.deepEqual([...pageOne, ...pageTwo], drAll);
     assert.deepEqual([pageOneCount, pageTwoCount], [`1 - 5 results of ${drAll.length}`, `6 - ${drAll.length} results of ${drAll.length}`]);
     await dr.locator('[data-action=page-previous]').click(); await dr.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false');
-    await shot('result', 'Open Search (page 1 of the campground results), after checking that Next shows the rest.', 'The count is against the real total and the list pages: five rows a page, every campground once.',
+    await shot('result', 'Open Search (page 1 of the campground results), after checking that Next shows the rest.', 'The count is against the real total and the list pages: five rows a page in name order, every campground once.',
       `"${pageOneCount}" with Previous off and Next on; page 2 reads "${pageTwoCount}".`, {p: dr, focus: 'nav.sb-pager', records: {total: drAll.length, page_1: pageOne, page_2: pageTwo}});
     await dr.close();
 
@@ -599,7 +601,7 @@ function sequencesMarkdown(m) {
     hc.on('pageerror', e => errors.push('pageerror: ' + e.message));
     hc.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
     await hc.goto(hcHost.accessUrl); await hc.locator('#page[data-page=home]').waitFor(); await idle(hc);
-    const hcList = (await hcCall('facilities.search')).facilities;
+    const hcList = (await hcCall('facilities.search')).facilities.sort(byName);
     const hcNear = [...hcList].sort((a, b) => a.distance_miles - b.distance_miles);
     assert.deepEqual(await hc.locator('[data-explore-id]').evaluateAll(l => l.map(e => e.dataset.exploreId)), hcNear.slice(0, 5).map(x => x.id));
     await shot('start', `Load fixtures/high-country.json at its clock (${hcClock}); open Home (layout pair home).`, 'Search card, nearest campgrounds as tiles, upcoming trips, the alerts and closures panel counted as the campground pages show them, Explore rows with a category badge on each photo.',

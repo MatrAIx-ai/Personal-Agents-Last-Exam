@@ -28,6 +28,11 @@ the content start and width, the three list-row facts and the picture share; on 
 start and width and the three list-row facts. Neither page of any pair has a side rail, and the card facts are
 compared only on home, whose rows of campgrounds are 460 px blocks on both sides.
 
+**2026-12-22, published names.** A line under a campground's photos now says that they may show other public
+campgrounds. The six pages were measured again at `207d132d` on the minimal fixture against the same reference facts:
+every score is unchanged (average 0.96). The campground page is 24 px longer, and the picture share goes from 34% to
+33% there (reference 27%) and stays at 19% on the rules tab. Nothing else moved.
+
 **Round 9.** The pages changed by review 9's points (Explore badge, "Search Results" in Title Case, the
 campground's expand, (i) and refresh controls, the campsite's Booking Window disclosure and Enter Dates, the closure
 notices) were measured again at `a35f658`; every score is unchanged (average 0.96). The final GUI commit, `8268bd3`, changes
@@ -214,12 +219,12 @@ Each Switchback page was put beside a full-page capture of its live page at 1280
 
 | Item | Value |
 | --- | --- |
-| App commit | `a35f658` (branch `proposal/env-switchback`, round 9; candidate measured 2026-12-11); the measured pages are the ones in that commit. Round 7 measured `fc4be26` |
+| App commit | `207d132d` (branch `proposal/env-switchback`; candidate measured 2026-12-22); the measured pages are the ones in that commit. Round 9 measured `a35f658`, round 7 `fc4be26` |
 | Host | public runtime 1.6.0, business Web Host `runtime/web/server.cjs`, started by `apps/switchback/examples/web-demo.cjs` |
 | Browser | Google Chrome 158.0.8127.108 (`--browser chrome`), driven by Playwright 1.56.0 (Python), headless |
-| Viewport and settle | 1280 x 900 CSS px, settle 4000 ms after load, on both sides |
+| Viewport and settle | 1280 x 900 CSS px, settle after load 4000 ms for the reference and 2500 ms for the 2026-12-22 candidate (local pages, idle well before that) |
 | Run and account | run `layout`, fixture `fixtures/minimal.json` at its clock 2027-05-20 09:00 -07:00, account `sb-dana` (Dana Okafor, invented); no writes before measuring |
-| Reference capture | live pages, measured on 2026-12-08 (18:18 UTC) from this machine, no sign-in, no cookies set; the paths measured are allowed by recreation.gov's robots.txt. Round 9 re-scored against these same facts and did not load the live pages again |
+| Reference capture | live pages, measured on 2026-12-08 (18:18 UTC) from this machine, no sign-in, no cookies set; the paths measured are allowed by recreation.gov's robots.txt. Round 9 and 2026-12-22 re-scored against these same facts and did not load the live pages again |
 | Raw material | reference and app pictures, the full-page captures used for the eye pass and the downloaded original photos are kept outside the repository in `~/dev/PersonalAgentEval/gui-raw/switchback/` |
 
 Commands (from the repository root; `PY` is a Python with Playwright 1.56.0, `S` the skill's `scripts/` folder):
