@@ -107,3 +107,15 @@ The fixed hint in tests/hints.md appears in each hinted session. New trial score
 ### Offline checks for revision fourteen
 
 The two solutions on both histories were checked against the sequence of live reservation numbers, including cancellation and rebooking. The replacement bank request now uses a different number from both work requests. Scoring controls use saved terminal states from revision thirteen to test the unchanged rubric. New end-to-end runs are pending.
+
+## Revision fifteen
+
+Four of five unhinted trials succeeded in revision fourteen. All five followed the same three initial reservations. Two independent pre-delivery commitments now precede the line announcement. Sorting orders and actual pickup custody are separate decisions.
+
+The old bank test commits a branch feeder at request time. The employer file uses a separate dispatch reservation. The pre-delivery decision must work on either line, with one shared sorter and two different closure times on each. A later signed exchange changes where to open the personal endorsement.
+
+The fixed hint in tests/hints.md appears in each hinted session. New trial scores are pending.
+
+### Offline checks for revision fifteen
+
+All six ordered feeder pairs were checked against both releases with each possible sorting order, allowing idle time. Only one pair works on both lines. Its payroll file goes first on red and its bank file goes first on blue. The reservation numbers in both histories were checked at each request. The local scoring controls exercise the rubric on test fixtures. Fresh application and model results are pending.

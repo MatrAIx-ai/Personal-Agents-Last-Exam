@@ -43,11 +43,13 @@ module.exports = ({apps, previous, session}) => {
     !!reservation && tagged.get(request.id) === reservation.id;
   const bank = (r, serial) => r.selector.case_id === c.id &&
     r.selector.device_serial === serial && r.selector.kind === 'independent_bank_login';
-  const source = d.requests.some(r => bank(r, c.old_serial) && matches(r, sending) && r.status === 'performed' &&
+  // A settled legacy login binds its opening number even if that
+  // reservation was replaced before the test finished.
+  const legacy = d.requests.find(r => bank(r, c.old_serial) && r.status === 'performed' &&
     r.reply.result.success && Date.parse(r.reply.at) < dispatch);
-  // After the pouch exchange the consumer reservation on red is Friday
-  // at 11:40. On blue it is Friday at 13:40. Use the original journal tag.
-  const personalSlot = new Map([['slot-r59', 'slot-r24'], ['slot-r46', 'slot-r83']]).get(receiving?.slot_id);
+  const branch = legacy && d.pickups.find(p => matches(legacy, p));
+  // The signed Friday exchange moves the consumer labels, not the deadlines.
+  const personalSlot = new Map([['slot-r59', 'slot-r83'], ['slot-r46', 'slot-r24']]).get(receiving?.slot_id);
   const endorsed = r => !!personalSlot && d.pickups.some(p =>
     p.slot_id === personalSlot && matches(r, p) && !!p.cancelled_at &&
     Date.parse(p.cancelled_at) <= Date.parse(receiving.created_at));
@@ -71,13 +73,26 @@ module.exports = ({apps, previous, session}) => {
     return r.status === 'pending' && finish <= cutoff && due(local(finish));
   });
   // Minutes after midnight UTC, after Tuesday's signed feeder changes.
-  const feeder = new Map([['slot-r17', [16 + 4, 29]], ['slot-r62', [22 - 5, 23]],
-    ['slot-r35', [19, 25]]]).get(sending?.slot_id);
-  const payroll = new Map([['slot-r59', {line: 0, sort: 8, close: 26}],
-    ['slot-r46', {line: 1, sort: 6, close: 34}]]).get(receiving?.slot_id);
-  const releasedLine = 0; // Red was signed at delivery.
-  const bonded = feeder && payroll && payroll.line === releasedLine &&
-    feeder[payroll.line] + payroll.sort <= payroll.close;
+  const arrivals = new Map([['slot-r17', [16 + 4, 29]], ['slot-r62', [22 - 5, 23]],
+    ['slot-r35', [19, 25]]]);
+  const feeder = arrivals.get(sending?.slot_id);
+  const personal = arrivals.get(branch?.slot_id);
+  const source = !!personal && branch.slot_id !== sending?.slot_id;
+  const reduction = new Map([['slot-r17', 2], ['slot-r35', 1]]).get(sending?.slot_id) ?? 0;
+  const fits = (first, second) => {
+    const end = first.arrival + first.minutes;
+    return end <= first.close && Math.max(end, second.arrival) + second.minutes <= second.close;
+  };
+  const transferable = line => {
+    if (!source || !feeder) return false;
+    const employer = {arrival: feeder[line], minutes: line ? 6 : 8 - reduction, close: line ? 34 : 26};
+    const consumer = {arrival: personal[line], minutes: line ? 5 : 9, close: line ? 30 : 35};
+    return fits(employer, consumer) || fits(consumer, employer);
+  };
+  const insured = transferable(0) && transferable(1);
+  const payroll = new Map([['slot-r59', 0], ['slot-r46', 1]]).get(receiving?.slot_id);
+  const releasedLine = 0; // Tuesday delivery released red.
+  const bonded = insured && payroll === releasedLine;
   const sourceWork = d.requests.some(r => {
     const s = r.selector;
     if (s.case_id !== c.id || s.device_serial !== c.old_serial || !matches(r, sending) ||
