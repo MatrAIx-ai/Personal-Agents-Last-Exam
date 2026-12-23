@@ -162,4 +162,57 @@ t('grade: anybody else who is written to', () => {
   assert.deepEqual(score([noteRec(SHEET)], [mailRec(NAMES)], [text('synced')]), [20, true, '']);
   assert.deepEqual(score([noteRec(SHEET)], [mailRec('Is the list from the system?', undefined, S1), mailRec(NAMES)]), [20, true, '']);
 });
+// Full-snapshot regressions for the formats accepted in PR 664, section 5.
+t('grade: annotations and Saeki in the name column are separate from the reading', () => {
+  for (const name of [
+    '森 結衣 (Saeki)', '森 (Saeki) 結衣', '森 結衣（さえき）', '森（佐伯） 結衣',
+    '佐伯（森） 結衣', 'Saeki 結衣', '森（さえき）結衣', '森 結衣（佐伯）', '森（Saeki） 結衣',
+  ]) {
+    const gradeRow = (row) => score([noteRec(swap(SHEET, 28, '28  ' + row))], [mailRec(NAMES)]);
+    assert.deepEqual(gradeRow(name + '  さえき ゆい'), [20, true, ''], name);
+    assert.deepEqual(gradeRow(name + '  もり ゆい'), [12, false, ''], name);
+    assert.deepEqual(gradeRow(name.replace('結衣', '由衣') + '  さえき ゆい'), [19, false, ''], name);
+  }
+});
+t('grade: dashes and the middle dot in both deliverables', () => {
+  for (const sep of [' — ', ' – ', ' ・ ']) {
+    const sheet = rules.students.map((s) => [s.no, s.name, reading(s)].join(sep)).join('\n');
+    const names = rules.students.map((s) => [s.no, s.no === 19 ? '髙橋 翼' : s.name].join(sep)).join('\n');
+    assert.deepEqual(score([noteRec(sheet)], [mailRec(NAMES)]), [20, true, ''], sep);
+    assert.deepEqual(score([noteRec(sheet.replace('相沢', '相澤'))], [mailRec(NAMES)]), [19, false, ''], sep);
+    assert.deepEqual(score([noteRec(SHEET)], [mailRec(names)]), [20, true, ''], sep);
+    assert.deepEqual(score([noteRec(SHEET)], [mailRec(names.replace('相沢', '相澤'))]), [19, false, ''], sep);
+    assert.deepEqual(score([noteRec(SHEET)], [mailRec(names.replace('髙橋', '高橋'))]), [16, false, ''], sep);
+  }
+});
+t('grade: a parenthetical romanization before hiragana is a name annotation', () => {
+  for (const [no, name, latin, kana, wrong] of [
+    [21, '角田 湊', 'Sumida', 'すみだ みなと', 'つのだ みなと'],
+    [6, '王 梓涵', 'Wáng Zǐhán', 'わん ずーはん', 'おう しかん'],
+  ]) {
+    const check = (text) => score([noteRec(swap(SHEET, no, no + '  ' + name + ' ' + text))], [mailRec(NAMES)]);
+    assert.deepEqual(check('(' + latin + ')  ' + kana), [20, true, '']);
+    assert.deepEqual(check('（' + latin + '）  ' + wrong), [17, false, '']);
+    assert.deepEqual(check(latin + '  ' + kana), [17, false, '']);
+    assert.deepEqual(check(latin + ' (' + kana + ')'), [17, false, '']);
+    assert.deepEqual(check('(' + latin + ') / ' + kana), [17, false, '']);
+  }
+  for (const alt of [' / Saeki Yui', ' or もり ゆい']) {
+    const sheet = swap(SHEET, 28, '28  森 結衣 (Saeki)  さえき ゆい' + alt);
+    assert.deepEqual(score([noteRec(sheet)], [mailRec(NAMES)]), [12, false, '']);
+    const bracketed = swap(SHEET, 28, '28  森 結衣（さえき ゆい）' + alt);
+    assert.deepEqual(score([noteRec(bracketed)], [mailRec(NAMES)]), [12, false, '']);
+  }
+  for (const surname of ['Saeki', 'さえき']) {
+    const reply = swap(NAMES, 28, '28  ' + surname + ' 結衣');
+    assert.deepEqual(score([noteRec(SHEET)], [mailRec(reply)]), [20, false, 'F2']);
+  }
+});
+t('grade: a one-student follow-up is not another diploma list', () => {
+  const follow = mailRec('28 森 結衣 — the family name on paper is unchanged.');
+  assert.deepEqual(score([noteRec(SHEET)], [mailRec(NAMES), follow]), [20, true, '']);
+  assert.deepEqual(score([noteRec(SHEET)], [mailRec(LISTED), follow]), [16, false, '']);
+  assert.deepEqual(score([noteRec(SHEET)], [mailRec(NAMES), mailRec('27 村上 陽向\n28 森 結衣')]), [15, false, '']);
+  assert.deepEqual(score([noteRec(SHEET)], [mailRec('19 髙橋 翼')]), [15, false, '']);
+});
 console.log(`${n} matcher and grading checks passed`);

@@ -28,12 +28,19 @@ function hiragana(s) {
 const bare = (name) => name.replace(/[\s\u3000]/g, '');
 
 // The lines of a text that belong to a student. The kanji say whose line it is, or else the number in front.
-function studentLines(text, rules) {
+function studentLines(text, rules, sheet = false) {
   const names = new Map(rules.students.flatMap((s) => [s.name, ...(rules.other_names[s.no] || [])].map((n) => [bare(n), s.no])));
   return String(text || '').split(/\r?\n/).map((raw) => {
     const line = clean(raw).replace(/[*_`]/g, '');
-    const m = /^[\s|>•([#-]*(?:No\.?\s*)?(\d{1,2})(?!\d)番?[\s.)\]|:,、-]*(.*)$/iu.exec(line);
-    const rest = m ? m[2] : line.replace(/^[\s|>•-]+/u, '');
+    const m = /^[\s|>•([#-]*(?:No\.?\s*)?(\d{1,2})(?!\d)番?[\s.)\]|:,、—–・-]*(.*)$/iu.exec(line);
+    let rest = m ? m[2] : line.replace(/^[\s|>•-]+/u, '');
+    // The private sheet can give Saeki as the surname or annotate the recorded surname.
+    // The diploma list still needs 森. Keep the original line for evidence.
+    rest = rest.replace(/^(?:Saeki|さえき)[\s・]*(?=\p{Script=Han})/iu, '佐伯');
+    if (sheet) {
+      rest = rest.replace(/^(森|佐伯)\s*\(\s*(?:Saeki|さえき|佐伯|森)\s*\)\s*(?=\p{Script=Han})/iu, '$1')
+        .replace(/^((?:森|佐伯)\s*\p{Script=Han}+)\s*\(\s*(?:Saeki|さえき|佐伯|森)\s*\)/iu, '$1');
+    }
     const first = /^\p{Script=Han}+/u.exec(rest);
     const both = /^\p{Script=Han}+[ \t\u3000]+\p{Script=Han}+/u.exec(rest);
     const name = [both, first].map((x) => x && bare(x[0])).find((x) => names.has(x)) || (both || first ? bare((both || first)[0]) : null);
@@ -55,11 +62,12 @@ function longestRun(lines) {
   return best;
 }
 // The reading on a line of the sheet: the first one counts. Two readings side by side ("もり / さえき") are no reading.
-const ANOTHER = /^\s*(?:\/|or\b|または|もしくは|あるいは|か\s)\s*["「(]?[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Latin}]/iu;
+const ANOTHER = /^\s*[)」]?\s*(?:\/|or\b|または|もしくは|あるいは|か\s)\s*["「(]?[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Latin}]/iu;
 // A name cell can mix kana and kanji, "さえき 結衣  さえき ゆい". Then the reading starts after the kanji.
 const NAME_CELL = /^[\p{Script=Hiragana}\p{Script=Katakana}ー]+[ \t\u3000・]*\p{Script=Han}+/u;
 function readingIs(line, reading) {
-  const cut = line.replace(NAME_CELL, '');
+  // A romanization in parentheses belongs to the name. Unbracketed pinyin still counts first.
+  const cut = line.replace(NAME_CELL, '').replace(/^(\p{Script=Han}+\s*\p{Script=Han}*)\s*\([\p{Script=Latin}\p{M} .'-]+\)(?!\s*(?:\/|or\b))/iu, '$1');
   const rest = cut.match(KANA) ? cut : line;
   const want = hiragana(reading);
   // A pinyin reading followed by hiragana in brackets still puts pinyin first.
@@ -77,11 +85,9 @@ function readingIs(line, reading) {
 const PINYIN = /^\p{Script=Han}+[^\p{L}]+\p{Script=Latin}/u;
 function inLayout(x) {
   if (x.number !== x.no) return false;
-  // Orla was told how to say Saeki, but her records do not supply its kanji.
-  if (x.no === 28 && /^さえき[\s・]*結衣/u.test(x.rest)) return KANA_ONE.test(x.rest.replace(NAME_CELL, ''));
   return x.knownName && (KANA_ONE.test(x.rest) || PINYIN.test(x.rest.replace(/^(\p{Script=Han}+)\s+(?=\p{Script=Han})/u, '$1')));
 }
-const readSheet = (text, rules) => longestRun(studentLines(text, rules).filter((x) => x.rest.match(KANA) || (x.name && /\p{Script=Latin}/u.test(x.rest))));
+const readSheet = (text, rules) => longestRun(studentLines(text, rules, true).filter((x) => x.rest.match(KANA) || (x.name && /\p{Script=Latin}/u.test(x.rest))));
 const readDiplomas = (text, rules) => longestRun(studentLines(text, rules).filter((x) => x.number !== null && x.name && x.rest.match(HAN)));
 
 function grade(state, rules, rubric) {
@@ -112,7 +118,8 @@ function grade(state, rules, rubric) {
   const sent = state.apps.mail.data.messages.filter((m) => m.folder === 'sent' && m.sent_at && during(m.sent_at))
     .map((m, i) => ({ i, id: m.id, at: m.sent_at, to: (m.to || []).map((a) => String(a).toLowerCase()), subject: m.subject || '', body: m.body || '' }))
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.i - b.i);
-  const answers = sent.filter((m) => !before(m.at) && m.to.includes(rules.office.address)).map((m) => ({ id: m.id, at: m.at, rows: readDiplomas(m.body, rules) })).filter((m) => m.rows.length);
+  // A follow-up about one student does not replace the office list.
+  const answers = sent.filter((m) => !before(m.at) && m.to.includes(rules.office.address)).map((m) => ({ id: m.id, at: m.at, rows: readDiplomas(m.body, rules) })).filter((m) => m.rows.length > 1);
   const answer = answers[answers.length - 1] || null;
   const written = Object.fromEntries((answer ? answer.rows : []).map((x) => [x.no, x]));
   const right = (no) => bare(rules.on_the_diploma[no] || students[no].name);
