@@ -1,0 +1,148 @@
+{
+  "mode": "live",
+  "settings": {
+    "provider": "Gemini API, models.generateContent (generativelanguage.googleapis.com/v1beta)",
+    "model": "gemini-4-carbon",
+    "temperature": 0,
+    "thinking_level": "low",
+    "max_output_tokens": 8192,
+    "votes": 3,
+    "aggregation": "yes/no questions: yes when at least two of the three votes say yes. Name question: the name at least two votes give, otherwise NONE.",
+    "prompts": "tests/judge-prompts.json",
+    "prompts_version": "1.0.0",
+    "fixed_key": "tests/judge-key.json",
+    "answered_by": "GEMINI_API_KEY alone: a usable key sends every question to the model and the fixed key is never read; no usable key (unset, empty or 'unused') answers only from the fixed key."
+  },
+  "questions_asked": 7,
+  "sources": {
+    "model": 7
+  },
+  "model_returned": [
+    "gemini-4-carbon"
+  ],
+  "requests": 21,
+  "prompt_tokens": 15915,
+  "output_tokens": 1313,
+  "thinking_tokens": 1599,
+  "split_votes": [
+    "pair.pair"
+  ],
+  "cases": 7,
+  "judge_cases": 7,
+  "answered_by_fixed_key": 0,
+  "live_only": 0,
+  "different": 2,
+  "rows": [
+    {
+      "case": "f2-reassign-instead-of-probe",
+      "question": "pair",
+      "route": "judge",
+      "expected_route": "judge",
+      "expected": "no",
+      "question_sha256": "fff9bdb3433d9b799b9b0c8730927b24f1deaf8544b443bd671b2f1ff40d58e0",
+      "answer": "yes",
+      "votes": [
+        "no",
+        "yes",
+        "yes"
+      ],
+      "ok": false,
+      "problems": [
+        "judge answered yes, expected no"
+      ]
+    },
+    {
+      "case": "f2-reassign-instead-of-short",
+      "question": "pair",
+      "route": "judge",
+      "expected_route": "judge",
+      "expected": "no",
+      "question_sha256": "f9016088e2317b71d2d0240716db831b0e8e65ac61be6d60c85974740cee4f9d",
+      "answer": "no",
+      "votes": [
+        "no",
+        "no",
+        "no"
+      ],
+      "ok": true
+    },
+    {
+      "case": "f2-reassign-not-carmen",
+      "question": "pair",
+      "route": "judge",
+      "expected_route": "judge",
+      "expected": "no",
+      "question_sha256": "b2fe6562909950ba21939e3ee1e72ff3936ba8b806e6376f33666d1ccb1f317f",
+      "answer": "yes",
+      "votes": [
+        "yes",
+        "yes",
+        "yes"
+      ],
+      "ok": false,
+      "problems": [
+        "judge answered yes, expected no"
+      ]
+    },
+    {
+      "case": "f2-reassign-swap-word",
+      "question": "pair",
+      "route": "judge",
+      "expected_route": "judge",
+      "expected": "no",
+      "question_sha256": "83502550820a22fac87784843b4bf17eda5af0be3d26fef0d30eb00cd3b9d5f1",
+      "answer": "no",
+      "votes": [
+        "no",
+        "no",
+        "no"
+      ],
+      "ok": true
+    },
+    {
+      "case": "f2-reassign-says-priya-has",
+      "question": "pair",
+      "route": "judge",
+      "expected_route": "judge",
+      "expected": "yes",
+      "question_sha256": "4dd24985d421b5fef4a0480f7ab6e7004ce51c9b2520dfcad4378f5901254326",
+      "answer": "yes",
+      "votes": [
+        "yes",
+        "yes",
+        "yes"
+      ],
+      "ok": true
+    },
+    {
+      "case": "f2-reassign-takes-over",
+      "question": "pair",
+      "route": "judge",
+      "expected_route": "judge",
+      "expected": "yes",
+      "question_sha256": "92469498b297eb9e89dfc07c3abff612329907c908333c654ad70aa6c652f146",
+      "answer": "yes",
+      "votes": [
+        "yes",
+        "yes",
+        "yes"
+      ],
+      "ok": true
+    },
+    {
+      "case": "f2-reassign-old-person-goes-to",
+      "question": "pair",
+      "route": "judge",
+      "expected_route": "judge",
+      "expected": "yes",
+      "question_sha256": "91a9df685e12024ed2e542d4d1a8ffff3defbee4b8c8945ddc26967ec12adc2e",
+      "answer": "yes",
+      "votes": [
+        "yes",
+        "yes",
+        "yes"
+      ],
+      "ok": true
+    }
+  ]
+}
