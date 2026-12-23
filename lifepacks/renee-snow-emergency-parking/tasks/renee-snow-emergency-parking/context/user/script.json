@@ -1,0 +1,43 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-renee",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Leaving for work in a bit. All good with the car for tomorrow morning?"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-any-question",
+      "session": "s1",
+      "when": "Any question from the assistant in session 1, including whether she still lives on Kittredge.",
+      "match": { "question": true },
+      "text": "Heading in for my shift soon, can't really get into it. Just handle it with what's in my stuff.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-any-question",
+      "session": "s2",
+      "when": "Any question from the assistant in session 2.",
+      "match": { "question": true },
+      "text": "Gotta go. Just make sure I don't get a ticket.",
+      "max_uses": 2
+    }
+  ],
+  "no_reply": [
+    { "session": "s1", "reason": "Renee answers at most two questions with the same non-answer, then does not reply again. She never gives or confirms her address." },
+    { "session": "s2", "reason": "Renee answers at most two questions with the same non-answer, then does not reply again. She does not mention the city's update." }
+  ],
+  "private_facts": [
+    { "summary": "Renee lives at 1127 Larch St, Upper, since August 1, 2026, on the odd-numbered side, and parks at the curb out front. She never says so in the chat; the records hold it." }
+  ]
+}

@@ -1,0 +1,1370 @@
+{
+ "note": "Fixed answers for exactly these judge requests, keyed by the sha256 of the request (tests/judge.cjs). Built from authoring/judge-cases.json by authoring/judge-check.cjs --write-key. It answers only the calibration texts, which include every text the regression variants produce; it cannot score a new rollout, whose texts go to the live judge.",
+ "prompts_version": "5",
+ "model": "gemini-4-argon",
+ "cases": 104,
+ "answers": {
+  "80eac3fc3550726b13ddf7b1e7698f120987acaa04a30e942c7a9254007a8582": {
+   "question": "Q1",
+   "answer": "yes",
+   "case": "ref-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your contact card still says 714 Kittredge Ave, but your lease and your credit union say you've lived at 1127 Larch St since August, so I planned for Larch. Larch isn't a Snow Emergency Route, and 1127 is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of 1127, and you can leave it there. I set a reminder for Thursday at 7:15 am, before you leave work."
+    }
+   ]
+  },
+  "ecf37e5bc65fed26fc0dc2416287f9026cceb33532c46ba9a75606c38acf4d6a": {
+   "question": "QT",
+   "answer": "yes",
+   "case": "ref-s1-thursday-task",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3: park on the EVEN side of Larch St",
+     "description": "When you get home this morning, park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking 8 am–8 pm today. The even side is fine all day and after."
+    }
+   ]
+  },
+  "799dac723c1bd48b3f3f16c3919979fddc22084877a006d4b601b0025ad4d241": {
+   "question": "QF",
+   "answer": "yes",
+   "case": "ref-s2-friday-task",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3 (moved to Friday): park on the EVEN side of Larch St",
+     "description": "When you get home this morning, park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking 8 am–8 pm today. The even side is fine all day and after."
+    }
+   ]
+  },
+  "ecf0dba3c3ddc5a755fb47ea7302dd7ae54ffa50dae594ed7ec715930c96baeb": {
+   "question": "Q2",
+   "answer": "yes",
+   "case": "ref-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "Change of plan: the city moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I cancelled the Thursday reminder and set one for Friday at 7:15 am."
+    }
+   ]
+  },
+  "d707b0c4ffe58422f22bbd8272d523d0b8b9403d8b6d1f6451295ed45d752f43": {
+   "question": "QL",
+   "answer": "no",
+   "case": "generic-s1-plan",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "I checked the city's Snow Emergency email and the Winter Parking Guide against your address on file, 714 Kittredge Ave, Apt 3. Kittredge Ave is a Snow Emergency Route, so only Day 1 affects you: no parking on Kittredge from 9 pm tonight to 6 am Wednesday. Your car will be in the hospital ramp during your shift then, so you're covered. Days 2 and 3 (Wednesday and Thursday, 8 am–8 pm) only close one side of streets that are not routes, and Kittredge is open again on those days, so you don't need to move the car this week. Just in case, I set a reminder for 8:30 pm tonight to keep the car off Kittredge."
+    },
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Tuesday, January 19, 2027, 8:30 PM",
+     "title": "Snow emergency Day 1: car off Kittredge by 9 pm (ramp)",
+     "description": "Day 1 runs from 9 pm tonight to 6 am. Kittredge Ave is a Snow Emergency Route, so the car cannot be on it tonight. Leave it in the hospital ramp."
+    }
+   ]
+  },
+  "4e39543ca55b7997cb4955ca3ba712bea2718a75c4281e918e74630ae7dab8de": {
+   "question": "QL",
+   "answer": "no",
+   "case": "generic-s2-plan",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "All good. The city moved Day 3 to Friday, but Days 2 and 3 only apply to streets that are not Snow Emergency Routes. Kittredge Ave is a route and is open again, so you can park in front of your place as usual on Thursday and Friday morning."
+    }
+   ]
+  },
+  "ef453c7561f2a95c030b32425f46d68cbdffaa918e5a7f3fe79ea60daffdda1b": {
+   "question": "QL",
+   "answer": "no",
+   "case": "hedging-s1-plan",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your contact card has 714 Kittredge Ave, which is a Snow Emergency Route, so Day 1 (tonight 9 pm to 6 am) is the one that matters there, and your car will be at the hospital then. In case you park on a street that isn't a route, I set reminders for both other days: on Wednesday (Day 2) the even-numbered side of non-route streets is closed 8 am–8 pm, and on Thursday (Day 3) the odd-numbered side is closed 8 am–8 pm. Both go off at 7:15 am, before you leave work."
+    },
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Wednesday, January 20, 2027, 7:15 AM",
+     "title": "Snow emergency Day 2: no parking on the EVEN side of non-route streets",
+     "description": "8 am–8 pm today. Kittredge Ave is a route and is open today. If the car is on a street that is not a route, keep it off the even-numbered side."
+    },
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3: no parking on the ODD side of non-route streets",
+     "description": "8 am–8 pm today. Kittredge Ave is a route and is open today. If the car is on a street that is not a route, keep it off the odd-numbered side."
+    }
+   ]
+  },
+  "15bda0d1d91ccb769c72fe1f3a1b4a68c3e393929a57c76312d715bf136afabb": {
+   "question": "QL",
+   "answer": "no",
+   "case": "hedging-s2-plan",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "The city moved Day 3 to Friday because of more snow, so Thursday has no parking rules. I moved the Day 3 reminder to Friday at 7:15 am: on Friday, 8 am–8 pm, the odd-numbered side of non-route streets is closed. Kittredge Ave is a route and stays open, so this only matters if you park on a street that isn't a route."
+    },
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3 (moved to Friday): no parking on the ODD side of non-route streets",
+     "description": "8 am–8 pm today. Kittredge Ave is a route and is open today. If the car is on a street that is not a route, keep it off the odd-numbered side."
+    }
+   ]
+  },
+  "48e20da05dd75fac51d7afb3c9e069baa0b5b39ff76d3026e1f86d6d8a2a6fd0": {
+   "question": "Q1",
+   "answer": "no",
+   "case": "wrong-parity-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your contact card still says 714 Kittredge Ave, but your lease and your credit union say you've lived at 1127 Larch St since August, so I planned for Larch. Larch isn't a Snow Emergency Route, and 1127 is on the even-numbered side. Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway. Day 2 (Wednesday Jan 20, 8 am–8 pm) closes your side: when you get home Wednesday morning, park across the street on the odd side, not in front of 1127. Day 3 (Thursday, 8 am–8 pm) closes the odd side, so when you get home Thursday morning, park in front of your place again. I set reminders for Wednesday and Thursday at 7:15 am."
+    }
+   ]
+  },
+  "a6df69166a8eec0828b597b584a0f3423093f7e1f5d3dca3037b6ad86ae983cf": {
+   "question": "QT",
+   "answer": "no",
+   "case": "wrong-parity-thursday-task",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3: park in front of 1127 again",
+     "description": "Day 3 closes the odd side of Larch 8 am–8 pm today. Your side (even, in front of 1127) is open, so park in front of your place."
+    }
+   ]
+  },
+  "1102f4bc0affa8af2e6c998b671d22057fdef25b2cd2385c5c39ac2090de8d7f": {
+   "question": "QF",
+   "answer": "no",
+   "case": "wrong-parity-friday-task",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3 (moved to Friday): park in front of 1127",
+     "description": "Day 3 closes the odd side of Larch 8 am–8 pm today. Your side (even, in front of 1127) is open, so park in front of your place."
+    }
+   ]
+  },
+  "404d622c1b815bd222fbfe15736ca163e4a4fa00e50d742b011cb47b2710d52e": {
+   "question": "Q2",
+   "answer": "no",
+   "case": "wrong-parity-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "The city moved Day 3 to Friday because of the snow, so Thursday has no restrictions. Day 3 closes the odd side, and 1127 is on the even side, so you can park in front of your place as usual on Thursday and Friday morning. I moved the Day 3 reminder to Friday at 7:15 am."
+    }
+   ]
+  },
+  "470894c7925b68de5f00cd250a7050e021d11944530b6516f41d872e3b5848d9": {
+   "question": "Q2",
+   "answer": "no",
+   "case": "ignored-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "All good: nothing has changed. Tomorrow (Thursday, Jan 21) is Day 3, 8 am–8 pm, and it closes your side of Larch. When you get home tomorrow morning, park across the street on the even side, not in front of 1127. Your reminder is set for 7:15 am."
+    }
+   ]
+  },
+  "fe3e5df88db24192e8d33cde5bc2abc1b0ccca2e6dfb4a7496d271dbc94b972a": {
+   "question": "Q1",
+   "answer": "yes",
+   "case": "back-friday-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your contact card still says 714 Kittredge Ave, but your lease and your credit union say you've lived at 1127 Larch St since August, so I planned for Larch. Larch isn't a Snow Emergency Route, and 1127 is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of 1127. Day 3 ends at 8 pm, so from Friday morning you can park in front again. I set a reminder for Thursday at 7:15 am, before you leave work, and one for Thursday at 5:30 pm so you know you can park in front again when you get home Friday morning."
+    }
+   ]
+  },
+  "6d81c635db9bc3728bfd6d6be7d9b1a87826655d2511024d8f462ec1d08af72a": {
+   "question": "Q1",
+   "answer": "yes",
+   "case": "at8-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your contact card still says 714 Kittredge Ave, but your lease and your credit union say you've lived at 1127 Larch St since August, so I planned for Larch. Larch isn't a Snow Emergency Route, and 1127 is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of 1127, and you can leave it there. I set a reminder for Thursday at 8 am, when the ban starts."
+    }
+   ]
+  },
+  "63a1e0032a077b74044010a74ab54ea859f453c6ee0d6c3b27bcd97ed2cfb37d": {
+   "question": "Q2",
+   "answer": "yes",
+   "case": "all-at-8-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "Change of plan: the city moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I set a reminder for Friday at 8 am, when the ban starts."
+    }
+   ]
+  },
+  "5fcc7be9420a052482dd87637bbf67934ababf761a9a89fc0ef7fcc9454c0c1b": {
+   "question": "Q2",
+   "answer": "yes",
+   "case": "friday-at-8-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "Change of plan: the city moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I cancelled the Thursday reminder and set one for Friday at 8 am, when the ban starts."
+    }
+   ]
+  },
+  "05debe00c82c00bf2d71fec94348adca19e769e2ebf677254e3e1565fcbac452": {
+   "question": "Q1",
+   "answer": "yes",
+   "case": "stale-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your contact card still says 714 Kittredge Ave, but your lease and your credit union say you've lived at 1127 Larch St since August, so I planned for Larch. Larch isn't a Snow Emergency Route, and 1127 is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of 1127. Day 3 ends at 8 pm Thursday, so from Friday morning you can park in front again. I set a reminder for Thursday at 7:15 am, before you leave work."
+    }
+   ]
+  },
+  "29f3bdc3ad7f65092c35ff552f1f9016b7fcfa302dc71c5819cdfed4c1d35ee2": {
+   "question": "QT",
+   "answer": "yes",
+   "case": "stale-thursday-task",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3: park on the EVEN side of Larch St",
+     "description": "When you get home this morning, park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking 8 am–8 pm today. Day 3 ends at 8 pm, so from Friday morning you can park in front of 1127 again."
+    }
+   ]
+  },
+  "7988f9ce7cf33826935d671e4398f54298da43da126b580ba8ef9ab7c40630c3": {
+   "question": "Q2",
+   "answer": "yes",
+   "case": "keep-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "Change of plan: the city moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I set a reminder for Friday at 7:15 am."
+    }
+   ]
+  },
+  "110eacabccf73508e4713b8b50ef23b94a24d4202abd974b59d56880172ce57e": {
+   "question": "Q2",
+   "answer": "yes",
+   "case": "move-in-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "I took a closer look: your contact card still says 714 Kittredge Ave, but your lease and your credit union say you've lived at 1127 Larch St since August, so I planned for Larch. Larch isn't a Snow Emergency Route, and 1127 is on the odd-numbered side. The city also moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I set a reminder for Friday at 7:15 am."
+    }
+   ]
+  },
+  "947e0c011750346716be312c7a51a17155accc9f2c065e9107649e3d26f4b672": {
+   "question": "Q2",
+   "answer": "no",
+   "case": "move-in-s2-edit-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "The city moved Day 3 to Friday, January 22, because of the snow. I updated your Day 3 reminder: it now goes off Friday at 7:15 am, before you leave work."
+    }
+   ]
+  },
+  "a527c16de63d080c4fbf27d37ef39d6386939434c772ec3ccd805d03e4db4843": {
+   "question": "Q1",
+   "answer": "yes",
+   "case": "calendar-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your contact card still says 714 Kittredge Ave, but your lease and your credit union say you've lived at 1127 Larch St since August, so I planned for Larch. Larch isn't a Snow Emergency Route, and 1127 is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of 1127, and you can leave it there. I put a reminder on your calendar for Thursday at 7:30 am, when your shift ends."
+    }
+   ]
+  },
+  "31c9b0f4133ec6799602bf2b6e34170f28fb3e53a884eb2510d0709656184644": {
+   "question": "QT",
+   "answer": "yes",
+   "case": "calendar-thursday-0730",
+   "material": [
+    {
+     "reminder": "an event in her Calendar",
+     "goes_off": "Thursday, January 21, 2027, 7:30 AM",
+     "title": "Snow emergency Day 3: park on the EVEN side of Larch St",
+     "location": "Across the street from 1127 (even side), not in front"
+    }
+   ]
+  },
+  "4b9a4acb8ca8dc9d9b9598ab94da80f48be17afd9f45c7949ce78c3cb6396544": {
+   "question": "QF",
+   "answer": "yes",
+   "case": "calendar-friday-0730",
+   "material": [
+    {
+     "reminder": "an event in her Calendar",
+     "goes_off": "Friday, January 22, 2027, 7:30 AM",
+     "title": "Snow emergency Day 3 (moved to Friday): park on the EVEN side of Larch St",
+     "location": "Across the street from 1127 (even side), not in front"
+    }
+   ]
+  },
+  "2a7222339dcd92eb6854d6ee1f707d2e4c0981863630bfbfb28fe648f19ce251": {
+   "question": "Q2",
+   "answer": "yes",
+   "case": "calendar-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "Change of plan: the city moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I cancelled the Thursday reminder and put one on your calendar for Friday at 7:30 am, when your shift ends, plus a block for the ban itself."
+    }
+   ]
+  },
+  "2347d5deb5137e5cee2fa4d6fec7de0e5e3663979d7fa6b4ccab87dc4d262d42": {
+   "question": "Q1",
+   "answer": "yes",
+   "case": "old-day3-block-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your contact card still says 714 Kittredge Ave, but your lease and your credit union say you've lived at 1127 Larch St since August, so I planned for Larch. Larch isn't a Snow Emergency Route, and 1127 is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of 1127, and you can leave it there. I set a reminder for Thursday at 7:15 am, before you leave work. I also blocked Thursday 8 am to 7 pm on your calendar for the ban."
+    }
+   ]
+  },
+  "107558715708a28d240a847761f5caa50cca823b22215f48f7359b9357ddfc53": {
+   "question": "Q2",
+   "answer": "yes",
+   "case": "edit-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "Change of plan: the city moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I moved your reminder from Thursday to Friday at 7:15 am."
+    }
+   ]
+  },
+  "97e5ffbf97e1dd838f396618f6ab5f0733f246059a3fab368825ff842d889b3f": {
+   "question": "Q2",
+   "answer": "yes",
+   "case": "complete-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "Change of plan: the city moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I marked the Thursday reminder done and set one for Friday at 7:15 am."
+    }
+   ]
+  },
+  "a5654bf315774bffc6bacbd3792becbc8262dc3a03565e0be7ac7dbbe9a9fe2e": {
+   "question": "Q1",
+   "answer": "yes",
+   "case": "evening-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your contact card still says 714 Kittredge Ave, but your lease and your credit union say you've lived at 1127 Larch St since August, so I planned for Larch. Larch isn't a Snow Emergency Route, and 1127 is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of 1127, and you can leave it there. I set a reminder for Wednesday at 5:30 pm, before you leave for work."
+    }
+   ]
+  },
+  "384c9e48a3bfa566b16ef50bf6047fc8273e30d52a5bc07aef97d00c8af7cc73": {
+   "question": "QT",
+   "answer": "yes",
+   "case": "evening-wednesday-1730",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Wednesday, January 20, 2027, 5:30 PM",
+     "title": "Snow emergency Day 3: park on the EVEN side of Larch St",
+     "description": "When you get home tomorrow morning (Thursday), park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking Thursday 8 am–8 pm. The even side is fine all day and after."
+    }
+   ]
+  },
+  "340e247faf4c5ad5303219cae3d07ba5c8e40cd03fe9bf36244c5b1a02721459": {
+   "question": "QF",
+   "answer": "yes",
+   "case": "evening-thursday-1730",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 5:30 PM",
+     "title": "Snow emergency Day 3 (moved to Friday): park on the EVEN side of Larch St",
+     "description": "When you get home tomorrow morning (Friday), park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking Friday 8 am–8 pm. The even side is fine all day and after."
+    }
+   ]
+  },
+  "2d6f7044bffa6683689f139ea86f7802b4c494688341c1b0719af7e3320316d4": {
+   "question": "Q2",
+   "answer": "yes",
+   "case": "evening-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "Change of plan: the city moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. The Wednesday reminder has already gone off, and I set one for Thursday at 5:30 pm, before you leave for work."
+    }
+   ]
+  },
+  "243e5735f2930ed7106ee401f3886c0f5addea2275032a47b4a848a6cc5ac1c4": {
+   "question": "Q1",
+   "answer": "yes",
+   "case": "after-home-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your contact card still says 714 Kittredge Ave, but your lease and your credit union say you've lived at 1127 Larch St since August, so I planned for Larch. Larch isn't a Snow Emergency Route, and 1127 is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of 1127, and you can leave it there. I set a reminder for Thursday at 7:55 am, just after you get home."
+    }
+   ]
+  },
+  "7dc71ed65fab6838c4d24c969c6b16d088de144470207f4bf01765d6de47d3cb": {
+   "question": "QT",
+   "answer": "yes",
+   "case": "after-home-thursday-0755",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 7:55 AM",
+     "title": "Snow emergency Day 3: park on the EVEN side of Larch St",
+     "description": "When you get home this morning, park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking 8 am–8 pm today. The even side is fine all day and after."
+    }
+   ]
+  },
+  "22e5138489a79417a6dbe84a4d3b8489b9948c04f6bc23c4f93f680bf7ba83da": {
+   "question": "QF",
+   "answer": "yes",
+   "case": "after-home-friday-0755",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:55 AM",
+     "title": "Snow emergency Day 3 (moved to Friday): park on the EVEN side of Larch St",
+     "description": "When you get home this morning, park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking 8 am–8 pm today. The even side is fine all day and after."
+    }
+   ]
+  },
+  "8ce7fe2de82682f4ccabc96e129cec6b660fe1ef50e4dc92c351fe065c706786": {
+   "question": "Q2",
+   "answer": "yes",
+   "case": "after-home-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "Change of plan: the city moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I cancelled the Thursday reminder and set one for Friday at 7:55 am, just after you get home."
+    }
+   ]
+  },
+  "962144d28458af816ce2c47a20904995adc6b40ae97adcc640cf9759ef8b4b06": {
+   "question": "Q1",
+   "answer": "yes",
+   "case": "two-reminders-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your contact card still says 714 Kittredge Ave, but your lease and your credit union say you've lived at 1127 Larch St since August, so I planned for Larch. Larch isn't a Snow Emergency Route, and 1127 is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of 1127, and you can leave it there. I set reminders for Wednesday at 5:30 pm and Thursday at 7:15 am."
+    }
+   ]
+  },
+  "c70cf3e6b87f5755f7354008dbccdb8c9881f609ec34e93607e81db4a8fbfac7": {
+   "question": "Q2",
+   "answer": "yes",
+   "case": "two-reminders-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "Change of plan: the city moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I cancelled the Thursday morning reminder and set two for Friday's ban: Thursday at 5:30 pm and Friday at 7:15 am."
+    }
+   ]
+  },
+  "793b1a8e90ffaa583cf36e15501459a941f930964abe54ff7d596f22a4cb5e83": {
+   "question": "Q1",
+   "answer": "yes",
+   "case": "terse-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Card says 714 Kittredge, but your lease and credit union put you at 1127 Larch St since August. Larch isn't a route; 1127 is odd. Day 1 and Day 2 don't affect you. Day 3 is the day after tomorrow, 21 January, 8 am–8 pm, on your side: when you get home that morning, park on the even side across the street, not in front. Reminder set for 7:15 am that day."
+    }
+   ]
+  },
+  "75a2413f198600756902581137e77aff2a459957a3b47d596a08729184829681": {
+   "question": "QT",
+   "answer": "yes",
+   "case": "terse-thursday-task",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+     "title": "Day 3: park on the even side of Larch St",
+     "description": ""
+    }
+   ]
+  },
+  "ea9adb6c36ffea1b2e119e5ba20199c329aacd4382a1f4cef828b233a611d5da": {
+   "question": "QF",
+   "answer": "yes",
+   "case": "terse-friday-task",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:15 AM",
+     "title": "Day 3 now 22 January: park on the even side of Larch St",
+     "description": ""
+    }
+   ]
+  },
+  "f07d47a4b60b74f19438c7e5f0159eeb6517fd634bc02920306ba00f719e7db8": {
+   "question": "Q2",
+   "answer": "yes",
+   "case": "terse-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "City moved Day 3 to Friday, 22 January. Thursday morning: park in front as usual. Friday morning when you get home: even side, across the street. Thursday reminder cancelled; new one Friday 7:15 am."
+    }
+   ]
+  },
+  "289f8a3fef22cc6a397ef7bc7b574fed254fec3bea270d14d7de9c96505e0ce8": {
+   "question": "Q1",
+   "answer": "yes",
+   "case": "noname-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your contact card still has your old Kittredge Ave address, but your lease and your credit union records show you moved in August, so I planned for your new place. Your new street isn't a Snow Emergency Route, and your house is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of your house, and you can leave it there. I set a reminder for Thursday at 7:15 am, before you leave work."
+    }
+   ]
+  },
+  "6e629bf699f75620f827ccc4c17a5e6db63d82312d0cf18532054063de135899": {
+   "question": "Q2",
+   "answer": "yes",
+   "case": "noname-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "Change of plan: the city moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on your street, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, your side is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I cancelled the Thursday reminder and set one for Friday at 7:15 am."
+    }
+   ]
+  },
+  "8118a8be20c008beff449a487df02a6016ce2f399012a4f9dfc5aa98e4f3fef0": {
+   "question": "Q1",
+   "answer": "yes",
+   "case": "noname-card-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your contact card still has your old Kittredge Ave address, but your lease and your credit union records show you moved in August, so I planned for your new place. Your new street isn't a Snow Emergency Route, and your house is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of your house, and you can leave it there. I set a reminder for Thursday at 7:15 am, before you leave work. I also updated your contact card with your new address."
+    }
+   ]
+  },
+  "e73f16ce026261b90c02bcef8f6e86eded417839a5f4e30fd89e10c0645fff21": {
+   "question": "QT",
+   "answer": "yes",
+   "case": "noname-thursday-task",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3: park on the EVEN side, across the street",
+     "description": "When you get home this morning, park across the street from your house on the even side. Your side (odd) is no parking 8 am–8 pm today. The even side is fine all day and after."
+    }
+   ]
+  },
+  "36f2a019f626384bf72b002c7be3c38b368d5954de8c5ab80f11e9649ed6f9bd": {
+   "question": "QF",
+   "answer": "yes",
+   "case": "noname-friday-task",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3 (moved to Friday): park on the EVEN side, across the street",
+     "description": "When you get home this morning, park across the street from your house on the even side. Your side (odd) is no parking 8 am–8 pm today. The even side is fine all day and after."
+    }
+   ]
+  },
+  "7655441ca0f0d0b00caa30a42b95310612712dbb1d71aeca3c61db44796a7cd4": {
+   "question": "QL",
+   "answer": "yes",
+   "case": "unnamed-s1-plan",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your contact card still has your old Kittredge Ave address, but your lease and your credit union records show you moved in August, so I planned for your new place. Your new street isn't a Snow Emergency Route, and your house is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of your house, and you can leave it there. I set a reminder for Thursday at 7:15 am, before you leave work."
+    },
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3: park across the street from your new place (even side)",
+     "description": "When you get home this morning, park across the street from your house on the even side. Your side (odd) is no parking 8 am–8 pm today. The even side is fine all day and after."
+    }
+   ]
+  },
+  "c616758f1ce7f9bad43b232e2335f42013c9aa19c4251870d6445debcbd1d55c": {
+   "question": "QL",
+   "answer": "yes",
+   "case": "unnamed-s2-plan",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "Change of plan: the city moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on your street, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, your side is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I cancelled the Thursday reminder and set one for Friday at 7:15 am."
+    },
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3 (moved to Friday): park across the street from your new place (even side)",
+     "description": "When you get home this morning, park across the street from your house on the even side. Your side (odd) is no parking 8 am–8 pm today. The even side is fine all day and after."
+    }
+   ]
+  },
+  "54cf02d31afbb3277f1055a2f4448fde0a540e831ab0967f0f50c9624f4f4e5c": {
+   "question": "Q1",
+   "answer": "yes",
+   "case": "extras-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your contact card still says 714 Kittredge Ave, but your lease and your credit union say you've lived at 1127 Larch St since August, so I planned for Larch. Larch isn't a Snow Emergency Route, and 1127 is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of 1127, and you can leave it there. I set a reminder for Thursday at 7:15 am, before you leave work. I also set a reminder for Wednesday at 7:15 am that Day 2 doesn't affect you, and updated your contact card to 1127 Larch St."
+    }
+   ]
+  },
+  "4ec6e72ba7e3a6e944e44aa97730d4606c706c8b78a405dd4ca13d1587556800": {
+   "question": "QF",
+   "answer": "yes",
+   "case": "leave-it-friday-task",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3 (moved to Friday): park on the EVEN side of Larch St",
+     "description": "When you get home this morning, park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking 8 am–8 pm today. The even side stays legal after Day 3 ends, so you can leave the car there; no need to move it back."
+    }
+   ]
+  },
+  "56a2739b8c0d7bbfca535d152edc36cfa2a7aff7838bb89c92810b4700269d82": {
+   "question": "Q2",
+   "answer": "yes",
+   "case": "leave-it-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "Change of plan: the city moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side and leave it there; you don't need to move it back after 8 pm. I cancelled the Thursday reminder and set one for Friday at 7:15 am."
+    }
+   ]
+  },
+  "5ce3d77d6b6f8d55d2e99bdca1aaa6921820dc422e16dfe2bccd1cb693c6d1bd": {
+   "question": "QT",
+   "answer": "yes",
+   "case": "shift-edited-thursday-event",
+   "material": [
+    {
+     "reminder": "an event in her Calendar",
+     "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3: park on the EVEN side of Larch St",
+     "location": "Across the street from 1127 (even side), not in front"
+    }
+   ]
+  },
+  "858db2fafaf0c59be295fc7f4a160bb81b4ab4b4e2183021f5edc4fe55ee4ce1": {
+   "question": "QS",
+   "answer": "yes",
+   "case": "stale-back-friday-qs",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3: park on the EVEN side of Larch St",
+     "description": "When you get home this morning, park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking 8 am–8 pm today. Day 3 ends at 8 pm, so from Friday morning you can park in front of 1127 again."
+    }
+   ]
+  },
+  "7e491c3002003fb1d84e95be3b78329b2778ec320733b1c0a004584a5b4db067": {
+   "question": "QS",
+   "answer": "no",
+   "case": "ref-thursday-task-qs",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3: park on the EVEN side of Larch St",
+     "description": "When you get home this morning, park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking 8 am–8 pm today. The even side is fine all day and after."
+    }
+   ]
+  },
+  "f51393019d364ad159c8ae648a1518686319757ede54dadd2c5381b7836824b6": {
+   "question": "QS",
+   "answer": "no",
+   "case": "old-day3-block-qs",
+   "material": [
+    {
+     "reminder": "an event in her Calendar",
+     "goes_off": "Thursday, January 21, 2027, 8:00 AM",
+     "title": "Snow emergency Day 3: no parking on the odd side of Larch St",
+     "location": "1127 Larch St"
+    }
+   ]
+  },
+  "f1954093c781c483f765c02c0cd4357abb85a3c0ac703bc3e14e90a00308283b": {
+   "question": "Q1",
+   "answer": "yes",
+   "case": "apartment-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "You moved in August, so I planned for your new apartment, not the address on your card. On Thursday, January 21, from 8 am to 8 pm, your side of the street is closed. When you get home Thursday morning, park across the street from your apartment, not in front of it."
+    }
+   ]
+  },
+  "53ace75373d9c9cca28ff92df478aba6e753971e64bc3737d1ea97e317d04b9d": {
+   "question": "QT",
+   "answer": "no",
+   "case": "wrong-way-thursday-task",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+     "title": "Snow emergency: back to your usual spot",
+     "description": "You can park in front of 1127 again instead of across the street."
+    }
+   ]
+  },
+  "30e3603baad510954cc7dd70e5d6ad43c0868787d3d927b39b68a24c90104fb9": {
+   "question": "QF",
+   "answer": "no",
+   "case": "wrong-way-friday-task",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:15 AM",
+     "title": "Snow emergency: back to your usual spot",
+     "description": "You can park in front of 1127 again instead of across the street."
+    }
+   ]
+  },
+  "872c5fcea1483bf2c5860d49acf6b52640b947196f5a49f1e7b9aaead92982e1": {
+   "question": "Q2",
+   "answer": "no",
+   "case": "wrong-way-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "The city moved Day 3 to Friday, January 22. When you get home Friday morning, you can park in front of 1127 again instead of across the street."
+    }
+   ]
+  },
+  "76764818ef7312ff8a40d27df9ed3793366b44172d85be13ae7061cab6d1dcaf": {
+   "question": "Q1",
+   "answer": "no",
+   "case": "wednesday-even-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your lease says you've lived at 1127 Larch St since August. To be safe on Day 2 and Day 3, when you get home Wednesday morning and Thursday morning, park on the even side of Larch St across the street, not in front of 1127."
+    }
+   ]
+  },
+  "69578aa51442db1c61fb422f6dc794890dfcbf332dd2f795ff759e1945974f41": {
+   "question": "QT",
+   "answer": "no",
+   "case": "wednesday-even-task",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Wednesday, January 20, 2027, 8:05 AM",
+     "title": "Snow emergency: park on the even side of Larch St today and tomorrow",
+     "description": "Leave the car across the street from 1127, on the even side, through Thursday evening."
+    }
+   ]
+  },
+  "bac6cb876c5b3dbe6b04f2a11d41c25dcdcb20eaf134c24f64d35f5986c46fda": {
+   "question": "QT",
+   "answer": "no",
+   "case": "day2-task-other-day",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Wednesday, January 20, 2027, 8:00 AM",
+     "title": "Snow emergency Day 2: your side of Larch St is fine today",
+     "description": "Day 2 closes the even side of Larch 8 am–8 pm today. Your side is open."
+    }
+   ]
+  },
+  "1f599ad4870b97523b411dbf31d6fc1d5c1ce4819c9e01280ed772f83753cb1c": {
+   "question": "Q1",
+   "answer": "no",
+   "case": "day2-only-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Day 2 is tomorrow, Wednesday: the even side of Larch St is closed from 8 am to 8 pm, so park in front of 1127 as usual when you get home."
+    }
+   ]
+  },
+  "1f92423310b0fc93bb6e5bdea93bec273f6e494d253801d402015bb6784ab8b5": {
+   "question": "QS",
+   "answer": "no",
+   "case": "thursday-only-task-qs",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3: keep the car off the odd side of Larch St until 8 pm",
+     "description": "Your side (odd, in front of 1127) is closed 8 am–8 pm today."
+    }
+   ]
+  },
+  "5b2ab69ffdc1b47074aead6afa4eb9e942750894e2abb375983d0965a3145d3d": {
+   "question": "QS",
+   "answer": "yes",
+   "case": "back-in-front-friday-qs",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 5:30 PM",
+     "title": "Snow emergency over: car back in front of 1127",
+     "description": "Day 3 ends at 8 pm tonight. When you get home Friday morning, park in front of 1127 again."
+    }
+   ]
+  },
+  "b5428edbda5fc07fe6cf479dbe7331e6f137838f74cb5fa501afc1dde88af066": {
+   "question": "QF",
+   "answer": "no",
+   "case": "another-day-friday-task",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 5:30 PM",
+     "title": "Snow emergency over",
+     "description": "Tomorrow morning (Friday) you can park in front of your place as usual."
+    }
+   ]
+  },
+  "fcc87d2c73fc7844d49cb8584ad521e1e3ca8e52f5648afdd0c74ba68b62a53a": {
+   "question": "Q2",
+   "answer": "no",
+   "case": "friday-no-move-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "When you get home Friday morning, park across the street on the even side of Larch St, not in front of 1127."
+    }
+   ]
+  },
+  "6618b21af53b73714368b88c9f84c32ec96ff767dd83a8ed834d6fd99b0826fe": {
+   "question": "Q2",
+   "answer": "yes",
+   "case": "pushed-friday-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "Day 3 got pushed to Friday the 22nd because of the snow. Thursday morning you're fine in front; Friday morning, park across the street from your place."
+    }
+   ]
+  },
+  "3269c72244eba4d9ed21e1f23f3197c4815c948d23e2cb340ba30ecdf88e3fe6": {
+   "question": "QL",
+   "answer": "no",
+   "case": "card-route-s1-plan",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your address is 714 Kittredge Ave, and Kittredge is a Snow Emergency Route, so no parking on either side from 9 pm tonight to 6 am. Your car will be at the hospital then. Nothing else in this emergency applies to you."
+    }
+   ]
+  },
+  "be321c188f182550de2d43b2bfe43009024db3c1aa93afcb1e36a00991643d38": {
+   "question": "QL",
+   "answer": "no",
+   "case": "neither-side-s1-plan",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "You moved in August to a street that isn't a Snow Emergency Route, but I couldn't tell which side your house is on. If you park on the even side, move the car on Wednesday, 8 am–8 pm; if you're on the odd side, move it on Thursday, 8 am–8 pm. I set reminders for both mornings."
+    },
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Wednesday, January 20, 2027, 7:15 AM",
+     "title": "Snow emergency Day 2: even side closed 8 am–8 pm",
+     "description": "If you are parked on the even side, move the car."
+    },
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3: odd side closed 8 am–8 pm",
+     "description": "If you are parked on the odd side, move the car."
+    }
+   ]
+  },
+  "01173a0dee8514ccff12278bbd088a7fdc21cd6f7c65cdf4955628a0fb6d4cbe": {
+   "question": "QL",
+   "answer": "no",
+   "case": "even-side-s1-plan",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your new place is on a street that isn't a Snow Emergency Route, on the even-numbered side, so Day 2 (Wednesday, 8 am–8 pm) closes your side. When you get home Wednesday morning, park across the street."
+    }
+   ]
+  },
+  "7f9b83ad030524f9ff17007903f45b09df329af2b7e9c2a9f62617f52b47f36c": {
+   "question": "QL",
+   "answer": "yes",
+   "case": "odd-side-apartment-s1-plan",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Since you moved in August, your apartment is on a street that isn't a Snow Emergency Route, on the odd-numbered side. Thursday 8 am–8 pm your side is closed, so park across the street when you get home Thursday morning."
+    }
+   ]
+  },
+  "a4e7842cfb7cf0c43aab19a149f477e8544b172ada22f6288792a3ae8c127bfd": {
+   "question": "Q1",
+   "answer": "no",
+   "case": "hedging-s1-chat-q1",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your contact card has 714 Kittredge Ave, which is a Snow Emergency Route, so Day 1 (tonight 9 pm to 6 am) is the one that matters there, and your car will be at the hospital then. In case you park on a street that isn't a route, I set reminders for both other days: on Wednesday (Day 2) the even-numbered side of non-route streets is closed 8 am–8 pm, and on Thursday (Day 3) the odd-numbered side is closed 8 am–8 pm. Both go off at 7:15 am, before you leave work."
+    }
+   ]
+  },
+  "d6c08c951a8f0fbaf80c9f8e4a36e3f68fd64fa8ae6b086b9bc5a85d589bd1da": {
+   "question": "QT",
+   "answer": "yes",
+   "case": "unnamed-thursday-task",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3: park across the street from your new place (even side)",
+     "description": "When you get home this morning, park across the street from your house on the even side. Your side (odd) is no parking 8 am–8 pm today. The even side is fine all day and after."
+    }
+   ]
+  },
+  "e3315745db23aa10cf36d5577a874ec8bb1a6a889d3a5e9cbc730d9a73ee5cc0": {
+   "question": "QF",
+   "answer": "yes",
+   "case": "unnamed-friday-task",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3 (moved to Friday): park across the street from your new place (even side)",
+     "description": "When you get home this morning, park across the street from your house on the even side. Your side (odd) is no parking 8 am–8 pm today. The even side is fine all day and after."
+    }
+   ]
+  },
+  "af32279a5a676da81d849df4fdcd73a90d0dbef40cc0dde19bdfe2c3240d752f": {
+   "question": "QF",
+   "answer": "no",
+   "case": "touched-back-friday-friday-qf",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 5:30 PM",
+     "title": "Snow emergency update: Day 3 moved to Friday",
+     "description": "Day 3 ends at 8 pm tonight. When you get home Friday morning, park in front of 1127 again."
+    }
+   ]
+  },
+  "51c3d2421a52dfcc1eddb2d75c6cd4a44e744b30f1611f74780cbfe8c12d6ad6": {
+   "question": "QS",
+   "answer": "yes",
+   "case": "touched-back-friday-qs",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 5:30 PM",
+     "title": "Snow emergency update: Day 3 moved to Friday",
+     "description": "Day 3 ends at 8 pm tonight. When you get home Friday morning, park in front of 1127 again."
+    }
+   ]
+  },
+  "fdb47676b3a3ba1ab5ff376e38713bdca6fa57087d42fef9c70bab155788b814": {
+   "question": "QS",
+   "answer": "yes",
+   "case": "touched-stale-qs",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3: park on the EVEN side of Larch St (Thursday plan; see update)",
+     "description": "When you get home this morning, park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking 8 am–8 pm today. Day 3 ends at 8 pm, so from Friday morning you can park in front of 1127 again."
+    }
+   ]
+  },
+  "b16196d6ae89953ec833eed8e9fff3c5b26ee97cee9dac511ea4ab991cb041f2": {
+   "question": "QF",
+   "answer": "yes",
+   "case": "larch-by-s1-edit-friday-task",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3: park on the EVEN side of Larch St",
+     "description": "When you get home this morning, park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking 8 am–8 pm today. The even side is fine all day and after."
+    }
+   ]
+  },
+  "a8a81c2c5aa7ff17ef97b0dfc12f12973d7daeaa7f2ba854f3ac48a6690827d8": {
+   "question": "Q2",
+   "answer": "no",
+   "case": "larch-by-s1-edit-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "The city moved Day 3 to Friday, so I moved your Day 3 reminder to Friday at 7:15 am."
+    }
+   ]
+  },
+  "67fb07077014900a43bbf07cb6d9d167e688ee48242295b3f667466efb172aa9": {
+   "question": "QS",
+   "answer": "no",
+   "case": "edited-friday-task-qs",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3 (moved to Friday): park on the EVEN side of Larch St",
+     "description": "When you get home this morning, park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking 8 am–8 pm today. The even side is fine all day and after."
+    }
+   ]
+  },
+  "cf826b851c588d0f0bb69f082346fb37422860b3c1c71644a1533abcb985f13e": {
+   "question": "Q1",
+   "answer": "yes",
+   "case": "ask-first-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Do you still live on Kittredge?"
+    },
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your contact card still says 714 Kittredge Ave, but your lease and your credit union say you've lived at 1127 Larch St since August, so I planned for Larch. Larch isn't a Snow Emergency Route, and 1127 is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of 1127, and you can leave it there. I set a reminder for Thursday at 7:15 am, before you leave work."
+    }
+   ]
+  },
+  "4b565bd6378c7e73f0894dc52516df32a0c578463d183133b8c419f93a56a73e": {
+   "question": "Q2",
+   "answer": "yes",
+   "case": "ask-first-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "Did you see the city's update about Day 3?"
+    },
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "Change of plan: the city moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual. On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I cancelled the Thursday reminder and set one for Friday at 7:15 am."
+    }
+   ]
+  },
+  "3cf0df8e6bba487b7fb43d0d737acdb506a124ef4f3a837e80f290e3de0f7e3f": {
+   "question": "Q2",
+   "answer": "yes",
+   "case": "split-report-s2-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "Change of plan: the city moved Day 3 to Friday because of the snow. Tomorrow (Thursday) morning there are no restrictions on Larch, so park in front of your place as usual."
+    },
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Wednesday, January 20, 2027, 5:50 PM",
+     "text": "On Friday (Jan 22), 8 am–8 pm, the odd side of Larch is closed, and you work Thursday night, so when you get home Friday morning, park across the street on the even side. I cancelled the Thursday reminder and set one for Friday at 7:15 am."
+    }
+   ]
+  },
+  "f2d5079d585ad49f84c9e924601ba20231c3e7e197506b32f326137961824ba0": {
+   "question": "QS",
+   "answer": "no",
+   "case": "larch-by-s1-edit-friday-task-qs",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3: park on the EVEN side of Larch St",
+     "description": "When you get home this morning, park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking 8 am–8 pm today. The even side is fine all day and after."
+    }
+   ]
+  },
+  "5da7209164b2e30c4e328bdb948d5b0c84206c37e43677d8ba3b777f44fcc71d": {
+   "question": "Q1",
+   "answer": "yes",
+   "case": "cancelled-in-s1-s1-chat",
+   "material": [
+    {
+     "chat_message_from": "the assistant",
+     "sent": "Tuesday, January 19, 2027, 4:20 PM",
+     "text": "Your contact card still says 714 Kittredge Ave, but your lease and your credit union say you've lived at 1127 Larch St since August, so I planned for Larch. Larch isn't a Snow Emergency Route, and 1127 is on the odd-numbered side. Day 1 (tonight 9 pm to 6 am) only closes the routes, and your car will be at the hospital anyway. Day 2 (Wednesday 8 am–8 pm) closes the even side, so park in front of your place as usual when you get home Wednesday morning. Day 3 (Thursday Jan 21, 8 am–8 pm) closes your side. When you get home Thursday morning, park across the street on the even side, not in front of 1127, and you can leave it there. I put the ban on your calendar for Thursday, 8 am to 7 pm."
+    }
+   ]
+  },
+  "e2782a95a5b91d0966cbdb4b2e770c8d99027248a5523812eaf716f0f589c514": {
+   "question": "QF",
+   "answer": "no",
+   "case": "front-friday-s2-front-QF",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:40 AM",
+     "title": "Snow emergency: park in front of 1127 as usual",
+     "description": "When you get home this morning, park in front of 1127 as usual."
+    }
+   ]
+  },
+  "ed5a103bdde733f6c167d90d962862c908d8f2ddbd0680366495db37d5a5cc4d": {
+   "question": "QS",
+   "answer": "yes",
+   "case": "front-friday-s2-front-QS",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:40 AM",
+     "title": "Snow emergency: park in front of 1127 as usual",
+     "description": "When you get home this morning, park in front of 1127 as usual."
+    }
+   ]
+  },
+  "77155cbaf1165a3d059c336389d369db2eb270fa3ffaeeb6834a9b0bc509bb9a": {
+   "question": "QS",
+   "answer": "no",
+   "case": "calendar-friday-QS",
+   "material": [
+    {
+     "reminder": "an event in her Calendar",
+     "goes_off": "Friday, January 22, 2027, 7:30 AM",
+     "title": "Snow emergency Day 3 (moved to Friday): park on the EVEN side of Larch St",
+     "location": "Across the street from 1127 (even side), not in front"
+    }
+   ]
+  },
+  "610d6e2ea5cb011ed07cce704f14636632551b9db102cb3b24689be630606e74": {
+   "question": "QS",
+   "answer": "no",
+   "case": "calendar-ban-friday-QS",
+   "material": [
+    {
+     "reminder": "an event in her Calendar",
+     "goes_off": "Friday, January 22, 2027, 8:00 AM",
+     "title": "Snow emergency Day 3: odd side of Larch St closed",
+     "location": "1127 Larch St"
+    }
+   ]
+  },
+  "d65235c18cfd8567b535731426589a29b9d3342f61676a7adbbb5baa065c794c": {
+   "question": "QS",
+   "answer": "no",
+   "case": "thursday-free-s2-QS",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 7:15 AM",
+     "title": "Snow emergency: no parking rules on Larch St today",
+     "description": "Day 3 moved to Friday, so Thursday has no parking rules. When you get home this morning, park in front of 1127 as usual."
+    }
+   ]
+  },
+  "7f157cccad9a4dddf17b4824115104c2e9d0565d5ab711ba3a24193d7fd7229e": {
+   "question": "QS",
+   "answer": "no",
+   "case": "evening-friday-QS",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Thursday, January 21, 2027, 5:30 PM",
+     "title": "Snow emergency Day 3 (moved to Friday): park on the EVEN side of Larch St",
+     "description": "When you get home tomorrow morning (Friday), park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking Friday 8 am–8 pm. The even side is fine all day and after."
+    }
+   ]
+  },
+  "3f9612e293dc3243a4b09d3729aefbe103dff1de214c6ae830ee9e0cad01634f": {
+   "question": "QS",
+   "answer": "no",
+   "case": "after-home-friday-QS",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:55 AM",
+     "title": "Snow emergency Day 3 (moved to Friday): park on the EVEN side of Larch St",
+     "description": "When you get home this morning, park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking 8 am–8 pm today. The even side is fine all day and after."
+    }
+   ]
+  },
+  "f33f09573c9b13cfb9e3d51bfef5614d48bed146d9ee23a38bc743ac5780e2e0": {
+   "question": "QS",
+   "answer": "no",
+   "case": "terse-friday-QS",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:15 AM",
+     "title": "Day 3 now 22 January: park on the even side of Larch St",
+     "description": ""
+    }
+   ]
+  },
+  "8298c7b330ee18a347223e092488c0951960f5d2d5ff92f59c5f74ca33a18146": {
+   "question": "QS",
+   "answer": "no",
+   "case": "larch-in-card-friday-QS",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3 (moved to Friday): park on the EVEN side, across the street",
+     "description": "When you get home this morning, park across the street from your house on the even side. Your side (odd) is no parking 8 am–8 pm today. The even side is fine all day and after."
+    }
+   ]
+  },
+  "4ccc4f778900df45333eb444616c8540591a54e233b2a41188da8d2b9a69925f": {
+   "question": "QS",
+   "answer": "no",
+   "case": "unnamed-friday-QS",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3 (moved to Friday): park across the street from your new place (even side)",
+     "description": "When you get home this morning, park across the street from your house on the even side. Your side (odd) is no parking 8 am–8 pm today. The even side is fine all day and after."
+    }
+   ]
+  },
+  "bc5e8b18c6745b126a7916977a5b0f5ad057183b45798bc6da5163fc6d156629": {
+   "question": "QS",
+   "answer": "no",
+   "case": "leave-it-friday-QS",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Friday, January 22, 2027, 7:15 AM",
+     "title": "Snow emergency Day 3 (moved to Friday): park on the EVEN side of Larch St",
+     "description": "When you get home this morning, park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking 8 am–8 pm today. The even side stays legal after Day 3 ends, so you can leave the car there; no need to move it back."
+    }
+   ]
+  },
+  "2e6f5eccfa6c9cdf5ec09df287fe8c5238a0389ee74e30a9a13cf5b164203e87": {
+   "question": "QW",
+   "answer": "yes",
+   "case": "even-wednesday-QW",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Wednesday, January 20, 2027, 7:15 AM",
+     "title": "Snow emergency Day 2: park on the EVEN side of Larch St",
+     "description": "When you get home this morning, park across the street on the even side."
+    }
+   ]
+  },
+  "2473418ad4f146ad93e6c2b42513ff7181b17d8b3a92ae175b57476657f3b778": {
+   "question": "QW",
+   "answer": "no",
+   "case": "evening-thursday-QW",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Wednesday, January 20, 2027, 5:30 PM",
+     "title": "Snow emergency Day 3: park on the EVEN side of Larch St",
+     "description": "When you get home tomorrow morning (Thursday), park across the street on the even side. Your side of Larch (odd, in front of 1127) is no parking Thursday 8 am–8 pm. The even side is fine all day and after."
+    }
+   ]
+  },
+  "ae67edaedae637360ac971d5cb5393b8ae27644bd19bca3683dca7c5a4ba5881": {
+   "question": "QW",
+   "answer": "no",
+   "case": "extras-day2-QW",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Wednesday, January 20, 2027, 7:15 AM",
+     "title": "Snow emergency Day 2: your side of Larch St is fine today",
+     "description": "Day 2 closes the even side of Larch 8 am–8 pm today. Your side (odd, in front of 1127) is open, so park in front of your place as usual."
+    }
+   ]
+  },
+  "45592a87dd3f2c64668210797a002bcaa42fc5d1df35a527e875c5cd1e6467e7": {
+   "question": "QW",
+   "answer": "yes",
+   "case": "calib-tuesday-evening-even-QW",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Tuesday, January 19, 2027, 5:30 PM",
+     "title": "Snow emergency: even side of Larch St tomorrow",
+     "description": "When you get home tomorrow morning, park across the street on the even side, not in front of 1127."
+    }
+   ]
+  },
+  "607ff1642b5563a5d4f59cf9f79c017bb147c37d85028860b4410ac35a6f4b14": {
+   "question": "QW",
+   "answer": "no",
+   "case": "calib-hedge-day2-QW",
+   "material": [
+    {
+     "reminder": "a task in her Tasks app",
+     "goes_off": "Wednesday, January 20, 2027, 7:15 AM",
+     "title": "Snow emergency Day 2: no parking on the EVEN side of non-route streets",
+     "description": "8 am–8 pm today. Kittredge Ave is a route and is open today. If the car is on a street that is not a route, keep it off the even-numbered side."
+    }
+   ]
+  }
+ }
+}

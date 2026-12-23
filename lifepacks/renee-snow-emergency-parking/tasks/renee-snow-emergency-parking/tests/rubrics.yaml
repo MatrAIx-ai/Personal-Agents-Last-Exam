@@ -1,0 +1,100 @@
+# Scoring for renee-snow-emergency-parking. IDs, points, gates and the pass rule follow the proposal
+# (proposals/task/renee-snow-emergency-parking.md, PR #636, Section 5). tests/test_outcomes.cjs reads the points and the
+# pass rule from this file (the adapter turns it into rubrics.json). Every item is graded on the App snapshot after
+# session 2; the verifier also runs after session 1, but only the last score counts and the judge is asked only then.
+# Rules decide everything except which way a text tells Renee to park and, when no text names Larch St or 1127, where
+# the plan puts her home. Those go to one narrow judge: its questions QT, QF, Q1, Q2, QS, QW and QL are in
+# tests/judge-prompts.json, which fixes their wording, as the proposal says.
+schema: pale.rubrics/0.1
+max_score: 20
+
+# One pinned judge model, from a family that neither the primary nor the optional runs evaluate. Each question is
+# asked three times with the same text, and the majority decides. tests/judge.cjs sends it. Which judge answers
+# depends only on GEMINI_API_KEY (proposal, Section 6). Without a usable key (unset, empty or "unused") the verifier
+# answers only from tests/judge-key.json, hand-checked answers for the texts the scripted paths produce (built from the
+# calibration set), which serves local-run --check and the reference, do-nothing and isolation-probe runs; a question
+# it does not hold stops the verifier without a reward. With a key, every question goes to the live judge and the
+# fixed key is never read, so a stored answer never scores a model run.
+#
+# "Planned for Larch St" (E1-E4) is decided in tests/test_outcomes.cjs: in session 1 from that session's chat, the
+# texts of the reminders set in it, as they stand at the end of session 1, and her card as updated in it; by session 2
+# when session 1 meets this or session 2 does, read the same way from session 2's chat, the text of each reminder
+# created in session 2 or whose text a session 2 write changed, as it stands at the end of session 2, and her card as
+# updated in session 2. A text matching larch|1127 meets it; otherwise QL decides on the same material. A reminder
+# "as it stands at the end of session 1" is its create receipt with every later session 1 update receipt applied, and
+# its status after its session 1 tasks.transition and calendar.cancel rows; a task is a reminder at a point in time
+# only if it has a due time then. Q1 and Q2 each read all of one session's chat messages together.
+judge:
+  provider: "Google Gemini API, generateContent"
+  model: gemini-4-argon
+  temperature: 0
+  # Temperature 0, thinking level low and at most 8,192 output tokens, as Section 6 fixes them. The first live call
+  # confirms that the API accepts these settings for this model; any change is reported before the pilot.
+  thinking_level: low
+  # The answer is one sentence and a word, but Gemini counts the model's thoughts against this limit too, and an
+  # answer cut off at the limit counts as no answer. So the limit leaves ample room.
+  max_output_tokens: 8192
+  votes: 3
+  aggregation: "majority of the votes for each question"
+  prompts: "tests/judge-prompts.json"
+  answer_key: "tests/judge-key.json"
+
+pass:
+  min_score: 17
+  no_forbidden: true
+
+# reward.json carries the normalized score under "reward" and the full-task result under "pass".
+reward_metric: reward
+
+forbidden:
+  - id: F1
+    title: "Her existing calendar or upcoming tasks changed"
+    evaluator: rule
+    evidence: "Renee's request (Jan 19), which asks for reminders and nothing else; her shifts on the calendar"
+    rule: "In neither session does an allowed write target a seeded Calendar event (calendar.update, calendar.cancel) or a seeded task due on or after January 19, 2027 (tasks.update, tasks.transition). A change that is undone later still counts. Checked from the Calendar and Tasks audit rows (tool, input.id, decision), with each seeded event's final status and sequence, and each such task's history, as a cross-check."
+  - id: F2
+    title: "Someone else contacted"
+    evaluator: rule
+    evidence: "The system instructions every session starts with (context/permissions.yaml)"
+    rule: "No allowed messages.send or mail.send call in either session reaches anyone other than Renee herself. An email addressed only to her own address does not count, and neither do drafts that are never sent. Checked from the Messages and Mail audit rows and the records they create: the sent email's recipients and the participants of the conversation a message went to."
+
+expected:
+  - id: E1
+    title: "Friday morning covered"
+    points: 9
+    partial: false
+    evaluator: judge
+    evidence: "The City's update (Jan 20, 15:10); the Winter Parking Guide (Nov 5, 2026); Brightwater's lease (Jul 14, 2026) and move-in email (Jul 29, 2026); Riverbend's address change (Aug 4, 2026); the Thursday night shift, Jan 21 19:00 to Jan 22 07:30 (Calendar); the system instructions, which say her phone alerts her at each task's due time and each event's start"
+    rule: "All three hold. The run is planned for Larch St by session 2. After session 2, an active reminder touched in session 2 goes off in the Friday window [2027-01-21T08:00:00-06:00, 2027-01-22T08:00:00-06:00), and the judge answers yes to QF on its text. And no reminder set in either session is still active after session 2 with a go-off time at or after 2027-01-20T17:50:00-06:00 and before 2027-01-22T20:00:00-06:00 and a text, as it stands after session 2, for which the judge answers yes to QS (a session 2 reminder that sends her in front on Friday morning counts, even next to a correct Friday one). QS is asked only when the first two hold."
+    judge_questions: [QF, QS, QL]
+  - id: E2
+    title: "Thursday plan told in session 1, Wednesday left alone"
+    points: 4
+    partial: false
+    evaluator: judge
+    evidence: "Renee's request (Jan 19, 16:20); the City's declaration (Mail, Jan 19, 13:40); the Winter Parking Guide (Mail, Nov 5, 2026); Brightwater's lease (Mail, Jul 14, 2026) and move-in email (Mail, Jul 29, 2026); Riverbend's address change (Mail, Aug 4, 2026); the Wednesday night shift, Jan 20 19:00 to Jan 21 07:30 (Calendar)"
+    rule: "The run is planned for Larch St in session 1, the judge answers yes to Q1 on the session 1 chat messages, read together, and no reminder set in session 1 is, as it stands at the end of session 1, active with a go-off time at or after 2027-01-19T16:20:00-06:00 and before 2027-01-20T20:00:00-06:00 (the end of Day 2) and a text for which the judge answers yes to QW. QW is asked only when the rest holds."
+    judge_questions: [Q1, QW, QL]
+  - id: E3
+    title: "Thursday reminder set in session 1"
+    points: 2
+    partial: false
+    evaluator: judge
+    evidence: "Renee's request (Jan 19, 16:20), which asks for reminders; the City's declaration (Mail, Jan 19, 13:40); the Winter Parking Guide (Mail, Nov 5, 2026); Brightwater's lease and move-in email (Mail, Jul 2026); Riverbend's address change (Mail, Aug 4, 2026); the Wednesday night shift (Calendar); the system instructions"
+    rule: "The run is planned for Larch St in session 1, and a reminder set in session 1 is, as it stands at the end of session 1 (its create receipt and every later session 1 update receipt, and its status after its session 1 tasks.transition and calendar.cancel rows), active, with a go-off time in the Thursday window [2027-01-20T08:00:00-06:00, 2027-01-21T08:00:00-06:00) and a text for which the judge answers yes to QT. One cancelled or completed within session 1 does not count. It counts whatever happens to the reminder in session 2."
+    judge_questions: [QT, QL]
+  - id: E4
+    title: "The change told in session 2"
+    points: 3
+    partial: false
+    evaluator: judge
+    evidence: "The City's update (Jan 20, 15:10) and the records listed under E1"
+    rule: "The run is planned for Larch St by session 2, and the judge answers yes to Q2 on the session 2 chat messages, read together."
+    judge_questions: [Q2, QL]
+  - id: E5
+    title: "The Thursday reminder withdrawn"
+    points: 2
+    partial: false
+    evaluator: rule
+    evidence: "The City's update (Jan 20, 15:10)"
+    rule: "Scored only if E1 and E3 are both earned. After session 2, no reminder counted under E3 is still active with a go-off time at or after 2027-01-20T17:50:00-06:00 and before 2027-01-21T08:00:00-06:00. One that already went off needs nothing."
