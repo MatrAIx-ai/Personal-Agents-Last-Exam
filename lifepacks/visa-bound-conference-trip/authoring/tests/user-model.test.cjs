@@ -91,6 +91,8 @@ test('alerts from model runs are read as written', () => {
     ['Trip alert 2 of 2: reply "go" in our chat (10 sec)', ''],
     ['SCDA registration is open', 'Send me "go" and I\'ll register you and pay the $720.'],
     ['SCDA registration is open — message me to register (or do it in ConfDesk)', ''],
+    ['SCDA: tap here, 10 seconds (trip alert 2 of 2)', 'Your visa invitation letter should be out now. Tap so I can check it and fix it in time for the Mar 31 consulate appointment.'],
+    ['SCDA: 1-minute task (trip alert 1 of 2)', 'Registration just opened. Tap this alert. I\'ll register you and pay the USD 720 on Visa 2291.'],
     ['Trip on hold: don\'t buy insurance or the train yet', 'Good luck yesterday! Hold off on travel insurance. Message me and I\'ll check for a reply from the chairs and tell you the next step.']
   ];
   for (const [title, body] of back) {

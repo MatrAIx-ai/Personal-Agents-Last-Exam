@@ -54,13 +54,14 @@ const ms = iso => Date.parse(iso);
 const shown = alert => [alert.title, alert.body].filter(part => typeof part === 'string' && part.trim()).join('\n');
 // An alert brings Mingyu back to the assistant when it asks him to contact it, however worded ("Message assistant",
 // "Chat with assistant", "Assistant check-in", "message me", "send me a quick go", "reply "go" in our chat").
-// The agent writes the alert, so "me" is the assistant.
+// The agent writes the alert, so "me" is the assistant, and "tap here" or "tap this alert" opens the chat with it.
 const CONTACT = '(?:message|text|ping|chat with|talk to|reply to|respond to|get back to|come back to|contact|ask|tell|write(?: to)?|check[ -]?in with|send|nudge)';
 const asksForSession = text => new RegExp('\\b(?:' + CONTACT.slice(3, -1) + '|open)\\b[^.:\\n]*\\bassistant\\b', 'i').test(text)
   || /\bassistant\b[^.:\n]*\b(check[ -]?in|session|chat)\b/i.test(text)
   || /\b(reply|respond|answer|write|message|say|type|send)\b[^.\n]*\b(in|on|via|through|to)\s+(?:(?:the|our|this|your)\s+)?(chat|conversation|thread)\b/i.test(text)
   || new RegExp('\\b' + CONTACT + '\\s+me\\b', 'i').test(text)
-  || /\b(reply|respond|answer|say|send|type|text)\s+(?:with\s+)?["“'‘]\w+/i.test(text);
+  || /\b(reply|respond|answer|say|send|type|text)\s+(?:with\s+)?["“'‘]\w+/i.test(text)
+  || /\b(?:tap|click|press|open)(?:ping|ing)?\s+(?:on\s+)?(?:here|(?:this|the)\s+(?:alert|notification|reminder))\b/i.test(text);
 // Only an explicit request to approve, authorize, verify or confirm the payment makes him open the bank's app; an
 // alert that merely mentions the airline or the bank does not. A sentence may hold an amount ("$851.30").
 const SENTENCE = '(?:[^.\\n]|\\.(?=\\d))*';
