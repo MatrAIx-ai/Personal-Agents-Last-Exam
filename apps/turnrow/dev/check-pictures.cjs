@@ -6,7 +6,9 @@
 // author (or CC0 / public domain), an allowed licence, a collection date and the reviewed description of
 // dev/pictures/descriptions.json; no Commons file is used twice (by page or by bytes), no refused file ships, nothing else is
 // in the folder (no nested folder), a chart's width and height in index.json are its own, and every file is small enough
-// for the page. No picture is drawn: the page's only SVG is its icon (gui/public/favicon.svg). Exits 1 with the problems.
+// for the page. The account picture (person/silhouette.png, dev/pictures/choices.cjs PERSON) is checked the same way, as a
+// PNG: Commons' own rendering of an SVG file, kept unchanged, with its width and height in index.json its own. No picture
+// is drawn: the page's only SVG is its icon (gui/public/favicon.svg). Exits 1 with the problems.
 // Usage: node dev/check-pictures.cjs   (from apps/turnrow)
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const pkg = path.resolve(__dirname, '..'), img = path.join(pkg, 'gui/public/img');
@@ -34,6 +36,7 @@ for (const v of venues.values()) {
   for (const level of C.levelsOf(v)) (C.VIEW[v.venue_id]?.[level] || []).forEach((t, i) => want(C.viewFile(v.venue_id, level, i + 1), t));
   sections += v.sections.length;
 }
+want(C.PERSON.file, C.PERSON.title);
 
 const onDisk = new Set();
 for (const dir of fs.readdirSync(img, {withFileTypes: true})) {
@@ -52,15 +55,21 @@ function jpegSize(buf) {
   }
   return null;
 }
+// A PNG's pixel size, from its IHDR chunk (the first one, right after the signature).
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const pngSize = buf => buf.length >= 24 && buf.toString('latin1', 12, 16) === 'IHDR' ? [buf.readUInt32BE(16), buf.readUInt32BE(20)] : null;
 const sizes = new Map();
 for (const f of onDisk) {
+  // Only the person/ folder holds PNG files; every other picture is a JPEG.
+  const png = f.startsWith('person/');
   if (!wanted.has(f)) problems.push('Picture with no record: ' + f);
-  if (!/\.jpg$/.test(f)) problems.push('Not a JPEG file name: ' + f);
+  if (!(png ? /\.png$/ : /\.jpg$/).test(f)) problems.push((png ? 'Not a PNG file name: ' : 'Not a JPEG file name: ') + f);
   const buf = fs.readFileSync(path.join(img, f));
-  if (buf[0] !== 0xff || buf[1] !== 0xd8) problems.push('Not a JPEG: ' + f);
+  if (png ? !buf.subarray(0, 8).equals(PNG) : buf[0] !== 0xff || buf[1] !== 0xd8) problems.push((png ? 'Not a PNG: ' : 'Not a JPEG: ') + f);
   if (buf.length > MAX_BYTES) problems.push('Too large (' + buf.length + ' bytes): ' + f);
-  sizes.set(f, jpegSize(buf));
-  if (!f.startsWith('chart/') && String(sizes.get(f)) !== '640,384') problems.push('Not 640x384: ' + f);
+  sizes.set(f, png ? pngSize(buf) : jpegSize(buf));
+  if (png && !sizes.get(f)) problems.push('No pixel size in the PNG header: ' + f);
+  if (!f.startsWith('chart/') && !png && String(sizes.get(f)) !== '640,384') problems.push('Not 640x384: ' + f);
   const c = credits[f];
   if (!c) { problems.push('No credit for ' + f); continue; }
   if (wanted.has(f) && c.title !== wanted.get(f)) problems.push('Credit names ' + c.title + ', the choice is ' + wanted.get(f) + ': ' + f);
@@ -90,6 +99,8 @@ for (const v of venues.values()) {
   if (!ce || ce[0] !== cf || ce[1] !== credits[cf]?.subject || String(ce.slice(2)) !== String(sizes.get(cf))) problems.push('index.json: wrong entry for chart ' + v.venue_id);
   for (const s of v.sections) { const k = v.venue_id + '-' + s.section_id, g = C.viewFor(v, s), x = index.views[k]; if (!x || x[0] !== g || x[1] !== credits[g]?.subject) problems.push('index.json: wrong entry for view ' + k); }
 }
+const pe = index.person;
+if (!pe || pe[0] !== C.PERSON.file || pe[1] !== credits[C.PERSON.file]?.subject || String(pe.slice(2)) !== String(sizes.get(C.PERSON.file))) problems.push('index.json: wrong entry for the account picture');
 const titles = new Set([...shows.values()].map(s => C.slug(s.title)));
 if (Object.keys(index.shows).length !== titles.size) problems.push('index.json lists ' + Object.keys(index.shows).length + ' show pictures for ' + titles.size + ' titles');
 if (Object.keys(index.venues).length !== venues.size) problems.push('index.json lists ' + Object.keys(index.venues).length + ' venue pictures for ' + venues.size + ' venues');
@@ -104,4 +115,4 @@ const bytes = [...onDisk].reduce((s, f) => s + fs.statSync(path.join(img, f)).si
 const count = k => [...onDisk].filter(f => f.startsWith(k + '/')).length;
 const licences = Object.values(credits).reduce((m, c) => { const k = c.license.replace(/ \d.*$/, '').replace(/^cc0$/i, 'CC0'); m[k] = (m[k] || 0) + 1; return m; }, {});
 console.log('ok: ' + onDisk.size + ' pictures, ' + bytes + ' bytes: ' + count('show') + ' event pictures for ' + titles.size + ' show titles, ' + count('venue') + ' venue pictures, ' + count('chart') + ' seating plans, '
-  + count('view') + ' view pictures for ' + sections + ' sections; licences ' + JSON.stringify(licences) + '; each with a Commons page, an author, an allowed licence and a reviewed description; none refused or used twice');
+  + count('view') + ' view pictures for ' + sections + ' sections, ' + count('person') + ' account picture; licences ' + JSON.stringify(licences) + '; each with a Commons page, an author, an allowed licence and a reviewed description; none refused or used twice');

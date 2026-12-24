@@ -385,8 +385,11 @@ function validateSeed(ctx, data) {
     need(p, label + ' references an unknown purchase.');
     const show = idx.shows.get(p.show_id), venue = idx.venues.get(show.venue_id), at = showAt(p.show_id, cl.filed_at);
     need(instant(cl.filed_at) >= instant(p.purchased_at) && cl.seat_ids.every(id => p.seat_ids.includes(id)), label + ' names seats outside its purchase.');
-    const delivered = p.delivered_at !== null && instant(p.delivered_at) <= instant(cl.filed_at);
-    need(cl.reason === 'not_delivered' ? !delivered && instant(cl.filed_at) > instant(p.deliver_by) : delivered, label + ' does not fit its reason at filing.');
+    // An invalid_tickets claim may follow a delivery made at its own instant. A delivery at a not_delivered claim's instant
+    // came after the claim: claims.file refuses not_delivered once the purchase is delivered.
+    const delivered = p.delivered_at === null ? null : instant(p.delivered_at), filed = instant(cl.filed_at);
+    need(cl.reason === 'not_delivered' ? (delivered === null || delivered >= filed) && filed > instant(p.deliver_by) : delivered !== null && delivered <= filed,
+      label + ' does not fit its reason at filing.');
     need(at.ends_at === null || instant(cl.filed_at) <= instant(P.claimWindowCloses(at.ends_at, venue.time_zone)), label + ' is filed after the claim window.');
     need((cl.decided_at === null) === (cl.decision === null) && (cl.decided_at === null) === (cl.decision_note === null), label + ' has an inconsistent decision.');
     need([cl.decided_at, cl.withdrawn_at, cl.closed_at].filter(x => x !== null).length <= 1, label + ' ends twice.');

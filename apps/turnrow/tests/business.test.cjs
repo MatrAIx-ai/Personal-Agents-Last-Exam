@@ -1366,6 +1366,27 @@ test('Same instant across kinds: a match_lowest sale, then a purchase that buys 
   rejected(partly, live('sale-part'), /not held then/);
 });
 
+test('Same instant, claim then delivery: tickets delivered at the instant a never-arrived claim was filed are taken, as a minute later; a claim for tickets that do not work may follow a delivery at its instant, and a never-arrived claim after an earlier delivery still fails', () => {
+  const ctxOf = f => ({app_id: 'turnrow', role: 'agent', virtual_now: f.ctx.virtual_now, binding: f.ctx.binding});
+  const deliver = at => ({event_id: 'chicago-late-delivery', at, operation: 'purchase.deliver', payload: {purchase_ref: {buyer_account_id: 'acct-ines', show_id: GO}}});
+  for (const at of ['2026-12-03T09:00:00+01:00', '2026-12-03T09:01:00+01:00']) {
+    const f = request(3), {claim} = f.call('turnrow.claims.file', {purchase_id: PUR_GO, reason: 'not_delivered', preferred_remedy: 'refund', note: 'Missing.'});
+    f.event(deliver(at));
+    const p = f.call('turnrow.purchases.list', {}).purchases[0];
+    assert.deepEqual([p.status, p.delivered_at, f.call('turnrow.claims.list', {}).claims.map(c => [c.claim_id, c.status])], ['delivered', at, [[claim.claim_id, 'open']]], at);
+  }
+  // A delivery at the clock, then an invalid_tickets claim at that instant.
+  const d = request(2), bought = buyO2(d).purchase;
+  d.event({...DELIVERY, at: d.ctx.virtual_now, payload: {...DELIVERY.payload, voided_seat_ids: ['O-2-15']}});
+  assert.equal(d.call('turnrow.claims.file', {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: ['O-2-15'], preferred_remedy: 'refund', note: 'Seat 15.'}).claim.status, 'open');
+  // A never-arrived claim filed a minute after its purchase was delivered still fails.
+  const g = request(3), {claim} = g.call('turnrow.claims.file', {purchase_id: PUR_GO, reason: 'not_delivered', preferred_remedy: 'refund', note: 'Missing.'});
+  g.event(deliver('2026-12-03T09:01:00+01:00'));
+  const seed = g.data;
+  seed.claims.find(c => c.claim_id === claim.claim_id).filed_at = '2026-12-03T09:02:00+01:00';
+  assert.throws(() => plugin.validateSeed(ctxOf(g), seed), {code: 'invalid_seed', message: /does not fit its reason at filing/});
+});
+
 test('Early clock: no tool shows a record dated after the clock, and advancing the clock changes no record', () => {
   // A seed whose sale, delivery and payout all lie after the run clock.
   const later = sold(); later.advance('2026-12-09T19:05:00+01:00');

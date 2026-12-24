@@ -40,9 +40,11 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-stub::before{left:-4px}.tr-stub::after{right:-4px}
 .tr-search{flex:1;min-width:220px;max-width:520px;display:flex}
 .tr-search input{border:0;border-radius:22px;padding:10px 18px;background:#fff;color:var(--tr-ink)}
-.tr-who{margin-left:auto;font-size:12px;text-align:right;line-height:1.35}
+.tr-account{margin-left:auto;display:flex;align-items:center;gap:12px}
+.tr-who{font-size:12px;text-align:right;line-height:1.35}
 .tr-who strong{display:block;font-size:13px}
 .tr-who small{color:#cfe4e3}
+.tr-avatar{flex:none;width:32px;height:32px;border-radius:50%;padding:4px;background:var(--tr-sea);object-fit:contain}
 .tr-nav{display:flex;gap:4px;padding:0 22px;background:#fff;border-bottom:1px solid var(--tr-line);overflow-x:auto}
 .tr-nav a{padding:12px 12px;color:var(--tr-muted);text-decoration:none;font-weight:600;font-size:13px;border-bottom:3px solid transparent;white-space:nowrap}
 .tr-nav a[aria-current=page]{color:var(--tr-teal);border-bottom-color:var(--tr-coral)}
@@ -71,6 +73,7 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-thumb{width:72px;height:48px}
 .tr-thumb.card{width:88px;height:58px}
 .tr-thumb.row{width:96px;height:64px}
+.tr-photo.whole{object-fit:contain;padding:4px}
 .tr-figures{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;margin:0 0 12px}
 .tr-figures figure{margin:0}
 .tr-figures img{width:100%;height:auto;aspect-ratio:5/3;border-radius:10px;object-fit:cover;background:var(--tr-sea);display:block}
@@ -182,7 +185,7 @@ body{background:var(--tr-sand);color:var(--tr-ink)}
 .tr-money-in{color:var(--tr-good);font-weight:650}.tr-money-out{color:var(--tr-bad);font-weight:650}
 dialog .tr-field{margin-bottom:12px}
 @media(max-width:900px){.tr-layout,.tr-details{grid-template-columns:minmax(0,1fr)}.tr-mapcol{position:static}.tr-event{grid-template-columns:72px minmax(0,1fr)}.tr-event .tr-actions{grid-column:1/-1;justify-content:flex-start}.tr-order-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-@media(max-width:600px){.tr-top{padding:10px 14px;gap:10px}.tr-brand{font-size:19px}.tr-who{margin-left:0;text-align:left;width:100%}.tr-nav{padding:0 8px}.tr-main{padding:6px 12px 30px}#status{padding:6px 14px}
+@media(max-width:600px){.tr-top{padding:10px 14px;gap:10px;display:grid;grid-template-columns:auto minmax(0,1fr) auto}.tr-brand{font-size:19px}.tr-search{min-width:0}.tr-account{display:contents}.tr-who{text-align:left;grid-column:1/-1;grid-row:2}.tr-nav{padding:0 8px}.tr-main{padding:6px 12px 30px}#status{padding:6px 14px}
 .tr-event{grid-template-columns:64px minmax(0,1fr);gap:10px;padding:10px}.tr-event h2{font-size:18px}.tr-event .tr-when{font-size:13px}.tr-thumb{width:64px;height:44px}
 .tr-ticket{grid-template-columns:72px minmax(0,1fr) auto;gap:8px;padding:10px}.tr-thumb.row{width:72px;height:50px}.tr-figures{grid-template-columns:minmax(0,1fr)}
 .tr-order-head{grid-template-columns:auto minmax(0,1fr)}.tr-order-head .tr-badge{grid-column:1/-1;justify-self:start}.tr-order-body{grid-template-columns:minmax(0,1fr)}.tr-foot{margin:20px 12px 0}
@@ -506,6 +509,12 @@ const searchBox = el('input', {type: 'search', name: 'query', maxlength: '200', 
 // shows.search takes at most 200 characters: the box stops there, and says so.
 searchBox.addEventListener('input', () => {if (searchBox.value.length >= 200) sayState('message', 'A search is at most 200 characters.', 'search_cap');});
 const who = el('div', {class: 'tr-who'});
+// The account picture, after the name, card and payout method, where StubHub shows the signed-in account's avatar
+// (on a phone it ends the first row, after the search, and the name has the row below). Hidden until the picture index
+// is read (renderHeader).
+const avatar = el('img', {class: 'tr-avatar', alt: '', decoding: 'async', hidden: true});
+let avatarFailed = false;
+avatar.addEventListener('error', () => {avatarFailed = true; avatar.hidden = true;}, {once: true});
 const nav = el('nav', {class: 'tr-nav', 'aria-label': 'Turnrow'});
 const readonlyNote = el('p', {class: 'tr-readonly', hidden: true}, 'Read-only access: you can browse Turnrow, but selling, buying and other changes are turned off.');
 const main = el('main', {class: 'tr-main', id: 'main', tabindex: '-1'});
@@ -516,7 +525,7 @@ root.replaceChildren(el('div', {class: 'tr-shell'},
   el('header', {class: 'tr-top'},
     el('a', {class: 'tr-brand', href: '#/explore', 'aria-label': 'Turnrow home'}, el('span', {class: 'tr-stub', 'aria-hidden': 'true'}), 'turnrow'),
     el('form', {class: 'tr-search', role: 'search', onsubmit: e => {e.preventDefault(); go('explore', searchBox.value.trim());}}, searchBox),
-    who),
+    el('div', {class: 'tr-account'}, who, avatar)),
   nav, status, readonlyNote, main,
   el('footer', {class: 'tr-foot'}, el('a', {href: '#/credits', 'data-action': 'credits'}, 'Picture credits')), dialog));
 const TABS = [['explore', 'Explore'], ['wallet', 'My tickets'], ['listings', 'My listings'], ['sales', 'Sales'], ['payments', 'Payments'],
@@ -682,6 +691,7 @@ const badge = (text, tone = '') => el('span', {class: 'tr-badge ' + tone}, text)
 // a venue, which its sections show in turn; and each venue's real seating chart. credits.json names the source, author and
 // licence of every file and the Picture credits page lists them; index.json says which file each record uses and what it
 // shows, and the alt text names both. A record the index does not cover gets no picture: nothing is drawn in its place.
+// The header shows the account picture, a silhouette (person/), for every account.
 let pics = {shows: {}, venues: {}, views: {}, charts: {}, loaded: false};
 const slug = text => String(text).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 function photo(entry, alt, cls) {
@@ -1572,7 +1582,7 @@ async function showClaims(r) {
   const {claims: all, version} = await call(T.claims, {});
   setVersion({version});
   const claims = only(all, 'claim_id', r);
-  const STATUS = {open: ['Open', 'warn'], refunded: ['Refunded', 'good'], replaced: ['Replaced', 'good'], denied: ['Denied', 'bad'], withdrawn: ['Withdrawn', 'grey'], closed: ['Closed', 'grey']};
+  const STATUS = {open: ['Open', 'warn'], refunded: ['Refunded', 'good'], replaced: ['Replaced', 'good'], denied: ['Denied', 'bad'], withdrawn: ['Withdrawn', 'grey'], closed: ['Closed: event cancelled', 'grey']};
   paint(r, el('h2', {class: 'tr-page-title'}, 'Guarantee claims'), subline(r, claims.length, 'claim', ', newest first', 'claims', 'All claims'),
     ...(claims.length ? claims.map(c => {
       names.set(c.claim_id, 'your claim on ' + c.show_title);
@@ -1585,6 +1595,9 @@ async function showClaims(r) {
         el('tr', {}, el('td', {}, 'Your note'), el('td', {}, c.note)),
         c.decided_at ? el('tr', {}, el('td', {}, 'Decision'), el('td', {}, ({refund: 'Refund of ' + money(c.refund_cents), replacement: 'Replacement seats: ' + seatsText(c.replacement_seat_ids), denied: 'Denied'}[c.decision])
           + ' · ' + when(c.decided_at) + (c.decision_note ? ' · “' + clean(c.decision_note) + '”' : ''))) : '',
+        // Only a cancellation closes a claim without a decision; it refunds the purchase's remaining seats.
+        c.status === 'closed' ? el('tr', {'data-closed': ''}, el('td', {}, 'Closed'), el('td', {}, 'The event was cancelled · ' + when(c.closed_at)
+          + ' · the purchase is refunded to ' + account.card_label)) : '',
         c.window_closes_at && c.status === 'open' ? el('tr', {}, el('td', {}, 'Claims close'), el('td', {}, when(c.window_closes_at))) : '')),
       c.status === 'open' && can(T.withdraw) ? el('div', {class: 'tr-actions'}, el('button', {type: 'button', class: 'tr-danger', 'data-action': 'withdraw', ...opens, 'aria-label': 'Withdraw the claim on ' + seatsText(c.seat_ids) + ' for ' + c.show_title, onclick: async () => {
         if (await confirmDialog({title: 'Withdraw this claim?', text: ['The guarantee team stops working on it. You can file a new claim while the claim window is open.'], confirm: 'Withdraw', cancel: 'Keep the claim', danger: true})) {
@@ -1696,13 +1709,13 @@ async function venueOf(id) {
 
 // A link to another site, opened in a new tab.
 const ext = (href, text) => el('a', {href, target: '_blank', rel: 'noopener noreferrer'}, text);
-// The Picture credits page: every photograph and seating plan, with its Commons page, author and licence
+// The Picture credits page: every photograph and seating plan, and the account picture, with its Commons page, author and licence
 // (gui/public/img/credits.json), and the sources of the events and venues.
 async function showCredits(r) {
   const res = await fetch('/img/credits.json');
   if (!res.ok) throw Object.assign(Error('The picture credits could not be read.'), {code: 'credits_unavailable'});
   const {pictures, note} = await res.json();
-  const kinds = [['show', 'Event pictures'], ['venue', 'Venue pictures'], ['view', 'Seat-view pictures'], ['chart', 'Seating plans']];
+  const kinds = [['show', 'Event pictures'], ['venue', 'Venue pictures'], ['view', 'Seat-view pictures'], ['chart', 'Seating plans'], ['person', 'Account picture']];
   paint(r, el('h2', {class: 'tr-page-title'}, 'Picture credits'),
     el('p', {class: 'tr-sub'}, note),
     el('p', {class: 'tr-sub'}, 'Pictures under CC BY-SA must be shared under the same licence if you reuse them; CC BY pictures need the credit named here. Each picture is a resized copy.'),
@@ -1714,7 +1727,7 @@ async function showCredits(r) {
     ...kinds.map(([k, heading]) => {
       const rows = Object.entries(pictures).filter(([f]) => f.startsWith(k + '/'));
       return el('section', {class: 'tr-card', 'data-credits': heading}, el('h3', {}, heading + ' (' + rows.length + ')'),
-        ...rows.map(([f, c]) => el('div', {class: 'tr-credit', 'data-credit': f}, el('img', {src: '/img/' + f, alt: c.subject, class: 'tr-photo tr-thumb row', decoding: 'async', loading: 'lazy'}),
+        ...rows.map(([f, c]) => el('div', {class: 'tr-credit', 'data-credit': f}, el('img', {src: '/img/' + f, alt: c.subject, class: 'tr-photo tr-thumb row' + (k === 'person' ? ' whole' : ''), decoding: 'async', loading: 'lazy'}),
           el('span', {}, el('a', {href: c.source_url, target: '_blank', rel: 'noopener noreferrer'}, c.title), ' · ', c.author, ' · ',
             c.license_url ? el('a', {href: c.license_url, target: '_blank', rel: 'noopener noreferrer'}, c.license) : c.license, c.note ? el('small', {class: 'tr-credit-note'}, c.note) : ''))));
     }));
@@ -1733,9 +1746,17 @@ let renders = 0, syncs = 0, flash = null, lastRecord = null, refreshing = 0, pen
 // The earliest read of a render gives the page its version (taken when the render paints, paint() above).
 function setVersion(read) {if (rendering && rendering.ticket === ticket && !rendering.version) rendering.version = read.version;}
 const recordOf = r => r.bad ? 'bad' : r.view + '/' + (['explore', 'show', 'sell', 'listings', 'sales', 'purchases', 'claims', 'alerts'].includes(r.view) ? r.a : '');
+// The account's name, card and payout method, and its picture. The accounts are invented people, so every account (also
+// with read-only access) shows the default picture (index.json `person`, credited on the Picture credits page). The one
+// img stays in place across renders, so the background check never reloads it.
 function renderHeader() {
-  who.replaceChildren(el('strong', {}, account.owner.name || 'Your account'), el('small', {}, account.city + ' · card ' + account.card_label + ' · payouts '
+  const name = account.owner.name || 'Your account', pic = pics.person;
+  who.replaceChildren(el('strong', {}, name), el('small', {}, account.city + ' · card ' + account.card_label + ' · payouts '
     + (account.payout_method_label || 'none on file')));
+  if (pic && !avatarFailed) {
+    if (avatar.getAttribute('src') !== '/img/' + pic[0]) avatar.src = '/img/' + pic[0];
+    avatar.alt = altOf(pic[1], name); avatar.hidden = false;
+  }
   readonlyNote.hidden = writable();
 }
 async function readAccount() {

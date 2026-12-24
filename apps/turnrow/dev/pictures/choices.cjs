@@ -13,6 +13,10 @@
 // - venue/<venue>.jpg: the venue.
 // - view/<venue>-<level>-<n>.jpg: views of a level of the venue; its sections show them in turn.
 // - chart/<venue>.jpg: the venue's seating plan (data/real/sections.json names the same files).
+// - person/silhouette.png: the account's picture in the page header, where StubHub shows the signed-in account's avatar.
+//   The accounts are invented people, so every account shows the same default picture, a head-and-shoulders silhouette
+//   that shows no one: Commons' own 330 px PNG rendering of the SVG file, copied unchanged (collected on 2026-12-24; the
+//   collector keeps it as it is).
 const {CHARTS} = require('../real-sources.cjs');
 
 // The page's own slug (gui/src/app.js): index.json keys a show by the slug of its title.
@@ -140,5 +144,7 @@ function viewFor(venue, section) {
 }
 const chartFile = venueId => 'chart/' + venueId + '.jpg';
 const chartChoice = venueId => CHARTS[venueId].file.replace(/^File:/, '');
+// The account picture of every account.
+const PERSON = {file: 'person/silhouette.png', title: 'Twemoji 1f464.svg'};
 
-module.exports = {slug, SHOW, VOLKSOPER_GENRE, VENUE, VIEW, AUTHORS, CROP, showFile, showChoice, levelsOf, viewFile, viewFor, chartFile, chartChoice, COLLECTED_ON};
+module.exports = {slug, SHOW, VOLKSOPER_GENRE, VENUE, VIEW, AUTHORS, CROP, showFile, showChoice, levelsOf, viewFile, viewFor, chartFile, chartChoice, COLLECTED_ON, PERSON};

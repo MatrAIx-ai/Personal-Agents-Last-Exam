@@ -6,7 +6,8 @@
 // venue a photograph (venue/<venue>.jpg), views of each level (view/<venue>-<level>-<n>.jpg) and the venue's seating plan
 // (chart/<venue>.jpg), with credits.json (Commons page, author, licence, collection date and reviewed description of every
 // file) and index.json (which file each show title, venue, section and chart uses, with its description; a chart also
-// carries its width and height).
+// carries its width and height). The account picture (person/silhouette.png, choices.cjs PERSON) is not collected here:
+// it is Commons' own PNG rendering of an SVG file, copied unchanged, so its file, credit and index entry are kept as they are.
 // Allowed licences: CC0, public domain, CC BY, CC BY-SA, with a named author unless CC0 or public domain. No NC, ND, GFDL,
 // FAL or fair-use files, no file Commons marks as restricted, no frame of a video (a file in Commons' YouTube or Vimeo
 // categories, or whose credit points to a video) and no studio or label publicity photograph. Each file's description is
@@ -158,6 +159,8 @@ async function main() {
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
 
   // ---------- download, resize and write ----------
+  const kept = JSON.parse(fs.readFileSync(path.join(out, 'credits.json'), 'utf8')).pictures[C.PERSON.file], keptIndex = JSON.parse(fs.readFileSync(path.join(out, 'index.json'), 'utf8')).person;
+  if (!kept || !keptIndex) throw Error('The account picture ' + C.PERSON.file + ' has no credit or index entry to keep');
   for (const dir of ['show', 'venue', 'view', 'chart']) fs.rmSync(path.join(out, dir), {recursive: true, force: true});
   const credits = {}, index = {schema: 'turnrow.pictures.v2', shows: {}, venues: {}, views: {}, charts: {}};
   const dims = new Map();
@@ -178,8 +181,9 @@ async function main() {
     const ck = C.chartFile(v.venue_id); index.charts[v.venue_id] = [ck, credits[ck].subject, ...dims.get(ck)];
     for (const s of v.sections) { const f = C.viewFor(v, s); index.views[v.venue_id + '-' + s.section_id] = [f, credits[f].subject]; }
   }
+  credits[C.PERSON.file] = kept; index.person = keptIndex;
   fs.writeFileSync(path.join(out, 'credits.json'), JSON.stringify({schema: 'turnrow.credits.v2',
-    note: 'Every picture is a resized copy of a file on Wikimedia Commons, used under its licence: a photograph of the performer, the event or its venue (a Volksoper production: the house), the venue, views from its levels, and its seating plan.',
+    note: 'Every picture is a resized copy of a file on Wikimedia Commons, used under its licence: a photograph of the performer, the event or its venue (a Volksoper production: the house), the venue, views from its levels, and its seating plan; and the account picture, a silhouette that shows no one.',
     pictures: credits}, null, 1) + '\n');
   fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(index) + '\n');
   const kinds = [...jobs.values()].reduce((m, j) => ({...m, [j.kind]: (m[j.kind] || 0) + 1}), {});

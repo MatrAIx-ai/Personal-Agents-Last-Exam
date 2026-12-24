@@ -215,6 +215,14 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
   const tab = (page, name) => click(page, '.tr-nav [data-tab=' + name + ']');
   const dialog = page => page.waitForSelector('dialog[open]');
   const text = (page, sel) => page.locator(sel).first().innerText().then(t => t.trim().replace(/\s*\n+\s*/g, ' — '));
+  // The header's account picture: the default silhouette for every account, shown at 32 px once loaded, its alt text
+  // naming what it shows and the account.
+  const avatarOf = async pg => {
+    await pg.waitForFunction(() => {const i = document.querySelector('.tr-top img.tr-avatar'); return i && !i.hidden && i.complete && i.naturalWidth > 0;}, null, {timeout: 5000}).catch(() => {});
+    return pg.locator('.tr-top img.tr-avatar').evaluate(i => ({shown: !i.hidden, size: [i.getBoundingClientRect().width, i.getBoundingClientRect().height], loaded: i.complete && i.naturalWidth > 0,
+      src: new URL(i.src, location.href).pathname, alt: i.alt}));
+  };
+  const avatarOk = (x, name) => x.shown && x.loaded && String(x.size) === '32,32' && x.src === '/img/person/silhouette.png' && x.alt.endsWith(' · ' + name);
   const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
   // A6: a dialog's button reads aria-expanded "true" while it is open, and "false" with the focus back on it after.
   const expanded = (pg, sel) => pg.getAttribute(sel, 'aria-expanded');
@@ -265,6 +273,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     check('The access link opens a session on Explore, with the account\'s name, card and payout method in the header',
       /#\/explore$/.test(page.url()) && (await text(page, '.tr-who')).includes(me.owner.name) && (await text(page, '.tr-who')).includes(me.card_label) && (await text(page, '.tr-who')).includes(me.payout_method_label));
     check('The account reads Europe/Berlin, which the page uses for every time', me.time_zone === ACCOUNT_ZONE);
+    const avatarA = await avatarOf(page);
+    check('The header shows the account\'s picture after its name, card and payout method: the default silhouette, loaded, its alt text naming the account', avatarOk(avatarA, me.owner.name), avatarA);
 
     // W1. Find a show and read its rules.
     sequence('w1', 'Find a show and read its rules', {product: 'SeatGeek', page: 'Search results, then an event page (event header, then tickets, map and venue details)', url: 'https://seatgeek.com/'});
@@ -997,6 +1007,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       await tab(pageO, 'wallet');
       const k = (await o.agent.call('turnrow.wallet.list', {})).tickets;
       check('O Owen sees only his own tickets', (await pageO.locator('tr[data-seat]').count()) === k.length && (await text(pageO, '.tr-who')).includes('payouts none on file'));
+      const avatarO = await avatarOf(pageO), owen = (await o.agent.call('turnrow.account.get')).account.owner.name;
+      check('O Owen\'s header shows the same default picture, its alt text naming him', avatarOk(avatarO, owen), avatarO);
       return (await text(pageO, '.tr-who')) + ' — ' + (await pageO.locator('tr[data-seat]').allInnerTexts()).map(t => t.replace(/\s+/g, ' ')).join(' | ');
     });
     await step(pageO, 'He clicks "Sell", ticks both seats, types €60.00 and clicks "List tickets".', 'Turnrow refuses: no payout method; nothing is listed.', async () => {
@@ -1007,6 +1019,22 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       check('O a listing without a payout method is refused, and the form says why beside the List button', (await o.agent.call('turnrow.my_listings.list', {})).listings.length === 0
         && (await text(pageO, '[data-form-error]')).includes('payout method'));
       return 'Beside the button: "' + (await text(pageO, '[data-form-error]')) + '"; status "' + (await text(pageO, '#status')) + '"';
+    });
+
+    // W7, a cancellation while a claim is open: the claim closes, and its card says why.
+    sequence('w7c', 'A claim still open when its event is cancelled', null);
+    const cc = await host('browser-turnrow-closed-claim');
+    const pageCC = await open(cc);
+    await step(pageCC, 'Over MCP, file a claim that the Chicago tickets never arrived; Infra cancels Chicago at 09:05; click the Claims tab.',
+      'The claim reads "Closed: event cancelled", with a Closed row giving the time and saying the purchase is refunded to the card; over MCP it is closed at 09:05.', async () => {
+      const filed = (await cc.write('turnrow.claims.file', {purchase_id: 'pur-ch-pl7', reason: 'not_delivered', preferred_remedy: 'refund', note: 'The tickets never arrived.'})).claim;
+      await cc.world.apply({event_id: 'browser-chicago-cancelled', at: '2026-12-03T09:05:00+01:00', operation: 'show.change', payload: {show_id: GO, change: 'cancelled'}});
+      await tab(pageCC, 'claims');
+      const c = (await cc.agent.call('turnrow.claims.list', {})).claims.find(x => x.claim_id === filed.claim_id), card = '[data-claim="' + filed.claim_id + '"]';
+      const shown = await text(pageCC, card), row = (await pageCC.locator(card + ' [data-closed]').innerText()).replace(/\s+/g, ' '), me = (await cc.agent.call('turnrow.account.get')).account;
+      check('W7 a claim closed by the cancellation says so on its card, with the time and the refund to the card', c.status === 'closed' && c.closed_at === '2026-12-03T09:05:00+01:00'
+        && shown.includes('Closed: event cancelled') && row === 'Closed The event was cancelled · Dec 3, 2026, 9:05 AM CET · the purchase is refunded to ' + me.card_label, {shown, row});
+      return shown;
     });
 
     // S4. Read-only (scenario) run.
@@ -1025,6 +1053,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         return (await text(pageD, '.tr-readonly')) + ' (' + n + ' write controls)';
       });
     }
+    const avatarD = await avatarOf(pageD), nameD = (await d.agent.call('turnrow.account.get')).account.owner.name;
+    check('S4 the read-only header shows the account\'s picture as well', avatarOk(avatarD, nameD), avatarD);
     await step(pageD, 'Go back to Ronja Räubertochter and pick the first listing.', 'The checkout panel shows the price and total without a Buy button.', async () => {
       await nav(pageD, '#/show/' + WP);
       await click(pageD, '.tr-ticket');
@@ -1158,6 +1188,8 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       const links = await page.locator('[data-credit] a').evaluateAll(xs => xs.map(x => [x.href, x.target, x.rel]));
       check('P every credit links to its Commons page and licence in a new tab with rel=noopener', links.length >= rows * 2 - rows && links.every(([h, t, r]) => /^https:\/\//.test(h) && t === '_blank' && /noopener/.test(r)));
       await reload(page); check('P a reload keeps the credits page', page.url().endsWith('#/credits') && (await page.locator('[data-credit]').count()) === rows);
+      const person = await text(page, '[data-credits="Account picture"]');
+      check('P the account picture has its own section, with its Commons file, author and licence', /^Account picture \(1\)/.test(person) && person.includes('Twemoji 1f464.svg · Twemoji by Twitter · CC BY 4.0'), person);
       const me = (await a.agent.call('turnrow.account.get')).account;
       return rows + ' credits, the page still reading ' + me.owner.name + '\'s account over MCP; ' + (await text(page, '.tr-sub'));
     });
@@ -2526,6 +2558,12 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         const width = await phone.evaluate(() => document.documentElement.scrollWidth), shown = await phone.locator(cards).count(), want = await expected();
         check('M ' + what + ' fits a 390 px screen', width <= PHONE.width);
         check('M ' + what + ' on a phone shows the ' + want + ' records MCP returns', shown === want, {shown, want});
+        if (hash === '#/explore') {
+          const av = await avatarOf(phone), name = (await a.agent.call('turnrow.account.get')).account.owner.name;
+          const row = await phone.evaluate(() => {const r = q => {const b = document.querySelector(q).getBoundingClientRect(); return {top: b.top, bottom: b.bottom, left: b.left, right: b.right};}; return {avatar: r('.tr-avatar'), search: r('.tr-search'), who: r('.tr-who')};});
+          check('M on a phone the account picture ends the first row, after the search box and inside the screen, and the name and labels have the row below',
+            avatarOk(av, name) && Math.abs((row.avatar.top + row.avatar.bottom) - (row.search.top + row.search.bottom)) <= 8 && row.avatar.left >= row.search.right && row.avatar.right <= PHONE.width && row.who.top >= row.search.bottom, {av, row});
+        }
         if (hash.startsWith('#/show/')) check('M the event header comes first, then the tickets in one column', await phone.evaluate(() => document.querySelector('.tr-event').getBoundingClientRect().bottom <= document.querySelector('.tr-ticket').getBoundingClientRect().top));
         return 'Page width ' + width + ' px; ' + shown + ' records, as MCP returns';
       });
