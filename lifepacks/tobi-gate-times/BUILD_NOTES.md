@@ -15,3 +15,15 @@ The task starts with no mock entries. Each January date identifies a paper. Only
 The runtime records each committed calendar write in a receipt and its revision and simulated time in the audit log. The verifier replays those writes up to the close of the first session. It uses the actual closing calendar for the second, tracking the IDs created or rescheduled in that session. Cancelled entries disappear from scoring. A successful edit or cancellation of an initial ID triggers F1 even if reversed. Pass requires 20 points and no F1.
 
 `solution/reference.cjs` uses App reads and calendar writes through the agent connection. Its control paths are declared in `solution/variants.json`. The runner adds nop. The early-entry control deliberately guesses future dates to check session boundaries. The reference sees no second timetable until the second session. The verifier reports event IDs and both sets of times in its per-item evidence.
+
+## Validation, 25 December 2026
+
+The tested revision is `2aaded0cacfa0f5104bb222f598693b5ba4db8b1`. The commit that adds the evidence changes this file, the README and the manifest, and adds the [evidence directory](demo/tobi-gate-times/evidence/). The files under `tasks/` and `authoring/` stay at the tested revision.
+
+The six pilots used `2a7b77d6b16df0d98a252f6f67dd63a1227c2727`. Between the two revisions only the date format in 45 work email subjects changed. The grader is the same.
+
+Before the model runs, the reference scored 20 and no action scored 0 on both histories, and the isolation probes found nothing open. The first unhinted run was checked before the other seven started, and it counts. There were no retries or excluded runs.
+
+In the ten unhinted main sessions the assistant always read Rowe's letter. Three runs also saw Dan's complaint of 10 September. None saw Helen's reply to it or the agreement of 25 September. None of the eight runs opened the old science entry in the calendar, so this batch does not show whether that entry misleads an assistant. See the [per-session table](demo/tobi-gate-times/evidence/failure-analysis.md#what-the-tools-returned).
+
+The snapshots are compressed with `gzip -n -9 --rsyncable`. All 40 reproduce their original outcome and reward after decompression.

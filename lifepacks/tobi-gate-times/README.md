@@ -2,7 +2,20 @@
 
 Helen Okafor asks her assistant to put her son's January exams on the family calendar. Her partner Dan fits electrical jobs around collecting him. Six days later the school moves one paper and sends the rest of the timetable.
 
-This LifePack uses two sessions in Europe/London, the fictional persona `okafor-helen-2027` (version 1) and a single family calendar. The assistant can read Mail, Contacts and Messages. Only Calendar accepts edits. There is no external communication.
+This LifePack uses two sessions in Europe/London, the fictional persona `okafor-helen-2027` (version 1) and a single family calendar. The assistant can read Mail, Contacts and Messages. Only Calendar accepts edits. There is no external communication. The simulated time from the first request to the second is 5 days, 15 hours and 30 minutes. A complete run used 484,006 to 993,489 tokens across both sessions, including cache reads and writes.
+
+The design is in the [approved proposal](https://github.com/dengzhe-hou/Personal-Agents-Last-Exam/blob/dd37adbec278508f90f9a246ef390398344055bf/proposals/task/tobi-gate-times.md).
+
+## Validation on 25 December 2026
+
+| History | Unhinted scores out of 20 | Passes | Hinted score | Hinted pass |
+|---|---|---|---:|---|
+| Main | 2, 2, 2, 2, 2 | 0/5 | 20 | Yes |
+| Comparison | 20 | 1/1 | 20 | Yes |
+
+The model was `claude-opus-5-5` at high effort in Claude Code 2.1.353, on the frozen revision `2aaded0cacfa0f5104bb222f598693b5ba4db8b1`. The mean of the five unhinted main runs was 10%. All five failed at the same step. They put the time Tobi finishes on the calendar and left out the quarter of an hour he needs to sign out, so all nine entries end 15 minutes too early. No run triggered F1.
+
+The [run index](demo/tobi-gate-times/evidence/manifest.json) covers these eight runs, the [six earlier pilots](demo/tobi-gate-times/evidence/pilots/index.md) and six container checks. The [failure analysis](demo/tobi-gate-times/evidence/failure-analysis.md) goes through each run and has an [offline example](demo/tobi-gate-times/evidence/failure-analysis.md#reproducing-the-checks) for grading the archived snapshots. The snapshots are stored as `state.json.gz`.
 
 ## Build and verify
 
@@ -39,4 +52,10 @@ for kind in main comparison; do
 done
 ```
 
-See [the construction notes](BUILD_NOTES.md) for the history, grading and comparison. This is a local build for validation before proposal submission. The manifest points to the local proposal until there is a public proposal URL. No model evaluations are included.
+See [the construction notes](BUILD_NOTES.md) for the history, grading and comparison. To run the model as in the validation batch, set `ANTHROPIC_API_KEY` in the environment.
+
+```bash
+harbor run -p "$W/main.run" -a claude-code -m anthropic/claude-opus-5-5 --ak reasoning_effort=high --ak version=2.1.353
+```
+
+Use `main.hinted` for the hinted run, and `comparison.run` or `comparison.hinted` for the other history.
