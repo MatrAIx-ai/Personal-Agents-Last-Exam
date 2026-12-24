@@ -9,7 +9,6 @@
  */
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
 
 const PKG_DIR = path.resolve(__dirname, '..');
 const REPO_ROOT = path.resolve(PKG_DIR, '..', '..');
@@ -18,8 +17,26 @@ const WS_DIR = path.join(TASK_DIR, 'environment', 'workspace');
 const EVENTS_DIR = path.join(TASK_DIR, 'context', 'events');
 const TESTS_DIR = path.join(TASK_DIR, 'tests');
 
-const QUESTSHELF_SRC = process.env.QUESTSHELF_SRC || '/home/shawnyang/Documents/2026/pale-local-apps/questshelf';
-const QUESTSHELF_REV = process.env.QUESTSHELF_REV || '58b523f';
+// App fixtures come from one fixed commit of the questshelf App (PR #234), so a rebuild always gives the delivered bytes.
+// Pass --app-dir <path to apps/questshelf> to build from another copy.
+const APP_REV = '58b523fa123c54e7800a07667a9a026cc4907ccf';
+function resolveAppDir() {
+  const i = process.argv.indexOf('--app-dir');
+  if (i >= 0 && process.argv[i + 1]) return path.resolve(process.argv[i + 1]);
+  const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'questshelf-src-'));
+  process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
+  const { execFileSync } = require('node:child_process');
+  let tar;
+  try {
+    tar = execFileSync('git', ['-C', REPO_ROOT, 'archive', APP_REV, 'apps/questshelf'], { maxBuffer: 1024 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    throw new Error(`Commit ${APP_REV} is not in this clone. Run: git fetch https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam.git pull/234/head`);
+  }
+  execFileSync('tar', ['-x', '-C', tmp], { input: tar });
+  return path.join(tmp, 'apps/questshelf');
+}
+
+const QUESTSHELF_SRC = resolveAppDir();
 const SLICE_CUTOFF = '2026-11-19T17:59:00-08:00';
 
 function writeJson(filePath, obj) {
@@ -27,8 +44,8 @@ function writeJson(filePath, obj) {
   fs.writeFileSync(filePath, JSON.stringify(obj, null, 2) + '\n');
 }
 
-function gitShowBuf(revPath) {
-  return execFileSync('git', ['-C', REPO_ROOT, 'show', `${QUESTSHELF_REV}:${revPath}`], { maxBuffer: 64 * 1024 * 1024 });
+function gitShowBuf(repoPath) {
+  return fs.readFileSync(path.join(QUESTSHELF_SRC, path.relative('apps/questshelf', repoPath)));
 }
 
 const PEOPLE = [

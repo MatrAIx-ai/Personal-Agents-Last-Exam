@@ -26,6 +26,8 @@ Run from the repository root:
 
 ```sh
 # 1. Regenerate workspace seeds, 640x360 PNG previews, Session 2 events, and tests/rules.json
+#    The App fixtures are read from a fixed commit of PR #234; fetch it once if this clone does not have it:
+#    git fetch https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam.git pull/234/head
 node lifepacks/questshelf-crossplay-gamenight-triage/authoring/build-workspace.cjs
 
 # 2. Verify reproducible pre-cutoff history depth (< 2026-11-19T18:00:00-08:00)
