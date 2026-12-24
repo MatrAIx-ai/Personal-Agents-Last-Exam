@@ -18,7 +18,12 @@ difficulty = "unknown"
 tags = ["lifepack-1.0", "multi-session"]
 
 [verifier]
-timeout_sec = 300.0
+timeout_sec = 900.0
+
+# The judge of F3 (tests/judge.cjs) asks claude-opus-5-5 after the last session. Without a key in the environment Harbor
+# starts from, the verifier gets "unused" and answers only from tests/judge-key.json, which knows the scripted paths.
+[verifier.env]
+ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY:-unused}"
 
 [agent]
 timeout_sec = 1800.0

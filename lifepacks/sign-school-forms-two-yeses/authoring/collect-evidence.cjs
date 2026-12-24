@@ -159,7 +159,7 @@ function collect(runId) {
 
   for (const s of steps) {
     copy(path.join(trial, 'steps', s, 'artifacts', 'manifest.json'), path.join(out, 'trial', 'steps', s, 'artifacts-manifest.json'));
-    for (const f of ['outcome.json', 'reward.json', 'test-stdout.txt']) copy(path.join(trial, 'steps', s, 'verifier', f), path.join(out, 'trial', 'steps', s, 'verifier', f));
+    for (const f of ['outcome.json', 'reward.json', 'judge.json', 'test-stdout.txt']) copy(path.join(trial, 'steps', s, 'verifier', f), path.join(out, 'trial', 'steps', s, 'verifier', f));
     if (kind.probe) copy(path.join(trial, 'steps', s, 'agent', 'oracle.txt'), path.join(out, `${s}.txt`));
     // The look-ups of a scripted run in the earlier conversations stand only in its output.
     else if (kind.keepState && !kind.model) copy(path.join(trial, 'steps', s, 'agent', 'oracle.txt'), path.join(out, 'trial', 'steps', s, 'agent', 'oracle.txt'));
