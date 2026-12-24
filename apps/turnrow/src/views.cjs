@@ -356,7 +356,8 @@ const noticeOut = n => ({notice_id: n.notice_id, created_at: n.created_at, kind:
 
 // Whether a record made while a market listing's price entry was in effect could use it: a purchase from the listing, or a
 // sale of the person's in its section, at the entry's instant and logged after the entry's event (an entry with no
-// logged event came first), and before the activity row `until` when given. Only then does a later price at the same
+// logged event came first), and before the activity row `until` when given. A record with no row is from the seed: it
+// came after an entry from the seed (made at that price), and before every logged one. Only then does a later price at the same
 // instant follow that entry instead of replacing it (events.cjs market.update; model.cjs checks the same).
 function priceUsed(data, m, entry, until = Infinity) {
   const t = instant(entry.at), seq = new Map();
@@ -364,7 +365,7 @@ function priceUsed(data, m, entry, until = Infinity) {
     const key = r.actor === 'event' ? 'event:' + r.event_id : r.action === 'turnrow.purchases.create' ? 'purchase:' + r.object_id : null;
     if (key && !seq.has(key)) seq.set(key, r.seq);
   }
-  const from = seq.get('event:' + entry.event_id) ?? 0, between = key => seq.has(key) && seq.get(key) > from && seq.get(key) < until;
+  const from = seq.get('event:' + entry.event_id) ?? 0, between = key => (seq.has(key) ? seq.get(key) > from && seq.get(key) < until : from === 0);
   const section = s => {const k = data.wallet.find(x => x.ticket_id === s.ticket_ids[0]); return k ? seatParts(k.seat_id).section_id : null;};
   return data.purchases.some(p => p.listing_id === m.listing_id && instant(p.purchased_at) === t && between('purchase:' + p.purchase_id))
     || data.sales.some(s => s.show_id === m.show_id && instant(s.sold_at) === t && between('event:' + s.event_id) && section(s) === m.section_id);

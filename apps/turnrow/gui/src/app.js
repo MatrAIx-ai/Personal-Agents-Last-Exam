@@ -946,7 +946,8 @@ function cardBanner(kind, r) {
   const text = {
     listing: {postponed: onSale ? 'Event postponed: this listing is paused until a new date is set.' : 'Event postponed; a new date will follow.',
       rescheduled: 'Event rescheduled to ' + when(r.starts_at) + (onSale ? '; this listing stays up for the new date.' : '.'),
-      cancelled: r.status === 'closed' ? 'Event cancelled: this listing is closed.' : r.status === 'delisted' ? 'Event cancelled: this listing is taken down.' : 'Event cancelled.'},
+      // Only a listing the cancellation itself took down says so; one taken down before keeps its own cause (taken_down).
+      cancelled: r.status === 'closed' ? 'Event cancelled: this listing is closed.' : r.taken_down?.reason === 'event_cancelled' ? 'Event cancelled: this listing is taken down.' : 'Event cancelled.'},
     sale: {postponed: r.payout?.status === 'on_hold' ? 'Event postponed: the payout is on hold until a new date is set.' : 'Event postponed; a new date will follow.',
       rescheduled: 'Event rescheduled to ' + when(r.starts_at) + (r.payout?.status === 'pending' ? '; the payout follows the new date.' : '.'),
       cancelled: r.status === 'cancelled_show' ? 'Event cancelled: the sale and its payout are cancelled, with no fee.' : 'Event cancelled.'},

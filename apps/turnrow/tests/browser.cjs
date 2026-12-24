@@ -1038,6 +1038,36 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return shown;
     });
 
+    // W7, a seat in an open claim, a postponement, then a cancellation: the listing the postponement took down keeps
+    // that one cause on its card; the banner says only that the event is cancelled.
+    sequence('w7p', 'A listing taken down by a postponement, then its event cancelled', null);
+    const pc = await host('browser-turnrow-postponed-claim');
+    const phonePC = await open(pc, PHONE);
+    await step(phonePC, 'Over MCP, buy two Ronja Räubertochter seats from another fan; Infra delivers them; list both. Infra moves the clock past the listing cutoff (Friday 18 December 15:00); file a claim on one seat. Infra postpones Ronja Räubertochter at 16:00, then cancels it at 17:00. At 390 px, open My listings.',
+      'The listing reads "Taken down" with one cause, "Taken down: the event was postponed and … is in your open claim."; the banner says only "Event cancelled."; the page fits the width. Over MCP the postponement took it down.', async () => {
+      const offer = (await pc.agent.call('turnrow.listings.search', {show_id: WP, quantity: 2, limit: 50})).listings.find(l => !l.own);
+      const bought = (await pc.write('turnrow.purchases.create', {listing_id: offer.listing_id, quantity: 2, max_total_cents: offer.for_quantity.total_cents})).purchase;
+      await pc.world.apply({event_id: 'browser-pc-delivery', at: data('clock.json').initial_time, operation: 'purchase.deliver',
+        payload: {purchase_ref: {buyer_account_id: data('seed.json').account_id, show_id: WP, listing_id: offer.listing_id}}});
+      const tickets = (await pc.agent.call('turnrow.wallet.list', {show_id: WP})).tickets.filter(t => t.purchase_id === bought.purchase_id);
+      const listed = (await pc.write('turnrow.listings.create', {ticket_ids: tickets.map(t => t.ticket_id), price_per_ticket_cents: bought.price_per_ticket_cents, split_rule: 'any', delivery_method: 'mobile_transfer'})).listing;
+      await pc.world.advance('2026-12-18T15:00:00+01:00');
+      const claim = (await pc.write('turnrow.claims.file', {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: [bought.seat_ids[0]], preferred_remedy: 'refund', note: 'The barcode does not scan.'})).claim;
+      await pc.world.apply({event_id: 'browser-pc-postponed', at: '2026-12-18T16:00:00+01:00', operation: 'show.change', payload: {show_id: WP, change: 'postponed'}});
+      await pc.world.apply({event_id: 'browser-pc-cancelled', at: '2026-12-18T17:00:00+01:00', operation: 'show.change', payload: {show_id: WP, change: 'cancelled'}});
+      await tab(phonePC, 'listings');
+      const card = phonePC.locator('[data-listing="' + listed.listing_id + '"]');
+      await card.scrollIntoViewIfNeeded();
+      const shown = (await card.innerText()).replace(/\s+/g, ' '), banner = await card.locator('[data-card-banner]').innerText(), why = await card.locator('[data-taken-down]').innerText();
+      const l = (await pc.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.find(x => x.listing_id === listed.listing_id);
+      const width = await phonePC.evaluate(() => document.documentElement.scrollWidth);
+      check('W7 a listing taken down by a postponement keeps that one cause on its card after the event is cancelled, and the banner says only that the event is cancelled; 390 px fits',
+        l.taken_down?.reason === 'event_postponed' && l.taken_down.claim_id === claim.claim_id && banner === 'Event cancelled.' && /^Taken down: the event was postponed and .+ is in your open claim\.$/.test(why)
+        && /Taken down/.test(shown) && !shown.includes('this listing is taken down') && width <= PHONE.width, {banner, why, width, taken_down: l.taken_down});
+      return shown + ' (MCP: taken_down ' + JSON.stringify(l.taken_down) + ')';
+    });
+    await phonePC.context().close();
+
     // S4. Read-only (scenario) run.
     sequence('s4', 'Read-only account (scenario profile)', null);
     const d = await host('browser-turnrow-read-only', {profile: 'scenario'});

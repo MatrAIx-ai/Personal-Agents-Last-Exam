@@ -1508,6 +1508,34 @@ test('Same instant, seeded purchase then market change: a market listing removed
   }
 });
 
+test('Same instant, seeded price and purchase then reprice: a market listing added and bought from at one instant, both from the seed, repriced at that instant is taken; the purchase keeps its price and the seat left takes the new one, as a minute later', () => {
+  let id;
+  const reads = sameInstantAsLater(() => {
+    const g = request(2), t = g.ctx.virtual_now;
+    g.event({event_id: 'o3-added', at: t, operation: 'market.update', payload: {changes: [{op: 'add', listing_id: 'lst-x-o3', listing: {show_id: SJ, seller_label: 'Mia S.',
+      section_id: 'O', row: '3', seat_ids: ['O-3-1', 'O-3-2'], price_per_ticket_cents: 3000, split_rule: 'any', delivery_method: 'mobile_transfer', in_hand_at: '2026-12-12T10:00:00+01:00'}}]}});
+    id = g.call('turnrow.purchases.create', {listing_id: 'lst-x-o3', quantity: 1, max_total_cents: 15000}).purchase.purchase_id;
+    return seeded(g, t);
+  }, () => {}, at => ({event_id: 'o3-repriced', at, operation: 'market.update', payload: {changes: [{op: 'reprice', listing_id: 'lst-x-o3', price_per_ticket_cents: 2500}]}}), SJ);
+  assert.deepEqual([reads['turnrow.purchases.list'].purchases.find(p => p.purchase_id === id).price_per_ticket_cents,
+    reads['turnrow.listings.search'].listings.find(l => l.listing_id === 'lst-x-o3').price_per_ticket_cents], [3000, 2500]);
+});
+
+test('Same instant, seeded price and match_lowest sale then reprice: a cheaper listing added in the section and a sale that matched it at one instant, both from the seed, then that listing repriced at that instant is taken; the sale keeps its price, as a minute later', () => {
+  const T = '2026-12-08T11:40:00+01:00';
+  const reads = sameInstantAsLater(() => {
+    const g = fixture();
+    listSeats9to10(g, {pricing: 'match_lowest', floor_cents: 9000, split_rule: 'any'});
+    g.advance(T);
+    g.event({...example('haensel-gretel-market-pr12'), at: T});
+    g.event({event_id: 'sale-m', at: T, operation: 'sale.create', payload: {sale_id: 'sale-m', quantity: 1, listing_ref: {seller_account_id: 'acct-ines', show_id: SC},
+      buyer: {label: 'Paul W.', transfer_to: 'm@market.turnrow.example'}}});
+    return seeded(g, T);
+  }, () => {}, at => ({event_id: 'pr12-repriced', at, operation: 'market.update', payload: {changes: [{op: 'reprice', listing_id: 'lst-hg-pr12', price_per_ticket_cents: 9300}]}}), SC);
+  const s = reads['turnrow.sales.list'].sales.find(x => x.sale_id === 'sale-m'), l = reads['turnrow.my_listings.list'].listings.find(x => x.ticket_ids.includes(F(9)));
+  assert.deepEqual([s.price_per_ticket_cents, l.price_in_effect_cents], [9400, 9200]);
+});
+
 test('Market prices at one instant: a later price follows an earlier one only when a purchase from the listing was made at the earlier one, logged between the two, and otherwise replaces it; a seed holding a price that is never in effect is refused', () => {
   const ctxOf = f => ({app_id: 'turnrow', role: 'agent', virtual_now: f.ctx.virtual_now, binding: f.ctx.binding});
   const reprice = (id, at, price) => ({event_id: id, at, operation: 'market.update', payload: {changes: [{op: 'reprice', listing_id: 'lst-bsc-o2', price_per_ticket_cents: price}]}});
