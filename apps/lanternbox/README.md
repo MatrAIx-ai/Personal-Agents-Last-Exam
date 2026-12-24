@@ -158,6 +158,12 @@ Re-review of 12 December 2026, as handled:
 2. **"All".** The lowest maturity rating reads "All" on cards, title lines, badges, profile lines and the rating picker.
 3. **Viewing history.** "Show more" has no cap: the page reads 100 rows at a time until every row asked for is shown.
 
+Re-review of 23 December 2026, as handled:
+
+1. **Two viewings at once on one device.** The generator (`scripts/build-fixtures.cjs`) now keeps a list of the viewings it plans. A person does not start a viewing while one of their own is still playing: it starts at the next whole minute at least six minutes after the earlier one ends. A device that would be busy for the whole viewing is replaced by a free device the person also uses. The rebuilt seed moves seven viewings: Dele's Night of the Living Dead on Feb 23, 2025 now starts at 10:33 PM, after Detour; Dele's The Thief of Bagdad on May 9, 2025 starts at 10:02 PM, after Sana's Private Snafu on the Living-room TV; and five other viewings by Dele and Timi, plus one scheduled viewing on Nov 24, 2026, start after the viewing before them. Progress rows, record times and activity follow the replay. Device "last used" times, counts, notifications and charges are unchanged.
+2. **The same rule in the App.** `playback.recorded` rejects a viewing that would overlap another one on the same device ("The device was already playing another viewing at that time."). `validateSeed` rejects a seed where two viewings overlap on one device. The seed and the 38 scheduled viewings now have no overlap on any device or within any profile.
+3. **Checks.** Business tests 25 (T20 added), browser 99 checks, MCP integration test, `runtime/cli.cjs verify`, the `--check` scripts and the repository `npm test` pass. No page, picture or layout file changed.
+
 Re-review of 22 December 2026, as handled (all in the page; no tool, rule or record changed):
 
 1. **Pictures in Continue Watching and Notifications.** On a profile page, each title in Continue Watching now shows its still (the episode's own still for an episode) with a bar under it filled to the share watched, and the line of text under it. On the Notifications page, each notice about a title (`episode.released`, `title.leaving`) shows that title's picture beside it, the episode's own still for a new episode; notices about a charge or a device have none. Both use the credited stills the App already ships, so no picture or credit is new.

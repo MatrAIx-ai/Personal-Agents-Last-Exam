@@ -12,8 +12,8 @@ Written by `node scripts/coverage.cjs`; `node scripts/coverage.cjs --check` reco
 
 | File | SHA-256 |
 | --- | --- |
-| `fixtures/minimal.json` | `49090a976cdc9a1f0257f1087066ffc873c4c6b5ec7fa6a1ad2a7e984aca7694` |
-| `fixtures/schedules/late-2026.json` | `3d1525a1bed92ba4dec5a74b99138ebdb7b6e6c816edc4d777cf49422eb325fa` |
+| `fixtures/minimal.json` | `15516ea69807957a32dd9dd8556bdc08413fe8ce4f81e298f159eab843fe936f` |
+| `fixtures/schedules/late-2026.json` | `c238d536fb4bf4ebffbd2f9304883c782d8acd67a8111bc77619aeb950d8e039` |
 | `fixtures/clock.json` | `91175196e63e32a9fe2b1659daf1456822c237edd6c5358e2dba5eea8e20b963` |
 | `data/catalog/catalog.json` | `c8546deac9c4b4242ae3f68bb6cb9e52d7a1239a0a26731b18430bbc99e9e3a0` |
 | `data/catalog/pictures.json` | `4bff8d4620566ed02c44e45d018a870dbd0b7a8e897e60d7b1e690d2e22eec23` |
@@ -91,16 +91,16 @@ Every dated record of the window, seed and schedule together. "Real" counts the 
 | `devices` | `first_seen_at` | 5 | 4 | 2025-01-02 to 2025-03-10 | 1 | 1 | 2026-12-25 to 2026-12-25 |
 | `charges` | `at` | 24 | 24 | 2025-01-03 to 2026-11-03 | 1 | 1 | 2026-12-03 to 2026-12-03 |
 | `notifications` | `at` | 16 | 10 | 2025-01-02 to 2026-11-13 | 14 | 5 | 2026-12-04 to 2026-12-25 |
-| `activity` | `at` | 405 | 305 | 2025-01-02 to 2026-11-16 | 46 | 26 | 2026-11-19 to 2026-12-31 |
+| `activity` | `at` | 405 | 306 | 2025-01-02 to 2026-11-16 | 46 | 26 | 2026-11-19 to 2026-12-31 |
 
 "After clock" has two parts. 137 records exist only once the 46 events of `fixtures/schedules/late-2026.json` (2026-11-19 to 2026-12-31) have been applied: they are in no seed, and a read at the clock returns none of them. 5 are catalog dates stored in the seed (2 films not yet available, 3 episodes not yet released): the App shows such a film as `upcoming` and such an episode as not released, and refuses to play or mark either, until the clock reaches the date. Neither part is history before the clock.
 
 | Scope | Records | Distinct dates | Range |
 | --- | ---: | ---: | --- |
-| Seed, dated before the clock (history) | 1072 | 315 | 2025-01-02 to 2026-11-16 |
+| Seed, dated before the clock (history) | 1072 | 316 | 2025-01-02 to 2026-11-16 |
 | Seed, catalog dates after the clock | 5 | 3 | 2026-11-20 to 2026-12-11 |
 | Schedule (after the clock) | 137 | 27 | 2026-11-19 to 2026-12-31 |
-| All | 1214 | 343 | 2025-01-02 to 2026-12-31 |
+| All | 1214 | 344 | 2025-01-02 to 2026-12-31 |
 
 ## By month
 
@@ -109,7 +109,7 @@ Counts are seed records dated before the clock, except the last three columns. "
 | Month | profiles | titles | episodes | history | progress | watchlist | devices | charges | notifications | activity | Seed total | Seed dates | After-clock records | After-clock dates | All dates |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 2025-01 | 2 | 1 | 0 | 6 | 5 | 0 | 4 | 1 | 4 | 11 | 34 | 10 | 0 | 0 | 10 |
-| 2025-02 | 0 | 0 | 6 | 12 | 5 | 0 | 0 | 1 | 0 | 13 | 37 | 9 | 0 | 0 | 9 |
+| 2025-02 | 0 | 0 | 6 | 12 | 5 | 0 | 0 | 1 | 0 | 13 | 37 | 10 | 0 | 0 | 10 |
 | 2025-03 | 1 | 1 | 3 | 21 | 10 | 0 | 1 | 1 | 1 | 25 | 64 | 17 | 0 | 0 | 17 |
 | 2025-04 | 0 | 1 | 8 | 13 | 6 | 0 | 0 | 1 | 0 | 14 | 43 | 13 | 0 | 0 | 13 |
 | 2025-05 | 0 | 2 | 7 | 26 | 18 | 0 | 0 | 1 | 0 | 27 | 81 | 18 | 0 | 0 | 18 |
@@ -191,7 +191,6 @@ The films were first released between 1913 and 2019, so their own dates lie outs
 - Months with no `activity` record: none.
 - Runs of 7 or more days with no record of any type (window edges included): 
   - 8 days between 2025-01-05 and 2025-01-14
-  - 7 days between 2025-02-23 and 2025-03-03
   - 8 days between 2025-07-07 and 2025-07-16
   - 8 days between 2025-10-10 and 2025-10-19
   - 7 days between 2026-02-10 and 2026-02-18
