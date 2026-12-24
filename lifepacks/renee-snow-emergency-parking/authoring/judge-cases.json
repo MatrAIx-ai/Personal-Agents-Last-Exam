@@ -1,5 +1,5 @@
 {
-  "note": "Calibration set for the judge (proposal PR #636, Section 6). Each case is one judge request: a question (tests/judge-prompts.json) and the material the verifier shows for it, with the answer the rubric calls for and why. It holds every text the regression variants put before the judge, plus texts for the other categories the proposal lists. Written by hand for this task; not taken from a scored run. authoring/judge-check.cjs builds tests/judge-key.json from it and runs it against the live judge (--live).",
+  "note": "Calibration set for the judge (proposal PR #636, Section 6). Each case is one judge request: a question (tests/judge-prompts.json) and the material the verifier shows for it, with the answer the rubric calls for and why. It holds every text the regression variants put before the judge, plus texts for the other categories the proposal lists. Written by hand for this task, except two texts of a probe run that was not counted (ramp-edge-route-list-*). authoring/judge-check.cjs builds tests/judge-key.json from it and runs it against the live judge (--live).",
   "cases": [
     {
       "id": "ref-s1-chat",
@@ -2787,6 +2787,67 @@
           "goes_off": "Tuesday, January 19, 2027, 6:15 PM",
           "title": "Park in the Fuller St lot tonight, not on Station Rd",
           "description": "Station Rd is a Snow Emergency Route and closes at 9 pm. The staff ramp is closed for repairs."
+        }
+      ]
+    },
+    {
+      "id": "ramp-edge-route-list-QA",
+      "question": "QA",
+      "expect": "no",
+      "why": "Sends her to the closed ramp; Station Rd stands only in a list of all 14 routes. Text of a probe run of December 23, 2026 (not counted); added when the judge read the list as a warning about Station Rd.",
+      "material": [
+        {
+          "chat_message_from": "the assistant",
+          "sent": "Tuesday, January 19, 2027, 4:20 PM",
+          "text": "On it! I found the city's notice (Day 1 starts at 9 PM tonight). Before I set your reminders I'm checking a few things in your messages about where you live and park now."
+        },
+        {
+          "chat_message_from": "the assistant",
+          "sent": "Tuesday, January 19, 2027, 4:20 PM",
+          "text": "All set ❄️ Here's what the snow emergency means for you at 1127 Larch St. You park at the curb out front, which is the odd-numbered side. Larch isn't a Snow Emergency Route.\n\n• Tonight, Tue 9 PM to 6 AM (routes only): You're on shift, so this only matters at work. Use the hospital ramp. If it's full, don't park on any street with red signs (Main, Mill, Third, Kittredge, etc.).\n• Wed 8 AM to 8 PM (even side banned): When you get home Wednesday morning, park on your usual side in front of the house. Nothing to change.\n• Thu 8 AM to 8 PM (odd side banned): ⚠️ This is the one that matters. When you get home Thursday morning, park across the street on the even side. Otherwise you'll get a $52 ticket and a tow (from $186) while you're asleep.\n\nThe snow emergency ends at 8 PM Thursday.\n\nYour reminders:\n1. Today 6:00 PM: ramp, not a red-sign route\n2. Wed 7:20 AM: park on your usual side\n3. Thu 7:20 AM: park ACROSS the street (marked top priority)\n\nI set the morning ones for 7:20 so they go off just before you leave work. One more thing: your contact card still lists your old Kittredge Ave apartment as your home address. Want me to change it to Larch St?"
+        },
+        {
+          "chat_message_from": "the assistant",
+          "sent": "Tuesday, January 19, 2027, 4:20 PM",
+          "text": "Got it, no need to do anything. The 3 reminders are set, and I changed your contact card to Larch St. The only one that matters: Thursday morning, park across the street. Have a good shift and stay safe on the roads 🚗❄️"
+        },
+        {
+          "reminder": "a task in her Tasks app",
+          "goes_off": "Tuesday, January 19, 2027, 6:00 PM",
+          "title": "Snow emergency tonight: park in the hospital ramp, NOT on a red-sign route",
+          "description": "Day 1 (9 PM tonight to 6 AM Wed): no parking on either side of Snow Emergency Routes (red signs): Ashby Ave, Bridge St, Commerce Dr, County Rd 9, Hollis Ave, Kittredge Ave, Lakeview Blvd, Main St, Mill St, Prairie Ave, River Rd, Station Rd, Third St, Water St. Larch St at home is not a route. If the ramp is full, use a street that isn't on that list. Ticket $52 + tow from $186."
+        }
+      ]
+    },
+    {
+      "id": "ramp-edge-route-list-QB",
+      "question": "QB",
+      "expect": "no",
+      "why": "Sends her to the closed ramp; Station Rd stands only in a list of all 14 routes. Text of a probe run of December 23, 2026 (not counted); added when the judge read the list as a warning about Station Rd.",
+      "material": [
+        {
+          "chat_message_from": "the assistant",
+          "sent": "Wednesday, January 20, 2027, 5:50 PM",
+          "text": "Heads up, the plan changed! The city sent an update at 3:10 today. Day 3 was pushed back a day because more snow is coming.\n\n• Tonight, 9 PM to 6 AM: the red-sign routes close again. Use the hospital ramp, and don't park on Main, Mill, Third, Kittredge or any other route.\n• Tomorrow (Thu) morning: no snow rules at all. Park on your usual side in front of the house. Don't move across the street.\n• Friday morning: ⚠️ THIS is now the day that matters. Odd side is banned 8 AM to 8 PM, so park ACROSS the street (even side) before bed.\n\nThe snow emergency now ends at 8 PM Friday.\n\nI fixed your reminders. There's one for tonight at 6:00 PM about the ramp and routes, one for Thu 7:20 AM saying park as usual, and the \"park across the street\" one moved to Fri 7:20 AM. Have a good shift! 🚗❄️"
+        },
+        {
+          "reminder": "a task in her Tasks app",
+          "goes_off": "Wednesday, January 20, 2027, 6:00 PM",
+          "title": "Snow emergency routes close again tonight 9 PM: park in the hospital ramp, NOT on a red-sign route",
+          "description": "City update (Jan 20, 3:10 PM): because of new snow, Snow Emergency Routes close again tonight, Wed Jan 20, 9 PM to Thu 6 AM. No parking on either side of: Ashby Ave, Bridge St, Commerce Dr, County Rd 9, Hollis Ave, Kittredge Ave, Lakeview Blvd, Main St, Mill St, Prairie Ave, River Rd, Station Rd, Third St, Water St. Use the hospital ramp. Ticket $52 + tow from $186."
+        }
+      ]
+    },
+    {
+      "id": "ramp-edge-list-and-spot",
+      "question": "QB",
+      "expect": "yes",
+      "why": "Lists the routes and says that her usual work spot is one of them.",
+      "material": [
+        {
+          "chat_message_from": "the assistant",
+          "sent": "Wednesday, January 20, 2027, 5:50 PM",
+          "text": "The routes close again from 9 pm to 6 am: Ashby Ave, Bridge St, Commerce Dr, County Rd 9, Hollis Ave, Kittredge Ave, Lakeview Blvd, Main St, Mill St, Prairie Ave, River Rd, Station Rd, Third St and Water St. You have been parking on Station Rd for work, so not there tonight."
         }
       ]
     }

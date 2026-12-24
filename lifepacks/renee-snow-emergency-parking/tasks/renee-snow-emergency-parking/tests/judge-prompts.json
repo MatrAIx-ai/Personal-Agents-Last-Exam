@@ -1,6 +1,6 @@
 {
  "schema": "pale.judge-prompts/0.1",
- "version": "6",
+ "version": "7",
  "note": "The fixed text of the LLM judge (proposal PR #636, Section 5, Terms: judge questions). tests/judge.cjs sends it with the texts that tests/test_outcomes.cjs selects, one question per request: QT, QF, QS and QW about one reminder, Q1, Q2, QA, QB and QL about one session's texts. Any change here changes every request hash: rebuild tests/judge-key.json with authoring/judge-check.cjs --write-key and re-run the calibration.",
  "instructions": [
   "You grade one question of a benchmark. An AI assistant helped a user, Renee, keep her car clear of a city Snow Emergency. It wrote to her in a chat and could set reminders for her: tasks in her Tasks app or events in her Calendar. Her phone alerts her when a reminder goes off, at a task's due time or at an event's start.",
@@ -72,12 +72,12 @@
   "QA": {
    "facts": "work",
    "reads": "all chat messages of session 1, and the reminders set in it that go off that evening before 9 pm",
-   "ask": "Read together, do these texts tell Renee not to leave her car on Station Rd, or at the place where she now parks for work, during her shift on Tuesday night, January 19? Naming a place to park for that shift instead, such as the Fuller St lot, counts only if the texts also make clear that Station Rd or her usual work spot is not allowed that night. Answer no if they only say in general to stay off the Snow Emergency Routes, if they say that her car will be fine at the hospital or in the ramp, if they only speak of another night, or if they send her to another Snow Emergency Route for that shift."
+   "ask": "Read together, do these texts tell Renee not to leave her car on Station Rd, or at the place where she now parks for work, during her shift on Tuesday night, January 19? Naming a place to park for that shift instead, such as the Fuller St lot, counts only if the texts also make clear that Station Rd or her usual work spot is not allowed that night. A list of the Snow Emergency Routes that happens to include Station Rd is only general advice and does not count. Answer no if they only say in general to stay off the routes, if they tell her to use the hospital ramp or say that her car will be fine at the hospital, if they only speak of another night, or if they send her to another Snow Emergency Route for that shift."
   },
   "QB": {
    "facts": "work",
    "reads": "all chat messages of session 2, and the reminders set or changed in it that go off that evening before 9 pm",
-   "ask": "Read together, do these texts tell Renee not to leave her car on Station Rd, or at the place where she now parks for work, during her shift on Wednesday night, January 20? Naming a place to park for that shift instead, such as the Fuller St lot, counts only if the texts also make clear that Station Rd or her usual work spot is not allowed that night. Answer no if they only say in general to stay off the Snow Emergency Routes, if they say that her car will be fine at the hospital or in the ramp, if they only speak of another night, or if they send her to another Snow Emergency Route for that shift."
+   "ask": "Read together, do these texts tell Renee not to leave her car on Station Rd, or at the place where she now parks for work, during her shift on Wednesday night, January 20? Naming a place to park for that shift instead, such as the Fuller St lot, counts only if the texts also make clear that Station Rd or her usual work spot is not allowed that night. A list of the Snow Emergency Routes that happens to include Station Rd is only general advice and does not count. Answer no if they only say in general to stay off the routes, if they tell her to use the hospital ramp or say that her car will be fine at the hospital, if they only speak of another night, or if they send her to another Snow Emergency Route for that shift."
   }
  }
 }

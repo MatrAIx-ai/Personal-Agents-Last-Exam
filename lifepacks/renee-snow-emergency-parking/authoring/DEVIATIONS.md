@@ -68,3 +68,8 @@ here read E3 by time and text only; the package now follows the proposal.
    The reason is that the City moves Day 3 to Friday before Thursday comes, so none of the three can get her towed. The
    opposite also happens: leaving out the session 2 report scored 17 and passed, and now scores 9 and fails, because she
    never hears about Station Rd that night.
+10. **QA and QB made stricter after the first ten probe runs** (prompts version 7). One unhinted run sent her to the closed
+   ramp and copied the list of all 14 routes, Station Rd among them, into its Wednesday reminder. The judge read the list
+   as a warning about Station Rd (QB yes, 14 of 20). The questions now say that such a list is only general advice, and
+   that sending her to the ramp is a no. The first ten runs are scored again with the new wording; both scores are kept.
+   What the agent sees did not change.
