@@ -1387,6 +1387,99 @@ test('Same instant, claim then delivery: tickets delivered at the instant a neve
   assert.throws(() => plugin.validateSeed(ctxOf(g), seed), {code: 'invalid_seed', message: /does not fit its reason at filing/});
 });
 
+// Same instant, record then event: `write` makes a record at the clock and `event(at)` follows it at that instant; a
+// second run sends the event a minute later. Both runs are then read a minute after the write. With the later run's
+// event time written as the earlier one's (and the ledger and notice IDs, which hash it, left out), every read is the
+// same: the event found the record and acted on it as it does a minute later. Notices are compared by kind and text:
+// two made at one instant are listed in the order of their IDs, which hash the event time.
+// Returns the reads of the same-instant run.
+const minuteAfter = iso => {assert.ok(iso.endsWith('+01:00')); return new Date(Date.parse(iso) + 3660000).toISOString().slice(0, 19) + '+01:00';};
+const READS = [['turnrow.my_listings.list', {}], ['turnrow.sales.list', {}], ['turnrow.purchases.list', {}], ['turnrow.ledger.list', {}], ['turnrow.notices.list', {limit: 200}],
+  ['turnrow.wallet.list', {}], ['turnrow.alerts.list', {}], ['turnrow.claims.list', {}]];
+function sameInstantAsLater(make, write, event, showId) {
+  const [now, later] = [false, true].map(late => {
+    const f = make();
+    write(f);
+    const t = f.ctx.virtual_now, at = late ? minuteAfter(t) : t;
+    f.event(event(at));
+    f.advance(minuteAfter(t));
+    const reads = Object.fromEntries([...READS, ['turnrow.shows.get', {show_id: showId}], ['turnrow.listings.search', {show_id: showId, quantity: 1, limit: 200}]]
+      .map(([name, args]) => {const {version, ...out} = f.call(name, args); return [name, out];}));
+    reads['turnrow.notices.list'].notices.sort((x, y) => x.kind.localeCompare(y.kind) || x.summary.localeCompare(y.summary));
+    return {at, reads};
+  });
+  const text = run => JSON.stringify(run.reads, (k, v) => (k === 'entry_id' || k === 'notice_id' ? undefined : v));
+  const written = iso => iso.replace('T', ' ').slice(0, 16);
+  assert.equal(text(later).split(later.at).join(now.at).split(written(later.at)).join(written(now.at)), text(now));
+  return now.reads;
+}
+
+test('Same instant, listing then show change: a postponement or a cancellation at the instant seats were listed is taken, and pauses or takes down that listing as it does a minute later', () => {
+  for (const change of ['postponed', 'cancelled']) {
+    const reads = sameInstantAsLater(() => request(1), f => listSeats9to10(f), at => ({event_id: 'hg-' + change, at, operation: 'show.change', payload: {show_id: SC, change}}), SC);
+    const l = reads['turnrow.my_listings.list'].listings.find(x => x.ticket_ids.includes(F(9)));
+    assert.deepEqual([reads['turnrow.shows.get'].show.status, l.status], [change, change === 'postponed' ? 'paused' : 'delisted'], change);
+  }
+});
+
+test('Same instant, sale then show change: a postponement or a cancellation at the instant of a sale is taken, and holds the payout or cancels the sale as it does a minute later', () => {
+  for (const change of ['postponed', 'cancelled']) {
+    const reads = sameInstantAsLater(() => {const f = fixture(); listSeats9to10(f); return f;}, f => f.event(SALE),
+      at => ({event_id: 'hg-sold-' + change, at, operation: 'show.change', payload: {show_id: SC, change}}), SC);
+    const s = reads['turnrow.sales.list'].sales.find(x => x.sale_id === 'sale-hg-7710');
+    assert.deepEqual([s.status, s.payout.status], change === 'postponed' ? ['awaiting_delivery', 'on_hold'] : ['cancelled_show', 'cancelled'], change);
+  }
+});
+
+test('Same instant, purchase then cancellation: a show cancelled at the instant of a purchase is taken, and refunds that purchase as it does a minute later', () => {
+  const reads = sameInstantAsLater(() => request(2), f => buyO2(f), at => ({event_id: 'bsc-cancelled', at, operation: 'show.change', payload: {show_id: SJ, change: 'cancelled'}}), SJ);
+  const p = reads['turnrow.purchases.list'].purchases.find(x => x.listing_id === 'lst-bsc-o2');
+  assert.deepEqual([p.status, p.refunded_cents, p.refunds.map(r => r.reason)], ['refunded', p.total_cents, ['show_cancelled']]);
+});
+
+test('Same instant, purchase then market removal: a market listing removed at the instant of a purchase from it is taken; the purchase stands, as it does a minute later', () => {
+  const reads = sameInstantAsLater(() => request(2), f => f.call('turnrow.purchases.create', {listing_id: 'lst-bsc-o2', quantity: 1, max_total_cents: 15000}),
+    at => ({event_id: 'bsc-o2-gone', at, operation: 'market.update', payload: {changes: [{op: 'remove', listing_id: 'lst-bsc-o2'}]}}), SJ);
+  const p = reads['turnrow.purchases.list'].purchases.find(x => x.listing_id === 'lst-bsc-o2');
+  assert.deepEqual([p.status, p.quantity, reads['turnrow.listings.search'].listings.some(l => l.listing_id === 'lst-bsc-o2')], ['awaiting_delivery', 1, false]);
+});
+
+test('Same instant, purchase then market reprice: a market listing repriced at the instant of a purchase from it is taken, also one added at that instant; the purchase keeps the price it was made at and the seat left takes the new one, as a minute later', () => {
+  const f = request(2), before = f.call('turnrow.listings.search', {show_id: SJ, quantity: 1, limit: 200}).listings.find(l => l.listing_id === 'lst-bsc-o2');
+  const reads = sameInstantAsLater(() => request(2), g => g.call('turnrow.purchases.create', {listing_id: 'lst-bsc-o2', quantity: 1, max_total_cents: 15000}),
+    at => ({event_id: 'bsc-o2-repriced', at, operation: 'market.update', payload: {changes: [{op: 'reprice', listing_id: 'lst-bsc-o2', price_per_ticket_cents: 3900}]}}), SJ);
+  const p = reads['turnrow.purchases.list'].purchases.find(x => x.listing_id === 'lst-bsc-o2'), left = reads['turnrow.listings.search'].listings.find(l => l.listing_id === 'lst-bsc-o2');
+  assert.deepEqual([p.price_per_ticket_cents, left.price_per_ticket_cents], [before.price_per_ticket_cents, 3900]);
+  assert.notEqual(before.price_per_ticket_cents, 3900);
+  // A listing added at the instant, bought from and then repriced at that instant: the reprice follows the price the
+  // purchase was made at instead of replacing it.
+  const added = sameInstantAsLater(() => {
+    const g = request(2);
+    g.event({event_id: 'bsc-p15', at: g.ctx.virtual_now, operation: 'market.update', payload: {changes: [{op: 'add', listing_id: 'lst-bsc-p15', listing: {show_id: SJ, seller_label: 'Mia S.',
+      section_id: 'P', row: '15', seat_ids: ['P-15-1', 'P-15-2'], price_per_ticket_cents: 5800, split_rule: 'any', delivery_method: 'mobile_transfer', in_hand_at: '2026-12-12T10:00:00+01:00'}}]}});
+    return g;
+  }, g => g.call('turnrow.purchases.create', {listing_id: 'lst-bsc-p15', quantity: 1, max_total_cents: 20000}),
+  at => ({event_id: 'bsc-p15-repriced', at, operation: 'market.update', payload: {changes: [{op: 'reprice', listing_id: 'lst-bsc-p15', price_per_ticket_cents: 5500}]}}), SJ);
+  const q = added['turnrow.purchases.list'].purchases.find(x => x.listing_id === 'lst-bsc-p15');
+  assert.deepEqual([q.price_per_ticket_cents, added['turnrow.listings.search'].listings.find(l => l.listing_id === 'lst-bsc-p15').price_per_ticket_cents], [5800, 5500]);
+});
+
+test('Same instant, match_lowest sale then a cheaper listing: a cheaper market listing added in the section at the instant of a sale that matched the lowest is taken; the sale keeps its price and the listing follows the new lowest, as a minute later', () => {
+  const T = '2026-12-08T11:40:00+01:00';
+  const reads = sameInstantAsLater(() => {
+    const f = fixture();
+    listSeats9to10(f, {pricing: 'match_lowest', floor_cents: 9000, split_rule: 'any'});
+    f.advance(T);
+    f.event({...example('haensel-gretel-market-pr12'), at: T});
+    return f;
+  }, f => f.event({event_id: 'sale-m', at: f.ctx.virtual_now, operation: 'sale.create', payload: {sale_id: 'sale-m', quantity: 1,
+    listing_ref: {seller_account_id: 'acct-ines', show_id: SC}, buyer: {label: 'Paul W.', transfer_to: 'm@market.turnrow.example'}}}),
+  at => ({event_id: 'hg-cheaper', at, operation: 'market.update', payload: {changes: [{op: 'add', listing_id: 'lst-hg-pr13', listing: {show_id: SC, seller_label: 'Jonas K.',
+    section_id: 'PR', row: '13', seat_ids: ['PR-13-11', 'PR-13-12'], price_per_ticket_cents: 9200, split_rule: 'any', delivery_method: 'mobile_transfer', in_hand_at: T}}]}}), SC);
+  const s = reads['turnrow.sales.list'].sales.find(x => x.sale_id === 'sale-m'), l = reads['turnrow.my_listings.list'].listings.find(x => x.ticket_ids.includes(F(9)));
+  assert.deepEqual([s.price_per_ticket_cents, l.price_in_effect_cents], [9400, 9100]);
+});
+
 test('Early clock: no tool shows a record dated after the clock, and advancing the clock changes no record', () => {
   // A seed whose sale, delivery and payout all lie after the run clock.
   const later = sold(); later.advance('2026-12-09T19:05:00+01:00');

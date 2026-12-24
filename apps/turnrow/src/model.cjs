@@ -102,10 +102,39 @@ function validateSeed(ctx, data) {
 
   data.venues.forEach(validateVenue);
   data.shows.forEach(s => validateShow(idx, s));
-  const showAt = (showId, t) => {const s = c.rewind.show(idx.shows.get(showId), instant(t)); return s && c.showState(s, idx.venues.get(s.venue_id), t);};
+  // Same-instant order across kinds. A run's clock does not move by itself, so an Infra event often follows an Agent
+  // write, or another event, at the same instant. The activity log numbers the run's committed writes and events in
+  // order; a record from the loaded seed has no row and came before all of them. A listing, sale or purchase is checked
+  // against the data as it was when it was made: without what the events logged after it at its instant brought (a show
+  // change; a market listing added, repriced or removed). Those events found it there and acted on it, as they would a
+  // minute later. Seeded events at a seeded record's instant are taken as before it.
+  const logged = new Map(), eventsAt = new Map();
+  for (const row of data.activity) {
+    const key = row.actor === 'event' ? 'event:' + row.event_id : row.object_type + ':' + row.object_id;
+    if (!logged.has(key)) logged.set(key, row.seq);
+    if (row.actor === 'event') {const t = instant(row.at); if (!eventsAt.has(t)) eventsAt.set(t, []); eventsAt.get(t).push(row);}
+  }
+  // The events logged after a record (by its first activity row's key) at its instant.
+  const loggedAfter = (key, at) => {const seq = logged.get(key) ?? 0; return new Set((eventsAt.get(instant(at)) ?? []).filter(r => r.seq > seq).map(r => r.event_id));};
+  const withoutChanges = (s, events) => events?.size && s.changes.some(ch => events.has(ch.event_id)) ? {...s, changes: s.changes.filter(ch => !events.has(ch.event_id))} : s;
+  // The data without what the given events brought (a market listing keeps at least its first price).
+  function asBefore(events) {
+    if (!events.size) return data;
+    return {...data, shows: data.shows.map(s => withoutChanges(s, events)),
+      market_listings: data.market_listings.filter(m => !events.has(m.created_event_id)).map(m => {
+        const prices = m.price_history.filter(p => !events.has(p.event_id)), gone = events.has(m.removed_event_id);
+        if (prices.length === m.price_history.length && !gone) return m;
+        return {...m, price_history: prices.length ? prices : m.price_history, ...(gone ? {removed_at: null, removed_event_id: null} : {})};
+      })};
+  }
+  const showAt = (showId, t, events) => {const s = c.rewind.show(withoutChanges(idx.shows.get(showId), events), instant(t)); return s && c.showState(s, idx.venues.get(s.venue_id), t);};
 
   // Other fans' market listings: seats in one section and row of the venue, a delivery method the show allows, every
-  // price within the cap, and no seat in two of them at once.
+  // price within the cap, and no seat in two of them at once. A price history moves forward in time; two entries share
+  // an instant only when a purchase from the listing or a sale for its show was made at that instant (market.update then
+  // adds the new price after the one that record was made at instead of replacing it).
+  const boughtAt = new Set(data.purchases.map(p => p.listing_id + '|' + instant(p.purchased_at))), soldFor = new Set(data.sales.map(s => s.show_id + '|' + instant(s.sold_at)));
+  const marketForward = (m, p, q) => instant(q.at) > instant(p.at) || instant(q.at) === instant(p.at) && (boughtAt.has(m.listing_id + '|' + instant(q.at)) || soldFor.has(m.show_id + '|' + instant(q.at)));
   for (const m of data.market_listings) {
     const label = 'Market listing ' + m.listing_id, show = idx.shows.get(m.show_id);
     need(show, label + ' references an unknown show.');
@@ -114,7 +143,7 @@ function validateSeed(ctx, data) {
     need(m.seat_ids.every(id => seatParts(id).section_id === m.section_id && seatParts(id).row === m.row), label + ' has seats outside section ' + m.section_id + ' row ' + m.row + '.');
     need(show.rules.delivery_methods.includes(m.delivery_method), label + ' uses a delivery method the show does not allow.');
     need(instant(show.announced_at) <= instant(m.created_at), label + ' is created before its show was announced.');
-    need(same(m.price_history[0].at, m.created_at) && m.price_history.every((p, i) => i === 0 || instant(p.at) > instant(m.price_history[i - 1].at)),
+    need(same(m.price_history[0].at, m.created_at) && m.price_history.every((p, i) => i === 0 || marketForward(m, m.price_history[i - 1], p)),
       label + ' price history must start at created_at and be in time order.');
     need(m.price_history.every(p => capOk(show, m.section_id, p.price_per_ticket_cents)), label + ' is priced above the show\'s cap.');
     need(m.removed_at === null || instant(m.removed_at) >= instant(m.price_history[m.price_history.length - 1].at), label + ' is removed before its last price change.');
@@ -185,7 +214,7 @@ function validateSeed(ctx, data) {
       ? {...k, voided_at: null, void_reason: null} : k;
     const prior = {...data, listings: data.listings.filter(x => !notYet.has(x.listing_id)), sales: data.sales.filter(s => !notYet.has(s.listing_id)), wallet: data.wallet.map(unvoid)};
     const before = V.state(forShow(prior, l.show_id), l.created_at);
-    need(showAt(l.show_id, l.created_at)?.listing_open, label + ' was created when its show was not open for listing.');
+    need(showAt(l.show_id, l.created_at, loggedAfter('listing:' + l.listing_id, l.created_at))?.listing_open, label + ' was created when its show was not open for listing.');
     for (const k of tickets) {
       const held = before.idx.tickets.get(k.ticket_id);
       need(held && V.ticketState(before, held).status === 'held', label + ' lists ticket ' + k.ticket_id + ', which was not held then (a ticket in two active listings).');
@@ -243,9 +272,10 @@ function validateSeed(ctx, data) {
     const show = idx.shows.get(s.show_id), venue = idx.venues.get(show.venue_id);
     // The state just before the sale: without it, and without the sales from its listing stored after it at its instant.
     const later = (x, j) => x === s || x.listing_id === s.listing_id && j > i && instant(x.sold_at) === instant(s.sold_at);
-    const before = V.state(forShow({...data, sales: data.sales.filter((x, j) => !later(x, j))}, s.show_id), s.sold_at), shown = before.idx.listings.get(l.listing_id);
+    const events = loggedAfter('event:' + s.event_id, s.sold_at), view = asBefore(events);
+    const before = V.state(forShow({...view, sales: data.sales.filter((x, j) => !later(x, j))}, s.show_id), s.sold_at), shown = before.idx.listings.get(l.listing_id);
     need(shown, label + ' is dated before its listing.');
-    const at = showAt(s.show_id, s.sold_at), t = instant(s.sold_at), history = shown.price_history;
+    const at = showAt(s.show_id, s.sold_at, events), t = instant(s.sold_at), history = shown.price_history;
     // The entries made at the sale's instant, after the one the listing was created with, may come before or after it.
     const firstAt = history.findIndex(h => instant(h.at) === t), fixed = firstAt < 0 ? history.length : Math.max(1, firstAt);
     const delisted = shown.delisted_at !== null && instant(shown.delisted_at) === t ? null : shown.delisted_at;
@@ -256,7 +286,7 @@ function validateSeed(ctx, data) {
     const atNow = data.purchases.filter(p => p.show_id === s.show_id && instant(p.purchased_at) === t), fits = [];
     for (let q = 0; q <= atNow.length; q++) {
       const skip = new Set(atNow.slice(q));
-      const seen = q === atNow.length ? before : V.state(forShow({...data, sales: data.sales.filter((x, j) => !later(x, j)), purchases: data.purchases.filter(p => !skip.has(p))}, s.show_id), s.sold_at);
+      const seen = q === atNow.length ? before : V.state(forShow({...view, sales: data.sales.filter((x, j) => !later(x, j)), purchases: data.purchases.filter(p => !skip.has(p))}, s.show_id), s.sold_at);
       const row = [];
       for (let k = 0; k <= history.length - fixed; k++) {
         const terms = {...shown, price_history: history.slice(0, fixed + k), delisted_at: delisted};
@@ -343,9 +373,10 @@ function validateSeed(ctx, data) {
     const label = 'Purchase ' + p.purchase_id, m = idx.market.get(p.listing_id);
     need(m && m.show_id === p.show_id, label + ' references an unknown market listing.');
     const show = idx.shows.get(p.show_id), venue = idx.venues.get(show.venue_id);
-    const before = V.state(forShow(without(data, 'purchases', p), p.show_id), p.purchased_at), shown = before.idx.market.get(m.listing_id);
+    const events = loggedAfter('purchase:' + p.purchase_id, p.purchased_at);
+    const before = V.state(forShow(without(asBefore(events), 'purchases', p), p.show_id), p.purchased_at), shown = before.idx.market.get(m.listing_id);
     need(shown, label + ' is dated before its listing.');
-    const ms = V.marketState(before, shown), at = showAt(p.show_id, p.purchased_at);
+    const ms = V.marketState(before, shown), at = showAt(p.show_id, p.purchased_at, events);
     need(ms.status === 'active' && P.quantities(m.split_rule, ms.remaining.length).includes(p.quantity), label + ' buys from a listing that could not sell that quantity then.');
     need(JSON.stringify(P.allocate(ms.remaining, p.quantity)) === JSON.stringify([...p.seat_ids].sort(seatOrder)) && p.seat_ids.length === p.quantity,
       label + ' does not take the lowest-numbered seats left.');
