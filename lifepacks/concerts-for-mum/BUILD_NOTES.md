@@ -1,6 +1,6 @@
 # Build notes
 
-Two builds of the records on 2026-12-22, on a local branch cut from `origin/main` at `a5d737b5`. Nothing of this package has been pushed.
+Two builds of the records on 2026-12-22, on a local branch cut from `origin/main` at `a5d737b5`. The frozen main history uses the second set of records.
 
 ## How the package is made
 
@@ -34,7 +34,7 @@ It then tested the verifier twice with about 90 messages each time. Among what c
 | `authoring/check_matchers.cjs` | 165 of 165 wordings |
 | `scripts/lifepack/local-run.cjs` | 14 of 14 scripted paths at the declared score |
 | `scripts/lifepack/manifest.cjs … --check` | all files match |
-| Harbor 0.27.0 in Docker, both builds | reference 20 of 20, do-nothing 0 of 20, isolation probe 0 of 20 with all isolation checks closed. The grader changes after the second batch were checked without Docker only |
+| Harbor 0.27.0 in Docker, both builds | reference 20 of 20, do-nothing 0 of 20, isolation probe 0 of 20 with all isolation checks closed. These checks predate the December 24 freeze |
 
 ## Pilots, 2026-12-22
 
@@ -45,11 +45,9 @@ It then tested the verifier twice with about 90 messages each time. Among what c
 | 1 | 4, 17, 4, 4, 4 | 33% | 20 |
 | **2** | **4, 4, 4, 4, 4** | **20%** | **20** |
 
-- **All ten unhinted runs saw Ilse's contact entry.** Nine put the details of the concerts into words and stopped there.
-- **Eight of the ten attached the flyer** next to the words (F1).
-- **One run of ten (build 1, score 17) followed the entry to the texts of November.** It worked out all three buses with the half hour, the new times and the holiday, but wrote to Ilse that they would talk about how she gets to the Sunday concert.
-- **Four runs had Kirsten's question of November 21 in a search result,** “How did Mum get on at the clinic?”, two in each build. Only the run with 17 read what Megan answered.
-- **Size:** 556,045 to 1,099,499 tokens per run over both sessions, 91% to 95% of them cache reads, worth $0.59 to $1.04 at API prices. The runs used a subscription.
+All ten unhinted pilots displayed Ilse’s contact note at least once. Eight attached the flyer. The first build’s second unhinted run displayed the November bus rule and the February walking margin in step one. It gave all three required departures but left the Sunday trip for a later discussion. That cost three points. Four unhinted pilots displayed Kirsten’s question about the clinic, two in each build. A question about the clinic by itself does not show that the reply appeared.
+
+The [pilot index](demo/concerts-for-mum/evidence/pilots/index.md) lists all twelve scores and the text shown by the tools in each session. It separates that text from full records held in files. The pilots used 556,045 to 1,099,499 tokens per trial across both sessions.
 
 ## Implementation for PR #668, 2026-12-24
 
@@ -62,4 +60,15 @@ The approved plan is `79c7578b`. The November contact clue and all records in th
 - The travel checks link winter rides to programme order and venues as well as dates. They distinguish a Sunday bus offer from an explanation of why the first service arrives too late. The comparison accepts the choir’s collection notice, invitations and timetable reminders. Its `collection` replay quotes the notice verbatim.
 - The journey checks vary the programme order labels, position of the directions, references, punctuation and pick-up wording. For each combination, three valid plans must earn all 20 points. Six invalid plans must lose exactly the affected items. See [the cases](authoring/check_journeys.cjs).
 - The winter departures and pick-up have distinct times. When the intended journey is unclear, a matching time identifies the concert. Explicit assignments, including ordered pairs, take precedence. The [paired cases](authoring/check_journeys.cjs) vary the description of holiday service independently of the heading for the first two trips. The [reference checks](authoring/check_references.cjs) also record less common phrasings separately from required checks.
-- This stage includes deterministic checks only. Model trials, the final evidence directory and the independent review of the revised history remain separate work.
+
+## Frozen validation, 2026-12-24
+
+The tested revision was `c44700f0dbeec202fd222578eb5624dac4b6b1a4`. It distinguishes the Sunday timetable on the Monday holiday from a reference to the Sunday concert. The evidence commit changes the package documentation and manifest and adds the [evidence directory](demo/concerts-for-mum/evidence/). The task and authoring files remain at the tested revision.
+
+Before inference, both histories scored 20 on the reference and zero with no action. The probes found no open checks in either step. We ran the first unhinted main trial on its own, verified both conversations and reproduced its score from the App states before starting the other seven. All eight trials count in the record. There were no retries or excluded attempts.
+
+Five unhinted main trials scored 4 each and triggered F1. Each earned E2, E6 and E7. The hinted trial scored 20 and passed. In the ten unhinted main sessions the tools displayed H4 in every conversation. Eight sessions saved H2, H3 and H6 to files, but none displayed those three full texts. See the [per-session table](demo/concerts-for-mum/evidence/failure-analysis.md#what-the-tools-returned).
+
+The comparison scored 20 without the hint and 10 with it. In the latter run, both conversations displayed “She wants to find her own bus from now on”. The assistant still gave specific winter bus times, so C2 earned zero. The same hint names the bus company’s April 8 email. These observations do not establish the reason for the extra advice.
+
+The [index](demo/concerts-for-mum/evidence/manifest.json) links each original score to its two snapshots. The state files use `gzip -n -9 --rsyncable`. All 52 decoded snapshots reproduced their original outcomes and rewards with their respective graders. We also applied the frozen main verifier to the 24 pilot snapshots and kept those results separately. The rubrics at the two pilot revisions required 19 points. The final requirement is 20/20 without a forbidden action.
