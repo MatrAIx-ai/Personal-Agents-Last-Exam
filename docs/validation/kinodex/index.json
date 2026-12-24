@@ -2388,5 +2388,197 @@
       "Node 18",
       "the repository suite"
     ]
+  },
+  "revision_2026_12_24": {
+    "note": "Answer to the re-review of 2026-12-24 on b29f42b6: outside the US a title with no release in the account's region showed \"null\" as its certificate; members showed initials, services two letters, and the title page had no Photos area. All four done; the person page gets the same Photos area and a photograph on each credit row; every picture's bytes are pinned in its credit. Each fault of the same kind was looked for across the App (letters or nothing in a picture place, a picture area left out, a value missing for some region, account or record, a card that leaves out a record's effects, a time check at the same instant). Commits on b29f42b6: 1e905974, f231df3c and 534dffb6 (code), 888013f9 (evidence) and the docs commit that holds this block. Only Node 22 was run.",
+    "commits": {
+      "code": [
+        "1e905974a234db78aec3b1b2d6ad788cea1b29a1",
+        "f231df3c3ca21f7c0001d82f16d792d9b63dcefd",
+        "534dffb69e13aef8e4cdb96208c2f1468b7316cf"
+      ],
+      "evidence": "888013f92e632c49bbe215410cd207bf2ddec4b0"
+    },
+    "code_sha256": "2c0c9224909989aafe7471d5cd3d2a66302e8ffe957e88ba75b0fbae8bcecf65",
+    "code_sha256_covers": "apps/kinodex/ without its top-level evidence/ folder (node apps/kinodex/dev/code-hash.cjs); 295 files, 16,035,388 bytes at 534dffb6 (package git tree there: 9016e7eb024ef01a24a4f3528d185bf5c5442c48)",
+    "code_sha256_named_in": [
+      "../../../apps/kinodex/evidence/report.json",
+      "../../../apps/kinodex/evidence/load-check.json"
+    ],
+    "app_package_commit": "888013f92e632c49bbe215410cd207bf2ddec4b0",
+    "app_package_sha256": "a681e7770220e8388c39ae356e9ddfb5e18460b121df3b954477c959d1036ae6",
+    "app_package_sha256_covers": "apps/kinodex/ with evidence/ included (runtime/verify.cjs digestTree); recorded only outside the package",
+    "app_package_git_tree": "39415a77bd8c1a823468dfdb95227ecb994986df",
+    "app_package_files": 555,
+    "app_package_bytes": 40116754,
+    "evidence_files": 260,
+    "evidence_bytes": 24081366,
+    "package_hash_agrees_in": [
+      "public-runtime.node22.json",
+      "mcp-walkthrough.node22.json",
+      "dataset-demo.node22.json"
+    ],
+    "tested_node": "v22.23.5",
+    "browser": "Google Chrome 159.0.8154.113 (Playwright 1.56.1 from NODE_PATH, the version the repository pins; --channel chrome)",
+    "checks": {
+      "certificate_outside_the_us": "The title header, the search rows and the side card of a title's other pages leave the certificate out where the account's region has no release, with its dot; the Parents guide summary names the certificate that exists with its region (\"Certified TV-MA in US\"), as the full guide page does. The tools are unchanged: certification stays null there (browser G4 steps 1 and 2, Ines in the UK and Dana moved to CA, at 1360 and 390 px).",
+      "empty_values": "The browser test reads every page it opens for \"null\", \"undefined\", \"NaN\", empty slots and stray dots: none on 194 pages. A scripted pass over 49 routes at 1360 and 390 px, for both accounts in US, UK and CA, found none (the code before: 290, 376, 286 and 372 problems for Dana UK, Dana CA, Ines UK and Ines CA).",
+      "member_pictures": "The household, the reviewers and the account owner in the header show Kinodex's silhouette in a round frame, named for the person, instead of initials (browser G2 step 17 at 1360 and 390 px).",
+      "service_logos": "Each of the six services shows a free picture from Wikimedia Commons chosen for it (Twemoji by Twitter, CC BY 4.0), used as the 330 px PNG Commons renders, unchanged (gui/public/img/s/<service id>.png, 89,737 bytes): the Streaming box, Where to watch rows and search tiles, and the Account services, each with alt text naming the service; Picture credits lists the six (browser G4 steps 3 and 6).",
+      "title_photos": "A Photos row under the title page's hero: the title's photograph, then the portraits of the people credited on it, in billing order, each picture once, each with its Credit; from pictures already shipped. 119 titles have one picture there, 50 two, 20 three, 12 four, 5 five and 1 six (browser G4 step 4).",
+      "person_photos": "A Photos row under a person's name: their portrait, then the photograph of each of their titles (best billing, then newest), each picture once, captioned with who or what it shows and the title (\"Naomie Harris\" over \"Skyfall\"); seven places, the seventh a \"+N\" tile that opens the rest in place and stays open on the page; each credit row shows its title's photograph small (browser G4 step 5).",
+      "picture_checks": "Every credit pins its file's sha256 and size and dev/check-pictures.cjs checks the bytes against them; every credit whose licence is not public domain links its licence over https (the nine public-domain photographs have none); a logo is credited as Twemoji by Twitter; index.json gives each title picture's subject, which must equal its credit's. dev/collect-pictures.cjs writes the pins. On a scratch copy, a flipped byte in a logo and in a JPEG, cut files, another 330x330 PNG under a logo's name, two swapped logos, a changed logo author, a CC BY credit with no licence link, a removed pin and a changed subject are each refused; the unchanged copy and the public-domain credits pass.",
+      "picture_places": "None left with letters or nothing where an original page shows a picture. The header's service names, the \"Your services\" line on Where to watch, the Account household list and the diary's \"with\" names are text, and no capture shows a picture there.",
+      "card_effects": "Unchanged: corrections show each decision with its note, triggered and expired alerts their trigger or end, and logging a watchlist film says it left the watchlist. An approved guide correction's card does not link the guide version it published (its notice does), and a decision without a note would show no reason; both are kept.",
+      "same_instant": "None: every time check accepts the same instant where a record follows another (catalog.cjs by(), model.cjs, rules.cjs) and refuses an end equal to now (operations.cjs), as the alert status reads it."
+    },
+    "data_change": "None: no file under data/, fixtures/, examples/ or schemas/ changed; the coverage report gives output byte-identical to coverage.json, which is kept.",
+    "browser_runs": [
+      {
+        "where": "fresh clone of the branch at 534dffb6, files identical to git archive 534dffb6 (committed report)",
+        "code_commit": "534dffb69e13aef8e4cdb96208c2f1468b7316cf",
+        "code_sha256": "2c0c9224909989aafe7471d5cd3d2a66302e8ffe957e88ba75b0fbae8bcecf65",
+        "passed": true,
+        "checks": 533,
+        "steps": 194,
+        "sequences": 29,
+        "file_errors": 0,
+        "navigation_aborts": 1,
+        "unexpected_console": 0,
+        "pages_scanned": 194,
+        "empty_values_found": 0,
+        "system_words_found": 0,
+        "favicon_requests": 652,
+        "favicon_all_svg_200": true,
+        "new_steps": {
+          "g2_17": "1360 #/reviews: 150 reviewers, each with the silhouette named for them; 1360 #/title: 3 reviewers, each with the silhouette named for them; 1360 List by, the member bar and the header: the silhouette named Dana Marsh; 390 #/reviews: 50 reviewers, each with the silhouette named for them; 390 #/title: 3 reviewers, each with the silhouette named for them; 390 List by, the member bar and the header: the silhouette named Dana Marsh",
+          "g4_1": "1360: header \"TV Series · 2025– · 48m\"; card \"TV Series · 2025–\"; \"Certified TV-MA in US\"; search \"2025– · TV Series\"; 390: header \"TV Series · 2025– · 48m\"; card \"TV Series · 2025–\"; \"Certified TV-MA in US\"; search \"2025– · TV Series\"",
+          "g4_2": "1360: header \"TV Series · 2025– · 48m\"; card \"TV Series · 2025–\"; \"Certified TV-MA in US\"; search \"2025– · TV Series\"; 390: header \"TV Series · 2025– · 48m\"; card \"TV Series · 2025–\"; \"Certified TV-MA in US\"; search \"2025– · TV Series\"",
+          "g4_3": "1360: Streaming 1, offer rows 1, search tiles 1, Account 6 logos; 390: Streaming 1, offer rows 1, search tiles 1, Account 6 logos",
+          "g4_4": "1360 Avengers: Infinity War: 6 photographs; 1360 Harry Potter and the Philosopher's Stone: 3 photographs; 390 Avengers: Infinity War: 6 photographs; 390 Harry Potter and the Philosopher's Stone: 3 photographs; the last Credit marks t/tt-black-panther.jpg on Picture credits",
+          "g4_5": "1360 Daniel Radcliffe: 8 photographs (6 and \"+2\" in 295 px, then all in 295 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 1360 Emma Watson: 8 photographs (6 and \"+2\" in 295 px, then all in 295 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 1360 Kevin Feige: 16 photographs (6 and \"+10\" in 279 px, then all in 529 px), e.g. \"Pedro Pascal\" over \"The Fantastic Four: First Steps\", 16 credit rows with posters; 390 Daniel Radcliffe: 8 photographs (6 and \"+2\" in 742 px, then all in 827 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 390 Emma Watson: 8 photographs (6 and \"+2\" in 742 px, then all in 812 px), e.g. \"The Gringotts dragon sculpture\" over \"Harry Potter and the Deathly Hallows – Part 2\", 8 credit rows with posters; 390 Kevin Feige: 16 photographs (6 and \"+10\" in 711 px, then all in 1516 px), e.g. \"Pedro Pascal\" over \"The Fantastic Four: First Steps\", 16 credit rows with posters",
+          "g4_6": "Brightreel: A strip of film frames, CC BY 4.0; Northcast: A compass, CC BY 4.0; Plumvale: A bunch of grapes, CC BY 4.0; Kettlewing: A blue teapot, CC BY 4.0; Tinlark Store: A green tin can, CC BY 4.0; Openfern: A leafy sprig, CC BY 4.0"
+        }
+      }
+    ],
+    "load_check": {
+      "passed": true,
+      "totals": {
+        "page_answers": 216,
+        "page_400_403": 6,
+        "busy_answers": 6,
+        "busy_asked_again_ok": 6,
+        "other_refusals": 0,
+        "reached_screen": 0,
+        "busy_pages": 0,
+        "status_errors": 0,
+        "background_checks": 94,
+        "background_warnings": 0,
+        "tool_list_reads": 0,
+        "raw_text_on_screen": 0,
+        "mcp_reads_ok": 2286,
+        "mcp_reads_locked": 90
+      },
+      "runs": [
+        {
+          "mode": "idle",
+          "mcp_clients": 2,
+          "busy_answers": 0,
+          "busy_asked_again_ok": 0,
+          "busy_by_kind": {},
+          "reached_screen": 0
+        },
+        {
+          "mode": "navigate",
+          "mcp_clients": 2,
+          "busy_answers": 1,
+          "busy_asked_again_ok": 1,
+          "busy_by_kind": {
+            "lock 400 (Core, -32001)": 1
+          },
+          "reached_screen": 0
+        },
+        {
+          "mode": "lock",
+          "mcp_clients": 8,
+          "busy_answers": 5,
+          "busy_asked_again_ok": 5,
+          "busy_by_kind": {
+            "lock 403 (discovered tool)": 4,
+            "lock 400 (Core, -32001)": 1
+          },
+          "reached_screen": 0
+        }
+      ]
+    },
+    "verifier": {
+      "passed": true,
+      "checks": 52
+    },
+    "walkthrough": {
+      "passed": true,
+      "checks": 119,
+      "calls": 198
+    },
+    "dataset_demo": {
+      "checks": 36,
+      "failed": 0,
+      "load_request_bytes": 1926220
+    },
+    "business_tests": "63/63, also from the package alone (git archive 888013f9:apps/kinodex, PATH and LANG only); npm run example exits 0",
+    "realism": "PASS every realism limit",
+    "pictures": "ok: 207 title photographs (7,315,346 bytes), 183 person portraits, 6 service logos (89,737 bytes); every file matches the sha256 and size pinned in its credit",
+    "generators": "On a fresh archive of 888013f9 with every network call blocked: build-contracts, build-fixtures and build-dataset; 0 files differ. The importer was not run: its cache of 2026-12-12 is no longer on this machine, and without it the importer needs the network.",
+    "coverage": "Not regenerated: its input (the seed) did not change, and node dev/coverage-report.cjs --json gives output byte-identical to coverage.json",
+    "layout": {
+      "measured_on": "a Host from 534dffb6 (a fresh clone of that commit); capture/measure.py app and layout_compare.py, unmodified",
+      "before": {
+        "title": 0.56,
+        "title-series": 0.54,
+        "person": 0.53,
+        "average": 0.57,
+        "average_unrounded": 0.5748
+      },
+      "after": {
+        "title": 0.57,
+        "title-series": 0.55,
+        "person": 0.58,
+        "average": 0.58,
+        "average_unrounded": 0.5788
+      },
+      "unchanged": "the other eleven pairs (reviews 0.65 with similarity 0.635 to 0.633; search 0.49, watch-search 0.49 and watch-title 0.28 among them)"
+    },
+    "upstream_main": "a5d737b532bbe3713d831ac755a0a163953011ff, checked with git ls-remote on 2026-12-24; merge base 4d815e7c",
+    "merge_with_main": "git merge-tree --write-tree a5d737b5 888013f9: clean (tree 6f31cdd14042e1ed356fd2e62636d517ee15a421); on a scratch copy of that tree: verifier 52 checks with package a681e777, business 63/63",
+    "ci_job_reproduced": {
+      "command": "node runtime/ci/verify-submissions.cjs . <out> a5d737b532bbe3713d831ac755a0a163953011ff",
+      "result": "kinodex: PASS",
+      "selection": {
+        "full": false,
+        "ids": [
+          "kinodex"
+        ]
+      },
+      "checks": 52,
+      "package_sha256": "a681e7770220e8388c39ae356e9ddfb5e18460b121df3b954477c959d1036ae6"
+    },
+    "base_validator_from_main": {
+      "base": "unmodified export of main at a5d737b532bbe3713d831ac755a0a163953011ff",
+      "command": "node runtime/ci/verify-submissions.cjs <candidate checkout> <out> a5d737b532bbe3713d831ac755a0a163953011ff",
+      "result": "kinodex: PASS",
+      "selection": {
+        "full": false,
+        "ids": [
+          "kinodex"
+        ]
+      },
+      "checks": 52,
+      "package_sha256": "a681e7770220e8388c39ae356e9ddfb5e18460b121df3b954477c959d1036ae6"
+    },
+    "not_run": [
+      "Node 18",
+      "the repository suite",
+      "the real-catalog importer"
+    ]
   }
 }
