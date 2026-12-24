@@ -1311,13 +1311,51 @@ test('group checklist stays within 400 items and drops removed and done tasks fi
   assert.equal(ids.includes('ck-done-1'), false);
   assert.equal(ids.includes('ck-open-1'), true);
 
-  f.call('kinthread.checklist.add', {group_id: HOME, text: 'Fresh task 3.'});
+  const before = f.data;
+  assert.throws(() => f.call('kinthread.checklist.add', {group_id: HOME, text: 'Fresh task 3.'}),
+    error => error.code === 'invalid_arguments' && /checklist is full/.test(error.message));
+  assert.deepEqual(f.data, before);
   ids = f.call('kinthread.checklist.list', {group_id: HOME}).items.map(item => item.item_id);
   assert.equal(ids.length, 400);
-  assert.equal(ids.includes('ck-open-1'), false);
+  assert.equal(ids.includes('ck-open-1'), true);
 });
 
-test('group grants stay within 400 rows and drop inactive grants before active ones', () => {
+test('a full checklist of open and reopened tasks refuses a new task and keeps every live task', () => {
+  const f = fixture();
+  const at = f.ctx.virtual_now;
+  f.mutate(data => {
+    const group = data.groups[0];
+    group.checklist = [];
+    for (let i = 1; i <= 400; i++) {
+      group.checklist.push({
+        item_id: 'ck-live-' + i,
+        text: 'Live task ' + i + '.',
+        status: i % 2 ? 'open' : 'reopened',
+        assignee: null,
+        due_at: null,
+        history: [{at, action: 'add', person_id: 'person-daniel', text: 'Live task ' + i + '.'}]
+      });
+    }
+  });
+  const before = f.data;
+  for (let i = 1; i <= 5; i++) {
+    assert.throws(() => f.call('kinthread.checklist.add', {group_id: HOME, text: 'Extra task ' + i + '.'}),
+      error => error.code === 'invalid_arguments' && error.message === 'The checklist is full and every task is still open. Remove a task you no longer need, then add this one.');
+  }
+  assert.deepEqual(f.data, before);
+  const items = f.call('kinthread.checklist.list', {group_id: HOME}).items;
+  assert.equal(items.length, 400);
+  assert.deepEqual(items.map(item => item.item_id), before.groups[0].checklist.map(item => item.item_id));
+
+  f.call('kinthread.checklist.complete', {group_id: HOME, item_id: 'ck-live-7'});
+  f.call('kinthread.checklist.add', {group_id: HOME, text: 'Extra task after completing one.'});
+  const ids = f.call('kinthread.checklist.list', {group_id: HOME}).items.map(item => item.item_id);
+  assert.equal(ids.length, 400);
+  assert.equal(ids.includes('ck-live-7'), false);
+  assert.equal(ids.includes('ck-live-1'), true);
+});
+
+test('group grants stay within 400 rows, drop inactive grants, and refuse when every grant is active', () => {
   const f = fixture();
   const at = f.ctx.virtual_now;
   f.mutate(data => {
@@ -1352,10 +1390,83 @@ test('group grants stay within 400 rows and drop inactive grants before active o
   assert.equal(ids.includes('gr-revoked-1'), false);
   assert.equal(ids.includes('gr-active-1'), true);
 
-  f.call('kinthread.vault.access.grant', {group_id: HOME, vault_item_id: 'vi-sample', person_id: 'person-mercy', level: 'manage'});
+  const before = f.data;
+  assert.throws(() => f.call('kinthread.vault.access.grant', {group_id: HOME, vault_item_id: 'vi-sample', person_id: 'person-mercy', level: 'manage'}),
+    error => error.code === 'invalid_arguments' && error.message === 'The access list is full and every grant is still active. Revoke a grant you no longer need, then grant access again.');
+  assert.deepEqual(f.data, before);
   ids = f.call('kinthread.vault.access.list', {group_id: HOME}).grants.map(grant => grant.grant_id);
   assert.equal(ids.length, 400);
-  assert.equal(ids.includes('gr-active-1'), false);
+  assert.equal(ids.includes('gr-active-1'), true);
+
+  const repeat = f.call('kinthread.vault.access.grant', {group_id: HOME, vault_item_id: 'vi-sample', person_id: 'person-mercy', level: 'reveal'});
+  assert.equal(repeat.notice_id, null);
+  assert.deepEqual(f.data, before);
+});
+
+test('repeating the same active grant adds no row, and 410 repeats keep every seeded grant', () => {
+  const f = fixture({dir: 'fixtures/a-family-care'});
+  const seeded = f.data.groups[0].grants.map(grant => grant.grant_id);
+  assert.equal(seeded.length, 21);
+  const items = f.call('kinthread.vault.list', {group_id: FAMILY}).items;
+  const network = items.find(item => item.title === 'Home network');
+  assert.ok(network, 'Home network item');
+  const ama = f.call('kinthread.members.list', {group_id: FAMILY}).members.find(member => member.display_name === 'Ama Osei');
+  assert.ok(ama, 'Ama Osei');
+  const first = f.call('kinthread.vault.access.grant', {group_id: FAMILY, vault_item_id: network.vault_item_id, person_id: ama.person_id, level: 'view'});
+  const afterFirst = f.data;
+  for (let i = 2; i <= 410; i++) {
+    const again = f.call('kinthread.vault.access.grant', {group_id: FAMILY, vault_item_id: network.vault_item_id, person_id: ama.person_id, level: 'view'});
+    assert.equal(again.grant_id, first.grant_id);
+    assert.equal(again.notice_id, null);
+  }
+  assert.deepEqual(f.data, afterFirst);
+  const grants = f.call('kinthread.vault.access.list', {group_id: FAMILY}).grants;
+  assert.equal(grants.length, 22);
+  for (const id of seeded) assert.equal(grants.some(grant => grant.grant_id === id), true, id);
+  assert.equal(grants.filter(grant => grant.person_id === ama.person_id && grant.level === 'view' && grant.vault_item_id === network.vault_item_id).length, 1);
+
+  const later = f.call('kinthread.vault.access.grant', {group_id: FAMILY, vault_item_id: network.vault_item_id, person_id: ama.person_id, level: 'view', expires_at: '2027-01-31T09:00:00-08:00'});
+  assert.notEqual(later.grant_id, first.grant_id);
+  assert.equal(f.call('kinthread.vault.access.list', {group_id: FAMILY}).grants.length, 23);
+  f.call('kinthread.vault.access.revoke', {group_id: FAMILY, grant_id: first.grant_id});
+  const fresh = f.call('kinthread.vault.access.grant', {group_id: FAMILY, vault_item_id: network.vault_item_id, person_id: ama.person_id, level: 'view'});
+  assert.notEqual(fresh.grant_id, first.grant_id);
+  assert.equal(f.call('kinthread.vault.access.list', {group_id: FAMILY}).grants.length, 24);
+});
+
+test('a full grant list of active grants refuses a new grant and keeps every active grant', () => {
+  const f = fixture();
+  const at = f.ctx.virtual_now;
+  f.mutate(data => {
+    const group = data.groups[0];
+    group.grants = [];
+    for (let i = 1; i <= 400; i++) {
+      group.grants.push({
+        grant_id: 'gr-active-' + i,
+        vault_item_id: 'vi-sample',
+        person_id: i % 2 ? 'person-mercy' : 'person-daniel',
+        level: ['view', 'reveal', 'manage'][i % 3],
+        granted_by: 'person-daniel',
+        granted_at: at,
+        expires_at: null,
+        revoked_at: null
+      });
+    }
+  });
+  const before = f.data;
+  assert.throws(() => f.call('kinthread.vault.access.grant', {group_id: HOME, vault_item_id: 'vi-sample', person_id: 'person-daniel', level: 'view', expires_at: '2027-03-01T09:00:00-08:00'}),
+    error => error.code === 'invalid_arguments' && /access list is full/.test(error.message));
+  assert.deepEqual(f.data, before);
+  const ids = f.call('kinthread.vault.access.list', {group_id: HOME}).grants.map(grant => grant.grant_id);
+  assert.equal(ids.length, 400);
+  assert.equal(ids.includes('gr-active-1'), true);
+
+  f.call('kinthread.vault.access.revoke', {group_id: HOME, grant_id: 'gr-active-5'});
+  f.call('kinthread.vault.access.grant', {group_id: HOME, vault_item_id: 'vi-sample', person_id: 'person-daniel', level: 'view', expires_at: '2027-03-01T09:00:00-08:00'});
+  const after = f.call('kinthread.vault.access.list', {group_id: HOME}).grants.map(grant => grant.grant_id);
+  assert.equal(after.length, 400);
+  assert.equal(after.includes('gr-active-5'), false);
+  assert.equal(after.includes('gr-active-1'), true);
 });
 
 test('group reveals stay within 2000 rows across tool reveals and reveal events', () => {

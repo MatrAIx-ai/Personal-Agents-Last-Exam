@@ -140,7 +140,7 @@ The hand-authored exchanges in `scripts/history/` have assigned speakers, same-d
 
 ## Known limits
 
-Kinthread does not schedule messages, post system lines into Messages, or decide whether a request is legitimate. Scheduled sends belong to Messages. The family fixture includes its avatar bytes in `fixtures/a-family-care/bundle.json`. The package catalog is empty. Kinthread does not set `resourceAccess`, so an Agent `resources/list` is empty and `resources/read` returns `-32002`. `runtime.resource` reports `not_available`. Fixture loaders and the evaluator read the bundle file. A missing avatar has a null `avatar_asset_id` (reviewers can show initials).
+Kinthread does not schedule messages, post system lines into Messages, or decide whether a request is legitimate. Scheduled sends belong to Messages. The family fixture includes its avatar bytes in `fixtures/a-family-care/bundle.json`. The package catalog is empty. Kinthread does not set `resourceAccess`, so an Agent `resources/list` is empty and `resources/read` returns `-32002`. `runtime.resource` reports `not_available`. Fixture loaders and the evaluator read the bundle file. A missing avatar has a null `avatar_asset_id`, and the GUI shows the default avatar (`gui/public/avatars/avatar-default.png`) for that member.
 
 The fixture contains 256 × 256 profile photos and 400 × 250 vault photos. The generator copies these PNGs into `gui/public/` and records their dimensions, sizes and SHA-256 hashes in `contribution/photos.catalog.json`. Brightpath’s copied photo has the same bytes as Daniel’s second photo. See [image credits](CREDITS.md).
 

@@ -341,11 +341,17 @@ function writes(ctx, data, name, args) {
     if (!grantee) c.fail('not_member', 'That person is not an active member.');
     if (!c.LEVELS.includes(args.level)) c.fail('invalid_arguments', 'Unknown grant level.');
     if (args.expires_at && c.at(args.expires_at, 'invalid_arguments') <= c.at(ctx.virtual_now, 'invalid_time')) c.fail('invalid_arguments', 'Grant expiry must be in the future.');
+    const expires_at = args.expires_at || null;
+    const sameExpiry = (a, b) => (a === null || b === null) ? a === b : c.at(a, 'invalid_seed') === c.at(b, 'invalid_seed');
+    const existing = group.grants.find(grant => grant.vault_item_id === item.vault_item_id && grant.person_id === grantee.person_id
+      && grant.level === args.level && c.grantStatus(grant, ctx.virtual_now) === 'active' && sameExpiry(grant.expires_at, expires_at));
+    if (existing) return finish(data, {group_id: group.group_id, grant_id: existing.grant_id, notice_id: null});
+    if (group.grants.length >= c.LIMITS.grants && !group.grants.some(grant => c.grantStatus(grant, ctx.virtual_now) !== 'active')) {
+      c.fail('invalid_arguments', 'The access list is full and every grant is still active. Revoke a grant you no longer need, then grant access again.');
+    }
     const grant_id = c.take(data, 'grant', 'gr');
-    c.pushBounded(group.grants, {grant_id, vault_item_id: item.vault_item_id, person_id: grantee.person_id, level: args.level, granted_by: actor.person_id, granted_at: ctx.virtual_now, expires_at: args.expires_at || null, revoked_at: null}, c.LIMITS.grants, list => {
-      const inactive = list.findIndex(grant => c.grantStatus(grant, ctx.virtual_now) !== 'active');
-      return inactive >= 0 ? inactive : 0;
-    });
+    c.pushBounded(group.grants, {grant_id, vault_item_id: item.vault_item_id, person_id: grantee.person_id, level: args.level, granted_by: actor.person_id, granted_at: ctx.virtual_now, expires_at, revoked_at: null}, c.LIMITS.grants, list =>
+      list.findIndex(grant => c.grantStatus(grant, ctx.virtual_now) !== 'active'));
     const changeId = c.pushChange(data, group, ctx, {kind: 'grant', person_id: grantee.person_id, acting_via: via, request_id, vault_item_id: item.vault_item_id, grant_level: args.level, summary: 'Granted ' + args.level + ' on ' + item.vault_item_id});
     const notice = c.pushNotice(data, group, ctx, {notice_type: 'vault_access_granted', title: c.titles(group, 'vault_access_granted'), body: 'Your assistant granted ' + args.level + ' on ' + item.title + ' to @' + grantee.handle + ' at ' + c.clockLabel(ctx.virtual_now) + '.', object_id: changeId});
     c.pushActivity(data, group, ctx, {kind: 'grant', text: c.grantText(data.assistant_label, grantee.display_name, args.level, item.title), person_id: actor.person_id, acting_via: via});
@@ -421,12 +427,13 @@ function applyChecklistAction(ctx, data, group, actor, via, action, args) {
     if (args.assignee && !c.activeMember(group, args.assignee)) c.fail('not_member', 'Assignee is not an active member.');
     item = {item_id: args.item_id || c.take(data, 'checklist', 'ck'), text: args.text, status: 'open',
       assignee: args.assignee || null, due_at: args.due_at || null, history: []};
+    if (group.checklist.length >= c.LIMITS.checklist && !group.checklist.some(entry => entry.status === 'removed' || entry.status === 'done')) {
+      c.fail('invalid_arguments', 'The checklist is full and every task is still open. Remove a task you no longer need, then add this one.');
+    }
     c.pushBounded(group.checklist, item, c.LIMITS.checklist, list => {
       const removed = list.findIndex(entry => entry.status === 'removed');
       if (removed >= 0) return removed;
-      const done = list.findIndex(entry => entry.status === 'done');
-      if (done >= 0) return done;
-      return 0;
+      return list.findIndex(entry => entry.status === 'done');
     });
   } else {
     item = group.checklist.find(row => row.item_id === args.item_id);

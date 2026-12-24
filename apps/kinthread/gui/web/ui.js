@@ -86,7 +86,6 @@ export function icon(name) {
   return svg;
 }
 
-const graphemes = new Intl.Segmenter(undefined, {granularity: 'grapheme'});
 export function avatar(member, large = false) {
   const name = member?.display_name || 'Your account';
   const size = large ? ' large' : '';
@@ -94,12 +93,8 @@ export function avatar(member, large = false) {
     return el('img', { class: 'avatar person' + size, src: '/avatars/' + encodeURIComponent(member.avatar_asset_id) + '.png',
       alt: name + ' profile picture' });
   }
-  const words = name.trim().split(/\s+/u);
-  const initials = [words[0], ...(words.length > 1 ? [words.at(-1)] : [])]
-    .map(word => graphemes.segment(word.toUpperCase()).containing(0)?.segment).join('');
-  let color = 0;
-  for (const char of member?.person_id || name) color = (color * 31 + char.codePointAt(0)) % 6;
-  return el('span', {class: 'avatar person tone-' + color + size, 'aria-hidden': 'true'}, initials);
+  return el('img', { class: 'avatar person default' + size, src: '/avatars/avatar-default.png',
+    alt: name + ' default profile picture' });
 }
 
 export function roleRestrictions(g, self, roles) {

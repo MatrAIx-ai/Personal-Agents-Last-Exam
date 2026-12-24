@@ -481,9 +481,17 @@ async function run() {
     await see('@priya-shah', drawer.locator('.identity'));
     await visible('.comparison');
     assert.equal(await page.locator('.comparison').count(), 3);
-    assert.equal(await drawer.locator('.identity .avatar').innerText(), 'PS');
+    assert.equal(await drawer.locator('.identity img.avatar').getAttribute('src'), '/avatars/avatar-default.png');
+    assert.equal(await drawer.locator('.identity .avatar').getAttribute('alt'), 'Priya Shah default profile picture');
+    assert.equal(await drawer.locator('.identity .avatar').innerText(), '');
+    const historyAvatars = await drawer.locator('.history-row .avatar').evaluateAll(nodes => nodes.map(n => n.getAttribute('src')));
+    assert.ok(historyAvatars.length > 0 && historyAvatars.every(src => src === '/avatars/avatar-default.png'), JSON.stringify(historyAvatars));
     await shots('05-identity');
     for (const label of ['Change role', 'Remove member', 'Transfer ownership']) assert.ok(await button(label).isDisabled());
+
+    await go('/groups/' + school.group_id + '/info');
+    const rowAvatars = await drawer.locator('.person-row .avatar').evaluateAll(nodes => nodes.map(n => n.getAttribute('src')));
+    assert.ok(rowAvatars.length > 0 && rowAvatars.every(src => src === '/avatars/avatar-default.png'), JSON.stringify(rowAvatars));
 
     await page.getByRole('link', { name: 'Vault', exact: true }).click();
     await drawer.locator('.vault-row').first().click();
