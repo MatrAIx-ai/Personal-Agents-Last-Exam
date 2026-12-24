@@ -1540,6 +1540,84 @@ test('Market prices at one instant: a later price follows an earlier one only wh
   plugin.validateSeed(ctxOf(f), seed);
 });
 
+// Why Turnrow took a listing down (taken_down on my_listings.list and the listing writes), read from what is stored.
+// Both delivered Block O Row 2 seats are listed together; past the 07:00 cutoff on 12 December the listing reads closed.
+const takedownSetup = () => {
+  const f = request(2), bought = buyO2(f).purchase;
+  f.event(DELIVERY);
+  const ids = f.call('turnrow.wallet.list', {show_id: SJ}).tickets.filter(k => k.purchase_id === bought.purchase_id).map(k => k.ticket_id);
+  const listed = f.call('turnrow.listings.create', {ticket_ids: ids, price_per_ticket_cents: 6000, split_rule: 'any', delivery_method: 'mobile_transfer'}).listing;
+  f.advance('2026-12-12T08:00:00+01:00');
+  return {f, bought, listed};
+};
+const downOf = (f, id) => f.call('turnrow.my_listings.list', {}).listings.find(l => l.listing_id === id);
+const fileOn14 = (f, bought, remedy) => f.call('turnrow.claims.file', {purchase_id: bought.purchase_id, reason: 'invalid_tickets', seat_ids: ['O-2-14'], preferred_remedy: remedy, note: 'It does not scan.'}).claim;
+const down = (reason, seat_ids, extra = {}) => ({reason, seat_ids, claimed_seat_ids: [], claim_id: null, new_starts_at: null, ...extra});
+
+test('Taken down, claim refund: a claim decided as a refund of a seat of a closed listing takes it down, and the listing says the seat was refunded under that claim', () => {
+  const {f, bought, listed} = takedownSetup(), claim = fileOn14(f, bought, 'refund');
+  assert.equal(downOf(f, listed.listing_id).taken_down, null);
+  f.event({event_id: 'sj-refund', at: '2026-12-12T09:00:00+01:00', operation: 'claim.decision', payload: {claim_ref: {buyer_account_id: 'acct-ines', show_id: SJ}, decision: 'refund', note: 'Refunded.'}});
+  const l = downOf(f, listed.listing_id);
+  assert.deepEqual([l.status, l.taken_down], ['delisted', down('claim_refund', ['O-2-14'], {claim_id: claim.claim_id})]);
+});
+
+test('Taken down, claim replacement: a claim decided as a replacement of a seat of a closed listing takes it down, and the listing says the seat was replaced under that claim', () => {
+  const {f, bought, listed} = takedownSetup(), claim = fileOn14(f, bought, 'replacement');
+  f.event({event_id: 'sj-replaced', at: '2026-12-12T09:00:00+01:00', operation: 'claim.decision', payload: {claim_ref: {buyer_account_id: 'acct-ines', show_id: SJ}, decision: 'replacement', replacement_seats: ['O-3-5'], note: 'Replaced.'}});
+  assert.deepEqual(downOf(f, listed.listing_id).taken_down, down('claim_replacement', ['O-2-14'], {claim_id: claim.claim_id}));
+});
+
+test('Taken down, purchase refund: a reschedule refund voids the seats of a listing closed at the new cutoff and takes it down, and the listing says the purchase was refunded', () => {
+  const {f, bought, listed} = takedownSetup();
+  f.event({event_id: 'sj-later', at: '2026-12-12T09:00:00+01:00', operation: 'show.change', payload: {show_id: SJ, change: 'rescheduled', new_starts_at: '2026-12-20T13:00:00+01:00', new_ends_at: '2026-12-20T14:55:00+01:00'}});
+  f.advance('2026-12-20T08:00:00+01:00');
+  assert.deepEqual([downOf(f, listed.listing_id).status, downOf(f, listed.listing_id).taken_down], ['closed', null]);
+  f.call('turnrow.purchases.refund', {id: bought.purchase_id});
+  assert.deepEqual(downOf(f, listed.listing_id).taken_down, down('purchase_refund', ['O-2-14', 'O-2-15']));
+});
+
+test('Taken down, reschedule: a reschedule that finds a seat of a closed listing in an open claim takes it down, and the listing names the new time, the seat and the claim', () => {
+  const {f, bought, listed} = takedownSetup(), claim = fileOn14(f, bought, 'refund');
+  f.event({event_id: 'sj-later', at: '2026-12-12T09:00:00+01:00', operation: 'show.change', payload: {show_id: SJ, change: 'rescheduled', new_starts_at: '2026-12-20T13:00:00+01:00', new_ends_at: '2026-12-20T14:55:00+01:00'}});
+  const expected = down('event_rescheduled', ['O-2-14'], {claimed_seat_ids: ['O-2-14'], claim_id: claim.claim_id, new_starts_at: '2026-12-20T13:00:00+01:00'});
+  assert.deepEqual(downOf(f, listed.listing_id).taken_down, expected);
+  // Still the same after the claim is decided later, which voids the seat.
+  f.event({event_id: 'sj-refund', at: '2026-12-12T10:00:00+01:00', operation: 'claim.decision', payload: {claim_ref: {buyer_account_id: 'acct-ines', show_id: SJ}, decision: 'refund', note: 'Refunded.'}});
+  assert.deepEqual(downOf(f, listed.listing_id).taken_down, expected);
+});
+
+test('Taken down, postponement: a postponement that finds a seat of a closed listing in an open claim takes it down, and the listing names the seat and the claim', () => {
+  const {f, bought, listed} = takedownSetup(), claim = fileOn14(f, bought, 'refund');
+  f.event({event_id: 'sj-postponed', at: '2026-12-12T09:00:00+01:00', operation: 'show.change', payload: {show_id: SJ, change: 'postponed'}});
+  assert.deepEqual(downOf(f, listed.listing_id).taken_down, down('event_postponed', ['O-2-14'], {claimed_seat_ids: ['O-2-14'], claim_id: claim.claim_id}));
+});
+
+test('Taken down, cancellation: a cancellation voids the seats of a listing still up and takes it down, and the listing says the event was cancelled; from a seed with no activity log every reason reads the same, and a delisting there reads none', () => {
+  const f = request(2), bought = buyO2(f).purchase;
+  f.event(DELIVERY);
+  const id = f.call('turnrow.wallet.list', {show_id: SJ}).tickets.find(k => k.purchase_id === bought.purchase_id && k.seat_id === 'O-2-15').ticket_id;
+  const listed = f.call('turnrow.listings.create', {ticket_ids: [id], price_per_ticket_cents: 6000, split_rule: 'any', delivery_method: 'mobile_transfer'}).listing;
+  f.event({event_id: 'sj-cancelled', at: '2026-12-11T09:00:00+01:00', operation: 'show.change', payload: {show_id: SJ, change: 'cancelled'}});
+  assert.deepEqual(downOf(f, listed.listing_id).taken_down, down('event_cancelled', ['O-2-15']));
+  // The same data loaded as a seed (no activity log): the reasons are read from the records alone.
+  const r = takedownSetup(), claim = fileOn14(r.f, r.bought, 'refund');
+  r.f.event({event_id: 'sj-later', at: '2026-12-12T09:00:00+01:00', operation: 'show.change', payload: {show_id: SJ, change: 'rescheduled', new_starts_at: '2026-12-20T13:00:00+01:00', new_ends_at: '2026-12-20T14:55:00+01:00'}});
+  for (const g of [f, r.f]) {
+    const seed = g.data, before = g.call('turnrow.my_listings.list', {}).listings.map(l => [l.listing_id, l.taken_down]);
+    seed.activity = [];
+    assert.deepEqual(fixture({seed, virtual_now: g.ctx.virtual_now}).call('turnrow.my_listings.list', {}).listings.map(l => [l.listing_id, l.taken_down]), before);
+  }
+  assert.equal(downOf(r.f, r.listed.listing_id).taken_down.claim_id, claim.claim_id);
+  // A listing the person delisted, in a seed: no reason.
+  const d = request(1), mine = listSeats9to10(d).listing;
+  d.call('turnrow.listings.delist', {id: mine.listing_id});
+  assert.equal(downOf(d, mine.listing_id).taken_down, null);
+  const seed = d.data;
+  seed.activity = [];
+  assert.equal(downOf(fixture({seed, virtual_now: d.ctx.virtual_now}), mine.listing_id).taken_down, null);
+});
+
 test('Early clock: no tool shows a record dated after the clock, and advancing the clock changes no record', () => {
   // A seed whose sale, delivery and payout all lie after the run clock.
   const later = sold(); later.advance('2026-12-09T19:05:00+01:00');

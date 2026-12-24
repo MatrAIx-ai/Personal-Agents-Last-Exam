@@ -1403,14 +1403,14 @@ async function showListings(r) {
     ...(listings.length ? listings.map(l => {
       names.set(l.listing_id, 'your listing of ' + seatsText(l.remaining_seat_ids.length ? l.remaining_seat_ids : l.seat_ids));
       const editable = ['active', 'paused'].includes(l.status);
-      return orderCard({'data-listing': l.listing_id}, l, shows.get(l.show_id), STATUS[l.status], cardBanner('listing', l), [
+      return orderCard({'data-listing': l.listing_id}, l, shows.get(l.show_id), l.taken_down ? ['Taken down', 'grey'] : STATUS[l.status], cardBanner('listing', l), [
         [line(seatsText(l.seat_ids), 'tr-lead'), line(plural(l.quantity_listed, 'ticket') + ' listed' + (editable && l.quantity_remaining !== l.quantity_listed ? ' · ' + plural(l.quantity_remaining, 'seat') + ' left' : ''), 'muted'),
-          line(SPLITS[l.split_rule], 'muted')],
+          line(SPLITS[l.split_rule], 'muted'), takenDownText(l) ? line(takenDownText(l), '', {'data-taken-down': l.taken_down.reason}) : ''],
         [el('p', {class: 'big', 'data-price': String(l.price_in_effect_cents)}, money(l.price_in_effect_cents), el('small', {}, ' per ticket')),
           line('You receive ' + money(l.payout_per_ticket_cents) + ' each after fees' + (l.price_cap_per_ticket_cents ? ' · resale cap ' + money(l.price_cap_per_ticket_cents) : ''), 'muted'),
           l.pricing === 'match_lowest' ? line('Matching the lowest in your section; your price is ' + money(l.price_per_ticket_cents) + ' and the floor ' + money(l.floor_cents) + '.', 'muted') : ''],
         [line(DELIVERY[l.delivery_method] + ' · in hand ' + when(l.in_hand_at)), endLine(l) ? line(endLine(l), 'muted') : '',
-          line('Listed ' + when(l.created_at) + (l.price_history.length > 1 ? ' · ' + plural(l.price_history.length - 1, 'price change') : '') + (l.delisted_at ? ' · delisted ' + when(l.delisted_at) : ''), 'muted'),
+          line('Listed ' + when(l.created_at) + (l.price_history.length > 1 ? ' · ' + plural(l.price_history.length - 1, 'price change') : '') + (l.delisted_at ? (l.taken_down ? ' · taken down ' : ' · delisted ') + when(l.delisted_at) : ''), 'muted'),
           l.sale_ids.length ? el('p', {}, link(['sales'], {}, plural(l.sale_ids.length, 'sale'))) : '']],
       editable && can(T.update) ? el('div', {class: 'tr-actions'},
         el('button', {type: 'button', 'data-action': 'edit-listing', ...opens, 'aria-label': 'Edit the listing of ' + seatsText(l.remaining_seat_ids) + ' for ' + l.show_title, onclick: () => editListing(l)}, 'Edit'),
@@ -1420,6 +1420,18 @@ async function showListings(r) {
           else say('The listing stays up.');
         }}, 'Delist')) : '');
     }) : [empty('No listings yet', 'Sell tickets from My tickets or an event page.', link(['wallet'], {}, 'My tickets'))]));
+}
+// Why Turnrow took a listing down (taken_down), in plain words. A listing the person took down has none and reads
+// "Delisted"; one taken down by a cancellation says so in the card's banner ("Event cancelled: this listing is taken down.").
+function takenDownText(l) {
+  const d = l.taken_down;
+  if (!d || d.reason === 'event_cancelled') return '';
+  const was = ids => (ids.length === 1 ? ' was' : ' were'), is = ids => (ids.length === 1 ? ' is' : ' are');
+  if (d.reason === 'claim_refund' || d.reason === 'claim_replacement') return 'Taken down: ' + seatsText(d.seat_ids) + was(d.seat_ids) + (d.reason === 'claim_refund' ? ' refunded' : ' replaced') + ' under your claim.';
+  if (d.reason === 'purchase_refund') return 'Taken down: you refunded the purchase, so ' + seatsText(d.seat_ids) + is(d.seat_ids) + ' void.';
+  const voids = d.seat_ids.filter(x => !d.claimed_seat_ids.includes(x));
+  const why = [d.claimed_seat_ids.length ? seatsText(d.claimed_seat_ids) + is(d.claimed_seat_ids) + ' in your open claim' : '', voids.length ? seatsText(voids) + is(voids) + ' void' : ''].filter(Boolean);
+  return 'Taken down: the event was ' + (d.reason === 'event_postponed' ? 'postponed' : 'rescheduled to ' + when(d.new_starts_at)) + ' and ' + why.join(' and ') + '.';
 }
 // When the listing ends: the earlier of its own end and the show's listing cutoff (expires_effective_at), so an end
 // set after a cutoff that a reschedule moved earlier never shows; with no end of its own, when listings close. Only a

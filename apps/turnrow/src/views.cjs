@@ -148,6 +148,33 @@ function ticketOut(S, k) {
 // A listing ends at the earlier of its expires_at and the show's listing cutoff (ownState reads it expired or closed
 // then): expires_effective_at, as price alerts give it.
 const effectiveEnd = (expiresAt, cutoffAt) => [expiresAt, cutoffAt].filter(x => x !== null).sort((x, y) => instant(x) - instant(y))[0] ?? null;
+// Why Turnrow took a listing down, worked out at read time from what is stored at its delisted_at (takedown.cjs names
+// the cases): its unsold tickets voided then (a cancellation; a claim decided then as a refund or a replacement; else a
+// refund of the purchase), or else a postponement or reschedule then that found a seat of it in an open claim or void.
+// Null for a listing still up and for one the person took down (turnrow.listings.delist, in the activity log).
+function takenDown(S, l) {
+  if (l.delisted_at === null || S.data.activity.some(r => r.action === 'turnrow.listings.delist' && r.object_id === l.listing_id)) return null;
+  const t = instant(l.delisted_at), o = ownState(S, l), seatIds = ks => ks.map(k => k.seat_id).sort(seatOrder);
+  const out = (reason, ks, extra = {}) => ({reason, seat_ids: seatIds(ks), claimed_seat_ids: [], claim_id: null, new_starts_at: null, ...extra});
+  const voided = o.remaining.filter(k => k.voided_at !== null && instant(k.voided_at) === t);
+  if (voided.length) {
+    if (voided.some(k => k.void_reason === 'show_cancelled')) return out('event_cancelled', voided);
+    const decided = S.data.claims.find(c => c.decided_at !== null && instant(c.decided_at) === t && ['refund', 'replacement'].includes(c.decision)
+      && voided.some(k => k.purchase_id === c.purchase_id && c.seat_ids.includes(k.seat_id)));
+    if (decided) return out(decided.decision === 'refund' ? 'claim_refund' : 'claim_replacement', voided, {claim_id: decided.claim_id});
+    return voided.some(k => k.void_reason === 'refunded') ? out('purchase_refund', voided) : null;
+  }
+  const change = S.idx.shows.get(l.show_id).changes.find(ch => instant(ch.at) === t && ch.change !== 'cancelled');
+  if (!change) return null;
+  // A claim open when the change came: filed by then, and not ended before it.
+  const openAt = k => S.data.claims.find(c => c.purchase_id === k.purchase_id && c.seat_ids.includes(k.seat_id) && instant(c.filed_at) <= t
+    && [c.decided_at, c.withdrawn_at, c.closed_at].every(x => x === null || instant(x) >= t));
+  const live = o.remaining.filter(k => k.voided_at === null || instant(k.voided_at) > t);
+  const claimed = live.filter(openAt), stale = o.remaining.filter(k => k.voided_at !== null && instant(k.voided_at) < t);
+  if (!claimed.length && !stale.length) return null;
+  return out(change.change === 'postponed' ? 'event_postponed' : 'event_rescheduled', [...claimed, ...stale],
+    {claimed_seat_ids: seatIds(claimed), claim_id: claimed.length ? openAt(claimed[0]).claim_id : null, new_starts_at: change.new_starts_at});
+}
 function listingOut(S, l) {
   const o = ownState(S, l), {show: s, venue, at} = show(S, l.show_id), seatsAll = o.tickets.map(k => k.seat_id).sort(seatOrder);
   const fee = P.sellerFee(S.fees, o.price);
@@ -157,7 +184,7 @@ function listingOut(S, l) {
     floor_cents: o.terms.floor_cents, price_in_effect_cents: o.price, match_lowest: o.match, split_rule: o.terms.split_rule,
     delivery_method: l.delivery_method, in_hand_at: o.terms.in_hand_at, expires_at: o.terms.expires_at, listing_cutoff_at: at.cutoff_at,
     expires_effective_at: effectiveEnd(o.terms.expires_at, at.cutoff_at), created_at: l.created_at,
-    delisted_at: l.delisted_at, price_cap_per_ticket_cents: P.capCents(s, o.section_id), seller_fee_per_ticket_cents: fee,
+    delisted_at: l.delisted_at, taken_down: takenDown(S, l), price_cap_per_ticket_cents: P.capCents(s, o.section_id), seller_fee_per_ticket_cents: fee,
     payout_per_ticket_cents: o.price - fee,
     price_history: l.price_history.map(h => ({at: h.at, price_per_ticket_cents: h.price_per_ticket_cents, pricing: h.pricing,
       floor_cents: h.floor_cents, split_rule: h.split_rule, in_hand_at: h.in_hand_at, expires_at: h.expires_at})),

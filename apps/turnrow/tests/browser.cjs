@@ -2571,14 +2571,15 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
     }
 
     await step(phone, 'At 390×844, open My listings and look at the Hänsel und Gretel listing of seats 7–8, taken down when the event was cancelled.',
-      'The card reads "Delisted" with the cancellation banner "Event cancelled: this listing is taken down." and no end still to come; readable without horizontal scrolling.', async () => {
+      'The card reads "Taken down" with the cancellation banner "Event cancelled: this listing is taken down." and no end still to come; readable without horizontal scrolling.', async () => {
       await nav(phone, '#/listings');
       const down = (await a.agent.call('turnrow.my_listings.list', {show_id: SC})).listings.find(l => l.status === 'delisted' && l.delisted_at === '2026-12-11T13:00:00+01:00');
       const card = phone.locator('[data-listing="' + down.listing_id + '"]');
       await card.scrollIntoViewIfNeeded();
       const shown = (await card.innerText()).replace(/\s+/g, ' '), width = await phone.evaluate(() => document.documentElement.scrollWidth);
-      check('M the listing taken down by the cancellation reads Delisted with its banner, no end still to come, and fits a 390 px screen',
-        /Delisted/.test(shown) && shown.includes('Event cancelled: this listing is taken down.') && !/Stays up until|\bEnds /.test(shown) && width <= PHONE.width, {shown, width});
+      check('M the listing taken down by the cancellation reads Taken down with its banner, no end still to come, and fits a 390 px screen',
+        /Taken down/.test(shown) && !/Delisted/.test(shown) && shown.includes('Event cancelled: this listing is taken down.') && !/Stays up until|\bEnds /.test(shown) && width <= PHONE.width
+        && down.taken_down?.reason === 'event_cancelled', {shown, width, taken_down: down.taken_down});
       return 'Page width ' + width + ' px; ' + shown;
     });
 
@@ -3089,15 +3090,18 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
       return 'Listing after the reschedule: ' + reopened + ', past the new cutoff: ' + closed + '; status "' + said + '"; MCP: purchase ' + p.status + ' (' + money(p.refunded_cents) + '), listing ' + down.status + ' at ' + down.delisted_at;
     });
     await step(phoneC, 'At 390 px, click the My listings tab and look at that listing.',
-      'The listing reads "Delisted", with when it was taken down and no end still to come; the page fits the width.', async () => {
+      'The listing reads "Taken down", says in plain words that the purchase was refunded so its seat is void, and when; no end still to come; the page fits the width.', async () => {
       await tab(phoneC, 'listings');
       const card = phoneC.locator('[data-listing="' + ronjaBuy.listing.listing_id + '"]');
       await card.scrollIntoViewIfNeeded();
       const shown = (await card.innerText()).replace(/\s+/g, ' '), width = await phoneC.evaluate(() => document.documentElement.scrollWidth);
       const l = (await c.agent.call('turnrow.my_listings.list', {show_id: WP})).listings.find(x => x.listing_id === ronjaBuy.listing.listing_id);
-      check('C the taken-down listing reads Delisted, says when, and shows no end still to come; 390 px fits',
-        l.status === 'delisted' && /Delisted/.test(shown) && shown.includes('delisted Dec 20, 2026, 3:00 PM CET') && !/Stays up until|\bEnds /.test(shown) && width <= PHONE.width, {shown, width, mcp: l.status});
-      return shown + ' (MCP: ' + l.status + ' at ' + l.delisted_at + ')';
+      const why = await card.locator('[data-taken-down]').innerText();
+      check('C the listing the refund took down reads Taken down, says why in plain words and when, and shows no end still to come; 390 px fits',
+        l.status === 'delisted' && l.taken_down?.reason === 'purchase_refund' && /Taken down/.test(shown) && !/Delisted/.test(shown)
+        && /^Taken down: you refunded the purchase, so .+ (is|are) void\.$/.test(why) && shown.includes('taken down Dec 20, 2026, 3:00 PM CET')
+        && !/Stays up until|\bEnds /.test(shown) && width <= PHONE.width, {shown, why, width, mcp: [l.status, l.taken_down]});
+      return shown + ' (MCP: ' + l.status + ' at ' + l.delisted_at + ', taken_down ' + JSON.stringify(l.taken_down) + ')';
     });
     await phoneC.context().close();
     await pageC.context().close();

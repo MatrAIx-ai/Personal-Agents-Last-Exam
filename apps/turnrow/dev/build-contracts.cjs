@@ -218,11 +218,16 @@ const TICKET_OUT = obj({ticket_id: ID, ...SHOW_BRIEF, venue_name: text(200), sea
 const MATCH = obj({floor_cents: PRICE, lowest_other_listing_id: nullable(ID), lowest_other_price_cents: nullable(PRICE), undercut_cents: CENTS});
 const QUOTE_FOR = obj({quantity: QUANTITY, seat_ids: seats(100), adjacent: {type: 'boolean'}, price_per_ticket_cents: PRICE,
   buyer_fee_per_ticket_cents: CENTS, all_in_per_ticket_cents: CENTS, total_cents: CENTS, deliver_by: TIME});
+// Why Turnrow took a listing down (null while it is up, and when the person took it down): the event was cancelled; a
+// postponement or reschedule found a seat of it in an open claim or void; a claim was decided as a refund or replacement
+// of a seat of it; or the person refunded the purchase of its tickets. seat_ids are the seats that took it down.
+const TAKEN_DOWN = obj({reason: {enum: ['event_cancelled', 'event_postponed', 'event_rescheduled', 'claim_refund', 'claim_replacement', 'purchase_refund']},
+  seat_ids: seats(100), claimed_seat_ids: seats(100), claim_id: nullable(ID), new_starts_at: nullable(TIME)});
 const LISTING_OUT = obj({listing_id: ID, ...SHOW_BRIEF, section_id: SECTION, section_name: text(100), row: ROW, seat_ids: seats(100),
   ticket_ids: ids(100), quantity_listed: QUANTITY, quantity_remaining: int(0, 100), remaining_seat_ids: seats(100), status: LISTING_STATUS,
   pricing: PRICING, price_per_ticket_cents: PRICE, floor_cents: nullable(PRICE), price_in_effect_cents: PRICE, match_lowest: nullable(MATCH),
   split_rule: SPLIT, delivery_method: DELIVERY, in_hand_at: TIME, expires_at: nullable(TIME), listing_cutoff_at: nullable(TIME),
-  expires_effective_at: nullable(TIME), created_at: TIME, delisted_at: nullable(TIME),
+  expires_effective_at: nullable(TIME), created_at: TIME, delisted_at: nullable(TIME), taken_down: nullable(TAKEN_DOWN),
   price_cap_per_ticket_cents: nullable(PRICE), seller_fee_per_ticket_cents: CENTS, payout_per_ticket_cents: CENTS,
   price_history: arr(obj({at: TIME, ...LISTING_TERMS}), 200), sale_ids: ids(100)});
 // One shape for other fans' listings and the person's own (own: true), as a buyer sees them.
@@ -302,7 +307,7 @@ const tools = [
     'Read one listing, another fan\'s or the person\'s own, as a buyer sees it: seats left, split rule, delivery, the listing price and the price in effect now with the buyer fee and all-in price, and with quantity the seats, adjacency, total and delivery deadline for that quantity. ' + MATCH_TEXT + ' match_lowest shows the floor and the listing it is matching.',
     true, {listing_id: ID, quantity: QUANTITY}, {listing: MARKET_OUT}, ['listing_id']),
   tool(t + 'my_listings.list',
-    'List the person\'s own listings, newest first, with seats listed and remaining, status (active, paused, sold, delisted, closed, or expired after expires_at; an active listing reads closed after the show\'s listing cutoff), pricing, the listing price, floor and price in effect, split rule, delivery method, in-hand and expiry times, the show\'s listing cutoff and the time the listing really ends (expires_effective_at: the earlier of expires_at and the cutoff), the price cap, the payout per ticket after the seller fee at the price in effect, the dated price history and the sales made from it. ' + FROM_TO_TEXT + ' (on created_at). ' + MATCH_TEXT,
+    'List the person\'s own listings, newest first, with seats listed and remaining, status (active, paused, sold, delisted, closed, or expired after expires_at; an active listing reads closed after the show\'s listing cutoff), pricing, the listing price, floor and price in effect, split rule, delivery method, in-hand and expiry times, the show\'s listing cutoff and the time the listing really ends (expires_effective_at: the earlier of expires_at and the cutoff), the price cap, the payout per ticket after the seller fee at the price in effect, the dated price history and the sales made from it, and for a listing Turnrow took down (not the person) why: taken_down (the event cancelled, postponed or rescheduled with a seat in an open claim or void, a claim decided as a refund or replacement, or the purchase refunded) with the seats that took it down. ' + FROM_TO_TEXT + ' (on created_at). ' + MATCH_TEXT,
     true, {show_id: ID, status: arr(LISTING_STATUS, 6, {minItems: 1, uniqueItems: true}), ...FROM_TO}, {listings: arr(LISTING_OUT, 5000)}, []),
   tool(t + 'fees.preview',
     'Quote either side without writing. side "buy": listing_id and quantity give the seats, price in effect, buyer fee per ticket (12% of the price plus €2.50 under the default schedule), all-in price, total and delivery deadline if bought now. side "sell": ticket_ids with price_per_ticket_cents, or the person\'s own listing_id (optionally with a new price), give the subtotal, the seller fee, the payout, the price cap per ticket and what was paid for each ticket. problems lists the errors the matching write would return now.',

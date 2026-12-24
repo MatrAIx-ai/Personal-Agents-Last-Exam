@@ -1921,7 +1921,7 @@
   },
   {
     "name": "turnrow.my_listings.list",
-    "description": "List the person's own listings, newest first, with seats listed and remaining, status (active, paused, sold, delisted, closed, or expired after expires_at; an active listing reads closed after the show's listing cutoff), pricing, the listing price, floor and price in effect, split rule, delivery method, in-hand and expiry times, the show's listing cutoff and the time the listing really ends (expires_effective_at: the earlier of expires_at and the cutoff), the price cap, the payout per ticket after the seller fee at the price in effect, the dated price history and the sales made from it. from and to are inclusive calendar dates in the account's time zone. (on created_at). Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans' listings count, never the person's own.",
+    "description": "List the person's own listings, newest first, with seats listed and remaining, status (active, paused, sold, delisted, closed, or expired after expires_at; an active listing reads closed after the show's listing cutoff), pricing, the listing price, floor and price in effect, split rule, delivery method, in-hand and expiry times, the show's listing cutoff and the time the listing really ends (expires_effective_at: the earlier of expires_at and the cutoff), the price cap, the payout per ticket after the seller fee at the price in effect, the dated price history and the sales made from it, and for a listing Turnrow took down (not the person) why: taken_down (the event cancelled, postponed or rescheduled with a seat in an open claim or void, a claim decided as a refund or replacement, or the purchase refunded) with the seats that took it down. from and to are inclusive calendar dates in the account's time zone. (on created_at). Under match_lowest the price in effect is the larger of floor_cents and the smaller of the listing price and €1.00 below the cheapest other active listing in the same section of the show; only other fans' listings count, never the person's own.",
     "read_only": true,
     "scope": "turnrow.my_listings.list",
     "resource_target": "current account",
@@ -2232,6 +2232,76 @@
                   }
                 ]
               },
+              "taken_down": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "reason": {
+                        "enum": [
+                          "event_cancelled",
+                          "event_postponed",
+                          "event_rescheduled",
+                          "claim_refund",
+                          "claim_replacement",
+                          "purchase_refund"
+                        ]
+                      },
+                      "seat_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+                        },
+                        "maxItems": 100,
+                        "uniqueItems": true
+                      },
+                      "claimed_seat_ids": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+                        },
+                        "maxItems": 100,
+                        "uniqueItems": true
+                      },
+                      "claim_id": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "new_starts_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "reason",
+                      "seat_ids",
+                      "claimed_seat_ids",
+                      "claim_id",
+                      "new_starts_at"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "price_cap_per_ticket_cents": {
                 "anyOf": [
                   {
@@ -2361,6 +2431,7 @@
               "expires_effective_at",
               "created_at",
               "delisted_at",
+              "taken_down",
               "price_cap_per_ticket_cents",
               "seller_fee_per_ticket_cents",
               "payout_per_ticket_cents",
@@ -4908,6 +4979,76 @@
                 }
               ]
             },
+            "taken_down": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "enum": [
+                        "event_cancelled",
+                        "event_postponed",
+                        "event_rescheduled",
+                        "claim_refund",
+                        "claim_replacement",
+                        "purchase_refund"
+                      ]
+                    },
+                    "seat_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+                      },
+                      "maxItems": 100,
+                      "uniqueItems": true
+                    },
+                    "claimed_seat_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+                      },
+                      "maxItems": 100,
+                      "uniqueItems": true
+                    },
+                    "claim_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "new_starts_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "seat_ids",
+                    "claimed_seat_ids",
+                    "claim_id",
+                    "new_starts_at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "price_cap_per_ticket_cents": {
               "anyOf": [
                 {
@@ -5037,6 +5178,7 @@
             "expires_effective_at",
             "created_at",
             "delisted_at",
+            "taken_down",
             "price_cap_per_ticket_cents",
             "seller_fee_per_ticket_cents",
             "payout_per_ticket_cents",
@@ -5478,6 +5620,76 @@
                 }
               ]
             },
+            "taken_down": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "enum": [
+                        "event_cancelled",
+                        "event_postponed",
+                        "event_rescheduled",
+                        "claim_refund",
+                        "claim_replacement",
+                        "purchase_refund"
+                      ]
+                    },
+                    "seat_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+                      },
+                      "maxItems": 100,
+                      "uniqueItems": true
+                    },
+                    "claimed_seat_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+                      },
+                      "maxItems": 100,
+                      "uniqueItems": true
+                    },
+                    "claim_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "new_starts_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "seat_ids",
+                    "claimed_seat_ids",
+                    "claim_id",
+                    "new_starts_at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "price_cap_per_ticket_cents": {
               "anyOf": [
                 {
@@ -5607,6 +5819,7 @@
             "expires_effective_at",
             "created_at",
             "delisted_at",
+            "taken_down",
             "price_cap_per_ticket_cents",
             "seller_fee_per_ticket_cents",
             "payout_per_ticket_cents",
@@ -5962,6 +6175,76 @@
                 }
               ]
             },
+            "taken_down": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "enum": [
+                        "event_cancelled",
+                        "event_postponed",
+                        "event_rescheduled",
+                        "claim_refund",
+                        "claim_replacement",
+                        "purchase_refund"
+                      ]
+                    },
+                    "seat_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+                      },
+                      "maxItems": 100,
+                      "uniqueItems": true
+                    },
+                    "claimed_seat_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Z0-9]{1,8}-[A-Z0-9]{1,3}-[1-9][0-9]{0,3}$"
+                      },
+                      "maxItems": 100,
+                      "uniqueItems": true
+                    },
+                    "claim_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "new_starts_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "seat_ids",
+                    "claimed_seat_ids",
+                    "claim_id",
+                    "new_starts_at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "price_cap_per_ticket_cents": {
               "anyOf": [
                 {
@@ -6091,6 +6374,7 @@
             "expires_effective_at",
             "created_at",
             "delisted_at",
+            "taken_down",
             "price_cap_per_ticket_cents",
             "seller_fee_per_ticket_cents",
             "payout_per_ticket_cents",
