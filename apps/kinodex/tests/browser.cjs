@@ -3042,13 +3042,13 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         await pg.waitForFunction(() => [...document.querySelectorAll('[data-photos] img')].every(i => i.complete), null, {timeout: 10000}).catch(() => {});
         const row = await pg.evaluate(() => { const sec = document.querySelector('[data-photos]'); if (!sec) return null;
           const hero = document.querySelector('.hero').getBoundingClientRect(), r = sec.getBoundingClientRect();
-          return {count: sec.dataset.photos, below: r.top >= hero.bottom, first: sec === document.querySelector('.cols > div > section'), head: sec.querySelector('.sec-head small')?.textContent,
+          return {count: sec.dataset.photos, below: r.top >= hero.bottom, first: sec === document.querySelector('.cols > div > section'), head: sec.querySelector('.sec-head small')?.textContent, more: !!sec.querySelector('[data-action=more-photos]'),
             tiles: [...sec.querySelectorAll('.photo-tile')].map(x => { const img = x.querySelector('img'); return {file: x.dataset.photo, ok: img.complete && img.naturalWidth > 0, alt: img.getAttribute('alt'),
               href: img.closest('a')?.getAttribute('href') || null, credit: x.querySelector('[data-action=photo-credit]')?.getAttribute('href'), name: x.querySelector('figcaption span')?.textContent}; })}; });
         const want = await expect(t);
         if (!row) { bad.push(width + ' ' + t.name + ': no Photos row'); continue; }
         const files = row.tiles.map(x => x.file);
-        if (!same(files, want.files) || !row.below || !row.first || row.head !== (files.length === 1 ? '1 photograph' : files.length + ' photographs')) bad.push(width + ' ' + t.name + ' files ' + JSON.stringify(files) + ' want ' + JSON.stringify(want.files));
+        if (!same(files, want.files) || !row.below || !row.first || row.head !== (files.length === 1 ? '1 photograph' : files.length + ' photographs') || row.more) bad.push(width + ' ' + t.name + ' files ' + JSON.stringify(files) + ' want ' + JSON.stringify(want.files) + (row.more ? ' with a "+N"' : ''));
         if (row.tiles.some((x, i) => !x.ok || !x.alt || !x.name || x.href !== want.links[i] || x.credit !== '#/credits/' + x.file.slice(2, -4))) bad.push(width + ' ' + t.name + ' tiles ' + JSON.stringify(row.tiles.filter(x => !x.ok || !x.alt).slice(0, 2)));
         if (await pg.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) bad.push(width + ' ' + t.name + ' sideways scroll');
         seen.push(width + ' ' + t.name + ': ' + files.length + ' photographs');
@@ -3064,39 +3064,51 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return seen.join('; ');
     });
     // The person page, as IMDb's name page: a Photos row of the person's portrait and the photographs of their titles, and
-    // each credit row with its title's photograph small. Three people: the family film's first-billed actor (a portrait),
-    // someone without a portrait, and the person with the most titles that have photographs.
+    // each credit row with its title's photograph small. A title's photograph is captioned with what it shows, from its own
+    // credit, and the title under it; the row holds seven places, the seventh a "+N" tile that opens the rest in place and
+    // stays open when the page is drawn anew. Three people: the family film's first-billed actor (a portrait), someone without
+    // a portrait, and the person with the most titles that have photographs.
     const filesOf = pid => new Set([IDX.people[pid]?.[0], ...SEED.credits.filter(c => c.person_id === pid).map(c => IDX.titles[c.title_id]?.[0])].filter(Boolean)).size;
     const PEOPLE3 = [STAR, NO_PORTRAIT.person_id, SEED.people.map(x => x.person_id).sort((x, y) => filesOf(y) - filesOf(x))[0]];
-    await step(g, 'At 1360 and at 390 px open the pages of ' + PEOPLE3.map(id => SEED.people.find(x => x.person_id === id).name).join(', ') + '.',
-      'Under the name, Photos: the person\'s portrait (when Kinodex has one), then the photograph of each of their titles by best billing and then the newest, each picture once and loaded, each with its Credit, a title\'s opening its page; every credit row shows its title\'s photograph small; nothing scrolls sideways.', async () => {
+    await step(g, 'At 1360 and at 390 px open the pages of ' + PEOPLE3.map(id => SEED.people.find(x => x.person_id === id).name).join(', ') + '; where Photos ends in a "+N" tile, click it, then click Refresh.',
+      'Under the name, Photos: the person\'s portrait (when Kinodex has one), then the photograph of each of their titles by best billing and then the newest, each picture once, captioned with who or what it shows and the title; with more than seven, six and a "+N" tile that opens the rest in place, which stay open after Refresh; every picture loaded, each with its Credit, a title\'s opening its page; every credit row shows its title\'s photograph small; nothing scrolls sideways.', async () => {
       const bad = [], seen = [];
+      const tilesOf = pg => pg.evaluate(() => { const sec = document.querySelector('[data-photos]'); if (!sec) return null;
+        return {next: document.querySelector('.person-hero')?.nextElementSibling === sec, head: sec.querySelector('.sec-head small')?.textContent, more: sec.querySelector('[data-action=more-photos]')?.innerText.replace(/\s+/g, ' ') || null,
+          height: Math.round(sec.getBoundingClientRect().height),
+          tiles: [...sec.querySelectorAll('.photo-tile')].map(x => { const img = x.querySelector('img'); return {file: x.dataset.photo, hidden: x.hidden, ok: img.complete && img.naturalWidth > 0, alt: img.getAttribute('alt'),
+            href: img.closest('a')?.getAttribute('href') || null, credit: x.querySelector('[data-action=photo-credit]')?.getAttribute('href'), shows: x.querySelector('[data-shows]')?.textContent, of: x.querySelector('[data-of]')?.textContent || null}; })}; });
+      const loadAll = async pg => { await pg.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 500) { scrollTo(0, y); await new Promise(r => setTimeout(r, 50)); } scrollTo(0, 0); });
+        await pg.waitForFunction(() => [...document.querySelectorAll('#page img')].filter(i => i.getClientRects().length).every(i => i.complete), null, {timeout: 15000}).catch(() => {}); };
       for (const [pg, width] of [[g, 1360], [g390, 390]]) for (const pid of PEOPLE3) {
         const pr = await a.agent.call('kinodex.people.get', {person_id: pid});
         const titles = pr.credits.slice().sort((x, y) => x.billing_order - y.billing_order || y.year - x.year).filter((c, i, all) => all.findIndex(x => x.title_id === c.title_id) === i);
+        // What each picture shows comes from its own credit (credits.json), the title from people.get.
         const want = [];
-        if (IDX.people[pid]) want.push({file: IDX.people[pid][0], name: pr.person.name, href: null});
-        for (const c of titles) { const f = IDX.titles[c.title_id]?.[0]; if (f && !want.some(x => x.file === f)) want.push({file: f, name: c.title_name, href: '#/title/' + c.title_id}); }
+        if (IDX.people[pid]) want.push({file: IDX.people[pid][0], shows: pr.person.name, of: null, href: null});
+        for (const c of titles) { const f = IDX.titles[c.title_id]?.[0]; if (f && !want.some(x => x.file === f)) want.push({file: f, shows: PIC_CREDITS[f].subject, of: c.title_name, href: '#/title/' + c.title_id}); }
+        const who = width + ' ' + pr.person.name, capped = want.length > 7;
         await route(pg, '#/person/' + pid);
-        await pg.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 500) { scrollTo(0, y); await new Promise(r => setTimeout(r, 50)); } scrollTo(0, 0); });
-        await pg.waitForFunction(() => [...document.querySelectorAll('#page img')].every(i => i.complete), null, {timeout: 15000}).catch(() => {});
-        const got = await pg.evaluate(() => { const sec = document.querySelector('[data-photos]');
-          return {next: document.querySelector('.person-hero')?.nextElementSibling === sec, head: sec?.querySelector('.sec-head small')?.textContent,
-            tiles: sec ? [...sec.querySelectorAll('.photo-tile')].map(x => { const img = x.querySelector('img'); return {file: x.dataset.photo, ok: img.complete && img.naturalWidth > 0, alt: img.getAttribute('alt'),
-              href: img.closest('a')?.getAttribute('href') || null, credit: x.querySelector('[data-action=photo-credit]')?.getAttribute('href'), name: x.querySelector('figcaption span')?.textContent}; }) : null,
-            rows: [...document.querySelectorAll('[data-filmography] .fil-row')].map(x => { const img = x.querySelector('[data-poster] img'); return {credit: x.dataset.creditId, poster: x.querySelector('[data-poster]')?.dataset.poster,
-              ok: !!img && img.complete && img.naturalWidth > 0, alt: img?.getAttribute('alt') || null, href: x.querySelector('[data-poster]')?.closest('a')?.getAttribute('href')}; }),
-            sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth}; });
-        const who = width + ' ' + pr.person.name;
-        if (!got.tiles || !got.next || !same(got.tiles.map(x => x.file), want.map(x => x.file)) || got.head !== (want.length === 1 ? '1 photograph' : want.length + ' photographs')) bad.push(who + ' photos ' + JSON.stringify(got.tiles?.map(x => x.file)) + ' want ' + JSON.stringify(want.map(x => x.file)));
-        else if (got.tiles.some((x, i) => !x.ok || !x.alt || x.name !== want[i].name || x.href !== want[i].href || x.credit !== '#/credits/' + x.file.slice(2, -4))) bad.push(who + ' tiles ' + JSON.stringify(got.tiles.filter((x, i) => !x.ok || x.name !== want[i].name || x.href !== want[i].href).slice(0, 2)));
+        const first = await tilesOf(pg);
+        if (!first || !first.next) { bad.push(who + ': no Photos row under the name'); continue; }
+        const visible = first.tiles.filter(x => !x.hidden).length;
+        if (capped ? visible !== 6 || first.more !== '+' + (want.length - 6) + ' more' : visible !== want.length || first.more !== null) bad.push(who + ' before: ' + visible + ' shown, more ' + JSON.stringify(first.more));
+        if (capped) await pg.click('[data-action=more-photos]');
+        await loadAll(pg);
+        const got = await tilesOf(pg);
+        if (got.more !== null || got.tiles.some(x => x.hidden) || !same(got.tiles.map(x => x.file), want.map(x => x.file)) || got.head !== (want.length === 1 ? '1 photograph' : want.length + ' photographs')) bad.push(who + ' photos ' + JSON.stringify(got.tiles.map(x => x.file)) + ' want ' + JSON.stringify(want.map(x => x.file)));
+        else if (got.tiles.some((x, i) => !x.ok || !x.alt || x.shows !== want[i].shows || x.of !== want[i].of || x.href !== want[i].href || x.credit !== '#/credits/' + x.file.slice(2, -4))) bad.push(who + ' tiles ' + JSON.stringify(got.tiles.filter((x, i) => !x.ok || x.shows !== want[i].shows || x.of !== want[i].of || x.href !== want[i].href).slice(0, 2)));
+        if (capped) { await route(pg, '#/person/' + pid); const again = await tilesOf(pg); if (again.more !== null || again.tiles.some(x => x.hidden)) bad.push(who + ': closed again after Refresh'); }
+        const rows = await pg.evaluate(() => [...document.querySelectorAll('[data-filmography] .fil-row')].map(x => { const img = x.querySelector('[data-poster] img'); return {credit: x.dataset.creditId, poster: x.querySelector('[data-poster]')?.dataset.poster,
+          ok: !!img && img.complete && img.naturalWidth > 0, alt: img?.getAttribute('alt') || null, href: x.querySelector('[data-poster]')?.closest('a')?.getAttribute('href')}; }));
         const byCredit = new Map(pr.credits.map(c => [c.credit_id, c]));
-        const wrongRows = got.rows.filter(x => { const c = byCredit.get(x.credit); return !c || x.poster !== c.title_id || !x.ok || x.alt !== IDX.titles[c.title_id][1] || x.href !== '#/title/' + c.title_id; });
-        if (got.rows.length !== pr.credits.length || wrongRows.length) bad.push(who + ' rows ' + got.rows.length + '/' + pr.credits.length + ' ' + JSON.stringify(wrongRows.slice(0, 2)));
-        if (got.sideways) bad.push(who + ' sideways scroll');
-        seen.push(who + ': ' + want.length + ' photographs, ' + got.rows.length + ' credit rows with posters');
+        const wrongRows = rows.filter(x => { const c = byCredit.get(x.credit); return !c || x.poster !== c.title_id || !x.ok || x.alt !== IDX.titles[c.title_id][1] || x.href !== '#/title/' + c.title_id; });
+        if (rows.length !== pr.credits.length || wrongRows.length) bad.push(who + ' rows ' + rows.length + '/' + pr.credits.length + ' ' + JSON.stringify(wrongRows.slice(0, 2)));
+        if (await pg.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) bad.push(who + ' sideways scroll');
+        const other = want.find(x => x.of && x.shows !== pr.person.name);
+        seen.push(who + ': ' + want.length + ' photographs' + (capped ? ' (6 and "+' + (want.length - 6) + '" in ' + first.height + ' px, then all in ' + got.height + ' px)' : '') + (other ? ', e.g. "' + other.shows + '" over "' + other.of + '"' : '') + ', ' + rows.length + ' credit rows with posters');
       }
-      check('The person page at 1360 and 390 px: under the name, Photos with the person\'s portrait and then each title\'s photograph once, loaded, each with its Credit, a title\'s opening its page; every credit row with its title\'s photograph (' + (bad.length ? bad.join('; ') : seen.join('; ')) + ')', bad.length === 0);
+      check('The person page at 1360 and 390 px: under the name, Photos with the person\'s portrait and then each title\'s photograph once, captioned with what it shows and the title, six and a "+N" that opens the rest in place and stays open past more than seven, loaded, each with its Credit, a title\'s opening its page; every credit row with its title\'s photograph (' + (bad.length ? bad.join('; ') : seen.join('; ')) + ')', bad.length === 0);
       return seen.join('; ');
     });
     await step(g, 'Open Picture credits and scroll to "Service logos".', 'Each service\'s logo with its Commons page, author and licence, as recorded with the picture.', async () => {
@@ -3108,8 +3120,9 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const svcs = (await a.agent.call('kinodex.services.list')).services;
       const wrong = rows.filter(x => { const c = PIC_CREDITS[x.file]; return !c || c.service_id !== x.id || x.name !== svcs.find(s => s.service_id === x.id)?.name || !x.text.includes(c.author)
         || !x.links.some(([t, h]) => t === c.title && h === c.source_url) || !x.links.some(([t, h]) => t === c.license && h === c.license_url); });
-      check('Picture credits lists every service logo with its Commons page, author and licence (' + rows.length + ' logos' + (wrong.length ? '; wrong ' + JSON.stringify(wrong.slice(0, 2)) : '') + ')',
-        rows.length === svcs.length && wrong.length === 0 && rows.every(x => x.ok));
+      const intro = await text(g, '[data-logo-credits] p.muted');
+      check('Picture credits lists every service logo with its Commons page, author and licence, in Kinodex\'s own words (' + rows.length + ' logos' + (wrong.length ? '; wrong ' + JSON.stringify(wrong.slice(0, 2)) : '') + ')',
+        rows.length === svcs.length && wrong.length === 0 && rows.every(x => x.ok) && !/IMDb|JustWatch|Letterboxd/i.test(intro));
       return rows.map(x => x.name + ': ' + PIC_CREDITS[x.file].subject + ', ' + PIC_CREDITS[x.file].license).join('; ');
     });
 

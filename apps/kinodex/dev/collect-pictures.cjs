@@ -228,13 +228,17 @@ async function main() {
   for (const [id, c] of [...assigned].sort(([a], [b]) => (a < b ? -1 : 1))) {
     const key = 't/' + id + '.jpg', t = titles.get(id), raw = await fetchRaw(c);
     resize(raw, path.join(out, key), c.kind !== 'title');
+    // The written file's sha256 and size are pinned in its credit; dev/check-pictures.cjs checks the bytes against them.
+    const bytes = fs.readFileSync(path.join(out, key));
     const subject = DESCRIPTIONS[c.title] || (c.kind === 'title' ? null : c.name);
     // A portrait's caption says it is a portrait, so it is not read as a still from the title.
     const alt = c.kind === 'title' ? (subject || 'Not yet described') : 'Portrait of ' + c.name + (c.kind === 'cast' ? (c.character ? ', who plays ' + c.character + ' in ' : ', in the cast of ') + t.name
       : ', ' + c.kind + ' of ' + t.name);
     credits[key] = {title: c.title.replace(/^File:/, ''), source_url: c.source, author: cleanAuthor(c.author), license: cleanLicense(c.license), license_url: c.license_url,
-      collected: COLLECTED, from: 'Wikimedia Commons', kind: c.kind, subject, person_id: c.person_id || null};
-    index.titles[id] = [key, alt + ' (photograph)'];
+      collected: COLLECTED, from: 'Wikimedia Commons', kind: c.kind, subject, person_id: c.person_id || null,
+      sha256: crypto.createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length};
+    // The file, its alt text, and what it shows (the credit's subject), which the page's Photos captions name.
+    index.titles[id] = [key, alt + ' (photograph)', subject];
     if (c.person_id && !index.people[c.person_id]) index.people[c.person_id] = [key, c.name + ' (photograph)'];
   }
   // The service logos are chosen by hand, not collected here (README, Pictures): their files in s/ and their entries are kept.

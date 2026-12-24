@@ -37,7 +37,7 @@ const sameVersion = (a, b) => !!a && !!b && a.epoch === b.epoch && a.revision ==
 const older = (a, b) => !!a && !!b && (a.epoch < b.epoch || (a.epoch === b.epoch && a.revision < b.revision));
 const pending = new Map(); // unchanged write -> request ID, so a retry after a lost or busy response cannot repeat it
 // Per-page choices that are not records: filters, revealed spoilers, an unsaved reorder or list being edited.
-const ui = {revealed: new Set(), guideSpoilers: new Set(), allSynopses: new Set()};
+const ui = {revealed: new Set(), guideSpoilers: new Set(), allSynopses: new Set(), morePhotos: new Set()};
 
 // ---------- styling ----------
 // The Host's content policy refuses style attributes and <style> elements; a constructed stylesheet is how an
@@ -220,7 +220,11 @@ const CSS2 = `
 .photo-tile{margin:0;min-width:0}
 .photo-tile img{display:block;width:100%;height:auto;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:var(--indigo-soft)}
 .photo-tile figcaption{display:flex;flex-direction:column;gap:1px;margin-top:5px;font-size:12px;line-height:1.3;color:var(--muted)}
-.photo-tile figcaption span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
+.photo-tile figcaption span,.photo-tile figcaption small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
+.photo-tile figcaption small{font-size:12px;color:var(--muted)}
+.photo-more{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;aspect-ratio:2/3;align-self:start;border:1px solid var(--line);border-radius:8px;background:var(--indigo-soft);color:var(--indigo);padding:0;cursor:pointer}
+.photo-more strong{font-size:22px}.photo-more small{font-size:12px}
+.photo-more:hover{background:#dcdaf3}
 .cast{display:flex;align-items:center;gap:12px}
 .cast .face{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--indigo-soft);color:var(--indigo);font-weight:700;font-size:17px;flex-shrink:0}
 .cast a{font-weight:600;text-decoration:none;color:var(--ink)}
@@ -1351,31 +1355,51 @@ async function readReviews(args) {
 }
 
 // IMDb's Photos row on a title or person page, from the credited files the page already has: nothing new is drawn or
-// collected for it. Each picture shows once, with the name under it and a Credit link to that file's entry on Picture
+// collected for it. Each picture shows once, with a caption under it and a Credit link to that file's entry on Picture
 // credits (every file is the photograph of the title it was collected for: t/<title id>.jpg); a picture with a page of its
 // own (a person, a title) opens it. A page with no picture has no row.
-const addPhoto = (tiles, file, alt, name, path) => { if (!tiles.some(x => x.file === file)) tiles.push({file, alt, name, path}); };
-const photoSection = tiles => tiles.length ? el('section', {class: 'section', 'data-photos': tiles.length}, head('Photos', el('small', {class: 'muted'}, plural(tiles.length, 'photograph'))),
-  el('div', {class: 'photo-row'}, ...tiles.map(x => {
+// name: who or what the picture shows; of: the title it is the photograph of, when that is not the page's own (person page).
+const addPhoto = (tiles, file, alt, name, path, of) => { if (!tiles.some(x => x.file === file)) tiles.push({file, alt, name, path, of}); };
+// As on IMDb, the row holds seven places: with more pictures than that, the seventh is a "+N" tile that opens the rest in
+// place. The row stays open while the person is on the page (ui.morePhotos, by row), also when the page is drawn anew.
+const PHOTO_PLACES = 7;
+function photoSection(tiles, key) {
+  if (!tiles.length) return null;
+  const shown = tiles.length <= PHOTO_PLACES || ui.morePhotos.has(key) ? tiles.length : PHOTO_PLACES - 1;
+  const figs = tiles.map((x, i) => {
     const img = el('img', {src: '/img/' + x.file, alt: x.alt, width: 360, height: 540, loading: 'lazy', decoding: 'async'});
-    return el('figure', {class: 'photo-tile', 'data-photo': x.file}, x.path ? link(x.path, {}, img) : img,
-      el('figcaption', {}, el('span', {title: x.name}, x.name), link(['credits', x.file.slice(2, -4)], {'data-action': 'photo-credit'}, 'Credit')));
-  }))) : null;
+    return el('figure', {class: 'photo-tile', 'data-photo': x.file, hidden: i >= shown}, x.path ? link(x.path, {}, img) : img,
+      el('figcaption', {title: x.of ? x.name + ' · ' + x.of : x.name}, el('span', {'data-shows': ''}, x.name), x.of ? el('small', {'data-of': ''}, x.of) : null,
+        link(['credits', x.file.slice(2, -4)], {'data-action': 'photo-credit'}, 'Credit')));
+  });
+  const rest = tiles.length - shown;
+  const more = rest ? el('button', {type: 'button', class: 'photo-more', 'data-action': 'more-photos', 'aria-label': 'Show ' + plural(rest, 'more photograph', 'more photographs'),
+    onclick: () => { ui.morePhotos.add(key); for (const f of figs) f.hidden = false; more.remove(); figs[shown].querySelector('a')?.focus(); }},
+  el('strong', {}, '+' + rest), el('small', {}, 'more')) : null;
+  return el('section', {class: 'section', 'data-photos': tiles.length}, head('Photos', el('small', {class: 'muted'}, plural(tiles.length, 'photograph'))),
+    el('div', {class: 'photo-row'}, ...figs, more));
+}
 // Under a title's hero: the title's own photograph, then the portraits Kinodex has of the people credited on it, in billing
 // order (the poster and Top cast show the same files).
 function photoRow(t, credits) {
   const tiles = [], own = pictures[t.title_id], shows = own && credits.find(c => portraits[c.person_id]?.[0] === own[0]);
   if (own) addPhoto(tiles, own[0], own[1], shows ? shows.person_name : caption(t.title_id), shows ? ['person', shows.person_id] : null);
   for (const c of credits) if (portraits[c.person_id]) addPhoto(tiles, portraits[c.person_id][0], portraits[c.person_id][1], c.person_name, ['person', c.person_id]);
-  return photoSection(tiles);
+  return photoSection(tiles, 'title:' + t.title_id);
 }
 // Under a person's name: their portrait, then the photograph of each title they are credited on, by their best billing and
-// then the newest (the order of Known for), each title once.
+// then the newest (the order of Known for), each title once. A title's photograph often shows someone else, or a place, so
+// its caption says what it shows, from the picture's own credit (index.json's third field), with the title on the line
+// under it ("Naomie Harris", "Skyfall"; together "Naomie Harris · Skyfall" as the caption's title). The person's own
+// portrait keeps their name.
 function personPhotos(person, titles) {
   const tiles = [], own = portraits[person.person_id];
   if (own) addPhoto(tiles, own[0], own[1], person.name, null);
-  for (const c of titles) if (pictures[c.title_id]) addPhoto(tiles, pictures[c.title_id][0], pictures[c.title_id][1], c.title_name, ['title', c.title_id]);
-  return photoSection(tiles);
+  for (const c of titles) {
+    const pic = pictures[c.title_id];
+    if (pic) addPhoto(tiles, pic[0], pic[1], pic[2] || c.title_name, ['title', c.title_id], pic[2] ? c.title_name : null);
+  }
+  return photoSection(tiles, 'person:' + person.person_id);
 }
 
 // A write page opened directly (a deep link or a reload) in a run whose policy allows reads only.
@@ -2438,7 +2462,7 @@ async function showPictureCredits(r) {
         el('p', {}, 'By ' + x.c.author + ' · ', x.c.license_url ? el('a', {href: x.c.license_url, target: '_blank', rel: 'noopener'}, x.c.license) : x.c.license, ' · Wikimedia Commons'))))),
     // The services are Kinodex's own, so each logo is a free picture from Commons chosen for it, credited the same way.
     logoRows.length ? el('section', {class: 'section', 'data-logo-credits': String(logoRows.length)}, head('Service logos', el('small', {class: 'muted'}, plural(logoRows.length, 'logo'))),
-      el('p', {class: 'muted'}, 'The streaming services in Kinodex are its own, so each one\'s logo is a free picture from Wikimedia Commons, chosen for it and shown wherever JustWatch and IMDb show a provider\'s logo.'),
+      el('p', {class: 'muted'}, 'The streaming services in Kinodex are its own, so each one\'s logo is a free picture from Wikimedia Commons, chosen for it.'),
       el('ul', {class: 'credit-list logo-credits'}, ...logoRows.map(x => el('li', {'data-picture': x.file, 'data-service': x.id},
         el('span', {class: 'svc'}, el('img', {src: '/img/' + x.file, alt: x.alt, width: 330, height: 330, loading: 'lazy', decoding: 'async'})),
         el('div', {}, el('h4', {}, serviceName(x.id)),

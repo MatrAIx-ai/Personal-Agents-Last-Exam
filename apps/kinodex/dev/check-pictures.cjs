@@ -7,7 +7,9 @@
 // credited on the title), and every person entry in index.json points at that person's portrait. Each service of the seeds has
 // one logo in gui/public/img/s/ (<service id>.png, 330x330 PNG as Commons renders it), checked the same way: a credit with a
 // Commons source page, a plainly named author, an allowed licence and a reviewed description, no Commons picture or bytes used
-// twice, nothing else in the folder, and an index.json entry naming the service. Exits 1 with the list of problems.
+// twice, nothing else in the folder, and an index.json entry naming the service; a logo is credited as Twemoji by Twitter,
+// the set all six come from. Every credit, photograph or logo, pins its file's sha256 and size, and the bytes on disk must
+// match them; every credit whose licence is not public domain links its licence over https. Exits 1 with the list of problems.
 // Usage: node dev/check-pictures.cjs   (from apps/kinodex)
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const pkg = path.resolve(__dirname, '..'), img = path.join(pkg, 'gui/public/img');
@@ -31,13 +33,16 @@ for (const dir of fs.readdirSync(img, {withFileTypes: true})) {
 }
 for (const f of [...wanted, ...wantedLogos]) if (!onDisk.has(f)) problems.push('Missing picture ' + f);
 const hashes = new Map();
-// What every credit needs, for a title photograph and a service logo alike.
-function credited(f, c) {
+// What every credit needs, for a title photograph and a service logo alike: the file's bytes as pinned in it, then its source.
+function credited(f, c, buf) {
+  if (!/^[0-9a-f]{64}$/.test(c.sha256 || '') || !Number.isInteger(c.bytes)) problems.push('Credit without a pinned sha256 and size: ' + f);
+  else if (c.bytes !== buf.length || c.sha256 !== crypto.createHash('sha256').update(buf).digest('hex')) problems.push('Bytes differ from the sha256 and size pinned in the credit: ' + f);
   if (!/^https:\/\/commons\.wikimedia\.org\//.test(c.source_url || '')) problems.push('Credit without a Commons source page: ' + f);
   if (!c.author || c.author === 'Unknown' && !/^(cc0|public domain|pd)/i.test(c.license)) problems.push('Credit without an author: ' + f);
   if (!/^(cc0|public domain|pd)/i.test(c.license) && UNCLEAR.test(c.author || '')) problems.push('Author not named plainly: ' + f);
   if (!ALLOWED.test(c.license || '') || FORBIDDEN.test(c.license || '')) problems.push('Disallowed licence "' + c.license + '": ' + f);
   if (c.license_url && !/^https:\/\//.test(c.license_url)) problems.push('Licence link is not https: ' + f);
+  else if (!c.license_url && !/^public domain$/i.test(c.license || '')) problems.push('Credit without a licence link: ' + f);
   if (!c.collected) problems.push('Credit without a collection date: ' + f);
   const d = described['File:' + c.title];
   if (!d) problems.push('No reviewed description: ' + f);
@@ -61,8 +66,9 @@ for (const f of logos) {
   sameBytes(f, buf);
   const c = credits[f];
   if (!c) { problems.push('No credit for ' + f); continue; }
-  credited(f, c);
+  credited(f, c, buf);
   if (c.kind !== 'service' || c.service_id !== id) problems.push('Credit is not for the service ' + id + ': ' + f);
+  if (c.author !== 'Twemoji by Twitter' || !/^Twemoji\d* [0-9a-f-]+\.svg$/.test(c.title || '')) problems.push('A logo is credited as Twemoji by Twitter, from a Twemoji file: ' + f);
   const entry = index.services?.[id];
   if (!entry || entry[0] !== f || entry[1] !== services.get(id) + ' logo') problems.push('index.json: wrong service entry for ' + f);
 }
@@ -79,9 +85,11 @@ for (const f of [...onDisk].filter(f => !f.startsWith('s/'))) {
   sameBytes(f, buf);
   const c = credits[f];
   if (!c) { problems.push('No credit for ' + f); continue; }
-  credited(f, c);
+  credited(f, c, buf);
   const entry = index.titles[f.slice(2, -4)];
-  if (!entry || entry[0] !== f || !entry[1].endsWith(' (photograph)') || !(c.kind === 'title' ? entry[1].startsWith(c.subject) : entry[1].startsWith('Portrait of ' + c.subject))) problems.push('index.json: wrong entry for ' + f);
+  // The entry gives the file, its alt text and what it shows (the credit's subject), which the page's captions use.
+  if (!entry || entry[0] !== f || !entry[1].endsWith(' (photograph)') || !(c.kind === 'title' ? entry[1].startsWith(c.subject) : entry[1].startsWith('Portrait of ' + c.subject))
+    || entry[2] !== c.subject || entry.length !== 3) problems.push('index.json: wrong entry for ' + f);
   if (!['title', 'cast', 'director', 'creator', 'producer', 'writer'].includes(c.kind)) problems.push('Unknown picture kind for ' + f);
   if (c.kind !== 'title') {
     const id = f.slice(2, -4), crs = seedCredits.filter(x => x.title_id === id).map(x => people.get(x.person_id));
@@ -100,4 +108,4 @@ if (Object.keys(index.titles).length !== titles.size) problems.push('index.json 
 if (problems.length) { console.error(problems.length + ' problems:\n' + problems.slice(0, 60).join('\n')); process.exit(1); }
 const size = files => files.reduce((s, f) => s + fs.statSync(path.join(img, f)).size, 0), photos = [...onDisk].filter(f => f.startsWith('t/'));
 console.log('ok: ' + photos.length + ' title photographs (' + size(photos) + ' bytes), each 360x540 with an allowed licence, its own Commons page and a reviewed description; ' + Object.keys(index.people || {}).length + ' person portraits; '
-  + logos.length + ' service logos (' + size(logos) + ' bytes), each 330x330 with an allowed licence, its own Commons page and a reviewed description; no drawn pictures');
+  + logos.length + ' service logos (' + size(logos) + ' bytes), each 330x330 with an allowed licence, its own Commons page and a reviewed description; every file matches the sha256 and size pinned in its credit; no drawn pictures');
