@@ -1,0 +1,1 @@
+Drop `Ashen Depths` from my playing shelf for excessive grind and tiny UI text, pick one short (`<= 6h`) offline handheld game from my backlog for Saturday's flight (`Lantern Hollow` looks super atmospheric!), and set up our Friday co-op poll with Alex and Sam using only games all three of us can play together across PC, PS5, and Switch — don't add anything siloed.
