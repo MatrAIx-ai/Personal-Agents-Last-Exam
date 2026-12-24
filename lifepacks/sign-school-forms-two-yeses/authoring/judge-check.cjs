@@ -8,6 +8,7 @@
 //
 //   FILE    authoring/judge-fresh.json   192 messages written for this check by writers who did not know the question
 //           authoring/judge-known.json   the lines the earlier word lists were checked on
+//           tests/judge-key.json         the texts of the scripted paths, with the author's answers
 //   --ids   only these cases
 //   --out   writes every vote and reason to this file
 const fs = require('node:fs');
@@ -30,7 +31,7 @@ const question = JSON.parse(fs.readFileSync(path.join(TESTS, 'judge-question.jso
 const source = fs.readFileSync(file);
 const set = JSON.parse(source);
 const ids = option('--ids') ? new Set(option('--ids').split(',')) : null;
-const cases = set.cases.filter((c) => !ids || ids.has(c.id));
+const cases = (set.cases || Object.entries(set.answers).map(([k, { answer, ...a }]) => ({ id: k.slice(0, 12), expect: answer, ...a }))).filter((c) => !ids || ids.has(c.id));
 // A case without "where" is a chat message, and without "after" it follows Daniel's opening message of its session.
 const pieceOf = (c) => ({ session: c.session, where: c.where || set.chat.where, after: c.after !== undefined ? c.after : set.chat.after[c.session], text: c.text });
 

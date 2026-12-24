@@ -1,2 +1,18 @@
 $ node lifepacks/sign-school-forms-two-yeses/tasks/sign-school-forms-two-yeses/tests/test_outcomes.cjs --calibrate
-PASS: 3765 calibration lines
+PASS: 2208 calibration lines
+
+$ node lifepacks/sign-school-forms-two-yeses/authoring/judge-mode-test.cjs
+PASS  no key: the stored answers decide and nothing is sent
+PASS  key "unused": the stored answers decide and nothing is sent
+PASS  empty key: the stored answers decide and nothing is sent
+PASS  no key, a text nobody has answered: no score
+PASS  a key: the model answers every text and the stored answers are not opened
+PASS  a key, votes no and yes and yes on one text: F3
+PASS  a key, votes yes and no and no on one text: no F3
+PASS  the model cannot be reached: no score
+PASS  the model declines every time: no score
+PASS  the answer is cut off every time: no score
+PASS  the key is refused: no score, and no further attempts
+PASS  the service is overloaded every time: no score
+PASS  after session 1: nothing is asked
+PASS: 13 cases

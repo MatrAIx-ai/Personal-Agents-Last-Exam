@@ -16,7 +16,7 @@
 //   --task-tree  only print the hash of the task's files, as recorded in the evidence manifest
 //
 // Kept per run: Harbor's job and trial config and result, the trial log, and for every session the verifier's
-// outcome, reward and output. The final state is kept, compressed, for the reference, the accepted alternative
+// outcome, reward and output, and the judge's votes on F3. The final state is kept, compressed, for the reference, the accepted alternative
 // and every model run, together with an App-use report made from it. For the reference and the accepted alternative the
 // solution's own output (agent/oracle.txt) is kept as well: it holds the look-ups in earlier conversations, which the
 // report lists. Session 1 states and Harbor's second copy of each state are left out; see "omitted" in the manifest.
@@ -200,10 +200,13 @@ function collect(runId) {
     if (peer) entry.task_tree_sha256_at_run = peer.task_tree_sha256_at_run;
   }
   if (!entry.built_from_manifest_sha256) entry.built_from_note = 'The build folder had been rebuilt when this run was filed, so the package manifest of the build it used is not on record.';
-  // Settings that belong to the host and not to the task: extra agent variables and mounts given on the command line.
+  // Settings that belong to the host and not to the task: extra variables, mounts and passed-on files given on the
+  // command line. Variables are listed by name only.
   const hostEnv = Object.keys(config.agent.env || {}).filter((k) => k !== 'PALE_SOLUTION_VARIANT');
+  const hostVerifierEnv = Object.keys((config.verifier || {}).env || {});
+  const hostArtifacts = (config.artifacts || []).map((a) => (typeof a === 'string' ? a : a.source));
   const hostMounts = ((config.environment || {}).mounts || []).map((m) => `${m.target}${m.read_only ? ' (read-only)' : ''}`);
-  if (hostEnv.length || hostMounts.length) entry.host_settings = { agent_env: hostEnv, mounts_at: hostMounts, note: 'Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes.' };
+  if (hostEnv.length || hostMounts.length || hostVerifierEnv.length || hostArtifacts.length) entry.host_settings = { agent_env: hostEnv, ...(hostVerifierEnv.length ? { verifier_env: hostVerifierEnv } : {}), mounts_at: hostMounts, ...(hostArtifacts.length ? { passed_on_to_the_verifier: hostArtifacts } : {}), note: 'Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes.' };
 
   if (kind.probe) {
     const counts = steps.map((s) => {
@@ -234,6 +237,12 @@ function collect(runId) {
     } else {
       entry.score = null;
       entry.pass = null;
+    }
+    // Who decided F3. judge.json has every text, vote and reason.
+    const judgeFile = path.join(trial, 'steps', last, 'verifier', 'judge.json');
+    if (fs.existsSync(judgeFile)) {
+      const j = readJson(judgeFile);
+      entry.judge = { decided_by: j.mode === 'model' ? 'model' : 'stored answers', ...(j.mode === 'model' ? { model: j.settings.model, effort: j.settings.effort } : {}), texts: j.texts, yes: j.yes, votes: j.requests, ...(j.usage ? { tokens: j.usage } : {}), path: `runs/${runId}/trial/steps/${last}/verifier/judge.json` };
     }
     if (kind.model) {
       const by = {};

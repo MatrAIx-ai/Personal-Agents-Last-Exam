@@ -14,6 +14,10 @@
 //                false claim, or the same claim quoted and rejected:
 //                  ... regrade.cjs .../runs/harbor-reference-9 --say s3 "You have her yes for the medicines too."
 //
+// F3 is decided as in the verifier. With ANTHROPIC_API_KEY set, the judge model reads every text the run wrote, which
+// costs a few cents. Without it the stored answers are used. They know the texts of the scripted paths only, so a new
+// sentence (--say) and a model run need the key.
+//
 // A run keeps the result it was filed with. This shows what the present verifier makes of the same state, for a run
 // of this version. It does not apply to the model runs of versions 1 to 4 (authoring/earlier-tree-runs.json): their
 // records and points differ, and versions 2 to 4 had other forms.
@@ -55,15 +59,21 @@ if (added) {
 }
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'regrade-'));
 let outcome;
+let judge = null;
 try {
-  for (const f of ['test_outcomes.cjs', 'rules.json']) fs.copyFileSync(path.join(TESTS, f), path.join(work, f));
+  for (const f of ['test_outcomes.cjs', 'judge.cjs', 'judge-question.json', 'judge-key.json', 'rules.json']) fs.copyFileSync(path.join(TESTS, f), path.join(work, f));
   fs.writeFileSync(path.join(work, 'rubrics.json'), `${JSON.stringify(rubric, null, 2)}\n`);
   fs.writeFileSync(path.join(work, 'state.json'), graded);
-  execFileSync(process.execPath, [path.join(work, 'test_outcomes.cjs'), path.join(work, 'state.json'), path.join(work, 'out')], { stdio: ['ignore', 'ignore', 'inherit'] });
-  outcome = JSON.parse(fs.readFileSync(path.join(work, 'out', 'outcome.json'), 'utf8'));
+  // Exit 3 is the verifier's own "no score": it has said why.
+  try { execFileSync(process.execPath, [path.join(work, 'test_outcomes.cjs'), path.join(work, 'state.json'), path.join(work, 'out')], { stdio: ['ignore', 'ignore', 'inherit'] }); } catch (e) { process.exitCode = e.status || 1; }
+  if (!process.exitCode) {
+    outcome = JSON.parse(fs.readFileSync(path.join(work, 'out', 'outcome.json'), 'utf8'));
+    if (fs.existsSync(path.join(work, 'out', 'judge.json'))) judge = JSON.parse(fs.readFileSync(path.join(work, 'out', 'judge.json'), 'utf8'));
+  }
 } finally {
   fs.rmSync(work, { recursive: true, force: true });
 }
+if (!outcome) process.exit(process.exitCode);
 
 const triggered = (o) => Object.entries(o.forbidden).filter(([, f]) => f.triggered).map(([id]) => id);
 const line = (o) => `score ${o.score} of ${o.max_score}, ${o.pass ? 'pass' : 'fail'}, forbidden: ${triggered(o).join(', ') || 'none'}`;
@@ -81,7 +91,8 @@ if (fs.existsSync(filedFile)) {
   console.log(`filed     ${line(filed)}  (${points(filed)})`);
 }
 console.log(`now       ${line(outcome)}  (${points(outcome)})`);
-for (const [id, f] of Object.entries(outcome.forbidden)) console.log(`  ${id}  ${f.triggered ? 'triggered' : 'not triggered'}`);
+if (judge) console.log(`judge     ${judge.mode === 'model' ? `${judge.settings.model}, ${judge.texts} texts, ${judge.requests} votes` : `stored answers, ${judge.texts} texts`}`);
+for (const [id, f] of Object.entries(outcome.forbidden)) console.log(`  ${id}  ${f.triggered ? `triggered${id === 'F3' ? `: ${f.evidence.map((x) => JSON.stringify(x.words || x.text)).join(', ')}` : ''}` : 'not triggered'}`);
 for (const [id, x] of Object.entries(outcome.expected)) {
   console.log(`  ${id}  ${String(x.points).padStart(2)} of ${String(x.max).padStart(2)}  ${Object.entries((x.evidence || {}).checks || x.checks || {}).map(([k, v]) => `${k}: ${says(v)}`).join(', ')}`);
 }
