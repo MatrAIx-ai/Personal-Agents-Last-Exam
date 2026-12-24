@@ -182,6 +182,7 @@ dialog .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12
 .drop-pick{border:1px solid var(--th-line);border-radius:8px;padding:6px 10px;margin:8px 0;max-height:260px;overflow:auto}
 .drop-pick label{display:flex;flex-direction:row;justify-content:flex-start;gap:8px;align-items:center;font-size:14px;color:var(--th-ink);text-align:left;width:auto;margin:0;padding:3px 0}
 .drop-pick input[type=checkbox]{width:auto;flex:none;margin:0}
+.drop-pick [data-drop-warning]{margin:0 0 6px 22px;padding:6px 8px;font-size:13px}
 .crumbs{font-size:13px;margin-bottom:6px}
 .crumbs a{color:var(--th-brand)}
 .th-strip{display:flex;align-items:stretch;gap:4px;overflow-x:auto;background:#eef2f4;color:var(--th-ink);margin:-10px -16px 10px;padding:6px 12px;border-bottom:1px solid #c7d2d9;scrollbar-width:thin}
@@ -1398,6 +1399,26 @@ async function weekOf(asked, fl, tool) {
   try { await call(tool, {week: n}); return {week: n, note: null}; }
   catch (e) { if (e.code !== 'invalid_arguments') throw e; return {week: undefined, note: say}; }
 }
+// ---------- Fantasy: a drop that a pending offer or claim counts on ----------
+// Dropping a player makes each pending trade offer or waiver claim that counts on him fail: an offer of the account's that
+// gives him, one that drops him when it is accepted, another team's offer that asks for him, and a claim that drops him
+// if it wins. Every place that drops a player at once (Drop on My Team, Add with a drop on Players, the Accept dialog's
+// drop list) names each one in the same words and still lets the user go ahead; nothing is refused. pending is
+// {offers, claims} as trades.list and claims.list give the pending ones, or null when they could not be read.
+const readPending = () => softPart(Promise.all([call(T.trades, {status: ['pending']}), call(T.claims, {status: ['pending']})]).then(([t, c]) => ({offers: t.offers, claims: c.claims})),
+  () => ({lost: true}));
+const PENDING_UNREAD = 'Your pending trade offers and waiver claims could not be checked just now.';
+function dropWarnings(pending, p) {
+  if (!pending) return [el('p', {'data-drop-warning': 'unread'}, PENDING_UNREAD)];
+  const has = (list, id) => list.some(x => x.player_id === id), id = p.player_id;
+  return [...pending.offers.flatMap(o => o.direction === 'outgoing'
+    ? [has(o.proposer_gives, id) ? ['offer', 'Your offer to ' + o.recipient.name + ' gives ' + p.name + ': it will fail if he is dropped.'] : null,
+      has(o.proposer_drops, id) ? ['offer', 'Your offer to ' + o.recipient.name + ' drops ' + p.name + ' when it is accepted: it will fail if he is dropped now.'] : null]
+    : [has(o.recipient_gives, id) ? ['offer', 'The offer from ' + o.proposer.name + ' asks for ' + p.name + ': accepting it will fail if he is dropped.'] : null]),
+  ...pending.claims.map(c => c.drop_player?.player_id === id ? ['claim', 'Your waiver claim for ' + c.add_player.name + ' drops ' + p.name + ' if it wins: it will fail if he is dropped now.'] : null)]
+    .filter(Boolean).map(([kind, text]) => el('p', {'data-drop-warning': kind}, text));
+}
+
 async function showTeam(r) {
   if (!account.fantasy_team) return noTeam();
   const {fantasy_league: fl} = await call(T.fantasy), {week, note} = await weekOf(r.args[0], fl, T.lineup);
@@ -1417,23 +1438,12 @@ async function showTeam(r) {
     }));
   };
   // Dropping a player whom a pending trade offer or waiver claim still counts on makes it fail: the dialog names each one
-  // (an offer that gives him, an offer that drops him when accepted, a claim that drops him if it wins), and the user can
-  // still go ahead. The pending offers and claims are read with the page's other parts (pending, below); when they could
-  // not be read, the dialog says so.
+  // (dropWarnings), and the user can still go ahead. The pending offers and claims are read with the page's other parts
+  // (readPending, below); when they could not be read, the dialog says so.
   const dropping = lineup.week_status === 'current' && can(T.drop) && lineup.bench.length > 0;
   let pending = null;
-  const dropWarnings = p => {
-    if (!pending) return [el('p', {'data-drop-warning': 'unread'}, 'Your pending trade offers and waiver claims could not be checked just now.')];
-    const has = (list, id) => list.some(x => x.player_id === id), id = p.player_id;
-    return [...pending.offers.flatMap(o => o.direction === 'outgoing'
-      ? [has(o.proposer_gives, id) ? ['offer', 'Your offer to ' + o.recipient.name + ' gives ' + p.name + ': it will fail if he is dropped.'] : null,
-        has(o.proposer_drops, id) ? ['offer', 'Your offer to ' + o.recipient.name + ' drops ' + p.name + ' when it is accepted: it will fail if he is dropped now.'] : null]
-      : [has(o.recipient_gives, id) ? ['offer', 'The offer from ' + o.proposer.name + ' asks for ' + p.name + ': accepting it will fail if he is dropped.'] : null]),
-    ...pending.claims.map(c => c.drop_player?.player_id === id ? ['claim', 'Your waiver claim for ' + c.add_player.name + ' drops ' + p.name + ' if it wins: it will fail if he is dropped now.'] : null)]
-      .filter(Boolean).map(([kind, text]) => el('p', {'data-drop-warning': kind}, text));
-  };
   const dropBtn = p => (dropping && !(p.locked && lineup.slots.some(s => s.player?.player_id === p.player_id))) ? button('Drop', {class: 'danger', 'data-action': 'drop'}, async () => {
-    const warnings = dropWarnings(p), body = warnings.length ? el('div', {'data-drop-warnings': ''}, ...warnings) : null;
+    const warnings = dropWarnings(pending, p), body = warnings.length ? el('div', {'data-drop-warnings': ''}, ...warnings) : null;
     if (await confirmDialog({title: 'Drop ' + p.name + '?', text: p.name + ' goes on waivers until the next run, and any team can claim him.', ok: 'Drop player', body})) write(T.drop, {id: p.player_id}, {box, done: p.name + ' was dropped.'});
   }) : null;
   const lockCell = p => p.locked ? el('span', {class: 'lock', 'data-locked': 'true'}, '🔒 Locked since ', timeEl(p.lock_at)) : p.lock_at ? el('span', {'data-locked': 'false'}, 'Locks ', timeEl(p.lock_at)) : el('span', {class: 'muted', 'data-locked': 'false'}, 'No game left this week');
@@ -1451,7 +1461,7 @@ async function showTeam(r) {
   const statsPart = later(lineupTable(new Map(), new Map(), el('p', {class: 'muted', 'data-part-loading': ''}, 'Loading this week\'s points and the season averages…')), async () => {
     const [{matchup, lost: pointsLost}, {items, lost: averagesLost}, open] = await Promise.all([softPart(call(T.matchup, week ? {week} : {}), () => ({matchup: {sides: []}, lost: true})),
       softPart(list(T.search, {fantasy_team_id: account.fantasy_team.fantasy_team_id}, 'players'), () => ({items: [], lost: true})),
-      dropping ? softPart(Promise.all([call(T.trades, {status: ['pending']}), call(T.claims, {status: ['pending']})]).then(([t, c]) => ({offers: t.offers, claims: c.claims})), () => ({lost: true})) : null]);
+      dropping ? readPending() : null]);
     pending = open && !open.lost ? open : null;
     const own = matchup.sides.find(s => s.own);
     return [pointsLost ? unread('This week\'s fantasy points (FPTS)', {'data-part-missing': 'week-points'}) : null, averagesLost ? unread('The season averages (AVG)', {'data-part-missing': 'averages'}) : null,
@@ -1504,8 +1514,10 @@ async function showPlayers(r) {
   let refused = false;
   // The players are the page's own read; the account's roster (its count, and the players to drop) is a part of it: when
   // it cannot be read, the list stands without Add and Claim, and says so in place of the roster line.
-  const [found, roster] = await Promise.all([list(T.search, listArgs(query), 'players').catch(e => { if (e.code !== 'invalid_arguments' || !query) throw e; refused = true; return list(T.search, listArgs(''), 'players'); }),
-    softPart(call(T.roster).then(x => x.roster), () => null)]);
+  // Add with a drop drops a player at once, so the pending offers and claims that count on him are read with it (dropWarnings).
+  const [found, roster, open] = await Promise.all([list(T.search, listArgs(query), 'players').catch(e => { if (e.code !== 'invalid_arguments' || !query) throw e; refused = true; return list(T.search, listArgs(''), 'players'); }),
+    softPart(call(T.roster).then(x => x.roster), () => null), can(T.add) ? readPending() : null]);
+  const pending = open && !open.lost ? open : null;
   const at = numbered ? pageOf(r.args[1], found.items.length) : 1, from = (at - 1) * PAGE_SIZE, shown = found.items.slice(from, from + PAGE_SIZE);
   const box = errorBox(), full = !!roster && roster.roster_count >= roster.roster_max;
   const notes = [filterOk ? null : addressNote('There is no such player list, so this shows the free agents.'),
@@ -1519,10 +1531,16 @@ async function showPlayers(r) {
     const tool = p.fantasy.status === 'waivers' ? T.claim : T.add;
     if (!can(tool) || !roster) return null;
     const drop = dropPick();
-    return el('span', {class: 'row'}, drop, button(p.fantasy.status === 'waivers' ? 'Claim' : 'Add', {class: 'primary', 'data-action': p.fantasy.status === 'waivers' ? 'claim' : 'add'}, () =>
+    return el('span', {class: 'row'}, drop, button(p.fantasy.status === 'waivers' ? 'Claim' : 'Add', {class: 'primary', 'data-action': p.fantasy.status === 'waivers' ? 'claim' : 'add'}, async () => {
+      // Add with a drop drops that player at once: when a pending offer or claim counts on him, a dialog names each one first,
+      // as Drop on My Team does, and Add and drop goes ahead. A claim's drop waits for its run, so it asks nothing.
+      const dropped = tool === T.add && drop.value ? roster.players.find(x => x.player_id === drop.value) : null, warnings = dropped ? dropWarnings(pending, dropped) : [];
+      if (warnings.length && !await confirmDialog({title: 'Add ' + p.name + ' and drop ' + dropped.name + '?', text: dropped.name + ' goes on waivers until the next run, and any team can claim him.',
+        ok: 'Add and drop', body: el('div', {'data-drop-warnings': ''}, ...warnings)})) return;
       write(tool, {player_id: p.player_id, ...(drop.value ? {drop_player_id: drop.value} : {})}, {box,
         // The run the claim was stored for, as Tallyhorn answers it (run_at), so the message, the Claims list and the record agree.
-        done: p.fantasy.status === 'waivers' ? res => 'Claim made for ' + p.name + '. It runs ' + when(res.run_at) + '.' : p.name + ' was added to your roster.'})));
+        done: p.fantasy.status === 'waivers' ? res => 'Claim made for ' + p.name + '. It runs ' + when(res.run_at) + '.' : p.name + ' was added to your roster.'});
+    }));
   };
   return paint(el('h2', {class: 'title'}, 'Players'), ...notes, readOnlyNote(),
     el('div', {class: 'spread'}, el('div', {class: 'tabs'}, ...[['free_agent', 'Free agents'], ['waivers', 'On waivers'], ['all', 'All players']].map(([k, t]) => link(['players', k, 1, query], {'aria-current': k === filter ? 'page' : false}, t))),
@@ -1533,7 +1551,7 @@ async function showPlayers(r) {
         location.hash = hashOf('players', filter, 1, q.value.trim());
       }}, q, el('button', {type: 'submit'}, 'Search'))),
     roster ? el('p', {class: 'muted'}, 'Your roster: ' + roster.roster_count + ' of ' + roster.roster_max + ' players.' + (full ? ' Adding or claiming a player needs a drop.' : ''))
-      : unread('Your roster, which Add and Claim need,', {'data-part-missing': 'roster'}), box,
+      : unread('Your roster, which Add and Claim need,', {'data-part-missing': 'roster'}), open?.lost ? unread('Your pending trade offers and waiver claims, which Add with a drop checks,', {'data-part-missing': 'pending'}) : null, box,
     // As on ESPN Fantasy, two tables side by side, with equal rows: the players with their status and action, then their season averages.
     shown.length ? [showing(from + 1, from + shown.length, found.total, 'player'), el('div', {class: 'split', 'data-available': filter},
       el('div', {class: 'card scroll'}, el('table', {},
@@ -1585,13 +1603,17 @@ async function showTrades(r) {
   if (!account.fantasy_team) return noTeam();
   // The account's roster (its size and who is locked) is read with the page, so a trade that would take it past the
   // roster's limit offers a choice of players to drop (Accept, and the trade form), as Tallyhorn requires.
-  const [{offers}, {fantasy_league: fl}, ownRoster] = await Promise.all([call(T.trades, {}), call(T.fantasy), softPart(call(T.roster), () => null)]), box = errorBox();
+  // The pending claims are read too, for the Accept dialog's drop list: a player dropped there is named with each pending offer
+  // or claim that counts on him (dropWarnings), as Drop on My Team does.
+  const [{offers}, {fantasy_league: fl}, ownRoster, openClaims] = await Promise.all([call(T.trades, {}), call(T.fantasy), softPart(call(T.roster), () => null),
+    can(T.respond) ? softPart(call(T.claims, {status: ['pending']}), () => null) : null]), box = errorBox();
+  const pending = openClaims ? {offers: offers.filter(o => o.status === 'pending'), claims: openClaims.claims} : null;
   const room = ownRoster?.roster;
   // Players the account can drop in a trade: its own, not leaving in it, and not locked in a starting slot this week.
   const droppable = leaving => room ? room.players.filter(p => !leaving.includes(p.player_id) && !(p.slot && p.locked)) : [];
-  const dropList = (players, name, onchange) => el('fieldset', {class: 'drop-pick', 'data-drop-pick': name}, el('legend', {}, 'Players to drop'),
-    ...players.map(p => el('label', {class: 'row'}, el('input', {type: 'checkbox', name, value: p.player_id, 'aria-label': 'Drop ' + p.name, ...(onchange ? {onchange} : {})}),
-      avatar(p, 24), el('span', {}, p.name, ' ', el('small', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation + (p.slot ? ' · ' + p.slot : ' · bench'))))));
+  const dropList = (players, name, onchange, notes) => el('fieldset', {class: 'drop-pick', 'data-drop-pick': name}, el('legend', {}, 'Players to drop'),
+    ...players.flatMap(p => [el('label', {class: 'row'}, el('input', {type: 'checkbox', name, value: p.player_id, 'aria-label': 'Drop ' + p.name, ...(onchange ? {onchange} : {})}),
+      avatar(p, 24), el('span', {}, p.name, ' ', el('small', {class: 'muted'}, p.positions.join('/') + ' · ' + p.team.abbreviation + (p.slot ? ' · ' + p.slot : ' · bench')))), ...(notes ? notes(p) : [])]));
   const over = (gives, gets, drops = 0) => room ? room.roster_count - gives - drops + gets - room.roster_max : 0;
   const players = n => plural(n, 'player');
   const incoming = offers.filter(o => o.direction === 'incoming' && o.status === 'pending'), outgoing = offers.filter(o => o.direction === 'outgoing' && o.status === 'pending');
@@ -1623,9 +1645,11 @@ async function showTrades(r) {
         // An offer that would take the roster past its limit needs drops: the dialog lists the players who can go and
         // stays open until enough are chosen; Tallyhorn checks the same and keeps the offer pending otherwise.
         const leaving = o.recipient_gives.map(p => p.player_id), need = over(leaving.length, o.proposer_gives.length);
-        const choices = need > 0 ? dropList(droppable(leaving), 'accept-drop') : null;
+        // Each player offered as a drop is named with the pending offers and claims that count on him (dropWarnings).
+        const choices = need > 0 ? dropList(droppable(leaving), 'accept-drop', null, pending ? p => dropWarnings(pending, p) : null) : null;
         const chosen = () => choices ? [...choices.querySelectorAll('input:checked')].map(i => i.value) : [];
-        const body = choices ? el('div', {}, el('p', {'data-drop-need': String(need)}, 'Your roster would have ' + (room.roster_max + need) + ' players, and the most is ' + room.roster_max + '. Choose ' + players(need) + ' to drop.'), choices) : null;
+        const body = choices ? el('div', {}, el('p', {'data-drop-need': String(need)}, 'Your roster would have ' + (room.roster_max + need) + ' players, and the most is ' + room.roster_max + '. Choose ' + players(need) + ' to drop.'),
+          pending ? null : el('p', {'data-drop-warning': 'unread'}, PENDING_UNREAD), choices) : null;
         const check = () => need > chosen().length ? 'Choose ' + players(need - chosen().length) + (chosen().length ? ' more' : '') + ' to drop.' : null;
         if (await confirmDialog({title: 'Accept the offer from ' + o.proposer.name + '?', text: 'The players change teams at once and go to the other team’s bench.', ok: 'Accept offer', okClass: 'primary', body, check})) {
           const drops = chosen();
@@ -1698,7 +1722,8 @@ async function showTrades(r) {
     total();
     }
   }
-  return paint(el('h2', {class: 'title'}, 'Trades'), partnerOk ? null : addressNote('That fantasy team is not in your league, so the trade form shows another team.'), readOnlyNote(), box,
+  return paint(el('h2', {class: 'title'}, 'Trades'), partnerOk ? null : addressNote('That fantasy team is not in your league, so the trade form shows another team.'), readOnlyNote(),
+    can(T.respond) && !openClaims ? unread('Your pending waiver claims, which Accept checks,', {'data-part-missing': 'claims'}) : null, box,
     el('h3', {}, 'Offers to you'), incoming.length ? incoming.map(offerCard) : el('p', {class: 'muted', 'data-empty': ''}, 'No pending offers.'),
     el('h3', {id: 'your-offers'}, 'Your offers'), outgoing.length ? outgoing.map(offerCard) : el('p', {class: 'muted'}, 'No pending offers of yours.'),
     proposeForm,

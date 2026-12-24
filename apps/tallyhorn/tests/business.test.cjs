@@ -604,6 +604,50 @@ test('Pictures: gui/public/img holds one credited Commons photograph of each clu
   assert.equal(new Set(own.map(f => fs.readFileSync(path.join(img, f)).toString('base64'))).size, own.length);
 });
 
+test('Pictures: dev/check-pictures.cjs rejects a changed, cut, replaced or swapped file, an NC licence page, a credit pointing at another Commons file and a credit naming another team', () => {
+  // A copy of what the checker reads (the seeds, the picture folders and the checker itself), changed one way at a time.
+  const path = require('node:path'), fs = require('node:fs'), os = require('node:os'), {spawnSync} = require('node:child_process');
+  const pkg = path.resolve(__dirname, '..'), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tallyhorn-pictures-'));
+  try {
+    for (const f of ['dev/check-pictures.cjs', 'data/evaluation/seed.json', 'data/evaluation/noa/seed.json', 'examples/task-data/seed.json', 'fixtures/minimal.json']) {
+      fs.mkdirSync(path.dirname(path.join(tmp, f)), {recursive: true}); fs.copyFileSync(path.join(pkg, f), path.join(tmp, f));
+    }
+    const img = path.join(tmp, 'gui/public/img'), at = f => path.join(img, f);
+    fs.cpSync(path.join(pkg, 'gui/public/img'), img, {recursive: true});
+    const original = new Map(['people/silhouette.png', 'fantasy/ft-tidewater.png', 'fantasy/ft-alder-street.png', 'CREDITS.json'].map(f => [f, fs.readFileSync(at(f))]));
+    const check = () => { const r = spawnSync(process.execPath, [path.join(tmp, 'dev/check-pictures.cjs')], {encoding: 'utf8'}); return {code: r.status, out: r.stdout + r.stderr}; };
+    const credits = edit => { const c = JSON.parse(original.get('CREDITS.json')); edit(c.pictures); fs.writeFileSync(at('CREDITS.json'), JSON.stringify(c)); };
+    const rejected = (label, change, ...messages) => {
+      change();
+      const r = check();
+      for (const [f, b] of original) fs.writeFileSync(at(f), b);
+      assert.equal(r.code, 1, label + ' passed: ' + r.out);
+      for (const m of messages) assert.ok(r.out.includes(m), label + ': "' + m + '" not in ' + r.out);
+    };
+    assert.equal(check().code, 0, 'the unchanged copy passes');
+    // A PNG chunk with its CRC, to make another whole PNG of a given size.
+    const crcTable = Array.from({length: 256}, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+    const crc = buf => { let c = 0xffffffff; for (const b of buf) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+    const chunk = (type, data) => { const head = Buffer.alloc(4); head.writeUInt32BE(data.length); const body = Buffer.concat([Buffer.from(type, 'latin1'), data]); const tail = Buffer.alloc(4); tail.writeUInt32BE(crc(body)); return Buffer.concat([head, body, tail]); };
+    const sil = original.get('people/silhouette.png'), tide = original.get('fantasy/ft-tidewater.png'), alder = original.get('fantasy/ft-alder-street.png');
+    const padded = Buffer.concat([sil.subarray(0, sil.length - 12), chunk('tEXt', Buffer.alloc(tide.length - sil.length - 12, 0x20)), sil.subarray(sil.length - 12)]);
+    assert.equal(padded.length, tide.length);
+    rejected('a flipped byte', () => { const b = Buffer.from(sil); b[2000] ^= 0xff; fs.writeFileSync(at('people/silhouette.png'), b); }, 'Not the credited file (bytes or sha256 differ): people/silhouette.png');
+    rejected('a file cut to 1000 bytes', () => fs.writeFileSync(at('people/silhouette.png'), sil.subarray(0, 1000)), 'Not a whole PNG: people/silhouette.png', 'Not the credited file (bytes or sha256 differ): people/silhouette.png');
+    rejected('a file cut to 20 bytes', () => fs.writeFileSync(at('people/silhouette.png'), sil.subarray(0, 20)), 'Not a whole PNG: people/silhouette.png');
+    rejected('another whole PNG of the same size', () => fs.writeFileSync(at('fantasy/ft-tidewater.png'), padded), 'Not the credited file (bytes or sha256 differ): fantasy/ft-tidewater.png');
+    rejected('two team pictures swapped', () => { fs.writeFileSync(at('fantasy/ft-tidewater.png'), alder); fs.writeFileSync(at('fantasy/ft-alder-street.png'), tide); },
+      'Not the credited file (bytes or sha256 differ): fantasy/ft-alder-street.png', 'Not the credited file (bytes or sha256 differ): fantasy/ft-tidewater.png');
+    rejected('a CC BY-NC licence page', () => credits(p => { p['fantasy/ft-glass-cleaners.png'].license_url = 'https://creativecommons.org/licenses/by-nc/4.0'; }), 'Credit with an NC or ND licence page: fantasy/ft-glass-cleaners.png');
+    rejected('an http licence page', () => credits(p => { p['clubs/tm-atl.jpg'].license_url = 'http://creativecommons.org/publicdomain/zero/1.0/deed.en'; }), 'Credit without an https licence page: clubs/tm-atl.jpg');
+    rejected('no licence page', () => credits(p => { delete p['people/silhouette.png'].license_url; }), 'Credit without an https licence page: people/silhouette.png');
+    rejected('a credit pointing at another Commons file', () => credits(p => { p['fantasy/ft-glass-cleaners.png'].source_url = 'https://commons.wikimedia.org/wiki/File:Twemoji12_1f9fe.svg'; }),
+      'Credit whose Commons page is not that of its file Twemoji12 1f9fd.svg: fantasy/ft-glass-cleaners.png');
+    rejected('a credit naming another fantasy team', () => credits(p => { p['fantasy/ft-tidewater.png'].subject = 'Alder Street Hoopers (fantasy team picture)'; }), 'Credit that does not name its own fantasy team: fantasy/ft-tidewater.png');
+    rejected('a credit naming another club', () => credits(p => { p['clubs/tm-bos.jpg'].team_id = 'tm-atl'; }), 'Credit that does not name its own club: clubs/tm-bos.jpg');
+  } finally { fs.rmSync(tmp, {recursive: true, force: true}); }
+});
+
 // ---- Contracts ----
 test('Contracts: 18 read and 15 write tools; writes take id and patch where they change an existing object', () => {
   assert.equal(tools.filter(t => t.read_only).length, 18);

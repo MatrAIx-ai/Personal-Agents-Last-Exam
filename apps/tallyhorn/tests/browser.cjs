@@ -2077,7 +2077,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
     // A trade that would take the roster past 12 offers a choice of players to drop: in the dialog when accepting an
     // offer, and in the trade form when proposing one; what is chosen is sent as drop_player_ids.
     await step(rp, 'Infra resets the run and moves the clock to 9:00 am on 3 December; Glass Cleaners offers Amari Lindqvist and Corin Vale for Anton Reyes (Ines has 12 of 12). Open Trades, click Accept, then Accept offer without choosing; then tick Rafe Castellan and click Accept offer.',
-      'The dialog says the roster would have 13 players and asks for 1 to drop, listing only the bench players who are not leaving (Casimir Lund, Ezra Kallio, Hollis Brandvold, Rafe Castellan); Accept offer with none ticked keeps the dialog open with "Choose 1 player to drop." and sends nothing; with Rafe ticked the page says "Offer accepted. The players have changed teams.", and over MCP the offer is completed with Rafe dropped and 12 players on the roster.', async () => {
+      'The dialog says the roster would have 13 players and asks for 1 to drop, listing only the bench players who are not leaving (Casimir Lund, Ezra Kallio, Hollis Brandvold, Rafe Castellan); under Casimir Lund it says "Your waiver claim for Kian Ashdown drops Casimir Lund if it wins: it will fail if he is dropped now.", and no other player has a note; Accept offer with none ticked keeps the dialog open with "Choose 1 player to drop." and sends nothing; with Rafe ticked the page says "Offer accepted. The players have changed teams.", and over MCP the offer is completed with Rafe dropped and 12 players on the roster.', async () => {
       await reset();
       await rr.advance('2026-12-03T17:00:00Z');
       await rr.apply({event_id: 'g3-offer-two-for-one', at: '2026-12-03T17:01:00Z', operation: 'tallyhorn.fantasy.trade_offer', payload: {offer_id: 'to-glass-twofor', proposer_team_id: 'ft-glass-cleaners',
@@ -2088,7 +2088,12 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       rp.on('request', count);
       await rp.click('[data-offer=incoming][data-key=to-glass-twofor] [data-action=accept]');
       const shown = await rp.evaluate(() => ({need: document.querySelector('dialog [data-drop-need]')?.textContent || '', choices: [...document.querySelectorAll('dialog [data-drop-pick] input')].map(i => i.getAttribute('aria-label')),
-        pictures: [...document.querySelectorAll('dialog [data-drop-pick] label')].filter(l => l.querySelector('img[data-silhouette]')).length}));
+        pictures: [...document.querySelectorAll('dialog [data-drop-pick] label')].filter(l => l.querySelector('img[data-silhouette]')).length,
+        // Each note with the player whose label it follows.
+        notes: [...document.querySelectorAll('dialog [data-drop-pick] [data-drop-warning]')].map(n => { let l = n.previousElementSibling; while (l && l.tagName !== 'LABEL') l = l.previousElementSibling;
+          return [l?.querySelector('input')?.getAttribute('aria-label') || '', n.dataset.dropWarning, n.textContent]; })}));
+      check('The Accept dialog\'s drop list names, under the player, the pending claim that would fail if he were dropped (Casimir Lund, the drop of the claim for Kian Ashdown), and no other player has a note',
+        JSON.stringify(shown.notes) === JSON.stringify([['Drop Casimir Lund', 'claim', 'Your waiver claim for Kian Ashdown drops Casimir Lund if it wins: it will fail if he is dropped now.']]));
       await rp.click('dialog [data-action=dialog-ok]');
       await rp.waitForTimeout(400);
       const held = await rp.evaluate(() => ({open: document.querySelector('dialog').open, why: document.querySelector('dialog [data-dialog-error]')?.textContent || ''}));
@@ -2102,7 +2107,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         /would have 13 players.*Choose 1 player to drop/.test(shown.need) && shown.choices.join() === 'Drop Casimir Lund,Drop Ezra Kallio,Drop Hollis Brandvold,Drop Rafe Castellan' && shown.pictures === 4
         && held.open && held.why === 'Choose 1 player to drop.' && sentWithout === 0 && responds === 1 && (await text(rp, '#status')) === 'Offer accepted. The players have changed teams.'
         && offer.status === 'completed' && offer.recipient_drops.map(x => x.name).join() === 'Rafe Castellan' && roster.roster_count === 12 && !roster.players.some(x => x.name === 'Rafe Castellan'));
-      return shown.need + ' Choices: ' + shown.choices.join(', ') + '. With none ticked: dialog ' + (held.open ? 'open' : 'closed') + ', "' + held.why + '", ' + sentWithout + ' sent. Then: ' + await text(rp, '#status') + ' Over MCP: ' + offer.status + ', dropped ' + offer.recipient_drops.map(x => x.name).join(', ') + ', roster ' + roster.roster_count + '.';
+      return shown.need + ' Choices: ' + shown.choices.join(', ') + '. Notes: ' + (shown.notes.map(x => x[0].replace(/^Drop /, '') + ': "' + x[2] + '"').join('; ') || 'none') + '. With none ticked: dialog ' + (held.open ? 'open' : 'closed') + ', "' + held.why + '", ' + sentWithout + ' sent. Then: ' + await text(rp, '#status') + ' Over MCP: ' + offer.status + ', dropped ' + offer.recipient_drops.map(x => x.name).join(', ') + ', roster ' + roster.roster_count + '.';
     });
     await step(rp, 'In Propose a trade (Glass Cleaners), give a bench player and get two of their players who are not locked starters; click Send offer, then tick the first player offered to drop and click Send offer again; Glass Cleaners accepts.',
       'The form says the roster would have 13 players and asks for 1 to drop, listing the players who can go (not the one given, no locked starter); Send offer without a drop is refused in the page ("… Tick 1 player to drop first.") and sends nothing; with the drop ticked "Offer sent." follows, the offer over MCP carries the drop, and when Glass Cleaners accepts, the roster has 12 players: the two gained, without the one given and the one dropped.', async () => {
@@ -2196,6 +2201,39 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
         failure === 'Glass Cleaners accepted, but the trade failed: a player in it had already left his fantasy roster.' && /^You drop — /.test(drops || '') && drops.includes(drop.name)
         && offer?.failure_reason === 'not_on_roster' && offer.proposer_drops.map(x => x.name).join() === drop.name && roster.roster_count === 11);
       return 'Card: "' + failure + '" / "' + drops + '". Over MCP: ' + (offer ? offer.status + ', ' + offer.failure_reason + ', drops ' + offer.proposer_drops.map(x => x.name).join(', ') : 'no offer') + '; roster ' + roster.roster_count + '.';
+    });
+    // Add with a drop on Players drops a player at once: when a pending offer counts on him, a dialog names it first, as Drop
+    // on My Team does, and Add and drop goes ahead.
+    await step(rp, 'The assistant offers Glass Cleaners a bench player for one of theirs. On Players, for the first free agent choose "Drop <that bench player>" and click Add, then Cancel; click Add again and choose Add and drop.',
+      'The dialog asks "Add <free agent> and drop <player>?" and says "Your offer to Glass Cleaners gives <player>: it will fail if he is dropped.", with Add and drop and Cancel. Cancel sends nothing and keeps him; Add and drop adds the free agent and drops him, over MCP too.', async () => {
+      const mine = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players, theirs = (await rr.read('tallyhorn.fantasy.roster.get', {fantasy_team_id: 'ft-glass-cleaners'})).roster.players;
+      const give = mine.find(p => !p.slot), get = theirs.find(p => !(p.slot && p.locked));
+      const made = await rr.agent.call('tallyhorn.fantasy.trades.propose', {recipient_team_id: 'ft-glass-cleaners', give_player_ids: [give.player_id], get_player_ids: [get.player_id], expected_version: await rr.version(), request_id: 'g3-offer-before-add'});
+      assert.equal(made.status, 'committed', JSON.stringify(made));
+      await go(rp, '#/players');
+      const row = rp.locator('[data-available] tr[data-player]').first(), added = await row.getAttribute('data-player');
+      await row.locator('select[name=drop]').selectOption({label: 'Drop ' + give.name});
+      let adds = 0;
+      const count = q => { if (new URL(q.url()).pathname === '/api/call' && q.postDataJSON().name === 'tallyhorn.fantasy.roster.add') adds++; };
+      rp.on('request', count);
+      await row.locator('[data-action=add]').click();
+      await rp.waitForSelector('dialog[open]');
+      const asked = {title: await text(rp, '#dialog-title'), warnings: await rp.locator('dialog [data-drop-warning]').allInnerTexts(), ok: await text(rp, 'dialog [data-action=dialog-ok]'), cancel: await text(rp, 'dialog [data-action=dialog-cancel]')};
+      await rp.click('dialog [data-action=dialog-cancel]');
+      await rp.waitForTimeout(400);
+      const sentAfterCancel = adds, kept = (await rr.read('tallyhorn.fantasy.roster.get')).roster.players.some(p => p.player_id === give.player_id);
+      await row.locator('[data-action=add]').click();
+      await rp.waitForSelector('dialog[open]');
+      await act(rp, () => rp.click('dialog [data-action=dialog-ok]'));
+      await soft(statusIs(rp, added + ' was added to your roster.'));
+      rp.off('request', count);
+      const roster = (await rr.read('tallyhorn.fantasy.roster.get')).roster;
+      check('Add with a drop on Players names the pending offer that gives the player to drop and says it will fail; Cancel sends nothing, and Add and drop adds the free agent and drops him',
+        asked.title === 'Add ' + added + ' and drop ' + give.name + '?' && asked.warnings.includes('Your offer to Glass Cleaners gives ' + give.name + ': it will fail if he is dropped.')
+        && asked.ok === 'Add and drop' && asked.cancel === 'Cancel' && sentAfterCancel === 0 && kept && adds === 1
+        && roster.players.some(p => p.name === added) && !roster.players.some(p => p.player_id === give.player_id));
+      return asked.title + ' "' + asked.warnings.join('" "') + '" (' + asked.ok + ' / ' + asked.cancel + '). After Cancel: ' + sentAfterCancel + ' sent, ' + (kept ? 'kept' : 'gone') + '. After Add and drop: '
+        + (await text(rp, '#status')) + ' Over MCP: ' + (roster.players.some(p => p.name === added) ? added + ' on the roster' : added + ' missing') + ', ' + give.name + (roster.players.some(p => p.player_id === give.player_id) ? ' still there' : ' dropped') + '.';
     });
     // Pictures where ESPN shows them: Game information shows the home arena's photograph when the game is played there
     // (none when a game has moved to another arena), each game-log row shows the opponent club's picture, every fantasy

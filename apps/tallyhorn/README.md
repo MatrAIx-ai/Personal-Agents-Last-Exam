@@ -562,7 +562,7 @@ The page follows these references' information and placement only, under Tallyho
 - **Club logos and player photographs are not used:** team logos are trademarks, and the players are synthetic, so a real athlete's photograph would put a real person beside a synthetic record.
 - **Licences of the files:** the pictures are not MIT. CC BY and CC BY-SA files keep their own licence, each with its author and a licence link on the Picture credits page, and the resized copies keep it too.
 - **Credits:** the **Picture credits** page (`#/credits`, the last tab) lists each picture with its Commons page, author and licence, and the dataset declares the arena photographs as the source `commons-arena-photos` and the fantasy team pictures and default picture as `commons-twemoji-pictures` (both collected and permitted; no record is taken from them).
-- **Check:** `node dev/check-pictures.cjs` (run by `npm test`) confirms one JPEG per club, one PNG per fantasy team of the seeds and the one default person picture, each credited with a Commons page, an author, an allowed licence and a collection date, with no Commons picture used twice, nothing else in the folders and no SVG left in them.
+- **Check:** `node dev/check-pictures.cjs` (run by `npm test`) confirms one JPEG per club, one PNG per fantasy team of the seeds and the one default person picture, each the file its credit pins (`bytes` and `sha256`), a whole JPEG or PNG, and credited to its own club or team with its Commons file page, an author, an allowed licence, that licence's own https page (never an NC or ND one) and a collection date, with no Commons picture used twice, nothing else in the folders and no SVG left in them. A business test runs it on copies with a changed, cut, replaced or swapped file, an NC licence page, a credit pointing at another Commons file and a credit naming another team, and each is rejected. The three public-domain photographs link Commons' own page on the public domain as their licence page.
 
 **League calendar.** The **Calendar** page (`#/calendar`, after Injuries) lists the league calendar by month: each dated event with its kind, place and a link to the public page it comes from (opened in a new tab), as `tallyhorn.league.calendar` returns it.
 
@@ -583,7 +583,7 @@ It covers:
 - a phone-size pass;
 - the game page's line score and box scores, and an earlier season's game with its final score only;
 - the pictures: every club picture (a photograph of its arena) is an `<img>` with alt text that loaded; every player and the account show the default picture, and every fantasy team its own picture, each loaded once scrolled into view, with no initials drawn;
-- the trade cards: the drop on a pending offer's card, the Drop dialog naming the pending offer that gives the player or drops him when accepted, and the failed card's reason and drop;
+- the trade cards: the drop on a pending offer's card, the Drop dialog naming the pending offer that gives the player or drops him when accepted, the same warning for Add with a drop on Players and in the Accept dialog's drop list, and the failed card's reason and drop;
 - the GUI standard's part 4, in a fresh run at the dataset clock:
   - every route opened through the page, then reloaded, opened directly in a new tab, and reached with back and forward, showing the same page and state each time;
   - every visible button, link and field responds, and up to three of each kind of link found on the pages open real pages;

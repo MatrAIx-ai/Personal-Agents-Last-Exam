@@ -18,6 +18,7 @@ const UA = 'PALE-Tallyhorn-picture-collector/1.0 (https://github.com/MatrAIx-ai/
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const today = new Date().toISOString().slice(0, 10);
 const SIZE = 256;
+const PUBLIC_DOMAIN_PAGE = 'https://commons.wikimedia.org/wiki/Commons:Public_domain';
 const ALLOWED = /^(cc0\b|cc[- ]zero|public domain|pd\b|pd-|cc[- ]by(-sa)?[- ]\d)/i, FORBIDDEN = /\b(nc|nd|gfdl|fair use|non-?commercial|no derivatives)\b/i;
 const SKIP = /\b(logo|portrait|selfie|crowd|face|drawing|illustration|painting|map|flag|diagram|icon|sketch|cartoon|plan|seating|interior|court|game|concert)\b/i;
 const text = s => (s || '').replace(/<[^>]*>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ').trim();
@@ -83,8 +84,13 @@ async function main() {
     const scale = SIZE / Math.min(pw, ph);
     execFileSync('sips', ['-s', 'format', 'jpeg', '-s', 'formatOptions', '78', '-z', String(Math.ceil(ph * scale)), String(Math.ceil(pw * scale)), '-c', String(SIZE), String(SIZE), raw,
       '--out', path.join(out, 'clubs', id + '.jpg')], {stdio: 'ignore'});
+    // The credit pins the stored file (bytes and sha256, which dev/check-pictures.cjs checks) and gives an https licence page:
+    // Commons gives some as http, and none for public domain, which links Commons' own page on it.
+    const stored = fs.readFileSync(path.join(out, 'clubs', id + '.jpg'));
+    const licenseUrl = pick.license_url ? pick.license_url.replace(/^http:\/\//, 'https://') : /^(public domain|pd\b|pd-)/i.test(pick.license) ? PUBLIC_DOMAIN_PAGE : null;
     credits['clubs/' + id + '.jpg'] = {team_id: id, subject: v.name + ' (home arena)', title: pick.title.replace(/^File:/, ''), source_url: pick.source, author: pick.author,
-      license: pick.license, license_url: pick.license_url, collected: today, from: 'Wikimedia Commons'};
+      license: pick.license, license_url: licenseUrl, collected: today, from: 'Wikimedia Commons', bytes: stored.length,
+      sha256: require('node:crypto').createHash('sha256').update(stored).digest('hex')};
     console.log(id, '←', pick.title, '(' + pick.license + ')');
     await sleep(400);
   }
