@@ -2,6 +2,21 @@
 
 Self-contained PALE App package, version 1.0.0, Core API 1.2.0, for the approved proposal [`proposals/environment/practice-platform.md`](../../proposals/environment/practice-platform.md) (PR #70, plan approved at `066d9ba`). Milepost tracks one student's mastery skill by skill, so tasks can test whether an agent plans practice that fits this student and replans when results or dates change. All people, courses and results are synthetic. Khan Academy is a workflow reference only; no affiliation is claimed.
 
+## Web interface
+
+Use the public PALE Web Host with App stylesheet support (tested against the host from `a5d737b`).
+If your branch predates it, set `PALE_RUNTIME` to a checkout containing that host.
+The demo creates a disposable run and prints its private local URL. Stop it with Ctrl+C.
+Choose `daniel`, `maya`, or `minimal`.
+
+```sh
+node apps/milepost/scripts/web-demo.cjs daniel
+# For automated checks, install Playwright and Chromium in the host checkout first.
+node apps/milepost/tests/web.browser.cjs
+```
+
+See [browser evidence](evidence/README.md) for tested workflows and remaining reference comparisons.
+
 ## Run locally
 
 Node.js 18 or newer. No package install, account, model API or remote service is needed. From the repository root:
