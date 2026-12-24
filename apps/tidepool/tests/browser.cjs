@@ -2784,6 +2784,46 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return seen.filter(x => x.ok).length + ' of ' + seen.length + ' headers with their 24 px picture before the name (' + seen.map(x => x.width + ' px ' + x.hash.split('/')[1]).join(', ') + '); with no portrait: '
         + none.map(m => '"' + (m && m.name) + '", ' + (m && m.img ? 'a picture' : 'no picture') + ', ' + (m ? m.drawn : '?') + ' drawn').join('; ');
     });
+    // As Spotify's Premium Family page, Family plan has a promo card with a photograph; as Spotify's Premium page, the plan
+    // chooser has a photograph across the page with its heading over it. Both are credited Commons files (p/ in index.json).
+    await step(pageW, 'At 1360 and at 390 px, open Family plan, then Change plan; then open Credits.',
+      'Family plan: a promo card, its heading, text and "Change plan" beside a photograph (below the text at 390 px). Change plan: a photograph across the page with "Change plan" over it, the plan cards below. Both photographs load, carry their description as alt text and are listed under Credits with their Commons page and how each was cut from it.', async () => {
+      const index = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/public/img/index.json'), 'utf8'));
+      const credited = JSON.parse(fs.readFileSync(path.join(pkg, 'gui/public/img/credits.json'), 'utf8')).pictures;
+      const look = (pg, place, box) => pg.evaluate(([place, box]) => {
+        const img = document.querySelector('[data-page-photo="' + place + '"]'), b = img && img.closest(box);
+        if (!b) return null;
+        const i = img.getBoundingClientRect(), h = b.querySelector('h2, h3').getBoundingClientRect(), cards = document.querySelector('.plan-cards');
+        return {src: img.getAttribute('src'), alt: img.alt, loaded: img.complete && img.naturalWidth > 0, w: Math.round(i.width), h: Math.round(i.height),
+          over: h.top >= i.top && h.bottom <= i.bottom && h.left >= i.left && h.right <= i.right, beside: h.right <= i.left + 1, above: h.bottom <= i.top + 1,
+          links: [...b.querySelectorAll('a')].map(x => x.getAttribute('href') + ' ' + x.dataset.action), plans: document.querySelectorAll('[data-action=change-plan]').length,
+          cardsBelow: !!cards && cards.getBoundingClientRect().top > h.bottom, sideways: document.documentElement.scrollWidth > innerWidth};
+      }, [place, box]);
+      const phone = await open(a, PHONE), seen = [];
+      for (const [pg, width] of [[pageW, 1360], [phone, 390]]) {
+        await route(pg, '#/family');
+        await pg.waitForFunction(() => [...document.images].every(i => i.complete));
+        const f = await look(pg, 'family', '[data-promo=family]');
+        seen.push({width, place: 'family', f, ok: !!f && f.src === '/img/' + index.promos.family[0] && f.alt === index.promos.family[1] && f.loaded && (width === 1360 ? f.beside : f.above)
+          && f.links.join() === '#/plan change-plan' && f.plans === 1 && !f.sideways});
+        await route(pg, '#/plan');
+        await pg.waitForFunction(() => [...document.images].every(i => i.complete));
+        const p = await look(pg, 'plan', '[data-hero=plan]');
+        seen.push({width, place: 'plan', p, ok: !!p && p.src === '/img/' + index.promos.plan[0] && p.alt === index.promos.plan[1] && p.loaded && p.over && p.w >= width * 0.7 && p.cardsBelow && !p.sideways});
+      }
+      await phone.context().close();
+      const bad = seen.filter(x => !x.ok);
+      check('Family plan shows its promo card with a credited photograph beside the text (below it at 390 px) and one "Change plan" link to the plans; Change plan shows a credited photograph across the page with its heading over it and the cards below; both load, at 1360 and 390 px, with no sideways scroll'
+        + (bad.length ? ' (not: ' + JSON.stringify(bad) + ')' : ''), seen.length === 4 && bad.length === 0 && Object.values(index.promos).every(([file]) => credited[file]));
+      await nav(pageW, 'credits');
+      const files = Object.values(index.promos).map(([file]) => file);
+      await pageW.waitForFunction(list => list.every(f => document.querySelector('[data-credit-file="' + f + '"] img')?.complete), files);
+      const rows = await pageW.evaluate(list => list.map(f => { const row = document.querySelector('[data-credit-file="' + f + '"]'), img = row && row.querySelector('img');
+        return row && {text: row.innerText.replace(/\s+/g, ' '), source: row.querySelector('[data-credit-source]').getAttribute('href'), loaded: img.naturalWidth > 0}; }), files);
+      check('Credits lists both page photographs as "Plan page photograph", each with its author, licence, Commons page and how it was cut from the Commons file, and its picture loads',
+        rows.every((r, i) => r && r.text.includes('Plan page photograph · by ' + credited[files[i]].author) && r.text.includes(credited[files[i]].changes) && r.source === credited[files[i]].source_url && r.loaded));
+      return seen.map(x => x.width + ' px ' + x.place + ': ' + (x.f || x.p ? (x.f || x.p).w + 'x' + (x.f || x.p).h : 'none')).join(', ') + '; Credits: ' + rows.map(r => r && r.text.slice(0, 60)).join(' | ');
+    });
 
     // ================= M: small screen (run A) =================
     sequence('small-screen', 'Small-screen pass', null);

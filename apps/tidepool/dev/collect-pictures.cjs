@@ -8,7 +8,10 @@
 // album shows its artist's portrait (album covers are copyrighted and never used); an artist without an accepted portrait,
 // and its albums, have no entry, and the GUI shows initials. A real show gets a photograph chosen for its subject (SHOWS
 // below), never its cover art: NASA's covers carry the NASA insignia, and Hacker Public Radio's is a logo with no named
-// author. The four synthetic shows keep the photographs collected for them on 2026-12-06 (KEPT below; their files stay).
+// author. The four synthetic shows keep the photographs collected for them on 2026-12-06 (KEPT below; their files stay), and
+// the two pages with a photograph of their own (p/: the Family plan page's promo card and the plan chooser's hero, collected
+// on 2026-12-24) keep their files, credits and index.json entries ("promos") as they are, with their subject and alt text
+// from descriptions.json.
 // Allowed licences: CC0, public domain, CC BY, CC BY-SA, with a named author; no NC, ND, GFDL-only or fair-use file, and no
 // file Commons marks with a restriction (personality rights, trademark, insignia). No Commons file is used twice. A portrait
 // is a photograph of the artist, never a frame of a video or a screenshot: a strict screen refuses a file with any category
@@ -360,11 +363,13 @@ async function main() {
     used.add(showInfo.get(file).title);
   }
   for (const id of Object.keys(KEPT)) if (!fs.existsSync(path.join(out, 's', id + '.jpg'))) throw Error('Kept picture s/' + id + '.jpg is missing; restore it from git');
+  const before = {credits: JSON.parse(fs.readFileSync(path.join(out, 'credits.json'), 'utf8')).pictures, promos: JSON.parse(fs.readFileSync(path.join(out, 'index.json'), 'utf8')).promos || {}};
+  for (const [file] of Object.values(before.promos)) if (!fs.existsSync(path.join(out, file)) || !before.credits[file]) throw Error('Kept picture ' + file + ' or its credit is missing; restore it from git');
 
-  // Write: r/ is rebuilt, s/ keeps the synthetic shows' files, and nothing else stays in the folder.
-  for (const x of fs.readdirSync(out)) if (!['s', 'index.json', 'credits.json'].includes(x)) fs.rmSync(path.join(out, x), {recursive: true, force: true});
+  // Write: r/ is rebuilt, s/ keeps the synthetic shows' files, p/ the pages' photographs, and nothing else stays in the folder.
+  for (const x of fs.readdirSync(out)) if (!['s', 'p', 'index.json', 'credits.json'].includes(x)) fs.rmSync(path.join(out, x), {recursive: true, force: true});
   for (const x of fs.readdirSync(path.join(out, 's'))) if (!KEPT[x.replace(/\.jpg$/, '')]) fs.rmSync(path.join(out, 's', x));
-  const credits = {}, index = {schema: 'tidepool.pictures.v2', albums: {}, artists: {}, shows: {}}, screened = {};
+  const credits = {}, index = {schema: 'tidepool.pictures.v2', albums: {}, artists: {}, shows: {}, promos: {}}, screened = {};
   // The screening record keeps the Commons text as screened, with e-mail addresses written out of it.
   const redact = t => (t || '').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[e-mail address]');
   const credit = (i, extra) => ({title: i.title.replace(/^File:/, ''), source_url: i.source, author: i.author, license: i.license, license_url: i.license_url, collected: COLLECTED,
@@ -386,9 +391,13 @@ async function main() {
     else throw Error('No picture for show ' + id);
     index.shows[id] = [key, (credits[key].subject || 'Not yet described') + ' (photograph)'];
   }
+  for (const [place, [file]] of Object.entries(before.promos)) {
+    credits[file] = {...before.credits[file], subject: describe('File:' + before.credits[file].title)};
+    index.promos[place] = [file, (credits[file].subject || 'Not yet described') + ' (photograph)'];
+  }
   const sorted = Object.fromEntries(Object.entries(credits).sort(([x], [y]) => (x < y ? -1 : 1)));
   fs.writeFileSync(path.join(out, 'credits.json'), JSON.stringify({schema: 'tidepool.credits.v2',
-    note: 'Every picture is a resized copy of a file on Wikimedia Commons, used under its licence: a portrait of a real artist (its Wikidata image), which its albums and songs show too, or a photograph for a show (for the real podcasts, of their subject: the space station, the Earth, a launch, a microphone). No album or podcast cover art is used.',
+    note: 'Every picture is a resized copy of a file on Wikimedia Commons, used under its licence: a portrait of a real artist (its Wikidata image), which its albums and songs show too, a photograph for a show (for the real podcasts, of their subject: the space station, the Earth, a launch, a microphone), or a photograph chosen for the Family plan or Change plan page. No album or podcast cover art is used.',
     pictures: sorted, texts: require('./text-credits.cjs').textCredits()}, null, 1) + '\n');
   fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(index) + '\n');
   fs.writeFileSync(path.join(__dirname, 'pictures/screened.json'), JSON.stringify({schema: 'tidepool.picture-screening.v1',
@@ -396,6 +405,6 @@ async function main() {
     categories_checked: categoriesChecked, pictures: screened, refused: REFUSED_BEFORE}, null, 1) + '\n');
   fs.writeFileSync(path.join(cache, 'outcome.json'), JSON.stringify(outcome, null, 1));
   console.log('wrote ' + portraits.size + ' artist portraits for ' + artists.size + ' artists (without: ' + JSON.stringify(without) + '), ' + Object.keys(index.albums).length + ' of '
-    + albums.size + ' albums, ' + Object.keys(SHOWS).length + ' show photographs and ' + Object.keys(KEPT).length + ' kept, credits.json and index.json; network requests: ' + requests);
+    + albums.size + ' albums, ' + Object.keys(SHOWS).length + ' show photographs and ' + Object.keys(KEPT).length + ' kept, ' + Object.keys(index.promos).length + ' page photographs kept, credits.json and index.json; network requests: ' + requests);
 }
 main().catch(e => { console.error(e); process.exit(1); });

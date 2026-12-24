@@ -295,13 +295,28 @@ tr.flash td{background:#5ed3c31f}
 .col-episode{max-width:653px}
 .shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .shows-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-.plan-panel{display:grid;grid-template-columns:minmax(0,2fr) minmax(160px,1fr);gap:12px;margin:8px 0 20px}
+.plan-panel{margin:8px 0 20px}
 .your-plan{position:relative;padding:44px 18px 16px;border-radius:8px;background:var(--pane-2)}
 .your-plan .plan-tag{position:absolute;left:0;top:0;padding:4px 12px;border-radius:8px 0 8px 0;background:var(--pane-3);font-size:13px;font-weight:700}
 .your-plan h3{font-size:30px;font-weight:800;letter-spacing:-.01em;margin-bottom:8px}
 .your-plan p{margin:4px 0}
-.plan-cta{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:8px;background:linear-gradient(135deg,#2c6e74,#7b2d3a);color:var(--ink);font-weight:700;text-decoration:none}
-.plan-cta .ico{font-size:24px}
+.promo-card{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:32px;align-items:center;margin:8px 0 20px;padding:32px;border-radius:10px;background:var(--pane-2)}
+.promo-card h3{font-size:32px;font-weight:800;letter-spacing:-.02em;line-height:1.12;margin-bottom:14px}
+.promo-card p{font-size:17px;line-height:1.45;color:var(--soft-ink);margin:0 0 20px;max-width:44ch}
+.promo-photo{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px}
+.plan-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;text-align:center;min-height:480px;margin:14px -24px 0;padding:32px 24px 76px}
+.plan-hero-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.plan-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#0d222826 0%,#0d22288c 55%,var(--pane) 100%)}
+.plan-hero h2{font-size:56px;font-weight:850;letter-spacing:-.045em;line-height:1.05;margin:0 0 14px;color:#fff;text-shadow:0 2px 18px #0008}
+.plan-hero p{font-size:17px;color:var(--ink);max-width:60ch;margin:0;text-shadow:0 1px 10px #0009}
+.plan-hero+.plan-cards{position:relative;margin-top:-44px}
+/* Without its photograph (the picture list did not load), the hero is a plain heading and the promo card one column. */
+.plan-hero.bare{min-height:0;margin:6px 0 0;padding:8px 0 0;align-items:flex-start;text-align:left}
+.plan-hero.bare::after{display:none}
+.plan-hero.bare h2{font-size:30px;text-shadow:none}
+.plan-hero.bare p{color:var(--muted);text-shadow:none}
+.plan-hero.bare+.plan-cards{margin-top:28px}
+.promo-card.bare{grid-template-columns:minmax(0,1fr)}
 .plan-card .brand-line{display:block;font-size:13px;font-weight:700;color:var(--soft-ink);margin:6px 0 2px}
 .plan-card h3{font-size:30px;font-weight:800;color:var(--coral-2)}
 .plan-card hr{border:0;border-top:1px solid var(--line);margin:12px 0}
@@ -374,6 +389,7 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .credit-thumb{width:64px;height:64px;border-radius:4px;object-fit:cover;flex-shrink:0}
 .credit-row p{font-size:14px;overflow-wrap:anywhere}
 .credit-row small{color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.credit-row .credit-changes{display:block;margin-top:2px}
 .notice{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:14px 4px;border-top:1px solid var(--line)}
 .notice>.when{white-space:nowrap;color:var(--muted);font-size:12.5px;text-align:right}
 .notice:first-child{border-top:0}
@@ -429,7 +445,13 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 .row.art>.cover{width:40px;height:40px}
 .qrow{grid-template-columns:40px minmax(0,1fr) auto}
 .qrow .q-when{display:none}
-.plan-panel{grid-template-columns:1fr}
+.promo-card{grid-template-columns:minmax(0,1fr);gap:18px;padding:20px 18px}
+.promo-card h3{font-size:25px}
+.promo-card p{font-size:15px;margin-bottom:16px}
+.plan-hero{min-height:320px;margin:10px -14px 0;padding:24px 14px 52px}
+.plan-hero h2{font-size:36px}
+.plan-hero p{font-size:15px}
+.plan-hero+.plan-cards{margin-top:-28px}
 .row .acts{grid-column:2;justify-content:flex-start}
 .member{grid-template-columns:44px minmax(0,1fr)}
 .member .acts{grid-column:2;justify-content:flex-start}
@@ -531,13 +553,20 @@ const initials = name => String(name || '?').split(/[\s&]+/).filter(Boolean).map
 // portrait; an artist with no free portrait shows initials. A show has a photograph chosen for it (never the publisher's
 // logo). A song shows its album's picture, an episode its show's, a playlist a mosaic of its tracks' album pictures, and
 // members are initials. The album and song headers also put the artist's portrait, small and round, before the artist's
-// name, and the episode header the show's photograph before the show's name (mini).
-let pics = {albums: {}, artists: {}, shows: {}};
+// name, and the episode header the show's photograph before the show's name (mini). Two pages have a photograph chosen
+// for the page (index.json "promos"), as Spotify's Premium pages do: the Family plan page's promo card and the plan
+// chooser's hero.
+let pics = {albums: {}, artists: {}, shows: {}, promos: {}};
 const PIC_KIND = {album: 'albums', artist: 'artists', show: 'shows'};
 const plArt = new Map(); // playlist ID -> its cover's album IDs (cover_album_ids of playlists.list and playlists.get)
 const photo = (kind, id) => {
   const e = pics[PIC_KIND[kind]]?.[id];
   return e ? el('img', {src: '/img/' + e[0], alt: e[1], width: '256', height: '256', decoding: 'async'}) : null;
+};
+// A page's own photograph (place: family or plan), sized by its class; nothing when the index has none (no drawn tile).
+const pagePhoto = (place, cls) => {
+  const e = pics.promos?.[place];
+  return e ? el('img', {src: '/img/' + e[0], alt: e[1], class: cls, decoding: 'async', 'data-page-photo': place}) : null;
 };
 // A small picture before a name in a header, as Spotify puts the artist's round picture before the artist's name on an
 // album or song, and Apple Podcasts the show's artwork before the show's name on an episode: the record's own credited
@@ -1879,21 +1908,28 @@ async function showFamily(r) {
     el('small', {'data-filter-text': ''}, 'Explicit content: ' + (m.explicit_filter ? 'filtered (kept in shared playlists, skipped for ' + m.display_name + ')' : 'allowed'))),
     el('div', {class: 'acts'}, mgr && can(T.filter) ? filterSwitch(m) : null,
       mgr && can(T.removeMember) && m.member_id !== fam.manager_member_id ? button('Remove', {class: 'pill danger', 'data-action': 'remove-member', ...POPUP}, () => removeMember(m)) : null));
+  const promo = pagePhoto('family', 'promo-photo');
   const nextLine = b.next_invoice ? 'Next bill ' + money(b.next_invoice.amount_cents) + ' on ' + when(b.next_invoice.period_start, {time: false}) + (b.next_invoice.plan_id !== fam.plan.plan_id ? ' (Tidepool ' + label(b.next_invoice.plan_id) + ')' : '') : '';
   draw(r, el('h2', {class: 'page-title'}, 'Family plan'), readOnlyNote(),
-    // As Spotify's account overview: "Your plan" with the plan's name, and the plan change beside it.
+    // As Spotify's account overview: "Your plan" with the plan's name.
     el('section', {class: 'plan-panel', 'data-plan': fam.plan.plan_id, 'data-billing': b.status},
       el('div', {class: 'your-plan'}, el('span', {class: 'plan-tag'}, 'Your plan'), el('h3', {}, 'Tidepool ' + fam.plan.name),
         el('p', {}, el('strong', {}, money(fam.plan.monthly_price_cents) + ' / month'), ' · ' + fam.family.name + ' · managed by ' + manager().display_name + (mgr ? ' (you)' : '')),
         el('p', {class: 'muted'}, 'Billing period ' + when(b.period_start, {time: false}) + ' – ' + when(b.period_end, {time: false}) + ' · current bill ' + money(b.current_invoice.amount_cents) + ' (' + label(b.current_invoice.status).toLowerCase() + ')'),
-        el('p', {'data-next-bill': b.next_invoice?.amount_cents}, nextLine)),
-      link(['plan'], {class: 'plan-cta', 'data-action': 'change-plan'}, el('span', {class: 'ico', 'aria-hidden': 'true'}, '◇'), mgr && can(T.confirmPlan) ? 'Change plan' : 'See plans')),
+        el('p', {'data-next-bill': b.next_invoice?.amount_cents}, nextLine))),
     s ? el('div', {class: 'banner warn', 'data-scheduled': s.plan_id}, el('p', {}, el('strong', {}, 'Your plan changes to ' + label(s.plan_id) + ' on ' + when(s.effective_at, {time: false})),
       'Until then you keep ' + fam.plan.name + '. Invitations count against the smaller plan’s ' + plural(slots.limit_after_scheduled_change, 'place') + '.'),
       mgr && can(T.revokePlan) ? button('Keep ' + fam.plan.name, {class: 'pill', 'data-action': 'revoke-change'}, () => write(T.revokePlan, {id: me.member_id}, {done: res => 'The change to ' + label(res.revoked.plan_id) + ' is cancelled. You keep ' + label(res.plan_id) + '.'})) : null) : null,
     b.payment_due ? el('div', {class: 'banner error', 'data-payment-due': b.payment_due.invoice_id}, el('p', {}, el('strong', {}, 'Payment due: ' + money(b.payment_due.amount_cents) + ', declined ' + when(b.payment_due.declined_at)),
       b.payment_due.grace_expired ? 'The 7-day grace period ended ' + when(b.payment_due.grace_ends_at) + '. Downloads need a check-in and plan upgrades are paused until the payment goes through.'
         : 'Downloads keep working until ' + when(b.payment_due.grace_ends_at) + '. Plan upgrades are paused until the payment goes through.')) : null,
+    // As the promo sections of Spotify's Premium Family page: a heading and text beside a photograph. Its button only
+    // opens the plans; nothing is bought here.
+    el('section', {class: 'promo-card' + (promo ? '' : ' bare'), 'data-promo': 'family'},
+      el('div', {class: 'promo-text'}, el('h3', {}, 'One plan, a library for everyone'),
+        el('p', {}, 'Each member signs in to their own account, with their own library, downloads and listening history.'),
+        link(['plan'], {class: 'pill', 'data-action': 'change-plan'}, mgr && can(T.confirmPlan) ? 'Change plan' : 'See plans')),
+      promo),
     el('section', {class: 'section', 'data-section': 'members'}, sectionHead('Members', el('span', {class: 'muted', 'data-slots': slots.active_members + '/' + slots.limit},
       slots.active_members + ' of ' + plural(slots.limit, 'place') + ' used' + (slots.open_invitations ? ', ' + plural(slots.open_invitations, 'open invitation') : '') + ' · ' + plural(slots.available, 'place') + ' free'
         + (s && slots.limit_after_scheduled_change != null ? ' (' + label(s.plan_id) + ', from ' + when(s.effective_at, {time: false}) + ', has ' + slots.limit_after_scheduled_change + ')' : ''))),
@@ -1948,10 +1984,13 @@ async function showPlan(r) {
   if (id) return showPreview(id, r);
   const quotes = await Promise.all(PLAN_IDS.map(p => call(T.preview, {plan_id: p}).then(x => x.quote)));
   const prices = {[fam.plan.plan_id]: fam.plan.monthly_price_cents};
-  const mgr = isManager() && can(T.confirmPlan);
+  const mgr = isManager() && can(T.confirmPlan), hero = pagePhoto('plan', 'plan-hero-photo');
   draw(r, el('div', {class: 'back-row'}, link(['family'], {class: 'pill', 'data-action': 'back'}, '‹ Family plan')),
-    el('h2', {class: 'page-title section'}, 'Change plan'), readOnlyNote(),
-    el('p', {class: 'muted'}, 'You’re on Tidepool ' + fam.plan.name + ' with ' + plural(fam.slots.active_members, 'member') + '. Upgrades start right away; a change to a smaller plan starts when the billing period ends.'),
+    // As Spotify's Premium page: a photograph across the page with the heading over it, and the plan cards below.
+    el('section', {class: 'plan-hero' + (hero ? '' : ' bare'), 'data-hero': 'plan'}, hero,
+      el('h2', {class: 'page-title'}, 'Change plan'),
+      el('p', {}, 'You’re on Tidepool ' + fam.plan.name + ' with ' + plural(fam.slots.active_members, 'member') + '. Upgrades start right away; a change to a smaller plan starts when the billing period ends.')),
+    readOnlyNote(),
     el('div', {class: 'plan-cards section'}, ...quotes.map(q => {
       const price = prices[q.to_plan_id] ?? planPrice(q), current = q.to_plan_id === fam.plan.plan_id, scheduled = fam.plan.scheduled_change?.plan_id === q.to_plan_id;
       return el('div', {class: 'plan-card', 'data-plan-id': q.to_plan_id, 'data-current': String(current)},
@@ -2001,10 +2040,10 @@ let credits = null; // the picture credits (credits.json's "pictures")
 const outside = (href, text, attrs = {}) => el('a', {href, target: '_blank', rel: 'noopener noreferrer external', class: 'outside-link', ...attrs}, text, el('span', {'aria-hidden': 'true'}, ' ↗'));
 async function showCredits(r) {
   if (!credits) credits = (await loadCredits()).pictures;
-  const KIND = {r: 'Artist portrait', s: 'Show picture'};
+  const KIND = {r: 'Artist portrait', s: 'Show picture', p: 'Plan page photograph'};
   const rows = Object.entries(credits).sort(([x, a], [y, b]) => x[0] !== y[0] ? (x < y ? 1 : -1) : String(a.person || a.subject || x).localeCompare(String(b.person || b.subject || y)));
   draw(r, el('h2', {class: 'page-title'}, 'Credits'),
-    el('p', {class: 'muted', 'data-note': 'picture-credits'}, 'Every picture is a resized photograph from Wikimedia Commons, used under its own licence. An artist’s picture is a portrait of the artist; an album shows its artist’s portrait, because album covers are not free to reuse, and an artist with no free portrait shows initials. A show’s picture is a photograph chosen for it, never the publisher’s logo. Pictures under CC BY-SA stay under that licence: anyone who reuses them must credit the author and share the result alike.'),
+    el('p', {class: 'muted', 'data-note': 'picture-credits'}, 'Every picture is a resized photograph from Wikimedia Commons, used under its own licence. An artist’s picture is a portrait of the artist; an album shows its artist’s portrait, because album covers are not free to reuse, and an artist with no free portrait shows initials. A show’s picture is a photograph chosen for it, never the publisher’s logo. The Family plan and Change plan pages each show a photograph chosen for the page. Pictures under CC BY-SA stay under that licence: anyone who reuses them must credit the author and share the result alike.'),
     el('p', {class: 'muted', 'data-note': 'catalogue-sources'}, 'Catalogue: artists, albums and songs from MusicBrainz, with artists’ facts from Wikidata (both CC0); episodes of NASA’s podcasts (public domain in the United States); and episodes of Hacker Public Radio (CC BY-SA 4.0), each credited to its host under its notes. Titles, dates and lengths are as the sources publish them.'),
     el('section', {class: 'section', 'data-section': 'text-credits'}, sectionHead('Show and episode text'),
       el('div', {class: 'card credit-text'}, ...Object.keys(textCredits).map(id => textCredit(id)))),
@@ -2012,7 +2051,8 @@ async function showCredits(r) {
     el('div', {class: 'card credit-list'}, ...rows.map(([key, c]) => el('article', {class: 'credit-row', 'data-credit-file': key},
       el('img', {class: 'credit-thumb', src: '/img/' + key, width: '64', height: '64', alt: (c.subject || 'Photograph') + ' (photograph)'}),
       el('div', {}, el('p', {}, outside(c.source_url, el('span', {'data-verbatim': ''}, c.title.replace(/\.\w+$/, '')), {'data-credit-source': ''})),
-        el('small', {}, (KIND[key[0]] || 'Picture') + (c.person ? ' of ' + c.person : '') + ' · by ', el('span', {'data-verbatim': ''}, c.author), ' · ', c.license_url ? outside(c.license_url, c.license, {'data-credit-licence': ''}) : el('span', {'data-credit-licence-note': ''}, c.license + ' (no licence page: the licence is stated on the Commons file page linked above)'), ' · Source: Wikimedia Commons'))))));
+        el('small', {}, (KIND[key[0]] || 'Picture') + (c.person ? ' of ' + c.person : '') + ' · by ', el('span', {'data-verbatim': ''}, c.author), ' · ', c.license_url ? outside(c.license_url, c.license, {'data-credit-licence': ''}) : el('span', {'data-credit-licence-note': ''}, c.license + ' (no licence page: the licence is stated on the Commons file page linked above)'), ' · Source: Wikimedia Commons'),
+        c.changes ? el('small', {class: 'credit-changes', 'data-credit-changes': ''}, c.changes + '.') : null)))));
 }
 
 const VIEWS = {home: showHome, search: showSearch, library: showLibrary, saved: showSaved, playlist: showPlaylist, 'playlist-new': r => showPlaylistForm(null, r),
