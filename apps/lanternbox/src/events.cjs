@@ -37,6 +37,8 @@ function applyEvent(ctx, data, event) {
     const watched = p.seconds_watched ?? Math.min(e.runtime_seconds, Math.max(0, Math.round((ms(now) - ms(p.started_at)) / 1000)));
     if (watched < 0 || watched > e.runtime_seconds) reject('seconds_watched is beyond the runtime.');
     if (ms(p.started_at) + watched * 1000 > ms(now)) reject('seconds_watched is longer than the time from started_at to the event.');
+    const from = ms(p.started_at), to = from + watched * 1000;
+    if (data.history.some(h => h.device_id === device.device_id && ms(h.started_at) < to && from < ms(h.started_at) + h.seconds_watched * 1000)) reject('The device was already playing another viewing at that time.');
     const old = data.progress.find(r => r.profile_id === who.profile_id && r.playable_id === e.playable_id);
     const replaced = old ? {position_seconds: old.position_seconds, completed: old.completed, set_by: old.set_by, updated_at: old.updated_at} : null;
     const row = {profile_id: who.profile_id, playable_id: e.playable_id, title_id: t.title_id, position_seconds: p.position_seconds, completed: p.completed, set_by: 'playback', updated_at: now};

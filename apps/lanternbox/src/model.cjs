@@ -67,6 +67,10 @@ function validateSeed(ctx, data) {
     if (ms(h.started_at) < ms(who.created_at) || ms(h.started_at) < ms(device.first_seen_at)) bad('A viewing starts before its profile or device existed.');
     if (ms(h.started_at) + h.seconds_watched * 1000 > ms(h.recorded_at)) bad('A viewing is longer than the time from its start to when it was recorded.');
   }
+  // One device plays one viewing at a time.
+  const byDevice = {};
+  for (const h of data.history) (byDevice[h.device_id] ||= []).push([ms(h.started_at), ms(h.started_at) + h.seconds_watched * 1000]);
+  for (const spans of Object.values(byDevice)) { spans.sort((x, y) => x[0] - y[0]); for (let i = 1; i < spans.length; i++) if (spans[i][0] < spans[i - 1][1]) bad('Two viewings overlap on one device.'); }
   const listed = new Set(), titles = new Set(data.titles.map(t => t.title_id));
   for (const w of data.watchlist) {
     if (!profiles.has(w.profile_id) || !titles.has(w.title_id)) bad('A watchlist entry names an unknown profile or title.');
