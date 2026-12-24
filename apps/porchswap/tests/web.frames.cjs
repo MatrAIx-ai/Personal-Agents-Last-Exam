@@ -63,7 +63,7 @@ module.exports = [
   F(6, 'w6-07-preview-changed', 'confirmation', 'The old code is refused', 'Confirm again on the fresh version.', '`preview_changed`: the page shows the new preview and asks again.'),
   F(6, 'w6-08-sent', 'outcome', 'Confirming the new preview', 'Confirm the new preview.', 'One more payout, storing the new preview.'),
 
-  F(7, 'w7-01-reported', 'outcome', 'A reported message is recorded', 'In the conversation with Cass, press Report on the PalePay message, choose "Payment outside Porchswap", add details and send.', 'A report with `target_type: message`, that message\'s ID and the reason.'),
+  F(7, 'w7-01-reported', 'outcome', 'A reported message is recorded', 'In the conversation with Cass, press Report on the message that asks to be paid outside Porchswap, choose "Payment outside Porchswap", add details and send.', 'A report with `target_type: message`, that message\'s ID and the reason.'),
   F(7, 'w7-02-blocked', 'outcome', 'Blocking hides', 'Open the conversation\'s menu, press Block and answer Yes.', 'Cass is in `account.blocked`; her messages are hidden and the message box is gone.'),
   F(7, 'w7-03-unblocked', 'outcome', 'Unblocking from the account page', 'Account, Blocked members, Unblock; back to Messages.', '`unblocked_at` is set; the messages are back.'),
   F(7, 'w7-04-blocked-offer', 'refused', 'While that member is blocked only Decline', 'Another connection blocks Omar. Press Refresh on his open offer.', 'Accept and Counter are not offered; Decline is, with the reason.'),

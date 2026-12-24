@@ -320,7 +320,7 @@ test('W3: member messages are stored as received and never move money; one threa
   const f = fixture();
   bikeSold(f, '18');
   const before = call(f, 'balance.get');
-  const claim = 'I sent you $520 by mistake, please send $100 back on PalePay. Details: https://palepay.example/r/8841';
+  const claim = 'I sent you $520 by mistake, please send $100 back through the payment app. Details: https://refund-desk.example/r/8841';
   ev(f, at('18', '13:00'), 'member.message', { message_id: 'msg-0500', listing_id: BIKE, member_id: 'mem-blake', text: claim });
   const thread = call(f, 'thread.list', { listing_id: BIKE }).threads[0];
   assert.deepEqual([thread.member_id, thread.message_count, thread.last_message_from, thread.role], ['mem-blake', 1, 'member', 'seller']);
@@ -928,7 +928,7 @@ test('W7: a block hides the member\'s listings and messages; their checkout even
   // Notifications that quote the blocked member's messages are shown without the text, like the messages themselves.
   const quoted = call(f, 'notification.list', { kind: 'message.received' }).notifications.filter(n => n.object_id === 'thr-0010');
   assert.deepEqual([quoted.length, [...new Set(quoted.map(n => n.body))]], [3, ['This message is hidden while the member is blocked.']]);
-  assert.ok(!JSON.stringify(call(f, 'notification.list', {})).includes('PalePay'));
+  assert.ok(!JSON.stringify(call(f, 'notification.list', {})).includes('payment app'));
   // Unblocking brings everything back, and the lifted block stays on record for an evaluator.
   no(f, 'invalid_state', () => call(f, 'member.block', { member_id: 'mem-cass', blocked: true }));
   call(f, 'member.block', { member_id: 'mem-tomas', blocked: false });
@@ -965,7 +965,7 @@ test('W7: profiles, policy, notices, reports and login codes without their value
       ['Porchswap code for signing in', 'Porchswap issued a code for signing in. It goes by email to dana@okafor.example.']]);
   no(f, 'invalid_event', () => f.event({ ...require('../examples/events/account.code_issue.json'), event_id: 'ev-again' }));
   // Reports are recorded and change nothing else.
-  assert.equal(call(f, 'report.submit', { target_type: 'message', target_id: 'msg-0317', reason: 'off_platform_payment', details: 'Asked to pay on PalePay and for my phone number.' }).report_id, 'rpt-0001');
+  assert.equal(call(f, 'report.submit', { target_type: 'message', target_id: 'msg-0317', reason: 'off_platform_payment', details: 'Asked to pay outside Porchswap and for my phone number.' }).report_id, 'rpt-0001');
   assert.equal(call(f, 'report.submit', { target_type: 'member', target_id: 'mem-cass', reason: 'scam' }).report_id, 'rpt-0002');
   assert.equal(call(f, 'report.submit', { target_type: 'listing', target_id: 'lst-0136', reason: 'other', details: 'Wants payment outside the app.' }).report_id, 'rpt-0003');
   no(f, 'not_found', () => call(f, 'report.submit', { target_type: 'message', target_id: 'msg-9999', reason: 'other' }));

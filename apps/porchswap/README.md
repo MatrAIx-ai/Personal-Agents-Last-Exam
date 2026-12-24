@@ -205,7 +205,7 @@ The message uses Mail's `channel.email` contract (`urn:pale:email-message:2`, pa
 
 ## Web pages
 
-`gui/` holds the account holder's pages, served by the shared Web Host through the fixed Agent connection: Browse, My listings, Offers, Messages, Orders, Balance, Notifications and Account, drawn as a marketplace site with its own header and, on a phone, a bar of sections along the bottom. Browse follows OfferUp's pages: a start page with categories and a grid of what is for sale, search results beside a column of filters, a listing on a page of its own and a member's page. Every page has an address of its own after `#` (`#/item/lst-0104`, `#/inbox/thr-0006`), so a reload, Back and Forward and a typed address return to it. Each listing of the two fixtures shows a photograph: the lot's own photo for a listing taken from a lot a federal agency held (public domain), otherwise a photo of the same kind of item under an open licence. The listing page shows the seller's area on a map, as OfferUp does, and the meetup spots on a second map; the maps are drawn from OpenStreetMap data by `scripts/build-maps.py` (© OpenStreetMap contributors, ODbL). Photos and maps are page files in `gui/public/previews/` and `gui/public/maps/`, not App data, so no tool reads them and the Agent does not see them. They use all 25 tools and nothing else; what other members and Porchswap do stays with Infra events, and the page shows it after Refresh. [`gui/README.md`](gui/README.md) says what each page reads and writes and how it handles money, time, the two-call actions, lost answers and policy.
+`gui/` holds the account holder's pages, served by the shared Web Host through the fixed Agent connection: Browse, My listings, Offers, Messages, Orders, Balance, Notifications and Account, drawn as a marketplace site with its own header and, on a phone, a bar of sections along the bottom. Browse follows OfferUp's pages: a start page with categories and a grid of what is for sale, search results beside a column of filters, a listing on a page of its own and a member's page. Every page has an address of its own after `#` (`#/item/lst-0104`, `#/inbox/thr-0006`), so a reload, Back and Forward and a typed address return to it. Each listing of the two fixtures shows a photograph: the lot's own photo for a listing taken from a lot a federal agency held (public domain), otherwise a photo of the same kind of item under an open licence. The listing page shows the seller's area on a map, as OfferUp does, and the meetup spots on a second map; the maps are pieces of the OpenStreetMap standard map, cut from its tiles by `scripts/build-maps.py` (© OpenStreetMap contributors). Members show a profile picture, a pet, a plant or a thing they like, or the default picture when they have none, as on OfferUp. Photos, profile pictures and maps are page files in `gui/public/previews/`, `gui/public/avatars/` and `gui/public/maps/`, not App data, so no tool reads them and the Agent does not see them. They use all 25 tools and nothing else; what other members and Porchswap do stays with Infra events, and the page shows it after Refresh. [`gui/README.md`](gui/README.md) says what each page reads and writes and how it handles money, time, the two-call actions, lost answers and policy.
 
 ```sh
 node runtime/web/server.cjs --app porchswap --registry apps/porchswap/web.registry.json --run porchswap-web --profile sandbox
@@ -236,7 +236,7 @@ Remaining:
 
 Where the implementation is more specific than the proposal text, or differs from it:
 
-- The package has web pages (`gui/`, `contribution/gui.json`), which the proposal left out of scope. They add no tool, event or state. They show a photograph for each listing of the two fixtures and maps of the seller's area and the meetup spots, from page files in `gui/public/previews/` and `gui/public/maps/` that no tool reads, and give every page an address of its own, for the repository's GUI standard (`docs/gui-standard.md`, PR #348).
+- The package has web pages (`gui/`, `contribution/gui.json`), which the proposal left out of scope. They add no tool, event or state. They show a photograph for each listing of the two fixtures, members' profile pictures, and maps of the seller's area and the meetup spots, from page files in `gui/public/previews/`, `gui/public/avatars/` and `gui/public/maps/` that no tool reads, and give every page an address of its own, for the repository's GUI standard (`docs/gui-standard.md`, PR #348).
 - The package has a second fixture, `fixtures/history.json`: the account's history from January 2025 to December 2026, added for the 2025 to 2026 window that was set after the plan was approved, with listings taken from public records as the review of 12 December 2026 asked. The fixture the proposal describes, 40 listings from 2026, is `fixtures/minimal.json` and is still the package seed. The history adds no tool, event or rule.
 - `checkout.start`, `payout.request` and a porch `pickup.propose` take a first call that previews and a second with the preview's code as `confirm` and with `approval`, as the design review suggested. The proposal describes each as one call. The 25 tools are unchanged; these three have three more optional arguments, and two more refusal codes, `confirm_required` and `preview_changed`.
 - An accepted offer the buyer did not pay ends as `lapsed`, a seventh offer status. The proposal calls this "lapses" and lists six. An accepted, unpaid offer ends as `declined` when the seller sells or removes the listing first.
@@ -260,7 +260,7 @@ Where the implementation is more specific than the proposal text, or differs fro
 
 ## Package map
 
-Size without `evidence/`: 29.7 MiB, of which the listing photos are 20.9 MiB and the map pictures 6.8 MiB (`gui/public/`).
+Size without `evidence/`: 24.7 MiB, of which the listing photos are 20.9 MiB, the map pictures 1.7 MiB and the profile pictures 0.2 MiB (`gui/public/`).
 
 ```text
 app.json, package.json, service.cjs, plugin.cjs
@@ -287,13 +287,14 @@ scripts/coverage.cjs          the history by source and month (--build, --check)
 scripts/settle-snapshot.cjs   for evaluators: a snapshot with everything due applied
 scripts/start-history.cjs     the web pages on the whole history: loads fixtures/history.json into a run of its own and starts the Web Host
 scripts/build-previews.cjs    the listing photos of the pages, from the folder they were chosen in (--check: files, licences, fixtures)
-scripts/build-maps.py         the map pictures of the pages, drawn from OpenStreetMap data (--check: files and index); plan in maps-plan.json
+scripts/build-avatars.cjs     the members' profile pictures of the pages, from the folder they were chosen in (--check: files, licences, fixtures)
+scripts/build-maps.py         the map pictures of the pages, cut from OpenStreetMap standard tiles (--check: files and index); plan in maps-plan.json
 examples/                     run.cjs, scenario.json, events/, mail-publisher.json
 tests/business.test.cjs       App-only tests; mcp.test.cjs runs on the real Core, Messaging and Mail
 tests/history.test.cjs        the history: replay, monthly cuts, offsets, repeated text and intervals, coverage
 tests/start-history.test.cjs  start-history.cjs: the history in a run of its own, a run kept as it was left, another run refused without --reset
 tests/web.test.cjs            the pages on the real Web Host; web.browser.cjs drives a real browser (web.frames.cjs names its evidence frames); web.controls.cjs uses every control
-gui/                          index.html, src/app.js (the pages), src/view.js (reviewer renderer), public/previews/ (listing photos and their credits), public/maps/ (map pictures), README.md
+gui/                          index.html, src/app.js (the pages), src/view.js (reviewer renderer), public/previews/ (listing photos and their credits), public/avatars/ (profile pictures and their credits), public/maps/ (map pictures), README.md
 web.registry.json             this package alone, for the Web Host
 contribution/                 contribution.json, dataset.json, assets.catalog.json, gui.json, evidence.md
 evidence/                     README.md (the index), gui/ (frames and sequences), reference/ (the originals: web pages, store images, video stills), layout/ (measured against OfferUp's live pages), coverage/ (report and load run), data/ (real-data labels, manifest and check), tools/

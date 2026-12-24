@@ -4,7 +4,7 @@ Written by `node scripts/coverage.cjs --build` from `fixtures/history.json` and 
 
 ## Scope
 
-- Dataset: `porchswap-history-2025-2026`, the file `fixtures/history.json` (SHA-256 `e4657e6e42158faca910866336f01d91171990e7454be3df8eecf7a9fba3455a`). It is one account, Dana Okafor's, in the north end of Seattle, from the day she joins to the end of the window (2026-12-31T22:00:00-08:00).
+- Dataset: `porchswap-history-2025-2026`, the file `fixtures/history.json` (SHA-256 `42557e03f10a6044640de249e9b6a7c6def9e8815fd105f1de589aefe525e764`). It is one account, Dana Okafor's, in the north end of Seattle, from the day she joins to the end of the window (2026-12-31T22:00:00-08:00).
 - Window: 2025-01-01 to 2026-12-31, the one `docs/submission-evidence.md` names. Fixture clock: `2026-11-18T09:00:00-08:00`. A Task loads the history cut at its own clock (`node scripts/build-history.cjs --as-of <time>`); the cut at the fixture clock is the small fixture's situation.
 - Counting: each record is counted once, on the calendar date of its own time in `America/Los_Angeles`. A date counts once however many records or sources fall on it.
 - `fixtures/minimal.json` is not this dataset. It is the small fixture the package loads by default and the tests run on: 40 listings, with the account's `joined_at` on 9 January 2026 and its listings, offers, messages and orders from 7 February 2026. Its steps are replayed inside this history, so the two agree on what is open at the clock.
@@ -138,7 +138,7 @@ Months under 80% (real, mixed or filled listings): none. Every month from Januar
 
 ## How the file is made
 
-- `scripts/history-source.cjs` (SHA-256 `d0d053e294c9172374be4f6e1f8c663bd221524d5232666d00326a215bca099b`) and, for the 2026 story shared with the small fixture, `scripts/fixture-source.cjs` (SHA-256 `7d2e42418be630f3d64507c525c32d13650cc6099b5e948cde93c418ccbbb16b`) hold the members, the listings and the dated steps; `scripts/real-sources.json` says which public record each listing and meetup spot was taken from.
+- `scripts/history-source.cjs` (SHA-256 `d0d053e294c9172374be4f6e1f8c663bd221524d5232666d00326a215bca099b`) and, for the 2026 story shared with the small fixture, `scripts/fixture-source.cjs` (SHA-256 `0bc288245dc050b6b9648016af2fe51f6a5fe8d6366643838c30628389140b49`) hold the members, the listings and the dated steps; `scripts/real-sources.json` says which public record each listing and meetup spot was taken from.
 - `scripts/build-history.cjs` replays those steps through the App's own tool and event handlers at each step's time. What a handler derives is derived the way a run derives it: an offer's `expires_at` is 48 hours after it was made, to the second; a ledger row carries the time of the payment or handoff that wrote it; a pickup message Dana sends is Porchswap's wording.
 - Times people agree on (a pickup at 10:30, a show at 19:30) are on the minute. Porchswap's notices go out on a schedule, a second or two after 8:00. Everything else has whatever second it happened at.
 

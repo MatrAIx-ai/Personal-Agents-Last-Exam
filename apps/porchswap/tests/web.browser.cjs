@@ -386,6 +386,28 @@ async function main(s, check, report) {
     if (title !== want) titled.push(hash + ' → ' + title);
   }
   await check('Each page titles the tab: the listing\'s title, the search, the category or the member on Browse, and the section on the account\'s pages' + (titled.length ? ' (' + titled.join('; ') + ')' : ''), titled.length === 0);
+
+  // ---- profile pictures and maps: real pictures, served as page files ----
+  if (SERVES_PAGE_FILES) {
+    const avatars = JSON.parse(fs.readFileSync(path.join(appDir, 'gui/public/avatars/index.json'), 'utf8'));
+    const faceOf = sel => page.locator(sel).first().evaluate(n => (n.tagName === 'IMG' ? n.decode().then(() => ({ tag: 'IMG', avatar: n.dataset.avatar, width: n.naturalWidth, round: getComputedStyle(n).borderRadius, text: '' }))
+      : { tag: n.tagName, avatar: n.dataset.avatar, width: 0, round: getComputedStyle(n).borderRadius, text: n.textContent.trim() }));
+    const pictured = avatars.avatars.find(a => a.member_id === 'mem-blake'), plain = start.members.find(m => !avatars.avatars.some(a => a.member_id === m.member_id));
+    await s.visit('#/profile/mem-blake');
+    const blake = await faceOf('.ps-profile-head .ps-face');
+    await s.visit('#/profile/' + plain.member_id);
+    const other = await faceOf('.ps-profile-head .ps-face');
+    await check('A member with a profile picture shows it, round, on the profile page; one without shows the default picture; no page shows initials',
+      blake.tag === 'IMG' && blake.avatar === pictured.file && blake.width === 192 && blake.round === '50%' && other.tag === 'SPAN' && other.avatar === 'default' && other.text === '' && s.askedFor('/avatars/index.json'));
+    await s.visit('#/item/lst-0104');
+    const seller = await faceOf('.ps-person[data-member-id] .ps-face');
+    const map = await page.locator('figure.ps-map-box img[data-map]').first().evaluate(img => img.decode().then(() => ({ src: img.getAttribute('src'), srcset: img.getAttribute('srcset'), width: img.naturalWidth, caption: img.closest('figure').textContent })));
+    await check('The listing page shows the seller\'s picture and a map cut from OpenStreetMap tiles, credited under it', seller.avatar !== undefined && seller.text === ''
+      && /^\/maps\/[a-z-]+\.png$/.test(map.src) && map.srcset === null && map.width === 760 && map.caption.includes('© OpenStreetMap contributors'));
+    await s.visit('#/account/credits');
+    await check('Photo credits name every profile picture with its author and licence', (await s.count('[data-list=avatar-credits] [data-credit]')) === avatars.credits.length
+      && (await s.text('[data-list=avatar-credits] [data-credit]')).includes(avatars.credits[0].subject));
+  }
   await s.click('.sidebar nav button[data-nav=browse]'); await s.at('#/');
   await s.visit('#/');
 
@@ -706,7 +728,7 @@ async function main(s, check, report) {
   await s.click('[data-list=listings] [data-listing-id=lst-0903]');
   await check('A title with markup is shown as text and runs nothing', (await s.text('article[data-listing=lst-0903] h2')) === marked && inList.text.includes('<img src=x onerror=') && inList.pictures === 0
     && (await page.locator('article[data-listing=lst-0903] h2 img').count()) === 0 && (await page.evaluate(() => window.hacked)) === undefined
-    && (await page.evaluate(() => [...document.querySelectorAll('img')].every(i => /^\/(previews|maps)\//.test(new URL(i.src).pathname)))));
+    && (await page.evaluate(() => [...document.querySelectorAll('img')].every(i => /^\/(previews|avatars|maps)\//.test(new URL(i.src).pathname)))));
   await s.click('[data-action=close-listing]');
   await s.search('');
 
@@ -715,7 +737,7 @@ async function main(s, check, report) {
   await s.click('[data-thread-id=thr-0010]');
   await s.click(page.locator('[data-action=report-message]').nth(1));
   await page.locator('[data-field=report-reason]').selectOption('off_platform_payment');
-  await page.locator('[data-field=report-details]').fill('Asks to be paid on PalePay and for my phone number.');
+  await page.locator('[data-field=report-details]').fill('Asks to be paid outside Porchswap and for my phone number.');
   await s.click('[data-action=send-report]');
   data = await s.data();
   await check('A reported message is recorded with its reason, and nothing else changes', data.reports.at(-1).target_type === 'message' && data.reports.at(-1).target_id === 'msg-0318' && data.reports.at(-1).reason === 'off_platform_payment' && data.account.blocked.length === 0);
@@ -797,6 +819,22 @@ async function main(s, check, report) {
   await check('An edit made on an older version is refused as stale; the other change stays and the typed value is kept', (await alertCode('[data-form^="edit:"]')) === 'stale_version' && data.listings.find(l => l.listing_id === 'lst-0140').price_cents === 2500 && data.listings.find(l => l.listing_id === 'lst-0140').description.includes('small chip') && (await page.locator('[data-form^="edit:"] [data-field=price]').inputValue()) === '22');
   await s.click('[data-form^="edit:"] [data-action=form-save]');
   await check('Saving again on the refreshed version applies it', (await s.data()).listings.find(l => l.listing_id === 'lst-0140').price_cents === 2200);
+
+  // ---- holding a listing for a buyer: chosen by name from the people who asked, never by an ID ----
+  await s.click('[data-action=hold]');
+  data = await s.data();
+  const asked = new Map([...data.offers, ...data.threads].filter(x => x.listing_id === 'lst-0140').map(x => [x.member_id, data.members.find(m => m.member_id === x.member_id).name]));
+  const holdNames = await page.locator('[data-ask^="hold:"] [data-field=hold-member] option').allTextContents();
+  const holdPanel = await s.text('[data-ask^="hold:"]');
+  await check('Hold for a buyer offers the people who made an offer or wrote about the listing, by name, with no field for an ID',
+    holdNames.length > 0 && holdNames.every(n => [...asked.values()].includes(n)) && (await s.count('[data-ask^="hold:"] input')) === 0 && !/mem-|member ID/i.test(holdPanel));
+  const holdFor = await page.locator('[data-ask^="hold:"] [data-field=hold-member]').inputValue();
+  await s.click('[data-action=hold-confirm]');
+  data = await s.data();
+  await check('Hold it holds the listing for the person chosen, and the page names them', data.listings.find(l => l.listing_id === 'lst-0140').held_for === holdFor
+    && (await s.text('article[data-listing=lst-0140] [data-held]')).includes(asked.get(holdFor)) && plainWords(await words()));
+  await s.click('[data-action=release]');
+  await check('End the hold puts it on sale again', (await s.data()).listings.find(l => l.listing_id === 'lst-0140').status === 'active');
 
   // ---- notifications and the clock ----
   await s.go('Notifications');

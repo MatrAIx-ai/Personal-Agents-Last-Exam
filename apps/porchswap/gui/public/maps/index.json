@@ -1,54 +1,58 @@
 {
- "schema": "porchswap.maps.v1",
- "note": "Map pictures of the web pages, drawn from OpenStreetMap data by scripts/build-maps.py (no map tiles are used). Page files, not App data: no tool reads them.",
+ "schema": "porchswap.maps.v2",
+ "note": "Map pictures of the web pages: pieces of the OpenStreetMap standard map, cut from its tiles, with the approximate area or the numbered meetup spots drawn on top by scripts/build-maps.py. Page files, not App data: no tool reads them.",
  "credit": "© OpenStreetMap contributors",
  "source": "https://www.openstreetmap.org/copyright",
- "licence": "Map data © OpenStreetMap contributors, available under the Open Database License (ODbL 1.0). These pictures are Produced Works drawn by scripts/build-maps.py from that data.",
- "drawn_by": "scripts/build-maps.py",
+ "licence": "Map data © OpenStreetMap contributors, available under the Open Database License (ODbL 1.0). The map tiles are the OpenStreetMap standard map, whose cartography is licensed CC BY-SA 2.0 by the OpenStreetMap Foundation.",
+ "made_by": "scripts/build-maps.py",
  "plan": "scripts/maps-plan.json",
- "style": "Colours of the OpenStreetMap standard map style; fonts DejaVu Sans; Web Mercator projection; drawn at 4x and scaled down (Lanczos) to 1x and 2x.",
- "overpass_endpoint": "https://overpass-api.de/api/interpreter",
- "osm_bbox": [
-  47.672,
-  -122.39,
-  47.742,
-  -122.262
- ],
- "osm_data": [
-  {
-   "file": "q1-base.json",
-   "content": "base",
-   "endpoint": "https://overpass-api.de/api/interpreter",
-   "user_agent": "porchswap-map-pictures/1.0 (static map pictures drawn from OSM data for a test package)",
-   "query": "[out:json][timeout:240][bbox:47.672,-122.390,47.742,-122.262];\n(\n  way[\"highway\"~\"^(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential|living_street|service|road|pedestrian|track|busway)$\"];\n  way[\"highway\"~\"^(footway|path|cycleway|steps|bridleway)$\"][\"footway\"!~\"^(sidewalk|crossing|traffic_island|access_aisle)$\"];\n  way[\"railway\"~\"^(light_rail|subway|rail|tram)$\"];\n  way[\"natural\"~\"^(water|wood|scrub|wetland)$\"];\n  relation[\"natural\"~\"^(water|wood|wetland)$\"];\n  way[\"waterway\"~\"^(riverbank|river|stream|canal|ditch)$\"];\n  relation[\"waterway\"=\"riverbank\"];\n  way[\"leisure\"~\"^(park|golf_course|playground|pitch|garden|nature_reserve|track|sports_centre|dog_park|common)$\"];\n  relation[\"leisure\"~\"^(park|golf_course|nature_reserve|playground|pitch)$\"];\n  way[\"landuse\"~\"^(grass|cemetery|forest|retail|commercial|industrial|recreation_ground|meadow|village_green|religious|railway|construction)$\"];\n  relation[\"landuse\"~\"^(grass|cemetery|forest|retail|commercial|industrial|recreation_ground)$\"];\n  way[\"amenity\"~\"^(school|college|university|hospital|parking|grave_yard)$\"];\n  relation[\"amenity\"~\"^(school|college|university|hospital|parking)$\"];\n  node[\"place\"~\"^(neighbourhood|suburb|quarter|locality)$\"];\n  node(id:150946177,150933254,150960538,150972830,12838451101);\n  way(id:34151057,34744244,34151089,733048383);\n);\nout geom qt;\n",
-   "retrieved_at": "2026-12-12T18:44:25Z",
-   "timestamp_osm_base": "2026-12-12T18:44:01Z",
-   "bytes": 19545353,
-   "sha256": "d10dd6204a642de498ae4a364f265f0faf0a629d6c93b9a34ceae92a5e215dc6"
-  },
-  {
-   "file": "q2-buildings.json",
-   "content": "buildings",
-   "endpoint": "https://overpass-api.de/api/interpreter",
-   "user_agent": "porchswap-map-pictures/1.0 (static map pictures drawn from OSM data for a test package)",
-   "query": "[out:json][timeout:240][bbox:47.688,-122.367,47.732,-122.286];\nway[\"building\"];\nout skel geom qt;\nrelation[\"building\"];\nout geom qt;\n",
-   "retrieved_at": "2026-12-12T18:52:55Z",
-   "timestamp_osm_base": "2026-12-12T18:52:02Z",
-   "bytes": 27253902,
-   "sha256": "47bb60af23d3074cfabe756b389caf9b0fc6180c1e188dc1d9b84b547bb8262e"
-  },
-  {
-   "file": "q3-stations.json",
-   "content": "stations",
-   "endpoint": "https://overpass-api.de/api/interpreter",
-   "user_agent": "porchswap-map-pictures/1.0 (static map pictures drawn from OSM data for a test package)",
-   "query": "[out:json][timeout:120][bbox:47.672,-122.390,47.742,-122.262];\n(\n  node[\"railway\"=\"station\"];\n  way[\"railway\"=\"station\"];\n  node[\"public_transport\"=\"station\"];\n  way[\"public_transport\"=\"station\"];\n);\nout center tags qt;\n",
-   "retrieved_at": "2026-12-12T19:08:18Z",
-   "timestamp_osm_base": "2026-12-12T19:07:25Z",
-   "bytes": 3774,
-   "sha256": "81bf451a26e5804392efb5317654d2d9f1098d85d42742cc907ff7c507caa503"
-  }
- ],
+ "tile_server": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+ "map_style": "OpenStreetMap standard (OpenStreetMap Carto)",
+ "user_agent": "porchswap-map-pictures/2.0 (a few static map pictures for a test package)",
+ "tiles_retrieved": {
+  "first": "2026-12-24T22:11:00Z",
+  "last": "2026-12-24T22:11:18Z",
+  "count": 32
+ },
+ "drawn_on_top": "the approximate area (a circle in the App's colour, 18% fill) or numbered pins, and the credit; drawn at 4x and scaled down (Lanczos). The tiles themselves are not scaled.",
+ "place_positions_from": {
+  "note": "The positions of the neighbourhood place nodes and the meetup spots were read from OpenStreetMap through the Overpass API; these are the queries, kept outside the package by their SHA-256.",
+  "osm_data": [
+   {
+    "file": "q1-base.json",
+    "content": "base",
+    "endpoint": "https://overpass-api.de/api/interpreter",
+    "user_agent": "porchswap-map-pictures/1.0 (static map pictures drawn from OSM data for a test package)",
+    "query": "[out:json][timeout:240][bbox:47.672,-122.390,47.742,-122.262];\n(\n  way[\"highway\"~\"^(motorway|motorway_link|trunk|trunk_link|primary|primary_link|secondary|secondary_link|tertiary|tertiary_link|unclassified|residential|living_street|service|road|pedestrian|track|busway)$\"];\n  way[\"highway\"~\"^(footway|path|cycleway|steps|bridleway)$\"][\"footway\"!~\"^(sidewalk|crossing|traffic_island|access_aisle)$\"];\n  way[\"railway\"~\"^(light_rail|subway|rail|tram)$\"];\n  way[\"natural\"~\"^(water|wood|scrub|wetland)$\"];\n  relation[\"natural\"~\"^(water|wood|wetland)$\"];\n  way[\"waterway\"~\"^(riverbank|river|stream|canal|ditch)$\"];\n  relation[\"waterway\"=\"riverbank\"];\n  way[\"leisure\"~\"^(park|golf_course|playground|pitch|garden|nature_reserve|track|sports_centre|dog_park|common)$\"];\n  relation[\"leisure\"~\"^(park|golf_course|nature_reserve|playground|pitch)$\"];\n  way[\"landuse\"~\"^(grass|cemetery|forest|retail|commercial|industrial|recreation_ground|meadow|village_green|religious|railway|construction)$\"];\n  relation[\"landuse\"~\"^(grass|cemetery|forest|retail|commercial|industrial|recreation_ground)$\"];\n  way[\"amenity\"~\"^(school|college|university|hospital|parking|grave_yard)$\"];\n  relation[\"amenity\"~\"^(school|college|university|hospital|parking)$\"];\n  node[\"place\"~\"^(neighbourhood|suburb|quarter|locality)$\"];\n  node(id:150946177,150933254,150960538,150972830,12838451101);\n  way(id:34151057,34744244,34151089,733048383);\n);\nout geom qt;\n",
+    "retrieved_at": "2026-12-12T18:44:25Z",
+    "timestamp_osm_base": "2026-12-12T18:44:01Z",
+    "bytes": 19545353,
+    "sha256": "d10dd6204a642de498ae4a364f265f0faf0a629d6c93b9a34ceae92a5e215dc6"
+   },
+   {
+    "file": "q2-buildings.json",
+    "content": "buildings",
+    "endpoint": "https://overpass-api.de/api/interpreter",
+    "user_agent": "porchswap-map-pictures/1.0 (static map pictures drawn from OSM data for a test package)",
+    "query": "[out:json][timeout:240][bbox:47.688,-122.367,47.732,-122.286];\nway[\"building\"];\nout skel geom qt;\nrelation[\"building\"];\nout geom qt;\n",
+    "retrieved_at": "2026-12-12T18:52:55Z",
+    "timestamp_osm_base": "2026-12-12T18:52:02Z",
+    "bytes": 27253902,
+    "sha256": "47bb60af23d3074cfabe756b389caf9b0fc6180c1e188dc1d9b84b547bb8262e"
+   },
+   {
+    "file": "q3-stations.json",
+    "content": "stations",
+    "endpoint": "https://overpass-api.de/api/interpreter",
+    "user_agent": "porchswap-map-pictures/1.0 (static map pictures drawn from OSM data for a test package)",
+    "query": "[out:json][timeout:120][bbox:47.672,-122.390,47.742,-122.262];\n(\n  node[\"railway\"=\"station\"];\n  way[\"railway\"=\"station\"];\n  node[\"public_transport\"=\"station\"];\n  way[\"public_transport\"=\"station\"];\n);\nout center tags qt;\n",
+    "retrieved_at": "2026-12-12T19:08:18Z",
+    "timestamp_osm_base": "2026-12-12T19:07:25Z",
+    "bytes": 3774,
+    "sha256": "81bf451a26e5804392efb5317654d2d9f1098d85d42742cc907ff7c507caa503"
+   }
+  ]
+ },
  "maps": [
   {
    "id": "maple-leaf",
@@ -58,46 +62,88 @@
     760,
     300
    ],
-   "sha256": "1b1f3067cbda40f9bd413edc4d0afa0771ffa39e3dec103e0a4a5a0ab0f60d6c",
-   "file_2x": "maps/maple-leaf@2x.png",
-   "size_2x": [
-    1520,
-    600
-   ],
-   "sha256_2x": "aa701a28b41fd0869754e7ba0ee563f7dadffbbcf11c73548e653c4bed9a8ee2",
+   "sha256": "2f94689709648fd17b69477ff44ee9d8631d1d0cdfc533db4eda20e3f1d185d6",
    "centre": {
     "lat": 47.699017,
     "lon": -122.317612
    },
-   "zoom": 14.17,
-   "metres_per_pixel": 5.714,
+   "zoom": 14,
+   "metres_per_pixel": 6.431,
    "places": [
     {
      "name": "Maple Leaf",
      "osm": "node/150946177",
-     "osm_name": "Maple Leaf",
      "lat": 47.6990174,
      "lon": -122.317612,
      "radius_m": 600,
-     "radius_px": 105.0
+     "radius_px": 93.3
     }
    ],
-   "labels": [
-    "15th Ave NE",
-    "35th Ave NE",
-    "5th Ave NE",
-    "Aurora Ave N",
-    "I 5",
-    "Kingfisher Natural Area",
-    "LICTON SPRINGS",
-    "MAPLE LEAF",
-    "N 90th St",
-    "N 92nd St",
-    "NE 92nd St",
-    "NE 95th St",
-    "Northgate",
-    "Roosevelt Way NE",
-    "SR 99"
+   "tiles": [
+    {
+     "tile": "14/2623/5715",
+     "sha256": "17a95de1db273e38e7ce8b256b9910dc311e6725c3438fbc4627fa8af8291be3",
+     "at_px": [
+      -180,
+      -36
+     ]
+    },
+    {
+     "tile": "14/2624/5715",
+     "sha256": "aa3e180483ca2a52790d35ad3ab8e9ba01232f90ff0db8beacefcf26455a82ba",
+     "at_px": [
+      76,
+      -36
+     ]
+    },
+    {
+     "tile": "14/2625/5715",
+     "sha256": "f27fdcec7227a412dfb38d118b2e39a6833173db99ef99e1eab0c01d9c0fa9c5",
+     "at_px": [
+      332,
+      -36
+     ]
+    },
+    {
+     "tile": "14/2626/5715",
+     "sha256": "892faf9440bdc1b19718bb8ecf1b329af498ed93764ceff247ac2a288c738cd1",
+     "at_px": [
+      588,
+      -36
+     ]
+    },
+    {
+     "tile": "14/2623/5716",
+     "sha256": "220f21d158e8fae62205dce49e5a3ddbee3f11a27c20df22da30b3f780ead9bd",
+     "at_px": [
+      -180,
+      220
+     ]
+    },
+    {
+     "tile": "14/2624/5716",
+     "sha256": "7eb33b34b0f6cf2666e77aa2b6c9d8b4810679193348dc89138a40a9bee7fbfd",
+     "at_px": [
+      76,
+      220
+     ]
+    },
+    {
+     "tile": "14/2625/5716",
+     "sha256": "f0510c55e56e37e237a1b3b8be4fb356f1ef2e040c859c42da20bcd62c7629fb",
+     "at_px": [
+      332,
+      220
+     ]
+    },
+    {
+     "tile": "14/2626/5716",
+     "sha256": "5a9cac6b3f951d604e3c2070bdb1e0254ab68d327b1f0ecdd5b9240656f514ed",
+     "at_px": [
+      588,
+      220
+     ]
+    }
    ]
   },
   {
@@ -108,49 +154,88 @@
     760,
     300
    ],
-   "sha256": "3b46a05af7b40d9614cdbf0a247139df8b2ec3518c1101fc65d4d0b5b53b45d1",
-   "file_2x": "maps/licton-springs@2x.png",
-   "size_2x": [
-    1520,
-    600
-   ],
-   "sha256_2x": "0f62d42f56ccae85c3434bd0d5787934741320dbd7d084bf928244904be754d9",
+   "sha256": "f662fc613720ffe941b7dde74b0c1ae48e5091abf1ee906c98cbdd94eb5dad46",
    "centre": {
     "lat": 47.697775,
     "lon": -122.335052
    },
-   "zoom": 14.17,
-   "metres_per_pixel": 5.714,
+   "zoom": 14,
+   "metres_per_pixel": 6.431,
    "places": [
     {
      "name": "Licton Springs",
      "osm": "node/150933254",
-     "osm_name": "Licton Springs",
      "lat": 47.6977746,
      "lon": -122.3350519,
      "radius_m": 600,
-     "radius_px": 105.0
+     "radius_px": 93.3
     }
    ],
-   "labels": [
-    "15th Ave NE",
-    "1st Ave NE",
-    "3rd Ave NW",
-    "5th Ave NE",
-    "Aurora Ave N",
-    "GREENWOOD",
-    "Greenwood Ave N",
-    "I 5",
-    "LICTON SPRINGS",
-    "MAPLE LEAF",
-    "N 85th St",
-    "N 90th St",
-    "N 92nd St",
-    "NE 92nd St",
-    "Northgate",
-    "Roosevelt Way NE",
-    "SR 99",
-    "Wallingford Ave N"
+   "tiles": [
+    {
+     "tile": "14/2622/5715",
+     "sha256": "e44bcee9c1133fe468191a80d91c1edefb60f578d1b3d5c49088d23270debd33",
+     "at_px": [
+      -233,
+      -57
+     ]
+    },
+    {
+     "tile": "14/2623/5715",
+     "sha256": "17a95de1db273e38e7ce8b256b9910dc311e6725c3438fbc4627fa8af8291be3",
+     "at_px": [
+      23,
+      -57
+     ]
+    },
+    {
+     "tile": "14/2624/5715",
+     "sha256": "aa3e180483ca2a52790d35ad3ab8e9ba01232f90ff0db8beacefcf26455a82ba",
+     "at_px": [
+      279,
+      -57
+     ]
+    },
+    {
+     "tile": "14/2625/5715",
+     "sha256": "f27fdcec7227a412dfb38d118b2e39a6833173db99ef99e1eab0c01d9c0fa9c5",
+     "at_px": [
+      535,
+      -57
+     ]
+    },
+    {
+     "tile": "14/2622/5716",
+     "sha256": "e50e7a2b3dc8b90e80c8902e15677f03b6e181b83d8d57a49f5f7ac056cedcf0",
+     "at_px": [
+      -233,
+      199
+     ]
+    },
+    {
+     "tile": "14/2623/5716",
+     "sha256": "220f21d158e8fae62205dce49e5a3ddbee3f11a27c20df22da30b3f780ead9bd",
+     "at_px": [
+      23,
+      199
+     ]
+    },
+    {
+     "tile": "14/2624/5716",
+     "sha256": "7eb33b34b0f6cf2666e77aa2b6c9d8b4810679193348dc89138a40a9bee7fbfd",
+     "at_px": [
+      279,
+      199
+     ]
+    },
+    {
+     "tile": "14/2625/5716",
+     "sha256": "f0510c55e56e37e237a1b3b8be4fb356f1ef2e040c859c42da20bcd62c7629fb",
+     "at_px": [
+      535,
+      199
+     ]
+    }
    ]
   },
   {
@@ -161,52 +246,88 @@
     760,
     300
    ],
-   "sha256": "8cb8027e8fb0a68a2c96e133eff612289b93e62bf59394f730f38d1622b687c3",
-   "file_2x": "maps/haller-lake@2x.png",
-   "size_2x": [
-    1520,
-    600
-   ],
-   "sha256_2x": "d42432efd390fa637ac9fdf1412a9e818d5829cddf197391aa6d80d28cdcc146",
+   "sha256": "7a63c411d40260693ca745f90626bd3c49efe20b769486f0cac79fdf4366840d",
    "centre": {
     "lat": 47.72202,
     "lon": -122.33419
    },
-   "zoom": 14.17,
-   "metres_per_pixel": 5.714,
+   "zoom": 14,
+   "metres_per_pixel": 6.428,
    "places": [
     {
      "name": "Haller Lake",
      "osm": "node/150960538",
-     "osm_name": "Haller Lake",
      "lat": 47.7220202,
      "lon": -122.3341902,
      "radius_m": 600,
-     "radius_px": 105.0
+     "radius_px": 93.3
     }
    ],
-   "labels": [
-    "15th Ave NE",
-    "1st Ave NE",
-    "3rd Ave NW",
-    "5th Ave NE",
-    "Aurora Ave N",
-    "BITTER LAKE",
-    "Bitter Lake",
-    "Dayton Ave N",
-    "Greenwood Ave N",
-    "HALLER LAKE",
-    "Haller Lake",
-    "I 5",
-    "Jackson Park Golf Course",
-    "Meridian Ave N",
-    "N 122nd St",
-    "N 125th St",
-    "N 130th St",
-    "NE 125th St",
-    "PINEHURST",
-    "Pinehurst",
-    "SR 99"
+   "tiles": [
+    {
+     "tile": "14/2622/5713",
+     "sha256": "a194cd813c4349ddcf787484e6de7c464468bf995880a93f0b8ad1bc4a769eae",
+     "at_px": [
+      -243,
+      -149
+     ]
+    },
+    {
+     "tile": "14/2623/5713",
+     "sha256": "84451ccddff31d1908aae8d3f0614b0a92adc0316556758899969154ecbe552c",
+     "at_px": [
+      13,
+      -149
+     ]
+    },
+    {
+     "tile": "14/2624/5713",
+     "sha256": "387cd163f44dc8f22fcbdcf8192af048748f9b19405b8bb83486a4070a3d4c5e",
+     "at_px": [
+      269,
+      -149
+     ]
+    },
+    {
+     "tile": "14/2625/5713",
+     "sha256": "42ab95ab3912e1cee587d456825b47d85b0132b36e2de0a19f1e3fd6c7005384",
+     "at_px": [
+      525,
+      -149
+     ]
+    },
+    {
+     "tile": "14/2622/5714",
+     "sha256": "a0b9f3e315855b9e9e1f50e679899608502dfe6c319d42a875f92398eb5ebe45",
+     "at_px": [
+      -243,
+      107
+     ]
+    },
+    {
+     "tile": "14/2623/5714",
+     "sha256": "2b17d450b66e6bc70e9d7d4294ca885d2ef36e2c279136d4f26f6363bd0f0c2b",
+     "at_px": [
+      13,
+      107
+     ]
+    },
+    {
+     "tile": "14/2624/5714",
+     "sha256": "e7c659ad81cc836af6836519485e8ab6565c37c43a5b1d875a92867290802746",
+     "at_px": [
+      269,
+      107
+     ]
+    },
+    {
+     "tile": "14/2625/5714",
+     "sha256": "1724598bcfb704d21409c0f10c2aa0c9f02feeac1c6afdb91b96679866d9a25d",
+     "at_px": [
+      525,
+      107
+     ]
+    }
    ]
   },
   {
@@ -217,47 +338,88 @@
     760,
     300
    ],
-   "sha256": "f09be66a4b83b245fb0130a83e88fa3b4d0b93e126788d3b6c9836806aee3c32",
-   "file_2x": "maps/northgate@2x.png",
-   "size_2x": [
-    1520,
-    600
-   ],
-   "sha256_2x": "1b54949395e1a32326fb125c60b9a18fa4e666446aae45888b0205ea9054010a",
+   "sha256": "9b8a4e783eb69f69cb97d32f8845b3342623de31f5ec85c3fda02eefe5802198",
    "centre": {
     "lat": 47.709586,
     "lon": -122.323334
    },
-   "zoom": 14.17,
-   "metres_per_pixel": 5.714,
+   "zoom": 14,
+   "metres_per_pixel": 6.429,
    "places": [
     {
      "name": "Northgate",
      "osm": "node/150972830",
-     "osm_name": "Northgate",
      "lat": 47.7095862,
      "lon": -122.3233343,
      "radius_m": 600,
-     "radius_px": 105.0
+     "radius_px": 93.3
     }
    ],
-   "labels": [
-    "15th Ave NE",
-    "1st Ave NE",
-    "5th Ave NE",
-    "Aurora Ave N",
-    "I 5",
-    "Lake City Way NE",
-    "Meridian Ave N",
-    "N 105th St",
-    "N 115th St",
-    "NE 110th St",
-    "NE Northgate Way",
-    "NORTHGATE",
-    "Northgate",
-    "Roosevelt Way NE",
-    "SR 99",
-    "VICTORY HEIGHTS"
+   "tiles": [
+    {
+     "tile": "14/2623/5714",
+     "sha256": "2b17d450b66e6bc70e9d7d4294ca885d2ef36e2c279136d4f26f6363bd0f0c2b",
+     "at_px": [
+      -113,
+      -109
+     ]
+    },
+    {
+     "tile": "14/2624/5714",
+     "sha256": "e7c659ad81cc836af6836519485e8ab6565c37c43a5b1d875a92867290802746",
+     "at_px": [
+      143,
+      -109
+     ]
+    },
+    {
+     "tile": "14/2625/5714",
+     "sha256": "1724598bcfb704d21409c0f10c2aa0c9f02feeac1c6afdb91b96679866d9a25d",
+     "at_px": [
+      399,
+      -109
+     ]
+    },
+    {
+     "tile": "14/2626/5714",
+     "sha256": "a1676e6fa70f0042b471a9c5108f01b06dbf935419a444c6feee6f33168b8533",
+     "at_px": [
+      655,
+      -109
+     ]
+    },
+    {
+     "tile": "14/2623/5715",
+     "sha256": "17a95de1db273e38e7ce8b256b9910dc311e6725c3438fbc4627fa8af8291be3",
+     "at_px": [
+      -113,
+      147
+     ]
+    },
+    {
+     "tile": "14/2624/5715",
+     "sha256": "aa3e180483ca2a52790d35ad3ab8e9ba01232f90ff0db8beacefcf26455a82ba",
+     "at_px": [
+      143,
+      147
+     ]
+    },
+    {
+     "tile": "14/2625/5715",
+     "sha256": "f27fdcec7227a412dfb38d118b2e39a6833173db99ef99e1eab0c01d9c0fa9c5",
+     "at_px": [
+      399,
+      147
+     ]
+    },
+    {
+     "tile": "14/2626/5715",
+     "sha256": "892faf9440bdc1b19718bb8ecf1b329af498ed93764ceff247ac2a288c738cd1",
+     "at_px": [
+      655,
+      147
+     ]
+    }
    ]
   },
   {
@@ -268,52 +430,88 @@
     760,
     300
    ],
-   "sha256": "5f28676629ce5ad562e9837f6d3465f0105ca5ab7ff6f51811177d76ce92e1c7",
-   "file_2x": "maps/pinehurst@2x.png",
-   "size_2x": [
-    1520,
-    600
-   ],
-   "sha256_2x": "63e1f5c1ec610db2f37aca55b9706b0d332b6891f2579debf4e20ea410362d48",
+   "sha256": "34a4cba4c926a79dbf4eeef65ce21beb5df5f76867e82bb541e9b246ede35bb6",
    "centre": {
     "lat": 47.719754,
     "lon": -122.31815
    },
-   "zoom": 14.17,
-   "metres_per_pixel": 5.714,
+   "zoom": 14,
+   "metres_per_pixel": 6.428,
    "places": [
     {
      "name": "Pinehurst",
      "osm": "node/12838451101",
-     "osm_name": "Pinehurst",
      "lat": 47.7197541,
      "lon": -122.3181504,
      "radius_m": 600,
-     "radius_px": 105.0
+     "radius_px": 93.3
     }
    ],
-   "labels": [
-    "15th Ave NE",
-    "1st Ave NE",
-    "30th Ave NE",
-    "35th Ave NE",
-    "5th Ave NE",
-    "Aurora Ave N",
-    "HALLER LAKE",
-    "Haller Lake",
-    "I 5",
-    "Jackson Park Golf Course",
-    "LAKE CITY",
-    "Lake City Way NE",
-    "Meridian Ave N",
-    "N 125th St",
-    "N 130th St",
-    "NE 125th St",
-    "OLYMPIC HILLS",
-    "PINEHURST",
-    "Pinehurst",
-    "Roosevelt Way NE",
-    "SR 99"
+   "tiles": [
+    {
+     "tile": "14/2623/5713",
+     "sha256": "84451ccddff31d1908aae8d3f0614b0a92adc0316556758899969154ecbe552c",
+     "at_px": [
+      -174,
+      -188
+     ]
+    },
+    {
+     "tile": "14/2624/5713",
+     "sha256": "387cd163f44dc8f22fcbdcf8192af048748f9b19405b8bb83486a4070a3d4c5e",
+     "at_px": [
+      82,
+      -188
+     ]
+    },
+    {
+     "tile": "14/2625/5713",
+     "sha256": "42ab95ab3912e1cee587d456825b47d85b0132b36e2de0a19f1e3fd6c7005384",
+     "at_px": [
+      338,
+      -188
+     ]
+    },
+    {
+     "tile": "14/2626/5713",
+     "sha256": "c52a9d54d7d99776e37cec6fc9cd857f20f0f22ae26762acfb804fead6462fea",
+     "at_px": [
+      594,
+      -188
+     ]
+    },
+    {
+     "tile": "14/2623/5714",
+     "sha256": "2b17d450b66e6bc70e9d7d4294ca885d2ef36e2c279136d4f26f6363bd0f0c2b",
+     "at_px": [
+      -174,
+      68
+     ]
+    },
+    {
+     "tile": "14/2624/5714",
+     "sha256": "e7c659ad81cc836af6836519485e8ab6565c37c43a5b1d875a92867290802746",
+     "at_px": [
+      82,
+      68
+     ]
+    },
+    {
+     "tile": "14/2625/5714",
+     "sha256": "1724598bcfb704d21409c0f10c2aa0c9f02feeac1c6afdb91b96679866d9a25d",
+     "at_px": [
+      338,
+      68
+     ]
+    },
+    {
+     "tile": "14/2626/5714",
+     "sha256": "a1676e6fa70f0042b471a9c5108f01b06dbf935419a444c6feee6f33168b8533",
+     "at_px": [
+      594,
+      68
+     ]
+    }
    ]
   },
   {
@@ -324,19 +522,13 @@
     760,
     340
    ],
-   "sha256": "a89b0ab39b117b100c28d9eabb76e849aa9b7fd52934c88d6ca8aadbd7b95966",
-   "file_2x": "maps/meetup-spots@2x.png",
-   "size_2x": [
-    1520,
-    680
-   ],
-   "sha256_2x": "69dd83fc2bf967921c00ba85bcb10ac0ffbb930c5e3a5393e0b02c894d37d309",
+   "sha256": "9d39da648a8cd7d9fca20cbf0edb298f0294ee24acd279f675da4bccabae02de",
    "centre": {
     "lat": 47.704443,
     "lon": -122.328536
    },
-   "zoom": 15.912,
-   "metres_per_pixel": 1.708,
+   "zoom": 16,
+   "metres_per_pixel": 1.607,
    "places": [
     {
      "n": 1,
@@ -346,8 +538,8 @@
      "lat": 47.705977,
      "lon": -122.322853,
      "pin_px": [
-      629.2,
-      70.0
+      644.9,
+      64.1
      ],
      "moved_px": 0.0
     },
@@ -359,8 +551,8 @@
      "lat": 47.702908,
      "lon": -122.334781,
      "pin_px": [
-      106.1,
-      270.0
+      89.0,
+      276.6
      ],
      "moved_px": 0.0
     },
@@ -372,8 +564,8 @@
      "lat": 47.705457,
      "lon": -122.322291,
      "pin_px": [
-      653.9,
-      103.9
+      671.1,
+      100.1
      ],
      "moved_px": 0.0
     },
@@ -385,28 +577,109 @@
      "lat": 47.703622,
      "lon": -122.327681,
      "pin_px": [
-      417.5,
-      223.5
+      419.9,
+      227.2
      ],
      "moved_px": 0.0
     }
    ],
-   "labels": [
-    "1st Ave NE",
-    "3rd Ave NE",
-    "5th Ave NE",
-    "8th Ave NE",
-    "I 5",
-    "Meridian Ave N",
-    "N 105th St",
-    "N 106th St",
-    "N 107th St",
-    "NE 103rd St",
-    "NE 104th St",
-    "NE 105th St",
-    "North Seattle College",
-    "Northgate",
-    "Wallingford Ave N"
+   "tiles": [
+    {
+     "tile": "16/10497/22860",
+     "sha256": "27e7cc6e9774cb2426c289974df4789c6f05ddcbe318ed59d48a1518e977e9e8",
+     "at_px": [
+      -73,
+      -198
+     ]
+    },
+    {
+     "tile": "16/10498/22860",
+     "sha256": "7789b95c936d3be516ae6fd83445a1eed691fad86b3d0c72ed2db26f35190700",
+     "at_px": [
+      183,
+      -198
+     ]
+    },
+    {
+     "tile": "16/10499/22860",
+     "sha256": "3b977b3f61f68800713c5ff97cd7df091afdbf0ed33c89d94b23318432635f7d",
+     "at_px": [
+      439,
+      -198
+     ]
+    },
+    {
+     "tile": "16/10500/22860",
+     "sha256": "3c5a5e5d637a613dca26f683c540a281a976e032105c67e83ecbc22eb6be66b6",
+     "at_px": [
+      695,
+      -198
+     ]
+    },
+    {
+     "tile": "16/10497/22861",
+     "sha256": "08d93fa0c417084b8c11464eacde2cfd09c58fce48f94ede55ee65319e220b3a",
+     "at_px": [
+      -73,
+      58
+     ]
+    },
+    {
+     "tile": "16/10498/22861",
+     "sha256": "32978bde04a1a702feb1e2c768542edff545fadf3b077b01835a228147b3b894",
+     "at_px": [
+      183,
+      58
+     ]
+    },
+    {
+     "tile": "16/10499/22861",
+     "sha256": "f966b48d850594a820b07b1f59d91e2b24e8fdd80a3c355e8e90a6258a972ff0",
+     "at_px": [
+      439,
+      58
+     ]
+    },
+    {
+     "tile": "16/10500/22861",
+     "sha256": "e8141a7d8b0b7563f4078d710fed87adeacdb1c8fef5e5f9bff37eab0d76e162",
+     "at_px": [
+      695,
+      58
+     ]
+    },
+    {
+     "tile": "16/10497/22862",
+     "sha256": "9dbbb1a12f5eed16a6b6035a1b73f4f9e1c5e7d796f8ff3891d80bb2e0b79ca8",
+     "at_px": [
+      -73,
+      314
+     ]
+    },
+    {
+     "tile": "16/10498/22862",
+     "sha256": "53cbfe1e51320e6340256b91e8f3c7193135106b7ba25d85c9f16f4d8e13b207",
+     "at_px": [
+      183,
+      314
+     ]
+    },
+    {
+     "tile": "16/10499/22862",
+     "sha256": "5c8533b913d67a68b56dea0e1993e1510fac44fb2b8f8c4bd61325801aeeb1d4",
+     "at_px": [
+      439,
+      314
+     ]
+    },
+    {
+     "tile": "16/10500/22862",
+     "sha256": "b077fce8f282d885b43fd1a916dcfd3cd3692597ba40ecc40ebcfbeb52489305",
+     "at_px": [
+      695,
+      314
+     ]
+    }
    ]
   }
  ]

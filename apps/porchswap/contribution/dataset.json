@@ -110,12 +110,12 @@
     {
       "source_id": "osm-overpass",
       "kind": "collected",
-      "description": "OpenStreetMap data from the Overpass API for the north end of Seattle (roads, rail, water, parks, buildings, place nodes, the meetup spots): the map pictures of the pages (gui/public/maps, drawn by scripts/build-maps.py, no map tiles used), the neighbourhood places, and the opening hours of meetup spot 4 (way 733048383). Read without signing in, one request at a time, with a descriptive User-Agent; the saved pages stay on the author's machine, named in evidence/data/labels.json by their SHA-256.",
+      "description": "OpenStreetMap data from the Overpass API for the north end of Seattle (roads, rail, water, parks, buildings, place nodes, the meetup spots): the neighbourhood places and their positions, and the opening hours of meetup spot 4 (way 733048383). Read without signing in, one request at a time, with a descriptive User-Agent; the saved pages stay on the author's machine, named in evidence/data/labels.json by their SHA-256.",
       "uri": "https://www.openstreetmap.org/copyright",
-      "license": "ODbL 1.0, © OpenStreetMap contributors; the map pictures are Produced Works and carry that credit",
+      "license": "ODbL 1.0, © OpenStreetMap contributors",
       "usage": "permitted",
       "collection": {
-        "method": "Three Overpass API queries (scripts/maps-plan.json names the area); queries and retrieval times in gui/public/maps/index.json",
+        "method": "Three Overpass API queries; queries and retrieval times in scripts/maps-plan.json and gui/public/maps/index.json (place_positions_from)",
         "collected_at": "2026-12-12T18:26:51Z"
       },
       "generation": null
@@ -130,6 +130,32 @@
       "collection": {
         "method": "Chosen by eye, one per listing; scaled to at most 800 pixels and saved without metadata",
         "collected_at": "2026-12-12T21:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "profile-pictures",
+      "kind": "reused",
+      "description": "Members' profile pictures of the pages (gui/public/avatars), for 13 of the 26 people of the two fixtures: photographs of pets, plants and things, none showing a person, from Flickr, Wikimedia Commons and rawpixel through Openverse under CC0, public domain, CC BY or CC BY-SA, each with its author, licence, source page and changes in gui/public/avatars/index.json. The others get the page's default picture. Page files, not App data.",
+      "uri": "https://openverse.org/",
+      "license": "Per picture: public domain, CC0 1.0, CC BY or CC BY-SA (see gui/public/avatars/index.json and NOTICE)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Chosen by eye, one per member; cropped to a square, scaled to 192 pixels and saved without metadata",
+        "collected_at": "2026-12-24T22:16:06Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "osm-tiles",
+      "kind": "reused",
+      "description": "OpenStreetMap standard map tiles (tile.openstreetmap.org) for the north end of Seattle: the 6 map pictures of the pages (gui/public/maps), cut from 32 tiles by scripts/build-maps.py without scaling, with the approximate area or the numbered meetup spots drawn on top. Fetched once, one tile at a time, with a descriptive User-Agent; the tiles stay on the author's machine, listed in gui/public/maps/index.json by their SHA-256. Page files, not App data.",
+      "uri": "https://www.openstreetmap.org/copyright",
+      "license": "Map data ODbL 1.0, © OpenStreetMap contributors; the standard map's cartography CC BY-SA 2.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "32 tiles at zoom 14 (the neighbourhoods) and 16 (the meetup spots); scripts/maps-plan.json names the pictures",
+        "collected_at": "2026-12-24T22:11:00Z"
       },
       "generation": null
     },

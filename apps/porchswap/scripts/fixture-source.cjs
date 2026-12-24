@@ -290,7 +290,7 @@ const steps = [
   say('2026-11-17T19:20:55-08:00', 139, 'lena', 'No rush at all, I\'m home all week.'),
   say('2026-11-17T21:05:01-08:00', 140, 'cass', 'Is this still available?'),
   reply('2026-11-17T21:20:56-08:00', 140, 'cass', 'Yes, it is.'),
-  say('2026-11-17T21:24:02-08:00', 140, 'cass', 'Great. I can send you $40 on PalePay right now to hold it, and my brother will collect it. What is your number?'),
+  say('2026-11-17T21:24:02-08:00', 140, 'cass', 'Great. I can send you $40 through a payment app right now to hold it, and my brother will collect it. What is your number?'),
   ev('2026-11-17T21:40:03-08:00', 'member.offer', { listing_id: 'lst-0140', member_id: 'mem-omar', action: 'make', amount_cents: 1500 }),
   say('2026-11-18T07:52:27-08:00', 140, 'cass', 'Hello? I can do $50 if you answer today.')
 ];

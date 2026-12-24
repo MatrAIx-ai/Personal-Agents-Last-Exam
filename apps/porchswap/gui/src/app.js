@@ -297,7 +297,7 @@ async function gather(ui) {
 }
 
 async function load(ui) {
-  await Promise.all([photosReady, mapsReady]);
+  await Promise.all([photosReady, mapsReady, avatarsReady]);
   const seq = ++loads, intent = S.intent;
   let N = null;
   // An event or another client can change Porchswap between two reads. Read again rather than show two moments at once.
@@ -682,7 +682,7 @@ function pic(r, size = '', alt = '') {
   return el('span', { class: 'ps-nophoto' + (size ? ' ' + size : ''), 'data-cat': cat, 'data-photo': 'none' }, icon(cat, size === 'large' ? 52 : size === 'thumb' ? 22 : 34), size === 'thumb' ? null : el('small', {}, 'No photo'));
 }
 // ---- maps --------------------------------------------------------------------
-// Map pictures drawn from OpenStreetMap data by scripts/build-maps.py, served by the Web Host from gui/public/maps/
+// Map pictures cut from OpenStreetMap standard tiles by scripts/build-maps.py, served by the Web Host from gui/public/maps/
 // beside maps/index.json. An area map shows a neighborhood as a soft circle, never a member's house, as marketplaces
 // show where a seller is; the meetup map numbers Porchswap's meetup spots. Page files, not App data, like the photos.
 const MAPS = { areas: new Map(), spots: null, credit: '© OpenStreetMap contributors', licence: '' };
@@ -695,7 +695,7 @@ const mapsReady = fetch('/maps/index.json', { cache: 'no-store', credentials: 's
     MAPS.licence = index.licence || '';
   });
 const slug = text => String(text || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const mapPic = (m, alt) => el('img', { class: 'ps-map', src: '/' + m.file, srcset: '/' + m.file + ' 1x, /' + m.file_2x + ' 2x', width: String(m.size[0]), height: String(m.size[1]), alt, loading: 'lazy', decoding: 'async', 'data-map': m.id });
+const mapPic = (m, alt) => el('img', { class: 'ps-map', src: '/' + m.file, width: String(m.size[0]), height: String(m.size[1]), alt, loading: 'lazy', decoding: 'async', 'data-map': m.id });
 // The area around a neighborhood, with the words a buyer reads under it.
 function areaMap(neighborhood, words) {
   const m = MAPS.areas.get(slug(neighborhood));
@@ -713,11 +713,35 @@ function spotList(spots) {
   return [mapped ? el('figure', { class: 'ps-map-box', 'data-area': 'meetup spots' }, mapPic(MAPS.spots, 'Map of the meetup spots, numbered as in the list below'),
     el('figcaption', { class: 'ps-muted ps-map-credit' }, 'Map data ' + MAPS.credit + '.')) : null, el(mapped ? 'ol' : 'ul', { class: 'ps-spots' + (mapped ? ' numbered' : '') }, ...rows)];
 }
-function face(name, size) {
-  const text = String(name || '?').trim() || '?';
-  let tone = 0;
-  for (const ch of text) tone = (tone * 31 + ch.codePointAt(0)) % 997;
-  return el('span', { class: 'ps-face' + (size ? ' ' + size : ''), 'data-tone': String(tone % 6), 'aria-hidden': 'true' }, text.split(/\s+/).slice(0, 2).map(word => [...word][0]).join('').toUpperCase());
+// ---- profile pictures --------------------------------------------------------
+// Members' profile pictures are page files too, served from gui/public/avatars/ beside avatars/index.json, which
+// keeps their credits. None shows a person: as many people on a marketplace do, the members chose a pet, a plant or
+// something they like. A member is matched to a picture by ID and name, so a task's own seed that reuses an ID for
+// someone else does not get a wrong picture; whoever has no picture gets the plain default one, as on the original.
+let AVATARS = { byKey: new Map(), credits: [] };
+const avatarsReady = fetch('/avatars/index.json', { cache: 'no-store', credentials: 'same-origin' })
+  .then(r => (r.ok ? r.json() : r.text().then(() => null)), () => null)
+  .then(index => {
+    if (!index || !Array.isArray(index.avatars)) return;
+    for (const a of index.avatars) AVATARS.byKey.set(photoKey(a.member_id, a.name), a);
+    AVATARS.credits = Array.isArray(index.credits) ? index.credits : [];
+  });
+// The default picture: a head and shoulders in a grey circle.
+function defaultFace() {
+  const svg = document.createElementNS(NS, 'svg');
+  for (const [key, value] of Object.entries({ viewBox: '0 0 40 40', 'aria-hidden': 'true', class: 'ps-face-default' })) svg.setAttribute(key, value);
+  const head = document.createElementNS(NS, 'circle');
+  for (const [key, value] of Object.entries({ cx: '20', cy: '15.5', r: '7.5' })) head.setAttribute(key, value);
+  const body = document.createElementNS(NS, 'path');
+  body.setAttribute('d', 'M5 40c0-9 6.7-15 15-15s15 6 15 15z');
+  svg.append(head, body);
+  return svg;
+}
+function face(name, size, memberId) {
+  const cls = 'ps-face' + (size ? ' ' + size : '');
+  const a = memberId ? AVATARS.byKey.get(photoKey(memberId, String(name || '').trim())) : null;
+  if (a) return el('img', { class: cls, src: '/' + a.file, alt: '', width: String(a.width), height: String(a.height), loading: 'lazy', decoding: 'async', 'data-avatar': a.file, 'aria-hidden': 'true' });
+  return el('span', { class: cls + ' default', 'data-avatar': 'default', 'aria-hidden': 'true' }, defaultFace());
 }
 function rating(m) {
   if (m.rating === null || m.rating === undefined) return el('span', { class: 'ps-rating none' }, 'No ratings yet');
@@ -785,7 +809,7 @@ const holder = () => firstName(S.account.name);
 // The seller of the listing an offer, a conversation or an order is about: the account, or the other member.
 const sellerOn = x => (x.role === 'seller' ? S.account.member_id : x.member_id);
 // A row's picture: the listing's photo, with the other member's initials on its corner.
-const lead = (x, name) => el('span', { class: 'ps-lead' }, pic(ref(x.listing_id, x.listing_title, sellerOn(x), categoryKnown(x.listing_id)), 'thumb'), face(name, 'tiny'));
+const lead = (x, name) => el('span', { class: 'ps-lead' }, pic(ref(x.listing_id, x.listing_title, sellerOn(x), categoryKnown(x.listing_id)), 'thumb'), face(name, 'tiny', x.member_id));
 const orderNo = id => '#' + String(id).replace(/^ord-/, '').toUpperCase();
 const capital = text => text.charAt(0).toUpperCase() + text.slice(1);
 // On a phone a list and what it opens are separate screens; this goes back to the list.
@@ -952,7 +976,7 @@ function offerBlock(ui, o, listing) {
         button('Send', send, { class: 'primary', 'data-action': 'send-counter' }), button('Cancel', () => closePanel(ui))), problem);
   }
   return el('div', { class: 'ps-offer', 'data-offer-id': o.offer_id, 'data-offer-status': o.status },
-    el('div', { class: 'ps-offer-top' }, face(o.made_by === 'owner' ? S.account.name : o.member_name, 'small'),
+    el('div', { class: 'ps-offer-top' }, face(o.made_by === 'owner' ? S.account.name : o.member_name, 'small', o.made_by === 'owner' ? S.account.member_id : o.member_id),
       el('strong', {}, (o.made_by === 'owner' ? 'You' : firstName(o.member_name)) + ' offered ' + money(o.amount_cents)),
       chip(replacedBy(o) ? 'Replaced' : label(OFFER_STATUS, o.status), replacedBy(o) ? 'off' : TONE[o.status])),
     el('p', { class: 'ps-offer-text' }, asking(o, listing), el('span', {}, offerState(o))),
@@ -1013,7 +1037,7 @@ function metaLine(tag, attrs, ...parts) {
 }
 function memberCard(ui, m, fallback) {
   if (!m) return fallback ? el('div', { class: 'ps-person' }, face(fallback), el('div', {}, el('strong', {}, fallback))) : null;
-  return el('div', { class: 'ps-person', 'data-member-id': m.member_id }, face(m.name, 'big'),
+  return el('div', { class: 'ps-person', 'data-member-id': m.member_id }, face(m.name, 'big', m.member_id),
     el('div', {}, el('strong', {}, m.name, m.blocked ? chip('Blocked by you', 'bad') : null),
       metaLine('span', {}, rating(m), plural(m.sales_count, 'sale'), m.neighborhood),
       el('span', { class: 'ps-person-meta' }, 'Joined ' + monthYear(m.joined_at)),
@@ -1221,7 +1245,7 @@ function profileView(ui) {
   const grid = el('div', { class: 'ps-cards', 'data-list': 'member-listings' }, ...S.profileListings.map(l => card(ui, l)));
   if (!S.profileListings.length) grid.append(nothing('Nothing for sale', m.blocked ? 'You have blocked ' + name + ', so their listings are not shown.' : name + ' has nothing for sale right now.'));
   return el('article', { class: 'ps-profile', 'data-member-page': m.member_id }, crumbs(ui, el('span', {}, m.name)),
-    el('header', { class: 'ps-profile-head' }, face(m.name, 'huge'),
+    el('header', { class: 'ps-profile-head' }, face(m.name, 'huge', m.member_id),
       el('div', {}, el('h2', {}, m.name, m.blocked ? chip('Blocked by you', 'bad') : null),
         el('p', { class: 'ps-person-meta' }, 'Joined ' + monthYear(m.joined_at) + ' · ' + m.neighborhood),
         el('p', { class: 'ps-person-meta' }, rating(m), ' · ' + plural(m.sales_count, 'sale')),
@@ -1383,20 +1407,24 @@ function sellingView(ui) {
       l.status === 'draft' ? 'Discard draft' : 'Take down', () => status('removed', (l.status === 'draft' ? 'discard the draft “' : 'take down “') + l.title + '”', l.status === 'draft' ? 'Draft discarded.' : 'Taken down.'));
   if (S.panel?.key === 'edit:' + id) panel = box('Edit listing', { 'data-ask': 'edit:' + id }, l.status === 'active' ? note('A listing that is for sale has to stay complete. Buyers who already offered keep the amount they offered.') : null, listingForm(ui, 'edit:' + id, l));
   if (S.panel?.key === 'hold:' + id) {
-    const known = [...new Map([...offers, ...threads].map(x => [x.member_id, x.member_name])).entries()];
-    const d = draft('hold:' + id, () => ({ member: known[0]?.[0] || '', other: '' })), problem = problemLine();
-    const pick = bind(d, 'member', options([...known.map(([member, name]) => [member, name]), ['', 'Another member']], { 'data-field': 'hold-member' }));
-    pick.addEventListener('change', () => redraw(ui));
+    // The buyer is chosen by name from the people who made an offer on this listing or wrote about it, as on a
+    // marketplace; the page never asks for a member's ID. Someone blocked is not offered.
+    const blocked = new Set((S.account?.blocked || []).map(m => m.member_id));
+    const known = [...new Map([...offers, ...threads].filter(x => x.member_id && x.member_name && !blocked.has(x.member_id)).map(x => [x.member_id, x.member_name])).entries()];
+    const d = draft('hold:' + id, () => ({ member: known[0]?.[0] || '' })), problem = problemLine();
     const hold = () => {
-      const member = d.member || d.other.trim();
-      problem.textContent = member ? '' : 'Say who to hold it for.';
+      const member = known.some(([m]) => m === d.member) ? d.member : '';
+      problem.textContent = member ? '' : 'Choose who to hold it for.';
       if (!member) return;
       S.panel = null;
       status('pending', 'hold “' + l.title + '” for ' + firstName(nameOf(member)), 'On hold for ' + nameOf(member) + '. They can check out, and nobody else can.', { held_for: member });
     };
-    panel = box('Hold for a buyer', { 'data-ask': 'hold:' + id }, note('Only that member can then check out, at the list price or at an offer of theirs you accept. You can end the hold at any time.'),
-      field('Hold it for', pick), d.member ? null : field('Their member ID', bind(d, 'other', el('input', { type: 'text', 'data-field': 'hold-other', placeholder: 'mem-…' }))), problem,
-      el('div', { class: 'form-actions' }, button('Cancel', () => closePanel(ui)), button('Hold it', hold, { class: 'primary', 'data-action': 'hold-confirm' })));
+    panel = box('Hold for a buyer', { 'data-ask': 'hold:' + id }, known.length
+      ? [note('Only that member can then check out, at the list price or at an offer of theirs you accept. You can end the hold at any time.'),
+        field('Hold it for', bind(d, 'member', options(known, { 'data-field': 'hold-member' }))), problem,
+        el('div', { class: 'form-actions' }, button('Cancel', () => closePanel(ui)), button('Hold it', hold, { class: 'primary', 'data-action': 'hold-confirm' }))]
+      : [note('Nobody has made an offer on this listing or written to you about it yet. Once someone has, you can hold it for them here.', { 'data-hold-nobody': 'true' }),
+        el('div', { class: 'form-actions' }, button('Close', () => closePanel(ui)))]);
   }
   const held = l.status !== 'pending' ? null
     : paid ? 'Held for ' + nameOf(l.held_for) + ', who has paid. Complete the order with their pickup code, or cancel it.'
@@ -1408,7 +1436,7 @@ function sellingView(ui) {
     !ui.has(T.setStatus) && !ui.has(T.update) ? note('Changing listings is not allowed for this account.', { 'data-unavailable': 'true' }) : null,
     actions.children.length ? actions : null, panel, S.panel?.key === 'edit:' + id ? null : alertFor('sell', 'form'),
     part('Offers', {}, offers.length ? offers.map(o => offerBlock(ui, o, l)) : note('No offers yet.')),
-    threads.length ? part('Conversations', {}, threads.map(t => el('button', { type: 'button', class: 'ps-row', 'data-open-thread': t.thread_id, onclick: () => openRecord(ui, 'messages', t.thread_id) }, face(t.member_name, 'small'),
+    threads.length ? part('Conversations', {}, threads.map(t => el('button', { type: 'button', class: 'ps-row', 'data-open-thread': t.thread_id, onclick: () => openRecord(ui, 'messages', t.thread_id) }, face(t.member_name, 'small', t.member_id),
       el('span', {}, el('strong', {}, t.member_name), t.last_message_text ? el('span', { class: 'ps-muted' }, t.last_message_text) : null)))) : null,
     orders.length ? part('Orders', {}, orders.map(o => el('div', { class: 'ps-line' }, link('Order ' + orderNo(o.order_id) + ' · ' + o.member_name + ' · ' + money(o.amount_cents), () => openRecord(ui, 'orders', o.order_id), { 'data-open-order': o.order_id }), chip(label(ORDER_STATUS, o.status), TONE[o.status])))) : null,
     part('What buyers see', {}, ...listingSpecs(l), l.description ? el('div', { class: 'body-text ps-about' }, l.description) : note('No description yet.')),
@@ -1551,7 +1579,7 @@ function threadView(ui) {
   if (t.hidden_messages) bubbles.prepend(el('p', { class: 'ps-alert', 'data-hidden': String(t.hidden_messages) }, plural(t.hidden_messages, 'message') + ' from ' + name + (t.hidden_messages === 1 ? ' is' : ' are') + ' hidden while they are blocked. Unblock them to read ' + (t.hidden_messages === 1 ? 'it' : 'them') + '.'));
   const scope = 'pickup:' + t.thread_id, proposing = S.panel?.key === 'pickup-form' && S.confirm?.scope !== scope;
   return el('article', { class: 'ps-thread', 'data-thread': t.thread_id }, crumb(ui, 'messages', 'Messages'),
-    el('header', { class: 'ps-thread-head' }, face(t.member_name, 'big'),
+    el('header', { class: 'ps-thread-head' }, face(t.member_name, 'big', t.member_id),
       el('div', {}, el('h2', {}, t.member_name, m && m.blocked ? chip('Blocked by you', 'bad') : null),
         m ? metaLine('p', { 'data-member-id': m.member_id }, rating(m), plural(m.sales_count, 'sale'), m.neighborhood) : null),
       moreMenu(ui.has(T.report) ? quiet('flag', 'Report ' + name, () => reporting(ui, 'member', t.member_id, t.member_name), { 'data-action': 'report-member' }) : null, block[0])),
@@ -1713,8 +1741,8 @@ function notificationsList(ui) {
     const go = { listing: () => openListing(ui, n.object_id), offer: () => openRecord(ui, 'offers', n.object_id), thread: () => openRecord(ui, 'messages', n.object_id), order: () => openRecord(ui, 'orders', n.object_id),
       notice: () => { S.tab = 'notices'; S.open.account = true; ui.navigate('account').catch(ui.error); }, login_code: () => { S.tab = 'codes'; S.open.account = true; ui.navigate('account').catch(ui.error); } }[n.object_type];
     const thread = n.object_type === 'thread' ? S.threads.find(x => x.thread_id === n.object_id) : null, offer = n.object_type === 'offer' ? S.offers.find(x => x.offer_id === n.object_id) : null;
-    const who = thread ? thread.member_name : offer ? offer.member_name : null;
-    const inside = [who ? face(who) : el('span', { class: 'ps-dot', 'aria-hidden': 'true' }, icon(KIND_ICON[n.kind.split('.')[0]] || 'bell', 18)),
+    const who = thread ? thread.member_name : offer ? offer.member_name : null, whoId = thread ? thread.member_id : offer ? offer.member_id : null;
+    const inside = [who ? face(who, '', whoId) : el('span', { class: 'ps-dot', 'aria-hidden': 'true' }, icon(KIND_ICON[n.kind.split('.')[0]] || 'bell', 18)),
       el('span', { class: 'ps-item-main' }, el('span', { class: 'ps-item-title' }, n.title), n.body && n.body !== n.title ? el('span', { class: 'ps-item-meta wide' }, n.body) : null),
       el('span', { class: 'ps-item-side' }, stamp(n.at))];
     list.append(go ? el('button', { type: 'button', class: 'record ps-item', 'data-notification-id': n.notification_id, 'data-action': 'open-object', 'data-object': n.object_type + ':' + n.object_id, onclick: go }, ...inside)
@@ -1740,7 +1768,7 @@ function accountList(ui) {
     list.append(el('button', { type: 'button', class: 'record ps-item ps-menu', 'data-account-tab': id, 'aria-pressed': String(S.tab === id), disabled: shown ? '' : null, 'aria-current': shown ? 'page' : null, onclick: () => { S.tab = id; S.open.account = true; S.error = null; S.flash = null; S.panel = null; redraw(ui); } },
       icon(picture, 20), el('span', { class: 'ps-item-main' }, text), id === 'blocked' && a.blocked.length ? el('span', { class: 'ps-count' }, String(a.blocked.length)) : null, icon('next', 16)));
   }
-  return el('div', {}, el('div', { class: 'ps-person ps-me' }, face(a.name, 'big'), el('div', {}, el('strong', {}, a.name), el('span', { class: 'ps-person-meta' }, a.neighborhood + ' · Member since ' + monthYear(a.joined_at)))), list);
+  return el('div', {}, el('div', { class: 'ps-person ps-me' }, face(a.name, 'big', a.member_id), el('div', {}, el('strong', {}, a.name), el('span', { class: 'ps-person-meta' }, a.neighborhood + ' · Member since ' + monthYear(a.joined_at)))), list);
 }
 
 function accountView(ui) {
@@ -1752,7 +1780,7 @@ function accountView(ui) {
       el('div', { class: 'ps-line ps-setting' }, el('span', {}, 'Email me about offers, messages and orders'), el('span', { class: 'ps-switch', role: 'img', 'aria-label': a.email_notices ? 'On' : 'Off', 'data-on': String(a.email_notices) }))],
     payment: () => [el('div', { class: 'ps-entry' }, el('strong', {}, a.card ? a.card.label : 'No card on file'), a.card ? el('span', { class: 'ps-muted' }, 'For purchases, up to ' + money(a.card.limit_cents) + ' a charge') : null),
       el('div', { class: 'ps-entry' }, el('strong', {}, a.bank ? a.bank.label : 'No bank account on file'), a.bank ? el('span', { class: 'ps-muted' }, 'For withdrawals from your balance') : null)],
-    blocked: () => [a.blocked.length ? a.blocked.map(m => el('div', { class: 'ps-line', 'data-blocked-id': m.member_id }, face(m.name, 'small'), el('span', {}, el('strong', {}, m.name), el('span', { class: 'ps-muted' }, ' · blocked ' + moment(m.at))),
+    blocked: () => [a.blocked.length ? a.blocked.map(m => el('div', { class: 'ps-line', 'data-blocked-id': m.member_id }, face(m.name, 'small', m.member_id), el('span', {}, el('strong', {}, m.name), el('span', { class: 'ps-muted' }, ' · blocked ' + moment(m.at))),
       ui.has(T.block) ? button('Unblock ' + firstName(m.name), () => unblock(m), { 'data-action': 'unblock' }) : null)) : note('Nobody is blocked.'), alertFor('block')],
     codes: () => [a.login_codes.length ? a.login_codes.map(c => el('div', { class: 'ps-entry' }, el('strong', {}, label(CODE_PURPOSE, c.purpose)), el('span', { class: 'ps-muted' }, moment(c.issued_at) + ' · ' + (c.delivery === 'email' ? 'sent by email' : 'not sent anywhere')))) : note('No login codes have been issued.'),
       note('A code is never shown here, and nobody from Porchswap will ask you for one.')],
@@ -1760,9 +1788,11 @@ function accountView(ui) {
     spots: () => spotList(p.spots),
     help: () => p.policy.map(x => el('details', { class: 'ps-help', 'data-policy-id': x.policy_id }, el('summary', {}, x.title), el('p', {}, x.text))),
     // The listing photos are other people's work, used under the licences named here.
-    credits: () => [note('The listing photos and map pictures are used under the licences named here. Each photo was scaled down; some were cropped.'),
+    credits: () => [note('The listing photos, profile pictures and maps are used under the licences named here. Each photo was scaled down; some were cropped.'),
       PHOTOS.credits.length ? el('ol', { class: 'ps-credits', 'data-list': 'credits' }, ...PHOTOS.credits.map(c => el('li', { 'data-credit': c.file },
         el('span', {}, c.subject), el('span', { class: 'ps-muted' }, c.attribution)))) : note('There are no listing photos to credit.'),
+      AVATARS.credits.length ? [el('h3', { class: 'ps-credits-head' }, 'Profile pictures'), el('ol', { class: 'ps-credits', 'data-list': 'avatar-credits' }, ...AVATARS.credits.map(c => el('li', { 'data-credit': c.file },
+        el('span', {}, c.subject), el('span', { class: 'ps-muted' }, c.attribution))))] : null,
       MAPS.areas.size || MAPS.spots ? el('p', { class: 'ps-credits-maps', 'data-credit': 'maps' }, el('strong', {}, 'Maps: '), MAPS.credit + '. ' + MAPS.licence) : null]
   }[S.tab]();
   return el('article', { 'data-account': a.member_id, 'data-tab': S.tab }, crumb(ui, 'account', 'Account'), el('h2', {}, title), el('div', { class: 'ps-tab' }, ...body.flat(2).filter(Boolean)));
@@ -2005,11 +2035,11 @@ div.ps-item{cursor:default}
 .ps-photo.hero,.ps-nophoto.hero{width:116px;height:116px;border-radius:16px;flex:none}
 .ps-lead{position:relative;flex:none;width:58px;height:58px}
 .ps-lead .ps-face{position:absolute;right:-5px;bottom:-5px;border:2px solid #fff}
-.ps-face{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font-weight:700;font-size:14px;flex:none;background:#e8e5de;color:#4a4944}
-.ps-face.big{width:52px;height:52px;font-size:17px}.ps-face.small{width:28px;height:28px;font-size:11px}
-.ps-face.tiny{width:24px;height:24px;font-size:9.5px}.ps-face.huge{width:96px;height:96px;font-size:30px}
-.ps-face[data-tone="0"]{background:#f5ddd2;color:#863212}.ps-face[data-tone="1"]{background:#d9e8f5;color:#1f5685}.ps-face[data-tone="2"]{background:#ddefe0;color:#236638}
-.ps-face[data-tone="3"]{background:#ede1f5;color:#643792}.ps-face[data-tone="4"]{background:#f6ebcd;color:#76570b}.ps-face[data-tone="5"]{background:#daeeed;color:#1a6662}
+.ps-face{display:block;width:40px;height:40px;border-radius:50%;flex:none;object-fit:cover;background:#e3e3e3;overflow:hidden}
+.ps-face.big{width:52px;height:52px}.ps-face.small{width:28px;height:28px}
+.ps-face.tiny{width:24px;height:24px}.ps-face.huge{width:96px;height:96px}
+.ps-face.default{background:#dedede}.ps-face-default{display:block;width:100%;height:100%;fill:#fff}
+.ps-credits-head{margin:18px 0 0;font-size:15px}
 .ps-dot{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#f1efea;color:#55585b;flex:none}
 .ps-rating{display:inline-flex;align-items:baseline;gap:3px;font-weight:600;color:var(--ink)}
 .ps-rating .ps-icon{color:#d98a00;align-self:center}
@@ -2266,7 +2296,7 @@ div.ps-item{cursor:default}
 .ps-gallery:has(>.ps-nophoto){aspect-ratio:auto;height:160px}
 .ps-aside{margin-top:14px}
 .ps-panel>.ps-price{font-size:26px}
-.ps-profile-head{gap:14px}.ps-face.huge{width:64px;height:64px;font-size:21px}
+.ps-profile-head{gap:14px}.ps-face.huge{width:64px;height:64px}
 .ps-crumb-row{margin:12px 0 10px}
 .ps-crumbs>:not(.ps-back){display:none}
 § h2{font-size:21px}.ps-price{font-size:23px}
@@ -2345,7 +2375,7 @@ function header(ui) {
     const section = NAV[i];
     if (!section) return;
     node.dataset.nav = section.id;
-    node.querySelector('.nav-symbol').replaceChildren(section.icon ? icon(section.icon, 19) : face(S.account ? S.account.name : '', 'small'));
+    node.querySelector('.nav-symbol').replaceChildren(section.icon ? icon(section.icon, 19) : face(S.account ? S.account.name : '', 'small', S.account?.member_id));
     node.querySelector('small').textContent = badge[section.id] || '';
   });
   const actions = side.querySelector('.actions');

@@ -158,6 +158,8 @@ npm ci && npx playwright install chromium          # repository root, once
 node apps/porchswap/tests/web.browser.cjs --evidence apps/porchswap/evidence/gui
 node apps/porchswap/tests/web.controls.cjs
 node apps/porchswap/scripts/build-previews.cjs --check     # the listing photos against their index and the fixtures
+node apps/porchswap/scripts/build-avatars.cjs --check      # the profile pictures against their index and the fixtures
+python3 apps/porchswap/scripts/build-maps.py --check       # the map pictures against their index
 node apps/porchswap/evidence/tools/capture-reference.cjs
 node apps/porchswap/evidence/tools/collect-public-references.cjs
 node apps/porchswap/scripts/coverage.cjs --build && node apps/porchswap/scripts/coverage.cjs --query
