@@ -113,7 +113,11 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   // the App's, so it is left out; so are the dialog's choices, which are list names.
   const SYSTEM_WORDS = /\b(?:Host|Core|MCP|tools?|seeds?|fixtures?|datasets?|Infra|instances?|synthetic|demo|fictional|invented|stands? in|environment|agents?|access link|printed|this run|the run|run was reset)\b/gi;
   const OWN_TEXT = '#status, [data-access], [data-busy], [data-load-error], [data-not-found], .kx-header, .kx-foot, .banner, [role=alert], .inline-error, dialog[open] :is(h2, h3, p)';
-  report.text_scan = {pages: 0, ids: [], utc: [], unzoned: [], plural: [], stuck_status: [], system_words: []};
+  // A value a record lacks for the account's region or for one record (a certificate outside the US, a price, a date, a
+  // rating) is left out: no "null", "undefined" or "NaN", and no line of facts with an empty slot or a dot at either end or
+  // beside another dot (round of 2026-12-24). The catalog's own texts hold none of these words.
+  const EMPTY_WORDS = /\b(?:null|undefined|NaN)\b/g;
+  report.text_scan = {pages: 0, ids: [], utc: [], unzoned: [], plural: [], stuck_status: [], system_words: [], empty: []};
   report.favicon = [];
   async function readable(page) {
     return page.evaluate(() => document.body.innerText + '\n' + [...document.querySelectorAll('input,textarea,select,[placeholder],[title],[aria-label]')].map(x => [
@@ -129,6 +133,12 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     // The plural check reads the attributes too: aria-label and title (in readable()) and every picture's alt text.
     const alts = await page.evaluate(() => [...document.querySelectorAll('[alt]')].map(x => x.getAttribute('alt')).join('\n'));
     for (const m of (body + '\n' + alts).match(PLURAL) || []) report.text_scan.plural.push(where + ': ' + m);
+    for (const m of (body + '\n' + alts).match(EMPTY_WORDS) || []) report.text_scan.empty.push(where + ': ' + m);
+    const gaps = await page.evaluate(() => [...document.querySelectorAll('.dot')].filter(d => d.getClientRects().length).filter(d => {
+      const p = d.previousElementSibling, n = d.nextElementSibling;
+      return !p || !n || p.classList.contains('dot') || n.classList.contains('dot') || !p.textContent.trim() || !n.textContent.trim();
+    }).map(d => d.parentElement.innerText.trim().replace(/\s+/g, ' ').slice(0, 80)));
+    for (const m of [...gaps, ...body.split('\n').map(l => l.trim()).filter(l => l !== '·' && /·\s*·|·$/.test(l))]) report.text_scan.empty.push(where + ': "' + m + '"');
     const own = await page.evaluate(sel => [...document.querySelectorAll(sel)].map(x => x.innerText).join('\n'), OWN_TEXT);
     for (const m of own.replace(/“[^”]*”/g, '“…”').match(SYSTEM_WORDS) || []) report.text_scan.system_words.push(where + ': ' + m);
     const line = await page.evaluate(() => ({busy: document.querySelector('#app')?.getAttribute('aria-busy'), state: document.querySelector('#status')?.dataset.state || '', text: document.querySelector('#status')?.textContent || ''}));
@@ -2057,38 +2067,44 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('G12 backdrops at 1360 and 390 px: the title pages and the list page use the title\'s own picture, blurred and darkened, white text, nothing cut off or scrolling sideways; none on Where to watch, with one title or several; the credit line at least 4.5:1 over any picture; the list banner keeps its first title when sorted; a title without a picture has none (' + (bad.length ? bad.join('; ') : seen.join('; ')) + ')', bad.length === 0);
       return seen.join('; ');
     });
-    // Initials tiles (2026-12-21): the household and the reviewers are invented, so where Letterboxd shows a member's photo
-    // Kinodex shows an initials tile, as the header does for the account owner.
+    // Member pictures (2026-12-24): the household and the reviewers are invented, so where Letterboxd shows a member's
+    // picture, or its default one, Kinodex shows its silhouette in a round frame, as the header does for the account owner.
     await step(g, 'At 1360 and at 390 px open a list, the Diary, Lists, Watchlist and Reviews pages, and a title page with reviews.',
-      'An initials tile of the right person on the line of their name: beside "List by", in the member bar over Diary, Lists and Watchlist (with the owner\'s name and diary count), and beside every reviewer; nothing scrolls sideways.', async () => {
+      'Kinodex\'s silhouette in a round frame, named for the right person, on the line of their name: beside "List by", in the member bar over Diary, Lists and Watchlist (with the owner\'s name and diary count), beside every reviewer, and in the header; no letters; nothing scrolls sideways.', async () => {
       const owner = (await a.agent.call('kinodex.account.get')).people.find(p => p.owner).name, bad = [], seen = [];
-      const ini = n => String(n || '?').split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase();
-      // The tile and the name of each place: the tile's text, the name, and whether they share a line.
+      // The picture and the name of each place: what the picture is named and holds, the name, and whether they share a line.
       const pair = (pg, scope) => pg.evaluate(sc => [...document.querySelectorAll(sc)].filter(x => x.getClientRects().length).map(x => {
         const t = x.querySelector('[data-avatar]'), n = x.querySelector('strong');
-        if (!t || !n) return {tile: t?.textContent || null, name: n?.textContent || null, line: false};
-        const p = t.getBoundingClientRect(), q = n.getBoundingClientRect();
-        return {tile: t.textContent, name: n.textContent, line: p.top < q.bottom && p.bottom > q.top, count: x.querySelector('small')?.textContent};
+        if (!t || !n) return {label: t?.getAttribute('aria-label') || null, name: n?.textContent || null, line: false};
+        const p = t.getBoundingClientRect(), q = n.getBoundingClientRect(), round = getComputedStyle(t).borderRadius === '50%';
+        return {label: t.getAttribute('aria-label'), role: t.getAttribute('role'), text: t.textContent.trim(), drawn: !!t.querySelector('svg[aria-hidden=true] circle') && !!t.querySelector('svg ellipse'),
+          round, seen: p.width >= 20 && p.height >= 20, name: n.textContent, line: p.top < q.bottom && p.bottom > q.top, count: x.querySelector('small')?.textContent};
       }), scope);
+      const picture = x => x && x.role === 'img' && x.text === '' && x.drawn && x.round && x.seen;
       const sideways = pg => pg.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
       for (const [pg, width] of [[g, 1360], [g390, 390]]) {
         await route(pg, '#/list/ls-01');
         const [by] = await pair(pg, '.lb-owner .by');
-        if (!by || by.tile !== ini(owner) || by.name !== owner || !by.line || await sideways(pg)) bad.push(width + ' List by ' + JSON.stringify(by));
+        if (!picture(by) || by.label !== owner || by.name !== owner || !by.line || await sideways(pg)) bad.push(width + ' List by ' + JSON.stringify(by));
         for (const h of ['#/diary', '#/lists', '#/watchlist']) {
           await route(pg, h);
           const [m] = await pair(pg, '[data-member-bar]');
-          if (!m || m.tile !== ini(owner) || m.name !== owner || !m.line || !/^[\d,]+ diary entr(y|ies)$/.test(m.count || '') || await sideways(pg)) bad.push(width + ' ' + h + ' ' + JSON.stringify(m));
+          if (!picture(m) || m.label !== owner || m.name !== owner || !m.line || !/^[\d,]+ diary entr(y|ies)$/.test(m.count || '') || await sideways(pg)) bad.push(width + ' ' + h + ' ' + JSON.stringify(m));
         }
         for (const h of ['#/reviews', '#/title/' + LH]) {
           await route(pg, h);
-          const rows = await pair(pg, '.review-by .by'), wrong = rows.filter(x => x.tile !== ini(x.name === 'you' ? owner : x.name) || !x.line);
+          const rows = await pair(pg, '.review-by .by'), wrong = rows.filter(x => !picture(x) || x.label !== (x.name === 'you' ? owner : x.name) || !x.line);
           if (!rows.length || wrong.length || await sideways(pg)) bad.push(width + ' ' + h + ' ' + rows.length + ' ' + JSON.stringify(wrong.slice(0, 3)));
-          seen.push(width + ' ' + h.split('/').slice(0, 2).join('/') + ': ' + rows.length + ' reviewers, each with their tile');
+          seen.push(width + ' ' + h.split('/').slice(0, 2).join('/') + ': ' + rows.length + ' reviewers, each with the silhouette named for them');
         }
-        seen.push(width + ' List by and the member bar: ' + ini(owner) + ' ' + owner);
+        // The header: the owner's picture, named for them (at 390 px the name beside it is hidden, so the picture names the account).
+        const top = await pg.evaluate(() => { const t = document.querySelector('.kx-account [data-avatar]'); if (!t) return null; const p = t.getBoundingClientRect();
+          return {label: t.getAttribute('aria-label'), role: t.getAttribute('role'), text: t.textContent.trim(), drawn: !!t.querySelector('svg[aria-hidden=true] circle') && !!t.querySelector('svg ellipse'),
+            round: getComputedStyle(t).borderRadius === '50%', seen: p.width >= 20 && p.height >= 20 && p.right <= innerWidth}; });
+        if (!picture(top) || top.label !== owner) bad.push(width + ' header ' + JSON.stringify(top));
+        seen.push(width + ' List by, the member bar and the header: the silhouette named ' + owner);
       }
-      check('G12 initials tiles at 1360 and 390 px: beside "List by", in the member bar over Diary, Lists and Watchlist, and beside every reviewer, each on its name\'s line (' + (bad.length ? bad.join('; ') : seen.join('; ')) + ')', bad.length === 0);
+      check('G12 member pictures at 1360 and 390 px: Kinodex\'s silhouette in a round frame, named for the person and with no letters, beside "List by", in the member bar over Diary, Lists and Watchlist, beside every reviewer, each on its name\'s line, and in the header (' + (bad.length ? bad.join('; ') : seen.join('; ')) + ')', bad.length === 0);
       return seen.join('; ');
     });
     await step(g, 'In a new list\'s editor type "' + WORD(TS) + '" in "Find a title to add" and press Enter.', 'Enter finds the titles: the results appear, nothing is saved and no "Give the list a name." message shows.', async () => {
@@ -2927,6 +2943,140 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return 'Titles in the same document; ' + checks + ' checks in 7 s; then ' + (await look(rp)).h2;
     });
 
+    // ---------- G4: the round of 2026-12-24: a certificate only where the account's region has one, service logos, and the
+    // title page's Photos row ----------
+    sequence('g4', 'Certificates outside the US, service logos and the title page\'s Photos row (round of 2026-12-24)', null);
+    const IDX = json('gui/public/img/index.json'), PIC_CREDITS = json('gui/public/img/credits.json').pictures;
+    // The facts of a page's lines: the title header's parts, the side card's line, the guide line, a search row's parts.
+    const certFacts = (pg, id) => pg.evaluate(id => ({
+      meta: [...document.querySelectorAll('[data-meta] > *')].map(x => x.classList.contains('dot') ? '·' : x.textContent.trim()),
+      cert: document.querySelector('[data-meta] a[data-cert]')?.textContent || null,
+      guide: document.querySelector('[data-guide-summary] p.muted')?.textContent || null,
+      card: document.querySelector('.explore-card small')?.textContent || null,
+      row: [...document.querySelectorAll('.title-row[data-title-id="' + id + '"] .meta-line > *')].map(x => x.classList.contains('dot') ? '·' : x.textContent.trim()),
+      box: document.querySelector('.cert-line .cert-box')?.textContent || null, boxRegion: document.querySelector('.cert-line .cert-box')?.dataset.region || null,
+      sideways: document.documentElement.scrollWidth > document.documentElement.clientWidth}), id);
+    // Dots only between two facts, none at either end or side by side, and no empty fact.
+    const dotted = xs => xs.length > 0 && xs.every((x, i) => (i % 2 ? x === '·' : x && x !== '·')) && xs.length % 2 === 1;
+    const usCert = t => t.releases.find(r => r.region === 'US').certification;
+    for (const [who, h, pg0] of [['Ines (UK)', b, pageB], ['Dana in CA', null, null]]) {
+      const run = h || await host('browser-kinodex-ca');
+      if (!h) await run.write('kinodex.services.update', {patch: {region: 'CA'}});
+      const views = [[pg0 || await open(run), 1360], [await open(run, PHONE), 390]];
+      const region = h ? 'UK' : 'CA';
+      await step(views[0][0], who + ': open ' + TH.name + ' (no ' + region + ' release), its Full cast & crew and Parents guide, and search for it, at 1360 and 390 px.',
+        'No certificate where ' + region + ' has none: the header reads "TV Series · ' + TH.year + '– · ' + RT(TH.editions[0].runtime_minutes) + '" and the side card "TV Series · ' + TH.year + '–", with no empty slot or stray dot; the Parents guide line and the guide page say "Certified ' + usCert(TH) + ' in US"; never "null".', async () => {
+        const bad = [], seen = [];
+        for (const [pg, width] of views) {
+          await route(pg, '#/title/' + HL); const tp = await certFacts(pg, HL);
+          await route(pg, '#/title/' + HL + '/credits'); const cp = await certFacts(pg, HL);
+          await route(pg, '#/title/' + HL + '/guide'); const gp = await certFacts(pg, HL);
+          await route(pg, '#/titles/' + encodeURIComponent(WORD(TH))); const sp = await certFacts(pg, HL);
+          const meta = ['TV Series', TH.year + '–', RT(TH.editions[0].runtime_minutes)];
+          if (tp.cert !== null || !dotted(tp.meta) || !same(tp.meta.filter(x => x !== '·'), meta)) bad.push(width + ' header ' + JSON.stringify(tp.meta));
+          if (!(tp.guide || '').startsWith('Certified ' + usCert(TH) + ' in US · guide version')) bad.push(width + ' guide line "' + tp.guide + '"');
+          if (cp.card !== 'TV Series · ' + TH.year + '–') bad.push(width + ' side card "' + cp.card + '"');
+          if (gp.box !== usCert(TH) || gp.boxRegion !== 'US') bad.push(width + ' guide page ' + gp.box + ' ' + gp.boxRegion);
+          if (!dotted(sp.row) || !same(sp.row.filter(x => x !== '·'), [TH.year + '–', 'TV Series'])) bad.push(width + ' search row ' + JSON.stringify(sp.row));
+          if ([tp, cp, gp, sp].some(x => x.sideways)) bad.push(width + ' sideways scroll');
+          seen.push(width + ': header "' + tp.meta.join(' ') + '"; card "' + cp.card + '"; "' + (tp.guide || '').split(' · ')[0] + '"; search "' + sp.row.join(' ') + '"');
+        }
+        // A title released in the region keeps its own certificate there: for Ines the family film is UK PG.
+        if (h) { await route(views[0][0], '#/title/' + LH); const lp = await certFacts(views[0][0], LH); if (lp.cert !== 'PG' || !(lp.guide || '').startsWith('Certified PG in UK')) bad.push('UK title ' + JSON.stringify(lp)); }
+        check('Certificates for ' + who + ': no certificate slot where the region has none, the existing certificate named with its region where a line states one, never "null" (' + (bad.length ? bad.join('; ') : seen.join('; ')) + ')', bad.length === 0);
+        return seen.join('; ');
+      });
+    }
+    // Service logos: every place that showed a service's letters shows its logo, a credited picture, and no letters.
+    // A title that streams on Dana's services now, whatever the earlier steps changed.
+    const LIVE = (await a.agent.call('kinodex.offers.search', {on_my_services: true, types: ['subscription'], limit: 50})).results
+      .find(x => x.offers.some(o => ['available', 'leaving_soon'].includes(o.availability)) && WORD(x).length > 3);
+    await step(g, 'At 1360 and at 390 px open ' + LIVE.name + ' (Streaming and Where to watch), search Where to watch for "' + WORD(LIVE) + '" with My services and My watchlist off, and open Account.',
+      'Each service shows its logo, a picture from Wikimedia Commons whose alt text names the service, in the Streaming box, the offer rows, the search tiles and the Account services; no letters anywhere; nothing scrolls sideways.', async () => {
+      const bad = [], seen = [];
+      // Lazy pictures load once scrolled into view: scroll through the page, then wait until the place's logos have loaded.
+      const logos_ = async (pg, scope) => { await pg.evaluate(async () => { for (let y = 0; y < document.documentElement.scrollHeight; y += 500) { scrollTo(0, y); await new Promise(r => setTimeout(r, 50)); } scrollTo(0, 0); });
+        await pg.waitForFunction(sc => [...document.querySelectorAll(sc + ' .svc img')].filter(i => i.getClientRects().length).every(i => i.complete), scope, {timeout: 10000}).catch(() => {});
+        return pg.evaluate(sc => [...document.querySelectorAll(sc + ' .svc')].filter(x => x.getClientRects().length).map(x => {
+        const img = x.querySelector('img');
+        return {id: x.dataset.logo, src: img?.getAttribute('src') || null, alt: img ? img.getAttribute('alt') : null, ok: !!img && img.complete && img.naturalWidth > 0, text: x.textContent.trim()};
+      }), scope); };
+      const right = x => x.ok && x.text === '' && x.src === '/img/' + IDX.services[x.id]?.[0] && x.alt === IDX.services[x.id][1];
+      for (const [pg, width] of [[g, 1360], [g390, 390]]) {
+        await route(pg, '#/title/' + LIVE.title_id);
+        await show(pg, '[data-watch-box]'); await pg.waitForTimeout(300);
+        const box = await logos_(pg, '.streaming'), rows = await logos_(pg, '[data-watch-box] .offer-list:not(.other)');
+        await route(pg, '#/watch/' + encodeURIComponent(WORD(LIVE)));
+        for (const k of ['mine', 'watchlist']) if ((await pg.getAttribute('[data-filter=' + k + ']', 'aria-pressed')) === 'true') await act(pg, () => pg.click('[data-filter=' + k + ']'));
+        await show(pg, '.wtiles'); await pg.waitForTimeout(300);
+        const tiles = await logos_(pg, '.wtiles');
+        await route(pg, '#/account'); const acct = await logos_(pg, '.svc-grid');
+        for (const [where, xs] of [['Streaming', box], ['offer rows', rows], ['search tiles', tiles], ['Account', acct]]) {
+          const wrong = xs.filter(x => !right(x));
+          if (!xs.length || wrong.length) bad.push(width + ' ' + where + ' ' + xs.length + ' ' + JSON.stringify(wrong.slice(0, 2)));
+        }
+        if (acct.length !== Object.keys(IDX.services).length) bad.push(width + ' Account shows ' + acct.length + ' logos');
+        if (await pg.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) bad.push(width + ' sideways scroll');
+        seen.push(width + ': Streaming ' + box.length + ', offer rows ' + rows.length + ', search tiles ' + tiles.length + ', Account ' + acct.length + ' logos');
+      }
+      check('Service logos at 1360 and 390 px: a credited picture named for its service in the Streaming box, the offer rows, the search tiles and the Account services, never letters (' + (bad.length ? bad.join('; ') : seen.join('; ')) + ')', bad.length === 0);
+      return seen.join('; ');
+    });
+    // The Photos row: the title's own photograph, then the portraits of the people credited on it, in billing order, each
+    // file once; a portrait opens its person; each Credit opens Picture credits at that file.
+    const MOST = SEED.titles.map(t => [t, new Set([IDX.titles[t.title_id]?.[0], ...SEED.credits.filter(c => c.title_id === t.title_id && IDX.people[c.person_id]).map(c => IDX.people[c.person_id][0])].filter(Boolean)).size])
+      .sort((x, y) => y[1] - x[1])[0][0];
+    await step(g, 'At 1360 and at 390 px open ' + MOST.name + ' and ' + TL.name + ', look at Photos, and click the last photograph\'s Credit.',
+      'Photos under the hero: the title\'s photograph first, then each credited person\'s portrait in billing order, each picture once, all loaded; a portrait opens its person\'s page; the Credit opens Picture credits marked at that picture; nothing scrolls sideways.', async () => {
+      const bad = [], seen = [];
+      const expect = async t => {
+        const crs = (await a.agent.call('kinodex.credits.list', {title_id: t.title_id})).credits, files = [], links = [];
+        const own = IDX.titles[t.title_id]?.[0];
+        if (own) { files.push(own); const p = crs.find(c => IDX.people[c.person_id]?.[0] === own); links.push(p ? '#/person/' + p.person_id : null); }
+        for (const c of crs) { const f = IDX.people[c.person_id]?.[0]; if (f && !files.includes(f)) { files.push(f); links.push('#/person/' + c.person_id); } }
+        return {files, links};
+      };
+      for (const [pg, width] of [[g, 1360], [g390, 390]]) for (const t of [MOST, TL]) {
+        await route(pg, '#/title/' + t.title_id);
+        await show(pg, '[data-photos]');
+        await pg.waitForFunction(() => [...document.querySelectorAll('[data-photos] img')].every(i => i.complete), null, {timeout: 10000}).catch(() => {});
+        const row = await pg.evaluate(() => { const sec = document.querySelector('[data-photos]'); if (!sec) return null;
+          const hero = document.querySelector('.hero').getBoundingClientRect(), r = sec.getBoundingClientRect();
+          return {count: sec.dataset.photos, below: r.top >= hero.bottom, first: sec === document.querySelector('.cols > div > section'), head: sec.querySelector('.sec-head small')?.textContent,
+            tiles: [...sec.querySelectorAll('.photo-tile')].map(x => { const img = x.querySelector('img'); return {file: x.dataset.photo, ok: img.complete && img.naturalWidth > 0, alt: img.getAttribute('alt'),
+              href: img.closest('a')?.getAttribute('href') || null, credit: x.querySelector('[data-action=photo-credit]')?.getAttribute('href'), name: x.querySelector('figcaption span')?.textContent}; })}; });
+        const want = await expect(t);
+        if (!row) { bad.push(width + ' ' + t.name + ': no Photos row'); continue; }
+        const files = row.tiles.map(x => x.file);
+        if (!same(files, want.files) || !row.below || !row.first || row.head !== (files.length === 1 ? '1 photograph' : files.length + ' photographs')) bad.push(width + ' ' + t.name + ' files ' + JSON.stringify(files) + ' want ' + JSON.stringify(want.files));
+        if (row.tiles.some((x, i) => !x.ok || !x.alt || !x.name || x.href !== want.links[i] || x.credit !== '#/credits/' + x.file.slice(2, -4))) bad.push(width + ' ' + t.name + ' tiles ' + JSON.stringify(row.tiles.filter(x => !x.ok || !x.alt).slice(0, 2)));
+        if (await pg.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) bad.push(width + ' ' + t.name + ' sideways scroll');
+        seen.push(width + ' ' + t.name + ': ' + files.length + ' photographs');
+      }
+      // The last photograph's Credit opens Picture credits with that file's entry marked.
+      await route(g, '#/title/' + MOST.title_id);
+      const last = await g.evaluate(() => [...document.querySelectorAll('[data-photos] .photo-tile')].pop().dataset.photo);
+      await act(g, () => g.locator('[data-photos] .photo-tile').last().locator('[data-action=photo-credit]').click());
+      const marked = await g.evaluate(() => document.querySelector('li.credit-target')?.dataset.picture || null);
+      if (marked !== last) bad.push('Credit opened ' + marked + ' for ' + last);
+      seen.push('the last Credit marks ' + last + ' on Picture credits');
+      check('The Photos row at 1360 and 390 px: under the hero, the title\'s photograph and then each credited person\'s portrait in billing order, each once and loaded, a portrait linked to its person and each Credit to its own entry (' + (bad.length ? bad.join('; ') : seen.join('; ')) + ')', bad.length === 0);
+      return seen.join('; ');
+    });
+    await step(g, 'Open Picture credits and scroll to "Service logos".', 'Each service\'s logo with its Commons page, author and licence, as recorded with the picture.', async () => {
+      await route(g, '#/credits');
+      await show(g, '[data-logo-credits]');
+      await g.waitForFunction(() => [...document.querySelectorAll('[data-logo-credits] img')].every(i => i.complete), null, {timeout: 10000}).catch(() => {});
+      const rows = await g.$$eval('[data-logo-credits] li', xs => xs.map(x => ({file: x.dataset.picture, id: x.dataset.service, name: x.querySelector('h4')?.textContent,
+        links: [...x.querySelectorAll('a')].map(a => [a.textContent, a.getAttribute('href')]), text: x.innerText, ok: (i => i.complete && i.naturalWidth > 0)(x.querySelector('img'))})));
+      const svcs = (await a.agent.call('kinodex.services.list')).services;
+      const wrong = rows.filter(x => { const c = PIC_CREDITS[x.file]; return !c || c.service_id !== x.id || x.name !== svcs.find(s => s.service_id === x.id)?.name || !x.text.includes(c.author)
+        || !x.links.some(([t, h]) => t === c.title && h === c.source_url) || !x.links.some(([t, h]) => t === c.license && h === c.license_url); });
+      check('Picture credits lists every service logo with its Commons page, author and licence (' + rows.length + ' logos' + (wrong.length ? '; wrong ' + JSON.stringify(wrong.slice(0, 2)) : '') + ')',
+        rows.length === svcs.length && wrong.length === 0 && rows.every(x => x.ok));
+      return rows.map(x => x.name + ': ' + PIC_CREDITS[x.file].subject + ', ' + PIC_CREDITS[x.file].license).join('; ');
+    });
+
     // ---------- M: small screen ----------
     sequence('m1', 'Small-screen pass', null);
     const phone = await open(a, PHONE);
@@ -2958,6 +3108,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
     check('Across ' + report.text_scan.pages + ' pages: no Kinodex ID in visible text, fields, labels or tooltips', report.text_scan.ids.length === 0);
     check('Across ' + report.text_scan.pages + ' pages: no UTC or "Z" time, and every time carries the account\'s zone abbreviation', report.text_scan.utc.length === 0 && report.text_scan.unzoned.length === 0);
     check('Across ' + report.text_scan.pages + ' pages: every count agrees with its noun ("1 review", never "1 reviews")', report.text_scan.plural.length === 0);
+    check('Across ' + report.text_scan.pages + ' pages: no "null", "undefined" or "NaN", and no line of facts with an empty slot or a stray dot (' + (report.text_scan.empty.slice(0, 5).join('; ') || 'none') + ')', report.text_scan.empty.length === 0);
     report.passed = true;
   } catch (e) {
     report.error = e.stack || String(e);

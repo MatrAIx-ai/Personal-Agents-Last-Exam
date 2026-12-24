@@ -237,8 +237,12 @@ async function main() {
     index.titles[id] = [key, alt + ' (photograph)'];
     if (c.person_id && !index.people[c.person_id]) index.people[c.person_id] = [key, c.name + ' (photograph)'];
   }
+  // The service logos are chosen by hand, not collected here (README, Pictures): their files in s/ and their entries are kept.
+  for (const [key, c] of Object.entries(read('gui/public/img/credits.json').pictures)) if (c.kind === 'service') credits[key] = c;
+  const logos = read('gui/public/img/index.json').services;
+  if (logos) index.services = logos;
   fs.writeFileSync(path.join(out, 'credits.json'), JSON.stringify({schema: 'kinodex.credits.v2',
-    note: 'Every picture is a resized copy of a file on Wikimedia Commons, used under its licence: a title\'s own Wikidata image, or a portrait of a credited actor (the highest-billed of the first eight with a free photograph not used for another title) or of its director; never a film still or publicity shot.',
+    note: 'Every picture is a resized copy of a file on Wikimedia Commons, used under its licence: a title\'s own Wikidata image, or a portrait of a credited actor (the highest-billed of the first eight with a free photograph not used for another title) or of its director; never a film still or publicity shot. A service logo (kind service) is a free picture chosen for one of Kinodex\'s own services, used as the PNG Commons renders, unchanged.',
     pictures: credits}, null, 1) + '\n');
   fs.writeFileSync(path.join(out, 'index.json'), JSON.stringify(index) + '\n');
   const kinds = [...assigned.values()].reduce((m, c) => ({...m, [c.kind]: (m[c.kind] || 0) + 1}), {});

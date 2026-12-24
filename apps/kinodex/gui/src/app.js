@@ -65,7 +65,8 @@ h4{margin:0}
 .kx-account{margin-left:auto;display:flex;align-items:center;gap:10px;flex-shrink:0;color:#fff;text-decoration:none}
 .kx-account .who{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
 .kx-account .who strong{font-size:13px}.kx-account .who small{font-size:11.5px;color:#cfd0ef}
-.avatar-dot{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--teal);color:#fff;font-weight:700;font-size:13px;flex-shrink:0}
+.avatar-dot{display:block;width:34px;height:34px;border-radius:50%;overflow:hidden;background:var(--indigo-soft);flex-shrink:0}
+.avatar-dot svg{display:block;width:100%;height:100%;fill:#a9a7dc}
 .kx-refresh{border-radius:8px;padding:7px 12px;background:transparent;border-color:#6b69b8;color:#fff}
 .kx-refresh:hover{background:#3b398f;color:#fff}
 .kx-nav{display:flex;gap:2px;max-width:1280px;margin:0 auto;padding:0 18px;overflow-x:auto;scrollbar-width:none}
@@ -136,8 +137,8 @@ dialog .close-x{position:absolute;top:14px;right:14px;width:36px;height:36px;bor
 .poster.lg{width:190px}
 .stars{color:var(--star);letter-spacing:1px;font-size:15px;white-space:nowrap}
 .stars.none{color:#a5a8b5;letter-spacing:0}
-.svc{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;color:#fff;font-weight:800;font-size:12px;flex-shrink:0}
-.sv0{background:#b0412f}.sv1{background:#1f5fa8}.sv2{background:#6a3c99}.sv3{background:#227a55}.sv4{background:#a06b12}.sv5{background:#3a7a86}
+.svc{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:#fff;overflow:hidden;flex-shrink:0}
+.svc img{display:block;width:78%;height:78%;object-fit:contain}
 `;
 const CSS2 = `
 .prose{font-size:15.5px;line-height:1.6;color:#2c3142;max-width:72ch}
@@ -186,7 +187,7 @@ const CSS2 = `
 .wgroup[data-group=rent] .wgroup-head,.wgroup[data-group=buy] .wgroup-head{background:#d5d7e5}
 .wtiles{display:flex;flex-wrap:wrap;gap:8px}
 .wtile{display:flex;flex-direction:column;align-items:center;gap:3px;width:78px;padding:6px 4px;border-radius:9px;border:1px solid transparent;text-align:center}
-.wtile .svc{width:42px;height:42px;font-size:13px}
+.wtile .svc{width:42px;height:42px}
 .wtile small{font-size:11.5px;line-height:1.25}
 .wtile[data-mine=true]{border-color:#a9dcd5;background:var(--teal-soft)}
 .wtile .leaving{color:var(--amber);font-weight:700}
@@ -215,6 +216,11 @@ const CSS2 = `
 .on-list{background:var(--teal);border-color:var(--teal);color:#fff}
 .on-list:hover{background:#0a645c;color:#fff}
 .cast-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px 20px}
+.photo-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px}
+.photo-tile{margin:0;min-width:0}
+.photo-tile img{display:block;width:100%;height:auto;aspect-ratio:2/3;object-fit:cover;border-radius:8px;background:var(--indigo-soft)}
+.photo-tile figcaption{display:flex;flex-direction:column;gap:1px;margin-top:5px;font-size:12px;line-height:1.3;color:var(--muted)}
+.photo-tile figcaption span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
 .cast{display:flex;align-items:center;gap:12px}
 .cast .face{display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:var(--indigo-soft);color:var(--indigo);font-weight:700;font-size:17px;flex-shrink:0}
 .cast a{font-weight:600;text-decoration:none;color:var(--ink)}
@@ -353,6 +359,9 @@ a:has(> .poster){text-decoration:none}
 .credit-list li.credit-target{background:var(--indigo-soft);border-radius:8px;padding-left:10px;padding-right:10px}
 .credit-list h4{font-size:15px;font-weight:700}
 .credit-list p{margin:2px 0 0;font-size:13.5px;color:#2c3142;overflow-wrap:anywhere}
+.logo-credits li{grid-template-columns:48px minmax(0,1fr)}
+.logo-credits .svc{width:48px;height:48px}
+.logo-credits .svc img{width:78%;height:78%;object-fit:contain;background:none;border-radius:0}
 .kx-foot{max-width:1280px;margin:0 auto;padding:0 24px 40px;font-size:13px;color:var(--muted)}
 .entry h2 a{color:var(--ink);text-decoration:none}
 form .sec-head{margin-top:22px}
@@ -466,8 +475,8 @@ const CSS3 = `
 .list-band.has-backdrop{display:flex;align-items:flex-end;justify-content:flex-end;min-height:190px;padding:12px 16px}
 .band-credit{margin:0;font-size:12px;line-height:1.5;color:#fff;background:#14162ad1;padding:2px 9px;border-radius:8px;width:fit-content}
 .by{display:inline-flex;align-items:center;gap:6px}
-.avatar-dot.sm{width:22px;height:22px;font-size:9.5px}
-.avatar-dot.md{width:46px;height:46px;font-size:16px}
+.avatar-dot.sm{width:22px;height:22px}
+.avatar-dot.md{width:46px;height:46px}
 .member-bar{display:flex;align-items:center;gap:12px;margin:2px 0 12px}
 .member-bar strong,.member-bar small{display:block}
 .sub-layout{grid-template-columns:minmax(0,1fr) 380px}
@@ -600,8 +609,6 @@ const runtime = min => min == null ? '' : (min >= 60 ? Math.floor(min / 60) + 'h
 const money = (price, currency) => price == null ? '' : ({USD: '$', GBP: '£', CAD: 'CA$'}[currency] ?? (currency + ' ')) + Number(price).toFixed(2);
 const plural = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many);
 const label = text => String(text || '').replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase());
-const initials = name => String(name || '?').split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase();
-const hashOf8 = (id, n) => [...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % n;
 // Kinodex's own IDs never reach the page's text: a message that names a record by ID names it in words instead.
 const ID_WORDS = {tt: 'title', ed: 'edition', ep: 'episode', pp: 'person', cr: 'credit', gi: 'guide item', of: 'offer', al: 'alert', co: 'correction', nt: 'notice',
   de: 'diary entry', rv: 'review', ls: 'list', person: 'person', diary: 'diary entry', list: 'list', alert: 'alert', corr: 'correction', notice: 'notice'};
@@ -616,14 +623,15 @@ const scrub = text => String(text || '')
 // ---------- pictures: real photographs from Wikimedia Commons, one per title, from the page's own public folder ----------
 // Kinodex ships no posters (real posters are copyrighted). A title shows its own Wikidata photograph, or a portrait of a
 // credited actor or its director (never a still), with a reviewed description as its alt text and caption. /img/index.json says which titles have a
-// file and which people have a portrait; a title or person without one (a seed of a task's own) shows a plain block or
-// initials, and no request fails. Services have no files: the page shows initials. A title page and a list page also
+// file and which people have a portrait; a title without one (a seed of a task's own) shows a plain block and a person
+// the silhouette, and no request fails. Each service has a logo from Wikimedia Commons (svcTile(), below). A title page and a list page also
 // show a title's picture as a backdrop (backdrop(), below). The household and the reviewers are invented people: where a
-// member's photo would be, they show an initials tile (avatar(), below), as the account owner does in the header; the
-// people of the catalog show their portrait or the silhouette.
-let pictures = {}, portraits = {};
+// member's photo would be, they show Kinodex's silhouette in a round frame (avatar(), below), as the account owner does
+// in the header; the people of the catalog show their portrait or the silhouette.
+let pictures = {}, portraits = {}, logos = {};
 async function loadPictures() {
-  try { const res = await fetch('/img/index.json'); if (res.ok) {const j = await res.json(); pictures = j.titles || {}; portraits = j.people || {};} } catch { pictures = {}; portraits = {}; }
+  try { const res = await fetch('/img/index.json'); if (res.ok) {const j = await res.json(); pictures = j.titles || {}; portraits = j.people || {}; logos = j.services || {};} }
+  catch { pictures = {}; portraits = {}; logos = {}; }
 }
 const caption = id => pictures[id] ? pictures[id][1].replace(/ \(photograph\)$/, '') : '';
 // Kinodex's own neutral silhouette, drawn here as an inline SVG (a head and shoulders in the page's indigo): a person
@@ -650,7 +658,11 @@ const poster = (t, size = 'sm') => {
   return el('span', {class: 'poster ' + size, 'data-poster': t.title_id},
     pic ? el('img', {src: '/img/' + pic[0], alt: pic[1], width: 360, height: 540, loading: size === 'lg' ? false : 'lazy', decoding: 'async'}) : null);
 };
-const svcTile = id => el('span', {class: 'svc sv' + hashOf8(id, 6), 'aria-hidden': 'true'}, (serviceName(id).replace(/\s.*/, '').slice(0, 2)));
+// A service's logo, as JustWatch and IMDb show a provider: a picture from Wikimedia Commons (/img/s/<service id>.png, credited
+// on Picture credits) on a white rounded tile, its alt text naming the service ("Northcast logo"), as every picture on the
+// page has a description. A service without a file (a seed of a task's own) shows an empty tile, never letters.
+const svcTile = id => el('span', {class: 'svc', 'data-logo': id},
+  logos[id] ? el('img', {src: '/img/' + logos[id][0], alt: logos[id][1], width: 330, height: 330, loading: 'lazy', decoding: 'async'}) : null);
 // A wide backdrop from a title's own picture, the file in its poster slot: cropped wide (cover, the same place for every
 // title), blurred and darkened under a veil so the text on it reads. It is set through the element's style (the page's
 // policy allows no inline style attribute) and is decorative: the picture, its description and its credit are on the
@@ -672,14 +684,16 @@ function listBand(l) {
   return lead ? band(lead, 'list-band', el('p', {class: 'band-credit'}, 'Backdrop: ', link(['title', lead.title_id], {}, lead.name), ' · ',
     link(['credits', lead.title_id], {'data-action': 'backdrop-credit'}, 'Credit'))) : null;
 }
-// An initials tile for an invented person (the household, a reviewer); the owner's is the header's teal.
-const avatar = (name, {owner = false, size = 'sm'} = {}) => el('span', {class: 'avatar-dot ' + size + (owner ? '' : ' sv' + hashOf8(String(name || '?'), 6)),
-  'aria-hidden': 'true', 'data-avatar': initials(name)}, initials(name));
+// An invented person (the household, a reviewer, the account owner in the header) has no photograph: where Letterboxd
+// shows a member's picture, or its default one, Kinodex shows its silhouette in a round frame, named for assistive tools
+// with the person's name. size: 'sm' beside a name in a line, 'md' in the member bar, '' (34 px) in the header.
+const avatar = (name, {size = 'sm'} = {}) => el('span', {class: ['avatar-dot', size].filter(Boolean).join(' '), role: 'img', 'aria-label': name || 'Member',
+  'data-avatar': ''}, silhouette());
 const ownerName = () => people.find(p => p.owner)?.name || 'You';
-// Letterboxd's member bar over a member's diary, lists and watchlist: the owner's tile, name and diary count.
+// Letterboxd's member bar over a member's diary, lists and watchlist: the owner's picture, name and diary count.
 function memberBar() {
   const owner = people.find(p => p.owner);
-  return owner ? el('div', {class: 'member-bar', 'data-member-bar': ''}, avatar(owner.name, {owner: true, size: 'md'}),
+  return owner ? el('div', {class: 'member-bar', 'data-member-bar': ''}, avatar(owner.name, {size: 'md'}),
     el('div', {}, el('strong', {}, owner.name), el('small', {class: 'muted'}, plural(owner.diary_entries, 'diary entry', 'diary entries')))) : null;
 }
 const starText = r => r == null ? '' : '★'.repeat(Math.floor(r)) + (r % 1 ? '½' : '');
@@ -884,7 +898,7 @@ function renderHeader(r) {
   const owner = people.find(p => p.owner) || {name: 'Your account'};
   who.replaceChildren(el('div', {class: 'who'}, el('strong', {}, owner.name),
     el('small', {}, account.region + ' · ' + (account.service_ids.map(serviceName).join(', ') || 'no services'))),
-  el('span', {class: 'avatar-dot', 'aria-hidden': 'true'}, initials(owner.name)));
+  avatar(owner.name, {size: ''}));
   who.dataset.account = account.account_id;
   const on = nav.querySelector('[aria-current=page]');
   if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += on.getBoundingClientRect().left - nav.getBoundingClientRect().left - (nav.clientWidth - on.offsetWidth) / 2;
@@ -1161,7 +1175,7 @@ function subPage(t, here, heading, ...main) {
       el('div', {}, el('p', {class: 'page-head-title'}, link(['title', id], {}, t.name + ' (' + yearOf(t) + ')')), el('h2', {class: 'title-xl'}, heading))),
     el('div', {class: 'lb-layout sub-layout'}, el('div', {class: 'sub-main'}, ...main),
       el('aside', {class: 'lb-side', 'aria-label': 'More to explore'}, el('h4', {class: 'side-head'}, 'More to explore'),
-        el('div', {class: 'explore-card'}, poster(t, 'md'), el('div', {}, el('strong', {}, t.name), el('small', {class: 'muted'}, (t.kind === 'series' ? 'TV Series' : 'Film') + ' · ' + yearOf(t) + ' · ' + t.certification),
+        el('div', {class: 'explore-card'}, poster(t, 'md'), el('div', {}, el('strong', {}, t.name), el('small', {class: 'muted'}, [t.kind === 'series' ? 'TV Series' : 'Film', yearOf(t), t.certification].filter(Boolean).join(' · ')),
           el('div', {class: 'chips'}, ...t.genres.map(g => el('span', {class: 'chip'}, g))))),
         el('p', {class: 'prose'}, t.synopsis),
         el('nav', {class: 'explore-links', 'aria-label': 'This title'}, ex('title', 'Title page', ['title', id]), ex('credits', 'Full cast & crew', ['title', id, 'credits']),
@@ -1173,6 +1187,14 @@ const readOnlyNote = () => writable() ? null : el('div', {class: 'banner info', 
   el('p', {}, el('strong', {}, 'Read-only access'), 'This account can browse Kinodex but cannot log watches, change the watchlist or lists, set alerts or suggest edits.'));
 const RATINGS = [['', 'No rating'], ...[0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map(r => [String(r), starText(r) + '  (' + r + ')'])];
 const yearOf = t => t.kind === 'series' ? t.year + '–' : String(t.year);
+// A title's certificate is its release's in the account's region (t.certification), and most titles have no release in
+// UK or CA. A line that states a certificate names one that exists with its region: the account region's, else the first
+// listed (every title has a US release), as IMDb's parents guide does ("Certified R in US"). A short line of facts leaves
+// it out instead (dotted(), below).
+const certHere = t => t.releases.find(x => x.region === account.region) || t.releases[0];
+// A line of facts with a dot between each two; a fact the record lacks (null or empty) is left out with its dot.
+const dotted = (...xs) => xs.filter(x => x != null && x !== '').map(x => typeof x === 'string' ? el('span', {}, x) : x)
+  .flatMap((x, i) => i ? [el('span', {class: 'dot'}, '·'), x] : [x]);
 // The catalog's year and kind for every listed title: the diary and lists name titles without them.
 // Read once per version: it changes only when something changed elsewhere (a catalog event), and Refresh reads it again.
 let catalogCache = null;
@@ -1298,7 +1320,7 @@ function reviewEl(rv, {withPoster = false, catalogInfo, entry} = {}) {
     withPoster ? link(['title', rv.title_id], {'aria-label': rv.title_name}, poster(rv, 'sm')) : null,
     el('div', {},
       withPoster ? el('h4', {}, link(['title', rv.title_id], {}, rv.title_name), catalogInfo ? el('small', {class: 'muted'}, ' ' + catalogInfo.year) : null) : null,
-      el('p', {class: 'review-by'}, stars(rv.rating), el('span', {class: 'by'}, avatar(rv.source === 'mine' ? ownerName() : rv.author, {owner: rv.source === 'mine'}), by[0]), ...by.slice(1), rv.source === 'mine' ? badge(label(rv.visibility)) : null, rv.contains_spoilers && !gate ? badge('Contains spoilers', 'warn') : null),
+      el('p', {class: 'review-by'}, stars(rv.rating), el('span', {class: 'by'}, avatar(rv.source === 'mine' ? ownerName() : rv.author), by[0]), ...by.slice(1), rv.source === 'mine' ? badge(label(rv.visibility)) : null, rv.contains_spoilers && !gate ? badge('Contains spoilers', 'warn') : null),
       gate ? el('div', {class: 'spoiler-gate', 'data-spoiler-gate': ''}, el('span', {}, 'This review contains spoilers.'),
         el('button', {type: 'button', class: 'linkish', 'data-action': 'reveal', onclick: () => { ui.revealed.add(rv.review_id); refresh(); }}, 'Show it anyway'))
         : el('p', {class: 'review-text'}, rv.text)));
@@ -1326,6 +1348,26 @@ async function readReviews(args) {
   if (!safe.some(r => r.text_withheld && ui.revealed.has(r.review_id))) return done(safe);
   const full = new Map((await call(T.reviews, {...args, hide_spoilers: false})).reviews.map(r => [r.review_id, r]));
   return done(safe.map(r => r.text_withheld && ui.revealed.has(r.review_id) && full.has(r.review_id) ? full.get(r.review_id) : r));
+}
+
+// IMDb's Photos row under a title's hero: the title's own photograph, then the portraits Kinodex has of the people credited
+// on it, in billing order, each file once. They are the credited files the page already shows (the poster, Top cast), so
+// nothing new is drawn or collected for the row. A portrait opens the person's page; under each picture a Credit link opens
+// Picture credits at that file's entry (a portrait's file is the photograph of the title it was collected for). A title
+// without a picture or portraits has no row.
+function photoRow(t, credits) {
+  const seen = new Set(), tiles = [];
+  const add = (file, alt, name, path, of) => { if (!seen.has(file)) { seen.add(file); tiles.push({file, alt, name, path, of}); } };
+  const own = pictures[t.title_id], shows = own && credits.find(c => portraits[c.person_id]?.[0] === own[0]);
+  if (own) add(own[0], own[1], shows ? shows.person_name : caption(t.title_id), shows ? ['person', shows.person_id] : null, t.title_id);
+  for (const c of credits) if (portraits[c.person_id]) add(portraits[c.person_id][0], portraits[c.person_id][1], c.person_name, ['person', c.person_id], portraits[c.person_id][0].slice(2, -4));
+  if (!tiles.length) return null;
+  return el('section', {class: 'section', 'data-photos': tiles.length}, head('Photos', el('small', {class: 'muted'}, plural(tiles.length, 'photograph'))),
+    el('div', {class: 'photo-row'}, ...tiles.map(x => {
+      const img = el('img', {src: '/img/' + x.file, alt: x.alt, width: 360, height: 540, loading: 'lazy', decoding: 'async'});
+      return el('figure', {class: 'photo-tile', 'data-photo': x.file}, x.path ? link(x.path, {}, img) : img,
+        el('figcaption', {}, el('span', {title: x.name}, x.name), link(['credits', x.of], {'data-action': 'photo-credit'}, 'Credit')));
+    })));
 }
 
 // A write page opened directly (a deep link or a reload) in a run whose policy allows reads only.
@@ -1376,7 +1418,7 @@ async function showTitles(r) {
     result.titles.length ? el('ol', {class: 'card title-list', start: from}, ...result.titles.map((t, i) => el('li', {class: 'title-row', 'data-title-id': t.title_id},
       link(['title', t.title_id], {'aria-label': t.name}, poster(t, 'sm')),
       el('div', {}, el('h3', {}, (from + i) + '. ', link(['title', t.title_id], {}, t.name)),
-        el('p', {class: 'meta-line'}, el('span', {}, yearOf(t)), el('span', {class: 'dot'}, '·'), el('span', {}, t.certification), el('span', {class: 'dot'}, '·'), el('span', {}, t.kind === 'series' ? 'TV Series' : 'Film')),
+        el('p', {class: 'meta-line'}, ...dotted(yearOf(t), t.certification, t.kind === 'series' ? 'TV Series' : 'Film')),
         el('small', {class: 'muted'}, t.genres.join(', '))),
       t.on_watchlist ? badge('On your watchlist', 'ok') : el('span')))) : empty('No titles found', 'Try other words, or clear a filter.'),
     result.total > 25 ? el('div', {class: 'pager'}, el('button', {type: 'button', disabled: !args.offset, 'data-action': 'prev', onclick: () => page_(-25)}, '‹ Previous'),
@@ -1418,9 +1460,9 @@ async function showTitle(r) {
     // IMDb: the name and the line under it across the top, the ratings at the top right.
     band(t, 'title-band', el('div', {class: 'title-top', 'data-title-id': t.title_id},
       el('div', {}, el('h2', {class: 'title-xl'}, t.name),
-        el('p', {class: 'meta-line', 'data-meta': ''}, ...[t.kind === 'series' ? 'TV Series' : null, yearOf(t),
-          link(['title', id, 'guide'], {'data-cert': t.certification, title: 'Certification in ' + account.region + '; see the parents guide'}, t.certification),
-          runtime(main.runtime_minutes)].filter(Boolean).map(x => typeof x === 'string' ? el('span', {}, x) : x).flatMap((x, i) => i ? [el('span', {class: 'dot'}, '·'), x] : [x]))),
+        el('p', {class: 'meta-line', 'data-meta': ''}, ...dotted(t.kind === 'series' ? 'TV Series' : null, yearOf(t),
+          t.certification && link(['title', id, 'guide'], {'data-cert': t.certification, title: 'Certification in ' + account.region + '; see the parents guide'}, t.certification),
+          runtime(main.runtime_minutes)))),
       el('div', {class: 'top-ratings'},
         sum ? el('div', {class: 'top-rating', 'data-average': sum.average.toFixed(1), title: 'Average of ' + plural(sum.count, 'public review')}, el('span', {class: 'kicker'}, 'Reviews'),
           el('span', {class: 'rating-val'}, el('b', {class: 'big-star', 'aria-hidden': 'true'}, '★'), el('strong', {}, sum.average.toFixed(1)), el('small', {class: 'muted'}, '/5 · ' + sum.count))) : null,
@@ -1446,6 +1488,7 @@ async function showTitle(r) {
     readOnlyNote(),
     el('div', {class: 'cols'},
       el('div', {},
+        photoRow(t, credits),
         fo ? watchSection(fo, t) : null,
         t.kind === 'series' ? el('section', {class: 'section', 'data-episodes': ''},
           head('Episodes', link(['title', id, 'episodes', 1], {}, plural(t.seasons.reduce((n, s) => n + s.episode_count, 0), 'episode') + ' ›')),
@@ -1456,7 +1499,7 @@ async function showTitle(r) {
             el('div', {}, link(['person', c.person_id], {}, c.person_name), el('small', {class: 'muted'}, c.character)))))),
         el('section', {class: 'section', 'data-guide-summary': '', 'data-guide-version': t.guide.version},
           head('Parents guide', link(['title', id, 'guide'], {'data-action': 'guide'}, 'View the full guide ›')),
-          el('p', {class: 'muted'}, 'Certified ' + t.certification + ' in ' + account.region + ' · guide version ' + t.guide.version + (withheld ? ' · ' + plural(withheld, 'spoiler') + ' hidden' : '')),
+          el('p', {class: 'muted', 'data-cert-region': certHere(t).region}, 'Certified ' + certHere(t).certification + ' in ' + certHere(t).region + ' · guide version ' + t.guide.version + (withheld ? ' · ' + plural(withheld, 'spoiler') + ' hidden' : '')),
           el('div', {class: 'guide-sum'}, ...cats.map(([k, text, c]) => el('div', {'data-category': k, 'data-severity': c.severity, title: c.summary}, el('span', {}, text), sevEl(c.severity))))),
         el('section', {class: 'section', 'data-editions': ''}, head('Versions'),
           el('table', {class: 'table card'}, el('tbody', {}, ...t.editions.map(e => el('tr', {'data-edition-id': e.edition_id}, el('td', {}, el('strong', {}, e.label)), el('td', {}, runtime(e.runtime_minutes) + ' (' + e.runtime_minutes + ' min)')))))),
@@ -1620,7 +1663,7 @@ async function showGuide(r, id, version) {
   const spoilerItems = CATEGORIES.flatMap(([k, text]) => g.categories[k].items.filter(i => i.spoiler).map(i => ({...i, category: text})));
   const withheld = CATEGORIES.reduce((n, [k]) => n + g.categories[k].withheld_items, 0);
   const toggle = on => { if (on) ui.guideSpoilers.add(id); else ui.guideSpoilers.delete(id); refresh(); };
-  const here = t.releases.find(x => x.region === account.region) || t.releases[0], elsewhere = t.releases.filter(x => x !== here);
+  const here = certHere(t), elsewhere = t.releases.filter(x => x !== here);
   const worst = CATEGORIES.map(([k, text]) => [text, g.categories[k].severity]).filter(([, s]) => s === 'moderate' || s === 'severe');
   paint(r, crumbs({text: 'Titles', path: ['titles']}, {text: t.name, path: ['title', id]}, {text: 'Parents guide'}),
     ...subPage(t, 'guide', 'Parents guide', pageNote(notes),
@@ -2133,7 +2176,7 @@ async function showList(r) {
   paint(r, crumbs({text: 'Lists', path: ['lists']}, {text: l.name}), listBand(l),
     el('div', {class: 'lb-layout'},
       el('div', {},
-        el('p', {class: 'meta-line lb-owner'}, el('span', {class: 'by'}, avatar(ownerName(), {owner: true}), 'List by ', el('strong', {}, people.find(p => p.owner)?.name || 'you')), el('span', {class: 'dot'}, '·'), badge(label(l.visibility))),
+        el('p', {class: 'meta-line lb-owner'}, el('span', {class: 'by'}, avatar(ownerName()), 'List by ', el('strong', {}, people.find(p => p.owner)?.name || 'you')), el('span', {class: 'dot'}, '·'), badge(label(l.visibility))),
         filterBar(f, [['kind', 'Type', [['', 'Any'], ['film', 'Films'], ['series', 'Series']]], ['decade', 'Decade', decadeOptions(l.items)],
           ['sort', 'Sort by', [['', 'List order'], ['name', 'Title'], ['year', 'Release year']]]],
           el('small', {class: 'muted lb-updated', 'data-list-version': l.list_version}, 'Updated ' + when(l.updated_at))),
@@ -2370,6 +2413,7 @@ async function showPictureCredits(r) {
   const [credits, cat] = await Promise.all([fetch('/img/credits.json').then(r => r.ok ? r.json() : {pictures: {}}).catch(() => ({pictures: {}})), catalog()]);
   const rows = Object.entries(pictures).map(([id, [file, alt]]) => ({id, file, alt, t: cat.get(id), c: credits.pictures?.[file]})).filter(x => x.c)
     .sort((a, b) => (a.t?.name || a.id).localeCompare(b.t?.name || b.id));
+  const logoRows = services.filter(s => logos[s.service_id]).map(s => ({id: s.service_id, file: logos[s.service_id][0], alt: logos[s.service_id][1], c: credits.pictures?.[logos[s.service_id][0]]})).filter(x => x.c);
   paint(r, crumbs({text: 'Titles', path: ['titles']}, {text: 'Picture credits'}),
     el('h2', {class: 'title-l'}, 'Picture credits'),
     el('p', {class: 'muted'}, 'Kinodex has no posters, because posters are copyrighted. Each title shows a photograph from Wikimedia Commons: the title\'s own picture on Wikidata, or a portrait of one of its actors (the highest-billed with a free photograph not used for another title), or else of its director or, for a series, a writer or producer; never a film still or a frame of a video. A title page, and a list page for its first title, also show the same photograph cropped wide, blurred and darkened as a backdrop. Every photograph keeps its own licence; the App code is MIT.'),
@@ -2379,7 +2423,15 @@ async function showPictureCredits(r) {
       el('img', {src: '/img/' + x.file, alt: x.alt, width: 360, height: 540, loading: 'lazy', decoding: 'async'}),
       el('div', {}, el('h4', {}, x.t ? link(['title', x.id], {}, x.t.name) : caption(x.id) || 'A title'),
         el('p', {}, x.c.subject + '. ', el('a', {href: x.c.source_url, target: '_blank', rel: 'noopener'}, x.c.title)),
-        el('p', {}, 'By ' + x.c.author + ' · ', x.c.license_url ? el('a', {href: x.c.license_url, target: '_blank', rel: 'noopener'}, x.c.license) : x.c.license, ' · Wikimedia Commons'))))));
+        el('p', {}, 'By ' + x.c.author + ' · ', x.c.license_url ? el('a', {href: x.c.license_url, target: '_blank', rel: 'noopener'}, x.c.license) : x.c.license, ' · Wikimedia Commons'))))),
+    // The services are Kinodex's own, so each logo is a free picture from Commons chosen for it, credited the same way.
+    logoRows.length ? el('section', {class: 'section', 'data-logo-credits': String(logoRows.length)}, head('Service logos', el('small', {class: 'muted'}, plural(logoRows.length, 'logo'))),
+      el('p', {class: 'muted'}, 'The streaming services in Kinodex are its own, so each one\'s logo is a free picture from Wikimedia Commons, chosen for it and shown wherever JustWatch and IMDb show a provider\'s logo.'),
+      el('ul', {class: 'credit-list logo-credits'}, ...logoRows.map(x => el('li', {'data-picture': x.file, 'data-service': x.id},
+        el('span', {class: 'svc'}, el('img', {src: '/img/' + x.file, alt: x.alt, width: 330, height: 330, loading: 'lazy', decoding: 'async'})),
+        el('div', {}, el('h4', {}, serviceName(x.id)),
+          el('p', {}, x.c.subject + '. ', el('a', {href: x.c.source_url, target: '_blank', rel: 'noopener'}, x.c.title)),
+          el('p', {}, x.c.author + ' · ', x.c.license_url ? el('a', {href: x.c.license_url, target: '_blank', rel: 'noopener'}, x.c.license) : x.c.license, ' · Wikimedia Commons')))))) : null);
   // The Credit link on a title page arrives as #/credits/<title id>: the list stays whole, and that title's entry is marked and scrolled to.
   const mark = target && document.getElementById('credit-target');
   if (mark) { scrollNext = false; mark.scrollIntoView({block: 'center'}); }
