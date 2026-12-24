@@ -15,4 +15,11 @@ ENV PALE_ROOT=/opt/pale \
 
 RUN bash /opt/pale-task/install.sh
 
+# The benchguide App directory also holds author material that gives this task's answers away
+# (visual cue sheets, example scenarios, evidence notes). The App runs as the service account
+# "pale"; the agent's account uses it through its tools and must not read its files.
+RUN if [ -d /opt/pale/apps/benchguide ]; then \
+      chown -R root:pale /opt/pale/apps/benchguide && chmod -R u=rwX,g=rX,o= /opt/pale/apps/benchguide; \
+    fi
+
 WORKDIR /workspace

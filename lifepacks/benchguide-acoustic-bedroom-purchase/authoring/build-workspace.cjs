@@ -14,7 +14,26 @@ const WS_DIR = path.join(TASK_DIR, 'environment', 'workspace');
 const EVENTS_DIR = path.join(TASK_DIR, 'context', 'events');
 const TESTS_DIR = path.join(TASK_DIR, 'tests');
 
-const BENCHGUIDE_SRC = process.env.BENCHGUIDE_SRC || '/home/shawnyang/Documents/2026/pale-local-apps/benchguide';
+// App fixtures come from one fixed commit of the benchguide App (PR #233), so a rebuild always gives the delivered bytes.
+// Pass --app-dir <path to apps/benchguide> to build from another copy.
+const APP_REV = 'fc1b6f5c34efdd5792285e9c34321fcf3569b17b';
+function resolveAppDir() {
+  const i = process.argv.indexOf('--app-dir');
+  if (i >= 0 && process.argv[i + 1]) return path.resolve(process.argv[i + 1]);
+  const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'benchguide-src-'));
+  process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
+  const { execFileSync } = require('node:child_process');
+  let tar;
+  try {
+    tar = execFileSync('git', ['-C', path.resolve(PKG_DIR, '../..'), 'archive', APP_REV, 'apps/benchguide'], { maxBuffer: 1024 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
+  } catch {
+    throw new Error(`Commit ${APP_REV} is not in this clone. Run: git fetch https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam.git pull/233/head`);
+  }
+  execFileSync('tar', ['-x', '-C', tmp], { input: tar });
+  return path.join(tmp, 'apps/benchguide');
+}
+
+const BENCHGUIDE_SRC = resolveAppDir();
 const CUTOFF_ISO = '2026-11-19T08:30:00-08:00';
 const CUTOFF_MS = Date.parse(CUTOFF_ISO);
 

@@ -26,6 +26,8 @@ Run from the repository root:
 
 ```sh
 # 1. Regenerate workspace seeds, visual-blind-b PNGs, rev_3_recall event, and tests/rules.json
+#    The App fixtures are read from a fixed commit of PR #233; fetch it once if this clone does not have it:
+#    git fetch https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam.git pull/233/head
 node lifepacks/benchguide-acoustic-bedroom-purchase/authoring/build-workspace.cjs
 
 # 2. Verify reproducible pre-cutoff history depth (< 2026-11-19T08:30:00-08:00)
