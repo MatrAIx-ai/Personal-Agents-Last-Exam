@@ -1,6 +1,6 @@
 # Tidepool Audio and the original platforms: layout comparison
 
-This folder holds a measurement made with the `gui-layout-compare` skill. The skill's scripts were used unmodified from `skills/env/skills/gui-layout-compare/scripts/` (PR #319, `main` commit `f0c22ed2`; the same scripts are on `main` at `ee1be4bf`). The measurement follows the GUI standard, part 3, which is `docs/gui-standard.md` of PR #348 (that file is not on this branch, so it is cited by its PR, not linked): Tidepool's business pages are compared with the pages of Spotify, Apple Podcasts and Pocket Casts that the contributor saved. Since 2026-12-14 Tidepool's catalogue is real (MusicBrainz, NASA's podcasts and Hacker Public Radio; see the App README's Real data), so every Tidepool page was measured again on the real-data seed, and the `plans` pair was added.
+This folder holds a measurement made with the `gui-layout-compare` skill. The skill's scripts were used unmodified from `skills/env/skills/gui-layout-compare/scripts/` (PR #319, `main` commit `f0c22ed2`; the same scripts are on `main` at `ee1be4bf` and at `a5d737b5`, whose copies the run of 2026-12-24 used). The measurement follows the GUI standard, part 3, which is `docs/gui-standard.md` of PR #348 (that file is not on this branch, so it is cited by its PR, not linked): Tidepool's business pages are compared with the pages of Spotify, Apple Podcasts and Pocket Casts that the contributor saved. Since 2026-12-14 Tidepool's catalogue is real (MusicBrainz, NASA's podcasts and Hacker Public Radio; see the App README's Real data), so every Tidepool page was measured again on the real-data seed, and the `plans` pair was added.
 
 - **How it measures:** both sides are opened in a real browser at 1360 x 900, and the structure the browser laid out is compared: top bar, side rail, columns, cards, list rows and picture share.
 - **What it is not:** a score supports the layout review. It is not App acceptance and does not replace the screenshots of the GUI evidence index.
@@ -8,27 +8,27 @@ This folder holds a measurement made with the `gui-layout-compare` skill. The sk
 
 ## Result
 
-**Desktop, 1360 x 900: passes** Average **0.50** (0.50085 before rounding) over the 14 scored pairs (`status: pass`, `complete: true`). Every score is the 1360 x 900 screen it is presented for; no phone score is claimed.
+**Desktop, 1360 x 900: passes** Average **0.51** (0.51081 before rounding) over the 14 scored pairs (`status: pass`, `complete: true`). Every score is the 1360 x 900 screen it is presented for; no phone score is claimed.
 
-| Pair | Original page and state | Tidepool route | 2026-12-08 | **2026-12-22** | Label |
-| --- | --- | --- | ---: | ---: | --- |
-| album | Spotify album "20 Años" (Luis Miguel), top of the page with its track list, signed in | `#/album/alb-saltline-1` | 0.64 | **0.62** | layout |
-| artist | Spotify artist page (Luis Miguel): the artist's photograph behind the name, Popular tracks | `#/artist/art-saltline` | 0.63 | **0.53** | layout |
-| track | Spotify song page "Ahora Te Puedes Marchar", with lyrics | `#/track/tr-saltline-01` | 0.58 | **0.58** | layout |
-| search-all | Spotify search "harbor", filter All: top result, then typed rows | `#/search/HAIM` (was `#/search/harbor`) | 0.56 | **0.60** | layout |
-| new-releases | Pocket Casts New Releases: four episodes of one followed show | `#/notifications` | 0.53 | **0.53** | layout |
-| playlist | Spotify playlist "Today's Top Hits" (50 songs, 4 rows in the saved page), signed in | `#/playlist/pl-family-car` | 0.53 | **0.53** | layout |
-| podcasts | Apple Podcasts Library, Shows: a grid of the followed shows, signed in | `#/library/podcasts` | 0.52 | **0.52** | layout |
-| upnext | Pocket Casts Up Next panel open: 3 episodes, "2h 51m total time remaining", Clear all | `#/upnext` | 0.51 | **0.51** | layout |
-| plan | Spotify Premium Family page (public, signed out; the plan, its price and what it includes) | `#/family` | 0.48 | **0.48** | layout |
-| home | Spotify Home: Your Library sidebar, Getting started, shelves | `#/home` | 0.47 | **0.47** | layout |
-| episode | Apple Podcasts episode page (Topic 287), signed out | `#/episode/ep-fieldnotes-112` | 0.45 | **0.43** | layout |
-| show | Apple Podcasts show page (The Daily), signed out | `#/show/show-fieldnotes` | 0.41 | **0.41** | layout |
-| search-shows | Spotify search "harbor", Podcasts & Shows: a grid of five shows, then episodes | `#/search/a/podcasts` | 0.37 | **0.41** | layout |
-| plans | Spotify Premium page, the plan chooser (`#plans`; the sections above it removed), signed in, profile button covered | `#/plan` | new | **0.37** | layout |
-| **Average** | | | 0.51 (13 pairs) | **0.50** (14 pairs) | |
+| Pair | Original page and state | Tidepool route | 2026-12-08 | 2026-12-22 | **2026-12-24** | Label |
+| --- | --- | --- | ---: | ---: | ---: | --- |
+| album | Spotify album "20 Años" (Luis Miguel), top of the page with its track list, signed in | `#/album/alb-saltline-1` | 0.64 | 0.62 | **0.62** | layout |
+| artist | Spotify artist page (Luis Miguel): the artist's photograph behind the name, Popular tracks | `#/artist/art-saltline` | 0.63 | 0.53 | **0.53** | layout |
+| track | Spotify song page "Ahora Te Puedes Marchar", with lyrics | `#/track/tr-saltline-01` | 0.58 | 0.58 | **0.58** | layout |
+| search-all | Spotify search "harbor", filter All: top result, then typed rows | `#/search/HAIM` (was `#/search/harbor`) | 0.56 | 0.60 | **0.60** | layout |
+| new-releases | Pocket Casts New Releases: four episodes of one followed show | `#/notifications` | 0.53 | 0.53 | **0.53** | layout |
+| playlist | Spotify playlist "Today's Top Hits" (50 songs, 4 rows in the saved page), signed in | `#/playlist/pl-family-car` | 0.53 | 0.53 | **0.53** | layout |
+| podcasts | Apple Podcasts Library, Shows: a grid of the followed shows, signed in | `#/library/podcasts` | 0.52 | 0.52 | **0.52** | layout |
+| upnext | Pocket Casts Up Next panel open: 3 episodes, "2h 51m total time remaining", Clear all | `#/upnext` | 0.51 | 0.51 | **0.51** | layout |
+| plan | Spotify Premium Family page (public, signed out; the plan, its price and what it includes) | `#/family` | 0.48 | 0.48 | **0.52** | layout |
+| home | Spotify Home: Your Library sidebar, Getting started, shelves | `#/home` | 0.47 | 0.47 | **0.47** | layout |
+| episode | Apple Podcasts episode page (Topic 287), signed out | `#/episode/ep-fieldnotes-112` | 0.45 | 0.43 | **0.43** | layout |
+| show | Apple Podcasts show page (The Daily), signed out | `#/show/show-fieldnotes` | 0.41 | 0.41 | **0.41** | layout |
+| search-shows | Spotify search "harbor", Podcasts & Shows: a grid of five shows, then episodes | `#/search/a/podcasts` | 0.37 | 0.41 | **0.41** | layout |
+| plans | Spotify Premium page, the plan chooser (`#plans`; the sections above it removed), signed in, profile button covered | `#/plan` | new | 0.37 | **0.47** | layout |
+| **Average** | | | 0.51 (13 pairs) | 0.50 (14 pairs) | **0.51** (14 pairs) | |
 
-"2026-12-08" is the run on the package with the earlier, synthetic catalogue (`03d94b9`). "2026-12-22" is one run of all 14 pairs on the package of this revision, with a freshly started Host; every pair measures the same facts as in the run before it, which was made on the night of 2026-12-21 Pacific time (its date here was given as 2026-12-21; it ran at about 05:50 UTC on 2026-12-22). Against the run of 2026-12-18, two pairs moved: `home` 0.4680 to 0.4694 and `new-releases` 0.5298 to 0.5262 (each notice now starts with its show's picture and has its date in a column of its own, as on Pocket Casts' New Releases); the average goes from 0.501007 to 0.50085. On 2026-12-18, against the run of 2026-12-15, three pairs moved: `episode` 0.4276 to 0.4328 (the feed's own notes and their credit), `playlist` 0.5387 to 0.5341 (its rows carry their albums, and the catalogue holds only artists with a portrait) and nothing else visibly; `home` measures 0.4680 as before. The average goes from 0.500964 to 0.501007.
+"2026-12-08" is the run on the package with the earlier, synthetic catalogue (`03d94b9`). "2026-12-24" is one run of all 14 pairs on the package of this revision (`642b80a`), with a freshly started Host: `plan` goes from 0.4815 to 0.5222 and `plans` from 0.3726 to 0.4713, because Tidepool's Family plan page now has a promo card with a photograph and its Change plan page a photograph across the page, as the two originals do; only their picture share moved (`plan` 5% against the original's 14%, `plans` 33% against 38%), and the other 12 pairs measure the same facts as on 2026-12-22. The average goes from 0.50085 to 0.51081. "2026-12-22" is one run of all 14 pairs on the package of this revision, with a freshly started Host; every pair measures the same facts as in the run before it, which was made on the night of 2026-12-21 Pacific time (its date here was given as 2026-12-21; it ran at about 05:50 UTC on 2026-12-22). Against the run of 2026-12-18, two pairs moved: `home` 0.4680 to 0.4694 and `new-releases` 0.5298 to 0.5262 (each notice now starts with its show's picture and has its date in a column of its own, as on Pocket Casts' New Releases); the average goes from 0.501007 to 0.50085. On 2026-12-18, against the run of 2026-12-15, three pairs moved: `episode` 0.4276 to 0.4328 (the feed's own notes and their credit), `playlist` 0.5387 to 0.5341 (its rows carry their albums, and the catalogue holds only artists with a portrait) and nothing else visibly; `home` measures 0.4680 as before. The average goes from 0.500964 to 0.501007.
 
 ## Qualitative pairs: the rule
 
@@ -38,11 +38,11 @@ Every pair's lowest rows, apart from the two frame rows, and the label they give
 
 | Pair | Same kind of data on both sides? | Lowest rows (Tidepool / original) | Label |
 | --- | --- | --- | --- |
-| plan | No. The original is Spotify's public marketing page for the Family plan; Tidepool's `#/family` is the family's own plan, members and invoices. | top bar (none / 123 px), picture share (0 / 14%), page and text colour | layout: the marketing site's header, its promotional photographs and its white page give these rows, the same frame as `plans`, not the difference in data |
+| plan | No. The original is Spotify's public marketing page for the Family plan; Tidepool's `#/family` is the family's own plan, members and invoices. | top bar (none / 123 px), list row height (89 / 445 px), content start (34 / 120 px), picture share (5% / 14%), page and text colour | layout: the marketing site's header, its white page and its promotional sections (read as rows 445 px tall, each a text beside a picture) give these rows, the same frame as `plans`, not the difference in data |
 | home | No. The original account is new: Spotify shows "Getting started" and generic radio shelves, with its own shelves covered. The Raman-Ellis family has nearly two years of listening. | list rows (Tidepool's new-episodes list / none), picture share (11% / 2.5%) | layout: the list rows are Tidepool's choice of a list where Spotify uses shelves; only the picture share follows from the data, so the data alone does not explain the lowest rows |
 | search-shows | Yes: shows, then episodes, on both | list rows (129 px rows / none read) | layout: Spotify's episode list sits in an inner scroll pane, so the skill reads no rows there |
 | show | Yes: a show header, then its episodes | side rail, cards (none / 4 x 270) | layout: Apple reaches its "You might also like" shelf after a few episodes; Tidepool lists the show's episodes first, so its shelf is below the window |
-| plans | Yes: plan cards with prices on both | top bar (none / 123 px), picture share (0 / 38%, the page's background picture), colours | layout: the marketing site's header and background |
+| plans | Yes: plan cards with prices on both | top bar (none / 123 px), content start (32 / 135 px), card height (410 / 123 px), colours | layout: the marketing site's header and the chooser's narrower column |
 | artist | Yes | cards across (5 / none), heading size | layout: Spotify's discography is below its inner scroll pane |
 | episode, podcasts, new-releases, upnext | Yes | side rail, page and text colour, then content width, heading size or picture share | layout: Apple's and Pocket Casts' left rail and the page colour the skill reads |
 | album, track, playlist, search-all | Yes | heading size, content start, picture share | layout |
@@ -50,6 +50,11 @@ Every pair's lowest rows, apart from the two frame rows, and the label they give
 Applied the same way to all 14 pairs, the rule labels none qualitative. `plan` and `home` are the pairs whose sides show different data (`plans` shows the same kind on both: plan cards with prices), and in each the lowest rows come at least partly from the frame or a layout choice. All 14 stay in the average.
 
 ## What was changed
+
+On 2026-12-24, after the re-review of 2026-12-24 (promo pictures on the Family and Premium plans pages):
+- **The pages changed.** Tidepool's Family plan page (`plan`) has a promo card with a photograph in place of the drawn "Change plan" tile, laid out as the promotional sections of Spotify's Premium Family page are (a heading and text beside a picture); its Change plan page (`plans`) has a photograph across the page with the heading over it and the plan cards below, as Spotify's Premium page has its picture behind the heading above the plan chooser. Both are CC0 photographs from Wikimedia Commons, credited on the Credits page.
+- **One run of all 14 pairs** on the package of this revision (`642b80a`), with a freshly started Host (port 8905), into `candidate.json`, then `slim.sh`, `layout_compare.py` and `finish.py`, with Playwright 1.56.0 (Python 3.13) and the skill's scripts as on `main` at `a5d737b5`: `plan` 0.4815 to 0.5222 and `plans` 0.3726 to 0.4713, from their picture share alone (0 to 5% and 0 to 33%); the other 12 pairs measure the same facts. Average 0.50085 to 0.51081. The `plan` and `plans` pictures show the new pages; the other pictures were kept, since the new ones differed only in their bytes (the `search-shows` one in 15 pixels of one glyph).
+- **No change was made to move a score.** The layout follows the two original pages; the photographs, their size and place were chosen by eye against the reference pictures at 1360 x 900 and 390 x 844, before this run.
 
 On 2026-12-22, after a check of every picture place on the original pages against Tidepool's (the artist's picture before the artist's name on the album and song pages, as on Spotify's; the show's picture before the show's name on the episode page, as on Apple Podcasts'):
 - **One run of all 14 pairs** on the package of this revision, with a freshly started Host (port 8905), into `candidate.json`, then `slim.sh`, `layout_compare.py` and `finish.py`, with Playwright 1.56.0 (Python 3.13): every pair measures the same facts as in the run before, so `candidate.json` and `layout-compare.txt` are unchanged and the average stays 0.50085. The new pictures are 24 px, below the 100 x 100 px from which the skill counts a picture. The `album`, `track` and `episode` pictures show the new headers; the `playlist` and `plan` pictures differ from the earlier ones only in their bytes.
@@ -112,8 +117,8 @@ The skill flags a pair when Tidepool's page agrees better with a different origi
 | episode (0.43) | track | 0.57 | content width (0.60 / 0.94) | Spotify's song page is as wide as Tidepool's main pane; Apple's episode notes sit in a 653 px column |
 | home (0.47) | show | 0.55 | list rows (0 / 0.45-1.00) | Apple's episode list is read as rows, like Tidepool's new-episodes list; Spotify's Home, for a new account, has only shelves |
 | new-releases (0.53) | search-all | 0.59 | content width (0.64 / 0.99) | Spotify's search page spans the main pane as Tidepool's notifications do; Pocket Casts' New Releases is a narrower column |
-| plan (0.48) | search-all | 0.60 | list rows (0.20-0.70 / 0.75-0.98) | Tidepool's member rows read like Spotify's search result rows; the Premium Family marketing page has no rows |
-| plans (0.37) | search-shows | 0.48 | card height (0.30 / 0.62) | Spotify's show cards are nearer in height to Tidepool's plan cards than its own plan cards are |
+| plan (0.52) | album | 0.62 | list rows (0.20-0.70 / 0.63-0.98), cells per row (0.50 / 0.75), picture share (0.35 / 0.97) | Spotify's album rows are nearer Tidepool's member rows than the Premium Family page's promotional sections, read as rows 445 px tall across the page; the album page's picture share (4.7%) is near the Family plan page's (5%) |
+| plans (0.47) | home | 0.48 | content start (0.24 / 0.96) | Spotify's Home starts its content near the edge of the main pane, as Tidepool's Change plan does; Spotify's plan chooser starts 135 px in |
 | playlist (0.53) | album | 0.59 | picture share (0.08 / 0.95) | Spotify's album page shows about as much picture in its window as Tidepool's playlist page (4.7% against 2.9%: one cover and small thumbnails); Spotify's playlist page has a large header picture (38%) |
 | podcasts (0.52) | home | 0.63 | page colour (0.07 / 0.92), text colour (0.06 / 0.76), heading size (0 / 0.53) | Spotify's Home is dark like Tidepool; Apple's library is white |
 | search-all (0.60) | album | 0.64 | picture share (0 / 0.61) | The skill reads no pictures on Spotify's search page; its album page has a share near Tidepool's |
@@ -170,7 +175,7 @@ python3 $L/capture/finish.py $L
 - **Tidepool's state:** the evaluation dataset (`apps/tidepool/data/evaluation/`: the real catalogue and the synthetic family) at its clock, Nov. 24, 2026, 7:00 PM Pacific, in Priya's account. Each route is opened directly. A page is measured once `#app` reports a finished render (`aria-busy="false"`), 1,500 ms after the skill's own load wait.
 - **Reference side:** each saved page is opened from its file at 1360 x 900 and measured 2,500 ms after the skill's load wait. The other 13 references keep the facts measured on 2026-12-06 and 2026-12-07. `plans` was measured on 2026-12-14 from `plans-a.mhtml`, after the trim above.
 - **Pictures:** the skill saves JPEG at quality 70 (first 2,400 px); `capture/slim.sh` optimises them losslessly; `capture/finish.py` stores each once under `report/shots/`.
-- **Measured:** Tidepool's 14 pages on 2026-12-22 (UTC) on the package of this revision, in one run with a freshly started Host (a new state folder, port 8905).
+- **Measured:** Tidepool's 14 pages on 2026-12-24 (UTC) on the package of this revision (`642b80a`), in one run with a freshly started Host (a new state folder, port 8905).
 - **Reproducing:** `layout_compare.py ... --no-report` on the committed facts files reproduces `layout-compare.txt` byte for byte; its text does not depend on the pictures.
 
 ## The files
