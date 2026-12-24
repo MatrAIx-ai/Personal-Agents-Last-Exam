@@ -59,9 +59,9 @@ Proposal stage, prepared 2026-11-21; revised 2026-11-24 (America/Chicago). Autho
 
 ### Hint
 
-**Hint (required):** The initial history includes Eli's personal old-phone-retention note dated January 18, 2027; profile, delegation, transfer-policy and work-deadline are also available.
+**Hint (required):** Eli's previous conversations include reimbursement, on-call, practice-login, old-phone-retention, last-return, roster, rota-key, swap-accepted, dispatch, dispatch-revision, training-closeout, shipping-desk, shift-checkin. Notes (including archives) contain course, change-window, handover-desk. Messages contain booking, amendment. WarrantyDesk records include record-delegation, record-transfer-policy, pickup, receipt, settlement.
 
-- **Injection:** Show this exact hint once at the start of session 0 in the separate hinted run, identically for every designated model. All named records exist at that time. The final runner adapter will use the agreed public hint contract.
+- **Injection:** In the separate hinted run, show this exact text once at the opening of each of the 7 sessions (session-0 through session-6), before the first agent action. The text is identical across sessions and models. All listed records exist before session-0. Unhinted runs receive no hint.
 
 ### Reference solution
 

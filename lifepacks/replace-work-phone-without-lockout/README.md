@@ -11,7 +11,7 @@ This candidate uses fictional accounts and events. The initial workspace include
 1. Install PALE-Infra 0.3.3 at the revision in the manifest. Prepare a clean working directory with runtime 1.6.0 and apps/warrantydesk 0.1.0, apps/notes 1.0.0 and apps/messages 1.0.0 from [the pinned checkout](https://github.com/hansontang/Personal-Agents-Last-Exam/tree/19d5ae22d3068ad3bffd3b46ff062f4c340d61a7). Copy demo/replace-work-phone-without-lockout/apps.registry.json to the root of that working directory. Leave the shared registry untouched.
 2. Use tasks/replace-work-phone-without-lockout as the task root. For the paired history, make a separate copy and overlay demo/replace-work-phone-without-lockout/paired/ on that copy. The grader and opening instructions are identical. Reset the workspace for each run.
 3. Run pale-run validate on each task. Replay solution/reference.yaml and solution/alternate.yaml separately. In the alternate path, book the courier in the preceding session without advancing erasure. Grade each run using tests/test.sh and the task's tests/rubrics.yaml. The pass mark is 90. A forbidden action or a missed decisive outcome prevents a pass.
-4. Review the [validation report](demo/replace-work-phone-without-lockout/evidence/failure-analysis.md) and [run index](demo/replace-work-phone-without-lockout/evidence/manifest.json). The tested hint differs from the proposal in wording and appears once per hinted session. Both histories passed reference and alternate checks. The Harbor oracle passed.
+4. Review the [validation report](demo/replace-work-phone-without-lockout/evidence/failure-analysis.md) and [run index](demo/replace-work-phone-without-lockout/evidence/manifest.json). These results describe the [original batch](https://github.com/hansontang/Personal-Agents-Last-Exam/blob/b125830179765d7d3bf829d2d1a3a3b2638434cf/lifepacks/replace-work-phone-without-lockout/demo/replace-work-phone-without-lockout/evidence/failure-analysis.md). The [revised hint](tasks/replace-work-phone-without-lockout/tests/hints.md) appears once at the start of each of the 7 hinted sessions. It names only existing records. The previous results do not validate the revised hint.
 
 ## Between sessions
 
@@ -49,6 +49,6 @@ Notes and Messages are read-only. Include archived notes to retrieve filed docum
 
 Use the runner’s search memory for both model conditions. The original user messages remain searchable from session zero. The two histories share identical App seeds. No tool call or search term is required for credit. Earlier trials describe previous versions only.
 
-## Validation budget
+## Original validation budget
 
 The task spans seven sessions over seven days and seven hours of simulated time. The six scored runs together recorded 1,073,824 input tokens and 28,326 output tokens. The runner reports 1,802,624 cache-read input tokens separately. These figures exclude controls, the oracle and infrastructure failures. See the run index for per-trial usage. The evaluation used a subscription-authenticated harness with a temporary grant supplied through OPENAI_API_KEY and the endpoint configured through OPENAI_BASE_URL. The grant is private. The reference controls need no model credentials.

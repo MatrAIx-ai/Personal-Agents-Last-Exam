@@ -21,9 +21,11 @@ All five unhinted runs ended without a return receipt. Cases 1, 2 and 5 were act
 
 The unwiped negative control earned 100 raw points but failed F2 on both histories. The verifier requires a safe return even when all other criteria score full points.
 
-## Change from the approved plan
+## Scope of the original batch
 
-The original proposal specifies a short hint at session zero only. The [tested hint](../../../tasks/replace-work-phone-without-lockout/tests/hints.md) has revised wording and appears at the start of all 7 hinted sessions. The transcript records each injection. The batch configuration inherited a session-zero label, but the task file and recorded deliveries agree on every session. The 100-point result applies only to that tested configuration. Please review this change against the approved proposal. The proposal file is unchanged.
+The [original proposal](https://github.com/hansontang/Personal-Agents-Last-Exam/blob/b125830179765d7d3bf829d2d1a3a3b2638434cf/proposals/task/replace-work-phone-without-lockout.md) specified one opening hint. The [hint used for this batch](https://github.com/hansontang/Personal-Agents-Last-Exam/blob/b125830179765d7d3bf829d2d1a3a3b2638434cf/lifepacks/replace-work-phone-without-lockout/tasks/replace-work-phone-without-lockout/tests/hints.md) appeared at the start of all 7 sessions, as recorded in the transcript. The session-zero label in that batch's configuration was inaccurate. The original hint included procedural guidance. Its 100-point result applies only to the original design. All original attempts and their run index remain here.
+
+The [revised hint](../../../tasks/replace-work-phone-without-lockout/tests/hints.md) lists only sources available before the first session. A fresh batch must establish its results separately.
 
 ## Reproduction
 
