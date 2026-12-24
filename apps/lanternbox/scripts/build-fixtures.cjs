@@ -144,10 +144,28 @@ T('ttl-suddenly').available_until = null;
 const DEVICES = {Sana: ['dev-livingroom-tv', 'dev-livingroom-tv', 'dev-sana-phone'], Dele: ['dev-dele-laptop', 'dev-dele-laptop', 'dev-livingroom-tv'], Timi: ['dev-kids-tablet', 'dev-kids-tablet', 'dev-kids-tablet', 'dev-livingroom-tv'], 'Auntie Bisi': ['dev-livingroom-tv']};
 const FOLLOWS = {Sana: ['ttl-les-vampires', 'ttl-keaton-shorts', 'ttl-chaplin-mutual'], Dele: ['ttl-fantomas', 'ttl-les-vampires', 'ttl-keaton-shorts'], Timi: ['ttl-caminandes', 'ttl-keaton-shorts', 'ttl-chaplin-mutual']};
 const RESERVED = new Set(['ttl-private-snafu', 'ttl-why-we-fight', 'ttl-the-kid']);
+// Who watched what, when and where. A person does not watch two things at once, and a device does not play two viewings
+// at once: a viewing that would overlap one of the same profile starts a few minutes after it ends, and a device that is
+// busy for the whole viewing is replaced by a free one the person also uses.
+const viewings = [];
+const GAP = 6 * MIN;
+const overlaps = (a, b) => a.start < b.end && b.start < a.end;
 function watch(ms, who, playableId, runtime, {partial = null, device} = {}) {
   // A feature watched to the end is stopped somewhere in the closing titles, not on its last second.
-  const position = partial ?? (runtime >= 1800 ? runtime - jit(3, 170) : runtime), end = ms + position * 1000;
-  plan(end, () => event(end, 'playback.recorded', {profile_id: profileId(who), device_id: device || pick(DEVICES[who].filter(id => data.devices.some(d => d.device_id === id && d.status === 'signed_in'))), playable_id: playableId, started_at: iso(ms), position_seconds: position, completed: partial === null}));
+  const position = partial ?? (runtime >= 1800 ? runtime - jit(3, 170) : runtime);
+  let clash;
+  while ((clash = viewings.find(v => v.who === who && overlaps(v, {start: ms, end: ms + position * 1000})))) ms = Math.ceil((clash.end + GAP) / MIN) * MIN;
+  const end = ms + position * 1000, slot = {who, start: ms, end, device: device || null};
+  viewings.push(slot);
+  plan(end, () => {
+    const signedIn = id => data.devices.some(d => d.device_id === id && d.status === 'signed_in');
+    const free = id => !viewings.some(v => v !== slot && v.device === id && overlaps(v, slot));
+    let chosen = device || pick(DEVICES[who].filter(signedIn));
+    if (!free(chosen)) chosen = [...new Set(DEVICES[who])].find(id => signedIn(id) && free(id)) || data.devices.map(d => d.device_id).find(id => signedIn(id) && free(id));
+    if (!chosen) throw Error('No free device for a viewing at ' + iso(ms));
+    slot.device = chosen;
+    event(end, 'playback.recorded', {profile_id: profileId(who), device_id: chosen, playable_id: playableId, started_at: iso(ms), position_seconds: position, completed: partial === null});
+  });
 }
 function session(ms, who) {
   // Chosen when the session starts, from what this profile may see and has not finished.
@@ -178,6 +196,7 @@ for (let i = 0; i < 92; i++) session(evening(local(2025, 3, 12), local(2026, 11,
   watch(local(2026, ...sana) + jit(0, 9) * MIN, 'Sana', e.playable_id, e.runtime_seconds, {device: 'dev-livingroom-tv'});
   if (dele) watch(local(2026, ...dele) + jit(0, 9) * MIN, 'Dele', e.playable_id, e.runtime_seconds, {device: 'dev-dele-laptop'}); });
 { const e = SNAFU2.episodes[4], end = at('2026-11-14T21:42:00-05:00');   // the fifth film, stopped a few seconds before its end and counted as watched
+  viewings.push({who: 'Sana', start: end - (e.runtime_seconds + 95) * 1000, end, device: 'dev-livingroom-tv'});
   plan(end, () => event(end, 'playback.recorded', {profile_id: 'prof-sana', device_id: 'dev-livingroom-tv', playable_id: e.playable_id, started_at: iso(end - (e.runtime_seconds + 95) * 1000), position_seconds: e.runtime_seconds - 7, completed: true})); }
 // Auntie Bisi watches in short sittings: three films and the first six parts of Why We Fight, each over several afternoons.
 const bisi = [...['ttl-the-gold-rush', 'ttl-nanook-of-the-north', 'ttl-safety-last'].map(id => derive.playables(T(id))[0]), ...derive.playables(T('ttl-why-we-fight')).slice(0, 6)];
